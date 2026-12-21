@@ -410,6 +410,79 @@ function fireInput(el: HTMLElement, data: string): void {
   try { el.dispatchEvent(new Event("change", { bubbles: true })); } catch { /* noop */ }
 }
 
+/** El nodo editable de un objetivo (él mismo o un campo interior), o null. */
+export function editableDe(el: HTMLElement): HTMLElement | null {
+  return editableFrom(el);
+}
+
+/** Resultado de escribir en un nodo concreto. */
+export interface EscrituraNodo {
+  ok: boolean;
+  motivo?: string;
+  /** Valor del campo después de escribir (nunca de un campo de contraseña: no se llama con ellos). */
+  valor?: string;
+}
+
+/**
+ * Escribe en un nodo editable concreto con eventos reales: `beforeinput` (cancelable), valor por el
+ * setter nativo (compatible con React), `input` y `change`. `insertar` mete el texto en el cursor
+ * (o al final si el campo no tenía el foco), como teclear; `reemplazar` cambia todo el valor.
+ * Lo usa el control directo (`press/type #N`) para actuar sobre el elemento de su propia tabla.
+ * Quien llama decide antes si el campo es secreto: aquí no se mira.
+ */
+export function escribirEnNodo(field: HTMLElement, texto: string, modo: "insertar" | "reemplazar" = "insertar"): EscrituraNodo {
+  try {
+    const teniaFoco = typeof document !== "undefined" && document.activeElement === field;
+    try { field.focus({ preventScroll: true }); } catch { /* noop */ }
+    if (field instanceof HTMLSelectElement) {
+      const wanted = normalizeText(texto);
+      const opt = Array.from(field.options).find(
+        (o) => normalizeText(o.label || o.text) === wanted || normalizeText(o.value) === wanted,
+      );
+      if (!opt) return { ok: false, motivo: `no hay opción «${clip(texto, 40)}»` };
+      field.value = opt.value;
+      fireInput(field, opt.value);
+      return { ok: true, valor: field.value };
+    }
+    let previo: Event | null = null;
+    try {
+      previo = typeof InputEvent === "function"
+        ? new InputEvent("beforeinput", { bubbles: true, cancelable: true, data: texto, inputType: "insertText" })
+        : null;
+    } catch { previo = null; }
+    if (previo && !field.dispatchEvent(previo)) return { ok: false, motivo: "la página canceló la escritura" };
+    if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) {
+      const actual = field.value ?? "";
+      let nuevo = texto;
+      let cursor = texto.length;
+      if (modo === "insertar") {
+        let ini = actual.length;
+        let fin = actual.length;
+        try {
+          if (teniaFoco && field.selectionStart != null && field.selectionEnd != null) {
+            ini = field.selectionStart;
+            fin = field.selectionEnd;
+          }
+        } catch { /* tipos sin selección (number, email): al final */ }
+        nuevo = actual.slice(0, ini) + texto + actual.slice(fin);
+        cursor = ini + texto.length;
+      }
+      setNativeValue(field, nuevo);
+      try { field.setSelectionRange(cursor, cursor); } catch { /* noop */ }
+      fireInput(field, texto);
+      return { ok: true, valor: field.value };
+    }
+    if (field.isContentEditable) {
+      field.textContent = modo === "insertar" ? (field.textContent ?? "") + texto : texto;
+      fireInput(field, texto);
+      return { ok: true, valor: field.textContent ?? "" };
+    }
+    return { ok: false, motivo: "no es un campo de texto" };
+  } catch {
+    return { ok: false, motivo: "no se pudo escribir" };
+  }
+}
+
 /** Enfoca un campo por número o nombre (lo trae a la vista y lo resalta). */
 export function focusInput(idOrName: unknown): ScreenActionOutcome {
   const { item, error } = resolveTarget(idOrName);

@@ -245,6 +245,7 @@ export class SesionControl {
       confirmacionPorDestino: config.confirmacionPorDestino,
       dobleEscActivo: config.dobleEscActivo,
       entradaUsuarioActiva: config.entradaUsuarioActiva,
+      cuadro: config.cuadro ? { ancho: config.cuadro.ancho, alto: config.cuadro.alto } : null,
     });
   }
 

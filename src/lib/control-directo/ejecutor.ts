@@ -1,116 +1,138 @@
 /**
- * Ejecutor de control directo (Freefall) — convierte órdenes de la gramática en acciones
- * según el destino: (a) dentro de StarSeed OS → Mausbot, (b) esta neurona → Tauri nativo,
- * (c) otra neurona → canal control-remoto. Puro, sin efectos al importar, todo inyectable.
+ * Ejecutor del control directo de Astraura: convierte cada `Orden` tipada de la gramática en una
+ * acción REAL según el destino, o dice con honestidad por qué no pudo.
+ *   (a) dentro de StarSeed OS → DOM con las acciones reales de Aurora (`ejecutor-dom.ts`), tabla
+ *       numerada `#N`, Mausbot volando al rectángulo real;
+ *   (b) esta neurona → la puerta nativa de entrada propia (aún no existe: `ejecutado: false` y la
+ *       llamada tipada preparada para FFS1221-09/10/11);
+ *   (c) otra neurona → el canal de control remoto con coordenadas y teclas reales (nunca un centro fijo).
+ * Cada resultado lleva `via` y, si falla, un código de Freefall (o una extensión de StarSeed).
+ * Repite la compuerta (defensa en profundidad), deduplica órdenes por id y suelta lo mantenido al fallar.
+ * Adaptado de Freefall (github.com/walidboulanouar/freefall, MIT, Walid Boulanouar): `Executor.swift`,
+ * `act/executor.py`, `SeenCommands.swift`.
+ * Sin efectos al importar; puertos inyectables (dobles en las pruebas).
  */
 
-import {
-  validarModo,
-  validarNivelDestino,
-  tipoRiesgo,
-  requiereConfirmacion,
-  pasarCompuerta,
-  type AccionControl,
-  type ContextoCompuerta,
-  type CompuertaDecision,
-  type ModoCompuerta,
-  type NivelDestino,
-} from "./compuerta";
+import { pasarCompuerta, validarModo, validarNivelDestino, type AccionControl, type ModoCompuerta, type NivelDestino } from "./compuerta";
 import type { AccionAgente, NivelBot } from "@/lib/mausbot/cursor-agente";
-import { definicion as obtenerDefinicion, capacidadesDeNivel, type Args, type Nivel, type DefAccion } from "@/lib/control-remoto/niveles";
+import { definicion as obtenerDefinicion, MAX_TEXTO, type Args, type Nivel } from "@/lib/control-remoto/niveles";
 import type { RespuestaOrden } from "@/lib/control-remoto/orden";
 import type { EjecutorFn } from "./sesion";
+import { MUTANTES } from "./gramatica";
+import type { Orden } from "./gramatica-tipos";
+import { EjecutorDom, type CodigoEjecucion, type PoliticaEnlaces, type PuertosDom, type ResultadoAccion, type TablaPublicada, type Via } from "./ejecutor-dom";
+import { EstadoSostenido, Mapeo, OrdenesVistas, SinMapeo, mapeoRejilla, mapeoViewport, planificarEventos, type EventoSO, type GeometriaPantalla } from "./mapeo";
+import type { OpcionesTablaDom } from "./tabla-elementos";
 
-// ── Tipos de la gramática Freefall ────────────────────────────────────────────────
+export type { CodigoEjecucion, CodigoFreefall, CodigoStarSeed, Via, PoliticaEnlaces, TablaPublicada, ResultadoAccion } from "./ejecutor-dom";
+export { viaFreefall, publicarTablaDom, ALMACEN_DOM, tipoDeAbrir } from "./ejecutor-dom";
 
-export type OrdenGramatica =
-  | { tipo: "click"; objetivo: string }
-  | { tipo: "type"; objetivo: string; texto: string }
-  | { tipo: "press"; tecla: string }
-  | { tipo: "drag"; desde: string; hasta: string }
-  | { tipo: "scroll"; objetivo: string; direccion: "arriba" | "abajo" | "izquierda" | "derecha"; cantidad?: number }
-  | { tipo: "open"; url: string }
-  | { tipo: "hover"; objetivo: string }
-  | { tipo: "point"; objetivo: string }
-  | { tipo: "inspect"; objetivo: string }
-  | { tipo: "say"; texto: string }
-  | { tipo: "done"; nota?: string }
-  | { tipo: "circle"; objetivo: string }
-  | { tipo: "arrow"; desde: string; hasta: string }
-  | { tipo: "highlight"; objetivo: string }
-  | { tipo: "enviar"; objetivo: string }
-  | { tipo: "borrar"; objetivo: string }
-  | { tipo: "pagar"; objetivo: string }
-  | { tipo: "comprar"; objetivo: string }
-  | { tipo: "escribir-credenciales"; objetivo: string }
-  | { tipo: "cerrar-app"; objetivo: string }
-  | { tipo: "cerrar-ventana"; objetivo: string }
-  | { tipo: "cerrar-pestana"; objetivo: string }
-  | { tipo: "volumen"; nivel?: number }
-  | { tipo: "brillo"; nivel?: number };
+// ── Tipos ─────────────────────────────────────────────────────────────────────
 
 export type DestinoEjecucion = "os" | "neurona-propia" | "otra-neurona";
 
 export interface ContextoEjecucion {
   destino: DestinoEjecucion;
-  neuronaDestino?: string;        // para "otra-neurona"
-  dispositivoId?: string;         // para Mausbot
+  /** Para «otra-neurona»: id de la neurona destino. */
+  neuronaDestino?: string;
+  /** Para el Mausbot y los permisos de la neurona. */
+  dispositivoId?: string;
   modo: ModoCompuerta;
   nivelDestino: NivelDestino;
   confirmacionPorDestino?: boolean;
   dobleEscActivo?: boolean;
   entradaUsuarioActiva?: boolean;
+  /** Cuadro (píxeles) en el que escribe el modelo. Dentro del OS, sin él, el cuadro es el viewport. */
+  cuadro?: { ancho: number; alto: number } | null;
+  /** «norm1000» si las coordenadas llegan sin convertir, en la rejilla 0-1000. */
+  espacio?: "pixels" | "norm1000";
+  /** Pantalla de la propia neurona en puntos globales (para la llamada nativa). */
+  pantalla?: GeometriaPantalla | null;
+  /** Qué hacer con un `open` de un enlace externo dentro del OS (por defecto, abrir en pestaña nueva). */
+  politicaEnlaces?: PoliticaEnlaces;
 }
 
-export interface ResultadoEjecucion {
-  ok: boolean;
-  accion: OrdenGramatica;
+export interface ResultadoEjecucion extends ResultadoAccion {
+  orden: Orden;
   destino: DestinoEjecucion;
-  ejecutado: boolean;
-  motivo?: string;
-  detalle?: unknown;
+  /** Eventos del sistema que corresponden a la orden (siempre planeados, también en ensayo). */
+  eventos?: EventoSO[];
+  requiereConfirmacion?: boolean;
+  /** La orden ya se había tomado con este id: no se ejecutó otra vez. */
+  repetida?: boolean;
+  /** Neurona propia: la llamada tipada al comando nativo futuro. */
+  llamadaNativa?: LlamadaEntradaPropia;
+  /** Otra neurona: las órdenes del canal remoto que salieron (o saldrían, en ensayo). */
+  ordenesRemotas?: OrdenRemota[];
+  /** Tiempo total de la orden en ms. */
+  ms?: number;
 }
 
-// ── Puertos inyectables (dobles en tests) ────────────────────────────────────────
+// ── Puertos ───────────────────────────────────────────────────────────────────
+
+type Permiso = { ok: boolean; motivo?: string; requiereConfirmacion?: boolean };
 
 export interface PuertoMausbot {
-  puedeActuar: (params: { deviceId: string; nivel?: NivelBot; reversible?: boolean }) => Promise<{ ok: boolean; motivo?: string; requiereConfirmacion?: boolean }>;
+  puedeActuar: (p: { deviceId: string; nivel?: NivelBot; reversible?: boolean }) => Promise<Permiso> | Permiso;
   anunciarAccion: (accion: Omit<AccionAgente, "ts">) => void;
 }
 
+/** Nombre del comando nativo de entrada PROPIA que llegará con FFS1221-09/10/11 (aún no está en `nativo-comandos.ts`). */
+export const COMANDO_ENTRADA_PROPIA = "control_entrada_propia";
+
+/** Lo que recibirá el comando nativo propio: los eventos ya mapeados a puntos de la pantalla, o el elemento. */
+export interface SobreEntradaPropia {
+  v: 1;
+  origen: "control-directo";
+  modo: "fondo" | "conducir";
+  /** La línea canónica (para el registro y la compuerta nativa). */
+  linea: string;
+  /** Pantalla de destino (id del sistema) o null. */
+  pantalla: number | null;
+  eventos: EventoSO[];
+  /** Órdenes `#N`: las resuelve la tabla nativa (AX/UIA/AT-SPI/Android). */
+  elemento?: { tabla: string | null; n: number; accion: "press" | "focus" | "type" | "point"; texto?: string };
+  /** `open`: app, carpeta o enlace que abre el sistema. */
+  abrir?: string;
+}
+
+export interface LlamadaEntradaPropia {
+  comando: typeof COMANDO_ENTRADA_PROPIA;
+  args: { sobre: SobreEntradaPropia };
+}
+
 export interface PuertoNativo {
-  disponible: () => boolean;
-  controlEntrada: (sesion: string, sobre: "click" | "type" | "press" | "drag" | "scroll" | "tecla" | "volumen" | "brillo" | "texto") => Promise<{ ok: boolean; motivo?: string }>;
+  /** ¿Existe y está concedida la puerta de entrada propia? Hoy no existe (architecture/control-directo-nativo-1217.md). */
+  puertaPropia: () => boolean | Promise<boolean>;
+  invocar: (llamada: LlamadaEntradaPropia) => Promise<{ ok: boolean; motivo?: string; observado?: Record<string, string> }>;
 }
 
 export interface PuertoCanalRemoto {
   mandarOrden: (para: string, nombre: string, args: Args, opciones?: { nivel?: Nivel; sesion?: string | null; esperaMs?: number }) => Promise<RespuestaOrden>;
-  abrirSesion?: (para: string, nivel: Nivel) => Promise<{ ok: boolean; token?: string; motivo?: string }>;
-  leerEstado?: (para: string) => Promise<RespuestaOrden>;
 }
 
 export interface PuertosEjecucion {
   mausbot?: PuertoMausbot;
   nativo?: PuertoNativo;
   canalRemoto?: PuertoCanalRemoto;
+  dom?: PuertosDom;
 }
 
-// Estado interno para tests (no persistente)
 let _puertos: PuertosEjecucion = {};
 
-/** Inyecta puertos para tests (sobrescribe los reales). */
+/** Inyecta puertos para pruebas (sustituyen a los reales). */
 export function __setPuertosMock(puertos: PuertosEjecucion): void {
   _puertos = { ..._puertos, ...puertos };
 }
 
-/** Resetea a puertos reales (llama en afterEach de tests). */
+/** Vuelve a los puertos reales (en `afterEach`). */
 export function __resetPuertos(): void {
   _puertos = {};
 }
 
 /**
- * Puertos reales, cargados al usarse (nada al importar). Sin puerto nativo a propósito: el comando
- * actual solo admite sesiones remotas y el ejecutor lo dice como «capacidad no disponible» (NAT1217B).
+ * Puertos reales, cargados al usarse. Sin puerto nativo a propósito: la puerta de entrada propia no
+ * existe (NAT1217B) y el ejecutor lo dice; no se finge.
  */
 function puertosReales(): PuertosEjecucion {
   return {
@@ -124,316 +146,425 @@ function puertosReales(): PuertosEjecucion {
   };
 }
 
-/** Ejecutor para `SesionControl`: cada acción de la sesión pasa por `ejecutarOrden` con el destino dado. */
-export function ejecutorDeSesion(ctx: ContextoEjecucion, puertos?: PuertosEjecucion): EjecutorFn {
-  return async (accion) => {
-    const orden = {
-      tipo: accion.tipo, objetivo: accion.objetivo, texto: accion.texto ?? "", tecla: accion.objetivo,
-      desde: accion.objetivo, hasta: accion.texto ?? "", url: accion.objetivo, direccion: "abajo",
-    } as unknown as OrdenGramatica;
-    const r = await ejecutarOrden(orden, ctx, puertos);
-    if (!r.ok) throw new Error(r.motivo ?? "Orden rechazada");
-    return { ok: r.ejecutado };
-  };
-}
-
-// ── Funciones puras de mapeo gramática → acciones ────────────────────────────────
-
-export function ordenAMausbot(orden: OrdenGramatica, deviceId: string, nivel: NivelBot, reversible: boolean): Omit<AccionAgente, "ts"> | null {
-  const base = { deviceId, nivel, reversible, etiqueta: "" as string, rect: { x: 0, y: 0, width: 0, height: 0 } as DOMRect };
-
-  switch (orden.tipo) {
-    case "click":
-      return { ...base, tipo: "click", etiqueta: `Click en ${orden.objetivo}`, rect: { x: 0, y: 0, width: 1, height: 1 } };
-    case "type":
-      return { ...base, tipo: "type", etiqueta: `Escribe en ${orden.objetivo}`, rect: { x: 0, y: 0, width: 1, height: 1 } };
-    case "scroll":
-      return { ...base, tipo: "scroll", etiqueta: `Scroll ${orden.direccion} en ${orden.objetivo}`, rect: { x: 0, y: 0, width: 1, height: 1 } };
-    case "hover":
-      return { ...base, tipo: "hover", etiqueta: `Hover en ${orden.objetivo}`, rect: { x: 0, y: 0, width: 1, height: 1 } };
-    case "enviar":
-    case "borrar":
-    case "pagar":
-    case "comprar":
-    case "escribir-credenciales":
-    case "cerrar-app":
-    case "cerrar-ventana":
-    case "cerrar-pestana":
-      return { ...base, tipo: "click", etiqueta: `${orden.tipo} en ${orden.objetivo}`, rect: { x: 0, y: 0, width: 1, height: 1 } };
-    case "point":
-      return { ...base, tipo: "hover", etiqueta: `Señala ${orden.objetivo}`, rect: { x: 0, y: 0, width: 1, height: 1 } };
-    case "inspect":
-      return { ...base, tipo: "hover", etiqueta: `Inspecciona ${orden.objetivo}`, rect: { x: 0, y: 0, width: 1, height: 1 } };
-    case "circle":
-      return { ...base, tipo: "hover", etiqueta: `Círculo en ${orden.objetivo}`, rect: { x: 0, y: 0, width: 1, height: 1 } };
-    case "arrow":
-      return { ...base, tipo: "hover", etiqueta: `Flecha ${orden.desde} → ${orden.hasta}`, rect: { x: 0, y: 0, width: 1, height: 1 } };
-    case "highlight":
-      return { ...base, tipo: "hover", etiqueta: `Resalta ${orden.objetivo}`, rect: { x: 0, y: 0, width: 1, height: 1 } };
-    default:
-      return null;
-  }
-}
-
-export function ordenANativo(orden: OrdenGramatica): { nombre: string; args: Args } | null {
-  switch (orden.tipo) {
-    case "click":
-      return { nombre: "gesto", args: { dedos: [{ id: 0, puntos: [[0.5, 0.5, 100]] }], sigue: false } };
-    case "type":
-      return { nombre: "texto", args: { texto: orden.texto } };
-    case "press":
-      return { nombre: "tecla", args: { cual: orden.tecla } };
-    case "drag":
-      return { nombre: "gesto", args: { dedos: [{ id: 0, puntos: [[0.3, 0.5, 0], [0.7, 0.5, 500]] }], sigue: false } };
-    case "scroll":
-      return { nombre: "gesto", args: { dedos: [{ id: 0, puntos: [[0.5, 0.3, 0], [0.5, 0.7, 300]] }], sigue: false } };
-    case "volumen":
-      return { nombre: "volumen", args: { flujo: "multimedia", nivel: orden.nivel ?? 0.5 } };
-    case "brillo":
-      return { nombre: "brillo", args: { nivel: orden.nivel ?? 0.5 } };
-    default:
-      return null;
-  }
-}
-
-function nombreControlRemoto(tipoGramatica: OrdenGramatica["tipo"]): string | null {
-  const mapa: Record<OrdenGramatica["tipo"], string | null> = {
-    click: "gesto",
-    type: "texto",
-    press: "tecla",
-    drag: "gesto",
-    scroll: "gesto",
-    open: null,
-    hover: null,
-    point: null,
-    inspect: null,
-    say: null,
-    done: null,
-    circle: null,
-    arrow: null,
-    highlight: null,
-    enviar: null,
-    borrar: null,
-    pagar: null,
-    comprar: null,
-    "escribir-credenciales": null,
-    "cerrar-app": null,
-    "cerrar-ventana": null,
-    "cerrar-pestana": null,
-    volumen: null,
-    brillo: null,
-  };
-  return mapa[tipoGramatica] ?? null;
-}
-
-export function ordenACanalRemoto(orden: OrdenGramatica, definicion: DefAccion): { nombre: string; args: Args } | null {
-  const nombreRemoto = nombreControlRemoto(orden.tipo);
-  if (!nombreRemoto) return null;
-  const nativo = ordenANativo(orden);
-  const validado = definicion.validar((nativo?.args ?? {}) as Args);
-  if (!validado) return null;
-  return { nombre: nombreRemoto, args: validado };
-}
-
-// ── Ejecutor principal ──────────────────────────────────────────────────────────
-
-/**
- * Ejecuta una orden de la gramática Freefall según el destino.
- * Pasa primero por la compuerta de seguridad.
- */
-export async function ejecutarOrden(
-  orden: OrdenGramatica,
-  ctx: ContextoEjecucion,
-  puertos?: PuertosEjecucion
-): Promise<ResultadoEjecucion> {
-  // 1. Validar modo y nivel
-  const modoValido = validarModo(ctx.modo);
-  const nivelValido = validarNivelDestino(ctx.nivelDestino);
-  if (!modoValido || !nivelValido) {
-    return {
-      ok: false,
-      accion: orden,
-      destino: ctx.destino,
-      ejecutado: false,
-      motivo: `Modo o nivel destino inválido: modo=${ctx.modo}, nivel=${ctx.nivelDestino}`,
-    };
-  }
-
-  // 2. Pasar por compuerta de seguridad
-  const accionControl: AccionControl = {
-    tipo: orden.tipo,
-    objetivo: "objetivo" in orden ? orden.objetivo : "texto" in orden ? orden.texto : orden.tipo,
-    texto: "texto" in orden ? orden.texto : undefined,
-    reversible: esReversible(orden),
-  };
-
-  const decision = pasarCompuerta(accionControl, {
-    modo: modoValido,
-    nivelDestino: nivelValido,
-    confirmacionPorDestino: ctx.confirmacionPorDestino,
-    dobleEscActivo: ctx.dobleEscActivo,
-    entradaUsuarioActiva: ctx.entradaUsuarioActiva,
-  });
-
-  if (decision.requiereConfirmacion) {
-    return {
-      ok: true,
-      accion: orden,
-      destino: ctx.destino,
-      ejecutado: false,
-      motivo: "Requiere confirmación del usuario",
-      detalle: { requiereConfirmacion: true, riesgo: decision.riesgo },
-    };
-  }
-
-  if (!decision.ejecutar) {
-    return {
-      ok: false,
-      accion: orden,
-      destino: ctx.destino,
-      ejecutado: false,
-      motivo: decision.motivo,
-      detalle: { requiereConfirmacion: decision.requiereConfirmacion, riesgo: decision.riesgo },
-    };
-  }
-
-  // 3. Ejecutar según destino
-  const puertosEfectivos = puertos ?? (Object.keys(_puertos).length ? _puertos : puertosReales());
-
-  switch (ctx.destino) {
-    case "os":
-      return ejecutarEnOS(orden, ctx, puertosEfectivos.mausbot, decision.modo);
-    case "neurona-propia":
-      return ejecutarEnNeuronaPropia(orden, ctx, puertosEfectivos.nativo);
-    case "otra-neurona":
-      return ejecutarEnOtraNeurona(orden, ctx, puertosEfectivos.canalRemoto);
-    default:
-      return {
-        ok: false,
-        accion: orden,
-        destino: ctx.destino,
-        ejecutado: false,
-        motivo: `Destino desconocido: ${ctx.destino}`,
-      };
-  }
-}
-
-async function ejecutarEnOS(
-  orden: OrdenGramatica,
-  ctx: ContextoEjecucion,
-  mausbot?: PuertoMausbot,
-  modo?: ModoCompuerta
-): Promise<ResultadoEjecucion> {
-  if (!mausbot) {
-    return { ok: false, accion: orden, destino: "os", ejecutado: false, motivo: "Puerto Mausbot no disponible" };
-  }
-
-  const deviceId = ctx.dispositivoId ?? "local";
-  const nivelBot = modo === "conducir" ? "aplicar" : modo === "fondo" ? "aplicar-bajo" : "proponer";
-  const reversible = esReversible(orden);
-
-  const puede = await mausbot.puedeActuar({ deviceId, nivel: nivelBot, reversible });
-  if (!puede.ok) {
-    return { ok: false, accion: orden, destino: "os", ejecutado: false, motivo: puede.motivo };
-  }
-
-  const accionMausbot = ordenAMausbot(orden, deviceId, nivelBot, reversible);
-  if (!accionMausbot) {
-    return { ok: false, accion: orden, destino: "os", ejecutado: false, motivo: `Acción ${orden.tipo} no soportada en Mausbot` };
-  }
-
-  if (puede.requiereConfirmacion) {
-    return { ok: true, accion: orden, destino: "os", ejecutado: false, motivo: "Requiere confirmación", detalle: { requiereConfirmacion: true } };
-  }
-
-  mausbot.anunciarAccion(accionMausbot);
-  return { ok: true, accion: orden, destino: "os", ejecutado: true, motivo: "Anunciado a Mausbot" };
-}
-
-async function ejecutarEnNeuronaPropia(
-  orden: OrdenGramatica,
-  ctx: ContextoEjecucion,
-  nativo?: PuertoNativo
-): Promise<ResultadoEjecucion> {
-  if (!nativo || !nativo.disponible()) {
-    return {
-      ok: false,
-      accion: orden,
-      destino: "neurona-propia",
-      ejecutado: false,
-      motivo: "Capacidad no disponible: el comando nativo actual solo admite sesiones remotas (requiere NAT1217B)",
-    };
-  }
-
-  const mapeado = ordenANativo(orden);
-  if (!mapeado) {
-    return { ok: false, accion: orden, destino: "neurona-propia", ejecutado: false, motivo: `Acción ${orden.tipo} no mapeada a comando nativo` };
-  }
-
-  // Nota: en implementación real se necesitaría una sesión activa
-  // Aquí solo validamos que el comando existe
-  return { ok: true, accion: orden, destino: "neurona-propia", ejecutado: true, motivo: `Comando nativo ${mapeado.nombre} preparado`, detalle: mapeado };
-}
-
-async function ejecutarEnOtraNeurona(
-  orden: OrdenGramatica,
-  ctx: ContextoEjecucion,
-  canal?: PuertoCanalRemoto
-): Promise<ResultadoEjecucion> {
-  if (!canal) {
-    return { ok: false, accion: orden, destino: "otra-neurona", ejecutado: false, motivo: "Canal remoto no disponible" };
-  }
-
-  if (!ctx.neuronaDestino) {
-    return { ok: false, accion: orden, destino: "otra-neurona", ejecutado: false, motivo: "Falta neuronaDestino para destino 'otra-neurona'" };
-  }
-
-  const nombreRemoto = nombreControlRemoto(orden.tipo);
-  if (!nombreRemoto) {
-    return { ok: false, accion: orden, destino: "otra-neurona", ejecutado: false, motivo: `Acción ${orden.tipo} no existe en vocabulario de control remoto (no mapeable)` };
-  }
-
-  const defAccion = obtenerDefinicion(nombreRemoto);
-  if (!defAccion) {
-    return { ok: false, accion: orden, destino: "otra-neurona", ejecutado: false, motivo: `Acción ${nombreRemoto} no existe en vocabulario de control remoto` };
-  }
-
-  const mapeado = ordenACanalRemoto(orden, defAccion);
-  if (!mapeado) {
-    return { ok: false, accion: orden, destino: "otra-neurona", ejecutado: false, motivo: `Acción ${orden.tipo} no válida para control remoto` };
-  }
-
-  // Verificar nivel requerido
-  const nivelRequerido = defAccion.nivel as NivelDestino;
-  if (!nivelPermite(ctx.nivelDestino, nivelRequerido)) {
-    return {
-      ok: false,
-      accion: orden,
-      destino: "otra-neurona",
-      ejecutado: false,
-      motivo: `Nivel destino '${ctx.nivelDestino}' insuficiente (requiere '${nivelRequerido}')`,
-    };
-  }
-
-  const resultado = await canal.mandarOrden(ctx.neuronaDestino, mapeado.nombre, mapeado.args, { nivel: ctx.nivelDestino as Nivel });
-  return {
-    ok: resultado.ok,
-    accion: orden,
-    destino: "otra-neurona",
-    ejecutado: resultado.ok,
-    motivo: resultado.ok ? "Orden enviada" : resultado.motivo,
-    detalle: resultado,
-  };
-}
-
-// ── Utilidades ──────────────────────────────────────────────────────────────────
-
-export function esReversible(orden: OrdenGramatica): boolean {
-  const reversibles: OrdenGramatica["tipo"][] = ["click", "scroll", "hover", "open", "point", "inspect", "circle", "arrow", "highlight"];
-  return reversibles.includes(orden.tipo);
-}
+// ── Utilidades ────────────────────────────────────────────────────────────────
 
 export function nivelPermite(nivelDestino: NivelDestino, nivelRequerido: NivelDestino): boolean {
   const orden: NivelDestino[] = ["ver", "controlar", "modificar", "administrar"];
   return orden.indexOf(nivelDestino) >= orden.indexOf(nivelRequerido);
+}
+
+/** Reversible como lo ve la sesión: lo que no cambia nada, y el scroll. */
+export function esReversible(o: Orden): boolean {
+  return !MUTANTES.has(o.verbo) || o.verbo === "scroll";
+}
+
+const VERBOS_SIN_ENTRADA = new Set(["say", "done", "note", "task", "point"]);
+const VERBOS_ELEMENTO = new Set(["el_press", "el_focus", "el_type", "el_point"]);
+const VERBOS_TINTA = new Set(["box", "highlight", "circle", "ellipse", "line", "arrow", "stroke", "step", "label", "card", "text", "pen", "marker", "erase", "answer", "clear"]);
+
+function cuadroEfectivo(ctx: ContextoEjecucion): { ancho: number; alto: number } | null {
+  if (ctx.espacio === "norm1000") return { ancho: 1000, alto: 1000 };
+  return ctx.cuadro ? { ancho: ctx.cuadro.ancho, alto: ctx.cuadro.alto } : null;
+}
+
+function nivelBot(modo: ModoCompuerta): NivelBot {
+  return modo === "conducir" ? "aplicar" : modo === "fondo" ? "aplicar-bajo" : "proponer";
+}
+
+const dormirReal = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+// ── Otra neurona: vocabulario del canal remoto ────────────────────────────────
+
+export interface OrdenRemota {
+  nombre: string;
+  args: Args;
+}
+
+/** Teclas de la gramática que el canal remoto sabe mandar (su lista cerrada, `TECLAS`). */
+export const TECLAS_REMOTAS: Readonly<Record<string, string>> = { volumeup: "volumen-subir", volumedown: "volumen-bajar", mute: "silencio" };
+
+const u4 = (v: number): number => Math.round(Math.min(1, Math.max(0, v)) * 10_000) / 10_000;
+
+function toque(x: number, y: number, ms: number): OrdenRemota {
+  return { nombre: "gesto", args: { dedos: [{ id: 0, puntos: [[u4(x), u4(y), 0], [u4(x), u4(y), ms]] }], sigue: false } };
+}
+
+/** Punto de partida de un deslizamiento de `paso` (fracción) alrededor de `c`, sin salirse de la pantalla. */
+function inicioDeslizamiento(c: number, paso: number): number {
+  return Math.min(0.98 - Math.max(0, -paso), Math.max(0.02 + Math.max(0, paso), c + paso / 2));
+}
+
+/**
+ * Traduce una orden a órdenes del canal remoto (`gesto`, `texto`, `tecla`, `abrir-ruta`) con las
+ * coordenadas REALES del cuadro pasadas a fracciones 0-1 de la pantalla remota. Lo que el canal no
+ * sabe expresar se dice (`no_remote_mapping`), nunca se aproxima con un gesto fijo.
+ */
+export function ordenesRemotas(
+  o: Orden,
+  cuadro: { ancho: number; alto: number } | null,
+): { ordenes: OrdenRemota[]; via: Via; nota?: string } | { codigo: CodigoEjecucion; motivo: string } {
+  const sinMapeo = { codigo: "no_frame_mapping" as const, motivo: "no_frame_mapping: falta el tamaño del cuadro de la otra neurona" };
+  const m = cuadro ? new Mapeo(cuadro.ancho, cuadro.alto, { id: 0, x: 0, y: 0, anchoPt: 1, altoPt: 1, escala: 1 }) : null;
+  const noExpresable = (que: string) => ({ codigo: "no_remote_mapping" as const, motivo: `el canal remoto no sabe ${que}; nada se envió` });
+  switch (o.verbo) {
+    case "click":
+    case "double": {
+      if (!m) return sinMapeo;
+      const [x, y] = m.aUnidad(o.args.x, o.args.y);
+      const boton = o.verbo === "double" ? "left" : o.args.button;
+      if (boton === "middle") return noExpresable("hacer clic central (solo toques)");
+      if (boton === "right") return { ordenes: [toque(x, y, 650)], via: "gesto-remoto", nota: "clic derecho como pulsación larga" };
+      const veces = o.verbo === "double" ? 2 : o.args.count;
+      return { ordenes: Array.from({ length: veces }, () => toque(x, y, 60)), via: "gesto-remoto" };
+    }
+    case "drag": {
+      if (!m) return sinMapeo;
+      const [x1, y1] = m.aUnidad(o.args.x1, o.args.y1);
+      const [x2, y2] = m.aUnidad(o.args.x2, o.args.y2);
+      const puntos: [number, number, number][] = [[u4(x1), u4(y1), 0]];
+      for (let i = 1; i <= 8; i++) puntos.push([u4(x1 + ((x2 - x1) * i) / 8), u4(y1 + ((y2 - y1) * i) / 8), 100 + i * 40]);
+      return { ordenes: [{ nombre: "gesto", args: { dedos: [{ id: 0, puntos }], sigue: false } }], via: "gesto-remoto" };
+    }
+    case "scroll": {
+      if (!m) return sinMapeo;
+      const [x, y] = m.aUnidad(o.args.x, o.args.y);
+      // Con el dedo el contenido sigue al dedo: bajar por la página (dy > 0) es deslizar hacia arriba.
+      let restoY = o.args.dy / m.altoCuadro;
+      let restoX = o.args.dx / m.anchoCuadro;
+      const ordenes: OrdenRemota[] = [];
+      while ((Math.abs(restoY) > 1e-4 || Math.abs(restoX) > 1e-4) && ordenes.length < 6) {
+        const py = Math.max(-0.7, Math.min(0.7, restoY));
+        const px = Math.max(-0.7, Math.min(0.7, restoX));
+        const y0 = inicioDeslizamiento(y, py);
+        const x0 = inicioDeslizamiento(x, px);
+        const puntos = [[u4(x0), u4(y0), 0], [u4(x0 - px / 2), u4(y0 - py / 2), 120], [u4(x0 - px), u4(y0 - py), 240]];
+        ordenes.push({ nombre: "gesto", args: { dedos: [{ id: 0, puntos }], sigue: false } });
+        restoY -= py;
+        restoX -= px;
+      }
+      return { ordenes, via: "gesto-remoto" };
+    }
+    case "type": {
+      const trozos: string[] = [];
+      const cps = Array.from(o.args.text);
+      for (let i = 0; i < cps.length; i += MAX_TEXTO) trozos.push(cps.slice(i, i + MAX_TEXTO).join(""));
+      return { ordenes: trozos.map((t) => ({ nombre: "texto", args: { texto: t } })), via: "texto-remoto" };
+    }
+    case "press": {
+      if (o.args.keys.length === 1 && TECLAS_REMOTAS[o.args.keys[0]]) {
+        return { ordenes: [{ nombre: "tecla", args: { cual: TECLAS_REMOTAS[o.args.keys[0]] } }], via: "tecla-remota" };
+      }
+      return noExpresable(
+        `mandar «${o.args.keys.join("+")}» (solo teclas del sistema: volumen y silencio; los combos de teclado llegan con el protocolo de sesión, FFS1221-21)`,
+      );
+    }
+    case "open":
+      if (/^\/[a-z0-9_\-/]{0,120}$/.test(o.args.text) && !o.args.text.includes("//") && !o.args.text.includes("..")) {
+        return { ordenes: [{ nombre: "abrir-ruta", args: { ruta: o.args.text } }], via: "ruta-remota" };
+      }
+      return noExpresable("abrir apps ni enlaces en la otra neurona (solo rutas de StarSeed como /memorias)");
+    case "move":
+      return noExpresable("mover el puntero sin tocar (no hay hover táctil)");
+    case "hold":
+    case "release":
+      return noExpresable("mantener teclas o botones");
+    case "inspect":
+    case "copy":
+      return noExpresable("leer ni copiar una región (llega con la observación, FFS1221-08)");
+    default:
+      if (VERBOS_ELEMENTO.has(o.verbo)) return { codigo: "bad_command", motivo: "bad_command: element commands need an element table" };
+      if (VERBOS_TINTA.has(o.verbo) || o.verbo.startsWith("el_") || o.verbo === "point_at") {
+        return { codigo: "ink_unavailable", motivo: "la tinta y el señalado en otra neurona llegan con el compañero (FFS1221-13/14)" };
+      }
+      return noExpresable(o.verbo);
+  }
+}
+
+// ── Neurona propia: llamada nativa futura ─────────────────────────────────────
+
+/**
+ * La llamada tipada al comando nativo de entrada propia, con los eventos ya mapeados a puntos de la
+ * pantalla (`plan_events`). FFS1221-09/10/11 solo tienen que enchufar `PuertoNativo.invocar`.
+ */
+export function llamadaEntradaPropia(
+  o: Orden,
+  mapeo: Mapeo | null,
+  sostenido: EstadoSostenido,
+  modo: "fondo" | "conducir",
+  pantalla: number | null = null,
+): LlamadaEntradaPropia | { codigo: CodigoEjecucion; motivo: string } {
+  const sobre: SobreEntradaPropia = { v: 1, origen: "control-directo", modo, linea: o.raw, pantalla, eventos: [] };
+  if (o.verbo === "el_press" || o.verbo === "el_focus" || o.verbo === "el_type" || o.verbo === "el_point") {
+    const accion = o.verbo === "el_press" ? "press" : o.verbo === "el_focus" ? "focus" : o.verbo === "el_type" ? "type" : "point";
+    sobre.elemento = { tabla: o.args.table, n: o.args.el, accion, ...(o.verbo === "el_type" ? { texto: o.args.text } : {}) };
+  } else if (o.verbo === "open") {
+    sobre.abrir = o.args.text;
+  } else {
+    try {
+      sobre.eventos = planificarEventos(o, mapeo, sostenido);
+    } catch (e) {
+      if (e instanceof SinMapeo) return { codigo: "no_frame_mapping", motivo: "no_frame_mapping: falta la geometría de la pantalla de esta neurona" };
+      return { codigo: "bad_command", motivo: e instanceof Error ? e.message : "bad_command" };
+    }
+  }
+  return { comando: COMANDO_ENTRADA_PROPIA, args: { sobre } };
+}
+
+// ── Ejecutor con estado (una sesión) ──────────────────────────────────────────
+
+/**
+ * Ejecutor de una sesión: recuerda las órdenes ya tomadas (por id), las teclas y botones mantenidos
+ * y las tablas de elementos publicadas. Nunca lanza: todo error vuelve como resultado con código.
+ */
+export class EjecutorControl {
+  readonly dom: EjecutorDom;
+  readonly vistas = new OrdenesVistas();
+  readonly sostenidoNativo = new EstadoSostenido();
+  private ctx: ContextoEjecucion;
+  private puertos: PuertosEjecucion;
+
+  constructor(ctx: ContextoEjecucion, puertos?: PuertosEjecucion) {
+    this.ctx = ctx;
+    this.puertos = puertos ?? (Object.keys(_puertos).length ? _puertos : puertosReales());
+    const mausbot = this.puertos.mausbot;
+    const anunciar: PuertosDom["anunciar"] = mausbot
+      ? (a) => mausbot.anunciarAccion({ tipo: a.tipo, rect: a.rect, etiqueta: a.etiqueta, deviceId: ctx.dispositivoId ?? "local", nivel: nivelBot(ctx.modo) })
+      : undefined;
+    this.dom = new EjecutorDom({ ...(anunciar ? { anunciar } : {}), ...(this.puertos.dom ?? {}) });
+  }
+
+  /** Publica la tabla de elementos del DOM (solo dentro del OS) para el prompt y el parser. */
+  publicarTabla(opciones: OpcionesTablaDom = {}): TablaPublicada {
+    return this.dom.publicarTabla({ cuadro: this.ctx.cuadro ?? null, ...opciones });
+  }
+
+  /** Suelta todo lo mantenido (parada, Esc Esc, cierre). */
+  soltarTodo(): string[] {
+    const soltadas = this.dom.soltarTodo();
+    this.sostenidoNativo.teclas = [];
+    this.sostenidoNativo.boton = null;
+    return soltadas;
+  }
+
+  /** Sesión nueva: los ids vuelven a empezar (`SeenCommands.reset`). */
+  reiniciar(): void {
+    this.vistas.reiniciar();
+    this.dom.tablas.vaciar();
+    this.soltarTodo();
+  }
+
+  async ejecutar(orden: Orden, opciones: { id?: string; accion?: AccionControl } = {}): Promise<ResultadoEjecucion> {
+    const ahora = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
+    const t0 = ahora();
+    let r: ResultadoEjecucion;
+    try {
+      r = await this.ejecutarSinMedir(orden, opciones);
+    } catch (e) {
+      r = { orden, destino: this.ctx.destino, ok: false, ejecutado: false, via: "none", codigo: "bad_command", motivo: e instanceof Error ? e.message : "error del ejecutor" };
+    }
+    if (!r.ok) this.soltarTodo();
+    return { ...r, ms: Math.max(0, ahora() - t0) };
+  }
+
+  private async ejecutarSinMedir(orden: Orden, opciones: { id?: string; accion?: AccionControl }): Promise<ResultadoEjecucion> {
+    const ctx = this.ctx;
+    const base = { orden, destino: ctx.destino };
+    const fallo = (codigo: CodigoEjecucion, motivo: string): ResultadoEjecucion => ({ ...base, ok: false, ejecutado: false, via: "none", codigo, motivo });
+
+    if (!orden || orden.tipo !== "orden") return fallo("bad_command", "bad_command: no es una orden de la gramática");
+    const modo = validarModo(ctx.modo);
+    const nivel = validarNivelDestino(ctx.nivelDestino);
+    if (!modo || !nivel) return fallo("bad_command", `Modo o nivel destino inválido: modo=${ctx.modo}, nivel=${ctx.nivelDestino}`);
+
+    if (opciones.id !== undefined && !this.vistas.tomar(opciones.id)) {
+      return { ...base, ok: true, ejecutado: false, via: "none", repetida: true, motivo: `la orden ${opciones.id} ya se tomó: no se ejecuta otra vez` };
+    }
+
+    // Compuerta (defensa en profundidad: la sesión ya la pasó).
+    const accion = opciones.accion ?? (await import("./sesion")).accionDeOrden(orden);
+    const d = pasarCompuerta(accion, {
+      modo,
+      nivelDestino: nivel,
+      confirmacionPorDestino: ctx.confirmacionPorDestino,
+      dobleEscActivo: ctx.dobleEscActivo,
+      entradaUsuarioActiva: ctx.entradaUsuarioActiva,
+    });
+    const ensayo = modo === "ensayo";
+    if (ensayo && (ctx.dobleEscActivo || ctx.entradaUsuarioActiva)) return fallo(ctx.dobleEscActivo ? "stopped" : "input_nack", d.motivo ?? "parada");
+    if (!ensayo) {
+      if (d.requiereConfirmacion) {
+        return { ...base, ok: true, ejecutado: false, via: "none", codigo: "needs_confirmation", requiereConfirmacion: true, motivo: d.motivo ?? "Requiere confirmación del usuario" };
+      }
+      if (!d.ejecutar) {
+        if (ctx.dobleEscActivo) return fallo("stopped", d.motivo ?? "Parada de emergencia");
+        if (ctx.entradaUsuarioActiva) return fallo("input_nack", d.motivo ?? "Tu entrada gana");
+        if (/contraseña|seguro/i.test(d.motivo ?? "")) return fallo("secure_field", d.motivo ?? "campo seguro");
+        if (modo === "guia") return fallo("guide_mode", "guide_mode: Guide never acts; point, circle or say instead");
+        return fallo("level_denied", d.motivo ?? "la compuerta no deja ejecutar");
+      }
+    }
+
+    if (VERBOS_SIN_ENTRADA.has(orden.verbo)) {
+      return { ...base, ok: true, ejecutado: false, via: ensayo ? "dry-run" : "noop", motivo: "sin entrada de pantalla: lo atiende la sesión" };
+    }
+
+    switch (ctx.destino) {
+      case "os":
+        return this.enOS(orden, accion, ensayo);
+      case "neurona-propia":
+        return this.enNeuronaPropia(orden, ensayo);
+      case "otra-neurona":
+        return this.enOtraNeurona(orden, ensayo);
+      default:
+        return fallo("no_target_app", `Destino desconocido: ${String(ctx.destino)}`);
+    }
+  }
+
+  private async enOS(orden: Orden, accion: AccionControl, ensayo: boolean): Promise<ResultadoEjecucion> {
+    const ctx = this.ctx;
+    const base = { orden, destino: ctx.destino };
+    const cuadro = cuadroEfectivo(ctx);
+    let eventos: EventoSO[] | undefined;
+    if (typeof window !== "undefined") {
+      try {
+        const vp = { ancho: window.innerWidth || 1, alto: window.innerHeight || 1 };
+        eventos = planificarEventos(orden, mapeoViewport(vp, cuadro), this.dom.sostenido.copia());
+      } catch {
+        eventos = undefined;
+      }
+    }
+    if (MUTANTES.has(orden.verbo) && !ensayo) {
+      const mausbot = this.puertos.mausbot;
+      if (!mausbot) return { ...base, ok: false, ejecutado: false, via: "none", codigo: "no_port", motivo: "Puerto Mausbot no disponible: sin él no se comprueban los permisos de la neurona" };
+      const puede = await mausbot.puedeActuar({ deviceId: ctx.dispositivoId ?? "local", nivel: nivelBot(ctx.modo), reversible: accion.reversible ?? esReversible(orden) });
+      if (!puede.ok) return { ...base, ok: false, ejecutado: false, via: "none", codigo: "level_denied", motivo: puede.motivo ?? "la neurona no deja actuar al agente", eventos };
+      if (puede.requiereConfirmacion) {
+        return { ...base, ok: true, ejecutado: false, via: "none", codigo: "needs_confirmation", requiereConfirmacion: true, motivo: puede.motivo ?? "Requiere confirmación", eventos };
+      }
+    }
+    const r = await this.dom.ejecutar(orden, { cuadro, ensayo, moverCursor: ctx.modo !== "fondo", politicaEnlaces: ctx.politicaEnlaces });
+    return { ...base, ...r, ...(eventos ? { eventos } : {}) };
+  }
+
+  private async enNeuronaPropia(orden: Orden, ensayo: boolean): Promise<ResultadoEjecucion> {
+    const ctx = this.ctx;
+    const base = { orden, destino: ctx.destino };
+    const cuadro = cuadroEfectivo(ctx);
+    let mapeo: Mapeo | null = null;
+    if (ctx.pantalla) mapeo = ctx.espacio === "norm1000" ? mapeoRejilla(ctx.pantalla) : cuadro ? new Mapeo(cuadro.ancho, cuadro.alto, ctx.pantalla) : null;
+    const copia = this.sostenidoNativo.copia();
+    const llamada = llamadaEntradaPropia(orden, mapeo, copia, ctx.modo === "fondo" ? "fondo" : "conducir", ctx.pantalla?.id ?? null);
+    const nativo = this.puertos.nativo;
+    let puerta = false;
+    try {
+      puerta = !!nativo && (await nativo.puertaPropia());
+    } catch {
+      puerta = false;
+    }
+    if (!puerta || !nativo) {
+      return {
+        ...base,
+        ok: false,
+        ejecutado: false,
+        via: "none",
+        codigo: "native_gate_missing",
+        motivo:
+          "No disponible: falta la puerta nativa de entrada propia en esta neurona (la entrada nativa solo acepta sesiones remotas; llega con FFS1221-09/10/11). Nada se ejecutó.",
+        ...("comando" in llamada ? { llamadaNativa: llamada, eventos: llamada.args.sobre.eventos } : { observado: { plan: llamada.motivo } }),
+      };
+    }
+    if (!("comando" in llamada)) return { ...base, ok: false, ejecutado: false, via: "none", codigo: llamada.codigo, motivo: llamada.motivo };
+    if (ensayo) return { ...base, ok: true, ejecutado: false, via: "dry-run", llamadaNativa: llamada, eventos: llamada.args.sobre.eventos };
+    try {
+      const r = await nativo.invocar(llamada);
+      if (!r.ok) return { ...base, ok: false, ejecutado: false, via: "none", codigo: "no_target_app", motivo: r.motivo ?? "el sistema no aceptó la entrada", llamadaNativa: llamada };
+      this.sostenidoNativo.teclas = copia.teclas;
+      this.sostenidoNativo.boton = copia.boton;
+      return { ...base, ok: true, ejecutado: true, via: "nativo-propio", llamadaNativa: llamada, eventos: llamada.args.sobre.eventos, ...(r.observado ? { observado: r.observado } : {}) };
+    } catch (e) {
+      return { ...base, ok: false, ejecutado: false, via: "none", codigo: "no_target_app", motivo: e instanceof Error ? e.message : "fallo del comando nativo", llamadaNativa: llamada };
+    }
+  }
+
+  private async enOtraNeurona(orden: Orden, ensayo: boolean): Promise<ResultadoEjecucion> {
+    const ctx = this.ctx;
+    const base = { orden, destino: ctx.destino };
+    const fallo = (codigo: CodigoEjecucion, motivo: string, extra: Partial<ResultadoEjecucion> = {}): ResultadoEjecucion =>
+      ({ ...base, ok: false, ejecutado: false, via: "none", codigo, motivo, ...extra });
+    if (orden.verbo === "wait") {
+      if (ensayo) return { ...base, ok: true, ejecutado: false, via: "dry-run" };
+      await (this.puertos.dom?.dormir ?? dormirReal)(orden.args.ms);
+      return { ...base, ok: true, ejecutado: true, via: "espera", observado: { ms: String(orden.args.ms) } };
+    }
+    const canal = this.puertos.canalRemoto;
+    if (!canal) return fallo("no_port", "Canal remoto no disponible");
+    if (!ctx.neuronaDestino) return fallo("no_target_app", "Falta neuronaDestino para destino 'otra-neurona'");
+    const plan = ordenesRemotas(orden, cuadroEfectivo(ctx));
+    if ("codigo" in plan) return fallo(plan.codigo, plan.motivo);
+    for (const o of plan.ordenes) {
+      const def = obtenerDefinicion(o.nombre);
+      if (!def || !def.validar(o.args)) return fallo("no_remote_mapping", `la orden remota ${o.nombre} no pasa la validación del canal`, { ordenesRemotas: plan.ordenes });
+      if (!nivelPermite(ctx.nivelDestino, def.nivel as NivelDestino)) {
+        return fallo("level_denied", `Nivel destino '${ctx.nivelDestino}' insuficiente (requiere '${def.nivel}')`, { ordenesRemotas: plan.ordenes });
+      }
+    }
+    if (ensayo) return { ...base, ok: true, ejecutado: false, via: "dry-run", ordenesRemotas: plan.ordenes };
+    let enviadas = 0;
+    for (const o of plan.ordenes) {
+      const args = obtenerDefinicion(o.nombre)!.validar(o.args)!;
+      let r: RespuestaOrden;
+      try {
+        r = await canal.mandarOrden(ctx.neuronaDestino, o.nombre, args, { nivel: ctx.nivelDestino as Nivel });
+      } catch (e) {
+        r = { tipo: "respuesta", nonce: "", ok: false, motivo: e instanceof Error ? e.message : "sin respuesta" };
+      }
+      if (!r.ok) {
+        return fallo("remote_failed", `la otra neurona rechazó ${o.nombre}: ${r.motivo}`, {
+          ordenesRemotas: plan.ordenes,
+          ejecutado: enviadas > 0,
+          observado: { enviadas: String(enviadas), de: String(plan.ordenes.length) },
+        });
+      }
+      enviadas += 1;
+    }
+    return { ...base, ok: true, ejecutado: true, via: plan.via, ordenesRemotas: plan.ordenes, observado: { enviadas: String(enviadas), ...(plan.nota ? { nota: plan.nota } : {}) } };
+  }
+}
+
+// ── Atajos ────────────────────────────────────────────────────────────────────
+
+/** Ejecuta una sola orden con un ejecutor nuevo (sin memoria de ids ni teclas mantenidas entre llamadas). */
+export async function ejecutarOrden(
+  orden: Orden,
+  ctx: ContextoEjecucion,
+  puertos?: PuertosEjecucion,
+  opciones: { id?: string; accion?: AccionControl } = {},
+): Promise<ResultadoEjecucion> {
+  return new EjecutorControl(ctx, puertos).ejecutar(orden, opciones);
+}
+
+/**
+ * Ejecutor para `SesionControl`: un `EjecutorControl` por sesión. Cada acción debe traer su `Orden`
+ * tipada; un fallo se lanza con su código («stale_target: …») para que la sesión lo registre. Las
+ * acciones del dock del reflejo (atrás/adelante) van al historial cuando la sesión no trae las suyas.
+ * El resultado completo (via, observado, eventos) va en `resultado`.
+ */
+export function ejecutorDeSesion(ctx: ContextoEjecucion, puertos?: PuertosEjecucion): EjecutorFn {
+  const ej = new EjecutorControl(ctx, puertos);
+  return async (accion) => {
+    if (!accion.orden) {
+      if (accion.tipo === "dock" && ctx.destino === "os" && (accion.objetivo === "atras" || accion.objetivo === "adelante")) {
+        const r = ej.dom.historial(accion.objetivo);
+        if (!r.ok) throw new Error(`${r.codigo}: ${r.motivo}`);
+        const salida = { ok: true, resultado: r };
+        return salida;
+      }
+      throw new Error(`bad_command: la acción «${accion.tipo}» no trae la orden tipada de la gramática`);
+    }
+    const r = await ej.ejecutar(accion.orden, { accion });
+    if (!r.ok) throw new Error(`${r.codigo ?? "bad_command"}: ${r.motivo ?? "orden rechazada"}`);
+    if (r.requiereConfirmacion) throw new Error(`needs_confirmation: ${r.motivo ?? "requiere confirmación"}`);
+    const salida = { ok: true, resultado: r };
+    return salida;
+  };
 }
