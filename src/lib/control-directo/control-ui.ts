@@ -33,6 +33,7 @@ import type { EstadoFinal, EventoSesion, LineaPlan, ResultadoSesion } from "./se
 import { CapaTinta } from "./tinta";
 import type { Orden } from "./gramatica-tipos";
 import type { ResultadoTinta } from "./tinta";
+import { hablarRespuesta, detenerRespuestaActual } from "./voz-respuesta";
 
 export type EstadoCompanero =
   | "inactivo"
@@ -460,6 +461,15 @@ export class ControladorControlUI {
         else if (l.simulada && l.objetivo) parche.estado = "apuntando";
         this.poner(parche);
         this.anunciar(`${l.simulada ? "Ensayo" : l.ejecutada ? "Hecho" : "Línea"}: ${l.linea}`);
+        // Hablar respuestas: si la línea es un `say`, reproducir el texto con la voz configurada
+        const lineaTexto = e.linea.linea.trim();
+        if (lineaTexto.startsWith("say ")) {
+          const texto = lineaTexto.slice(4).trim().replace(/^"|"$/g, "");
+          if (texto) {
+            const a = this.ajustes();
+            void hablarRespuesta(texto, { voz: a.voz });
+          }
+        }
         return;
       }
       case "confirmacion": {
@@ -479,7 +489,9 @@ export class ControladorControlUI {
       return { ...l, objetivo: previa?.objetivo ?? this.objetivoDe(l.linea) };
     });
     const pendiente = r.pendiente ? { linea: r.pendiente.linea, razon: r.pendiente.razon, objetivo: this.objetivoDe(r.pendiente.linea) } : null;
-    const dicho = r.dicho.length ? r.dicho[r.dicho.length - 1] : r.resumen && r.resumen !== "done" ? r.resumen : null;
+    const ultimoSay = r.dicho.length ? r.dicho[r.dicho.length - 1] : null;
+    const resumen = r.resumen && r.resumen !== "done" ? r.resumen : null;
+    const dicho = ultimoSay ?? resumen ?? null;
     const estado = ESTADO_DE_FINAL[r.final] ?? "hecho";
     const parche: Partial<EstadoControlUI> = {
       corriendo: false,
@@ -505,6 +517,11 @@ export class ControladorControlUI {
     } else this.olvidarEspera();
     this.poner(parche);
     this.anunciar(`${PALABRA_ESTADO[estado]}. ${mensaje}`);
+    // Hablar respuesta final: si hay un resumen distinto del último say, reproducirlo
+    if (resumen && resumen !== ultimoSay) {
+      const a = this.ajustes();
+      void hablarRespuesta(resumen, { voz: a.voz });
+    }
     const gen = this.generacion;
     void this.guardado.then((motivo) => {
       if (motivo && gen === this.generacion) this.poner({ mensaje: `${mensaje} ${motivo}`.trim() });
