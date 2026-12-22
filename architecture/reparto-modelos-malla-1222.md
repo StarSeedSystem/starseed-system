@@ -103,6 +103,10 @@ orígenes de `STARSEED_SERVIDOR_IA_ORIGENES`. A cualquier otra página se le con
 No entra sola en el enrutador de Astraura: una conversación privada no debe acabar en el nodo de otra persona sin que se
 elija. El nodo se ofrece mientras StarSeed OS esté abierto en él, fuera de `/genesis`, donde la malla no se monta.
 
+**Almacén de modelos:** los que no caben o no se usan en un nodo se guardan en la Maggabox, en
+`~/StarSeed-almacen/modelos-ia/`, con su huella sha256 al lado (Maggasukha, 22-12). Es almacén, no motor: por internet no se
+puede ejecutar un modelo desde otro disco a una velocidad útil.
+
 **En la pantalla:** `/agent?tab=recursos-ia` → «Reparto entre nodos». Donde el OS corre en el propio nodo, ahí mismo se
 enciende y apaga el servidor-ia, se ve qué nodos contestan y se parte un modelo entre nodos (`/api/mando/reparto-ia`).
 
@@ -138,14 +142,19 @@ servicio no llegó a contestar en 100 s con 300 a 800 MB de RAM libres: ahí con
 Maggabox contestó en 44,5 s partiendo de apagada. El modelo de 7B del A1 no contestó en 150 s; por eso `auto` tiene límite de
 espera y relevo.
 
+Con el límite en 30 s, la primera respuesta de `auto` tardó 31,3 s (relevo incluido) y la segunda 1,9 s, las dos con
+`qwen2.5:0.5b` de la Mac.
+
+**Migración `20261224010000_ia_publica.sql`:** aplicada en producción el 22-12 con el sí de Maggasukha. Comprobada allí con dos
+cuentas en una transacción deshecha; sin sesión no se puede llamar a las funciones ni leer las tablas.
+
 **Capa pública**, en un contenedor con dos navegadores Chromium, dos cuentas, PostgreSQL 16 y un motor de mentira: la
 pregunta llegó y volvió por WebRTC en 5,2 s y la base de datos no la vio. El cupo del nodo, no preguntarse a sí misma y
 apagar funcionan. Entre dos casas distintas no está probado.
 
 ## 7. Lo que falta
 
-- Aplicar la migración `20261224010000_ia_publica.sql` en producción, con el sí de Maggasukha. Hasta entonces la pantalla
-  dice que la IA pública no está activada.
-- Probarla entre dos aparatos reales de cuentas y redes distintas.
+- Probar la IA pública entre dos aparatos reales de cuentas y redes distintas.
 - Que un nodo sin pantalla (la Maggabox, el A1) pueda ofrecerse sin tener StarSeed OS abierto.
+- Las dos USB 3.2 de 128 GB, cuando lleguen: sumarlas como almacén de modelos.
 - El guion para Windows.

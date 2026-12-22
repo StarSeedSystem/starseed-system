@@ -4609,7 +4609,7 @@ Pendiente: almacén cifrado del portapapeles (hoy solo memoria de la pestaña) y
 El servidor-ia encuentra a los demás nodos propios (los `starseed-*` de SSH), sirve los `.gguf` de cada uno bajo demanda y se
 enciende, se apaga y se ve desde «Reparto entre nodos». Capa pública para personas con cuenta (decisión de Maggasukha): la
 pregunta va directa y cifrada entre los dos aparatos y la base solo los presenta. Ofrecer está apagado de fábrica.
-**Pendiente:** aplicar `20261224010000_ia_publica.sql` con su sí y probarla entre dos redes reales. Contrato: `architecture/reparto-modelos-malla-1222.md`.
+Migración `20261224010000_ia_publica.sql` aplicada en producción con su sí. **Pendiente:** probarla entre dos redes reales. Contrato: `architecture/reparto-modelos-malla-1222.md`.
 
 ## 2026-12-22 — REP1222A · Modelos de IA repartidos entre procesadores, almacenes y nodos
 **Sesión por:** Claude (Opus 5.6), a petición de Maggasukha.
