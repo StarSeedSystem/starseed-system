@@ -31,7 +31,7 @@ export interface OpcionesRepetir {
   /** Cuadro de pantalla (píxeles) donde caen las coordenadas. */
   cuadro?: { ancho: number; alto: number; puntero?: [number, number] | null };
   /** Plataforma del destino (zoom, atajos y tecla Delete). */
-  plataforma?: "mac" | "linux" | "windows";
+  plataforma?: "macos" | "linux" | "windows";
   /** Neurona destino (para el cerrojo). */
   neurona?: string;
   /** Reloj en ms (por defecto `performance.now()`). */
@@ -54,7 +54,7 @@ function extraerLineasPorTurno(plan: LineaPlan[]): string[][] {
 function marcaTextoNoGuardado(lineas: string[]): string[] {
   return lineas.map((l) => {
     const p = l.trimStart();
-    if (p.startsWith("type ") && !/^type\s+["'`]/.test(p)) {
+    if (/^type(\s|$)/.test(p) && !/^type\s+["'`]/.test(p)) {
       return `${l}  // texto no guardado`;
     }
     return l;
@@ -88,5 +88,14 @@ export async function repetirEnEnsayo(
     bloqueos: undefined,
   });
 
-  return control.ejecutar(registro.peticion);
+  const resultado = await control.ejecutar(registro.peticion);
+
+  resultado.plan = resultado.plan.map((linea) => {
+    if (linea.linea.includes("texto no guardado")) {
+      return { ...linea, veredicto: "rechazada" as const, ejecutada: false };
+    }
+    return linea;
+  });
+
+  return resultado;
 }
