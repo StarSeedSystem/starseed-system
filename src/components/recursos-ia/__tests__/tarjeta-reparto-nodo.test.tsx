@@ -71,3 +71,17 @@ it("ofrecer la IA empieza apagado, avisa de lo que se ve y se guarda en este nav
     expect(ofreceIaPublica()).toBe(false);
     expect(ordenes).toEqual([200, 50, 50].map((solicitudesDia, i) => ({ accion: "ofrecer", encender: i < 2, solicitudesDia })));
 });
+
+it("prefiere las liberadas de fábrica y deja apagarlo", async () => {
+    const ordenes: unknown[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (_u: string, init?: RequestInit) => {
+        if (init?.body) ordenes.push(JSON.parse(String(init.body)));
+        return Response.json({ ...BASE, liberados: ordenes.length === 0 });
+    }));
+    render(<TarjetaRepartoNodo />);
+    const casilla = (await screen.findByRole("checkbox", { name: /Preferir las versiones liberadas/ })) as HTMLInputElement;
+    expect(casilla.checked).toBe(true);
+    fireEvent.click(casilla);
+    await waitFor(() => expect(casilla.checked).toBe(false));
+    expect(ordenes).toEqual([{ accion: "preferir", liberados: false }]);
+});

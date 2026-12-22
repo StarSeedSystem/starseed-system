@@ -173,7 +173,24 @@ modelos fusionados propios, libres pero seguros, se diseñarán más adelante.
   rápidas. `capasLigeras` dice qué cabe en cada nodo: Needle elige la herramienta, Bonsai contesta lo sencillo y BitNet
   piensa un poco más. Needle no conversa: no pasa por `/v1/chat/completions`, sigue en su puerta de decisiones.
 
-## 8. Lo que falta
+## 8. Decisiones rápidas: qué herramienta pide la persona (REP1222G)
+
+`src/lib/astraura/herramientas/elegir.ts` decide antes de llamar al modelo grande, por capas:
+
+1. **Regla** (0 ms): la frase nombra una sola herramienta, o una con bastante más claridad que las demás.
+2. **Needle y Laya a la vez**, como mucho 1,5 s: vale si coinciden; si discrepan, manda Laya con confianza de 0,6 o más.
+3. **El modelo grande**, con una lista de cinco como mucho en vez de todo el catálogo.
+
+- Entran las secciones del OS, el control remoto, los envíos y antenas de la malla, toda la Librería y las secciones de
+  MetaGenesis. Lo nuevo que se registre en esas listas entra solo.
+- **Solo sugiere.** La acción la emite Astraura y conserva sus permisos. `controlar_neurona` abre el control del aparato
+  que se nombra; el otro aparato decide si lo permite.
+- Astraura no elige antena: eso es del elector de caminos (`architecture/autoenrutamiento-directo-primero.md`).
+- **Laya desde cualquier nodo propio:** `/v1/systemone` pregunta a la Laya de la neurona y, si no está o no tiene memoria, a
+  la de otro nodo de la persona. Nunca a un nodo ajeno. El navegador entra por aquí: el puerto 4470 no admite páginas.
+- Se apaga con «Selección automática de herramientas», en los ajustes de inteligencia.
+
+## 9. Lo que falta
 
 - Probar la IA pública entre dos aparatos reales de cuentas y redes distintas.
 - Que un nodo sin pantalla (la Maggabox, el A1) pueda ofrecerse sin tener StarSeed OS abierto.

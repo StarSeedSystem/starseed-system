@@ -1696,7 +1696,7 @@ function LibraryContent() {
   const rutaParam = searchParams.get("ruta") || "";
   const archivoParam = searchParams.get("archivo") || "";
   // Buscador grande del hero: filtra los paquetes instalables en vivo.
-  const [storeQuery, setStoreQuery] = useState("");
+  const [storeQuery, setStoreQuery] = useState(() => searchParams.get("q") || "");
 
   // Ficha detallada (App Store / Play Store) — modal.
   const [detailItem, setDetailItem] = useState<LibraryDetailItem | null>(null);
@@ -1714,6 +1714,8 @@ function LibraryContent() {
     setTab(next.top);
     setCollectionTab(next.inner);
     setArea(resolveInitialArea(searchParams.get("area")));
+    const q = searchParams.get("q");
+    if (q) setStoreQuery(q);
   }, [searchParams]);
 
   // Navegación interna de la colección (usada por los paneles conservados).

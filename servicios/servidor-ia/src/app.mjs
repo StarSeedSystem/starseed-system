@@ -39,6 +39,8 @@ export const MOTORES = [
     { id: "llama-cpp", nombre: "llama.cpp (StarSeed)", base: "http://127.0.0.1:8796/v1" },
     MOTOR_PROPIO,
 ];
+/** Tope de una decisión en cada nodo: cargar Laya en frío tarda más, y entonces decide otro. */
+const DECISION_MS = 5000;
 export const LAYA = "http://127.0.0.1:4470/v1/systemone";
 const CATALOGO_MS = 30_000;
 const SONDA_MS = 1_500;
@@ -390,14 +392,22 @@ export function crearApp({ token = "", motores = MOTORES, pares = [], fetchImpl 
         return conRelevo(c, lista, cuerpo, { conPaciencia: virtual });
     });
 
-    // Decisiones tipadas (contrato openjev) con Laya local: lo mismo que /api/jev/systemone.
+    // Decisiones tipadas (contrato openjev): la Laya de esta neurona y, si no está, la de otro nodo de la
+    // persona. Nunca la de un nodo ajeno ni más de un salto: la frase que se juzga es privada.
     app.post("/v1/systemone", async (c) => {
-        try {
-            const r = await fetchImpl(laya, { method: "POST", headers: { "Content-Type": "application/json" }, body: await c.req.text() });
-            return new Response(r.body, { status: r.status, headers: { "Content-Type": "application/json" } });
-        } catch {
-            return errorOpenAI(c, 502, "Laya no contesta en esta neurona.", "motor_caido");
+        const body = await c.req.text();
+        const otros = c.req.header(CABECERA_SALTO) ? [] : destinos().filter((d) => d.par && !d.publico);
+        const puertas = [{ id: "esta", url: laya, headers: { "Content-Type": "application/json" } }, ...otros.map((d) => ({ id: d.id, url: `${d.base}/systemone`, headers: cabeceras(d) }))];
+        for (const p of puertas) {
+            try {
+                const r = await fetchImpl(p.url, { method: "POST", headers: p.headers, body, signal: AbortSignal.timeout(DECISION_MS) });
+                const texto = await r.text();
+                if (r.ok) return new Response(texto, { headers: { "Content-Type": "application/json", "X-StarSeed-Laya": p.id } });
+            } catch {
+                /* la siguiente */
+            }
         }
+        return errorOpenAI(c, 502, "Laya no contesta en ninguno de tus nodos.", "motor_caido");
     });
 
     /** Solicitudes en marcha ahora: la puerta pública cede si hay alguna. */

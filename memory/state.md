@@ -4620,3 +4620,9 @@ modelos (`starseed/conjunto`). `repartir.mjs` parte un GGUF entre nodos por SSH 
 la Biblioteca. Contrato y mediciones: `architecture/reparto-modelos-malla-1222.md`.
 **Regla:** los trozos de un modelo solo van a nodos propios y por túnel; a la capa pública, solicitudes enteras y públicas.
 **Pendiente:** guion para Windows (lo demás, en REP1222B).
+
+## 2026-12-22 — REP1222F y REP1222G · Versiones liberadas y decisiones por capas
+Junto a cada modelo descargado se sugiere su última versión liberada compatible, comprobada en Hugging Face; los nodos propios
+la prefieren y la IA pública solo usa oficiales (decisión de Maggasukha). Regla, Needle y Laya señalan la herramienta antes
+del modelo grande, entre el OS, la red, la Librería y MetaGenesis. **Más adelante:** modelos fusionados propios; no empezarlos sin
+su palabra. Contrato: `architecture/reparto-modelos-malla-1222.md` §7 y §8.
