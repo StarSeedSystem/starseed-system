@@ -228,8 +228,9 @@ def _preguntar(r):
 
 def no_relanzar(registro, ahora):
     """PURA: tareas con hilo abierto, lanzadas hace menos de 24 h o ya `MAX_POR_TAREA` veces. Un hilo
-    que acabó por fallo del medio (`FALLO_MEDIO`) no cuenta: la tarea no tuvo su oportunidad."""
-    contadas = [x for x in _filas(registro) if x.get("final") != FALLO_MEDIO]
+    que acabó por fallo del medio (`FALLO_MEDIO`) o que nunca arrancó (`sin_arrancar`) no cuenta: la tarea no tuvo
+    su oportunidad."""
+    contadas = [x for x in _filas(registro) if x.get("final") != FALLO_MEDIO and not x.get("sin_arrancar")]
     return (L.bloqueadas_por_historial(contadas, ahora, REPETIR_TRAS_H, MAX_POR_TAREA)
             | {str(x["tarea"]) for x in abiertos(registro)})
 
@@ -838,6 +839,8 @@ def motivo_medio(medio):
         return ""
     if estado == "requiere_alex":
         return "sin sesión (%s)" % (medio.get("siguiente_paso") or detalle or "inicia sesión en la app Cloudroom")
+    if "la Mac tardó" in detalle:
+        return detalle  # (CLR1205C) no es que Cloudroom no esté disponible: la Mac iba cargada
     return "app sin instalar" if "sin instalar" in detalle or not detalle else "no disponible (%s)" % detalle
 
 
@@ -1009,7 +1012,23 @@ def _libre(progreso, tid):
     return e.get("estado") in RN.ESTADOS_REPARTIBLES and e.get("medio") in (None, "", MEDIO, MEDIO_LOCAL)
 
 
-def decidir(fila, ramas, hilos, progreso, ahora, gracia_h=GRACIA_H, gracia_sin_empezar_h=GRACIA_SIN_EMPEZAR_H):
+#: (CLR1205C) Causa de devolver un hilo que se quedó «pending» con el tope mensual agotado.
+SIN_ARRANCAR = "en espera y con el tope mensual de hilos nuevos agotado"
+
+
+def no_va_a_arrancar(fila, hilo):
+    """PURA (CLR1205C): hilo NUEVO de la nube que sigue «pending». Con el tope mensual vigente no arrancará hasta el
+    reinicio (medido el 05-12: 12 así, esperando en vano). Uno reutilizado o de una máquina propia no gasta ese tope."""
+    if fila.get("medio") == MEDIO_LOCAL or fila.get("reusado") or not es_hilo_de_nube(hilo):
+        return False
+    if str(hilo.get("status") or hilo.get("state") or "").strip().lower() != "pending":
+        return False
+    import medio_cloudroom as MC
+    dicho = texto_final(hilo)  # lo único que puede decir sin haber empezado es el propio 429 del tope
+    return not dicho or MC.es_tope_mensual(dicho)
+
+
+def decidir(fila, ramas, hilos, progreso, ahora, gracia_h=GRACIA_H, gracia_sin_empezar_h=GRACIA_SIN_EMPEZAR_H, tope=""):
     """PURA: qué hacer con un hilo abierto: «traer» | «parche» | «devolver» | «medio» | «esperar» | «olvidar».
 
     Devuelve tupla `(decision, causa)` donde `causa` es cadena explicando por qué se olvida
@@ -1017,6 +1036,8 @@ def decidir(fila, ramas, hilos, progreso, ahora, gracia_h=GRACIA_H, gracia_sin_e
     tid = str(fila["tarea"])
     edad = ahora - _t(fila)
     hilo = hilos.get(str(fila["hilo"])) if hilos is not None else None
+    if tope and edad >= MIN_PARCHE_S and no_va_a_arrancar(fila, hilo):
+        return "devolver", SIN_ARRANCAR
     if not _prestada(progreso, tid):
         # (SUP1219J) De 140 hilos de código, 133 acabaron «olvidados» a los pocos minutos y ninguno entregó: el
         # orquestador de la Mac pisaba la marca del préstamo con su copia, aquí se daba la máquina por libre con el
@@ -1325,11 +1346,23 @@ def _reutilizar_hilos_existentes(cli, registro, ahora, res):
     return False
 
 
+def _es_lectura(orden):
+    """PURA (CLR1205C): ¿la orden de room-cli solo lee? Solo esas se repiten: un `spawn` o un `tell` que tardó pudo llegar."""
+    cuerpo = [str(x) for x in orden[1:4]]
+    return cuerpo[1:2] in (["status"], ["list"], ["usage"]) or (cuerpo[:1] == ["cloud"] and cuerpo[2:] == ["list"])
+
+
 def _json_cli(run, orden, timeout=30, maximo=200):
-    """(JSON, error) de una orden de room-cli; nunca lanza. `maximo` recorta el error (0 = el mensaje
+    """(JSON, error) de una orden de room-cli; nunca lanza. (CLR1205C) Si una LECTURA se pasa de tiempo (la Mac cargada)
+    se repite una vez con el doble de plazo. `maximo` recorta el error (0 = el mensaje
     COMPLETO del CLI: el 400 de la nube se guarda entero en el estado, no en 200 caracteres)."""
     try:
-        p = run(orden, cwd=traer_nube.RAIZ, capture_output=True, text=True, timeout=timeout)
+        try:
+            p = run(orden, cwd=traer_nube.RAIZ, capture_output=True, text=True, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            if not _es_lectura(orden):
+                raise
+            p = run(orden, cwd=traer_nube.RAIZ, capture_output=True, text=True, timeout=timeout * 2)
         if p.returncode:
             error = ((p.stderr or p.stdout or "").strip().splitlines() or ["salió con %s" % p.returncode])[-1]
             return None, error[:maximo] if maximo else error
@@ -1721,13 +1754,11 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
                     break
                 if TOPE_MENSUAL_429.search(err or "") and not es_local_grupo:
                     # (AG4) El tope mensual de hilos nuevos se agotó: se anota y no se insiste con la nube.
-                    fecha_reset = (re.search(r"resets?\s+(\d{4}-\d{2}-\d{2})", err or "", re.I) or [None, ""])[1]
-                    res["tope_mensual_detectado"] = fecha_reset or "?"
-                    if real and not seco and fecha_reset:
-                        import medio_cloudroom as MCR
-                        u = MCR.leer_uso()
-                        u["tope_mensual_hasta"] = fecha_reset
-                        MCR.guardar_uso(u)
+                    # (CLR1205C) También si el mensaje no trae fecha: sin apuntarla, cada pasada volvía a chocar.
+                    import medio_cloudroom as MCR
+                    res["tope_mensual_detectado"] = MCR.anotar_tope({}, err, ahora)["tope_mensual_hasta"]
+                    if real and not seco:
+                        MCR.guardar_uso(MCR.anotar_tope(MCR.leer_uso(), err, ahora))
                     break
                 if not CM.fallo_de_modelo(err):
                     break
@@ -1999,10 +2030,11 @@ def traer_en_fondo():
     return autocuracion_mando._traer_en_fondo()
 
 
-def seguir(aplicar=True, ahora=None, run=subprocess.run, traer=traer_en_fondo, cli=None, soltar=None, reabrir=None):
+def seguir(aplicar=True, ahora=None, run=subprocess.run, traer=traer_en_fondo, cli=None, soltar=None, reabrir=None, uso=None):
     """Mira los hilos abiertos y, con `aplicar`, trae, sube el diff-patch, devuelve u olvida.
     Devuelve {"acciones": {tid: acción}, "errores": [...]}. `soltar` y `reabrir`: avisos a la tanda viva (por defecto,
-    solo con el room-cli de verdad: las pruebas no escriben en el control del orquestador)."""
+    solo con el room-cli de verdad: las pruebas no escriben en el control del orquestador). `uso`: lo recordado de la
+    cuenta (el tope mensual); por defecto se lee solo con el room-cli de verdad."""
     ahora = time.time() if ahora is None else ahora
     soltar = soltar or (soltar_de_la_tanda if run is subprocess.run else (lambda _p: []))
     reabrir = reabrir or (reabrir_en_la_tanda if run is subprocess.run else (lambda _ids, _motivo: []))
@@ -2028,7 +2060,12 @@ def seguir(aplicar=True, ahora=None, run=subprocess.run, traer=traer_en_fondo, c
     hilos = hilos_por_id(datos) if datos is not None else None
     if hilos is None and filas:
         res["errores"].append("no pude listar los hilos (%s)" % err)
-    acciones_raw = {str(f["tarea"]): decidir(f, ramas, hilos, progreso, ahora, gracia_sin_empezar_h=GRACIA_SIN_EMPEZAR_H) for f in filas}
+    if uso is None and run is subprocess.run:
+        import medio_cloudroom as _MCU
+        uso = _MCU.leer_uso()
+    tope = tope_mensual_vigente(uso, ahora)
+    acciones_raw = {str(f["tarea"]): decidir(f, ramas, hilos, progreso, ahora, gracia_sin_empezar_h=GRACIA_SIN_EMPEZAR_H,
+                                             tope=tope) for f in filas}
     acciones = {tid: a for tid, (a, _) in acciones_raw.items()}
     causas = {tid: c for tid, (_, c) in acciones_raw.items()}
     # (CRM1024K) Los parados por un corte del proveedor o de su modelo se reanudan, no se pierden.
@@ -2110,6 +2147,8 @@ def seguir(aplicar=True, ahora=None, run=subprocess.run, traer=traer_en_fondo, c
             nota = nota_medio
         elif acciones[tid] == "traer":
             nota = "traída de Cloudroom: el hilo empujó %s" % f["rama_pedida"]
+        elif acciones[tid] == "devolver" and causas.get(tid) == SIN_ARRANCAR:
+            nota = "devuelta de Cloudroom: el hilo %s no llegó a arrancar (tope mensual hasta %s; no gasta la tarea)" % (f["hilo"], tope)
         elif acciones[tid] == "devolver":
             nota = "devuelta de Cloudroom: sin rama tras %d h (hilo %s)" % ((ahora - _t(f)) // 3600, f["hilo"])
         elif acciones[tid] == "olvidar":
@@ -2131,6 +2170,8 @@ def seguir(aplicar=True, ahora=None, run=subprocess.run, traer=traer_en_fondo, c
         cambios[tid] = {"estado": "pendiente", "medio": "", "nota": nota}
         finales[tid] = {"final": {"traer": "traida", "parche": "parche", FALLO_MEDIO: FALLO_MEDIO}.get(acciones[tid], "devuelta"),
                         "t_final": ahora}
+        if causas.get(tid) == SIN_ARRANCAR:
+            finales[tid].update(sin_arrancar=True, gasto=0)
     for tid in huer:
         cambios.setdefault(tid, {"estado": "pendiente", "medio": "", "nota": "devuelta: prestada a Cloudroom sin hilo en el registro"})
     if cambios:

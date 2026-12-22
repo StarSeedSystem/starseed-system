@@ -498,7 +498,7 @@ def fallo_de_modelo(error):
 
 def clasificar_error(error):
     """PURA: clasifica el error del CLI en tipo y motivo. Devuelve dict con:
-    - tipo: 'retirado' | 'cupo' | 'clave' | 'transitorio' | 'otro'
+    - tipo: 'tope_mensual' | 'retirado' | 'cupo' | 'clave' | 'transitorio' | 'otro'
     - motivo: descripción corta del problema
     - reintentar: bool (se puede intentar con otro modelo del mismo harness)
     - proximo_modelo: str o None (modelo alternativo sugerido)
@@ -506,6 +506,11 @@ def clasificar_error(error):
     if not error:
         return {"tipo": "otro", "motivo": "", "reintentar": False, "proximo_modelo": None}
     
+    import medio_cloudroom as MC
+    if MC.es_tope_mensual(error):  # (CLR1205C) es de la cuenta, no del modelo: probar otro no abre el hilo
+        return {"tipo": "tope_mensual", "motivo": "tope mensual de hilos nuevos de la nube", "reintentar": False,
+                "proximo_modelo": None}
+
     err_str = str(error).lower()
     
     if "404" in err_str or "model_retired" in err_str or "not found" in err_str:
