@@ -204,6 +204,10 @@ el Wi-Fi normal**. La guía termina en instalar o crear cuenta.
 - **Fondo:** el ligero de CSS si se llega desde un nodo, para no gastar internet prestado; por internet normal se pone
   encima el fondo del OS cuando carga.
 - Lo que se abre antes de aceptar es solo la web de StarSeed y sus cuentas. Por eso la descarga abre antes internet.
+- **Responde al primer toque (INT1222-O, `ventana-arranque.ts`).** La página se ve enseguida, pero StarSeed OS son varios MB
+  más y por un Wi-Fi lento tardan. Un guion pequeño dentro del HTML enseña «Conectarme gratis» y atiende todos los botones
+  desde el principio. Solo la guía espera al sistema: dice «Abriendo la guía…» y se abre al cargar, aunque la página se
+  recargue por el camino.
 
 ### Cierre automático
 
@@ -314,6 +318,7 @@ Por eso **el Wi-Fi abierto lo levantan nodos y routers**, y los teléfonos y ord
 | Portal y nodo Linux | Hecho; probado en red simulada con dos nodos y dos aparatos (`prueba-red-simulada.sh`), **sin probar con una antena real** |
 | Caminar entre nodos sin cortes: misma dirección, llamadas y descargas siguen (INT1222-H, §3) | Hecho; probado en red simulada con tres nodos, cada uno con su salida, **sin probar con antenas reales** |
 | Router doméstico como antena (`--cable`) | Hecho; mismo camino que la prueba simulada, **sin probar con un router** |
+| Botones de `/internet` antes de que cargue el sistema (INT1222-O, §4) | Hecho, con pruebas y en Chromium con el resto del código bloqueado. Solo web |
 | Botón «abrir StarSeed OS» de la ventana (INT1222-M, §4) | Hecho, con pruebas; **sin probar en un aparato**. Pide una versión nueva de la app |
 | Elección para toda la cuenta desde la guía (INT1222-J) | Hecha, con pruebas; cambia algo solo en la app instalada |
 | Términos por áreas en la guía, el registro, `/terminos` y `/privacidad` | Hechos; sin revisión de un profesional del derecho (§10) |

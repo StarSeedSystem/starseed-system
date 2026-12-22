@@ -5,6 +5,9 @@
  * Se abre sola al conectarse a la red de un nodo (que manda la ficha para abrir internet) y también por internet
  * normal, como presentación. Al llegar desde un nodo solo se alcanza StarSeed hasta aceptar las condiciones: nada de
  * lo que hace falta aquí puede venir de otro servidor.
+ *
+ * Hasta que carga el sistema, los botones los atiende el guion de `ventana-arranque.ts`, que los busca por `data-ig`.
+ * Por eso lo que depende de venir de un nodo está siempre en el HTML y se oculta con `hidden`.
  */
 
 import { useRouter } from "next/navigation";
@@ -14,7 +17,8 @@ import { Compass, Download, ExternalLink, LogIn, Wifi } from "lucide-react";
 import { SimboloStarSeed } from "@/components/marca/simbolo-starseed";
 import { EVENTO_ACCION_GUIA, abrirGuia, type AccionGuia } from "@/lib/onboarding/guia-acceso";
 import { esAppNativa } from "@/lib/nativa/puente";
-import { enlaceAceptar, guardarVisita, leerVisita, recogerVisita, type VisitaDesdeNodo } from "@/lib/malla/internet-gratuito/ventana-web";
+import { relevarGuion } from "@/lib/malla/internet-gratuito/ventana-arranque";
+import { VOLVER_DE_LA_CUENTA, enlaceAceptar, guardarVisita, leerVisita, recogerVisita, type VisitaDesdeNodo } from "@/lib/malla/internet-gratuito/ventana-web";
 import { cn } from "@/lib/utils";
 
 import { FondoLigero } from "./fondo-ligero";
@@ -61,9 +65,12 @@ export function VentanaInternet() {
         const p = new URLSearchParams(window.location.search);
         // Vuelve de entrar o crear su cuenta: el nodo abre internet y su sistema cierra la ventana.
         const vuelta = p.get("listo") === "1" ? recogerVisita() : null;
+        const ya = relevarGuion();
         setVisita(vuelta ?? leerVisita(window.location.hash));
+        setCondiciones(ya.condiciones);
+        setFaltan(ya.falta);
         if (vuelta) window.location.replace(enlaceAceptar(vuelta));
-        else if (p.get("guia") === "1") abrir();
+        else if (ya.guia || p.get("guia") === "1") abrir();
         return () => window.clearInterval(espera.current);
     }, [abrir]);
 
@@ -78,7 +85,7 @@ export function VentanaInternet() {
         if (nueva) p.set("cuenta", "nueva");
         if (visita) {
             guardarVisita(visita);
-            p.set("next", "/internet?listo=1");
+            p.set("next", VOLVER_DE_LA_CUENTA);
         }
         router.push(p.size ? `/login?${p}` : "/login");
     }, [router, visita]);
@@ -120,8 +127,10 @@ export function VentanaInternet() {
                 <section className={TARJETA} aria-labelledby="ig-conocer">
                     <h2 id="ig-conocer" className="font-semibold">¿Es tu primera vez?</h2>
                     <p className="mt-1 text-sm text-white/80">La guía te enseña cómo funciona StarSeed OS paso a paso. Al final decides si instalarlo o crear tu cuenta.</p>
-                    <button type="button" onClick={abrir} disabled={guia === "abriendo"} className={cn(BOTON, "mt-3 bg-sky-300 text-[#04121f] hover:bg-sky-200")}>
-                        <Compass className="h-5 w-5" aria-hidden /> {guia === "abriendo" ? "Abriendo la guía…" : "Empezar la guía de introducción"}
+                    <button type="button" data-ig="guia" onClick={abrir} disabled={guia === "abriendo"} className={cn(BOTON, "mt-3 bg-sky-300 text-[#04121f] hover:bg-sky-200")}>
+                        <Compass className="h-5 w-5" aria-hidden />
+                        <span data-ig-guia-normal hidden={guia === "abriendo"}>Empezar la guía de introducción</span>
+                        <span data-ig-guia-espera hidden={guia !== "abriendo"}>Abriendo la guía…</span>
                     </button>
                     {guia === "fallo" && <p role="alert" className="mt-2 text-sm text-amber-200">La guía no ha podido cargar. Toca otra vez para reintentarlo.</p>}
                 </section>
@@ -133,49 +142,47 @@ export function VentanaInternet() {
                         límite que respeta tu aparato. Los datos móviles limitados no se comparten.
                     </p>
                     <div className="mt-3 space-y-2">
-                        <a href={visita ? enlaceAceptar(visita, "abrir") : enApp ? DENTRO_DE_LA_APP : ABRIR_APP} className={cn(BOTON, SECUNDARIO)}>
+                        <a href={visita ? enlaceAceptar(visita, "abrir") : enApp ? DENTRO_DE_LA_APP : ABRIR_APP} data-ig="abrir" className={cn(BOTON, SECUNDARIO)}>
                             <ExternalLink className="h-5 w-5" aria-hidden /> Ya lo tengo: abrir StarSeed OS
                         </a>
-                        <button type="button" onClick={() => cuenta(false)} className={cn(BOTON, SECUNDARIO)}>
+                        <button type="button" data-ig="cuenta" onClick={() => cuenta(false)} className={cn(BOTON, SECUNDARIO)}>
                             <LogIn className="h-5 w-5" aria-hidden /> Iniciar sesión en mi cuenta
                         </button>
-                        <button type="button" onClick={instalar} className={cn(BOTON, SECUNDARIO)}>
+                        <button type="button" data-ig="instalar" onClick={instalar} className={cn(BOTON, SECUNDARIO)}>
                             <Download className="h-5 w-5" aria-hidden /> Instalar StarSeed OS
                         </button>
                     </div>
-                    {visita && <p className="mt-2 text-xs text-white/70">Al terminar cualquiera de estas opciones, o la guía, tu aparato queda conectado a internet y la ventana se cierra: al usarlas aceptas las condiciones de uso de abajo.</p>}
+                    <p data-ig-con hidden={!visita} className="mt-2 text-xs text-white/70">Al terminar cualquiera de estas opciones, o la guía, tu aparato queda conectado a internet y la ventana se cierra: al usarlas aceptas las condiciones de uso de abajo.</p>
                 </section>
 
                 <section className={TARJETA} aria-labelledby="ig-wifi">
                     <h2 id="ig-wifi" className="font-semibold">Solo el Wi-Fi gratis</h2>
-                    {visita ? (
-                        <>
-                            <p className="mt-1 text-sm text-white/80">
-                                Sin cuenta y sin instalar nada. Tu aparato usa su Wi-Fi normal
-                                {visita.kbps ? `, hasta ${(visita.kbps / 1000).toLocaleString("es", { maximumFractionDigits: 1 })} Mb/s` : ""}.
-                            </p>
-                            <label className="mt-2 flex min-h-[44px] cursor-pointer items-center gap-3">
-                                <input
-                                    ref={casilla}
-                                    type="checkbox"
-                                    checked={condiciones}
-                                    aria-describedby={faltan ? "ig-faltan" : undefined}
-                                    onChange={(e) => { setCondiciones(e.target.checked); setFaltan(false); }}
-                                    className="h-6 w-6 shrink-0 cursor-pointer accent-emerald-300"
-                                />
-                                <span>Acepto las condiciones de uso</span>
-                            </label>
-                            {faltan && <p id="ig-faltan" role="alert" className="mb-2 text-sm text-amber-200">Marca que aceptas las condiciones de uso para conectarte.</p>}
-                            <button type="button" onClick={conectar} className={cn(BOTON, "mt-1 bg-emerald-300 text-[#06210f] hover:bg-emerald-200")}>
-                                <Wifi className="h-5 w-5" aria-hidden /> Conectarme gratis
-                            </button>
-                        </>
-                    ) : (
+                    <div data-ig-con hidden={!visita}>
                         <p className="mt-1 text-sm text-white/80">
-                            Sin cuenta y sin instalar nada: conéctate a la red Wi-Fi «StarSeed Internet Libre» cuando tengas un nodo cerca y esta ventana se
-                            abrirá sola con el botón para navegar.
+                            Sin cuenta y sin instalar nada. Tu aparato usa su Wi-Fi normal
+                            {visita?.kbps ? `, hasta ${(visita.kbps / 1000).toLocaleString("es", { maximumFractionDigits: 1 })} Mb/s` : ""}.
                         </p>
-                    )}
+                        <label className="mt-2 flex min-h-[44px] cursor-pointer items-center gap-3">
+                            <input
+                                ref={casilla}
+                                id="ig-condiciones"
+                                type="checkbox"
+                                checked={condiciones}
+                                aria-describedby={faltan ? "ig-faltan" : undefined}
+                                onChange={(e) => { setCondiciones(e.target.checked); setFaltan(false); }}
+                                className="h-6 w-6 shrink-0 cursor-pointer accent-emerald-300"
+                            />
+                            <span>Acepto las condiciones de uso</span>
+                        </label>
+                        <p id="ig-faltan" role="alert" hidden={!faltan} className="mb-2 text-sm text-amber-200">Marca que aceptas las condiciones de uso para conectarte.</p>
+                        <button type="button" data-ig="conectar" onClick={conectar} className={cn(BOTON, "mt-1 bg-emerald-300 text-[#06210f] hover:bg-emerald-200")}>
+                            <Wifi className="h-5 w-5" aria-hidden /> Conectarme gratis
+                        </button>
+                    </div>
+                    <p data-ig-sin hidden={!!visita} className="mt-1 text-sm text-white/80">
+                        Sin cuenta y sin instalar nada: conéctate a la red Wi-Fi «StarSeed Internet Libre» cuando tengas un nodo cerca y esta ventana se
+                        abrirá sola con el botón para navegar.
+                    </p>
                     <details className="mt-3 text-sm text-white/80">
                         <summary className="min-h-[32px] cursor-pointer text-sky-200">Condiciones de uso</summary>
                         <ul className="mt-1 list-disc space-y-1.5 pl-5">

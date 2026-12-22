@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 
+import { CSS_VENTANA, GUION_VENTANA } from "@/lib/malla/internet-gratuito/ventana-arranque";
+
 import { VentanaInternet } from "./ventana-internet";
 
 export const metadata: Metadata = {
@@ -8,5 +10,11 @@ export const metadata: Metadata = {
 };
 
 export default function PaginaInternet() {
-    return <VentanaInternet />;
+    return (
+        <>
+            <style dangerouslySetInnerHTML={{ __html: CSS_VENTANA }} />
+            <VentanaInternet />
+            <script dangerouslySetInnerHTML={{ __html: GUION_VENTANA }} />
+        </>
+    );
 }
