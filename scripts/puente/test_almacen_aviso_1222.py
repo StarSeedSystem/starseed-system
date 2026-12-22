@@ -136,6 +136,28 @@ def test_mover_a_usb_comprueba_y_solo_entonces_quita(tmp_path, monkeypatch):
     assert (usb / "desde-mac/Documents/p/sub/a.txt").read_text() == "hola"
 
 
+def test_mover_a_maggabox_comprueba_huellas_y_deja_los_secretos(tmp_path, monkeypatch):
+    casa, nodo = tmp_path / "casa", tmp_path / "nodo con espacio"
+    p = casa / "Documents/p ñ"
+    (p / ".git/refs/tags").mkdir(parents=True)
+    (p / "a.txt").write_text("hola")
+    (p / ".env.local").write_text("prueba")
+    os.symlink("a.txt", p / "enlace")
+    mover = lambda: R.mover_a_maggabox(str(p), str(casa), ["bash", "-c"], str(nodo))
+    copia = nodo / "pesados/desde-mac/Documents/p ñ"
+    monkeypatch.setattr(R.json, "loads", lambda t: {"a.txt": "otra"})
+    assert mover()["verificado"] is False and (p / "a.txt").exists()  # huella distinta: no quita nada
+    monkeypatch.undo()
+    assert mover()["verificado"] is False and (p / "a.txt").exists()  # ya existe: no pisa
+    R.shutil.rmtree(copia)
+    res = mover()
+    assert res["verificado"] is True and "1 con pinta de clave" in res["estado"]
+    assert (copia / "a.txt").read_text() == "hola" and os.readlink(copia / "enlace") == "a.txt"
+    assert (copia / ".git/refs/tags").is_dir() and not (copia / ".env.local").exists()
+    assert [str(x.relative_to(p)) for x in p.rglob("*")] == [".env.local"]
+    assert R.mover_a_maggabox("/otra/cosa", str(casa), ["bash", "-c"], str(nodo))["verificado"] is False
+
+
 def test_un_traslado_nunca_acaba_en_borrado():
     ficha = {"id": "a", "ruta": "/H/Documents/StarSeed-Nexus", "accion": "trasladar:otra", "regenerable": True,
              "otra_copia": "x"}
