@@ -268,6 +268,32 @@ class Topes1221(unittest.TestCase):
         self.assertIsNone(R.parte_del_cerrojo_ocupado(reciente, "1", ahora))
         self.assertIsNone(R.parte_del_cerrojo_ocupado({"t": "x", "enMarcha": False}, "1", ahora))
 
+
+class DiscoFrena1222(unittest.TestCase):
+    """(SUP1222B) Con el disco bajo el umbral del enjambre, el paso no dice «ok»."""
+
+    def test_disco_bajo_es_aviso(self):
+        self.assertEqual(R.estado_autocuracion({"responde": True, "hechos": [], "libre_gb": 4.6}, 6.0), "aviso")
+
+    def test_disco_suficiente_es_ok(self):
+        self.assertEqual(R.estado_autocuracion({"responde": True, "hechos": [], "libre_gb": 14.8}, 6.0), "ok")
+
+    def test_sin_dato_de_disco_es_ok(self):
+        self.assertEqual(R.estado_autocuracion({"responde": True, "hechos": []}, 6.0), "ok")
+
+    def test_el_detalle_dice_por_que(self):
+        import types
+        falso = types.SimpleNamespace(revisar=lambda forzar=True: {"responde": True, "hechos": [], "libre_gb": 4.6,
+                                                                    "enjambre": {"trabajando": 0, "esperando": 0}})
+        sys.modules["autocuracion_mando"] = falso
+        try:
+            r = R.paso_autocuracion()
+        finally:
+            del sys.modules["autocuracion_mando"]
+        self.assertEqual(r["estado"], "aviso")
+        self.assertIn("no arranca tareas nuevas", r["detalle"])
+
+
 if __name__ == "__main__":
     unittest.main()
 
