@@ -14,7 +14,7 @@
  */
 
 import { useSyncExternalStore, type ComponentType } from "react";
-import { BellRing, Bot, Building2, ListTodo, MessageSquare, MessagesSquare, Send, Users } from "lucide-react";
+import { BellRing, Bot, Building2, ListTodo, MessageSquare, MessagesSquare, Send, Users, Terminal } from "lucide-react";
 
 import { nombreDeChat, type CatalogoCanon } from "@/lib/chats-genesis/canon";
 import type { VinculoChat } from "@/lib/chats-genesis/tipos";
@@ -79,6 +79,7 @@ export const NOMBRE_GRUPO: Record<GrupoChats, string> = {
 
 export const ID_DIRECCION = "direccion";
 export const ID_AGENTE_GENESIS = "genesis:agente";
+export const ID_METAGENESIS_CONSOLA = "metagenesis:consola";
 
 /**
  * Los tres puentes. GEN1114F: sin nombre aquí; el nombre es el del catálogo (`nombreDeChat` con su clave de
@@ -115,6 +116,15 @@ export function idDeEntradaVinculo(v: VinculoChat): string {
 /** Las entradas de la lista, en orden (puro). `acceso` null = no se pudo comprobar. */
 export function entradasDeLista(acceso: AccesoMeta | null, entidades: readonly EntidadLista[], vinculos: readonly VinculoChat[], catalogo: CatalogoCanon | null = null): EntradaChat[] {
     const salida: EntradaChat[] = [];
+
+    // MetaGenesis console entry — always visible, first in the group
+    const esMiembro = acceso?.miembro === true;
+    const etiquetaMeta = esMiembro ? "MetaGenesis (consola de desarrolladores)" : "MetaGenesis (solo desarrolladores)";
+    const ayudaMeta = esMiembro
+        ? "Abre la consola de MetaGenesis en ventana nueva: enjambre, olas, publicación, código del OS"
+        : "MetaGenesis es la consola de desarrolladores del OS. Pide acceso a un dueño en Ajustes › Accesos.";
+    salida.push({ id: ID_METAGENESIS_CONSOLA, grupo: "metagenesis", etiqueta: etiquetaMeta, ayuda: ayudaMeta, icono: Terminal, acento: "text-violet-400" });
+
     if (acceso?.miembro) {
         const dir = nombreDeChat(catalogo, "direccion");
         salida.push({ id: ID_DIRECCION, grupo: "metagenesis", etiqueta: dir.nombre, provisional: dir.provisional, ayuda: "Dirección · Todo · Conversación · Informes · Enjambre · Usos", icono: MessagesSquare, acento: "text-violet-300" });
