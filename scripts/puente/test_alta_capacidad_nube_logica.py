@@ -154,14 +154,14 @@ class Seguir(unittest.TestCase):
 
 class ModeloPara(unittest.TestCase):
     def test_modelo_para_alta_capacidad(self):
-        self.assertEqual(L.modelo_para({"id": "X", "alta_capacidad": True}), "claude-opus-5-5")
+        self.assertEqual(L.modelo_para({"id": "X", "alta_capacidad": True}), "claude-opus-5-6")
 
     def test_modelo_para_tres_archivos(self):
-        self.assertEqual(L.modelo_para({"id": "X", "archivos": ["a", "b", "c"]}), "claude-opus-5-5")
+        self.assertEqual(L.modelo_para({"id": "X", "archivos": ["a", "b", "c"]}), "claude-opus-5-6")
 
     def test_modelo_para_ya_fallo(self):
-        self.assertEqual(L.modelo_para({"id": "X", "archivos": ["a"]}, {"intentos_auto": 2}), "claude-opus-5-5")
-        self.assertEqual(L.modelo_para({"id": "X", "modelos_fallidos": ["nim/kimi"]}), "claude-opus-5-5")
+        self.assertEqual(L.modelo_para({"id": "X", "archivos": ["a"]}, {"intentos_auto": 2}), "claude-opus-5-6")
+        self.assertEqual(L.modelo_para({"id": "X", "modelos_fallidos": ["nim/kimi"]}), "claude-opus-5-6")
 
     def test_modelo_para_sencilla_va_a_sonnet(self):
         self.assertEqual(L.modelo_para({"id": "X", "archivos": ["a", "b"]}), "sonnet")
@@ -189,7 +189,7 @@ class CandidatasYAuto(unittest.TestCase):
         cands = [({"id": "A", "alta_capacidad": True}, "c"), ({"id": "B"}, "c"), ({"id": "C"}, "c")]
         elegidas = L.elegir_auto(cands, vivas=1, max_vivas=4, presupuesto_hoy=4.5, gastado=0)
         self.assertEqual([(t["id"], m) for t, _, m, _ in elegidas],
-                         [("A", "claude-opus-5-5"), ("B", "sonnet")])
+                         [("A", "claude-opus-5-6"), ("B", "sonnet")])
         self.assertEqual(L.elegir_auto(cands, vivas=4, max_vivas=4, presupuesto_hoy=99, gastado=0), [])
         self.assertEqual(len(L.elegir_auto(cands, vivas=0, max_vivas=4, presupuesto_hoy=99, gastado=0, maximo=1)), 1)
 

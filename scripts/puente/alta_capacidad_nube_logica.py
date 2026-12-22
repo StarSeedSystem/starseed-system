@@ -25,8 +25,8 @@ ESTADO_PRESTADA = "reasignada"
 #: Estados de una dependencia ya cumplida.
 CUMPLIDAS = {"commit", "hecho", "integrada"}
 #: Coste estimado por sesión, para el ritmo; el saldo real lo corrige `credito_claude_nube.py declarar`.
-COSTE_USD = {"claude-opus-5-5": 3.0, "sonnet": 1.0}
-MODELO_CAPAZ = "claude-opus-5-5"
+COSTE_USD = {"claude-opus-5-6": 3.0, "claude-opus-5-5": 3.0, "sonnet": 1.0}
+MODELO_CAPAZ = nivelador_claude.MODELOS["opus"]
 MODELO_ECONOMICO = "sonnet"
 
 #: (2026-10-23, MEDIDO) El carril lanzó 284 sesiones en 21 h y el crédito bajó de 236 a 50 $.
