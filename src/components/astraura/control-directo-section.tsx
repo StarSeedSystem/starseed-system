@@ -461,7 +461,7 @@ export function ControlDirectoSection({ compact, ahora, alExportar, alHablar }: 
         <label className="flex flex-col gap-1">
           <span>Motor de voz</span>
           <select className={CONTROL} aria-label="Motor de voz" disabled>
-            <option value={null}>Ningún motor fijado (usará el por defecto)</option>
+            <option value="">Ningún motor fijado (usará el por defecto)</option>
             <option value="parakeet-v3">parakeet-v3 (local)</option>
             <option value="vibeasr-158">vibeasr-158 (local)</option>
             <option value="moonshine">moonshine (local)</option>
