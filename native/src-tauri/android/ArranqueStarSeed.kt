@@ -9,14 +9,29 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.database.Cursor
+import android.net.ConnectivityManager
+import android.net.LinkProperties
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.net.Uri
+import android.net.wifi.WifiManager
+import android.net.wifi.WifiNetworkSuggestion
+import android.os.Build
 import android.os.Bundle
 import android.os.FileObserver
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.util.Base64
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.lang.ref.WeakReference
+import java.net.InetSocketAddress
+import java.security.KeyPairGenerator
+import java.security.Signature
+import java.security.spec.ECGenParameterSpec
 
 /**
  * Se crea al arrancar el proceso, antes que la actividad (como androidx.startup):
@@ -29,6 +44,8 @@ class ArranqueStarSeed : ContentProvider() {
         PuenteNativo.arrancarGuardian(app)
         (app as? Application)?.registerActivityLifecycleCallbacks(Vigia)
         Vigia.vigilarCarpeta(app)
+        RedMedida.vigilar(app)
+        WifiGratuito.vigilar(app)
         return true
     }
 
@@ -41,6 +58,185 @@ class ArranqueStarSeed : ContentProvider() {
     override fun delete(uri: Uri, selection: String?, selectionArgs: Array<String>?): Int = 0
 
     override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<String>?): Int = 0
+}
+
+/**
+ * (INT1222-E) ¿Tiene límite de datos la red por la que sale el aparato? Lo dice Android de cada red (también del Wi-Fi que
+ * da otro teléfono) y se apunta en `red.json`, que lee la puerta local: así no se presta internet limitado sin permiso.
+ */
+object RedMedida : ConnectivityManager.NetworkCallback() {
+    private const val ARCHIVO = "red.json"
+    private var ctx: Context? = null
+    private var apuntado: Boolean? = null
+    private var hayApunte = false
+
+    fun vigilar(app: Context) {
+        if (ctx != null || Build.VERSION.SDK_INT < 24) return
+        ctx = app
+        apuntar(null) // lo de la vez anterior ya no vale
+        try {
+            (app.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).registerDefaultNetworkCallback(this)
+        } catch (e: Exception) {
+            // Sin esta lectura la web pregunta a la persona, como hasta ahora.
+        }
+    }
+
+    override fun onCapabilitiesChanged(network: Network, c: NetworkCapabilities) {
+        val libre = c.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) ||
+            (Build.VERSION.SDK_INT >= 30 && c.hasCapability(NetworkCapabilities.NET_CAPABILITY_TEMPORARILY_NOT_METERED))
+        apuntar(!libre)
+    }
+
+    override fun onLost(network: Network) = apuntar(null)
+
+    @Synchronized
+    private fun apuntar(medida: Boolean?) {
+        if (hayApunte && medida == apuntado) return
+        hayApunte = true
+        apuntado = medida
+        ctx?.let { Archivos.escribir(it, ARCHIVO, JSONObject().put("medida", medida ?: JSONObject.NULL)) }
+    }
+}
+
+/**
+ * (INT1222-C) Wi-Fi gratuito de StarSeed: Android se conecta solo cuando no hay otro guardado cerca y la app entra sin
+ * abrir la ventana, demostrando que está instalada. Va aquí y no en Node porque, con datos móviles puestos, un Wi-Fi sin
+ * paso todavía no es la red por la que sale la app: hay que pedírselo a esa red. Solo con los términos aceptados: la
+ * puerta local lo deja en `gratuito.json`; aquí se contesta en `wifi-gratuito.json`. Mismo trato que `entrarWifiGratuito`
+ * de puerta.cjs, con clave P-256 nueva en cada entrada (Android no trae Ed25519 hasta la versión 13).
+ */
+object WifiGratuito : ConnectivityManager.NetworkCallback() {
+    const val PERMISO = "gratuito.json"
+    private const val ESTADO = "wifi-gratuito.json"
+    private const val NOMBRE = "StarSeed Internet Libre"
+    private const val PUERTA = "10.83.0.1"
+    private var ctx: Context? = null
+    @Volatile private var red: Network? = null
+    private var apuntado: String? = null
+
+    fun vigilar(app: Context) {
+        if (ctx != null || Build.VERSION.SDK_INT < 24) return
+        ctx = app
+        apuntar("fuera")
+        try {
+            val soloWifi = NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build()
+            (app.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).registerNetworkCallback(soloWifi, this)
+        } catch (e: Exception) {
+            // Queda la ventana del sistema, como para cualquier aparato.
+        }
+        aplicar()
+    }
+
+    private fun permitido(): Boolean = ctx?.let { Archivos.leer(it, PERMISO)?.optBoolean("activo", false) } ?: false
+
+    /** Sugiere (o retira) el Wi-Fi a Android. La primera vez Android pregunta si StarSeed puede sugerir redes. */
+    fun aplicar() {
+        val c = ctx ?: return
+        val si = permitido()
+        if (Build.VERSION.SDK_INT >= 29) {
+            try {
+                val wifi = c.getSystemService(Context.WIFI_SERVICE) as WifiManager
+                val sugerencias = listOf(WifiNetworkSuggestion.Builder().setSsid(NOMBRE).build())
+                if (si) wifi.addNetworkSuggestions(sugerencias) else wifi.removeNetworkSuggestions(sugerencias)
+            } catch (e: Exception) {
+                // Sin sugerencia, la persona elige el Wi-Fi a mano una vez y Android lo recuerda.
+            }
+        }
+        red?.let { if (si) entrarSiempre(it) }
+    }
+
+    override fun onLinkPropertiesChanged(network: Network, lp: LinkProperties) {
+        val esta = lp.linkAddresses.any { it.address.hostAddress?.startsWith("10.83.") == true }
+        if (!esta) {
+            if (network == red) onLost(network)
+            return
+        }
+        if (network == red) return
+        red = network
+        if (permitido()) entrarSiempre(network)
+    }
+
+    override fun onLost(network: Network) {
+        if (network != red) return
+        red = null
+        apuntar("fuera")
+    }
+
+    @Volatile private var hilo: Thread? = null
+
+    /** Mientras siga en ese Wi-Fi: si el nodo se reinicia o cambia, vuelve a entrar sola. */
+    @Synchronized
+    private fun entrarSiempre(network: Network) {
+        if (hilo?.isAlive == true) return
+        hilo = Thread({
+            var r: Network? = network
+            while (r != null && permitido()) {
+                val antes = apuntado
+                val ahora = entrar(r)
+                if (r == red) apuntar(ahora)
+                if (ahora == "dentro" && antes != "dentro") {
+                    // Que Android compruebe ya la red y retire su aviso de «Inicia sesión».
+                    try {
+                        (ctx?.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager)?.reportNetworkConnectivity(r, true)
+                    } catch (e: Exception) {
+                        // Lo comprobará él a su ritmo.
+                    }
+                }
+                Thread.sleep(10_000)
+                r = red
+            }
+        }, "starseed-wifi-gratuito").apply { isDaemon = true; start() }
+    }
+
+    private fun entrar(r: Network): String {
+        val c = pedir(r, "GET", "/api/captivo") ?: return "fuera"
+        if (!c.has("captive")) return "fuera"
+        if (!c.optBoolean("captive")) return "dentro"
+        val reto = pedir(r, "GET", "/instalado/reto") ?: return "no"
+        return try {
+            val claves = KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair()
+            val firma = Signature.getInstance("SHA256withECDSA").run {
+                initSign(claves.private)
+                update("starseed-internet-gratuito|${reto.getString("reto")}|${reto.getString("mac")}".toByteArray())
+                sign()
+            }
+            val cuerpo = JSONObject().put("reto", reto.getString("reto"))
+                .put("clave", Base64.encodeToString(claves.public.encoded, Base64.NO_WRAP))
+                .put("firma", Base64.encodeToString(firma, Base64.NO_WRAP))
+            if (pedir(r, "POST", "/instalado", cuerpo.toString())?.optBoolean("ok") == true) "dentro" else "no"
+        } catch (e: Exception) {
+            "no"
+        }
+    }
+
+    /** Petición a mano por la red del Wi-Fi: el portal va sin cifrar y Android no deja a la app usar HTTP de otra forma. */
+    private fun pedir(r: Network, metodo: String, ruta: String, cuerpo: String = ""): JSONObject? = try {
+        r.socketFactory.createSocket().use { s ->
+            s.connect(InetSocketAddress(PUERTA, 80), 4000)
+            s.soTimeout = 5000
+            val b = cuerpo.toByteArray()
+            val cabecera = "$metodo $ruta HTTP/1.0\r\nHost: $PUERTA\r\nContent-Type: application/json\r\nContent-Length: ${b.size}\r\nConnection: close\r\n\r\n"
+            s.getOutputStream().apply { write(cabecera.toByteArray() + b); flush() }
+            val entrada = s.getInputStream()
+            val trozo = ByteArray(2048)
+            val todo = ByteArrayOutputStream()
+            while (todo.size() < 8192) {
+                val n = entrada.read(trozo)
+                if (n < 0) break
+                todo.write(trozo, 0, n)
+            }
+            JSONObject(todo.toString("UTF-8").substringAfter("\r\n\r\n"))
+        }
+    } catch (e: Exception) {
+        null
+    }
+
+    @Synchronized
+    private fun apuntar(estado: String) {
+        if (estado == apuntado) return
+        apuntado = estado
+        ctx?.let { Archivos.escribir(it, ESTADO, JSONObject().put("estado", estado)) }
+    }
 }
 
 /** Atiende lo que la web pide por archivos (preferencia y peticiones) y arranca el servicio a la vista. */
@@ -58,6 +254,7 @@ object Vigia : Application.ActivityLifecycleCallbacks {
                 when (path) {
                     Archivos.PREFERENCIA -> principal.post { aplicarPreferencia(ctx) }
                     Archivos.PETICION -> principal.post { atenderPeticion(ctx) }
+                    WifiGratuito.PERMISO -> principal.post { WifiGratuito.aplicar() }
                 }
             }
         }

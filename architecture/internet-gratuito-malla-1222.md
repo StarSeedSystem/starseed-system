@@ -39,6 +39,23 @@ propio = malla = min(parte, límite escrito a mano)
   probado, **sin conectar todavía a los túneles**: hoy cada túnel público va por una antena a la vez (INT1222-G).
 - `ritmo.ts` aplica el límite de verdad: reserva turno por antena y sentido, y hace esperar los bytes que sobran.
 
+## 2.5. Neuronas de cuentas distintas: se unen solas, solo para internet (INT1222-B)
+
+`src/lib/malla/internet-gratuito/{identidad-efimera,aduana-publica,vinculo-publico,transporte-publico,bluetooth-publico,vinculo-publico-real}.ts`
+
+Dos aparatos con los términos aceptados que se encuentran por la red local o por Bluetooth se unen sin preguntar. No se
+reutiliza el vínculo de siempre, que lleva mensajes, archivos y llamadas: es otra clase de enlace, con su propio saludo.
+
+- **Quién es:** cada arranque crea un par de claves nuevo, solo en memoria. El otro ve un nombre `pub-…` que mañana no
+  existe; nunca la cuenta, el nombre ni el identificador del aparato.
+- **Cifrado obligatorio:** un vecino cuenta solo cuando demuestra que tiene la clave de la sesión.
+- **Aduana:** cada trama se rehace campo a campo. Hacia fuera sale únicamente el internet ofrecido a todos. Hacia dentro,
+  un extraño no puede hacerse pasar por una neurona mía, anunciar capas privadas ni retirar una puerta mía.
+- **Un aparato es mío o es público, nunca las dos cosas.** Por un enlace Bluetooth público el motor privado calla: su
+  saludo firmado diría quién soy. Un aparato propio tiene 6 s para presentarse antes de que el enlace pase a público.
+- **Bluetooth se abre solo si hace falta:** cuando esta neurona no tiene internet, o cuando el que contesta lo pide.
+- **Límite:** el mismo por segundo de §2, por la antena de ese enlace.
+
 ## 3. Una sola red Wi-Fi
 
 El mismo nombre de red en todos los nodos, el mismo rango y la **misma dirección de entrada en todos** (`10.83.0.1`),
@@ -150,10 +167,24 @@ abre el paso **antes** de cargar la última página, para que esa prueba acierte
 | Acepta | Navega. Se recuerda mientras siga conectado |
 | Pasa a otro nodo de la malla | Sin ventana: el nodo nuevo pregunta a sus vecinos |
 | Se desconecta o pierde la señal más de 60 s | Se olvida. Al volver se abre la ventana |
-| Tiene StarSeed OS con permiso | Firma un reto con su clave y entra sin ventana, con prioridad (el nodo ya lo admite; que la app lo firme es INT1222-C) |
+| Tiene StarSeed OS con los términos aceptados | La app firma un reto del nodo y entra sin ventana, con prioridad (INT1222-C). Cada 10 s comprueba que sigue dentro |
 
 El API de RFC 8908 (`/api/captivo`) existe, pero la norma exige HTTPS con certificado válido: se anuncia por DHCP 114
 solo si se configura una dirección `https://`. Sin ella funciona la redirección de siempre.
+
+### La app entra sola (INT1222-C)
+
+- **Cuándo:** solo con los términos del internet gratuito aceptados y solo si el aparato tiene una dirección `10.83.x.x`.
+  En cualquier otra red no pregunta nada a nadie.
+- **Con qué:** una clave nueva en cada entrada. El nodo comprueba que hay una app; no puede seguir a nadie entre sitios.
+- **Linux, Windows y Mac:** lo hace `entrarWifiGratuito` de `native/servidor-local/puerta.cjs`.
+- **Android:** lo hace `WifiGratuito` (`ArranqueStarSeed.kt`), que habla por la red del Wi-Fi. Con datos móviles puestos,
+  un Wi-Fi que aún no da paso no es la red de salida de la app, y desde Node no se llegaría al nodo.
+- **Conectarse al Wi-Fi sin elegirlo:** Android (desde la 10) y Linux con NetworkManager guardan «StarSeed Internet Libre»
+  por detrás de cualquier otra red conocida. Android pregunta una vez si StarSeed puede sugerir redes. En Windows, Mac e
+  iPhone hay que elegir el Wi-Fi la primera vez; después el sistema lo recuerda.
+- **Riesgo que no se puede quitar:** cualquiera puede abrir un Wi-Fi con ese mismo nombre. Lo que protege es el candado de
+  cada web (HTTPS) y el cifrado de StarSeed OS, igual que en todo Wi-Fi abierto.
 
 La firma demuestra que el aparato tiene una clave, no que contribuya. Medir lo que releva antes de darle más peso es
 INT1222-D.
@@ -206,6 +237,9 @@ Por eso **el Wi-Fi abierto lo levantan nodos y routers**, y los teléfonos y ord
 | Botón «abrir StarSeed OS» de la ventana | Abre la app si el sistema lo permite; la app aún no lleva a esta sección |
 | Elección para toda la cuenta desde la guía (INT1222-J) | Hecha, con pruebas; cambia algo solo en la app instalada |
 | Términos por áreas en la guía, el registro, `/terminos` y `/privacidad` | Hechos; sin revisión de un profesional del derecho (§10) |
+| Unión sola entre cuentas distintas, solo para internet (INT1222-B, §2.5) | Hecha; probada con enlaces simulados de red local y Bluetooth, **sin probar entre dos aparatos** |
+| Límite de datos leído del sistema (INT1222-E) | Hecho; comprobado con lo que contestan la Mac y la Maggabox. Pide una versión nueva de la app |
+| La app entra sola en el Wi-Fi gratuito (INT1222-C) | Hecho; la app de escritorio entra en el nodo de verdad en la red simulada. En Android compila y el nodo admite su firma, **sin probar en un teléfono**. Pide una versión nueva |
 | Antenas detectadas, modo automático y sugerencias (INT1222-I) | Hecho; el modo automático se probó con antenas simuladas. Leer las antenas en una neurona pide una versión nueva de la app |
 
 Maggabox (mirada el 2026-12-22, sin cambiar nada): su Wi-Fi (BCM4331, controlador `b43`) puede emitir, pero no a la vez
@@ -219,15 +253,10 @@ El primer segundo de cada descarga va sin freno por aparato (sí con el total de
 Siguiente, por orden:
 
 - **INT1222-A** · encender el Wi-Fi abierto en un nodo real y pasar el guion del §9.
-- **INT1222-B** · vínculo «solo internet público» entre cuentas distintas sin aceptar nada. Hoy la sincronización entre
-  cuentas pide aceptación, y no se puede reutilizar: abriría también archivos y mensajes. Hace falta un vínculo aparte
-  que solo lleve el canal de la puerta.
 - **INT1222-H** · direcciones compartidas, ruta que sigue al aparato y nodo ancla (§3).
-- **INT1222-C** · la app firma el reto del portal al entrar en la red (lado Node; pide compilar).
 - **INT1222-D** · peso según lo que de verdad se releva, medido y no declarado.
 - **INT1222-F** · portal dentro del propio router OpenWrt, sin nodo al lado.
 - **INT1222-G** · una misma descarga pública repartida entre varias antenas a la vez con `repartirEntreAntenas`.
-- **INT1222-E** · conexión limitada leída del sistema (Android `isActiveNetworkMetered`, NetworkManager); pide compilar.
 
 ## 9. Guion de prueba en aparatos
 
@@ -240,6 +269,15 @@ Siguiente, por orden:
 7. Con dos nodos: caminar de uno a otro con una llamada. Ni ventana ni cambio de IP.
 8. Poner el nodo a salir por el teléfono con datos móviles: el Wi-Fi gratuito se pausa solo.
 9. `--desactivar`: la red desaparece y el nodo queda como estaba.
+
+Con la app instalada y los términos aceptados (familia F17 del catálogo de pruebas). Cada aparato deja en `enlaces.log` una
+línea `internet-gratuito activo=… con-limite=… wifi=… ofrece=… otras-cuentas=…` cada vez que algo cambia:
+
+10. En cada aparato, `con-limite` coincide con lo que dice su sistema. Con datos móviles limitados sale `si` y no ofrece nada.
+11. Dos aparatos de cuentas distintas, cerca y en el mismo Wi-Fi: en menos de un minuto `otras-cuentas=1` en los dos, sin
+    preguntar. Se quita el Wi-Fi de uno: vuelve a salir por Bluetooth.
+12. El que se quedó sin internet abre una web por el otro. No ve su nombre, sus archivos ni sus otras neuronas.
+13. Cerca de un nodo, un teléfono con la app: se conecta y navega sin ventana (`wifi=dentro`), también con datos móviles.
 
 ## 10. Términos de la red
 

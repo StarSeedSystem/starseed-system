@@ -75,6 +75,7 @@ import {
   textoClaveSecreto,
   trozoArchivoBle,
   type ControlEnlaceWifi,
+  type EnlaceBleNativo,
   type EstadoBleNativo,
   type LigaduraBle,
   type MensajeBleNativo,
@@ -120,6 +121,8 @@ import {
   sincronizarCanalRapido,
   textoEspejoRegistro,
 } from "./canal-rapido-ajuste"; // BLE1109B
+import { blePublico } from "./internet-gratuito/bluetooth-publico"; // INT1222
+import { gratuitoActivo, leerGratuito } from "./internet-gratuito/ajustes"; // INT1222
 import type { EnlaceDisponible } from "./eleccion-enlace";
 import type { CanalArchivos } from "@/lib/network/archivos-malla";
 
@@ -151,6 +154,8 @@ export interface DepsBle {
   enlaceWifiDirecto?(neurona: string): boolean;
   firmar(cuerpo: unknown): Promise<unknown | null>;
   verificar(sobre: unknown): Promise<{ cuerpo: unknown; huella?: string; valido: boolean }>;
+  /** (INT1222) ¿Ese enlace es de internet público con otra cuenta? En él este motor no se presenta. */
+  enlacePublico?(e: EnlaceBleNativo): boolean;
   /** Un `tu.*` de un enlace ligado → transporte universal (ya acusó la app). */
   entregarTransporte(texto: string, origen: { enlaceId: string; etiqueta: string; syncDeviceId?: string }): void;
   /** Un `archivo.*` de un enlace ligado → motor de archivos (que siempre pregunta). */
@@ -236,6 +241,8 @@ export interface RedBle {
   enviarVideo(enlace: string, texto: string): "ok" | "descartado" | "cerrado";
   /** (LLA1108H) Bytes de vídeo esperando salir por ese enlace. */
   colaVideoBytes(enlace: string): number;
+  /** (INT1222) ¿Va una llamada por Bluetooth ahora, con quien sea? */
+  enLlamada?(): boolean;
   canalArchivos(enlace: string): CanalArchivos;
   /** Lo que llegó por ese enlace (lo no ligado, salvo el saludo, se ignora). */
   recibir(cuerpo: string, enlace: string): Promise<void>;
@@ -1280,6 +1287,12 @@ export function crearRedBle(deps: DepsBle): RedBle {
     }
   }
 
+  /** (INT1222) Sin ligadura y reservado para internet público: aquí no se dice quién es este aparato. */
+  const esPublico = (enlace: string): boolean => {
+    const x = estado?.enlaces.find((y) => y.id === enlace);
+    return !!x && !ligaduraDeEnlace(ligaduras, enlace, deps.ahora()) && deps.enlacePublico?.(x) === true;
+  };
+
   /** (BLE1108B) Un enlace abierto que no se liga se vuelve a saludar a los 2 s, 5 s y luego cada 15 s. */
   async function insistirHola(enlace: string): Promise<void> {
     if (insistiendo.has(enlace)) return;
@@ -1290,7 +1303,7 @@ export function crearRedBle(deps: DepsBle): RedBle {
         if (!abierto(enlace) || ligaduraDeEnlace(ligaduras, enlace, deps.ahora())) return;
         // (BLE1124A) No se insiste contra un enlace en descanso ni contra uno mudo: la dirección que lo abrió
         // ya no sirve y el siguiente anuncio (con la dirección nueva) lo traerá de vuelta.
-        if (caido(enlace) || estaMudo(enlace)) continue;
+        if (caido(enlace) || estaMudo(enlace) || esPublico(enlace)) continue;
         delete ultimoHola[enlace];
         registro.anotar("reintento", estado?.enlaces.find((x) => x.id === enlace)?.neurona ?? null, `el enlace sigue sin ligar tras ${Math.round(ms / 1000)} s: se vuelve a saludar`, enlace);
         await saludarPendientes().catch(nada);
@@ -1307,7 +1320,7 @@ export function crearRedBle(deps: DepsBle): RedBle {
     conClave = await hayClave();
     const destinos = filtrarSaludosConWifiDirecto(
       saludosBle({
-        enlaces: estado.enlaces,
+        enlaces: estado.enlaces.filter((x) => !esPublico(x.id)),
         ligaduras,
         vinculos: deps.vinculos(),
         cuenta: deps.neuronasCuenta?.() ?? [],
@@ -1379,6 +1392,7 @@ export function crearRedBle(deps: DepsBle): RedBle {
     },
     enviarVideo: (enlace, texto) => encolarVideo(enlace, texto),
     colaVideoBytes: (enlace) => colas.get(enlace)?.bytesVid ?? 0,
+    enLlamada: () => [...colas.values()].some((c) => c.llamadaHasta > deps.ahora()),
     canalArchivos,
     recibir,
     enviarControlEnlace,
@@ -1557,6 +1571,7 @@ async function depsReales(): Promise<DepsBle> {
         return false;
       }
     },
+    enlacePublico: (e) => blePublico.reservado(e, gratuitoActivo(leerGratuito()), Date.now()),
     firmar,
     sesiones: crearSesionesCifradas({ ahora: () => Date.now(), firmar }),
     exigirCifrado: rn.exigirCifradoRedLocal,
@@ -1683,6 +1698,12 @@ export function iniciarBluetoothDirecto(): () => void {
         if (vistos.has(m.seq)) return;
         vistos.add(m.seq);
         if (vistos.size > 2000) vistos.delete(Math.min(...vistos));
+        // INT1222: lo de otras cuentas va a su enlace aparte, que solo lleva internet público.
+        if (m.cuerpo.startsWith('{"t":"ig.')) {
+          const { cuerpo, enlace } = m;
+          void import("./internet-gratuito/vinculo-publico-real").then((v) => v.recibirPublico("ble", enlace, cuerpo)).catch(nada);
+          return;
+        }
         void r.recibir(m.cuerpo, m.enlace);
       };
       void p.escuchar(EVENTO_MENSAJE_BLE, procesar).then((q) => (vivo ? bajas.push(q) : q()));

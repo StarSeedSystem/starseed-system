@@ -14,6 +14,7 @@ import { InterruptorModoMesh } from "./interruptor-modo-mesh";
 import { SugerenciaModoBanco } from "./sugerencia-modo-banco";
 import { leerConexion, suscribirConexion } from "@/lib/malla/internet/lector-conexion";
 import { clasificarConexion } from "@/lib/malla/internet/conexion-limitada";
+import { estadoPuerta, suscribirPuerta } from "@/lib/malla/puerta/servicio";
 import { debeSugerir, registrarNegativa } from "@/lib/malla/internet/sugerencia-banco";
 
 type Props = {
@@ -106,7 +107,8 @@ export function SeccionInternet({ textos, extra, clasificacion: clasificacionPro
     if (!usaCalculoInterno) return;
     const actualizar = () => {
       const declarada = leerDeclarada();
-      const conexion = leerConexion({ navigator: { connection: (window.navigator as any).connection } });
+      // INT1222-E: en la app, lo que dice el sistema de esta conexión.
+      const conexion = leerConexion({ navigator: { connection: (window.navigator as any).connection }, nativa: { medida: () => estadoPuerta().conexionMedida } });
       const resultado = clasificarConexion({
         declarada,
         nativaMedida: conexion.nativaMedida,
@@ -114,12 +116,12 @@ export function SeccionInternet({ textos, extra, clasificacion: clasificacionPro
         saveData: conexion.saveData,
         effectiveType: conexion.effectiveType,
       });
-      setClasificacionInterna({ estado: resultado.estado, fuente: resultado.fuente });
+      setClasificacionInterna((a) => (a.estado === resultado.estado && a.fuente === resultado.fuente ? a : { estado: resultado.estado, fuente: resultado.fuente }));
     };
 
     actualizar();
-    const desuscribir = suscribirConexion({ navigator: { connection: (window.navigator as any).connection } }, actualizar);
-    return desuscribir;
+    const bajas = [suscribirConexion({ navigator: { connection: (window.navigator as any).connection } }, actualizar), suscribirPuerta(actualizar)];
+    return () => bajas.forEach((b) => b());
   }, [usaCalculoInterno]);
 
   const clasificacion = clasificacionProp ?? clasificacionInterna;

@@ -9,12 +9,13 @@ import { ANTENAS, type Antena, type PermisoLimitada } from "./limites-antena";
 
 export const CLAVE_INTERNET_GRATUITO = "starseed.internet-gratuito.v1";
 /** Subir este número vuelve a pedir la aceptación. */
-export const VERSION_TERMINOS = 1;
+export const VERSION_TERMINOS = 2;
 
 export const TERMINOS: readonly string[] = [
   "Mientras esté encendido, este aparato es router de la malla pública: por sus antenas pasan datos cifrados de otras personas.",
   "En cada antena, lo que usas de la malla y lo que ofreces tienen el mismo límite por segundo. Se ajusta solo a la capacidad y a la batería, y puedes bajarlo.",
   "Si tu conexión no tiene límite de datos, se comparte con la malla. Los datos móviles limitados no se comparten, salvo que escribas tú una velocidad y un tope al día.",
+  "Se une sin preguntar a las neuronas de otras cuentas y al Wi-Fi gratuito de StarSeed que tenga cerca. Esa unión solo lleva internet: no ven quién eres ni tus archivos.",
   "Otras personas saldrán a internet por tu conexión. Tu red local y tus aparatos no quedan a su alcance. Comprueba que tu operador permite compartirla.",
   "Puedes apagarlo cuando quieras: dejas de ofrecer y de usar la malla pública a la vez.",
 ];

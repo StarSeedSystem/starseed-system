@@ -1148,6 +1148,17 @@ async function manejarTextoNativo(m: MotorSync, cuerpo: string, ip: string, dent
     for (const t of desempaquetarLote(cuerpo) ?? []) await manejarTextoNativo(m, t, ip, true);
     return;
   }
+  // INT1222: lo de otras cuentas va a su enlace aparte, que solo lleva internet público. Nunca viaja en un lote privado.
+  if (cuerpo.startsWith('{"t":"ig.')) {
+    if (dentroDeLote) return;
+    try {
+      const { recibirPublico } = await import("@/lib/malla/internet-gratuito/vinculo-publico-real");
+      await recibirPublico("nativo", ip, cuerpo);
+    } catch {
+      /* sin el enlace público */
+    }
+    return;
+  }
   let x: unknown;
   try {
     x = JSON.parse(cuerpo);
