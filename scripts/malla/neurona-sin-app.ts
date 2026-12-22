@@ -42,7 +42,7 @@ Object.defineProperty(globalThis, "navigator", { value: { onLine: true, userAgen
 /* ── red local de la app: SSM1 por TCP con acuse, y faro UDP multicast ── */
 const vip = (n: number) => `192.168.222.${n}`;
 const vecinos = new Map<number, { ip: string; puerto: number; visto: number }>();
-const cuenta = { enviados: 0, fallidos: 0, recibidos: 0, bytes: 0, msSuma: 0, cortados: 0 };
+const cuenta = { enviados: 0, fallidos: 0, recibidos: 0, bytes: 0, msSuma: 0, cortados: 0, conexiones: 0 };
 const trama = (tipo: number, cuerpo: string): Buffer => {
   const b = Buffer.from(cuerpo, "utf8");
   const c = Buffer.alloc(10);
@@ -52,62 +52,80 @@ const trama = (tipo: number, cuerpo: string): Buffer => {
   c.writeUInt32BE(b.length, 6);
   return Buffer.concat([c, b]);
 };
-const leerTrama = (s: net.Socket, tope: number): Promise<string> =>
-  new Promise((ok, mal) => {
-    let b = Buffer.alloc(0);
-    const reloj = setTimeout(() => (s.destroy(), mal(new Error("tiempo"))), tope);
-    s.on("data", (d) => {
-      b = Buffer.concat([b, typeof d === "string" ? Buffer.from(d) : d]);
-      if (b.length >= 10 && b.length >= 10 + b.readUInt32BE(6)) {
-        clearTimeout(reloj);
-        ok(b.subarray(10, 10 + b.readUInt32BE(6)).toString("utf8"));
-      }
+/** Lee las tramas de una conexión de una en una: `null` si se cierra o no llega ninguna en `tope` ms. */
+const lector = (s: net.Socket) => {
+  let b = Buffer.alloc(0);
+  let avisa: () => void = () => undefined;
+  s.on("data", (d) => { b = Buffer.concat([b, typeof d === "string" ? Buffer.from(d) : d]); avisa(); });
+  s.on("error", () => s.destroy());
+  s.on("close", () => avisa());
+  return (tope: number): Promise<string | null> =>
+    new Promise((ok) => {
+      const fin = (x: string | null): void => { clearTimeout(reloj); avisa = () => undefined; ok(x); };
+      const reloj = setTimeout(() => fin(null), tope);
+      avisa = () => {
+        const largo = b.length >= 10 ? 10 + b.readUInt32BE(6) : Infinity;
+        if (b.length >= largo) { const t = b.subarray(10, largo).toString("utf8"); b = b.subarray(largo); fin(t); }
+        else if (s.destroyed) fin(null);
+      };
+      avisa();
     });
-    s.on("error", (e) => (clearTimeout(reloj), mal(e)));
-    s.on("close", () => (clearTimeout(reloj), mal(new Error("cerrada"))));
-  });
+};
+/** Como la app (INT1222-N): la conexión queda abierta para el mensaje siguiente. `--una-por-mensaje` imita a una app anterior. */
+const UNA_POR_MENSAJE = process.argv.includes("--una-por-mensaje");
+type Conexion = { s: net.Socket; leer: (tope: number) => Promise<string | null>; desde: number };
+const libres = new Map<string, Conexion[]>();
 let alLlegar: (deVip: string, cuerpo: string) => void = () => undefined;
-let abiertas = 0;
+let atendiendo = 0;
 const oyente = net.createServer((s) => {
-  if (abiertas >= 8) {
-    cuenta.cortados++;
-    return void s.destroy();
-  }
-  abiertas++;
-  s.on("close", () => abiertas--);
-  s.on("error", () => undefined);
-  void leerTrama(s, 3000)
-    .then((texto) => {
+  s.setNoDelay(true);
+  const leer = lector(s);
+  void (async () => {
+    for (let espera = 3000; ; espera = 20_000) {
+      const texto = await leer(espera);
+      if (texto === null) break;
+      if (atendiendo >= 8) { cuenta.cortados++; break; }
+      atendiendo++;
       const { v, j } = JSON.parse(texto) as { v: number; j: string };
       cuenta.recibidos++;
-      s.end(trama(2, '{"ok":true}'));
+      s.write(trama(2, UNA_POR_MENSAJE ? '{"ok":true}' : '{"ok":true,"sigue":true}'));
       alLlegar(vip(v), j);
-    })
-    .catch(() => undefined);
+      atendiendo--;
+      if (UNA_POR_MENSAJE) return void s.end();
+    }
+    s.destroy();
+  })();
 });
 async function enviar(ip: string, json: string): Promise<{ ok: boolean; valor?: { ms: number }; motivo?: string }> {
   const v = vecinos.get(Number(ip.split(".")[3]));
   if (!v) return { ok: false, motivo: "sin vecino" };
   const t = Date.now();
-  try {
-    if (IDA_VUELTA) await dormir(IDA_VUELTA * (1.5 + Math.random() * 0.4) + (Math.random() < PICOS ? IDA_VUELTA * 4 : 0)); // abrir la conexión y que llegue la trama
-    const s = net.connect({ host: v.ip, port: v.puerto, noDelay: true });
-    const reloj = setTimeout(() => s.destroy(), 2000);
-    s.once("connect", () => clearTimeout(reloj));
-    const acuse = leerTrama(s, 5000);
-    s.write(trama(1, JSON.stringify({ v: N, j: json })));
-    await acuse;
-    if (IDA_VUELTA) await dormir(IDA_VUELTA / 2);
-    s.destroy();
-    cuenta.enviados++;
-    cuenta.bytes += json.length;
-    cuenta.msSuma += Date.now() - t;
-    return { ok: true, valor: { ms: Date.now() - t } };
-  } catch (e) {
+  const clave = `${v.ip}:${v.puerto}`;
+  const mal = (motivo: string) => {
     cuenta.fallidos++;
-    decir("envio-mal", { a: ip, motivo: String((e as Error).message) });
-    return { ok: false, motivo: String((e as Error).message) };
+    decir("envio-mal", { a: ip, motivo });
+    return { ok: false, motivo };
+  };
+  const reserva = (libres.get(clave) ?? []).filter((c) => (!c.s.destroyed && !c.s.readableEnded && Date.now() - c.desde < 10_000) || void c.s.destroy());
+  let c = reserva.pop();
+  libres.set(clave, reserva);
+  if (IDA_VUELTA) await dormir(IDA_VUELTA * (1.5 + Math.random() * 0.4) + (Math.random() < PICOS ? IDA_VUELTA * 4 : 0)); // abrir la conexión y que llegue la trama
+  if (!c) {
+    const s = net.connect({ host: v.ip, port: v.puerto, noDelay: true });
+    c = { s, leer: lector(s), desde: 0 };
+    const abierta = await new Promise<boolean>((r) => { const reloj = setTimeout(() => r(false), 2000); s.once("connect", () => (clearTimeout(reloj), r(true))); s.once("close", () => (clearTimeout(reloj), r(false))); });
+    if (!abierta) { s.destroy(); return mal("sin conexión"); }
+    cuenta.conexiones++;
   }
+  c.s.write(trama(1, JSON.stringify({ v: N, j: json })));
+  const acuse = await c.leer(3000);
+  if (acuse === null) { c.s.destroy(); return mal("sin acuse"); }
+  if (IDA_VUELTA) await dormir(IDA_VUELTA / 2);
+  if (acuse.includes('"sigue":true') && !UNA_POR_MENSAJE) { c.desde = Date.now(); libres.get(clave)!.push(c); } else c.s.destroy();
+  cuenta.enviados++;
+  cuenta.bytes += json.length;
+  cuenta.msSuma += Date.now() - t;
+  return { ok: true, valor: { ms: Date.now() - t } };
 }
 
 async function principal(): Promise<void> {

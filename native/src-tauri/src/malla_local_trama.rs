@@ -8,9 +8,12 @@
 //
 // Una trama es:   "SSM1" | versión (1 B) | tipo (1 B) | largo (4 B, big-endian) | cuerpo
 // El cuerpo es texto UTF-8 con un objeto JSON (la capa TS lo firma y lo verifica: aquí solo
-// se transporta). Tope de 64 KiB. Una conexión TCP lleva UN mensaje y su acuse:
+// se transporta). Cada mensaje espera su acuse:
 //     quien envía  → trama «mensaje»
 //     quien escucha → trama «acuse» {"ok":true}   (si no llega, el envío NO se da por hecho)
+// INT1222-N: si el acuse trae "sigue":true, la conexión queda abierta para el mensaje siguiente. Abrir una por
+// mensaje cuesta 1 s cada vez que un Wi-Fi flojo pierde el saludo. Una app anterior no lo dice y cierra; si es
+// ella quien envía, no lo mira y cierra: las dos se entienden igual.
 //
 // También viven aquí, puras y probadas, la política de direcciones (solo la red local), el
 // limitador por IP y el buzón con número de orden que la web vacía al arrancar.
@@ -19,7 +22,7 @@
 use std::collections::{HashMap, VecDeque};
 use std::fmt;
 use std::io::{self, Read, Write};
-use std::net::{Ipv4Addr, Ipv6Addr};
+use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr};
 
 pub const MAGIA: [u8; 4] = *b"SSM1";
 pub const VERSION: u8 = 1;
@@ -37,6 +40,14 @@ pub const MAX_CUERPO_ANTERIOR: usize = 64 * 1024;
 pub const PUERTO: u16 = 47071;
 /// Cuerpo del acuse.
 pub const ACUSE_OK: &str = "{\"ok\":true}";
+/// El acuse de quien deja la conexión abierta para otro mensaje.
+pub const ACUSE_SIGUE: &str = "{\"ok\":true,\"sigue\":true}";
+/// Lo que quien envía guarda una conexión sin usar. Menos que lo que aguanta el oyente, para no escribir en una ya cerrada.
+pub const RESERVA_MS: u64 = 10_000;
+/// Lo que el oyente espera otro mensaje por la misma conexión.
+pub const INACTIVA_MS: u64 = 20_000;
+/// Conexiones sin usar que se guardan por destino.
+const RESERVA_POR_DESTINO: usize = 4;
 /// Mensajes que el oyente admite de cada IP por ventana. 300 cada 10 s (MLT1107A): el canal ya no
 /// lleva solo la sincronización, también los trozos de archivo de las neuronas vinculadas (dos de
 /// 16 KiB en base64 por trama). La app anterior admitía 30; la web lee los límites con
@@ -92,6 +103,13 @@ impl fmt::Display for ErrorTrama {
             ErrorTrama::Cerrada => write!(f, "la otra neurona cerró la conexión sin responder"),
             ErrorTrama::Io(e) => write!(f, "fallo de red: {e}"),
         }
+    }
+}
+
+impl ErrorTrama {
+    /// La otra neurona cerró la conexión. El oyente solo cierra antes de guardar un mensaje, así que se puede repetir.
+    pub fn conexion_rota(&self) -> bool {
+        matches!(self, ErrorTrama::Cerrada | ErrorTrama::Io(_))
     }
 }
 
@@ -185,19 +203,59 @@ pub fn leer_mensaje<R: Read>(r: &mut R) -> Result<String, ErrorTrama> {
     Ok(t.cuerpo)
 }
 
-/// Lado que ESCUCHA: confirma que el mensaje quedó guardado.
-pub fn acusar<W: Write>(w: &mut W) -> Result<(), ErrorTrama> {
-    escribir_trama(w, TipoTrama::Acuse, ACUSE_OK)
+/// Lado que ESCUCHA: confirma que el mensaje quedó guardado y dice si la conexión sigue abierta para otro.
+pub fn acusar<W: Write>(w: &mut W, sigue: bool) -> Result<(), ErrorTrama> {
+    escribir_trama(w, TipoTrama::Acuse, if sigue { ACUSE_SIGUE } else { ACUSE_OK })
 }
 
 /// Lado que ENVÍA: escribe el mensaje y espera el acuse. Sin acuse, el envío NO se da por hecho.
-pub fn enviar_y_esperar<S: Read + Write>(s: &mut S, cuerpo: &str) -> Result<(), ErrorTrama> {
+/// Devuelve true si la otra neurona deja la conexión abierta para el siguiente.
+pub fn enviar_y_esperar<S: Read + Write>(s: &mut S, cuerpo: &str) -> Result<bool, ErrorTrama> {
     escribir_trama(s, TipoTrama::Mensaje, cuerpo)?;
     let a = leer_trama(s)?;
     if a.tipo != TipoTrama::Acuse {
         return Err(ErrorTrama::TipoInesperado);
     }
-    Ok(())
+    Ok(a.cuerpo == ACUSE_SIGUE)
+}
+
+/// Conexiones abiertas que esperan otro mensaje, por destino.
+pub struct Reserva<S> {
+    libres: HashMap<SocketAddr, Vec<(S, u64)>>,
+}
+
+impl<S> Default for Reserva<S> {
+    fn default() -> Self {
+        Reserva { libres: HashMap::new() }
+    }
+}
+
+impl<S> Reserva<S> {
+    fn caducar(&mut self, ahora_ms: u64) {
+        self.libres.retain(|_, v| {
+            v.retain(|(_, desde)| ahora_ms.saturating_sub(*desde) < RESERVA_MS);
+            !v.is_empty()
+        });
+    }
+
+    /// La última que se usó con ese destino.
+    pub fn tomar(&mut self, destino: &SocketAddr, ahora_ms: u64) -> Option<S> {
+        self.caducar(ahora_ms);
+        self.libres.get_mut(destino)?.pop().map(|(s, _)| s)
+    }
+
+    pub fn dejar(&mut self, destino: SocketAddr, s: S, ahora_ms: u64) {
+        self.caducar(ahora_ms);
+        let v = self.libres.entry(destino).or_default();
+        if v.len() < RESERVA_POR_DESTINO {
+            v.push((s, ahora_ms));
+        }
+    }
+
+    /// Ese destino dejó de contestar: las que quedan van por el mismo camino.
+    pub fn olvidar(&mut self, destino: &SocketAddr) {
+        self.libres.remove(destino);
+    }
 }
 
 // ─────────────────────────── Política de direcciones ───────────────────────────
@@ -402,7 +460,7 @@ mod pruebas {
         let (mut srv, _) = l.accept().unwrap();
         srv.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
         assert_eq!(leer_mensaje(&mut srv).unwrap(), ochenta);
-        acusar(&mut srv).unwrap();
+        acusar(&mut srv, false).unwrap();
         assert!(h.join().unwrap().is_ok());
     }
 
@@ -461,13 +519,31 @@ mod pruebas {
             let (mut s, _) = oyente.accept().unwrap();
             s.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
             let cuerpo = leer_mensaje(&mut s).unwrap();
-            acusar(&mut s).unwrap();
+            acusar(&mut s, false).unwrap();
             cuerpo
         });
         let mut c = TcpStream::connect(dir).unwrap();
         c.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
-        enviar_y_esperar(&mut c, JSON).unwrap();
+        assert!(!enviar_y_esperar(&mut c, JSON).unwrap(), "esta no sigue abierta, como en una app anterior");
         assert_eq!(servidor.join().unwrap(), JSON);
+    }
+
+    #[test]
+    fn la_reserva_guarda_pocas_y_poco_tiempo() {
+        let (a, b): (SocketAddr, SocketAddr) = ("192.168.1.5:47071".parse().unwrap(), "192.168.1.6:47071".parse().unwrap());
+        let mut r = Reserva::default();
+        for i in 0..6 {
+            r.dejar(a, i, 1_000);
+        }
+        r.dejar(b, 9, 1_000);
+        assert_eq!(r.tomar(&a, 1_100), Some(3), "la última de las cuatro que caben");
+        assert_eq!(r.tomar(&b, 1_100), Some(9));
+        assert_eq!(r.tomar(&b, 1_100), None);
+        assert_eq!(r.tomar(&a, 1_000 + RESERVA_MS), None, "caducadas");
+        r.dejar(a, 7, 20_000);
+        r.olvidar(&a);
+        assert_eq!(r.tomar(&a, 20_000), None);
+        assert!(RESERVA_MS < INACTIVA_MS, "quien envía la suelta antes de que el oyente la cierre");
     }
 
     #[test]

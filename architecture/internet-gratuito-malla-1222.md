@@ -102,6 +102,10 @@ Salió al probar con dos procesos de verdad en vez de con el simulador (§9, «s
   local y por Bluetooth. Al renovar la clave, en el enlace público quien contesta sigue con la de antes hasta que el otro
   estrena la nueva.
 - **Unirse antes.** Sin internet y sin nadie, se mira cada 3 s durante el primer minuto; después, cada 12 s.
+- **La conexión de la red local queda abierta (INT1222-N, `malla_local.rs`).** Antes se abría una por trama, y perder el
+  saludo en un Wi-Fi flojo cuesta 1 s cada vez. Vale para todo lo que va por la red local, también archivos y mensajes
+  privados. Con un 4 % de pérdidas, 4 MB pasan de 1.700 a 4.000 kb/s (el tope puesto) y sin envíos fallidos. Con una app
+  anterior se sigue con una por trama. Pide una versión nueva de la app.
 
 ## 3. Una sola red Wi-Fi
 
@@ -334,8 +338,6 @@ Siguiente, por orden:
 
 - **INT1222-A** · encender el Wi-Fi abierto en un nodo real y pasar el guion del §9.
 - **INT1222-F** · portal dentro del propio router OpenWrt, sin nodo al lado.
-- **INT1222-N** · dejar abierta la conexión entre dos neuronas de la red local en vez de abrir una por trama, y repetir las
-  rondas del §9 desde la Maggabox. Toca la parte nativa.
 - **INT1222-K** · bajar un archivo grande a trozos por varias neuronas a la vez, donde la web lo permita.
 
 ## 9. Guion de prueba en aparatos
@@ -372,6 +374,7 @@ mueve los bytes (Node en vez de la capa nativa). Con `esbuild` queda en un archi
 - `--papel puerta` ofrece internet; `--papel cliente --plan "paginas|URL|URL"` navega por ella y mide.
 - `--ida-vuelta`, `--picos` y `--kbps` imitan un Wi-Fi peor en una sola máquina; `--sitio-local` evita salir a internet.
 - `--plan "esperar|2;…"` espera segundos; `esperar|<hora unix>` hace que dos clientes empiecen a la vez.
+- `--una-por-mensaje` se comporta como una app anterior, que abre una conexión por trama.
 - No prueba lo que es de la app: permisos del sistema, Bluetooth, que siga en segundo plano ni el proxy del aparato.
 
 Medido el 2026-12-22 por el Wi-Fi de casa entre la Mac y la Maggabox (enlace en bruto: de 5,3 a 9,2 Mb/s):
@@ -384,7 +387,7 @@ Medido el 2026-12-22 por el Wi-Fi de casa entre la Mac y la Maggabox (enlace en 
 | Lo mismo, segunda vez | 1.508 kb/s; una de cuatro páginas falló en un corte del Wi-Fi de unos segundos |
 
 Las dos rondas flojas salen de la Maggabox hacia la Mac, donde el Wi-Fi se quedaba parado a ratos (tramas de más de 3 s).
-La causa no está comprobada. Cada trama abre su propia conexión TCP, y con pérdidas eso cuesta más que tener una abierta.
+Cada trama abría su propia conexión TCP, y con pérdidas eso cuesta más que tener una abierta (INT1222-N, §4).
 
 ## 10. Términos de la red
 
