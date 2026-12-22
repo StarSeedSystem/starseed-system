@@ -97,3 +97,26 @@ export function normalizarAjustesReticulum(entrada: unknown): AjustesReticulum {
 
   return { encendida: obj.encendida, nodos: validos };
 }
+
+export const CLAVE_AJUSTES_RETICULUM = "starseed.malla.reticulum.ajustes.v1";
+
+export function leerAjustesReticulum(): AjustesReticulum {
+  if (typeof window === "undefined") return AJUSTES_FABRICA;
+  try {
+    const raw = window.localStorage.getItem(CLAVE_AJUSTES_RETICULUM);
+    return raw ? normalizarAjustesReticulum(JSON.parse(raw)) : AJUSTES_FABRICA;
+  } catch {
+    return AJUSTES_FABRICA;
+  }
+}
+
+export function guardarAjustesReticulum(ajustes: AjustesReticulum): AjustesReticulum {
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.setItem(CLAVE_AJUSTES_RETICULUM, JSON.stringify(ajustes));
+    } catch {
+      /* almacenamiento lleno */
+    }
+  }
+  return ajustes;
+}
