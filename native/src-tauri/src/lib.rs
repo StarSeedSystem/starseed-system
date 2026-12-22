@@ -94,6 +94,8 @@ mod canal_actualizacion_logica;
 mod canal_actualizacion_red;
 // (NOT1108A) Avisos del sistema de los mensajes nuevos (escritorio y Android) y su respaldo nativo.
 mod avisos_mensajes;
+// (INT1222-M) Los enlaces `starseed://` que abren la app (lista cerrada → ruta fija).
+mod enlaces_app;
 // (PENA1 · parte 2) Latido del banco de llamadas con la ventana en otro escritorio: el hilo vive en
 // `banco_latido` y solo macOS lo lanza; en el resto de plataformas el comando contesta «sin-soporte».
 mod banco_latido;
@@ -895,6 +897,10 @@ pub fn run() {
             canal_actualizacion::iniciar(app.handle());
             // (NOT1108A) Pulsar una notificación de mensaje abre su chat.
             avisos_mensajes::iniciar(app.handle());
+            // (INT1222-M) «Ya lo tengo: abrir StarSeed OS», desde la ventana del Wi-Fi gratuito.
+            if nativa::es_starseed_os(app.handle()) {
+                enlaces_app::iniciar(app.handle());
+            }
             // (PTA1108B) Estado del proxy de la puerta de internet (la página lo fija con `puerta_proxy_local`).
             puerta_proxy::iniciar(app.handle());
             control_neuronas::iniciar(app.handle()); // ORD1114Q: vigía de la sesión de control

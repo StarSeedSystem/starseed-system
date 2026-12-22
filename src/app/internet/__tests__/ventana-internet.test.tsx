@@ -55,6 +55,21 @@ describe("/internet", () => {
         expect(push).toHaveBeenCalledWith("/instalar");
     });
 
+    it("«Ya lo tengo» abre la app desde un navegador y su pantalla si ya se está dentro", () => {
+        const enlace = () => screen.getByRole("link", { name: /abrir StarSeed OS/ }).getAttribute("href");
+        abrirEn();
+        expect(enlace()).toBe("starseed://malla/internet-gratuito");
+        cleanup();
+        const t = window as unknown as { __TAURI__?: unknown };
+        t.__TAURI__ = { core: { invoke: () => Promise.resolve(null) } };
+        try {
+            abrirEn();
+            expect(enlace()).toBe("/red-mesh?vista=internet");
+        } finally {
+            delete t.__TAURI__;
+        }
+    });
+
     it("el botón abre la guía aunque tarde en montarse, y ?guia=1 la abre sola", () => {
         vi.useFakeTimers();
         const abierta = vi.fn();

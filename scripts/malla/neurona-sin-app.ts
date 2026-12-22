@@ -207,7 +207,8 @@ async function principal(): Promise<void> {
     decir("listo", { proxy: !!estadoPuerta().proxyLocal, puertas: estadoPuerta().puertas.length });
     for (const paso of PLAN.split(";")) {
       const [tipo, ...urls] = paso.split("|");
-      if (tipo === "esperar") { await new Promise((r) => setTimeout(r, Number(urls[0]) * 1000)); continue; }
+      // «esperar|2» son segundos; «esperar|<hora unix>» espera a esa hora, para que dos clientes empiecen a la vez.
+      if (tipo === "esperar") { const n = Number(urls[0]); await dormir(n > 1e9 ? n * 1000 - Date.now() : n * 1000); continue; }
       const t = Date.now();
       const rs = await Promise.all(urls.map((u) => curl(u)));
       const total = rs.reduce((a, r) => a + r.bytes, 0);

@@ -13,6 +13,7 @@ import { Compass, Download, ExternalLink, LogIn, Wifi } from "lucide-react";
 
 import { SimboloStarSeed } from "@/components/marca/simbolo-starseed";
 import { EVENTO_ACCION_GUIA, abrirGuia, type AccionGuia } from "@/lib/onboarding/guia-acceso";
+import { esAppNativa } from "@/lib/nativa/puente";
 import { enlaceAceptar, guardarVisita, leerVisita, recogerVisita, type VisitaDesdeNodo } from "@/lib/malla/internet-gratuito/ventana-web";
 import { cn } from "@/lib/utils";
 
@@ -23,6 +24,10 @@ const BOTON =
 const SECUNDARIO = "border border-white/25 bg-white/[0.04] text-white hover:bg-white/10";
 const TARJETA = "mt-4 rounded-2xl border border-white/15 bg-[#0a0f20]/75 p-4 text-left backdrop-blur-md sm:p-5";
 
+/** Fuera de la app, el enlace que la abre; dentro, la misma pantalla (`RUTA_INTERNET` en enlaces_app.rs). */
+const ABRIR_APP = "starseed://malla/internet-gratuito";
+const DENTRO_DE_LA_APP = "/red-mesh?vista=internet";
+
 /** La guía se monta con el resto del OS: si aún no escucha, se espera un poco en vez de perder el toque. */
 const guiaLista = () => typeof (window as unknown as { openStarseedGuide?: unknown }).openStarseedGuide === "function";
 
@@ -31,6 +36,7 @@ export function VentanaInternet() {
     const [visita, setVisita] = useState<VisitaDesdeNodo | null>(null);
     const [condiciones, setCondiciones] = useState(false);
     const [faltan, setFaltan] = useState(false);
+    const [enApp, setEnApp] = useState(false);
     const [guia, setGuia] = useState<"reposo" | "abriendo" | "fallo">("reposo");
     const espera = useRef<number | undefined>(undefined);
     const casilla = useRef<HTMLInputElement>(null);
@@ -51,6 +57,7 @@ export function VentanaInternet() {
     }, []);
 
     useEffect(() => {
+        setEnApp(esAppNativa());
         const p = new URLSearchParams(window.location.search);
         // Vuelve de entrar o crear su cuenta: el nodo abre internet y su sistema cierra la ventana.
         const vuelta = p.get("listo") === "1" ? recogerVisita() : null;
@@ -126,7 +133,7 @@ export function VentanaInternet() {
                         límite que respeta tu aparato. Los datos móviles limitados no se comparten.
                     </p>
                     <div className="mt-3 space-y-2">
-                        <a href={visita ? enlaceAceptar(visita, "abrir") : "starseed://malla/internet-gratuito"} className={cn(BOTON, SECUNDARIO)}>
+                        <a href={visita ? enlaceAceptar(visita, "abrir") : enApp ? DENTRO_DE_LA_APP : ABRIR_APP} className={cn(BOTON, SECUNDARIO)}>
                             <ExternalLink className="h-5 w-5" aria-hidden /> Ya lo tengo: abrir StarSeed OS
                         </a>
                         <button type="button" onClick={() => cuenta(false)} className={cn(BOTON, SECUNDARIO)}>

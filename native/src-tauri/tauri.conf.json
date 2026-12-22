@@ -81,7 +81,10 @@
     "deep-link": {
       "desktop": {
         "schemes": ["starseed"]
-      }
+      },
+      "mobile": [
+        { "scheme": ["starseed"], "host": "malla", "appLink": false }
+      ]
     }
   }
 }

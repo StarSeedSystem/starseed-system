@@ -114,8 +114,12 @@ describe("app instalada", () => {
         expect(cfg?.args).toEqual({ config: { neurona: "neurona-tableta-01", uid: "u1", silenciados: [], sistema: true } });
         // Evento de la app con la app viva.
         navegar.mockClear();
+        const pedidas = () => llamadas.filter((l) => l.cmd === "avisos_pendiente").length;
+        const antes = pedidas();
         oyentes.get("starseed://aviso-abrir")?.({ payload: "/messages?vista=mensajes&hilo=h7" });
         expect(navegar).toHaveBeenCalledWith("/messages?vista=mensajes&hilo=h7");
+        // Y se olvida la copia pendiente: enfocar la ventana más tarde no devuelve a esa ruta.
+        expect(pedidas()).toBe(antes + 1);
         // Una ruta que no es interna, nunca.
         navegar.mockClear();
         oyentes.get("starseed://aviso-abrir")?.({ payload: "https://evil.com" });
