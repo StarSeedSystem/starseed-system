@@ -20,6 +20,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Optional
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import nivelador_claude  # noqa: E402
+
 # CLA1126A: cerrojo y token para uso automático de claude
 try:
     from claude_cerrojo import (
@@ -258,12 +261,12 @@ def orden_claude(prompt: str, modelo: str = MODELO_DIRECTOR, sesion=None,
         "-p",
         prompt,
         "--model",
-        modelo,
+        nivelador_claude.id_modelo(modelo),
         "--output-format",
         "json",
         "--max-turns",
         "12",
-        "--strict-mcp-config",
+        *nivelador_claude.banderas_ligeras(),
         "--mcp-config",
         json.dumps(mcp_config_director(), ensure_ascii=False),
         # (ACC1121) La misma ficha que reciben Hermes, `agy` y Codex, aquí en el prompt de
@@ -693,13 +696,18 @@ def es_decision(texto) -> bool:
     return any(m in bajo for m in _DECISION_MARCAS)
 
 
+def _claude_preside() -> bool:
+    nivel = nivelador_claude.ajustes()
+    return bool(nivel and nivel["activo"] and nivel["presidente"])
+
+
 def modelo_presidente(es_decision_flag: bool = False) -> str:
-    """PURA. Sonnet para lo normal; Opus solo cuando hay una decisión que justifique su coste."""
-    return MODELO_DIRECTOR if es_decision_flag else MODELO_PRESIDENTE
+    """Sonnet para lo normal; Opus cuando hay una decisión o el nivelador de potencia pone a Claude a presidir."""
+    return MODELO_DIRECTOR if es_decision_flag or _claude_preside() else MODELO_PRESIDENTE
 
 
 def orden_proveedores_presidente() -> list:
-    """PURA. Orden de proveedores por capacidad y coste, sin duplicados.
+    """Orden de proveedores por capacidad y coste, sin duplicados.
 
     Hermes primero (sesión de dirección con herramientas, cuota gratuita), Claude después
     (Sonnet por defecto y Opus solo para decisiones), y el resto como respaldo.
@@ -712,6 +720,8 @@ def orden_proveedores_presidente() -> list:
     for nombre in ("hermes", "claude", "agy", "chatgpt"):
         if nombre not in orden:
             orden.append(nombre)
+    if _claude_preside():  # (NIV1222A) niveles alto y máximo: dirige Claude y Hermes queda de relevo
+        orden = ["claude"] + [n for n in orden if n != "claude"]
     return orden
 
 

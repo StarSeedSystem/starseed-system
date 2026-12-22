@@ -77,7 +77,7 @@ class RamaOrdenYBrief(unittest.TestCase):
         self.assertEqual(L.rama_pedida("ALT1022A", "20261022"), "nube/cc-20261022/ola/ALT1022A")
 
     def test_orden_cli_en_su_orden(self):
-        self.assertEqual(L.orden_cli("sonnet", "Haz X"), ["claude", "--model", "sonnet", "--cloud", "Haz X"])
+        self.assertEqual(L.orden_cli("sonnet", "Haz X"), ["claude", "--model", "claude-sonnet-5-6", "--cloud", "Haz X"])
 
     def test_orden_cli_rechaza_vacia_y_modelo_opcion(self):
         with self.assertRaises(ValueError):

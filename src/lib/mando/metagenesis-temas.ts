@@ -57,7 +57,7 @@ export const TEMAS_METAGENESIS = [
     {
         id: "configuracion",
         nombre: "Ajustes",
-        descripcion: "Cómo se comporta MetaGenesis: ajustes generales, directores y accesos.",
+        descripcion: "Cómo se comporta MetaGenesis: ajustes generales, directores, potencia de Claude y accesos.",
     },
 ] as const;
 
@@ -139,6 +139,8 @@ export const SECCIONES_METAGENESIS = [
     // Ajustes
     { id: "ajustes", etiqueta: "General", tema: "configuracion" },
     { id: "ajustes_director", etiqueta: "Directores", tema: "configuracion" },
+    // NIV1222A: el nivelador manual de Claude y el modelo de cada especialista.
+    { id: "potencia-claude", etiqueta: "Potencia de Claude", tema: "configuracion" },
     // (2026-10-10) Quién entra en MetaGenesis desde otras neuronas.
     { id: "accesos", etiqueta: "Accesos", tema: "configuracion" },
 ] as const satisfies readonly { id: string; etiqueta: string; tema: IdTema }[];

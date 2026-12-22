@@ -1018,7 +1018,7 @@ def puede_ver(fecha_hoy: datetime.date | None = None) -> bool:
 def ejecutar_ver_claude(prompt_ver: str) -> str:
     """Ejecuta `claude -p` con el prompt de verificación y devuelve la respuesta."""
     try:
-        r = subprocess.run(["claude", "-p", prompt_ver], capture_output=True, text=True, timeout=300)
+        r = subprocess.run(["claude", "-p", prompt_ver, "--strict-mcp-config", "--disable-slash-commands"], capture_output=True, text=True, timeout=300)
         if r.returncode == 0:
             return r.stdout.strip()
         return f"ERROR claude: {r.stderr.strip()[:500]}"
