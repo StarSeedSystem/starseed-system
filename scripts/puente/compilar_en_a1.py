@@ -179,9 +179,9 @@ def marca_envio(t_envio, huella):
 #: Main creció esa noche (biblioteca nueva, componentes, chat más grande) y 4096 ya no cabía; la de las
 #: 23:00, con 4096, aún pasó. El montón se pide a la medida de lo que el A1 tiene libre AL EMPEZAR:
 #: MemAvailable − margen, nunca menos del piso (lo de siempre) ni más del techo.
-HEAP_PISO_MB = int(os.environ.get("STARSEED_A1_HEAP_PISO_MB", "4096"))
+HEAP_PISO_MB = int(os.environ.get("STARSEED_A1_HEAP_PISO_MB", "5120"))
 HEAP_TECHO_MB = int(os.environ.get("STARSEED_A1_HEAP_TECHO_MB", "6144"))
-HEAP_MARGEN_MB = int(os.environ.get("STARSEED_A1_HEAP_MARGEN_MB", "1024"))
+HEAP_MARGEN_MB = int(os.environ.get("STARSEED_A1_HEAP_MARGEN_MB", "1536"))
 
 
 def heap_para(disponible_mb, piso=HEAP_PISO_MB, techo=HEAP_TECHO_MB, margen=HEAP_MARGEN_MB):
@@ -205,25 +205,37 @@ def frag_heap(piso=HEAP_PISO_MB, techo=HEAP_TECHO_MB, margen=HEAP_MARGEN_MB,
     """PURA: `sh` que deja en `$h` el montón según MemAvailable (`heap_para`) y lo anota en el registro
     (`heap=N MB`). Con menos de piso + margen disponibles espera hasta `espera_s` a que se liberen.
     Sin `/proc/meminfo` (o sin awk), el piso y sin esperar. Sin comillas simples: viaja en `sh -c '…'`."""
-    medir = 'd=$(awk "/^MemAvailable:/{print int(\\$2/1024)}" /proc/meminfo 2>/dev/null); '
-    return (medir +
-            'n=0; while [ -r /proc/meminfo ] && [ "${d:-0}" -lt %d ] && [ "$n" -lt %d ]; do '
-            'if [ "$n" -eq 0 ]; then echo "espero memoria: ${d:-?} MB disponibles, hacen falta %d"; fi; '
-            'sleep %d; n=$(( n + %d )); %sdone; '
-            'h=$(( ${d:-0} - %d )); if [ "$h" -gt %d ]; then h=%d; fi; if [ "$h" -lt %d ]; then h=%d; fi; '
-            'echo "heap=$h MB (MemAvailable ${d:-?} MB)"; '
-            % (int(piso) + int(margen), int(espera_s), int(piso) + int(margen), int(paso_s), int(paso_s), medir,
-               int(margen), int(techo), int(techo), int(piso), int(piso)))
+    medir = 'd=$(awk "/^MemAvailable:/{print int($2/1024)}" /proc/meminfo 2>/dev/null); '
+    # 10 formatos %d + 2 argumentos extras que usan %s (para medir y el done literal)
+    # Arreglamos: 8 %d para el cálculo + 2 %d para el check "no cabe" = 10 %d total
+    # Los argumentos: 8 valores numéricos + medir (como %s) + padding
+    heap_part = (
+        'n=0; while [ -r /proc/meminfo ] && [ "${d:-0}" -lt %d ] && [ "$n" -lt %d ]; do '
+        'if [ "$n" -eq 0 ]; then echo "espero memoria: ${d:-?} MB disponibles, hacen falta %d"; fi; '
+        'sleep %d; n=$(( n + %d )); done; '
+        'h=$(( ${d:-0} - %d )); if [ "$h" -gt %d ]; then h=%d; fi; if [ "$h" -lt %d ]; then h=%d; fi; '
+        'echo "heap=$h MB (MemAvailable ${d:-?} MB)"; '
+        'if [ "${d:-0}" -lt %d ]; then echo "no cabe: ${d} MB disponibles, hacen falta %d MB"; exit 2; fi '
+    )
+    return medir + heap_part % (
+        int(piso) + int(margen), int(espera_s),
+        int(margen), int(techo), int(techo), int(piso),
+        int(piso) + int(margen), int(piso),
+        int(piso) + int(margen), int(piso))
 
 
 _HEAP_AGOTADO = re.compile(r"heap out of memory|reached heap limit|ineffective mark-compacts", re.I)
+_NO_CABE = re.compile(r"no cabe: (\d+) MB disponibles, hacen falta (\d+) MB")
 
 
-def motivo_fallo(texto):
+def motivo_falla(texto):
     """PURA: la causa legible de una build roja del A1 a partir de su registro (o None). Antes el detalle
     eran los últimos 400 caracteres: media pila de V8 («onst*, v8::OOMDetails…») sin decir qué pasó."""
     t = str(texto or "")
     heap = re.findall(r"heap=(\d+) MB", t)
+    _m = _NO_CABE.search(t)
+    if _m:
+        return "no cabe en el A1 (%d MB libres, hacen falta %d MB)" % (int(_m.group(1)), int(_m.group(2)))
     if _HEAP_AGOTADO.search(t):
         return "se agotó el montón de V8 de la build%s (JavaScript heap out of memory)" % (
             " (%s MB)" % heap[-1] if heap else "")
@@ -241,9 +253,15 @@ def guion_compilar(raiz=RAIZ_A1, dist=DIST_BUILD, heap=None, marca=None):
     (REC1113A) `heap=None`: montón a la medida del A1 (`frag_heap`); un número lo fija.
     (SUP0111A) Con `marca`, al acabar BIEN deja `dist/.envio-a1`: la próxima pasada puede traerlo sin recompilar."""
     previo, techo = (frag_heap(), "$h") if heap is None else ("", "%d" % int(heap))
-    guion = ("%scd %s && rm -rf %s && STARSEED_BUILD_LIGERO=1 STARSEED_DIST=%s "
-             "NODE_OPTIONS=--max-old-space-size=%s nice -n 10 npx next build"
-             % (previo, shlex.quote(raiz), shlex.quote(dist), shlex.quote(dist), techo))
+    if heap is None:
+        piso_mb = int(HEAP_PISO_MB)
+        margen_mb = int(HEAP_MARGEN_MB)
+        no_cabe_shell = '; if [ "${d:-0}" -lt %d ]; then echo "no cabe: ${d} MB disponibles, hacen falta %d MB"; exit 2; fi' % (piso_mb + margen_mb, piso_mb)
+        guion = "%s%s nice -n 10 npx next build" % (previo, no_cabe_shell)
+    else:
+        guion = ("%scd %s && rm -rf %s && STARSEED_BUILD_LIGERO=1 STARSEED_DIST=%s "
+                 "NODE_OPTIONS=--max-old-space-size=%s nice -n 10 npx next build"
+                 % (previo, shlex.quote(raiz), shlex.quote(dist), shlex.quote(dist), techo))
     if marca and re.fullmatch(r"\d+ [0-9a-f]{16,64}", str(marca)):
         guion += " && echo %s > %s/%s" % (marca, shlex.quote(dist), MARCA_A1)
     return guion
