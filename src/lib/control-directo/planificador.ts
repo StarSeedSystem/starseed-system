@@ -263,7 +263,7 @@ export interface RespuestaEnrutador {
   text: string;
   /** El modelo paró por su límite de tokens (`finish_reason: "length"`): la última línea quedó a medias. */
   truncado?: boolean;
-  route?: { sourceId: string; model: string; free: boolean; local?: boolean; ok?: boolean };
+  route?: { sourceId: string; model: string; free: boolean; local?: boolean; ok?: boolean; missingKey?: string };
 }
 
 export type EnrutadorFn = (p: PeticionEnrutador) => Promise<RespuestaEnrutador>;
@@ -298,7 +298,7 @@ export const CADENA_PLAN_POR_DEFECTO: readonly EslabonPlan[] = [
   { fuente: "externo-pago" },
 ];
 
-export type EstadoIntentoPlan = "ok" | "caido" | "sin_modelo" | "cortado" | "truncado" | "abortado" | "saltado";
+export type EstadoIntentoPlan = "ok" | "caido" | "sin_modelo" | "sin_clave" | "cortado" | "truncado" | "abortado" | "saltado";
 
 export interface IntentoPlan {
   fuente: FuentePlan;
@@ -350,8 +350,8 @@ export interface PlanificadorCapas extends Planificador {
   turno(entrada: EntradaPlan, numero?: number, senal?: AbortSignal): AsyncGenerator<string, void, unknown>;
 }
 
-class FalloAntesDeEscribir extends Error {
-  constructor(readonly estado: "caido" | "sin_modelo", motivo: string) {
+export class FalloAntesDeEscribir extends Error {
+  constructor(readonly estado: "caido" | "sin_modelo" | "sin_clave", motivo: string) {
     super(motivo);
   }
 }
@@ -414,6 +414,9 @@ async function* trozosDelEnrutador(enrutador: EnrutadorFn, peticion: PeticionEnr
   if (senal?.aborted) throw new DOMException("el turno se paró", "AbortError");
   const r = respuesta as RespuestaEnrutador | null;
   alRuta(r?.route);
+  if (r?.route?.missingKey) {
+    throw new FalloAntesDeEscribir("sin_clave", `falta la clave para ${r.route.missingKey}`);
+  }
   // Fuentes sin flujo: el texto llega entero al final.
   if (!emitido && r?.text) yield r.text;
   if (r?.truncado) throw new RespuestaTruncada();
@@ -454,6 +457,7 @@ export function crearPlanificador(opciones: OpcionesPlanificador = {}): Planific
       clearTimeout(temporizador);
     }
     if (res.status === 404) throw new FalloAntesDeEscribir("sin_modelo", `el servidor no tiene «${r.modelo}» (HTTP 404)`);
+    if (res.status === 401 || res.status === 403) throw new FalloAntesDeEscribir("sin_clave", `falta la clave para ${r.destino.baseUrl} (HTTP ${res.status})`);
     if (!res.ok || !res.body) throw new FalloAntesDeEscribir("caido", `HTTP ${res.status}`);
     yield* textoDeSSE(res.body);
   }
@@ -561,6 +565,12 @@ export function crearPlanificador(opciones: OpcionesPlanificador = {}): Planific
           anotar({ fuente: eslabon.fuente, spec, estado: err instanceof FalloAntesDeEscribir ? err.estado : "caido", ms: reloj() - ti, motivo, fuenteReal });
         }
       }
+    }
+    // Ningún proveedor respondió: solo lanzar si el último error es sin_clave (clave faltante).
+    // Para otros errores, completar silenciosamente (comportamiento original).
+    const ultimo = intentos[intentos.length - 1];
+    if (ultimo && ultimo.estado === "sin_clave") {
+      throw new FalloAntesDeEscribir("sin_clave", ultimo.motivo ?? "falta la clave");
     }
   }
 

@@ -22,10 +22,11 @@
  * - `budget`: se acabaron los turnos, los segundos o los tokens.
  * - `unverified`: el modelo dijo `done` pero no se pudo comprobar en pantalla (la última acción no
  *   cambió nada y no quedaban turnos, o `step_done` no dio veredicto o quedó por debajo del umbral).
+ * - `sin_clave`: el único eslabón que queda necesita una clave que no está configurada.
  */
-export type EstadoFinal = "done" | "asked" | "stuck" | "stopped" | "paused" | "needs_confirmation" | "error" | "budget" | "unverified";
+export type EstadoFinal = "done" | "asked" | "stuck" | "stopped" | "paused" | "needs_confirmation" | "error" | "budget" | "unverified" | "sin_clave";
 
-export const ESTADOS_FINALES: readonly EstadoFinal[] = ["done", "asked", "stuck", "stopped", "paused", "needs_confirmation", "error", "budget", "unverified"];
+export const ESTADOS_FINALES: readonly EstadoFinal[] = ["done", "asked", "stuck", "stopped", "paused", "needs_confirmation", "error", "budget", "unverified", "sin_clave"];
 
 /** Los que se pueden reanudar (la sesión guarda la línea pendiente). */
 export const FINALES_REANUDABLES: ReadonlySet<EstadoFinal> = new Set<EstadoFinal>(["paused", "needs_confirmation"]);
@@ -43,6 +44,7 @@ export const MENSAJES_FINAL: Readonly<Record<EstadoFinal, { es: string; en: stri
   error: { es: "No se pudo terminar por un error.", en: "Could not finish because of an error." },
   budget: { es: "Se acabó el presupuesto de la sesión.", en: "The session ran out of budget." },
   unverified: { es: "Dice que terminó, pero no se pudo comprobar en pantalla.", en: "Said done, but it could not be checked on screen." },
+  sin_clave: { es: "Falta la clave de {proveedor}: ponla en Ajustes › IA o usa un modelo local", en: "Missing key for {provider}: add it in Settings › AI or use a local model" },
 };
 
 // ── Respuesta cortada por el límite de tokens (`truncated`) ───────────────────

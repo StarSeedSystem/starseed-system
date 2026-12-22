@@ -49,6 +49,7 @@ import {
   type UltimoScroll,
 } from "./instantaneas";
 import type { EntradaPlan } from "./planificador";
+import { FalloAntesDeEscribir } from "./planificador";
 import { construirContexto, promptSistema } from "./prompt-control";
 import { FocoPrevisto, type PlanLinea } from "./foco-previsto";
 import { BLOQUEOS_NEURONA, MENSAJE_OTRO_AGENTE, MENSAJE_OTRO_AGENTE_EN, modoActua, type RegistroBloqueos, type SoltarBloqueo } from "./bloqueo-agente";
@@ -496,6 +497,7 @@ const ESTADO_DE_FINAL: Readonly<Record<EstadoFinal, EstadoSesion>> = {
   needs_confirmation: "pausada",
   error: "error",
   unverified: "completada",
+  sin_clave: "error",
 };
 
 /** El resultado de una petición rechazada porque ya corre otra (no toca la sesión en marcha). */
@@ -557,6 +559,7 @@ class ErrorPlanificador extends Error {
   constructor(
     mensaje: string,
     readonly lineas: number,
+    readonly estado?: "caido" | "sin_modelo" | "sin_clave",
   ) {
     super(mensaje);
   }
@@ -1263,9 +1266,12 @@ export class SesionControl {
         return await this.unTurno(numero);
       } catch (e) {
         if (!(e instanceof ErrorPlanificador)) throw e;
+        if (e.estado === "sin_clave") {
+          this.terminar("sin_clave", e.message, { codigo: "missing_key" });
+          return this.nuevoEstadoTurno(numero);
+        }
         if (e.lineas === 0 && intentos < reintentos && !this.parado() && !this.final) {
           intentos += 1;
-          // El intento fallido se llevó los avisos del turno anterior: el mismo turno los recibe otra vez.
           this.avisos = [...avisosAntes, ...this.avisos.filter((a) => !avisosAntes.includes(a))];
           continue;
         }
@@ -1356,6 +1362,7 @@ export class SesionControl {
     const limites = limitesEfectivos(this.config.limites);
     const fallo = (e: unknown, lineas: number): ErrorPlanificador => {
       if (lineas === 0) this.avisos = [...avisosUsados, ...this.avisos];
+      if (e instanceof FalloAntesDeEscribir) return new ErrorPlanificador(e.message, lineas, e.estado);
       return new ErrorPlanificador(e instanceof Error ? e.message : String(e), lineas);
     };
     // Parar, Esc dos veces y tu entrada cortan el flujo del modelo (MEDIA-4): la señal aborta su
@@ -1860,10 +1867,18 @@ export class SesionControl {
 
   private construirResultado(): ResultadoSesion {
     const final = this.final ?? "done";
+    let mensaje: string;
+    if (final === "sin_clave") {
+      const match = this.motivoDetencion?.match(/falta la clave para ([^(]+)/);
+      const proveedor = match ? match[1].trim() : "proveedor";
+      mensaje = MENSAJES_FINAL.sin_clave.es.replace("{proveedor}", proveedor);
+    } else {
+      mensaje = this.limite ? MENSAJES_LIMITE[this.limite].es : MENSAJES_FINAL[final].es;
+    }
     return {
       estado: this.estado,
       final,
-      mensaje: this.limite ? MENSAJES_LIMITE[this.limite].es : MENSAJES_FINAL[final].es,
+      mensaje,
       ...(this.limite ? { limite: this.limite } : {}),
       ...(this.codigo ? { codigo: this.codigo } : {}),
       ...(this.resumen !== undefined ? { resumen: this.resumen } : {}),

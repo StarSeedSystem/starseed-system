@@ -38,7 +38,8 @@ export type EstadoCompanero =
   | "pausado"
   | "parado"
   | "hecho"
-  | "error";
+  | "error"
+  | "sin_clave";
 
 /** La palabra de estado (`LabelPill`), máx. 40 caracteres. */
 export const PALABRA_ESTADO: Readonly<Record<EstadoCompanero, string>> = {
@@ -52,6 +53,7 @@ export const PALABRA_ESTADO: Readonly<Record<EstadoCompanero, string>> = {
   parado: "Parado",
   hecho: "Hecho",
   error: "Error",
+  sin_clave: "Falta clave",
 };
 
 export type OrigenControl = "orbe" | "dock" | "programa";
@@ -116,7 +118,7 @@ export interface DependenciasControlUI {
 
 const ESTADO_DE_FINAL: Readonly<Record<EstadoFinal, EstadoCompanero>> = {
   done: "hecho",
-  unverified: "hecho", // terminó, pero sin comprobar en pantalla: el mensaje lo dice
+  unverified: "hecho",
   asked: "hecho",
   stuck: "parado",
   stopped: "parado",
@@ -124,6 +126,7 @@ const ESTADO_DE_FINAL: Readonly<Record<EstadoFinal, EstadoCompanero>> = {
   paused: "pausado",
   needs_confirmation: "esperando",
   error: "error",
+  sin_clave: "error",
 };
 
 function relojPorDefecto(): number {

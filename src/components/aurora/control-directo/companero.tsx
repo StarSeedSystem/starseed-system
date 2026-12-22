@@ -57,6 +57,7 @@ const COLOR_ESTADO: Record<EstadoCompanero, string> = {
   parado: "#DC143C",
   hecho: "#39FF14",
   error: "#DC143C",
+  sin_clave: "#FF6B6B",
 };
 
 export interface CompaneroProps {
