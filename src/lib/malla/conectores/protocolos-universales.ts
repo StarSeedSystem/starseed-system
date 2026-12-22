@@ -17,7 +17,10 @@ export type FamiliaProtocoloUniversal =
   | "webrtc"
   | "ble"
   | "red-local"
-  | "personalizado";
+  | "personalizado"
+  | "halow"
+  | "hf"
+  | "satelite";
 
 export type RolTransmisionProtocolo =
   | "control-bajo-consumo"
@@ -164,6 +167,45 @@ const PROTOCOLOS_BASE: ConfigProtocoloMalla[] = [
     permiteCapaPrivada: true,
     formatosAdmitidos: ["json", "binario", "baliza"],
   },
+  {
+    id: "halow",
+    nombre: "HaLow (IEEE 802.11ah)",
+    familia: "halow",
+    habilitado: true,
+    rol: "datos-alta-velocidad",
+    prioridad: 75,
+    endpoint: "halow://auto",
+    mtuBytes: 1500,
+    permiteCapaPublica: true,
+    permiteCapaPrivada: true,
+    formatosAdmitidos: ["json", "binario", "jpeg-cuadro", "video-stream", "archivo-chunk"],
+  },
+  {
+    id: "hf",
+    nombre: "Onda corta / Radioafición",
+    familia: "hf",
+    habilitado: false,
+    rol: "control-bajo-consumo",
+    prioridad: 50,
+    endpoint: "http://127.0.0.1:4403",
+    mtuBytes: 200,
+    permiteCapaPublica: true,
+    permiteCapaPrivada: false,
+    formatosAdmitidos: ["json", "texto", "baliza"],
+  },
+  {
+    id: "satelite",
+    nombre: "Satélite (Iridium)",
+    familia: "satelite",
+    habilitado: false,
+    rol: "control-bajo-consumo",
+    prioridad: 40,
+    endpoint: "satélite://iridium",
+    mtuBytes: 340,
+    permiteCapaPublica: true,
+    permiteCapaPrivada: true,
+    formatosAdmitidos: ["json", "texto", "baliza"],
+  },
 ];
 
 export function configUniversalPorDefecto(): AjustesMallaUniversal {
@@ -196,6 +238,9 @@ const FAMILIAS_VALIDAS = new Set<FamiliaProtocoloUniversal>([
   "ble",
   "red-local",
   "personalizado",
+  "halow",
+  "hf",
+  "satelite",
 ]);
 
 const ROLES_VALIDOS = new Set<RolTransmisionProtocolo>([
