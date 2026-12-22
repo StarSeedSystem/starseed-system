@@ -243,5 +243,33 @@ class TestTelegram(unittest.TestCase):
         self.assertEqual(CC.nuevos([{"id": "1", "texto": "sin:pausa", "rol": "alex"}], []), [])
 
 
+class LosModelosGratuitosSeEncuentran(unittest.TestCase):
+    """El 22-12 el catálogo de FreeLLMAPI salía vacío (401 sin clave) y ningún especialista tenía modelo."""
+
+    def test_el_catalogo_se_pide_con_clave_y_uno_vacio_no_se_guarda(self):
+        import io
+        import peticiones_llm as PL
+        cabeceras, vistos = [], []
+
+        def abrir(peticion, timeout=0):
+            cabeceras.append((peticion.full_url, peticion.get_header("Authorization")))
+            if peticion.full_url.endswith("/v1/models"):
+                return io.BytesIO(b'{"data": [{"id": "auto"}, {"id": "roto", "available": false}, {"id": "libre"}]}')
+            vistos.append(json.loads(peticion.data)["model"])
+            return io.BytesIO(b'{"model": "libre", "choices": [{"message": {"content": "hola"}}]}')
+
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.object(PL, "CATALOGO_DEF", Path(d) / "c.json"), \
+                mock.patch.object(PL, "ESTADO_DEF", Path(d) / "e.json"), \
+                mock.patch.object(PL.urllib.request, "urlopen", abrir):
+            texto, _ = PL.llm([{"role": "user", "content": "x"}], leer_clave=lambda n: "k" if "FREELLMAPI" in n else None,
+                              log_fn=lambda m: None)
+            self.assertEqual((texto, vistos), ("hola", ["libre"]))
+            self.assertEqual(cabeceras[0], ("http://127.0.0.1:3001/v1/models", "Bearer k"))
+            (Path(d) / "c.json").unlink()
+            self.assertEqual(PL.obtener_catalogo_freellmapi(lambda u: {"error": "401"}, PL.datetime.now), [])
+            self.assertFalse((Path(d) / "c.json").exists())
+
+
 if __name__ == "__main__":
     unittest.main()
