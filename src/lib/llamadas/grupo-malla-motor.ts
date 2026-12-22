@@ -2,7 +2,7 @@
 
 /**
  * Llamadas de GRUPO sin internet (GRP1107A · 2026-11-07) — el motor.
- * ═══════════════════════════════════════════════════════════════════════════════════
+ * ══════════════════════════════════════════════════════════════════════════════════
  * Decisiones PURAS en `grupo-malla.ts` (a quién suena, tope, vídeo o solo voz, protocolo).
  * Aquí: el timbre por cada enlace sin internet (`llg.inv`), la respuesta (`llg.res`), el aviso de
  * que quien llama colgó antes (`llg.fin`) y la llamada en sí, que es el `MotorLlamada` de siempre
@@ -10,12 +10,17 @@
  * `tema`: ni Supabase ni TURN. Si cada par tiene su enlace, la malla es completa; la pareja que no
  * lo tiene no se ve, y se dice (`paresSinEnlace`).
  *
+ * GR-02/03/07: Soporta invitados por transporte de neurona (Bluetooth, red local nativa).
+ * Cada participante aporta su canal de señalización (enlace local O neurona, no los dos).
+ * Voz por datos por par (mapa `vozDatosDe(parId)` en el motor).
+ * Bluetooth: solo voz, máx. 3 aparatos (se avisa).
+ *
  * La sala (`malla-grupo:<hilo>:<aleatorio>`) la comparten todos: cada canal por enlace filtra por
  * ella. El timbre suena con la tarjeta global de llamadas entrantes (Aceptar / Solo voz /
  * Rechazar); nada se contesta solo. Nunca lanza hacia fuera.
  */
 
-import { MotorLlamada } from "./motor";
+import { MotorLlamada, type OpcionesVozDatos } from "./motor";
 import { motivoSinLlamadas, obtenerMedios, pararStream, soportaLlamadas } from "./medios";
 import { clavePestana, miIdentidad } from "./identidad";
 import { abrirCanalLlamadaPorEnlace } from "./canal-enlace-local";
@@ -35,8 +40,10 @@ import {
     type InvitacionGrupo,
     type MensajeGrupo,
     type PlanGrupoMalla,
+    type InvitadoGrupo,
 } from "./grupo-malla";
 import { alRegistrarEnlaceLocal, enlaceLocal, enlacesLocalesVivos, type EnlaceLocalVivo } from "@/lib/malla/registro-enlaces-locales";
+import type { ConexionCanal } from "./senalizacion";
 
 export interface ResultadoGrupoMalla {
     ok: boolean;
@@ -67,6 +74,48 @@ export function enlacesParaGrupo(vivos: EnlaceLocalVivo[] = enlacesLocalesVivos(
         }
         return { id: e.id, nombre: e.par.nombre || "Aparato vinculado", abierto, ...(e.par.uid ? { uid: e.par.uid } : {}), capacidadKbps, rttMs };
     });
+}
+
+/* ══════════════════════════ Neurona transport para grupo ══════════════════════════ */
+
+/** Envía un mensaje de grupo por el transporte universal a un destino (neurona o enlace). */
+async function mandarPorNeurona(destino: string, msg: MensajeGrupo): Promise<boolean> {
+    try {
+        const tu = await import("@/lib/malla/transporte-universal");
+        // El destino puede ser neuronDeviceId o enlaceId; DestinoTransporte acepta ambos.
+        const r = await tu.enviarMensaje({ enlaceId: destino }, "llamada-canal", msg, { esperarAcuseMs: 1500 });
+        return r.ok;
+    } catch {
+        return false;
+    }
+}
+
+/** Crea un canal de señalización por transporte de neurona para el motor. */
+async function abrirCanalPorNeurona(neurona: string, sesionId: string, clave: string): Promise<ConexionCanal | null> {
+    try {
+        const [ct, deps] = await Promise.all([
+            import("@/lib/llamadas/canal-enlace-transporte"),
+            import("@/lib/llamadas/canal-enlace-transporte").then((m) => m.depsCanalTransporteReales()),
+        ]);
+        return ct.abrirCanalLlamadaPorTransporte(neurona, sesionId, clave, deps);
+    } catch {
+        return null;
+    }
+}
+
+/** Opciones de voz por datos para un par concreto (neurona). */
+function vozDatosDe(parId: string, neurona: string | undefined): OpcionesVozDatos | null {
+    if (!neurona) return null;
+    // Se crea bajo demanda en el motor; aquí solo la fábrica.
+    // Las funciones son síncronas y crean los objetos bajo demanda (caché implícita por módulo).
+    return {
+        neurona,
+        transporteHacia: () => import("@/lib/llamadas/voz-datos/transporte").then((vt) => vt.crearTransporteVozHacia(neurona)) as unknown as ReturnType<typeof import("@/lib/llamadas/voz-datos/transporte").then>,
+        hayRutaIp: (id: string) => import("@/lib/llamadas/voz-datos/transporte").then((vt) => vt.hayRutaIpHacia(neurona)) as unknown as boolean | null,
+        crearAudio: (micro: MediaStream | null) => import("@/lib/llamadas/voz-datos/audio-web").then((aw) => aw.crearAudioWeb(micro)) as unknown as ReturnType<typeof import("@/lib/llamadas/voz-datos/audio-web").then>,
+        codecs: () => import("@/lib/llamadas/voz-datos/audio-web").then((aw) => aw.crearFabricaCodecsWeb()) as unknown as ReturnType<typeof import("@/lib/llamadas/voz-datos/audio-web").then>,
+        nombreAparato: null,
+    };
 }
 
 function mandar(enlaceId: string, m: MensajeGrupo): boolean {
@@ -101,6 +150,9 @@ function avisarTopologia(s: Saliente): void {
 /**
  * Llama a un grupo sin servidor: suena por cada enlace del plan y entra en la sala. `plan`: el de
  * `planLlamadaChat`/`planGrupoMalla` (si falta, se calcula con los enlaces de ahora).
+ * GR-02/03/07: Soporta invitados por transporte de neurona (Bluetooth, red local nativa).
+ * Cada participante aporta su canal de señalización (enlace local O neurona, no los dos).
+ * Voz por datos por par (mapa `vozDatosDe(parId)` en el motor).
  */
 export async function empezarLlamadaGrupoMalla(o: {
     hiloId: string;
@@ -118,12 +170,53 @@ export async function empezarLlamadaGrupoMalla(o: {
         if (!yo?.uid) return { ok: false, motivo: "Sin cuenta en este aparato no se puede llamar a un grupo." };
         const plan = o.plan ?? planGrupoMalla({ miembros: o.miembros, miUid: yo.uid, enlaces: enlacesParaGrupo(), pedido: o.tipo });
         if (!plan.ok) return { ok: false, motivo: plan.aviso ? plan.aviso[0].toUpperCase() + plan.aviso.slice(1) : "No hay enlaces sin internet con este grupo." };
-        const enlaces = plan.invitados.map((i) => enlaceLocal(i.enlaceId)).filter((e): e is EnlaceLocalVivo => !!e && safeAbierto(e));
-        if (!enlaces.length) return { ok: false, motivo: "Los enlaces sin internet de este grupo se acaban de cerrar." };
+
+        // Separar invitados por tipo de enlace: local vs neurona
+        const invitadosLocal = plan.invitados.filter((i) => i.enlaceId.startsWith("local:"));
+        const invitadosNeurona = plan.invitados.filter((i) => i.enlaceId.startsWith("neurona:"));
+        const enlaces = invitadosLocal.map((i) => enlaceLocal(i.enlaceId)).filter((e): e is EnlaceLocalVivo => !!e && safeAbierto(e));
+
         const medios = await obtenerMedios({ audio: true, video: plan.video });
         if (!medios.stream) return { ok: false, motivo: medios.error ?? "No se pudo usar el micrófono." };
         const sala = salaGrupoMalla(o.hiloId, aleatorio());
         const miembros = Array.from(new Set([...o.miembros, yo.uid]));
+
+        // Precargar módulos de voz-datos para funciones síncronas
+        const [vtMod, awMod] = await Promise.all([
+            import("@/lib/llamadas/voz-datos/transporte"),
+            import("@/lib/llamadas/voz-datos/audio-web"),
+        ]);
+        await vtMod.precargarTransporteVoz();
+
+        // Construir mapa de vozDatos por par (uid -> OpcionesVozDatos) con funciones síncronas
+        const vozDatosMap = new Map<string, OpcionesVozDatos>();
+        for (const i of plan.invitados) {
+            if (i.neurona) {
+                const neurona = i.neurona;
+                vozDatosMap.set(i.uid, {
+                    neurona,
+                    transporteHacia: () => vtMod.crearTransporteVozHacia(neurona),
+                    hayRutaIp: (id: string) => vtMod.hayRutaIpHacia(neurona),
+                    crearAudio: (micro: MediaStream | null) => awMod.crearAudioWeb(micro),
+                    codecs: () => awMod.crearFabricaCodecsWeb(),
+                    nombreAparato: null,
+                });
+            }
+        }
+
+        // Canales directos: locales + neurona (cada participante aporta UNO) - síncrono
+        const canalesNeurona: ConexionCanal[] = [];
+        for (const i of invitadosNeurona) {
+            if (i.neurona) {
+                const c = await abrirCanalPorNeurona(i.neurona, sala, clavePestana(yo.base));
+                if (c) canalesNeurona.push(c);
+            }
+        }
+        const canalesDirectos = () => [
+            ...enlaces.slice(0, MAX_GRUPO_MALLA - 1).map((e) => abrirCanalLlamadaPorEnlace(e, sala, clavePestana(yo.base))),
+            ...canalesNeurona,
+        ];
+
         const motor = new MotorLlamada({
             sesionId: sala,
             yo,
@@ -131,12 +224,20 @@ export async function empezarLlamadaGrupoMalla(o: {
             iceServers: [],
             hayTurn: false,
             tema: null,
-            canalesDirectos: () => enlaces.slice(0, MAX_GRUPO_MALLA - 1).map((e) => abrirCanalLlamadaPorEnlace(e, sala, clavePestana(yo.base))),
+            canalesDirectos,
+            vozDatos: (parId: string) => vozDatosMap.get(parId) ?? null,
         });
         await motor.prepararMedios({ audio: true, video: plan.video, stream: medios.stream });
         const avisos = [plan.motivoMedios, medios.aviso, ...plan.avisos].filter(Boolean);
         if (avisos.length) motor.avisar(avisos.join(" "));
-        const s: Saliente = { sala, plan, yo: { uid: yo.uid, nombre: yo.nombre }, pendientes: new Set(plan.invitados.map((i) => i.enlaceId)), alcanza: new Map(), motor };
+        const s: Saliente = {
+            sala,
+            plan,
+            yo: { uid: yo.uid, nombre: yo.nombre },
+            pendientes: new Set(plan.invitados.map((i) => i.enlaceId)),
+            alcanza: new Map(),
+            motor,
+        };
         salientes.set(sala, s);
         acciones.activarLlamada({
             sesionId: sala,
@@ -171,17 +272,28 @@ export async function empezarLlamadaGrupoMalla(o: {
             ts: Date.now(),
         };
         let sonando = 0;
-        for (const i of plan.invitados) if (mandar(i.enlaceId, inv)) sonando += 1;
+        // Enviar por enlaces locales
+        for (const i of invitadosLocal) if (mandar(i.enlaceId, inv)) sonando += 1;
+        // Enviar por transporte de neurona
+        for (const i of invitadosNeurona) {
+            if (i.neurona && (await mandarPorNeurona(i.neurona, inv))) sonando += 1;
+        }
         if (!sonando) {
             motor.colgar("No salió la invitación por ningún enlace sin internet.");
             return { ok: false, motivo: "No salió la invitación por ningún enlace sin internet.", sala };
         }
         // Si cuelgo antes de que contesten, que deje de sonar en los demás.
-        const baja = motor.suscribir((e) => {
+        const baja = motor.suscribir(async (e) => {
             if (e.fase !== "terminada" && e.fase !== "error" && e.fase !== "llena") return;
             baja();
             const fin = { t: "llg.fin" as const, v: 1 as const, s: sala, de: { uid: yo.uid as string } };
-            for (const id of s.pendientes) mandar(id, fin);
+            for (const id of s.pendientes) {
+                if (id.startsWith("local:")) mandar(id, fin);
+                else if (id.startsWith("neurona:")) {
+                    const invitado = plan.invitados.find((i) => i.enlaceId === id);
+                    if (invitado?.neurona) await mandarPorNeurona(invitado.neurona, fin);
+                }
+            }
             salientes.delete(sala);
         });
         return { ok: true, sala };
@@ -216,17 +328,66 @@ export async function unirseAGrupoMalla(t: TimbreEntrante, opciones: { camara?: 
         if (!yo?.uid) return { ok: false, motivo: "Sin cuenta en este aparato no se puede entrar." };
         // Mis enlaces con aparatos de los miembros de ESTA llamada (por cada uno, un canal directo).
         const decision = planGrupoMalla({ miembros: t.malla.miembros, miUid: yo.uid, enlaces: enlacesParaGrupo(), pedido: t.malla.video && opciones.camara !== false ? "video" : "audio" });
-        const enlaces = decision.invitados.map((i) => enlaceLocal(i.enlaceId)).filter((e): e is EnlaceLocalVivo => !!e && safeAbierto(e));
-        if (!enlaces.some((e) => e.id === t.malla?.enlaceId)) {
-            const original = enlaceLocal(t.malla.enlaceId);
-            if (!original || !safeAbierto(original)) return { ok: false, motivo: "El enlace con quien llama se ha cerrado." };
-            enlaces.unshift(original);
+
+        // Separar por tipo de enlace
+        const invitadosLocal = decision.invitados.filter((i) => i.enlaceId.startsWith("local:"));
+        const invitadosNeurona = decision.invitados.filter((i) => i.enlaceId.startsWith("neurona:"));
+        const enlaces = invitadosLocal.map((i) => enlaceLocal(i.enlaceId)).filter((e): e is EnlaceLocalVivo => !!e && safeAbierto(e));
+
+        // Si el timbre vino por un enlace que no está en mis locales (p. ej. neurona), añadirlo
+        const esNeurona = t.malla.enlaceId.startsWith("neurona:");
+        if (!enlaces.some((e) => e.id === t.malla.enlaceId)) {
+            if (esNeurona) {
+                // El timbre vino por neurona: no hay enlace local, pero podemos contestar
+            } else {
+                const original = enlaceLocal(t.malla.enlaceId);
+                if (!original || !safeAbierto(original)) return { ok: false, motivo: "El enlace con quien llama se ha cerrado." };
+                enlaces.unshift(original);
+            }
         }
-        const aparatos = Math.min(MAX_GRUPO_MALLA, enlaces.length + 1);
-        const medios0 = decidirMediosGrupo(t.malla.video && opciones.camara !== false ? "video" : "audio", aparatos, enlacesParaGrupo(enlaces));
+
+        const aparatos = Math.min(MAX_GRUPO_MALLA, decision.invitados.length + 1);
+        const medios0 = decidirMediosGrupo(t.malla.video && opciones.camara !== false ? "video" : "audio", aparatos, decision.invitados);
         const medios = await obtenerMedios({ audio: true, video: medios0.video });
         if (!medios.stream && !medios.error) return { ok: false, motivo: "No se pudo usar el micrófono." };
         const sala = t.sesionId;
+
+        // Precargar módulos de voz-datos para funciones síncronas
+        const [vtMod, awMod] = await Promise.all([
+            import("@/lib/llamadas/voz-datos/transporte"),
+            import("@/lib/llamadas/voz-datos/audio-web"),
+        ]);
+        await vtMod.precargarTransporteVoz();
+
+        // Mapa de vozDatos por par con funciones síncronas
+        const vozDatosMap = new Map<string, OpcionesVozDatos>();
+        for (const i of decision.invitados) {
+            if (i.neurona) {
+                const neurona = i.neurona;
+                vozDatosMap.set(i.uid, {
+                    neurona,
+                    transporteHacia: () => vtMod.crearTransporteVozHacia(neurona),
+                    hayRutaIp: (id: string) => vtMod.hayRutaIpHacia(neurona),
+                    crearAudio: (micro: MediaStream | null) => awMod.crearAudioWeb(micro),
+                    codecs: () => awMod.crearFabricaCodecsWeb(),
+                    nombreAparato: null,
+                });
+            }
+        }
+
+        // Canales directos: locales + neurona - síncrono
+        const canalesNeurona: ConexionCanal[] = [];
+        for (const i of invitadosNeurona) {
+            if (i.neurona) {
+                const c = await abrirCanalPorNeurona(i.neurona, sala, clavePestana(yo.base));
+                if (c) canalesNeurona.push(c);
+            }
+        }
+        const canalesDirectos = () => [
+            ...enlaces.slice(0, MAX_GRUPO_MALLA - 1).map((e) => abrirCanalLlamadaPorEnlace(e, sala, clavePestana(yo.base))),
+            ...canalesNeurona,
+        ];
+
         const motor = new MotorLlamada({
             sesionId: sala,
             yo,
@@ -234,7 +395,8 @@ export async function unirseAGrupoMalla(t: TimbreEntrante, opciones: { camara?: 
             iceServers: [],
             hayTurn: false,
             tema: null,
-            canalesDirectos: () => enlaces.slice(0, MAX_GRUPO_MALLA - 1).map((e) => abrirCanalLlamadaPorEnlace(e, sala, clavePestana(yo.base))),
+            canalesDirectos,
+            vozDatos: (parId: string) => vozDatosMap.get(parId) ?? null,
         });
         if (medios.stream) await motor.prepararMedios({ audio: true, video: medios0.video, stream: medios.stream });
         else {
@@ -258,8 +420,17 @@ export async function unirseAGrupoMalla(t: TimbreEntrante, opciones: { camara?: 
             via: textoViaGrupo(aparatos, medios0.video),
         });
         motor.entrar();
-        const alcanza = Array.from(new Set(enlaces.map((e) => e.par.uid).filter((u): u is string => !!u)));
-        mandar(t.malla.enlaceId, { t: "llg.res", v: 1, s: sala, si: true, de: { uid: yo.uid, nombre: yo.nombre }, alcanza });
+
+        // Responder al timbre: por enlace local O por neurona (no los dos)
+        const alcanza = Array.from(new Set(decision.invitados.map((i) => i.uid)));
+        if (esNeurona) {
+            const invitado = decision.invitados.find((i) => i.enlaceId === t.malla.enlaceId);
+            if (invitado?.neurona) {
+                await mandarPorNeurona(invitado.neurona, { t: "llg.res", v: 1, s: sala, si: true, de: { uid: yo.uid, nombre: yo.nombre }, alcanza });
+            }
+        } else {
+            mandar(t.malla.enlaceId, { t: "llg.res", v: 1, s: sala, si: true, de: { uid: yo.uid, nombre: yo.nombre }, alcanza });
+        }
         return { ok: true, sala };
     } catch {
         return { ok: false, motivo: "No se pudo entrar en la llamada por la malla." };
@@ -270,22 +441,33 @@ export async function unirseAGrupoMalla(t: TimbreEntrante, opciones: { camara?: 
 export async function rechazarGrupoMalla(t: TimbreEntrante, motivo?: string): Promise<void> {
     if (!t.malla) return;
     const yo = await miIdentidad().catch(() => null);
-    mandar(t.malla.enlaceId, {
-        t: "llg.res",
-        v: 1,
+    const msg = {
+        t: "llg.res" as const,
+        v: 1 as const,
         s: t.sesionId,
         si: false,
         de: { uid: yo?.uid ?? "anon", nombre: yo?.nombre ?? "Alguien" },
         alcanza: [],
         ...(motivo ? { motivo } : {}),
-    });
+    };
+    if (t.malla.enlaceId.startsWith("neurona:")) {
+        // Buscar la neurona del invitado que nos llamó
+        const plan = planGrupoMalla({ miembros: t.malla.miembros, miUid: yo?.uid ?? null, enlaces: enlacesParaGrupo(), pedido: t.malla.video ? "video" : "audio" });
+        const invitado = plan.invitados.find((i) => i.enlaceId === t.malla.enlaceId);
+        if (invitado?.neurona) await mandarPorNeurona(invitado.neurona, msg);
+    } else {
+        mandar(t.malla.enlaceId, msg);
+    }
 }
 
 /* ══════════════════════════ Recepción ══════════════════════════ */
 
 const caducidades = new Map<string, ReturnType<typeof setTimeout>>();
 
-async function recibir(enlace: EnlaceLocalVivo, data: unknown): Promise<void> {
+/** Origen de un mensaje de grupo: enlace local o neurona. */
+type OrigenGrupo = { tipo: "local"; enlace: EnlaceLocalVivo; enlaceId: string } | { tipo: "neurona"; neurona: string; enlaceId: string };
+
+async function recibir(origen: OrigenGrupo, data: unknown): Promise<void> {
     if (typeof data !== "string") return;
     const msg = leerMensajeGrupo(data, Date.now());
     if (!msg) return;
@@ -293,11 +475,13 @@ async function recibir(enlace: EnlaceLocalVivo, data: unknown): Promise<void> {
         const yo = await miIdentidad().catch(() => null);
         const { activa, timbres } = leerLlamadas();
         if (activa?.sesionId === msg.s || timbres.some((x) => x.sesionId === msg.s)) return;
-        const admitida = admitirInvitacion(msg, { miUid: yo?.uid ?? null, uidEnlace: enlace.par.uid, enLlamada: !!activa && !activa.motor.cerrada });
+        const uidEnlace = origen.tipo === "local" ? origen.enlace.par.uid : msg.de.uid;
+        const admitida = admitirInvitacion(msg, { miUid: yo?.uid ?? null, uidEnlace, enLlamada: !!activa && !activa.motor.cerrada });
         if (!admitida.ok) {
-            // Solo se contesta a quien sí es del grupo (al resto, nada: no se confirma que existo).
             if (admitida.motivo === "ya estás en otra llamada") {
-                mandar(enlace.id, { t: "llg.res", v: 1, s: msg.s, si: false, de: { uid: yo?.uid ?? "anon", nombre: yo?.nombre ?? "Alguien" }, alcanza: [], motivo: "está en otra llamada" });
+                const res = { t: "llg.res" as const, v: 1 as const, s: msg.s, si: false, de: { uid: yo?.uid ?? "anon", nombre: yo?.nombre ?? "Alguien" }, alcanza: [], motivo: "está en otra llamada" };
+                if (origen.tipo === "local") mandar(origen.enlace.id, res);
+                else await mandarPorNeurona(origen.neurona, res);
             }
             return;
         }
@@ -311,7 +495,7 @@ async function recibir(enlace: EnlaceLocalVivo, data: unknown): Promise<void> {
             llamante: { uid: msg.de.uid, nombre: msg.de.nombre, avatar: null },
             silenciado: false,
             llegada: Date.now(),
-            malla: { enlaceId: enlace.id, miembros: msg.miembros, video: msg.video },
+            malla: { enlaceId: origen.enlaceId, miembros: msg.miembros, video: msg.video },
         });
         const previa = caducidades.get(msg.s);
         if (previa) clearTimeout(previa);
@@ -325,18 +509,17 @@ async function recibir(enlace: EnlaceLocalVivo, data: unknown): Promise<void> {
         return;
     }
     if (msg.t === "llg.fin") {
-        // Solo quien llamó (por su propio enlace) puede parar el timbre.
         const t = leerLlamadas().timbres.find((x) => x.sesionId === msg.s);
-        if (t?.malla?.enlaceId === enlace.id && t.llamante.uid === msg.de.uid) quitarTimbre(msg.s);
+        if (t?.malla?.enlaceId === origen.enlaceId && t.llamante.uid === msg.de.uid) quitarTimbre(msg.s);
         return;
     }
     // llg.res: solo la llamada que salió de aquí, y solo por un enlace al que sonó.
     const s = salientes.get(msg.s);
-    if (!s || !s.plan.invitados.some((i) => i.enlaceId === enlace.id)) return;
-    if (enlace.par.uid && enlace.par.uid !== msg.de.uid) return;
-    s.pendientes.delete(enlace.id);
+    if (!s || !s.plan.invitados.some((i) => i.enlaceId === origen.enlaceId)) return;
+    if (origen.tipo === "local" && origen.enlace.par.uid && origen.enlace.par.uid !== msg.de.uid) return;
+    s.pendientes.delete(origen.enlaceId);
     if (msg.si) {
-        s.alcanza.set(enlace.id, { uid: msg.de.uid, nombre: msg.de.nombre, alcanza: msg.alcanza });
+        s.alcanza.set(origen.enlaceId, { uid: msg.de.uid, nombre: msg.de.nombre, alcanza: msg.alcanza });
         avisarTopologia(s);
         return;
     }
@@ -347,10 +530,11 @@ async function recibir(enlace: EnlaceLocalVivo, data: unknown): Promise<void> {
 
 let escuchando = false;
 const bajasEnlace = new Map<string, () => void>();
+let bajaNeurona: (() => void) | null = null;
 
 /**
- * Escucha las invitaciones de grupo en cada enlace sin internet (los que hay y los que se abran).
- * Idempotente; devuelve la baja.
+ * Escucha las invitaciones de grupo en cada enlace sin internet (los que hay y los que se abran)
+ * y por el transporte universal de neuronas. Idempotente; devuelve la baja.
  */
 export function iniciarGrupoMalla(): () => void {
     if (escuchando) return () => undefined;
@@ -358,11 +542,20 @@ export function iniciarGrupoMalla(): () => void {
     const bajaAlta = alRegistrarEnlaceLocal((e) => {
         if (bajasEnlace.has(e.id)) return;
         try {
-            bajasEnlace.set(e.id, e.alMensaje((d) => void recibir(e, d)));
+            bajasEnlace.set(e.id, e.alMensaje((d) => void recibir({ tipo: "local", enlace: e, enlaceId: e.id }, d)));
         } catch {
             /* enlace sin canal */
         }
     });
+    // Escuchar también por el transporte universal (neurona: Bluetooth, red local nativa…)
+    void import("@/lib/malla/transporte-universal").then((tu) => {
+        bajaNeurona = tu.alRecibirMensaje("llamada-canal", (m) => {
+            if (!m.origen?.enlaceId) return;
+            // El enlaceId del transporte universal identifica el canal (p. ej. "neurona:<id>", "ble:<id>", "nativo:<id>")
+            void recibir({ tipo: "neurona", neurona: m.origen.enlaceId, enlaceId: m.origen.enlaceId }, m.cuerpo);
+        });
+    }).catch(() => undefined);
+
     // Un timbre que se va (aceptado, rechazado o caducado) deja de vigilar su caducidad.
     const bajaStore = suscribirLlamadas(() => {
         const vivos = new Set(leerLlamadas().timbres.map((t) => t.sesionId));
@@ -377,6 +570,14 @@ export function iniciarGrupoMalla(): () => void {
         escuchando = false;
         bajaAlta();
         bajaStore();
+        if (bajaNeurona) {
+            try {
+                bajaNeurona();
+            } catch {
+                /* noop */
+            }
+            bajaNeurona = null;
+        }
         for (const b of bajasEnlace.values()) {
             try {
                 b();

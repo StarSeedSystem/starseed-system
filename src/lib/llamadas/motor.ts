@@ -109,10 +109,13 @@ export interface OpcionesMotor {
     /** Llamadas 1:1: al irse la otra persona, cuelga solo. */
     colgarAlQuedarSolo?: boolean;
     /**
-     * (LLA1108E) Voz por enlace de datos cuando no hay ruta IP o ICE no conecta: sin esta opción el comportamiento es
-     * el de siempre (solo WebRTC, sin vigilancia del tiempo de conexión).
+     * (LLA1108E) Voz por enlace de datos cuando no hay ruta IP o ICE no conecta.
+     * Para llamadas 1:1: un solo `OpcionesVozDatos`.
+     * Para llamadas de grupo: una función `(parId: string) => OpcionesVozDatos | null` que devuelve
+     * la configuración por par (cada par puede tener su neurona y enlace de datos distinto).
+     * Sin esta opción el comportamiento es el de siempre (solo WebRTC).
      */
-    vozDatos?: OpcionesVozDatos;
+    vozDatos?: OpcionesVozDatos | ((parId: string) => OpcionesVozDatos | null);
     /** Bot invitado (Astraura en la llamada); sin él, todo queda como antes. */
     bot?: OpcionesBotLlamada;
     intervaloStatsMs?: number;
@@ -420,6 +423,35 @@ export class MotorLlamada {
         this.temaActual = opciones.tema ?? null;
     }
 
+    /** Obtiene las opciones de voz-datos para un par concreto (soporta 1:1 y grupo). */
+    private vozDatosPara(parId: string): OpcionesVozDatos | null {
+        const v = this.opc.vozDatos;
+        if (!v) return null;
+        if (typeof v === "function") return v(parId);
+        return v;
+    }
+
+    /** Obtiene el objeto vozDatos global (solo si no es función por-par). */
+    private vozDatosGlobal(): OpcionesVozDatos | null {
+        const v = this.opc.vozDatos;
+        if (!v || typeof v === "function") return null;
+        return v;
+    }
+
+    /** Obtiene una neurona representativa para logs globales (la primera disponible). */
+    private neuronaRepresentativa(): string | null {
+        const v = this.opc.vozDatos;
+        if (!v) return null;
+        if (typeof v === "function") {
+            for (const id of this.pares.keys()) {
+                const vd = v(id);
+                if (vd?.neurona) return vd.neurona;
+            }
+            return null;
+        }
+        return v.neurona ?? null;
+    }
+
     /* ───────────────────────────── Suscripción ───────────────────────────── */
 
     estado = (): EstadoLlamada => this.e;
@@ -633,12 +665,12 @@ export class MotorLlamada {
             // (LLA1110D) La cámara elegida ya no está o no admite lo pedido (OverconstrainedError, NotFoundError): se
             // reintenta sin deviceId (la del sistema) y queda en el registro.
             if (!r.pista && this.e.seleccion.camaraId && !this.cerrado) {
-                anotarLlamada("camara", this.opc.vozDatos?.neurona ?? null, `elegida-no-abre se reintenta sin deviceId error=${r.error ?? "?"}`);
+                anotarLlamada("camara", this.neuronaRepresentativa(), `elegida-no-abre se reintenta sin deviceId error=${r.error ?? "?"}`);
                 r = await obtenerPista("video", null);
             }
             // (LLA1110D) Por qué no se encendió, en el registro (en la prueba 33 la segunda llamada no dejó rastro).
             if (!r.pista) {
-                anotarLlamada("camara", this.opc.vozDatos?.neurona ?? null, `encender-fallo pedida=${this.e.seleccion.camaraId ? "elegida" : "sistema"} error=${r.error ?? "sin-pista"}`);
+                anotarLlamada("camara", this.neuronaRepresentativa(), `encender-fallo pedida=${this.e.seleccion.camaraId ? "elegida" : "sistema"} error=${r.error ?? "sin-pista"}`);
                 return r.error;
             }
             if (this.cerrado) {
@@ -647,7 +679,7 @@ export class MotorLlamada {
             }
             this.pistaCamara = r.pista;
             this.camaraOn = true;
-            anotarLlamada("camara", this.opc.vozDatos?.neurona ?? null, `encendida estado=${r.pista.readyState} pares=${this.pares.size}`);
+            anotarLlamada("camara", this.neuronaRepresentativa(), `encendida estado=${r.pista.readyState} pares=${this.pares.size}`);
             try {
                 local?.addTrack(r.pista);
             } catch {
@@ -794,7 +826,7 @@ export class MotorLlamada {
             this.camaraElegidaPorPersona = id; // LLA1113C: se recuerda al abrir solo si es esta
             return null;
         }
-        const neurona = this.opc.vozDatos?.neurona ?? null;
+        const neurona = this.neuronaRepresentativa();
         const viejaId = this.idDispositivo(this.pistaCamara) ?? this.e.seleccion.camaraId;
         // LLA1113B: en un teléfono o una tableta se suelta la de ahora ANTES de abrir la pedida. Prueba 40, tableta: abrir la
         // pedida con la otra en marcha dio NotReadableError las tres veces (Android no abre dos), y tras el tercer intento la
@@ -905,7 +937,7 @@ export class MotorLlamada {
             if (resumen !== this.ultimaListaCamaras.resumen || ids !== this.ultimaListaCamaras.ids) {
                 const idsCambian = this.ultimaListaCamaras.resumen === resumen && !!this.ultimaListaCamaras.ids;
                 this.ultimaListaCamaras = { resumen, ids };
-                anotarLlamada("camara", this.opc.vozDatos?.neurona ?? null, `lista ${resumen}${idsCambian ? " ids-cambian=si" : ""} camara-abierta="${(this.pistaCamara?.label ?? "ninguna").replace(/"/g, "'").slice(0, 40)}"`);
+                anotarLlamada("camara", this.neuronaRepresentativa(), `lista ${resumen}${idsCambian ? " ids-cambian=si" : ""} camara-abierta="${(this.pistaCamara?.label ?? "ninguna").replace(/"/g, "'").slice(0, 40)}"`);
             }
         } catch {
             /* el registro no tumba la llamada */
@@ -1265,7 +1297,7 @@ export class MotorLlamada {
         for (const p of this.presentes) {
             this.vistos.add(p.id);
             if (!this.pares.has(p.id)) this.crearPar(p.id);
-            if (this.opc.vozDatos && !this.vigilantes.has(p.id)) this.vigilarMedio(p.id);
+            if (this.vozDatosPara(p.id) && !this.vigilantes.has(p.id)) this.vigilarMedio(p.id);
         }
         for (const id of Array.from(this.pares.keys())) {
             if (!ids.has(id) && this.vistos.has(id)) this.cerrarPar(id);
@@ -1283,7 +1315,7 @@ export class MotorLlamada {
         if (this.presentes.length > 0) {
             this.cancelarGraciaPresencia();
             if (this.inicio === null) this.inicio = Date.now();
-            if (!this.contestada) anotarLlamada("contestada", this.opc.vozDatos?.neurona ?? null, `presentes=${this.presentes.length}`);
+            if (!this.contestada) anotarLlamada("contestada", this.neuronaRepresentativa(), `presentes=${this.presentes.length}`);
             this.contestada = true;
             if (this.e.fase !== "en-curso") this.set({ fase: "en-curso" });
             else this.emitir();
@@ -1306,7 +1338,7 @@ export class MotorLlamada {
     private empezarGraciaPresencia() {
         if (this.cerrado || this.graciaPresencia) return;
         const desde = Date.now();
-        anotarLlamada("presencia", this.opc.vozDatos?.neurona ?? null, `vacia-sin-colgar espera-ms=${GRACIA_PRESENCIA_MS} canales=${this.canales.length}`);
+        anotarLlamada("presencia", this.neuronaRepresentativa(), `vacia-sin-colgar espera-ms=${GRACIA_PRESENCIA_MS} canales=${this.canales.length}`);
         if (this.e.fase === "en-curso") this.set({ fase: "esperando", aviso: AVISO_RECONEXION });
         this.graciaPresencia = setTimeout(() => {
             this.graciaPresencia = null;
@@ -1342,7 +1374,7 @@ export class MotorLlamada {
                 const antes = this.otroVeWeb.get(s.de);
                 this.otroVeWeb.set(s.de, { si, en: Date.now() });
                 if (!antes || antes.si !== si) {
-                    anotarLlamada("medio=video-datos", this.opc.vozDatos?.neurona ?? null, `par=${s.de} el-otro-ve-mi-video-webrtc=${si ? "si" : "no"}`);
+                    anotarLlamada("medio=video-datos", this.vozDatosPara(s.de)?.neurona ?? null, `par=${s.de} el-otro-ve-mi-video-webrtc=${si ? "si" : "no"}`);
                     void this.sincronizarVideoDatos(s.de);
                 }
             }
@@ -1366,7 +1398,7 @@ export class MotorLlamada {
         }
         if (s.tipo === "fallo") {
             // (LLA1108E) El otro extremo no consiguió audio: acabamos con el mismo motivo, sin quedarnos en «conectando».
-            anotarLlamada("fallo", this.opc.vozDatos?.neurona ?? null, "el otro extremo dice que no hay audio");
+            anotarLlamada("fallo", this.neuronaRepresentativa(), "el otro extremo dice que no hay audio");
             this.puedeReintentar = true;
             this.terminar("error", s.motivo || MOTIVO_SIN_AUDIO);
             return;
@@ -1377,7 +1409,7 @@ export class MotorLlamada {
             const conocido = this.vistos.has(s.de) || this.pares.has(s.de) || this.presentes.some((p) => p.id === s.de);
             const via = c ? (c.directo ? "directo" : "servidor") : "?";
             if (!conocido) {
-                anotarLlamada("colgar-ignorado", this.opc.vozDatos?.neurona ?? null, `de=${s.de} via=${via} motivo=no-es-de-esta-llamada`);
+                anotarLlamada("colgar-ignorado", this.vozDatosPara(s.de)?.neurona ?? null, `de=${s.de} via=${via} motivo=no-es-de-esta-llamada`);
                 return;
             }
             this.cerrarPar(s.de);
@@ -1602,7 +1634,7 @@ export class MotorLlamada {
         const tipos = Object.entries(k.tipos)
             .map(([t, n]) => `${t}:${n}`)
             .join(",");
-        anotarLlamada("medio=webrtc", this.opc.vozDatos?.neurona ?? null, `par=${par.id} ice candidatos enviados=${k.enviados} recibidos=${k.recibidos} en-espera=${par.icePendiente.length} descartados=${k.descartados} tipos=${tipos || "-"} ${motivo}`);
+        anotarLlamada("medio=webrtc", this.vozDatosPara(par.id)?.neurona ?? null, `par=${par.id} ice candidatos enviados=${k.enviados} recibidos=${k.recibidos} en-espera=${par.icePendiente.length} descartados=${k.descartados} tipos=${tipos || "-"} ${motivo}`);
     }
 
     private encolarIce(par: Par, c: RTCIceCandidateInit) {
@@ -1655,7 +1687,7 @@ export class MotorLlamada {
 
     private anotarNegociacion(par: Par, detalle: string) {
         if (!this.limiteNeg.puede(`neg:${par.id}`, Date.now()) && !/colision|espera|fallid/.test(detalle)) return;
-        anotarLlamada("negociacion", this.opc.vozDatos?.neurona ?? null, `par=${par.id} rol=${par.cortes ? "cortes" : "descortes"} ${detalle}`);
+        anotarLlamada("negociacion", this.vozDatosPara(par.id)?.neurona ?? null, `par=${par.id} rol=${par.cortes ? "cortes" : "descortes"} ${detalle}`);
     }
 
     /**
@@ -1666,7 +1698,7 @@ export class MotorLlamada {
     private rutaIp(id: string): boolean | null {
         if (this.pares.get(id)?.conexion === "conectado") return true;
         try {
-            return this.opc.vozDatos?.hayRutaIp?.(id) ?? null;
+            return this.vozDatosPara(id)?.hayRutaIp?.(id) ?? null;
         } catch {
             return null;
         }
@@ -1682,7 +1714,7 @@ export class MotorLlamada {
         // LLA1113A: qué fue de cada reintento de ICE (prueba 40: con el Wi-Fi de la tableta de vuelta, seis reintentos en 90 s
         // sin rastro de cómo acabó ninguno).
         if (par.reinicios > 0 && (estado === "connected" || estado === "completed" || estado === "failed" || estado === "disconnected")) {
-            anotarLlamada("medio=webrtc", this.opc.vozDatos?.neurona ?? null, `par=${par.id} ice=${estado} tras-reintentos=${par.reinicios}`);
+            anotarLlamada("medio=webrtc", this.vozDatosPara(par.id)?.neurona ?? null, `par=${par.id} ice=${estado} tras-reintentos=${par.reinicios}`);
         }
         switch (reaccionIce(estado, par.reinicios)) {
             case "conectado":
@@ -1732,8 +1764,9 @@ export class MotorLlamada {
      */
     private nombrePar(id: string): string | null {
         const p = this.presentes.find((x) => x.id === id);
-        const aparato = this.opc.vozDatos?.nombreAparato?.trim();
-        if (aparato && this.opc.vozDatos?.neurona && this.presentes.length <= 1) return aparato;
+        const vd = this.vozDatosPara(id);
+        const aparato = vd?.nombreAparato?.trim();
+        if (aparato && vd?.neurona && this.presentes.length <= 1) return aparato;
         return p?.nombre ?? null;
     }
 
@@ -1767,7 +1800,7 @@ export class MotorLlamada {
         const par = this.pares.get(id);
         if (par?.conexion === "conectado" || this.vozDatos.get(id)?.estado().activa) {
             this.avisoIceFallida = null;
-            anotarLlamada("medio=webrtc", this.opc.vozDatos?.neurona ?? null, `par=${id} aviso-retirado motivo=${par?.conexion === "conectado" ? "webrtc-conectado" : "voz-por-datos"}`);
+            anotarLlamada("medio=webrtc", this.vozDatosPara(id)?.neurona ?? null, `par=${id} aviso-retirado motivo=${par?.conexion === "conectado" ? "webrtc-conectado" : "voz-por-datos"}`);
             this.set({ aviso: null });
         }
     }
@@ -1828,9 +1861,10 @@ export class MotorLlamada {
      */
     private relojPropio: RelojEstable | null = null;
     private relojVoz(): RelojVoz {
-        if (this.opc.vozDatos?.reloj) return this.opc.vozDatos.reloj;
+        const v = this.opc.vozDatos;
+        if (v && typeof v !== "function" && v.reloj) return v.reloj;
         if (!this.relojPropio) {
-            const neurona = this.opc.vozDatos?.neurona ?? null;
+            const neurona = this.neuronaRepresentativa();
             this.relojPropio = new RelojEstable({ anotar: (d) => anotarLlamada("medio=enlace-datos", neurona, d) });
         }
         return this.relojPropio;
@@ -1841,7 +1875,7 @@ export class MotorLlamada {
         // enlace local). Antes seguía diciendo «activo» y la caída no se veía hasta colgar.
         let hay = false;
         try {
-            hay = !!this.opc.vozDatos?.transporteHacia(id);
+            hay = !!this.vozDatosPara(id)?.transporteHacia(id);
         } catch {
             hay = false;
         }
@@ -1862,7 +1896,7 @@ export class MotorLlamada {
      * `voz-datos/decision.ts` y `carriles.ts › decidirCorteEnlace`.
      */
     private vigilarMedio(id: string) {
-        const v = this.opc.vozDatos;
+        const v = this.vozDatosPara(id);
         if (!v || this.cerrado || this.vigilantes.has(id)) return;
         const reloj = this.relojVoz();
         let desde = reloj.ahora();
@@ -2034,7 +2068,7 @@ export class MotorLlamada {
             const enPausa = this.relojVoz().ahora() < (this.sinSaludosHasta.get(id) ?? 0) && this.vozWebrtcSana(id, par);
             const calma = par?.conexion === "conectado" && sel.carril("voz") === "webrtc" && (soyDirector(this.miId, id) || enPausa);
             if (calma) {
-                if (this.limiteCarril.puede(`hola-ignorado:${id}`, Date.now())) anotarLlamada("carril", this.opc.vozDatos?.neurona ?? null, `par=${id} flujo=voz hola-ignorado motivo=${soyDirector(this.miId, id) ? "director-en-webrtc" : "voz-devuelta-a-webrtc"}`);
+                if (this.limiteCarril.puede(`hola-ignorado:${id}`, Date.now())) anotarLlamada("carril", this.vozDatosPara(id)?.neurona ?? null, `par=${id} flujo=voz hola-ignorado motivo=${soyDirector(this.miId, id) ? "director-en-webrtc" : "voz-devuelta-a-webrtc"}`);
                 // (VOZ1216) El otro tiene la voz por datos en marcha por su cuenta: se le dice que vuelva ya a WebRTC (no espera 8 saludos).
                 this.mandarControlVoz(id, "carril:webrtc");
                 return;
@@ -2051,7 +2085,7 @@ export class MotorLlamada {
             const cambio = sel.fijar("voz", par?.conexion === "conectado" ? "webrtc" : null, this.relojVoz().ahora());
             if (cambio) this.anotarCarril(id, { ...cambio, motivo: "rechazo-del-otro" });
             this.avisoRechazoVoz = textoRechazoVozForzada(forz);
-            anotarLlamada("carril", this.opc.vozDatos?.neurona ?? null, `par=${id} flujo=voz forzado=${forz ?? "-"} rechazado-por-el-otro`);
+            anotarLlamada("carril", this.vozDatosPara(id)?.neurona ?? null, `par=${id} flujo=voz forzado=${forz ?? "-"} rechazado-por-el-otro`);
             this.set({ aviso: this.avisoRechazoVoz });
         } else if (c.k === "fin" && typeof c.m === "string" && c.m.startsWith("carril:")) {
             if (!this.vozDatos.has(id)) return;
@@ -2106,7 +2140,7 @@ export class MotorLlamada {
 
     private anotarCarril(id: string, c: CambioCarril) {
         if (!this.limiteCarril.puede(`carril:${id}:${c.flujo}`, Date.now())) return;
-        anotarLlamada("carril", this.opc.vozDatos?.neurona ?? null, `par=${id} flujo=${c.flujo} de=${c.de ?? "-"} a=${c.a ?? "-"} motivo=${c.motivo}${c.muestras ? ` muestras=[${c.muestras}]` : ""}`);
+        anotarLlamada("carril", this.vozDatosPara(id)?.neurona ?? null, `par=${id} flujo=${c.flujo} de=${c.de ?? "-"} a=${c.a ?? "-"} motivo=${c.motivo}${c.muestras ? ` muestras=[${c.muestras}]` : ""}`);
     }
 
     /** (VOZ1216) La calidad de la VOZ por WebRTC: solo el audio que entra (el vídeo pierde paquetes a ráfagas y no cuenta). */
@@ -2171,7 +2205,7 @@ export class MotorLlamada {
         }
         const inutilDesde = this.datosInutilDesde.get(id);
         if (ev?.activa && inutilDesde !== undefined && ahora - inutilDesde >= SIN_AUDIO_UTIL_MS && sanaVoz && sel.forzado("voz") === null && !this.forzadoPorOtro.has(id)) {
-            anotarLlamada("carril", this.opc.vozDatos?.neurona ?? null, `par=${id} flujo=voz de=${datosCarril ?? "-"} a=webrtc motivo=voz-por-datos-sin-audio-util sin-audio=${Math.round(ahora - inutilDesde)}ms rx=${ev.recibidas}paq${ev.sinVozRx ? " bajo-suelo-rx" : ""}${ev.bajoSueloTx ? " bajo-suelo-tx" : ""}`);
+            anotarLlamada("carril", this.vozDatosPara(id)?.neurona ?? null, `par=${id} flujo=voz de=${datosCarril ?? "-"} a=webrtc motivo=voz-por-datos-sin-audio-util sin-audio=${Math.round(ahora - inutilDesde)}ms rx=${ev.recibidas}paq${ev.sinVozRx ? " bajo-suelo-rx" : ""}${ev.bajoSueloTx ? " bajo-suelo-tx" : ""}`);
             this.pararVozDatos(id, "carril:webrtc");
             this.sinSaludosHasta.set(id, ahora + SIN_SALUDOS_MS);
             sel.fijar("voz", "webrtc", ahora);
@@ -2258,7 +2292,7 @@ export class MotorLlamada {
                 const sinDatos = callado ?? (this.vidaWeb.get(id) ? Date.now() - this.vidaWeb.get(id)!.cambio : null);
                 anotarLlamada(
                     "carril",
-                    this.opc.vozDatos?.neurona ?? null,
+                    this.vozDatosPara(id)?.neurona ?? null,
                     `conmutacion par=${id} flujo=voz de=webrtc a=${c.a} motivo=${c.motivo} deteccion=${callado !== null ? "vida" : "estado-ice"} sin-entrada=${sinDatos ?? "-"}ms senal=${this.ultimaSenalRed ?? "ninguna"}`,
                 );
             }
@@ -2317,7 +2351,7 @@ export class MotorLlamada {
                 for (const [id, par] of this.pares) {
                     if (!this.vozDatos.get(id)?.estado().activa || !this.vozWebrtcSana(id, par)) continue;
                     const sel = this.selectorDe(id);
-                    anotarLlamada("carril", this.opc.vozDatos?.neurona ?? null, `par=${id} flujo=voz de=${this.carrilDatos.get(id) ?? "-"} a=webrtc motivo=forzado-quitado`);
+                    anotarLlamada("carril", this.vozDatosPara(id)?.neurona ?? null, `par=${id} flujo=voz de=${this.carrilDatos.get(id) ?? "-"} a=webrtc motivo=forzado-quitado`);
                     this.pararVozDatos(id, "carril:webrtc");
                     sel.fijar("voz", "webrtc", this.relojVoz().ahora());
                 }
@@ -2587,7 +2621,7 @@ export class MotorLlamada {
         if (antes && antes.si === si && ahora - antes.en < 4000) return;
         this.imagenWebContada.set(id, { si, en: ahora });
         this.enviar({ tipo: "app", de: this.miId, carga: { k: "web-imagen", para: id, si } });
-        if (!antes || antes.si !== si) anotarLlamada("medio=video-datos", this.opc.vozDatos?.neurona ?? null, `par=${id} veo-su-video-webrtc=${si ? "si" : "no"}`);
+        if (!antes || antes.si !== si) anotarLlamada("medio=video-datos", this.vozDatosPara(id)?.neurona ?? null, `par=${id} veo-su-video-webrtc=${si ? "si" : "no"}`);
     }
 
     /**
@@ -2714,7 +2748,7 @@ export class MotorLlamada {
         this.sospechaRedHasta = Date.now() + 3_000;
         this.ultimaSenalRedMs = this.relojVoz().ahora(); // LLA1114G (el mismo reloj que `ultimoReintentoIce`)
         this.ultimaSenalRed = `${sr.tipo}@${Date.now()}`;
-        anotarLlamada("carril", this.opc.vozDatos?.neurona ?? null, `senal-red ${sr.tipo} ${sr.detalle} pares=${this.pares.size}`);
+        anotarLlamada("carril", this.neuronaRepresentativa(), `senal-red ${sr.tipo} ${sr.detalle} pares=${this.pares.size}`);
         for (const [id, par] of this.pares) {
             const v = this.vidaWeb.get(id);
             if (v) v.ultimo = 0;
@@ -2736,7 +2770,7 @@ export class MotorLlamada {
     private escucharSenalesRed() {
         if (this.bajaSenalesRed || this.cerrado) return;
         this.bajaSenalesRed = vigilarSenalesRed((sr) => this.alSenalRed(sr));
-        anotarLlamada("carril", this.opc.vozDatos?.neurona ?? null, `senal-red escucha senales=${senalesDisponibles().join(",") || "ninguna"} vida-webrtc=${SILENCIO_WEBRTC_MS}ms`);
+        anotarLlamada("carril", this.neuronaRepresentativa(), `senal-red escucha senales=${senalesDisponibles().join(",") || "ninguna"} vida-webrtc=${SILENCIO_WEBRTC_MS}ms`);
     }
 
     /** (LLA1110D) Cuadros de vídeo decodificados que entran por WebRTC de ese par (como mucho una consulta por segundo). */
@@ -2886,7 +2920,7 @@ export class MotorLlamada {
     /** Ni WebRTC ni el enlace de datos dieron audio a tiempo: se acaba diciéndolo, en los dos extremos. */
     private fallarSinAudio(motivo: string = MOTIVO_SIN_AUDIO, detalle = "sin audio a los 15 s: ni webrtc ni enlace-datos") {
         if (this.cerrado) return;
-        anotarLlamada("fallo", this.opc.vozDatos?.neurona ?? null, detalle);
+        anotarLlamada("fallo", this.neuronaRepresentativa(), detalle);
         this.puedeReintentar = true;
         this.enviar({ tipo: "fallo", de: this.miId, motivo });
         this.terminar("error", motivo);
@@ -3092,7 +3126,7 @@ export class MotorLlamada {
         };
         const resumen = this.resumenFinal;
         // LLA1113C: el fin de la llamada, siempre en el registro (en la prueba 41 una llamada acabó sin dejar ninguna línea).
-        anotarLlamada("fin", this.opc.vozDatos?.neurona ?? null, `por=colgar motivo="${motivo.replace(/"/g, "'").slice(0, 60)}" contestada=${this.contestada ? "si" : "no"} dur-s=${Math.round(resumen.duracionMs / 1000)} canales=${this.canales.length} origen=${origen} via=${via}`);
+        anotarLlamada("fin", this.neuronaRepresentativa(), `por=colgar motivo="${motivo.replace(/"/g, "'").slice(0, 60)}" contestada=${this.contestada ? "si" : "no"} dur-s=${Math.round(resumen.duracionMs / 1000)} canales=${this.canales.length} origen=${origen} via=${via}`);
         this.enviar({ tipo: "colgar", de: this.miId });
         this.limpiar();
         this.set({ fase: "terminada", motivoFin: motivo });
@@ -3117,7 +3151,7 @@ export class MotorLlamada {
 
     private terminar(fase: "llena" | "error", motivo: string) {
         if (this.cerrado) return;
-        anotarLlamada("fin", this.opc.vozDatos?.neurona ?? null, `por=${fase} motivo="${motivo.replace(/"/g, "'").slice(0, 60)}" contestada=${this.contestada ? "si" : "no"} origen=sistema via=-`); // LLA1113C
+        anotarLlamada("fin", this.neuronaRepresentativa(), `por=${fase} motivo="${motivo.replace(/"/g, "'").slice(0, 60)}" contestada=${this.contestada ? "si" : "no"} origen=sistema via=-`); // LLA1113C
         this.resumenFinal = { duracionMs: 0, contestada: this.contestada, otrosDentro: this.presentes.length };
         this.limpiar();
         this.set({ fase, motivoFin: motivo });
