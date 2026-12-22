@@ -45,6 +45,9 @@ vi.mock("@/lib/mensajeria/neuronas/buzon", () => ({
     enviarANeurona: vi.fn(),
     reintentarMensaje: vi.fn(),
     reintentarPendientes: vi.fn(async () => 0),
+    CANAL_NEURONA: "neurona",
+    cambiarMensajeMalla: vi.fn(),
+    cuerpoNeuronaDe: vi.fn(async (m: { id: string; texto: string }) => ({ v: 1, mid: m.id, txt: m.texto })),
 }));
 vi.mock("@/components/messages/medios/bloque-medio", () => ({ BloqueMedioTransmision: () => null }));
 
@@ -54,6 +57,9 @@ import * as llamadas from "@/lib/mensajeria/neuronas/llamadas-neurona";
 import * as buzon from "@/lib/mensajeria/neuronas/buzon";
 import { BotonesLlamadaNeurona, TarjetaArchivo, TarjetaFlujo, TarjetaLlamada } from "@/components/messages/neuronas/datos-hilo";
 import { HiloNeurona } from "@/components/messages/neuronas/hilo-neurona";
+import { __vaciarConectores, registrarConector } from "@/lib/malla/conectores/registro";
+import { fichaDeTipo } from "@/lib/malla/conectores/fichas";
+import type { EnlaceDisponible } from "@/lib/malla/eleccion-enlace";
 
 const conv: ConversacionNeurona = { clave: "n:tab", nombre: "Tablet Android", destino: { neuronDeviceId: "tab" }, detalle: "", propia: true, enLinea: true };
 const adjunto = { id: "arch_1", nombre: "plano.pdf", tipo: "application/pdf", tamano: 2048, modo: "p2p" as const };
@@ -175,6 +181,80 @@ describe("botones de llamada", () => {
         render(<BotonesLlamadaNeurona conversacion={conv} compacto />);
         expect(screen.getByRole("button", { name: "Llamada de voz con Tablet Android" })).toBeTruthy();
         expect(screen.queryByRole("button", { name: /Compartir tu pantalla/ })).toBeNull();
+    });
+});
+
+describe("(DSM1222I) permiso de satélite para un mensaje sin camino", () => {
+    afterEach(() => __vaciarConectores());
+
+    /** Enchufa un medio con norma, escribe «hola» y deja el mensaje en el estado que diga el buzón. */
+    const mandar = async (o: { tipo?: string; cifrado?: EnlaceDisponible["cifrado"]; estado?: MensajeMalla["estado"]; sale?: boolean } = {}) => {
+        const { tipo = "satelite", cifrado = "cifrado", estado = "en-espera", sale = true } = o;
+        const enlace = {
+            id: `${tipo}:1`, tipo, etiqueta: tipo, alcanza: { neuronDeviceId: "tab" }, abierto: true, sinInternet: true, cifrado,
+            admite: { mensaje: true, archivo: false, flujo: false },
+        } as unknown as EnlaceDisponible;
+        const enviar = vi.fn(async () => sale);
+        registrarConector({
+            id: tipo, tipo, etiqueta: tipo, descubrir: async () => [enlace], enlazar: async () => true, enviar,
+            alRecibir: () => () => {}, cerrar: () => {}, ficha: (e) => fichaDeTipo(tipo, e),
+        });
+        const m = msg({ id: "s1", dir: "sale", texto: "hola", estado });
+        vi.mocked(buzon.enviarANeurona).mockResolvedValue(m);
+        bandeja.estado = { v: 1, conv: { "n:tab": { leidoHasta: 0, mensajes: [m] } }, vias: {} };
+        const vista = render(<HiloNeurona conversacion={conv} cerebros={[]} esMovil={false} />);
+        const area = vista.container.querySelector("textarea") as HTMLTextAreaElement;
+        fireEvent.change(area, { target: { value: "hola" } });
+        await act(async () => { fireEvent.keyDown(area, { key: "Enter" }); });
+        return { enviar, ...vista };
+    };
+    const permitir = () => act(async () => { fireEvent.click(screen.getByRole("button", { name: /permitir este envío/i })); });
+
+    it("pregunta antes; al permitir sale una vez por ese enlace y no dice que llegó", async () => {
+        const { enviar } = await mandar();
+        expect((await screen.findByRole("alertdialog")).textContent).toMatch(/este mensaje se paga/i);
+        expect(enviar).not.toHaveBeenCalled();
+        await permitir();
+        await waitFor(() => expect(enviar).toHaveBeenCalledTimes(1));
+        const [enlaceId, sobre] = enviar.mock.calls[0] as unknown as [string, string];
+        expect(enlaceId).toBe("satelite:1");
+        expect(JSON.parse(sobre)).toMatchObject({ t: "tu.msg", id: "s1", c: "neurona", b: { mid: "s1", txt: "hola" } });
+        await waitFor(() => expect(buzon.cambiarMensajeMalla).toHaveBeenLastCalledWith("n:tab", "s1", expect.objectContaining({ estado: "enviado", aviso: expect.stringMatching(/sin acuse/) })));
+        expect(screen.queryByRole("alertdialog")).toBeNull();
+    });
+
+    it("sin permiso no sale nada y el mensaje sigue esperando", async () => {
+        const { enviar } = await mandar();
+        await act(async () => { fireEvent.click(await screen.findByRole("button", { name: "No usar este medio" })); });
+        expect(enviar).not.toHaveBeenCalled();
+        expect(buzon.cambiarMensajeMalla).not.toHaveBeenCalled();
+    });
+
+    it("si salió gratis mientras se preguntaba, no se paga", async () => {
+        const { enviar, rerender } = await mandar();
+        await screen.findByRole("alertdialog");
+        bandeja.estado = { v: 1, conv: { "n:tab": { leidoHasta: 0, mensajes: [msg({ id: "s1", dir: "sale", texto: "hola", estado: "confirmado" })] } }, vias: {} };
+        rerender(<HiloNeurona conversacion={conv} cerebros={[]} esMovil={false} />);
+        await permitir();
+        expect(enviar).not.toHaveBeenCalled();
+    });
+
+    it("si el medio no lo saca, el mensaje vuelve a esperar", async () => {
+        await mandar({ sale: false });
+        await screen.findByRole("alertdialog");
+        await permitir();
+        await waitFor(() => expect(buzon.cambiarMensajeMalla).toHaveBeenLastCalledWith("n:tab", "s1", { estado: "en-espera" }));
+        expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/no consta que saliera/i));
+    });
+
+    it("no pregunta si ya salió, si el satélite no cifra o si es onda corta (un chat es privado)", async () => {
+        for (const o of [{ estado: "confirmado" as const }, { cifrado: "pendiente" as const }, { tipo: "hf", cifrado: "sin-cifrar" as const }]) {
+            const { enviar, unmount } = await mandar(o);
+            expect(screen.queryByRole("alertdialog")).toBeNull();
+            expect(enviar).not.toHaveBeenCalled();
+            unmount();
+            __vaciarConectores();
+        }
     });
 });
 

@@ -29,7 +29,7 @@ import { formatearHora } from "@/components/messages/dm/utilidades-hilo";
 import type { ConversacionNeurona } from "@/lib/mensajeria/neuronas/agrupar";
 import type { MensajeMalla } from "@/lib/mensajeria/neuronas/bandeja";
 import {
-    borrarMensajeMalla, editarMensajeMalla, enviarANeurona, fijarHiloAbierto, marcarConversacionLeida, reintentarMensaje, reintentarPendientes, useBandejaMalla,
+    CANAL_NEURONA, borrarMensajeMalla, cambiarMensajeMalla, cuerpoNeuronaDe, editarMensajeMalla, enviarANeurona, fijarHiloAbierto, marcarConversacionLeida, reintentarMensaje, reintentarPendientes, useBandejaMalla,
 } from "@/lib/mensajeria/neuronas/buzon";
 import { resumenPreferencias } from "@/lib/mensajeria/medios/medios";
 import { claveChat, usePreferenciasMedio } from "@/lib/mensajeria/medios/preferencias-store";
@@ -37,9 +37,21 @@ import { AVISO_LIMITES_MEDIOS } from "@/lib/mensajeria/neuronas/datos-neurona";
 import { enviarArchivosANeurona } from "@/lib/mensajeria/neuronas/archivos-neurona";
 import { BotonesLlamadaNeurona, PanelTransmitir, TarjetaArchivo, TarjetaFlujo, TarjetaLlamada } from "@/components/messages/neuronas/datos-hilo";
 import { BandaEnlaceWifi } from "@/components/malla/banda-enlace-wifi";
+import { PermisoMedioEspecial, type SolicitudMedioEspecial } from "@/components/malla/permiso-medio-especial";
+import { planificarVias } from "@/lib/malla/conectores/planificador-vias";
+import { conectorPorId, descubrirVias } from "@/lib/malla/conectores/registro";
+import type { NormaMedio, ViaViva } from "@/lib/malla/conectores/tipos";
+import type { SobreMensaje } from "@/lib/malla/transporte-universal";
 
 /** Archivos que se aceptan de una vez (arrastrar o elegir). */
 const MAX_ARCHIVOS_A_LA_VEZ = 20;
+
+/** (DSM1222I) ¿Puede `v` llevar este dato con esas normas? Un chat es privado: exige cifrado declarado, y que quepa. */
+function llevaConPermiso(v: ViaViva, dato: SolicitudMedioEspecial["dato"], normasAutorizadas: NormaMedio[]): boolean {
+    if (v.ficha.cifrado !== "cifrado" && v.ficha.cifrado !== "propio") return false;
+    if (v.ficha.mtu !== null && dato.bytes > v.ficha.mtu) return false;
+    return planificarVias(dato, [v], { bateria: null, coste: "libre", ajustes: { normasAutorizadas } }).pasos.length > 0;
+}
 
 export interface HiloNeuronaProps {
     conversacion: ConversacionNeurona;
@@ -146,6 +158,10 @@ export function HiloNeurona({ conversacion, cerebros, esMovil, onAtras, enfocado
     const [enviando, setEnviando] = useState(false);
     const [reintentando, setReintentando] = useState(false);
     const [ajustes, setAjustes] = useState(false);
+    // (DSM1222I) Permiso para UN mensaje sin camino: vive solo mientras se pregunta.
+    const [especial, setEspecial] = useState<{ solicitud: SolicitudMedioEspecial; enlaceId: string; m: MensajeMalla; sobre: string } | null>(null);
+    const bandejaRef = useRef(bandeja);
+    bandejaRef.current = bandeja;
     const [transmitir, setTransmitir] = useState(false);
     const [arrastrando, setArrastrando] = useState(false);
     const [mandandoArchivos, setMandandoArchivos] = useState(false);
@@ -211,6 +227,37 @@ export function HiloNeurona({ conversacion, cerebros, esMovil, onAtras, enfocado
         if (!esMovil) areaRef.current?.focus();
     }, [conversacion.clave, esMovil]);
 
+    // (DSM1222I) Solo tras un envío de la persona (nunca en los reintentos) y si el chat no limita sus medios.
+    const ofrecerMedioEspecial = async (m: MensajeMalla) => {
+        if (medios.efectivas.modo !== "auto") return;
+        const vias = (await descubrirVias()).filter((v) => v.ficha.norma && v.ficha.norma !== "libre");
+        if (!vias.length) return;
+        const sobre = JSON.stringify({ t: "tu.msg", v: 1, id: m.id, c: CANAL_NEURONA, b: await cuerpoNeuronaDe(m) } satisfies SobreMensaje);
+        const dato: SolicitudMedioEspecial["dato"] = {
+            tipo: "mensaje", bytes: new TextEncoder().encode(sobre).length, urgencia: "normal", privacidad: "privado", destino: conversacion.destino,
+        };
+        const via = vias.find((v) => llevaConPermiso(v, dato, [v.ficha.norma as NormaMedio]));
+        if (!via) return;
+        const norma = via.ficha.norma as SolicitudMedioEspecial["norma"];
+        setEspecial({ solicitud: { id: m.id, norma, dato, cifradoEnlace: via.enlace.cifrado }, enlaceId: via.enlace.id, m, sobre });
+    };
+
+    const alDecidirEspecial = async (id: string, normasAutorizadas: NormaMedio[]) => {
+        const pedido = especial;
+        setEspecial(null);
+        if (!pedido || pedido.solicitud.id !== id || !normasAutorizadas.length) return;
+        const { m, enlaceId, sobre, solicitud } = pedido;
+        const via = (await descubrirVias()).find((v) => v.enlace.id === enlaceId && llevaConPermiso(v, solicitud.dato, normasAutorizadas));
+        // Mientras se preguntaba pudo salir por un medio gratis: entonces no se paga.
+        const actual = bandejaRef.current.conv[m.clave]?.mensajes.find((x) => x.id === id);
+        if (actual?.estado !== "en-espera" && actual?.estado !== "fallido") return;
+        cambiarMensajeMalla(m.clave, id, { estado: "enviando" }); // así un reintento no lo manda a la vez
+        const salio = !!via && (await conectorPorId(via.conectorId)?.enviar(enlaceId, sobre).catch(() => false)) === true;
+        cambiarMensajeMalla(m.clave, id, salio ? { estado: "enviado", aviso: "Enviado, pero sin acuse de recibo.", descartados: undefined } : { estado: actual.estado });
+        if (salio) toast.message("Enviado, pero sin acuse de recibo.");
+        else toast.error("No consta que saliera por ese medio. El permiso ya no vale.");
+    };
+
     const enviar = async () => {
         const limpio = texto.trim();
         if (!limpio || enviando) return;
@@ -226,6 +273,7 @@ export function HiloNeurona({ conversacion, cerebros, esMovil, onAtras, enfocado
             setCita(null);
             if (m.estado === "fallido") toast.error(m.aviso || "No se pudo enviar a esta neurona.");
             else if (m.estado === "en-espera") toast.message(m.aviso || "En espera de un medio: sale solo en cuanto haya uno.");
+            if (m.estado === "fallido" || m.estado === "en-espera") await ofrecerMedioEspecial(m);
         } finally {
             setEnviando(false);
             areaRef.current?.focus();
@@ -274,6 +322,7 @@ export function HiloNeurona({ conversacion, cerebros, esMovil, onAtras, enfocado
                 void mandarArchivos(e.dataTransfer.files);
             }}
         >
+            <PermisoMedioEspecial solicitud={especial?.solicitud ?? null} alDecidir={(id, normas) => void alDecidirEspecial(id, normas)} />
             {arrastrando && (
                 <div
                     className="pointer-events-none absolute inset-2 z-30 flex flex-col items-center justify-center gap-2 rounded-[22px] text-center text-white"

@@ -75,6 +75,11 @@ Medido el 22-12 con `personal-rns` 0.3.7, en un contenedor y **sin ninguna anten
 el motor a demanda. El cargador propio del paquete no funciona con webpack (calcula la dirección al ejecutarse), así que se
 importa su `.wasm` por la ruta y se le entrega iniciado. Las demás tareas ya no dependen de ella.
 
+**DSM1222I, dónde se pide el permiso:** en el chat de una neurona (`hilo-neurona.tsx`), cuando un mensaje que acaba de escribir
+la persona se queda sin camino y hay un conector registrado con `norma`. Nunca en los reintentos. Un chat es privado: exige que
+el enlace declare cifrado y que el mensaje quepa, así que la onda corta no se ofrece ahí. Hoy ningún conector registra `hf` ni
+`satelite`: hasta que exista uno, el diálogo no aparece. Ese conector debe pasar lo que reciba a `despacharTextoTransporte`.
+
 ## 6. Límites de esta investigación
 
 - El canal tiene 257 vídeos. Se leyeron las descripciones de los 50 largos más recientes y la transcripción de 6 (la de
