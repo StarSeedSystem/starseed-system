@@ -3,13 +3,13 @@
 Dado HTML/texto ya descargado, devuelve medios con medio, valor, fuente_url y frase. Sin red."""
 from __future__ import annotations
 import re
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit
 
 import alcance_plan as P
 import agente_referencias_diseno as R
 
 RE_EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
-RE_FORM = re.compile(r'<form[^>]+action\s*=\s*["\']([^"\']+)["\']', re.I)
+RE_FORM = re.compile(r'<form[^>]+action\s*=\s*["\']([^"\']+)["\'][^>]*>(.*?)(?:</form>|\Z)', re.I | re.S)
 RE_MAILTO = re.compile(r'href\s*=\s*["\']mailto:([^"\']+)["\']', re.I)
 RE_HREF = re.compile(r'href\s*=\s*["\']([^"\']+)["\']', re.I)
 RE_LINK_TEXT = re.compile(r'<a[^>]*href\s*=\s*["\'][^"\']*["\'][^>]*>([^<]+)</a>', re.I)
@@ -29,23 +29,26 @@ def _abs(base: str, href: str) -> str:
     except Exception: return href
 
 
+def _correos(html: str, base: str) -> list[str]:
+    """Los correos que la persona publica como suyos. Los que otros dejan en reseñas o comentarios no lo son."""
+    enlazados = [m.group(1).split("?")[0].strip() for m in RE_MAILTO.finditer(html)]
+    if enlazados := list(dict.fromkeys(e for e in enlazados if RE_EMAIL.fullmatch(e))):
+        return enlazados
+    sueltos = list(dict.fromkeys(RE_EMAIL.findall(html)))
+    sitio = (urlsplit(base).hostname or "").removeprefix("www.")
+    propios = [e for e in sueltos if sitio and e.lower().endswith("@" + sitio)]
+    return propios or (sueltos if len(sueltos) == 1 else [])
+
+
 def _detectar(html: str, base: str) -> list[dict]:
     out = []
     # formulario
     for m in RE_FORM.finditer(html):
-        out.append({"medio": "formulario", "valor": _abs(base, m.group(1)), "fuente_url": base, "frase": _frase(html, m.group(0))})
-    # email (mailto + texto)
-    vistos = set()
-    for m in RE_MAILTO.finditer(html):
-        e = m.group(1).strip()
-        if RE_EMAIL.fullmatch(e) and e not in vistos:
-            vistos.add(e)
-            out.append({"medio": "email", "valor": e, "fuente_url": base, "frase": _frase(html, m.group(0))})
-    for m in RE_EMAIL.finditer(html):
-        e = m.group(0)
-        if e not in vistos:
-            vistos.add(e)
-            out.append({"medio": "email", "valor": e, "fuente_url": base, "frase": _frase(html, e)})
+        # Un buscador, un carrito o un boletín también son formularios: solo sirve el que deja escribir un mensaje.
+        if "<textarea" in m.group(2).lower():
+            out.append({"medio": "formulario", "valor": _abs(base, m.group(1)), "fuente_url": base, "frase": _frase(html, m.group(0)[:200])})
+    for e in _correos(html, base):
+        out.append({"medio": "email", "valor": e, "fuente_url": base, "frase": _frase(html, e)})
     # foro (href + texto plano)
     for m in RE_HREF.finditer(html):
         h = _abs(base, m.group(1))
