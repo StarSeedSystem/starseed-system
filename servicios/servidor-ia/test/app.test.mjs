@@ -40,7 +40,9 @@ test("salud sin token; el resto pide Bearer cuando hay token", async () => {
     assert.equal((await app.request("/v1/models")).status, 401);
     const r = await app.request("/v1/models", { headers: { Authorization: "Bearer t0k" } });
     assert.equal(r.status, 200);
-    assert.equal((await r.json()).data.length, 3);
+    const ids = (await r.json()).data.map((m) => m.id);
+    assert.equal(ids.filter((i) => !i.startsWith("starseed/")).length, 3);
+    assert.ok(ids.includes("starseed/auto"));
 });
 
 test("la conversación va al motor del modelo, con su nombre real", async () => {

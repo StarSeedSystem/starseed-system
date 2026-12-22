@@ -1,0 +1,64 @@
+{
+  "ola": "Ola REP1222A · Magnitude y reparto de modelos por la malla",
+  "fecha": "2026-12-22",
+  "principio": "Magnitude reparte un modelo dentro de una máquina; llama.cpp (ya en la Biblioteca) lo reparte entre nodos propios. Mismo contrato de fichas que las tandas 1025–1221.",
+  "decisiones": [
+    "Magnitude: Apache-2.0, versión 0.3.48 fijada y verificada por sha256 en el guion de nodo.",
+    "llama.cpp no se duplica: su ficha es lib-ggml-org-llama-cpp (tanda 1213).",
+    "El RPC de llama.cpp solo entre nodos propios y por túnel: su README avisa de que no es seguro en una red abierta."
+  ],
+  "licencias_verificadas": {
+    "magnitudedev/magnitude": "Apache-2.0 (archivo LICENSE del repo, leído el 2026-12-22)"
+  },
+  "paquetes": [
+    {
+      "id": "lib-magnitudedev-magnitude",
+      "repo": "magnitudedev/magnitude",
+      "nombre": "Magnitude",
+      "titulo": "Motor local que reparte un modelo entre memoria de vídeo, RAM y disco (Apache-2.0, Mac, Linux y Windows)",
+      "kind": "tool",
+      "icono": "Cpu",
+      "grupo": "ia-local",
+      "canal": "releases",
+      "patron_tag": "^@magnitudedev/cli@",
+      "licencia": "Apache-2.0",
+      "version_actual": "0.3.48",
+      "fecha_version": "2026-12-21",
+      "estado": "activo",
+      "actividad": "Repo leído el 2026-12-22 · @magnitudedev/cli@0.3.48 (21 Dec 2026) · Apache-2.0",
+      "area": [
+        "modelos",
+        "astraura",
+        "agentes",
+        "bots",
+        "recursos-ia",
+        "malla",
+        "metagenesis",
+        "libreria"
+      ],
+      "efecto": "HERRAMIENTA-AGENTE",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia Apache-2.0 y modelos de pesos abiertos: corre en tu máquina sin pagar.",
+      "corre_aqui": false,
+      "que_es": "Motor de inferencia propio (no es llama.cpp, aunque lee sus archivos GGUF) que mide la máquina, recomienda modelos y los reparte entre la memoria de vídeo, la RAM y el SSD de ese aparato. Deja una API compatible con OpenAI en el bucle local. GitHub: https://github.com/magnitudedev/magnitude",
+      "nota": "Es una de las opciones de «Reparto entre nodos» en Recursos de IA: sirve para modelos de expertos que no caben en la memoria de un nodo con SSD rápido. No reparte entre máquinas: eso lo hace llama.cpp con el RPC, que ya está en la Biblioteca.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace. El motor se instala en cada nodo con deploy/reparto-ia/instalar-motores.sh --magnitude (unos 165 MB). En teléfonos no corre: usan la IA de tus otros nodos por la malla.",
+      "requisitos": {
+        "so": [
+          "macOS 15+",
+          "Linux (glibc 2.35+)",
+          "Windows"
+        ],
+        "arquitecturas": [
+          "arm64",
+          "x86_64"
+        ],
+        "ram_gb": null,
+        "vram_gb": null,
+        "fuente": "Documentación y publicación 0.3.48 del repo, leídas el 2026-12-22."
+      }
+    }
+  ]
+}

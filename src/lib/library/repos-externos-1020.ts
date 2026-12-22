@@ -87,6 +87,8 @@ export const REPOS_YA_PRESENTES: { repo: string; id: string }[] = [
   { repo: "coollabsio/coolify", id: "iatool-coolify" },
   { repo: "OpenHands/OpenHands", id: "iatool-openhands" },
   { repo: "Stirling-Tools/Stirling-PDF", id: "iatool-stirling-pdf" },
+  // (REP1222A) Magnitude pasó de «próximamente» a motor de Recursos de IA: su ficha es la de la tanda 1222b.
+  { repo: "magnitudedev/magnitude", id: "lib-magnitudedev-magnitude" },
 ];
 
 const yaPresentes = new Set(REPOS_YA_PRESENTES.map((r) => r.repo.toLowerCase()));

@@ -20,6 +20,7 @@ import fronteraJson from "../../../config/modelos-frontera.json";
 import { LOCAL_LLM_SPECS, LOCAL_VOICE_SPECS, type ModelSpec } from "@/ai/astraura/model-requirements";
 import { MODELOS_IMAGEN, type ModeloImagen } from "@/lib/imagenes/modelos";
 import type { Acelerador, Arquitectura, Bits, Capacidad, MedioApp, RequisitosModelo } from "./tipos";
+import { MODELOS_MAGNITUDE } from "./extras-magnitude";
 import { MODELOS_POWERINFER } from "./extras-powerinfer";
 
 /* ───────────────────────────── Bits ───────────────────────────── */
@@ -688,6 +689,7 @@ export function catalogoRecursos(): RequisitosModelo[] {
             ...MODELOS_EXTRA,
             ...MODELOS_FRONTERA,
             ...MODELOS_POWERINFER,
+            ...MODELOS_MAGNITUDE,
             ...modelosLocales([...LOCAL_LLM_SPECS, ...LOCAL_VOICE_SPECS]),
             SUPERTONIC_3,
             ...modelosDeImagen(MODELOS_IMAGEN),

@@ -4601,3 +4601,15 @@ Pendiente: almacén cifrado del portapapeles (hoy solo memoria de la pestaña) y
 **Sesión por:** Claude (nube), rama `claude/dataslayer-1222`.
 **Resumen ejecutivo:** conector Reticulum con motor inyectado (apagado de fábrica), probado con `personal-rns` 0.3.7 en Chrome a través de un nodo, sin antenas. Fichas y reglas de HaLow, onda corta y satélite. Ocho programas en la Biblioteca.
 **Pendiente:** colas DSM1222 (`architecture/dataslayer-internet-multicapa-1222.md`) y CON1222, el canal de contactos de punta a punta, que van directas a `starseed_memory_root/olas/` (`cola-direccion-1222-*.json`). Sin confirmar: Reticulum oficial 1.6.2.
+
+---
+
+## 2026-12-22 — REP1222A · Modelos de IA repartidos entre procesadores, almacenes y nodos
+**Sesión por:** Claude (Opus 5.6), a petición de Maggasukha.
+**Resumen:** Recursos de IA sabe ahora si un modelo cabe entero en un nodo, si Magnitude puede llevarlo entre memoria y
+SSD o si hay que partirlo entre nodos propios, y sugiere uno para Astraura, cada bot y cada agente sin contar dos veces
+la misma memoria. `servidor-ia` 1.1 reparte solicitudes enteras entre nodos con relevo (`starseed/auto`) y combina varios
+modelos (`starseed/conjunto`). `repartir.mjs` parte un GGUF entre nodos por SSH midiendo su memoria. Magnitude 0.3.48 en
+la Biblioteca. Contrato y mediciones: `architecture/reparto-modelos-malla-1222.md`.
+**Regla:** los trozos de un modelo solo van a nodos propios y por túnel; a la capa pública, solicitudes enteras y públicas.
+**Pendiente:** encender el reparto desde Genesis, descubrir pares por la malla, ofrecer un nodo a la capa pública, guion para Windows.

@@ -25,6 +25,21 @@ Variables de entorno soportadas:
 * `STARSEED_SERVIDOR_IA_HOST` (127.0.0.1)
 * `STARSEED_SERVIDOR_IA_TOKEN`
 * `STARSEED_SERVIDOR_IA_ORIGENES`
+* `STARSEED_SERVIDOR_IA_PARES` (`~/.starseed/servidor-ia-pares.json`)
+
+## Repartir solicitudes entre nodos
+
+Cada par es el servidor de IA de otro nodo. Con pares, este servidor manda cada solicitud **entera** al nodo menos ocupado que tenga el modelo y, si no contesta, al siguiente.
+
+```json
+[{ "id": "maggabox", "nombre": "Maggabox", "base": "http://127.0.0.1:4481/v1", "tokenVar": "STARSEED_PAR_MAGGABOX_TOKEN" }]
+```
+
+* `starseed/auto`: el modelo más capaz que esté libre.
+* `starseed/conjunto`: hasta tres modelos de familias distintas contestan a la vez y uno une las respuestas.
+* `"publico": true` marca un nodo ajeno: solo recibe solicitudes con la cabecera `X-StarSeed-Ambito: publica`.
+
+Contrato: `architecture/reparto-modelos-malla-1222.md`.
 
 Logs: `/tmp/starseed-servidor-ia.log`.
 

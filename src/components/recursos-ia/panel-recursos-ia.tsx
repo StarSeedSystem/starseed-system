@@ -10,7 +10,7 @@
  */
 
 import { useMemo, useState, type ReactNode } from "react";
-import { BookOpen, CircleHelp, Cpu, HardDrive, Layers, Loader2, Network, Orbit, RefreshCw, Server, TriangleAlert, type LucideIcon } from "lucide-react";
+import { BookOpen, CircleHelp, Cpu, HardDrive, Layers, Loader2, Network, Orbit, RefreshCw, Server, Split, TriangleAlert, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { BTN, CARD, Empty, PILL, PILL_OFF, PILL_ON, SectionTitle, SELECT, INPUT, Stat, fmtTs } from "@/components/astraura/s158/shared";
@@ -24,6 +24,7 @@ import { ConstelacionRecursos } from "./constelacion-recursos";
 import { ALCANCE_PROPIO, FOCO, fmtGb, seguro, todosLosAlmacenes, todosLosProcesadores, useInventarioRecursos } from "./piezas";
 import { SeccionCapacidades, SeccionPreguntas, type ConfirmacionDescarga } from "./seccion-capacidades";
 import { SeccionAlmacenes, SeccionCatalogo } from "./seccion-catalogo";
+import { SeccionReparto } from "./seccion-reparto";
 import { SeccionTopologia } from "./seccion-topologia";
 
 function Bloque({ id, icon, titulo, pista, derecha, children, tono }: { id: string; icon: LucideIcon; titulo: string; pista?: string; derecha?: ReactNode; children: ReactNode; tono?: string }) {
@@ -256,6 +257,11 @@ export function PanelRecursosIa({ alcance: alcanceInicial }: { alcance?: Alcance
                     {/* d) Por capacidad */}
                     <Bloque id="ria-capacidades" icon={Cpu} titulo="Por capacidad" pista="Modelo → procesador → almacén para cada cosa que hace tu IA. «Fijar» la deja así aunque cambien las sugerencias." tono="text-[#39FF14]">
                         <SeccionCapacidades plan={plan} inv={inv} catalogo={catalogo} config={actual} alGuardar={guardarTopologia} />
+                    </Bloque>
+
+                    {/* d bis) Reparto (REP1222A) */}
+                    <Bloque id="ria-reparto" icon={Split} titulo="Reparto entre nodos" pista="Qué modelo local le va mejor a Astraura, a cada agente y a cada bot, y cómo se divide si no cabe en un solo nodo." tono="text-[#39FF14]">
+                        <SeccionReparto inv={inv} catalogo={catalogo} alcance={alcance} tamanos={estado.tamanosConfirmados} alElegir={alConfirmarDescarga} />
                     </Bloque>
 
                     {/* e) Preguntas */}

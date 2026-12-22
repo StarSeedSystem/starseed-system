@@ -17,7 +17,7 @@ Mismo contrato que `repos-libreria-1020.md` y `repos-libreria-1020b.md`.
 | img2threejs/img2threejs | skill: imagen → modelo three.js procedural | Apache-2.0 | herramienta de agentes | manual |
 | OpenWhispr/openwhispr | dictado por voz de escritorio (local o nube) | MIT | catálogo | siempre (ficha) |
 | paperclipai/paperclip | «empresa» de agentes con presupuestos (solapa con Genesis) | MIT | conector | manual |
-| magnitudedev/magnitude | motor de inferencia local con API OpenAI (ya NO es el agente de navegador) | Apache-2.0 | catálogo | manual |
+| magnitudedev/magnitude | motor de inferencia local (22-12: su ficha pasa a la tanda 1222, `reparto-modelos-malla-1222.md`) | Apache-2.0 | herramienta | siempre (ficha) |
 | storytold/artcraft | IDE de creación con proveedores de pago; marca y activos de terceros reservados | MIT o Apache-2.0 | catálogo (referencia) | manual |
 | penpot/penpot | diseño abierto autoalojable con MCP oficial | MPL-2.0 | conector + herramienta de agentes | siempre |
 | pocketbase/pocketbase | backend en un binario (SQLite, tiempo real, usuarios, archivos) | MIT | conector | siempre |

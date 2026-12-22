@@ -27,11 +27,10 @@ const MANUAL_3A = [
   "lib-trail-code",
   "lib-img2threejs",
   "lib-paperclip",
-  "lib-magnitude",
   "lib-artcraft",
 ] as const;
 
-// Los ids de la 3.ª tanda con los que ya contaba el cargador (13 fichas).
+// Los ids de la 3.ª tanda con los que ya contaba el cargador (12 fichas).
 const TERCERA_TANDA = [...SIEMPRE_3A, "lib-penpot", ...MANUAL_3A] as const;
 
 function catalogo(ids: readonly string[]): SeedCatalogEntry[] {
@@ -40,7 +39,7 @@ function catalogo(ids: readonly string[]): SeedCatalogEntry[] {
 
 describe("defaults-seed · 3.ª tanda (Ola 1020T, solo sus «siempre» sembrables)", () => {
   it("mantiene la versión en 30, sin bajar de la 22 que trajo la 3.ª tanda", () => {
-    expect(SEED_VERSION).toBe(30); // v30: Freefall original (FOR1221A)
+    expect(SEED_VERSION).toBe(31); // v31: Magnitude (REP1222A)
     expect(SEED_VERSION).toBeGreaterThanOrEqual(22);
   });
 
@@ -82,7 +81,7 @@ describe("defaults-seed · 3.ª tanda (Ola 1020T, solo sus «siempre» sembrable
 
   it("regla del cargador: del catálogo de la 3.ª tanda, cada «siempre» acaba sembrada (menos penpot) y las «manual» fuera", () => {
     const deLaTanda = PAQUETES_EXTERNOS.filter((p) => (TERCERA_TANDA as readonly string[]).includes(p.id));
-    expect(deLaTanda).toHaveLength(13); // 14 fichas − penpot duplicado; open-kritt queda excluida
+    expect(deLaTanda).toHaveLength(12); // 14 fichas − penpot y Magnitude, que tienen otra ficha; open-kritt queda excluida
     for (const p of deLaTanda) {
       const siembra = p.preinstalar === "siempre" && p.id !== "lib-penpot";
       expect(siembra, p.id).toBe(RECOMMENDED_PACKAGE_IDS.includes(p.id));

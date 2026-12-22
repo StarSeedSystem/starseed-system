@@ -11,6 +11,7 @@ import "@testing-library/jest-dom/vitest";
 import { AppearanceProvider } from "@/context/appearance-context";
 import { ARREGLO_TURBO, asignacionesFalsas, reiniciarEstado } from "@/components/recursos-ia/__fixtures__/recursos";
 
+vi.mock("@/lib/consumo/usuario", () => ({ uidActual: async () => null }));
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
 vi.mock("@/lib/recursos-ia/asignaciones", async () => (await import("@/components/recursos-ia/__fixtures__/recursos")).asignacionesFalsas);
 vi.mock("@/lib/recursos-ia/deteccion", async () => {
@@ -47,7 +48,8 @@ vi.mock("@/lib/recursos-ia/sugerencias", async () => {
         cabeEnServidor: () => false,
     };
 });
-vi.mock("@/lib/recursos-ia/compatibilidad", () => ({
+vi.mock("@/lib/recursos-ia/compatibilidad", async (original) => ({
+    ...(await original<typeof import("@/lib/recursos-ia/compatibilidad")>()),
     verificar: (m: { id: string }) =>
         m.id.startsWith("turbo")
             ? { nivel: "incompatible", puntuacion: 0, motivos: [{ clave: "so", texto: "Necesita macOS 26 y Metal 4", bloquea: true, arreglo: "Instala Swift 6.2 (Xcode 26)" }] }

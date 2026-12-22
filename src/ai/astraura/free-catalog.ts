@@ -451,6 +451,24 @@ export const FREE_CATALOG: CatalogSource[] = [
     ],
   },
   {
+    // (REP1222A) Servidor propio de IA (servicios/servidor-ia, puerto 4480): une los motores de esta
+    // neurona y los de tus otros nodos y elige en cada solicitud. Contrato: reparto-modelos-malla-1222.md.
+    id: "servidor-ia-local",
+    label: "Tus nodos (reparto StarSeed)",
+    tier: "local",
+    providerId: "openai-compatible",
+    baseUrl: "http://127.0.0.1:4480/v1",
+    requiresKey: false,
+    limits: "Sin límites: lo que aguanten tus nodos.",
+    why: "Cada solicitud va al nodo tuyo que esté libre y tenga el modelo más capaz; si uno se cae, sigue otro.",
+    privacy: "local",
+    weight: 1.14,
+    models: [
+      { id: "starseed/auto", label: "Automático (el mejor nodo libre)", strengths: ["chat", "code", "reasoning"], quality: 6, note: "Reparte solicitudes enteras entre tus nodos" },
+      { id: "starseed/conjunto", label: "Varios modelos a la vez", strengths: ["reasoning"], quality: 5, note: "Hasta tres modelos distintos contestan y uno une las respuestas: más lento" },
+    ],
+  },
+  {
     id: "local-openllm",
     label: "OpenLLM (este equipo)",
     tier: "local",

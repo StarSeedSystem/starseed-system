@@ -36,7 +36,7 @@ function catalogo(ids: readonly string[]): SeedCatalogEntry[] {
 
 describe("defaults-seed · 4.ª tanda (Ola 1020U, solo sus «siempre» que crea el cargador)", () => {
   it("la versión está en 30, sin bajar de la 23 que trajo la 4.ª tanda", () => {
-    expect(SEED_VERSION).toBe(30); // v30: Freefall original (FOR1221A)
+    expect(SEED_VERSION).toBe(31); // v31: Magnitude (REP1222A)
     expect(SEED_VERSION).toBeGreaterThanOrEqual(23);
   });
 
