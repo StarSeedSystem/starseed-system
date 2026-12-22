@@ -13,7 +13,7 @@ class TestMediosPublicos(unittest.TestCase):
         self.assertEqual(CM.medios_publicos([{"url": "https://e.com", "html": None}]), [])
 
     def test_formulario_contacto(self):
-        h = '<form action="/enviar" method="post"></form>'
+        h = '<form action="/enviar" method="post"><textarea></textarea></form>'
         r = CM.medios_publicos([{"url": "https://p.org/c", "html": h}])
         self.assertEqual(len(r), 1)
         self.assertEqual(r[0]["medio"], "formulario")
@@ -55,8 +55,15 @@ class TestMediosPublicos(unittest.TestCase):
         h = 'Tel: +34 123 456 789\nDir: Calle Falsa 123'
         self.assertEqual(CM.medios_publicos([{"url": "https://p.org/c", "html": h}]), [])
 
+    def test_ni_buscadores_ni_correos_de_clientes(self):
+        """Una tienda con boletín y reseñas: solo vale el correo que publica ella (22-12, piloto)."""
+        h = ('<form action="/search"><input name="q"></form><form action="/contact"><input name="email"></form>'
+             '<p>Make one for me: cliente@example.net</p><a href="mailto:hola@tienda.example">Support</a>')
+        r = CM.medios_publicos([{"url": "https://tienda.example/", "html": h}])
+        self.assertEqual([(m["medio"], m["valor"]) for m in r], [("email", "hola@tienda.example")])
+
     def test_ordena_formulario_antes_que_email(self):
-        h = '<a href="mailto:a@b.c">a</a><form action="/c"></form>'
+        h = '<a href="mailto:a@b.c">a</a><form action="/c"><textarea></textarea></form>'
         self.assertEqual([m["medio"] for m in CM.medios_publicos([{"url": "https://p.org", "html": h}])], ["formulario", "email"])
 
     def test_texto_plano_sin_html(self):
@@ -66,7 +73,7 @@ class TestMediosPublicos(unittest.TestCase):
         self.assertIn("foro", {m["medio"] for m in r})
 
     def test_multiples_paginas(self):
-        r = CM.medios_publicos([{"url": "https://p.org/p1", "html": '<form action="/c"></form>'},
+        r = CM.medios_publicos([{"url": "https://p.org/p1", "html": '<form action="/c"><textarea></textarea></form>'},
                                 {"url": "https://p.org/p2", "html": '<a href="mailto:o@p.org">o</a>'}])
         self.assertEqual([m["fuente_url"] for m in r], ["https://p.org/p1", "https://p.org/p2"])
 
