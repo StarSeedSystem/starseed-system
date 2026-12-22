@@ -20,7 +20,8 @@ export type AccionBasica =
   | "captura"
   | "buscar"
   | "nota-rapida"
-  | "cursor";
+  | "cursor"
+  | `rutina:${string}`;
 
 export interface FuncionBasica {
   id: AccionBasica;
@@ -103,6 +104,7 @@ function isConfigValida(cfg: unknown): cfg is ConfigFuncionBasica {
   const c = cfg as Record<string, unknown>;
   return (
     typeof c.id === "string" &&
+    (c.id.startsWith("rutina:") || CATALOGO_FUNCIONES_BASICAS.some((f) => f.id === c.id)) &&
     typeof c.visible === "boolean" &&
     typeof c.zona === "string" &&
     ["izquierda", "centro", "derecha"].includes(c.zona) &&
@@ -153,12 +155,12 @@ export function normalizarConfigFunciones(input: unknown): {
     return { config: CONFIG_DEFAULTS.map((c) => ({ ...c })), changed: false, hadConfig: false };
   }
 
-  // Payload ya al día: se respeta íntegro.
+  // Payload ya al día: se respeta íntegro (incluye rutinas dinámicas).
   if (version >= FUNCIONES_DEFAULTS_VERSION) {
     return { config, changed: false, hadConfig: true };
   }
 
-  // Payload viejo: fusionar con defaults, manteniendo personalizaciones del usuario.
+  // Payload viejo: fusionar con defaults, manteniendo personalizaciones del usuario y rutinas.
   const defaultsMap = new Map(CONFIG_DEFAULTS.map((c) => [c.id, c]));
   const userMap = new Map(config.map((c) => [c.id, c]));
 
@@ -174,6 +176,13 @@ export function normalizarConfigFunciones(input: unknown): {
       fusionados.push(fusion);
     } else {
       fusionados.push({ ...def });
+    }
+  }
+
+  // Preservar rutinas dinámicas que no están en defaults.
+  for (const user of config) {
+    if (user.id.startsWith("rutina:") && !fusionados.some((f) => f.id === user.id)) {
+      fusionados.push({ ...user });
     }
   }
 
@@ -305,6 +314,7 @@ export function setIconoPersonalizado(config: ConfigFuncionBasica[], id: AccionB
 export function getIconoEfectivo(config: ConfigFuncionBasica[], id: AccionBasica): string {
   const cfg = config.find((c) => c.id === id);
   const catalogo = CATALOGO_FUNCIONES_BASICAS.find((c) => c.id === id);
+  if (id.startsWith("rutina:")) return cfg?.iconoPersonalizado ?? "Repeat";
   return cfg?.iconoPersonalizado ?? catalogo?.icono ?? "LayoutGrid";
 }
 
@@ -317,9 +327,36 @@ export function getFuncionesZona(config: ConfigFuncionBasica[], zona: ZonaDock):
 
 /** Icono que pinta el dock: el personalizado si existe en el mapa de iconos, si no el del catálogo. */
 export function iconoParaDock(cfg: ConfigFuncionBasica, iconosValidos: readonly string[]): string {
+  if (cfg.id.startsWith("rutina:")) {
+    const propio = cfg.iconoPersonalizado;
+    return propio && iconosValidos.includes(propio) ? propio : "Repeat";
+  }
   const catalogo = CATALOGO_FUNCIONES_BASICAS.find((c) => c.id === cfg.id)?.icono ?? "LayoutGrid";
   const propio = cfg.iconoPersonalizado;
   return propio && iconosValidos.includes(propio) ? propio : catalogo;
+}
+
+/** Añade una rutina al catálogo de funciones (para el editor). */
+export function agregarRutinaCatalogo(nombre: string, icono = "Repeat"): FuncionBasica {
+  return { id: `rutina:${nombre}`, etiqueta: `Rutina: ${nombre}`, icono, accion: `rutina:${nombre}` };
+}
+
+/** Elimina una rutina de la configuración. */
+export function eliminarRutina(config: ConfigFuncionBasica[], nombre: string): ConfigFuncionBasica[] {
+  return config.filter((c) => c.id !== `rutina:${nombre}`);
+}
+
+/** Obtiene el catálogo completo incluyendo rutinas guardadas en la config. */
+export function getCatalogoCompleto(config: ConfigFuncionBasica[]): FuncionBasica[] {
+  const rutinas = config
+    .filter((c) => c.id.startsWith("rutina:"))
+    .map((c) => ({
+      id: c.id,
+      etiqueta: c.id.startsWith("rutina:") ? `Rutina: ${c.id.slice("rutina:".length)}` : c.id,
+      icono: c.iconoPersonalizado ?? "Repeat",
+      accion: c.id,
+    }));
+  return [...CATALOGO_FUNCIONES_BASICAS, ...rutinas];
 }
 
 // ── Estado honesto de cada función (DCK1220A) ────────────────────────────────
@@ -358,6 +395,10 @@ export const RUTAS_FUNCIONES: Partial<Record<AccionBasica, string>> = {
 };
 
 export function estadoFuncionBasica(id: AccionBasica, ctx: ContextoFunciones): EstadoFuncion {
+  if (id.startsWith("rutina:")) {
+    const nombre = id.slice("rutina:".length);
+    return { habilitada: true, titulo: `Rutina: ${nombre} — ejecutar en ensayo y elegir modo` };
+  }
   switch (id) {
     case "atras":
       return ctx.puedeAtras
@@ -393,9 +434,7 @@ export function estadoFuncionBasica(id: AccionBasica, ctx: ContextoFunciones): E
       return { habilitada: true, titulo: "Nota rápida: abrir Documentos" };
     case "cursor":
       return { habilitada: true, titulo: "Cursor y clic: elegir el cursor, la animación del clic y sus ajustes en esta neurona" };
-    default: {
-      const nunca: never = id;
-      return { habilitada: false, titulo: `Función desconocida: ${String(nunca)}` };
-    }
   }
+  // Para satisfacer TypeScript con el tipo template literal `rutina:${string}`
+  return { habilitada: false, titulo: `Función desconocida: ${id}` };
 }
