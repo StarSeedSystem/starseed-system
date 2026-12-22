@@ -19,6 +19,7 @@ import re
 from datetime import datetime
 
 import nivelador_claude
+from revisor_bloqueadas_logica import en_alta_capacidad
 from vigilante_logica import sucesora_integrada
 
 MEDIO = "claude-nube"
@@ -297,7 +298,7 @@ def candidatas(colas, progreso, registro, historial=None, ahora=None):
     """Tareas que el carril puede tomar, en su orden: [(tarea, nombre de la cola)].
 
     `colas`: [(nombre, [tareas])] de la más reciente a la más vieja; la primera que tiene un id
-    manda. Fuera: no pendientes, dependencias sin cumplir, privadas, las que ya están en el
+    manda. Entran las pendientes y las bloqueadas que el revisor dejó para este carril. Fuera: dependencias sin cumplir, privadas, las que ya están en el
     registro y las que el historial bloquea (`bloqueadas_por_historial`). Orden: `alta_capacidad`,
     ≥ 3 archivos, ya fallidas y, al final, antigüedad en su cola."""
     progreso = progreso if isinstance(progreso, dict) else {}
@@ -315,7 +316,9 @@ def candidatas(colas, progreso, registro, historial=None, ahora=None):
             vistas.add(tid)
             entrada = progreso.get(tid) if isinstance(progreso, dict) and isinstance(progreso.get(tid), dict) else {}
             estado_entrada = entrada.get("estado") if isinstance(entrada, dict) else "pendiente"
-            if (estado_entrada or "pendiente") != "pendiente":
+            # (NUB1222B) «bloqueada · carril de alta capacidad» la dejó el revisor PARA este carril: nadie más la toma.
+            capaz = estado_entrada == "bloqueada" and en_alta_capacidad(entrada)
+            if (estado_entrada or "pendiente") != "pendiente" and not capaz:
                 continue
             if t.get("privada") or tid in en_registro:
                 continue
@@ -327,6 +330,8 @@ def candidatas(colas, progreso, registro, historial=None, ahora=None):
                 depende = [depende]
             if any(not _dependencia_cumplida(str(d), progreso, dependencias) for d in depende):
                 continue
+            if capaz:
+                t = dict(t, alta_capacidad=True)  # piden un escritor capaz: `modelo_para` les da Opus
             clave = (0 if t.get("alta_capacidad") else 1, 0 if _num_archivos(t) >= 3 else 1,
                      0 if ya_fallo(t, entrada) else 1, pos)
             filas.append((clave, t, nombre))
