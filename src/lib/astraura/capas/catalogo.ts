@@ -43,6 +43,19 @@ export interface ProfundidadNeedle {
   disco_mb: number;
 }
 
+export type CuantizacionBonsai = "Q2_0" | "PTQ1_0" | "mlx-2bit";
+export type AceleradorCapa = "cpu" | "metal" | "cuda";
+/** Q2_0 corre en llama.cpp normal; PTQ1_0 necesita la versión de llama.cpp de PrismML. */
+export type MotorVariante = "llama-cpp" | "llama-cpp-prismml" | "mlx";
+
+/** El mismo modelo publicado con otra cuantización (BON1201B). */
+export interface VarianteCapa {
+  cuantizacion: CuantizacionBonsai;
+  disco_mb: number;
+  aceleradores: readonly AceleradorCapa[];
+  motor: MotorVariante;
+}
+
 export interface EntradaCapa {
   id: string;
   familia: string;
@@ -64,6 +77,13 @@ export interface EntradaCapa {
   espejos: string[];
   estado: EstadoCapa;
   medios: Medio[];
+  /** Día en que se midió el SHA (AAAA-MM-DD). */
+  verificado?: string;
+  /** Día en que el editor volvió a publicar los pesos (AAAA-MM-DD). */
+  renovada?: string;
+  variantes?: readonly VarianteCapa[];
+  /** Ve imágenes con un proyector aparte (mmproj), que se descarga además del modelo. */
+  vision?: "mmproj";
 }
 
 export interface CatalogoCapas {
@@ -104,21 +124,53 @@ const ESTADOS: readonly EstadoCapa[] = [
   "sustituida",
 ];
 
-// Preferencia de §3 por capa: ids de mejor a más ligero.
+const q2 = (disco_mb: number): VarianteCapa => ({
+  cuantizacion: "Q2_0", disco_mb, aceleradores: ["cpu", "metal", "cuda"], motor: "llama-cpp",
+});
+const ptq1 = (disco_mb: number): VarianteCapa => ({
+  cuantizacion: "PTQ1_0", disco_mb, aceleradores: ["metal", "cuda"], motor: "llama-cpp-prismml",
+});
+
+// Lo que el JSON no dice de cada Bonsai: cuantizaciones, visión y renovación (reparto del 2026-12-01).
+// `leerCatalogo` lo añade a su entrada; no cambia estado ni SHA, así que nada pasa a ser usable por esto.
+const DATOS_BONSAI: ReadonlyMap<string, Pick<EntradaCapa, "variantes" | "vision" | "renovada">> = new Map([
+  ["ternary-bonsai2.5-27b", { variantes: [q2(7670), ptq1(5990)], vision: "mmproj" as const }],
+  ["ternary-bonsai2-9b", { variantes: [q2(2560), ptq1(1997)], renovada: "2026-11-04" }],
+  ["ternary-bonsai2-4b", {
+    variantes: [
+      q2(1210),
+      ptq1(949),
+      { cuantizacion: "mlx-2bit" as const, disco_mb: 1950, aceleradores: ["metal" as const], motor: "mlx" as const },
+    ],
+    renovada: "2026-11-04",
+  }],
+  ["ternary-bonsai2-2b", { variantes: [q2(550), ptq1(429)], renovada: "2026-11-04" }],
+]);
+
+// Preferencia de §3 por capa: ids de mejor a más ligero. Bonsai es lo principal (BON1201B): primero
+// la más nueva; las que siguen en banco o sugeridas no se usan hasta que `usable` las deje pasar.
 const ORDEN_POR_CAPA: Record<Capa, readonly string[]> = {
   reflejo: ["needle3-reflejo"],
   // Juicio (Colibri): Laya → GLiNER2.5-Decide → Clef, de más ligero a más capaz.
   juicio: ["colibri-laya", "colibri-gliner-decide", "colibri-clef"],
   memoria: ["bitnet-embedding-0.6b", "bitnet-embedding-270m", "needle3-reflejo"],
   palabra: [
+    "ternary-bonsai2-4b",
     "ternary-bonsai-4b",
     "ternary-bonsai-4b-onnx",
+    "ternary-bonsai2-2b",
     "ternary-bonsai-1.7b",
     "ternary-bonsai-1.7b-onnx",
     "bonsai-1bit-1.7b",
   ],
-  razon: ["ternary-bonsai-8b", "bitnet-b1.58-2b-4t", "ternary-bonsai-4b"],
-  profunda: ["ternary-bonsai2-27b", "bonsai-1bit-27b", "ternary-bonsai-8b"],
+  razon: ["ternary-bonsai2-9b", "ternary-bonsai-8b", "bitnet-b1.58-2b-4t", "ternary-bonsai-4b"],
+  profunda: [
+    "ternary-bonsai2.5-27b",
+    "ternary-bonsai2.5-27b-mlx",
+    "ternary-bonsai2-27b",
+    "bonsai-1bit-27b",
+    "ternary-bonsai-8b",
+  ],
   voz: ["vibeasr-cpp"],
   adaptador: [],
 };
@@ -177,7 +229,7 @@ export function leerCatalogo(json: unknown): CatalogoCapas {
   return {
     esquema: esNumero(raiz.esquema) ? raiz.esquema : 0,
     actualizado: esTexto(raiz.actualizado) ? raiz.actualizado : "",
-    capas: capasCrudas.filter(entradaValida),
+    capas: capasCrudas.filter(entradaValida).map((e) => ({ ...e, ...DATOS_BONSAI.get(e.id) })),
   };
 }
 
@@ -206,6 +258,29 @@ export function usable(entrada: EntradaCapa): boolean {
     /^[0-9a-f]{64}$/.test(entrada.sha256) &&
     (entrada.estado === "recomendado" || entrada.estado === "respaldo")
   );
+}
+
+/** El editor renovó los pesos después de medir el SHA: hay que volver a verificarla antes de usarla. */
+export function renovadaTrasVerificar(entrada: EntradaCapa): boolean {
+  return entrada.renovada !== undefined && (entrada.verificado ?? "") < entrada.renovada;
+}
+
+export interface EquipoVariante {
+  acelerador: AceleradorCapa;
+  ramLibreMb: number;
+  /** Motores que el aparato tiene instalados. */
+  motores: readonly MotorVariante[];
+}
+
+/** La cuantización más ligera que el aparato puede ejecutar y cabe en su RAM libre; null si ninguna. */
+export function varianteParaEquipo(entrada: EntradaCapa, equipo: EquipoVariante): VarianteCapa | null {
+  const validas = (entrada.variantes ?? []).filter(
+    (v) =>
+      v.aceleradores.includes(equipo.acelerador) &&
+      equipo.motores.includes(v.motor) &&
+      v.disco_mb <= equipo.ramLibreMb,
+  );
+  return validas.sort((a, b) => a.disco_mb - b.disco_mb)[0] ?? null;
 }
 
 /** Profundidad de Needle 3 más capaz que cabe en el presupuesto (2 → 20 capas, 8 → 29 MB). */
