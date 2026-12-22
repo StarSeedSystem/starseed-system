@@ -8,8 +8,8 @@
 //     cerrar SALE como siempre: nunca se deja una app viva sin forma de volver.
 //   · La bandeja dice qué antenas están vivas y tiene «Abrir StarSeed» y «Salir
 //     del todo».
-//   · Al arrancar con el sistema (autostart con `--segundo-plano`) la ventana
-//     empieza oculta: el guardián de antenas trabaja y la web no molesta.
+//   · Al arrancar con el sistema (autostart con `--segundo-plano`) la ventana se
+//     abre a la vista (ENC1222A, de fábrica) o empieza oculta, según `abrir`.
 //   · La primera vez que se oculta, un aviso dice dónde sigue y cómo salir.
 // Preferencia en <app_config_dir>/segundo-plano.json. Solo `#[cfg(desktop)]`.
 // ═══════════════════════════════════════════════════════════════════════════
@@ -30,12 +30,15 @@ const ARCHIVO: &str = "segundo-plano.json";
 struct Preferencia {
     activo: bool,
     avisado: bool,
+    /// (ENC1222A) Al encender el equipo la ventana se abre a la vista. De fábrica sí: es un nodo.
+    #[serde(default = "crate::encendido::abrir_de_fabrica")]
+    abrir: bool,
 }
 
 impl Default for Preferencia {
     fn default() -> Self {
         // Encendido por defecto: es lo que pidió Alex (antenas vivas al cerrar).
-        Preferencia { activo: true, avisado: false }
+        Preferencia { activo: true, avisado: false, abrir: true }
     }
 }
 
@@ -148,7 +151,7 @@ pub fn iniciar(app: &AppHandle) {
     }
     app.manage(estado);
     let arrancada_por_el_sistema = std::env::args().any(|a| a == ARG_SEGUNDO_PLANO);
-    if arrancada_por_el_sistema && pref.activo {
+    if arrancada_por_el_sistema && pref.activo && !pref.abrir {
         if let Some(e) = app.try_state::<EstadoEscritorio>() {
             if puede_volver(&e) {
                 ocultar(app);
@@ -231,7 +234,7 @@ pub fn al_evento_de_ventana(window: &Window, event: &WindowEvent) {
     api.prevent_close();
     ocultar(app);
     if !e.avisado.swap(true, Ordering::Relaxed) {
-        let _ = guardar_pref(app, Preferencia { activo: true, avisado: true });
+        let _ = guardar_pref(app, Preferencia { activo: true, avisado: true, ..leer_pref(app) });
         use tauri_plugin_notification::NotificationExt;
         let _ = app
             .notification()
@@ -280,7 +283,16 @@ pub fn estado(app: &AppHandle) -> EstadoSegundoPlano {
 pub fn fijar(app: &AppHandle, activo: bool) -> Result<EstadoSegundoPlano, String> {
     if let Some(e) = app.try_state::<EstadoEscritorio>() {
         e.activo.store(activo, Ordering::Relaxed);
-        guardar_pref(app, Preferencia { activo, avisado: e.avisado.load(Ordering::Relaxed) })?;
+        guardar_pref(app, Preferencia { activo, avisado: e.avisado.load(Ordering::Relaxed), ..leer_pref(app) })?;
     }
     Ok(estado(app))
+}
+
+/// (ENC1222A) ¿Se abre a la vista al encender el equipo?
+pub fn abre_al_encender(app: &AppHandle) -> bool {
+    leer_pref(app).abrir
+}
+
+pub fn fijar_abrir(app: &AppHandle, abrir: bool) -> Result<(), String> {
+    guardar_pref(app, Preferencia { abrir, ..leer_pref(app) })
 }

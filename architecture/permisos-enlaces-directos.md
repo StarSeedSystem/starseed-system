@@ -64,6 +64,7 @@ pantalla fiable, la interfaz lo DICE y no abre otra distinta.
 | `macos/disco-completo` | **directo** | Ajustes del Sistema › Privacidad y seguridad › Acceso total al disco | Activa el interruptor de StarSeed OS y reabre la app. |
 | `macos/carpetas` | **directo** | Ajustes del Sistema › Privacidad y seguridad › Archivos y carpetas | Activa las carpetas que quieras compartir bajo StarSeed OS. |
 | `macos/arranque` | lista | Ajustes del Sistema › General › Ítems de inicio | En «Permitir en segundo plano» activa StarSeed OS. |
+| `macos/encendido` | aviso del sistema | Aviso del sistema | macOS pide la contraseña de administrador: escríbela y pulsa «OK». |
 | `macos/capacidades` | no se pide | — | Leer las capacidades del aparato no pide nada. |
 
 ### Android 12–16
@@ -115,6 +116,7 @@ pantalla fiable, la interfaz lo DICE y no abre otra distinta.
 | `linux-x11/pantalla` | no se pide | — | En X11 cualquier app puede ver la pantalla: no hay nada que pedir. |
 | `linux-x11/accesibilidad` | no se pide | — | En X11 cualquier app puede mandar teclas y clics: no hay nada que pedir. |
 | `linux-x11/arranque` | **sin enlace** | Aplicaciones al inicio de tu escritorio | Linux no tiene una pantalla de permisos única: cada escritorio (GNOME, KDE…) pone la suya y la app no puede saber cuál es, así que no abre ninguna. StarSeed OS crea su entrada en ~/.config/autostart; para quitarla, bórrala desde el gestor de inicio de tu escritorio. |
+| `linux-x11/encendido` | aviso del sistema | Aviso del sistema | Linux pide la contraseña de administrador: escríbela y pulsa «Autenticar». |
 | `linux-x11/capacidades` | no se pide | — | Leer las capacidades del aparato no pide nada. |
 
 ### Linux (Wayland)
@@ -129,6 +131,7 @@ pantalla fiable, la interfaz lo DICE y no abre otra distinta.
 | `linux-wayland/pantalla` | aviso del sistema | Aviso del sistema | Wayland pregunta con su propio selector cada vez que se comparte la pantalla: elige la pantalla o ventana y pulsa «Compartir». |
 | `linux-wayland/accesibilidad` | aviso del sistema | Aviso del sistema | Wayland solo deja mandar teclas y clics por el portal de Escritorio remoto, que pregunta en cada sesión: pulsa «Permitir». |
 | `linux-wayland/arranque` | **sin enlace** | Aplicaciones al inicio de tu escritorio | Linux no tiene una pantalla de permisos única: cada escritorio (GNOME, KDE…) pone la suya y la app no puede saber cuál es, así que no abre ninguna. StarSeed OS crea su entrada en ~/.config/autostart; para quitarla, bórrala desde el gestor de inicio de tu escritorio. |
+| `linux-wayland/encendido` | aviso del sistema | Aviso del sistema | Linux pide la contraseña de administrador: escríbela y pulsa «Autenticar». |
 | `linux-wayland/capacidades` | no se pide | — | Leer las capacidades del aparato no pide nada. |
 
 

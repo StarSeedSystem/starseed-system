@@ -181,11 +181,21 @@ describe("leerEstadosSistema (PER1111S)", () => {
     );
     const l = await leerEstadosSistema("macos", d);
     expect(l.plataforma).toBe("macos");
-    expect(l.estados).toEqual({ pantalla: "no-concedido", accesibilidad: "concedido", arranque: "no-concedido", notificaciones: "concedido" });
+    expect(l.estados).toEqual({ pantalla: "no-concedido", accesibilidad: "concedido", arranque: "no-concedido", encendido: "no-aplica", notificaciones: "concedido" });
   });
-  it("una app anterior (sin el comando) no inventa nada", async () => {
+  it("una app anterior (sin el comando) no inventa nada ni pide encenderse sola", async () => {
     const d: DepsEjecutor = { ...falsos().d, llamar: async () => ({ ok: false, motivo: "no existe" }) };
-    expect((await leerEstadosSistema("macos", d)).estados).toEqual({});
+    expect((await leerEstadosSistema("macos", d)).estados).toEqual({ encendido: "no-aplica" });
+  });
+  it("encenderse solo (ENC1222A): se pide en un equipo fijo; un portátil no aplica", async () => {
+    const leer = async (valor: unknown) => (await leerEstadosSistema("macos", falsos({}, { encendido_estado: [valor] }).d)).estados.encendido;
+    expect(await leer({ clase: "mac-escritorio", automatico: true, activo: false })).toBe("no-concedido");
+    expect(await leer({ clase: "mac-escritorio", automatico: true, activo: true })).toBe("concedido");
+    expect(await leer({ clase: "mac-portatil", automatico: false, activo: false })).toBe("no-aplica");
+  });
+  it("encenderse solo (ENC1222A): cerrar el diálogo de administrador cuenta como «ahora no»", async () => {
+    expect(await pedirPermisoInicio("encendido", "linux-x11", falsos({}, { encendido_fijar: [true] }).d)).toBe("concedido");
+    expect(await pedirPermisoInicio("encendido", "linux-x11", falsos({}, { encendido_fijar: [false] }).d)).toBe("omitido");
   });
   it("Linux devuelve su sesión", async () => {
     const { d } = falsos({}, { permisos_sistema_estado: [{ plataforma: "linux", sesion: "wayland", estados: {} }] });

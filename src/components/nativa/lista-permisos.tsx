@@ -14,6 +14,7 @@ import { Check, CircleAlert, CircleDashed, Clock, Loader2, Minus, ShieldCheck, X
 import { ORDEN_GRUPOS, TITULO_GRUPO, textoEstado, type AccionPermiso } from "@/lib/nativa/permisos-registro";
 import { enlaceDe, textoEnlace } from "@/lib/nativa/permisos-enlaces";
 import { accionEn, esperaSinRespuesta, permisoActual, textoResultado, type DefPermiso, type EstadoAsistente } from "@/lib/nativa/permisos-inicio";
+import { PanelEncendido } from "@/components/neurona/panel-encendido";
 import { PanelPermisosLinux } from "@/components/neurona/permisos-linux";
 
 const NOMBRE_SISTEMA: Record<string, string> = {
@@ -25,7 +26,7 @@ const NOMBRE_SISTEMA: Record<string, string> = {
 };
 
 export function textoBoton(d: DefPermiso, a: AccionPermiso): string {
-  return a === "abrir-ajustes" ? "Abrir Ajustes" : d.id === "arranque" ? "Activar" : "Permitir";
+  return a === "abrir-ajustes" ? "Abrir Ajustes" : d.id === "arranque" || d.id === "encendido" ? "Activar" : "Permitir";
 }
 
 function Icono({ a, esperando }: { a: AccionPermiso; esperando: boolean }) {
@@ -161,6 +162,7 @@ export function ListaPermisos({ estado, onEmpezar, onOmitir, onOmitirTodo, onPed
               <PanelPermisosLinux plataforma="linux" />
             </div>
           )}
+          <PanelEncendido key={estado.estados.encendido ?? "sin-dato"} />
         </div>
 
         {esperando && (

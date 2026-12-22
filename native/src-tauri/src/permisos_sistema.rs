@@ -317,6 +317,12 @@ pub const GUION_PREPARAR_LINUX: &str = include_str!("../recursos/preparar-linux.
 /// Lanza el guion con `pkexec`: el diálogo de autenticación del sistema ES el consentimiento de la persona.
 #[cfg(target_os = "linux")]
 fn lanzar_preparar(argumentos: &[&str]) -> Result<bool, String> {
+    lanzar_guion("preparar-linux", GUION_PREPARAR_LINUX, argumentos)
+}
+
+/// Escribe un guion propio de la app en la carpeta privada de la persona y lo lanza con `pkexec`.
+#[cfg(target_os = "linux")]
+pub(crate) fn lanzar_guion(nombre: &str, guion: &str, argumentos: &[&str]) -> Result<bool, String> {
     use std::io::Write;
     use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
     // Carpetas del propio usuario (0700): nadie más puede plantar el guion que luego corre como root.
@@ -326,7 +332,7 @@ fn lanzar_preparar(argumentos: &[&str]) -> Result<bool, String> {
         .join("starseed-nodo");
     std::fs::create_dir_all(&base).map_err(|e| format!("No se pudo preparar la carpeta del guion: {e}"))?;
     let _ = std::fs::set_permissions(&base, std::fs::Permissions::from_mode(0o700));
-    let ruta = base.join(format!("preparar-linux-{}.sh", std::process::id()));
+    let ruta = base.join(format!("{nombre}-{}.sh", std::process::id()));
     let _ = std::fs::remove_file(&ruta);
     let mut fichero = std::fs::OpenOptions::new()
         .write(true)
@@ -335,7 +341,7 @@ fn lanzar_preparar(argumentos: &[&str]) -> Result<bool, String> {
         .open(&ruta)
         .map_err(|e| format!("No se pudo escribir el guion: {e}"))?;
     fichero
-        .write_all(GUION_PREPARAR_LINUX.as_bytes())
+        .write_all(guion.as_bytes())
         .map_err(|e| format!("No se pudo escribir el guion: {e}"))?;
     drop(fichero);
     let estado = std::process::Command::new("pkexec")

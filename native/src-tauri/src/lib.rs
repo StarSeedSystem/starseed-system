@@ -109,6 +109,8 @@ mod almacenes_formatear_logica;
 mod almacenes_formatear;
 // (EFI1119B) Estado de energía del aparato (batería, ahorro, temperatura) para el modo «auto».
 mod energia;
+// (ENC1222A) «Encenderse solo tras un corte de luz» (architecture/encendido-tras-corte.md).
+mod encendido;
 // (WFD1108A) Enlace Wi-Fi directo entre neuronas, sin router (architecture/wifi-directo.md).
 mod enlace_wifi;
 mod enlace_wifi_logica;
@@ -998,6 +1000,9 @@ macro_rules! registrar_comandos {
                 permisos_inicio::ventana_pantalla_completa,
                 permisos_sistema::permisos_sistema_estado,
                 permisos_sistema::permisos_sistema_pedir,
+                encendido::encendido_estado,
+                encendido::encendido_fijar,
+                encendido::encendido_abrir,
                 permisos_sistema::permisos_sistema_abrir,
                 recursos_ia::recursos_ia_detectar,
                 energia::energia_estado, // EFI1119B

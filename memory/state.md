@@ -4597,6 +4597,20 @@ Pendiente: almacén cifrado del portapapeles (hoy solo memoria de la pestaña) y
 ### Pendiente / Próximos pasos
 - Verlo en Genesis de la Mac tras transferir y reconstruir.
 
+---
+
+## 2026-12-22 — ENC1222A · Los nodos vuelven solos tras un corte de luz
+
+**Sesión por:** Claude (Opus 5.6), a petición de Maggasukha.
+**Resumen ejecutivo:** interruptor «Encenderse solo tras un corte de luz» en los permisos de la neurona: placa, sesión y
+StarSeed OS a la vista. En Linux lo hace un guion con el diálogo de administrador; donde solo puede la persona (BIOS,
+FileVault, Android apagado) se explica. Contrato: `architecture/encendido-tras-corte.md`.
+
+### Pendiente / Próximos pasos
+- Prueba física en la Maggabox (desenchufar 30 s). Es capa nativa: llega a los aparatos con una compilación aprobada por Maggasukha.
+
+---
+
 ## 2026-12-22 — DSM1222 · Reticulum, reglas de radio y programas de DataSlayerMedia
 **Sesión por:** Claude (nube), rama `claude/dataslayer-1222`.
 **Resumen ejecutivo:** conector Reticulum con motor inyectado (apagado de fábrica), probado con `personal-rns` 0.3.7 en Chrome a través de un nodo, sin antenas. Fichas y reglas de HaLow, onda corta y satélite. Ocho programas en la Biblioteca.

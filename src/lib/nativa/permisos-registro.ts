@@ -37,6 +37,7 @@ export type IdPermiso =
   | "disco-completo"
   | "carpetas"
   | "arranque"
+  | "encendido"
   | "superposicion"
   | "no-molestar"
   | "escribir-ajustes"
@@ -105,7 +106,7 @@ export interface DefPermiso {
 export const FASE_ACTUAL = 6;
 
 /** Sube cuando se AÑADE un permiso que se pide (no cuando cambia un texto). */
-export const VERSION_REGISTRO = 3;
+export const VERSION_REGISTRO = 4;
 
 export const TITULO_GRUPO: Record<GrupoPermiso, string> = {
   malla: "Tus antenas y la malla",
@@ -259,6 +260,13 @@ const BASE: Record<IdPermiso, Base> = {
     desde: 3,
     funciones: ["siempre-disponible", "avisos", "control-entre-neuronas"],
   },
+  encendido: {
+    grupo: "segundo-plano",
+    titulo: "Encenderse solo tras un corte de luz",
+    porQue: "Para que este nodo, público o privado, vuelva sin tocar el botón: se enciende al volver la corriente y abre StarSeed OS.",
+    desde: 4,
+    funciones: ["siempre-disponible"],
+  },
   bateria: {
     grupo: "segundo-plano",
     titulo: "Sin límite de batería",
@@ -343,6 +351,7 @@ const MACOS: [IdPermiso, Especifico][] = [
   ["monitor-entrada", { como: "aviso-y-panel", lectura: "si", fase: 3 }],
   ["automatizacion", { como: "por-uso", lectura: "no", fase: 4, nota: "macOS pregunta app por app la primera vez que se usa." }],
   ["arranque", { como: "aviso", lectura: "si", fase: 1, opcional: true, nota: "macOS lo enseña en Ajustes del Sistema › General › Ítems de inicio." }],
+  ["encendido", { como: "aviso", lectura: "si", fase: 1, opcional: true, nota: "Solo en los Mac de sobremesa: un portátil tiene batería. Pide la contraseña de administrador." }],
   ["carpetas", { como: "por-uso", lectura: "no", fase: 1 }],
   ["disco-completo", { como: "panel", lectura: "no", fase: 6, nota: "macOS no deja a la app saber si lo diste: solo se ve por lo que puede abrir." }],
   ["capacidades", { como: "nada", lectura: "si", fase: 1 }],
@@ -410,6 +419,7 @@ const LINUX_X11: [IdPermiso, Especifico][] = [
   ["pantalla", { como: "nada", lectura: "si", fase: 1, nota: "En X11 cualquier app puede ver la pantalla: no hay nada que pedir (ni que proteger)." }],
   ["accesibilidad", { como: "nada", lectura: "si", fase: 1 }],
   ["arranque", { como: "aviso", lectura: "si", fase: 1, opcional: true }],
+  ["encendido", { como: "aviso", lectura: "si", fase: 1, opcional: true, nota: "Pide la contraseña de administrador. Tu sesión entrará sin contraseña al encender: quien tenga el equipo delante podrá usarlo." }],
   ["capacidades", { como: "nada", lectura: "si", fase: 1 }],
 ];
 
