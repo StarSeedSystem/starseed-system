@@ -30,6 +30,9 @@ import {
 import { leerRegistro, registroDeEventos } from "./registro";
 import { AlmacenRegistro, type BackendRegistro } from "./registro-almacen";
 import type { EstadoFinal, EventoSesion, LineaPlan, ResultadoSesion } from "./sesion";
+import { esPalabraDeParada } from "./voz-texto";
+import { respuestaSiNo } from "./confirmacion-voz";
+import { crearControlBargeIn, type ControlBargeIn } from "./voz";
 
 export type EstadoCompanero =
   | "inactivo"
@@ -174,6 +177,8 @@ export class ControladorControlUI {
   private temporizadorQuieto: ReturnType<typeof setTimeout> | null = null;
   /** Motivo por el que no se pudo guardar el registro (`null`: guardado o nada que guardar). */
   private guardado: Promise<string | null> = Promise.resolve(null);
+  /** Control de interrupción por voz (barge-in) mientras Astraura habla. */
+  private bargeIn: ControlBargeIn | null = null;
   /** Registro local de las sesiones del orbe y del dock: nunca se envía; al cerrar se guarda cifrado. */
   readonly registro = registroDeEventos({ tokens: () => this.control?.resultado?.tokens ?? NaN });
 
@@ -371,6 +376,7 @@ export class ControladorControlUI {
     const modo = primerEnsayo ? "ensayo" : modoEfectivo(a, { pedido: this.estado.modo });
     const gen = ++this.generacion;
     this.olvidarEspera();
+    this.desactivarBargeIn();
     this.poner({
       abierta: true,
       peticion,
@@ -502,10 +508,38 @@ export class ControladorControlUI {
     } else this.olvidarEspera();
     this.poner(parche);
     this.anunciar(`${PALABRA_ESTADO[estado]}. ${mensaje}`);
+
+    // Barge-in: si Astraura acaba de hablar (dicho no null), activar detección de interrupción por voz
+    if (dicho) this.activarBargeIn();
+    else this.desactivarBargeIn();
+
     const gen = this.generacion;
     void this.guardado.then((motivo) => {
       if (motivo && gen === this.generacion) this.poner({ mensaje: `${mensaje} ${motivo}`.trim() });
     });
+  }
+
+  /** Activa la escucha de interrupción por voz (barge-in) mientras Astraura habla. */
+  private async activarBargeIn(): Promise<void> {
+    if (this.bargeIn?.activo) return;
+    this.bargeIn = crearControlBargeIn();
+    try {
+      await this.bargeIn.activar({
+        alInterrumpir: () => this.detener("Interrumpido por voz"),
+        inicioHabla: this.ahora(),
+        movil: typeof navigator !== "undefined" && /Mobi|Android/i.test(navigator.userAgent),
+      });
+      // Desactivar automáticamente tras 15 s (margen para que la persona interrumpa)
+      setTimeout(() => this.desactivarBargeIn(), 15000);
+    } catch {
+      this.bargeIn = null;
+    }
+  }
+
+  /** Desactiva la escucha de interrupción por voz. */
+  private desactivarBargeIn(): void {
+    this.bargeIn?.desactivar();
+    this.bargeIn = null;
   }
 
   // ── Confirmar, parar, pausar ────────────────────────────────────────────────
@@ -568,6 +602,7 @@ export class ControladorControlUI {
   detener(motivo = "Parada pedida por la persona"): void {
     const c = this.control;
     this.olvidarEspera();
+    this.desactivarBargeIn();
     if (c) c.detener(motivo);
     if (!this.estado.corriendo) {
       // Sin bucle en marcha (pendiente o en pausa): la sesión queda parada aquí mismo.
@@ -577,6 +612,29 @@ export class ControladorControlUI {
       this.poner({ estado: "parado" });
     }
     this.anunciar("Parado");
+  }
+
+  /** Procesa una transcripción de voz: parada por voz y respuesta sí/no a pastilla. */
+  async procesarTranscripcionVoz(transcripcion: string): Promise<void> {
+    const { corriendo, pendiente } = this.estado;
+    if (!corriendo && !pendiente) return;
+
+    const limpio = transcripcion?.trim().toLowerCase();
+    if (!limpio) return;
+
+    // 1. Palabra de parada durante sesión corriendo
+    if (corriendo && esPalabraDeParada(limpio)) {
+      this.detener("Parada por voz");
+      return;
+    }
+
+    // 2. Respuesta sí/no cuando hay pastilla de confirmación visible
+    if (pendiente) {
+      const r = respuestaSiNo(limpio);
+      if (r !== null) {
+        await this.confirmar(r === "si");
+      }
+    }
   }
 
   /** Un Esc de la persona; dos en menos de un segundo paran. Siempre activo, en cualquier modo. */
@@ -616,6 +674,7 @@ export class ControladorControlUI {
   /** Para pruebas y desmontaje. */
   destruir(): void {
     this.olvidarEspera();
+    this.desactivarBargeIn();
     if (this.temporizadorAnuncio) clearTimeout(this.temporizadorAnuncio);
     this.temporizadorAnuncio = null;
     this.oyentes.clear();

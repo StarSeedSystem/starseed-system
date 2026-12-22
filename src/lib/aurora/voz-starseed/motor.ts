@@ -726,3 +726,21 @@ export function nombreNivelActual(): string {
     const nivel = nivelEnUso ?? (caps ? nivelPara(caps) : null);
     return nivel ? NIVELES[nivel].etiqueta : "Sin determinar";
 }
+
+/** Corta CUALQUIER reproducción de voz en curso (local, OSS, nube, sistema). Nunca lanza. */
+export async function pararVozStarSeed(): Promise<void> {
+    if (typeof window === "undefined") return;
+    try {
+        const { pararLocal } = await import("@/lib/aurora/motor-local");
+        pararLocal();
+    } catch { /* */ }
+    try {
+        const { stopConfiguredEngine } = await import("@/lib/aurora/tts-oss/speak-router");
+        await stopConfiguredEngine();
+    } catch { /* */ }
+    try {
+        const synth = window.speechSynthesis;
+        if (synth) synth.cancel();
+    } catch { /* */ }
+    nivelEnUso = null;
+}
