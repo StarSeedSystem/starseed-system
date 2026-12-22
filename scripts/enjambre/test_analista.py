@@ -416,17 +416,19 @@ class FlotaViva(unittest.TestCase):
             usados.append((p, json_mode))
             reloj[0] += 1
             return '{"ok": 1}'
-        flota = lambda: {"mapa": [("a", "m1"), ("b", "m2"), ("c", "m3")]}  # noqa: E731
+        # Usar proveedores reales que soportan JSON mode (de PROVEEDORES_JSON_MODE)
+        flota = lambda: {"mapa": [("nim", "moonshotai/kimi-k3"), ("groq", "openai/gpt-oss-120b"),
+                                   ("gemini", "gemini-2.5-flash-lite")]}  # noqa: E731
         ll = A.Llamador({"id": "SA1"}, llamar, reloj=lambda: reloj[0], flota=flota, salud=salud,
-                        cupo_libre=lambda p: p != "b")
+                        cupo_libre=lambda p: p != "groq")
         for _ in range(4):
             ll.llamar("lectura", "mapa", "p", A.extraer_json)
-        # Por turnos entre los que tienen cupo por minuto libre; «b» (cupo lleno) espera al final.
-        self.assertEqual([u[0] for u in usados], ["a", "c", "a", "c"])
+        # Por turnos entre los que tienen cupo por minuto libre; «groq» (cupo lleno) espera al final.
+        self.assertEqual([u[0] for u in usados], ["nim", "gemini", "nim", "gemini"])
         ll2 = A.Llamador({"id": "SA2"}, llamar, reloj=lambda: reloj[0], flota=flota, salud=salud,
                          cupo_libre=lambda p: False)
         ll2.llamar("lectura", "mapa", "p", A.extraer_json)
-        self.assertEqual(usados[-1][0], "b")  # con todos llenos, el menos usado aunque tenga que esperar
+        self.assertEqual(usados[-1][0], "groq")  # con todos llenos, el menos usado aunque tenga que esperar
         self.assertTrue(all(j for _, j in usados))  # pide JSON a quien sabe darlo
 
     def test_espera_releyendo_la_flota_y_revive(self):

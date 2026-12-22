@@ -1489,12 +1489,19 @@ class Llamador(object):
             self._dormir(min(50.0, queda))
 
     def _lista(self, rol):
-        try:
-            d = self._flota() or {}
-        except Exception:
+        """Devuelve la lista de pares (proveedor, modelo) para un rol.
+        Acepta tanto un callable (flota viva) como un dict (flota filtrada estática)."""
+        if callable(self._flota):
+            try:
+                d = self._flota() or {}
+            except Exception:
+                d = {}
+        elif isinstance(self._flota, dict):
+            d = self._flota
+        else:
             d = {}
         lista = list(d.get(rol) or []) if isinstance(d, dict) else []
-        return lista or flota_fija()[rol]
+        return lista or (flota_fija()[rol] if not isinstance(self._flota, dict) else [])
 
     def _admisible(self, p, m, excluir, tokens_prompt):
         return (es_gratuito(p, m) and p not in excluir and p not in EXCLUIDOS
@@ -1577,7 +1584,8 @@ class Llamador(object):
         kw = {"timeout": timeout}
         if self._con_max:
             kw["max_tokens"] = tope
-        if self._con_json and json_mode:
+        # Solo pasar json_mode si el proveedor lo soporta Y la función lo acepta
+        if self._con_json and json_mode and p in PROVEEDORES_JSON_MODE:
             kw["json_mode"] = True
         return self._llamar(p, m, prompt, **kw)
 
