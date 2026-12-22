@@ -156,7 +156,7 @@ export function VistaProyecto({ proyectoId }: VistaProyectoProps) {
                         </Card>
                     ) : (
                         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                            {proyecto.areasTrabajo.map((area) => (
+                            {proyecto.areasTrabajo?.map((area) => (
                                 <Card key={area.id} className="hover:shadow-lg transition-shadow">
                                     <CardHeader>
                                         <CardTitle className="flex items-center justify-between">
@@ -227,7 +227,7 @@ export function VistaProyecto({ proyectoId }: VistaProyectoProps) {
                             </Card>
                         ) : (
                             <div className="space-y-2">
-                                {proyecto.participantes.map((p) => (
+                                {proyecto.participantes?.map((p) => (
                                     <Card key={p.userId}>
                                         <CardContent className="py-3 flex items-center justify-between">
                                             <div className="flex items-center gap-3">
@@ -298,10 +298,7 @@ export function VistaProyecto({ proyectoId }: VistaProyectoProps) {
                         </Card>
                     ) : (
                         <div className="space-y-2">
-                            {proyecto.hitos
-                                .slice()
-                                .sort((a, b) => +new Date(a.fecha) - +new Date(b.fecha))
-                                .map((hito) => (
+                            {proyecto.hitos?.slice().sort((a, b) => +new Date(a.fecha) - +new Date(b.fecha)).map((hito) => (
                                     <Card key={hito.id}>
                                         <CardContent className="py-3 flex items-center justify-between">
                                             <div className="flex items-center gap-3">
