@@ -30,7 +30,15 @@ export function leerQrReticulum(qr: string): string | null {
   return esHex32Valido(hex) ? hex.toLowerCase() : null;
 }
 
-/** Crea un almacén vacío de vínculos. */
+/** Almacén compartido de vínculos (singleton para la app). */
+const _vinculosCompartidos: VinculosStore = {};
+
+/** Devuelve el almacén compartido de vínculos (para pasar a `crearConectorReticulum`). */
+export function getVinculosStore(): VinculosStore {
+  return _vinculosCompartidos;
+}
+
+/** Crea un almacén vacío de vínculos (para pruebas). */
 export function vinculos(): VinculosStore {
   return {};
 }
