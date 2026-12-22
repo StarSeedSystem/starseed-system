@@ -9,12 +9,17 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.database.Cursor
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.FileObserver
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import org.json.JSONObject
 import java.io.File
 import java.lang.ref.WeakReference
 
@@ -29,6 +34,7 @@ class ArranqueStarSeed : ContentProvider() {
         PuenteNativo.arrancarGuardian(app)
         (app as? Application)?.registerActivityLifecycleCallbacks(Vigia)
         Vigia.vigilarCarpeta(app)
+        RedMedida.vigilar(app)
         return true
     }
 
@@ -41,6 +47,44 @@ class ArranqueStarSeed : ContentProvider() {
     override fun delete(uri: Uri, selection: String?, selectionArgs: Array<String>?): Int = 0
 
     override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<String>?): Int = 0
+}
+
+/**
+ * (INT1222-E) ¿Tiene límite de datos la red por la que sale el aparato? Lo dice Android de cada red (también del Wi-Fi que
+ * da otro teléfono) y se apunta en `red.json`, que lee la puerta local: así no se presta internet limitado sin permiso.
+ */
+object RedMedida : ConnectivityManager.NetworkCallback() {
+    private const val ARCHIVO = "red.json"
+    private var ctx: Context? = null
+    private var apuntado: Boolean? = null
+    private var hayApunte = false
+
+    fun vigilar(app: Context) {
+        if (ctx != null || Build.VERSION.SDK_INT < 24) return
+        ctx = app
+        apuntar(null) // lo de la vez anterior ya no vale
+        try {
+            (app.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).registerDefaultNetworkCallback(this)
+        } catch (e: Exception) {
+            // Sin esta lectura la web pregunta a la persona, como hasta ahora.
+        }
+    }
+
+    override fun onCapabilitiesChanged(network: Network, c: NetworkCapabilities) {
+        val libre = c.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) ||
+            (Build.VERSION.SDK_INT >= 30 && c.hasCapability(NetworkCapabilities.NET_CAPABILITY_TEMPORARILY_NOT_METERED))
+        apuntar(!libre)
+    }
+
+    override fun onLost(network: Network) = apuntar(null)
+
+    @Synchronized
+    private fun apuntar(medida: Boolean?) {
+        if (hayApunte && medida == apuntado) return
+        hayApunte = true
+        apuntado = medida
+        ctx?.let { Archivos.escribir(it, ARCHIVO, JSONObject().put("medida", medida ?: JSONObject.NULL)) }
+    }
 }
 
 /** Atiende lo que la web pide por archivos (preferencia y peticiones) y arranca el servicio a la vista. */

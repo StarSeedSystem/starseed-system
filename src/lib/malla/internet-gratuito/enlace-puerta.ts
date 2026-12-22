@@ -47,6 +47,8 @@ export function crearEnlaceGratuito(deps: {
   /** Lo que declaró la persona en «¿esta conexión tiene límite?» (`declaraLimitada`). */
   declarada: () => boolean | null;
   fisico: () => { bateria: number | null; cargando: boolean };
+  /** Lo que dice el sistema de esta conexión: con límite, sin él, o no lo dice. */
+  medidaSistema?: () => boolean | null;
   conInternet: () => boolean;
   /** Cuenta lo prestado hoy por conexión limitada. Guardado: reiniciar la app no devuelve el tope del día. */
   almacen: Pick<Storage, "getItem" | "setItem">;
@@ -73,7 +75,10 @@ export function crearEnlaceGratuito(deps: {
   };
   const conexion = (): EstadoConexion => {
     const e = entorno();
-    return clasificarConexion({ declarada: deps.declarada(), tipo: e.tipoRed, saveData: e.ahorroDatos, effectiveType: e.tipoEfectivo }).estado;
+    const m = deps.medidaSistema?.() ?? null;
+    // Un «sin límite» del sistema no tapa los datos móviles ni el ahorro de datos: ahí manda lo prudente.
+    const nativaMedida = m === false && (e.tipoRed === "cellular" || e.ahorroDatos === true) ? null : m;
+    return clasificarConexion({ declarada: deps.declarada(), nativaMedida, tipo: e.tipoRed, saveData: e.ahorroDatos, effectiveType: e.tipoEfectivo }).estado;
   };
   const oferta = (): OfertaInternet => {
     const a = deps.ajustes();

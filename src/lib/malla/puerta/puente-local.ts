@@ -61,6 +61,18 @@ export async function leerIaLocal(post: PostLocal): Promise<number[]> {
   }
 }
 
+/** INT1222-E · ¿Tiene límite de datos la conexión de esta máquina, según su sistema? `null` = no lo dice (o la app es anterior). */
+export async function leerConexionMedida(post: PostLocal): Promise<boolean | null> {
+  try {
+    const r = await post("conexion", "{}");
+    if (!r.ok) return null;
+    const m = ((await r.json()) as { medida?: unknown }).medida;
+    return typeof m === "boolean" ? m : null;
+  } catch {
+    return null;
+  }
+}
+
 /** PTA1110A · ¿Hay salida PROPIA? La mide Node con un TCP directo. `null` = Node no contestó. */
 export async function sondaPropiaNode(post: PostLocal, host: string, port: number): Promise<{ ok: boolean; ms: number | null } | null> {
   try {

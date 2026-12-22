@@ -576,4 +576,16 @@ mod pruebas {
         assert!(arranque.contains("\"ajustes\" -> abrirAjustes(a)"));
         assert!(arranque.contains("Settings.ACTION_APPLICATION_DETAILS_SETTINGS"));
     }
+
+    /// (INT1222-E) Kotlin apunta si la red tiene límite de datos donde lo lee la puerta local (`$HOME/starseed/red.json`).
+    #[test]
+    fn kotlin_apunta_si_la_red_tiene_limite() {
+        let arranque = KOTLIN.iter().find(|(n, _)| *n == "ArranqueStarSeed.kt").unwrap().1;
+        assert!(arranque.contains("RedMedida.vigilar(app)") && arranque.contains("NET_CAPABILITY_NOT_METERED"));
+        assert!(PERMISOS.contains(&"android.permission.ACCESS_NETWORK_STATE"));
+        let puerta = include_str!("../../servidor-local/puerta.cjs");
+        for t in [arranque, puerta] {
+            assert!(t.contains("\"red.json\"") && t.contains("medida"));
+        }
+    }
 }

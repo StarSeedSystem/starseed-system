@@ -23,6 +23,7 @@ const http = require("node:http");
 const https = require("node:https");
 const net = require("node:net");
 const os = require("node:os");
+const path = require("node:path");
 const tls = require("node:tls");
 const { Duplex } = require("node:stream");
 
@@ -142,6 +143,45 @@ async function antenasDelNodo(so = process.platform, ejecutar = correr) {
     };
   }
   return { so, antenas: [], cables: [] };
+}
+
+/**
+ * INT1222-E · ¿La conexión con la que sale esta máquina tiene límite de datos? true / false / null (el sistema no lo dice).
+ * Android lo escribe la app (`red.json`), Linux lo da NetworkManager y Windows su coste de red. macOS no lo publica: se
+ * mira lo mismo que mira NetworkManager, si quien da la red es un teléfono (la marca de Android en el DHCP o la red fija
+ * de los iPhone). Un router de casa con una SIM limitada no lo delata nadie: eso lo declara la persona.
+ */
+async function conexionMedida(so = process.platform, ejecutar = correr, leer = (r) => fs.readFileSync(r, "utf8")) {
+  if (so === "android") {
+    try {
+      const m = JSON.parse(leer(path.join(os.homedir(), "starseed", "red.json"))).medida;
+      return typeof m === "boolean" ? m : null;
+    } catch {
+      return null;
+    }
+  }
+  if (so === "linux") {
+    // La puerta principal de la malla (métrica 9000) no cuenta: es internet de otro.
+    const ruta = (await ejecutar("ip", ["-4", "route", "show", "default"])).split("\n").find((l) => l && !/metric 9000/.test(l)) || "";
+    const dev = (ruta.match(/ dev (\S+)/) || [])[1];
+    if (!dev) return null;
+    const m = (await ejecutar("nmcli", ["-g", "GENERAL.METERED", "device", "show", dev])).trim();
+    return /^yes/.test(m) ? true : /^no/.test(m) ? false : null;
+  }
+  if (so === "win32") {
+    const orden = "[void][Windows.Networking.Connectivity.NetworkInformation,Windows,ContentType=WindowsRuntime]; $p=[Windows.Networking.Connectivity.NetworkInformation]::GetInternetConnectionProfile(); if($p){[int]$p.GetConnectionCost().NetworkCostType}";
+    const c = (await ejecutar("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", orden])).trim();
+    return c === "1" ? false : c === "2" || c === "3" ? true : null;
+  }
+  if (so === "darwin") {
+    const r = await ejecutar("route", ["-n", "get", "default"]);
+    const dev = (r.match(/interface: (\S+)/) || [])[1] || "";
+    if (/^172\.20\.10\.\d+$/.test((r.match(/gateway: (\S+)/) || [])[1] || "")) return true;
+    if (!/^en\d+$/.test(dev)) return null; // módem, VPN o puente: no se sabe
+    const dhcp = await ejecutar("ipconfig", ["getpacket", dev]);
+    return !dhcp ? null : /ANDROID_METERED/.test(dhcp) || /41 4e 44 52 4f 49 44 5f 4d 45 54 45 52 45 44/i.test(dhcp.replace(/\s+/g, " ")) ? true : false;
+  }
+  return null;
 }
 
 /** «valid interface combinations» de `iw`: ¿una misma antena puede ser cliente y punto de acceso a la vez? */
@@ -591,6 +631,13 @@ function crearPuertaLocal(opts) {
     });
   }
 
+  // INT1222-E · La página pregunta cada pocos segundos; en Windows cada lectura abre un PowerShell.
+  let medida = { en: -Infinity, valor: Promise.resolve(null) };
+  const medidaReciente = () => {
+    if (Date.now() - medida.en > (process.platform === "win32" ? 60_000 : 15_000)) medida = { en: Date.now(), valor: conexionMedida().catch(() => null) };
+    return medida.valor;
+  };
+
   async function manejar(req, resp) {
     const u = new URL(req.url, "http://x");
     const accion = u.pathname.slice(PREFIJO.length);
@@ -609,6 +656,7 @@ function crearPuertaLocal(opts) {
       }
       if (accion === "estado") return json(resp, 200, { activo, proxy: puertoProxy || null, tuberias: tuberias.size, pagina: hayPaginaViva(), subredes: subredesLocales(o.interfaces).slice(0, 8) /* PTA1108C */, ia: await puertosIaVivos() /* PTA1110A */ });
       if (accion === "antenas") return json(resp, 200, await antenasDelNodo()); // INT1222-I
+      if (accion === "conexion") return json(resp, 200, { medida: await medidaReciente() }); // INT1222-E
       if (accion === "sonda") {
         // PTA1110A · Solo hosts PÚBLICOS (`resolverSeguro` rechaza lo interno) y solo 443/80: es una prueba de salida, no un conector.
         const c = JSON.parse((await leerCuerpo(req, 1024)).toString("utf8") || "{}");
@@ -839,4 +887,4 @@ function habilitada(env) {
   return !(env && String(env.STARSEED_PUERTA) === "0");
 }
 
-module.exports = { PREFIJO, antenasDelNodo, recibeYEmite, ipInterna, resolverSeguro, dentroDeConcesion, subredesLocales, concesionLimpia, crearPuertaLocal, habilitada };
+module.exports = { PREFIJO, antenasDelNodo, conexionMedida, recibeYEmite, ipInterna, resolverSeguro, dentroDeConcesion, subredesLocales, concesionLimpia, crearPuertaLocal, habilitada };

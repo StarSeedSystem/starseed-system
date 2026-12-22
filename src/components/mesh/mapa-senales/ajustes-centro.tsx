@@ -268,19 +268,23 @@ export function AjustesNeurona({ centro, neuronaId, verPublicos, onVerPublicos, 
 
   useEffect(() => {
     const conn = (navigator as Navigator & { connection?: ConexionInfo }).connection;
-    if (!conn) return;
     const actualizar = () => {
       const entrada = {
-        tipo: conn.type,
-        saveData: conn.saveData,
-        effectiveType: conn.effectiveType,
+        nativaMedida: estadoPuerta().conexionMedida, // INT1222-E: lo que dice el sistema, en la app
+        tipo: conn?.type,
+        saveData: conn?.saveData,
+        effectiveType: conn?.effectiveType,
       };
       const resultado = clasificarConexion(entrada);
-      setClasificacion({ estado: resultado.estado, fuente: resultado.fuente });
+      setClasificacion((a) => (a.estado === resultado.estado && a.fuente === resultado.fuente ? a : { estado: resultado.estado, fuente: resultado.fuente }));
     };
     actualizar();
-    conn.addEventListener("change", actualizar);
-    return () => conn.removeEventListener("change", actualizar);
+    const baja = suscribirPuerta(actualizar);
+    conn?.addEventListener("change", actualizar);
+    return () => {
+      baja();
+      conn?.removeEventListener("change", actualizar);
+    };
   }, []);
 
   // Cargar aparatos de esta neurona

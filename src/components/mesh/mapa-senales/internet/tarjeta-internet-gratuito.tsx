@@ -100,6 +100,13 @@ export function TarjetaInternetGratuito() {
       {encendido && (
         <>
           <p role="status" className="text-[11px] text-white/85">{s.gratuitoVivo ? OFERTA[s.gratuitoVivo.oferta.motivo] : "Midiendo las antenas…"}</p>
+          {s.nativo && s.gratuitoVivo && (
+            <p className="text-[11px] text-white/70">
+              {s.gratuitoVivo.vecinos === 0
+                ? "Ninguna neurona de otra cuenta cerca. Al encontrar una, se unen solas."
+                : `${s.gratuitoVivo.vecinos === 1 ? "Unida a 1 neurona" : `Unida a ${s.gratuitoVivo.vecinos} neuronas`} de otras cuentas, solo para internet y con cifrado.`}
+            </p>
+          )}
           {limites.length > 0 && (
             <ul className="space-y-1.5" aria-label="Límite de cada antena">
               {limites.map((l) => (
