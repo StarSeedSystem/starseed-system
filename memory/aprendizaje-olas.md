@@ -9699,3 +9699,40 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 **Lo que quedó fuera, una por una:**
 - `CHT1206Ab` — otra cosa: reabierto por director-flujo (fantasma de latido)
 - `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-22 05:20 · auto-1222-042746
+
+**Lo que se pidió.** Social y perfiles
+
+**Resultado.** 2 de 24 integradas. 22 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 21 tareas se fueron por lo mismo — otra cosa (SA122039, ENT-agentes-referencias-diseno-agentes-re-802218-v1, ENT-agentes-referencias-diseno-agentes-re-faade3-v1, ENT-agentes-referencias-diseno-agentes-re-471e01-v1, ENT-agentes-referencias-diseno-agentes-re-e7e74b-v1, ENT-agentes-referencias-diseno-agentes-re-3e23d5-v1). Es 88 % de la ola.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 13 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 5 tareas.
+- freellmapi/auto no integró ninguna de sus 2 tareas.
+- claude/opus integró 2 tareas sin fallar una.
+
+**Lo que quedó fuera, una por una:**
+- `SA122039` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--seguridad-privacidad.md
+- `ENT-agentes-referencias-diseno-agentes-re-802218-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-802218-v1.json
+- `ENT-agentes-referencias-diseno-agentes-re-faade3-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-faade3-v1.json
+- `ENT-agentes-referencias-diseno-agentes-re-471e01-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-471e01-v1.json
+- `ENT-agentes-referencias-diseno-agentes-re-e7e74b-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-e7e74b-v1.json
+- `ENT-agentes-referencias-diseno-agentes-re-3e23d5-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-3e23d5-v1.json
+- `SIN12214` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-21-actividad.json
+- `SIN12215` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-21-ideas.json
+- `SIN12216` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-21-guiones.json
+- `SIN12217` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-21-youtube.json
+- `SIN12204` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-actividad.json
+- `SIN12205` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-ideas.json
+- `SIN12206` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-guiones.json
+- `SIN12207` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-youtube.json
+- `SA122012` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--pruebas-fiabilidad.md
+- `SA122013` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--coherencia-triada.md
+- `SA122014` — otra cosa: 0 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--funcional-caracteristicas.md
+- `SA122046` — otra cosa: 2 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--seguridad-privacidad.md
+- `PSE1220As` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/PSE1220As conservada)
+- `IRD12203` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-3.json (ya estaba)
+- `SIN12203` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-referencias.json
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
