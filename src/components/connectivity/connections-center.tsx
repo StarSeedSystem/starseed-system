@@ -79,6 +79,11 @@ const PanelMallaUniversal = dynamic(
   { ssr: false },
 );
 
+const TarjetaRedReticulum = dynamic(
+  () => import("@/components/malla/tarjeta-reticulum").then((m) => m.TarjetaRedReticulum),
+  { ssr: false },
+);
+
 const ROUTE_OPTIONS: Array<{ id: PreferredRoute; label: string; hint: string }> = [
   { id: "auto", label: "Auto", hint: "el router inteligente decide por clase de tráfico" },
   { id: "wifi", label: "Router externo", hint: "prioriza la red convencional" },
@@ -355,6 +360,7 @@ export function ConnectionsCenter({ compact = false }: { compact?: boolean }) {
       ) : tab === "malla" ? (
         <div className="space-y-3">
           <PanelMallaUniversal compact={compact} />
+          <TarjetaRedReticulum />
         </div>
       ) : tab === "conexiones" ? (
         <div data-testid="hub-conexiones" className="space-y-3">
