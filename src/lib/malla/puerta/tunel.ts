@@ -136,11 +136,16 @@ export interface DepsGestor {
  */
 contadorBanco?: ContadorBanco;
   /**
-   * INT1222 · Límite por segundo y por antena de la capa pública. Espera el turno de esos bytes; `false` = no hay
-   * límite disponible y el túnel se cierra. Solo se llama para la capa pública: mis neuronas y mis grupos no pasan
-   * por aquí. Sin esto no hay límite por segundo.
+   * INT1222 · Límite por segundo y por antena de la capa pública. `quien`: la vecina que pidió el túnel (INT1222-D).
+   * Espera el turno de esos bytes; `false` = no hay límite disponible y el túnel se cierra. Solo se llama para la capa
+   * pública: mis neuronas y mis grupos no pasan por aquí. Sin esto no hay límite por segundo.
    */
-  ritmoPublico?: (vecino: string, lado: "ofrecido" | "propio", bytes: number) => Promise<boolean>;
+  ritmoPublico?: (vecino: string, lado: "ofrecido" | "propio", bytes: number, quien?: string) => Promise<boolean>;
+  /**
+   * INT1222-G · Con varias puertas públicas a la vez, elige una de `candidatas` (de mejor a peor) para que no salga todo
+   * por la misma. `enUso`: túneles propios que ya van por esa puerta. Sin esto se usa siempre la mejor.
+   */
+  repartirPublica?: (host: string, candidatas: EntradaTabla[], enUso: (puerta: string) => number) => EntradaTabla | null;
   /**
    * LAB1220E · Testigo de una orden de prueba: como relé o puerta, anota SOLO tamaño, huella y si los bytes tienen forma
    * TLS (el cifrado del túnel es el TLS de punta a punta). Nunca los bytes. Lo enciende la orden; sin él, nada cambia.
@@ -280,6 +285,9 @@ const INACTIVIDAD_MS = 120_000;
 const MAX_AUDITORIA = 100;
 const MAX_SESIONES = 64;
 const MAX_INTENTOS_PUERTAS = 3;
+/** INT1222-D · La puerta va bien, pero tiene todos sus túneles ocupados: ni se la castiga ni se falla sin esperar un poco. */
+const LLENA: readonly string[] = ["tuneles", "ocupada"];
+const ESPERAS_HUECO_MS = [300, 600, 1200, 2400, 4800];
 
 /** Dirección que no debe tocarse desde una puerta, incluidas formas numéricas raras (`2130706433`, `0x7f.1`). */
 export function destinoInterno(host: string): boolean {
@@ -441,8 +449,13 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
     if (servidoPorPuerta && deps.estado().medida) uso.movil += n; // PTA1110B: lo que sale por datos móviles
   };
   const claveCubo = (a: Ambito, g?: string): string => (a === "grupo" && g ? `g:${g}` : a === "grupo" ? "otras" : a);
+  const ambitoDe = (e: { vecino: string; anuncio: AnuncioPuerta }, aj: AjustesPuerta) =>
+    ambitoDePuerta(aj, e, { miCuenta: deps.miCuenta?.() ?? null, vecinoMismaCuenta: (id) => metas.get(id)?.mismaCuenta === true });
+  const esPublica = (e: EntradaTabla, aj: AjustesPuerta): boolean => ambitoDe(e, aj).ambito === "publica";
+  /** Túneles que esta neurona tiene abiertos por esa puerta. */
+  const tunelesPor = (puerta: string): number => [...sesiones.values()].filter((s) => s.rol === "cliente" && !s.cerrada && s.info?.puerta === puerta).length;
   const usable = (e: { vecino: string; anuncio: AnuncioPuerta }, aj: AjustesPuerta): boolean => {
-    const r = ambitoDePuerta(aj, e, { miCuenta: deps.miCuenta?.() ?? null, vecinoMismaCuenta: (id) => metas.get(id)?.mismaCuenta === true });
+    const r = ambitoDe(e, aj);
     if (!r.permitido) return false;
     // «Preguntar» en grupos: hasta que el usuario conteste que sí no se usa. (Para «mias» lo gobierna el servicio con `modoUso`.)
     if ((r.ambito === "grupo" || r.ambito === "otras") && r.preguntar && deps.usoConfirmado) return deps.usoConfirmado(e.anuncio.id, r.ambito, r.grupo) === true;
@@ -690,7 +703,7 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
   /** INT1222 · Turno de la capa pública. Frena a quien trae los bytes, así que no crece ninguna cola aquí. */
   async function turnoPublico(s: Sesion, vecino: string, bytes: number): Promise<boolean> {
     if (!s.publica || !deps.ritmoPublico || bytes === 0) return !s.cerrada;
-    const hay = await deps.ritmoPublico(vecino, s.rol === "cliente" ? "propio" : "ofrecido", bytes);
+    const hay = await deps.ritmoPublico(vecino, s.rol === "cliente" ? "propio" : "ofrecido", bytes, s.a?.vecino);
     if (!hay) cerrar(s, "sin-capacidad");
     return !s.cerrada;
   }
@@ -931,6 +944,16 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
   const capacidadesPropias = (): string[] | undefined => (adaptativo && T.enviarBin && T.alRecibirBin ? ["bin"] : undefined);
 
   async function abrirTunel(host: string, port: number, o: OpcionesAbrirTunel = {}): Promise<TunelCliente | { error: string }> {
+    let r = await intentarAbrir(host, port, o);
+    for (const ms of o.soloPuerta || o.soloVecino || o.soloCarril ? [] : ESPERAS_HUECO_MS) {
+      if (!("error" in r) || !LLENA.includes(r.error)) break;
+      await esperar(ms);
+      r = await intentarAbrir(host, port, o);
+    }
+    return r;
+  }
+
+  async function intentarAbrir(host: string, port: number, o: OpcionesAbrirTunel): Promise<TunelCliente | { error: string }> {
     const aj0 = deps.ajustes();
     if (!aj0.usarPuertas || aj0.modoUso === "nunca") return { error: "desactivado" };
     if (sesiones.size >= MAX_SESIONES) return { error: "demasiados-tuneles" };
@@ -945,8 +968,11 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
       (!o.soloPuerta || x.anuncio.id === o.soloPuerta) && (!o.soloVecino || x.vecino === o.soloVecino) && (!o.soloCarril || carrilDeEnlace(x.tipoEnlace, x.enlace) === o.soloCarril);
     let ultimo = fijada ? "ruta-no-disponible" : "sin-puertas";
     for (let i = 0; i < MAX_INTENTOS_PUERTAS; i++) {
-      const e = deps.tabla.elegir({ excluir: probadas, evitarMedida: o.evitarMedida, host, puerto: port, filtro: (x) => carrilPermitido(aj0, x.tipoEnlace, x.enlace) && usable(x, aj0) && enRuta(x) }); // PTA1108C: la puerta que tenga la capa del destino · PTA1110A: solo por los carriles permitidos · PTA1110B: y por los ámbitos que el usuario dejó usar
-      if (!e) break;
+      const candidatas = deps.tabla.candidatas({ excluir: probadas, evitarMedida: o.evitarMedida, host, puerto: port, filtro: (x) => carrilPermitido(aj0, x.tipoEnlace, x.enlace) && usable(x, aj0) && enRuta(x) }); // PTA1108C: la puerta que tenga la capa del destino · PTA1110A: solo por los carriles permitidos · PTA1110B: y por los ámbitos que el usuario dejó usar
+      if (!candidatas.length) break;
+      // INT1222-G: lo mío va por lo mío. Solo se reparte cuando la mejor puerta ya es pública.
+      const publicas = fijada || !esPublica(candidatas[0], aj0) ? [] : candidatas.filter((x) => esPublica(x, aj0));
+      const e = (publicas.length > 1 && deps.repartirPublica?.(host, publicas, tunelesPor)) || candidatas[0];
       probadas.add(e.anuncio.id);
       const s: Sesion = {
         id: nuevoId(), rol: "cliente", a: null, b: null, cerrada: false, abierta: false, de: yo, host, puerto: port,
@@ -957,9 +983,8 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
       sesiones.set(s.id, s);
       const f = capacidadesPropias();
             // PTA1110B: si la puerta es pública para mí, lo digo: la puerta me atiende por su capa pública (o me pregunta), no por una cuenta que no comparte.
-      const uso0 = ambitoDePuerta(aj0, e, { miCuenta: deps.miCuenta?.() ?? null, vecinoMismaCuenta: (id) => metas.get(id)?.mismaCuenta === true });
-      s.publica = uso0.ambito === "publica"; // INT1222
-      const r = await abrirHacia(s, e.vecino, { k: "abrir", host, port, ttl: e.anuncio.saltos, via: [yo], de: yo, mc: true, ...(uso0.ambito === "publica" ? { am: "publica" as const } : {}), ...(f ? { f } : {}) });
+      s.publica = esPublica(e, aj0); // INT1222
+      const r = await abrirHacia(s, e.vecino, { k: "abrir", host, port, ttl: e.anuncio.saltos, via: [yo], de: yo, mc: true, ...(s.publica ? { am: "publica" as const } : {}), ...(f ? { f } : {}) });
       if (r.ok) {
         s.abierta = true;
         deps.tabla.marcarAcierto(e.anuncio.id);
@@ -969,7 +994,7 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
       s.cerrada = true;
       ultimo = r.m;
       // Un rechazo de política no es fallo de enlace, pero igualmente probamos otra puerta.
-      deps.tabla.marcarFallo(e.anuncio.id);
+      if (!LLENA.includes(r.m)) deps.tabla.marcarFallo(e.anuncio.id);
     }
     // PTA1108C: un destino privado sin ninguna puerta que ofrezca su capa no es «sin puertas», es «sin capa».
     // (PTA1110A: si había puertas pero ninguna por un carril permitido, el motivo sigue siendo «sin-puertas».)
@@ -1046,16 +1071,21 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
     // PTA1110B · La capa pública solo sirve la web corriente a destinos públicos: ni capas privadas, ni puertos «Preguntar».
     if (amb.ambito === "publica" && ev.ok && (ev.capa || ev.preguntarPuerto || !PUERTOS_PUBLICA.includes(Number(t.port)))) return rechazar("puerto-no-permitido");
     s.haciaInternet = ev.ok && !ev.capa;
+    // INT1222-D · Con el internet gratuito, los túneles de esta vecina cuentan doble: así ninguna llena la puerta y siempre
+    // queda sitio para la siguiente (sola llega a la mitad del tope; con otra igual, a un tercio cada una).
+    const tunelesDe = (otra: (x: Sesion) => boolean): number => {
+      const del = [...sesiones.values()].filter((x) => x.grupo === grupo && x !== s && otra(x));
+      return del.length + (amb.ambito === "publica" && deps.estado().prestaPublica ? del.filter((x) => x.a?.vecino === vecino).length : 0);
+    };
 
     // 1) ¿Puedo ser la puerta?
     let motivoPuerta = "sin-salida";
     if (deps.abrirTcp && !aReleSinCapa) {
       rotar();
-      const gruposSes = [...sesiones.values()].filter((x) => x.rol === "puerta" && x.grupo === grupo && x !== s).length;
       const movilHoy = uso.movil;
       // Una capa privada no gasta internet ni red medida: se sirve aunque esta neurona no tenga salida a internet.
       const estServir = ev.ok && ev.capa ? { ...deps.estado(), conInternet: true, medida: false } : deps.estado();
-      const dec = decidirServir(aj, sol, estServir, { bytesHoyGrupo: usoDe(grupo), tunelesGrupo: gruposSes, bytesMovilHoy: movilHoy });
+      const dec = decidirServir(aj, sol, estServir, { bytesHoyGrupo: usoDe(grupo), tunelesGrupo: tunelesDe((x) => x.rol === "puerta"), bytesMovilHoy: movilHoy });
       motivoPuerta = dec.motivo;
       let veredicto = dec.veredicto;
       if (veredicto === "preguntar") {
@@ -1124,10 +1154,9 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
     // 2) ¿Puedo ser relé?
     // PTA1110B · Cada salto aplica SU política al ámbito de quien pide: ajustes, batería, cuota y túneles de ese ámbito (un relé no usa mi salida, pero sí mi batería y mi cuota).
     rotar();
-    const tunelesAmbito = [...sesiones.values()].filter((x) => x.rol !== "cliente" && x.grupo === grupo && x !== s).length;
-    const decRele = decidirServir(aj, sol, { conInternet: true, bateria: deps.estado().bateria, cargando: deps.estado().cargando, medida: false }, { bytesHoyGrupo: usoDe(grupo), tunelesGrupo: tunelesAmbito });
+    const decRele = decidirServir(aj, sol, { conInternet: true, bateria: deps.estado().bateria, cargando: deps.estado().cargando, medida: false }, { bytesHoyGrupo: usoDe(grupo), tunelesGrupo: tunelesDe((x) => x.rol !== "cliente") });
     const permiteRele = !aj.revocadas.includes(t.de) && decRele.veredicto === "permitir";
-    if (t.ttl <= 0 || !permiteRele) return rechazar(t.ttl <= 0 ? motivoPuerta : "rele-no-permitido");
+    if (t.ttl <= 0 || !permiteRele) return rechazar(t.ttl <= 0 ? motivoPuerta : decRele.motivo === "tuneles" ? "tuneles" : "rele-no-permitido");
     s.rol = "rele";
     s.grupo = grupo;
     const excluir = new Set<string>([...t.via, vecino, t.de]);
@@ -1147,7 +1176,7 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
         return;
       }
       ultimo = r.m;
-      deps.tabla.marcarFallo(e.anuncio.id);
+      if (!LLENA.includes(r.m)) deps.tabla.marcarFallo(e.anuncio.id);
     }
     if (!s.cerrada) rechazar(ultimo);
   }

@@ -443,8 +443,8 @@ describe("cadena A → B → C → internet con carriles distintos", () => {
     const { a, b } = await cadena({ topesMias: { ...AJUSTES_PUERTA_POR_DEFECTO.topesMias, maxTuneles: 1 } });
     const t1 = await a.gestor.abrirTunel("example.com", 443);
     expect("error" in t1).toBe(false);
-    const t2 = await a.gestor.abrirTunel("example.org", 443);
-    expect("error" in t2 ? t2.error : "").toBe("rele-no-permitido");
+    const t2 = await a.gestor.abrirTunel("example.org", 443, { soloVecino: "B" }); // con la ruta fijada no espera a que haya hueco
+    expect("error" in t2 ? t2.error : "").toBe("tuneles");
     expect(b.gestor.compartiendo().length).toBe(1);
   });
 

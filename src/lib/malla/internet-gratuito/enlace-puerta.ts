@@ -7,8 +7,12 @@ import { clasificarConexion } from "@/lib/malla/internet/conexion-limitada";
 import type { EstadoConexion } from "@/lib/malla/internet/tipos";
 import { gratuitoActivo, type AjustesGratuito } from "./ajustes";
 import { gamaDeAparato, limiteAntena, ofertaInternet, type Antena, type LimiteAntena, type OfertaInternet } from "./limites-antena";
+import { crearRepartoPuertas } from "./reparto-puertas";
 import { crearRitmo } from "./ritmo";
+import type { EntradaTabla } from "@/lib/malla/puerta/tabla";
 
+/** A partir de aquí una vecina cuenta como que aporta: pesa el doble cuando varias piden a la vez. */
+const APORTA_BYTES = 1024 * 1024;
 const CLAVE_USO_LIMITADA = "starseed.internet-gratuito.limitada-hoy.v1";
 
 /** Antena de un enlace del transporte universal. Los de radio desconocida cuentan como Wi-Fi. */
@@ -38,8 +42,10 @@ export interface EnlaceGratuito {
   /** Para `EstadoPropio.prestaPublica`. Sin internet gratuito encendido rige la regla de siempre (`undefined`). */
   presta(): boolean | undefined;
   limites(antenas?: readonly Antena[]): LimiteAntena[];
+  /** Para `DepsGestor.repartirPublica`. `null`: que siga con la mejor. */
+  repartir(host: string, candidatas: EntradaTabla[], enUso: (puerta: string) => number): EntradaTabla | null;
   /** Para `DepsGestor.ritmoPublico`. */
-  ritmo(vecino: string, lado: "ofrecido" | "propio", bytes: number): Promise<boolean>;
+  ritmo(vecino: string, lado: "ofrecido" | "propio", bytes: number, quien?: string): Promise<boolean>;
 }
 
 export function crearEnlaceGratuito(deps: {
@@ -107,14 +113,29 @@ export function crearEnlaceGratuito(deps: {
     ahora,
     esperar: deps.esperar,
   });
+  const reparto = crearRepartoPuertas({ ahora });
+  /** Lo que cada vecina me ha dado, medido aquí: lo que diga de sí misma no cuenta (INT1222-D). */
+  const aportado = new Map<string, number>();
   return {
     oferta,
+    repartir: (host, candidatas, enUso) => {
+      if (!gratuitoActivo(deps.ajustes())) return null;
+      const id = reparto.elegir(host, candidatas.map(({ anuncio: a, vecino, fallos }) => ({
+        id: a.id, antenaKbps: limite(deps.antenaDe(vecino)).propioKbps, puertaKbps: a.anchoKbps, saltos: a.saltos, medida: a.medida, enUso: enUso(a.id), fallos,
+      })));
+      return candidatas.find((c) => c.anuncio.id === id) ?? null;
+    },
     presta: () => (gratuitoActivo(deps.ajustes()) ? oferta().aporta : undefined),
     limites: (antenas = ["cable", "wifi", "bluetooth"]) => antenas.map(limite),
-    ritmo: (vecino, lado, bytes) => {
+    ritmo: (vecino, lado, bytes, quien = vecino) => {
       if (!gratuitoActivo(deps.ajustes())) return Promise.resolve(true);
       if (lado === "ofrecido" && oferta().motivo === "limitada-con-permiso") deps.almacen.setItem(CLAVE_USO_LIMITADA, JSON.stringify({ dia: hoy(), bytes: usadosHoy() + bytes }));
-      return ritmo.tomar(deps.antenaDe(vecino), lado, bytes);
+      if (lado === "propio") {
+        if (!aportado.has(vecino) && aportado.size >= 256) aportado.delete(aportado.keys().next().value as string);
+        aportado.set(vecino, (aportado.get(vecino) ?? 0) + bytes);
+        return ritmo.tomar(deps.antenaDe(vecino), lado, bytes);
+      }
+      return ritmo.tomar(deps.antenaDe(vecino), lado, bytes, quien, (aportado.get(quien) ?? 0) >= APORTA_BYTES ? 2 : 1);
     },
   };
 }

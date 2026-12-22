@@ -35,9 +35,18 @@ propio = malla = min(parte, límite escrito a mano)
 - Relevo que recibe y emite por la **misma radio**: cada byte ocupa el aire dos veces, así que su capacidad útil es la
   mitad (la app aún no detecta sola este caso).
 - LoRa y NFC no llevan internet: transportan señalización, texto y localización. Su límite de internet es 0.
-- `repartirEntreAntenas` fracciona una demanda entre antenas en proporción a lo que cada una tiene libre. Calculado y
-  probado, **sin conectar todavía a los túneles**: hoy cada túnel público va por una antena a la vez (INT1222-G).
-- `ritmo.ts` aplica el límite de verdad: reserva turno por antena y sentido, y hace esperar los bytes que sobran.
+- `ritmo.ts` aplica el límite de verdad: una fila por antena y sentido, que hace esperar los bytes que sobran.
+
+### Que cada quien reciba lo justo (INT1222-D)
+
+- **Mismo trozo para cada neurona**, no para cada conexión: abrir veinte conexiones no da más que abrir una. Lo que nadie
+  más está usando es para quien lo pide, y quien llega tarde entra a la par.
+- **Quien aporta pesa el doble.** Cuenta como que aporta la vecina que ya me ha dado más de 1 MB en esta sesión, medido
+  aquí. Lo que una neurona diga de sí misma no cuenta. Quien no puede aportar nunca se queda sin su parte.
+- **Nadie llena la puerta:** hay 40 conexiones públicas a la vez y las propias cuentan doble al pedir otra. Una vecina sola
+  llega a 20, dos iguales a 13 cada una, y siempre queda sitio para la siguiente.
+- **Puerta llena no es puerta rota:** se prueba otra y, si todas lo están, se espera hasta 9 s a que se libere un hueco.
+  Antes contaba como fallo y dejaba de usarse un rato.
 
 ## 2.5. Neuronas de cuentas distintas: se unen solas, solo para internet (INT1222-B)
 
@@ -55,6 +64,24 @@ reutiliza el vínculo de siempre, que lleva mensajes, archivos y llamadas: es ot
   saludo firmado diría quién soy. Un aparato propio tiene 6 s para presentarse antes de que el enlace pase a público.
 - **Bluetooth se abre solo si hace falta:** cuando esta neurona no tiene internet, o cuando el que contesta lo pide.
 - **Límite:** el mismo por segundo de §2, por la antena de ese enlace.
+
+## 2.6. Navegar por varias neuronas y antenas a la vez (INT1222-G)
+
+`src/lib/malla/internet-gratuito/reparto-puertas.ts`
+
+Con varias vecinas que ofrecen internet, cada sitio nuevo sale por la que más sitio libre tiene: lo menor entre lo que da
+mi antena y lo que da ella, repartido entre los saltos, las conexiones que ya van por ahí y sus fallos recientes. Una
+página abre conexiones a muchos sitios, así que se suman las conexiones de todas.
+
+- **Un mismo sitio sigue por la misma vecina** mientras se use y hasta 15 minutos después. Si la dirección de salida
+  cambiara a mitad, muchos sitios cerrarían la sesión.
+- **Lo mío va por lo mío:** si una neurona de mi cuenta tiene internet, no se reparte.
+- **Los datos contados de otra persona no se tocan** si hay otra puerta sin límite.
+- **Si una vecina se va,** lo que iba por ella se corta y, al reabrirse, sale por las demás.
+
+Lo que no hace, y por qué: **una sola conexión no se parte.** Va cifrada de punta a punta con la web de destino, que espera
+todo desde una misma dirección; partirla pide un punto de salida común, elegido por la persona. Tampoco se suman Wi-Fi y
+Bluetooth hacia la **misma** vecina: el Bluetooth añadiría un 1 o 2 % y retrasaría el resto; se usa cuando el Wi-Fi no llega.
 
 ## 3. Una sola red Wi-Fi
 
@@ -87,9 +114,9 @@ Cómo funciona (`direcciones.mjs`, `itinerancia.mjs` y las reglas de `nodo-linux
    nuevo usa la salida del nodo donde está.
 4. **Si el ancla se apaga,** los demás dejan de oír sus anuncios y avisan al aparato de que esas conexiones se cortaron,
    para que cada aplicación las reabra por otro nodo sin quedarse esperando. Con los tiempos de fábrica son 12-15 s.
-5. **Con StarSeed OS instalado,** la conexión se identifica por la clave del aparato y no por su dirección. Repartir una
-   misma entre varias antenas es INT1222-G. Hacia webs de fuera necesita un punto de salida común, propio y elegido por
-   la persona.
+5. **Con StarSeed OS instalado,** la conexión se identifica por la clave del aparato y no por su dirección. Lo nuevo se
+   reparte entre varias neuronas (§2.6); que una misma conexión hacia una web de fuera cambie de salida necesita un punto
+   común, propio y elegido por la persona.
 
 De quién se fía un nodo: solo de los vecinos que oye en la interfaz de la malla, y la respuesta se le pide a su propia
 dirección. No hay firma entre nodos: quien consiga conectarse al cable o a la troncal de la malla puede hacerse pasar por
@@ -198,8 +225,8 @@ solo si se configura una dirección `https://`. Sin ella funciona la redirecció
 - **Riesgo que no se puede quitar:** cualquiera puede abrir un Wi-Fi con ese mismo nombre. Lo que protege es el candado de
   cada web (HTTPS) y el cifrado de StarSeed OS, igual que en todo Wi-Fi abierto.
 
-La firma demuestra que el aparato tiene una clave, no que contribuya. Medir lo que releva antes de darle más peso es
-INT1222-D.
+La firma demuestra que el aparato tiene una clave, no que contribuya. Entre neuronas el peso extra sale de lo medido (§2);
+en el nodo Linux la prioridad por firma sigue siendo el doble para todas las apps.
 
 ## 5. Qué puede cada sistema
 
@@ -244,6 +271,8 @@ Por eso **el Wi-Fi abierto lo levantan nodos y routers**, y los teléfonos y ord
 |---|---|
 | Límites, términos, reparto y ritmo por antena | Hecho, con pruebas |
 | Límite aplicado a los túneles públicos de la app | Hecho, con prueba de velocidad |
+| Reparto justo entre neuronas y peso por lo aportado (INT1222-D, §2) | Hecho, con pruebas de reparto medido; **sin probar entre aparatos** |
+| Navegar por varias neuronas a la vez (INT1222-G, §2.6) | Hecho, con pruebas de túneles entre neuronas simuladas; **sin probar entre aparatos** |
 | Tarjeta «Internet gratuito» en Conexiones › Internet | Hecha |
 | Portal y nodo Linux | Hecho; probado en red simulada con dos nodos y dos aparatos (`prueba-red-simulada.sh`), **sin probar con una antena real** |
 | Caminar entre nodos sin cortes: misma dirección, llamadas y descargas siguen (INT1222-H, §3) | Hecho; probado en red simulada con tres nodos, cada uno con su salida, **sin probar con antenas reales** |
@@ -267,9 +296,8 @@ El primer segundo de cada descarga va sin freno por aparato (sí con el total de
 Siguiente, por orden:
 
 - **INT1222-A** · encender el Wi-Fi abierto en un nodo real y pasar el guion del §9.
-- **INT1222-D** · peso según lo que de verdad se releva, medido y no declarado.
 - **INT1222-F** · portal dentro del propio router OpenWrt, sin nodo al lado.
-- **INT1222-G** · una misma descarga pública repartida entre varias antenas a la vez con `repartirEntreAntenas`.
+- **INT1222-K** · bajar un archivo grande a trozos por varias neuronas a la vez, donde la web lo permita.
 
 ## 9. Guion de prueba en aparatos
 

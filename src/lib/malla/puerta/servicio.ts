@@ -457,7 +457,8 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
         cambiarAjustes: cambiarAjustesPuerta,
         estado: estadoPropio,
         contadorBanco,
-        ritmoPublico: (v, lado, n) => gratuito.ritmo(v, lado, n), // INT1222
+        ritmoPublico: (v, lado, n, quien) => gratuito.ritmo(v, lado, n, quien), // INT1222
+        repartirPublica: (h, c, uso) => gratuito.repartir(h, c, uso), // INT1222-G
         anuncioPropio: () => {
           const e = estadoPropio();
           // PTA1110B: también si solo se ofrece a algún grupo o a la capa pública.
