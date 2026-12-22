@@ -34,6 +34,7 @@ test("auto prefiere la liberada entre parecidas, no frente a una mucho mayor, y 
 });
 
 test("ligero empieza por el más pequeño que conversa: BitNet y Bonsai antes que los grandes", () => {
+    assert.equal(orden(["qwen3.5:4b", "/m/BitNet-b1.58-2B-4T/ggml-model-i2_s.gguf"], "starseed/ligero", false)[0], "/m/BitNet-b1.58-2B-4T/ggml-model-i2_s.gguf");
     assert.deepEqual(orden(["gpt-oss:20b", "qwen2.5:0.5b", "ternary-bonsai-4b", "bitnet-b1.58-2B-4T"], "starseed/ligero", true), ["bitnet-b1.58-2B-4T", "ternary-bonsai-4b", "gpt-oss:20b", "qwen2.5:0.5b"]);
 });
 
@@ -64,8 +65,8 @@ test("sin ningún modelo oficial, la IA pública dice que no está libre y no co
     assert.equal(m.usados.length, 0);
 });
 
-test("una solicitud marcada como pública tampoco llega a una versión liberada", async () => {
+test("una solicitud pública o de un grupo tampoco llega a una versión liberada", async () => {
     const m = montar([LIB, "qwen3.5:4b"]);
-    await (await m.pedir({ model: "starseed/auto" }, { "x-starseed-ambito": "publica" })).text();
-    assert.deepEqual(m.usados, ["qwen3.5:4b"]);
+    for (const ambito of ["publica", "compartida"]) await (await m.pedir({ model: "starseed/auto" }, { "x-starseed-ambito": ambito })).text();
+    assert.deepEqual(m.usados, ["qwen3.5:4b", "qwen3.5:4b"]);
 });

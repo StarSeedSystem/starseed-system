@@ -8,6 +8,10 @@ export interface EstadoRepartoNodo {
     servidor: boolean;
     /** Motores y nodos que contestan ahora a través de él. */
     motores: { id: string; nombre: string; modelos: number; nodo: boolean }[];
+    /** Modelos que contestan, con el nodo donde están (vacío: este). */
+    instalados?: { id: string; nodo: string }[];
+    /** En lo privado, preferir las versiones liberadas. Encendido de fábrica. */
+    liberados?: boolean;
     /** Archivos .gguf de este nodo. */
     modelos: { nombre: string; gb: number }[];
     /** Nodos propios de la configuración de SSH. */
@@ -26,6 +30,7 @@ export const SOLICITUDES_DIA = [200, 50, 500, 1000];
 export type OrdenReparto =
     | { accion: "servidor"; encender: boolean }
     | { accion: "ofrecer"; encender: boolean; solicitudesDia: number }
+    | { accion: "preferir"; liberados: boolean }
     | { accion: "apagar" }
     | { accion: "repartir"; modelo: string; ayudantes: string[] };
 
@@ -40,6 +45,7 @@ export function leerOrden(crudo: unknown, conocidos: Pick<EstadoRepartoNodo, "mo
         const n = c.solicitudesDia as number;
         return { accion: "ofrecer", encender: c.encender, solicitudesDia: SOLICITUDES_DIA.includes(n) ? n : SOLICITUDES_DIA[0] };
     }
+    if (c.accion === "preferir" && typeof c.liberados === "boolean") return { accion: "preferir", liberados: c.liberados };
     if (c.accion === "apagar") return { accion: "apagar" };
     if (c.accion !== "repartir") return { error: "No conozco esa orden." };
     if (!conocidos.modelos.some((m) => m.nombre === c.modelo)) return { error: "Ese modelo no está en este nodo." };

@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { catalogoRecursos } from "../catalogo";
 import { modeloDeNombre } from "../deteccion";
 import {
-    ambitoDe, memoriaPrestable, nodosDeInventario, planConjunto, planificarReparto, sugerirPorEntidad,
+    ambitoDe, capasLigeras, memoriaPrestable, nodosDeInventario, planConjunto, planificarReparto, sugerirPorEntidad,
     type EntidadIA, type NodoReparto,
 } from "../reparto";
 import type { InventarioRecursos, MedioAlmacen, Procesador, RequisitosModelo } from "../tipos";
@@ -164,4 +164,14 @@ describe("modeloDeNombre", () => {
         const ids = new Set(catalogoRecursos().map((m) => m.id));
         for (const n of ["ternary-bonsai-2.5-27b", "ternary-bonsai-2-9b", "gemma-4-12b", "qwen3.6-35b"]) expect(ids.has(modeloDeNombre(n)!)).toBe(true);
     });
+});
+
+describe("capasLigeras", () => {
+    const capas = (gb: number, modelos: string[] = []) => capasLigeras(nodo("x", gb, { modelos }), catalogoRecursos()).map((c) => `${c.capa}:${c.modelo.id}`);
+    it("da más capas y mayores cuanta más memoria presta el nodo", () => {
+        expect(capas(0.1)).toEqual([]);
+        expect(capas(8)).toEqual([expect.stringMatching(/^reflejo:needle/), "palabra:ternary-bonsai-4b", "razon:ternary-bonsai-8b"]);
+        expect(capas(2).length).toBeLessThan(3);
+    });
+    it("prefiere lo que ya está instalado", () => expect(capas(8, ["bitnet-b1.58-2b-4t"])).toContain("razon:bitnet-b1.58-2b-4t"));
 });

@@ -1,6 +1,6 @@
 // Versión liberada («abliterated») de cada modelo descargado (REP1222F). Busca en Hugging Face la que sale del MISMO
 // modelo oficial, comprueba de dónde viene y devuelve una SUGERENCIA: nunca descarga nada. La red se inyecta.
-// Contrato: architecture/reparto-modelos-malla-1222.md §8. PURO.
+// Contrato: architecture/reparto-modelos-malla-1222.md §7. PURO.
 
 /** Quien quita los rechazos y quien solo empaqueta en GGUF. Lista cerrada: el nombre lo puede copiar cualquiera. */
 export const LIBERADORES: readonly string[] = ["huihui-ai", "mlabonne"];
@@ -157,7 +157,7 @@ export async function comprobarLiberada(c: CandidatoLiberado, traer: Traer): Pro
 }
 
 async function primeraComprobada(candidatos: readonly CandidatoLiberado[], traer: Traer): Promise<VersionLiberada | null> {
-    for (const c of candidatos.slice(0, 3)) {
+    for (const c of candidatos.slice(0, 6)) {
         const v = await comprobarLiberada(c, traer).catch(() => null);
         if (v) return v;
     }
@@ -186,7 +186,8 @@ const gbEstimado = (b: number) => b * 0.65;
 
 /**
  * De lo publicado, lo más nuevo que cabe: en cada familia la generación más alta y, dentro de ella, el mayor que
- * entra; entre familias, la más reciente que no sea mucho más pequeña que las demás. PURA.
+ * entra; entre familias, la más reciente que no sea mucho más pequeña que las demás. Cada modelo trae todos sus
+ * empaquetados, por si el primero no tiene un archivo entero. PURA.
  */
 export function ordenarNuevas(candidatos: readonly CandidatoLiberado[], memoriaGb: number, maximoB = Infinity): CandidatoLiberado[] {
     const porFamilia = new Map<string, { c: CandidatoLiberado; version: number; b: number }>();
@@ -200,7 +201,10 @@ export function ordenarNuevas(candidatos: readonly CandidatoLiberado[], memoriaG
     }
     const todas = [...porFamilia.values()];
     const mayor = Math.max(0, ...todas.map((x) => x.b));
-    return todas.filter((x) => x.b >= mayor / 2).sort((a, b) => b.c.creado.localeCompare(a.c.creado)).map((x) => x.c);
+    return todas
+        .filter((x) => x.b >= mayor / 2)
+        .sort((a, b) => b.c.creado.localeCompare(a.c.creado))
+        .flatMap((x) => candidatos.filter((c) => c.clave === x.c.clave).sort((a, b) => b.descargas - a.descargas));
 }
 
 export async function traerNuevas(traer: Traer): Promise<CandidatoLiberado[]> {

@@ -131,6 +131,10 @@ Casos: conversación · código y agentes · archivos privados · voz · visión
 
 ### Decididas (Alex, 2026-11-09; implementadas por MOD1110B el 2026-11-10)
 
+> **Ampliada por Maggasukha el 2026-12-22** (`reparto-modelos-malla-1222.md` §7): en sus propios nodos y en lo privado,
+> `starseed/auto` SÍ prefiere las versiones liberadas ya instaladas, y se sugiere una junto a cada modelo descargado. Lo
+> de abajo sigue rigiendo el catálogo de «Modelos de IA», los grupos y lo público, que usan modelos oficiales.
+
 **Decisión 1 — Variantes «abliterated»: se listan como una clase aparte y opcional («Variantes sin filtros»).**
 Una variante «abliterated» es un modelo abierto al que un tercero de la comunidad (no el editor) le quitó los rechazos. Reglas, todas con prueba:
 

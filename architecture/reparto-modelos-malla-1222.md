@@ -152,7 +152,28 @@ cuentas en una transacción deshecha; sin sesión no se puede llamar a las funci
 pregunta llegó y volvió por WebRTC en 5,2 s y la base de datos no la vio. El cupo del nodo, no preguntarse a sí misma y
 apagar funcionan. Entre dos casas distintas no está probado.
 
-## 7. Lo que falta
+## 7. Versiones liberadas y capas ligeras (REP1222F)
+
+Decidido por Maggasukha el 22-12: junto a cada modelo descargado se sugiere su última versión liberada («abliterated»),
+preferida en sus nodos, capas privadas y agentes, siempre configurable. **La IA pública usa solo modelos oficiales.** Sus
+modelos fusionados propios, libres pero seguros, se diseñarán más adelante.
+
+- **Buscar** (`src/lib/astraura/modelos/liberados.ts`): Hugging Face, una vez al día. Solo pasa lo que declara UNA base que
+  es exactamente el mismo modelo, seguida hasta la cuenta oficial del editor; con licencia, sin puerta de acceso y con
+  sha256. Un destilado o una mezcla no pasan. Quien libera y quien empaqueta están en listas cerradas.
+- **Sugerir** (`panel-liberados.tsx`): nunca se descarga nada solo. Se copia la orden y la persona la ejecuta.
+- **Preferir:** en `starseed/auto` una liberada cuenta como el doble de capaz, así que gana a las oficiales parecidas. Se
+  apaga con la casilla de la tarjeta (`~/.starseed/servidor-ia-preferencias.json`). Si no sabe usar herramientas,
+  contesta la siguiente.
+- **Solo oficiales:** la puerta pública (siempre, sin interruptor) y toda solicitud con `x-starseed-ambito: publica` o
+  `compartida`. Un nodo que solo tenga liberadas dice que no está libre.
+- **Límite honesto:** quitar los rechazos no hace más seguro a un modelo y puede empeorarlo; nadie ha medido estas
+  versiones. Los permisos y las confirmaciones de los agentes no cambian.
+- **Capas ligeras:** `starseed/ligero` empieza por el más pequeño que conversa (BitNet, Bonsai…) y lo usan las respuestas
+  rápidas. `capasLigeras` dice qué cabe en cada nodo: Needle elige la herramienta, Bonsai contesta lo sencillo y BitNet
+  piensa un poco más. Needle no conversa: no pasa por `/v1/chat/completions`, sigue en su puerta de decisiones.
+
+## 8. Lo que falta
 
 - Probar la IA pública entre dos aparatos reales de cuentas y redes distintas.
 - Que un nodo sin pantalla (la Maggabox, el A1) pueda ofrecerse sin tener StarSeed OS abierto.

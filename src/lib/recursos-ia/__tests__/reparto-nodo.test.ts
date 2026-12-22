@@ -60,6 +60,15 @@ describe("reparto en el nodo", () => {
         expect((await estadoReparto()).aviso).toBeUndefined();
     });
 
+    it("prefiere las versiones liberadas de fábrica y se puede apagar", async () => {
+        expect((await estadoReparto()).liberados).toBe(true);
+        const orden = leerOrden({ accion: "preferir", liberados: false }, conocidos);
+        expect(orden).toEqual({ accion: "preferir", liberados: false });
+        if (!("error" in orden)) await cumplirOrden(orden);
+        expect((await estadoReparto()).liberados).toBe(false);
+        expect(leerOrden({ accion: "preferir", liberados: "no" }, conocidos)).toHaveProperty("error");
+    });
+
     it("ofrecer la IA está apagado de fábrica y conserva los límites puestos a mano", async () => {
         expect((await estadoReparto()).publica).toEqual({ activo: false, solicitudesDia: 200 });
         const archivo = join(casa, ".starseed/servidor-ia-publico.json");

@@ -465,6 +465,7 @@ export const FREE_CATALOG: CatalogSource[] = [
     weight: 1.14,
     models: [
       { id: "starseed/auto", label: "Automático (el mejor nodo libre)", strengths: ["chat", "code", "reasoning"], quality: 6, note: "Reparte solicitudes enteras entre tus nodos" },
+      { id: "starseed/ligero", label: "Ligero (BitNet, Bonsai y otros pequeños)", strengths: ["fast"], quality: 4, note: "El más pequeño que conversa contesta primero: para bots, saludos y trabajo de fondo" },
       { id: "starseed/conjunto", label: "Varios modelos a la vez", strengths: ["reasoning"], quality: 5, note: "Hasta tres modelos distintos contestan y uno une las respuestas: más lento" },
     ],
   },

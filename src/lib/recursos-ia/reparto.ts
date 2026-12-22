@@ -489,3 +489,37 @@ export function sugerirPorEntidad(entidades: readonly EntidadIA[], catalogo: rea
         return { entidad, modelo: m, plan, compartido };
     });
 }
+
+/* ───────────────────────────── capas ligeras ───────────────────────────── */
+
+export interface CapaLigera {
+    capa: "reflejo" | "palabra" | "razon";
+    /** Qué hace, en una frase corta. */
+    para: string;
+    modelo: RequisitosModelo;
+    instalado: boolean;
+}
+
+const CAPAS_LIGERAS: readonly { capa: CapaLigera["capa"]; para: string; vale: RegExp }[] = [
+    { capa: "reflejo", para: "elige la herramienta", vale: /^needle/ },
+    { capa: "palabra", para: "contesta lo sencillo", vale: /^ternary-bonsai-(1\.7|4)b$/ },
+    { capa: "razon", para: "piensa un poco más", vale: /^(bitnet-b1\.58-2b-4t|ternary-bonsai-8b)$/ },
+];
+
+/**
+ * Los modelos muy pequeños que cada nodo puede tener siempre a mano, según su memoria: Needle, Bonsai y BitNet. Cada
+ * capa coge lo que ya está instalado y, si no, lo mayor que cabe en lo que queda. PURA.
+ */
+export function capasLigeras(n: NodoReparto, catalogo: readonly RequisitosModelo[]): CapaLigera[] {
+    let libre = n.memoriaGb;
+    return CAPAS_LIGERAS.flatMap(({ capa, para, vale }) => {
+        const opciones = catalogo
+            .filter((m) => vale.test(m.id) && m.disco.gb !== null && (n.modelos.includes(m.id) || m.disco.gb * FACTOR_CARGA + EXTRA_LLAMA_GB <= libre))
+            .sort((a, b) => Number(n.modelos.includes(b.id)) - Number(n.modelos.includes(a.id)) || potenciaB(b) - potenciaB(a));
+        const modelo = opciones[0];
+        if (!modelo) return [];
+        const instalado = n.modelos.includes(modelo.id);
+        libre -= (modelo.disco.gb as number) * FACTOR_CARGA + EXTRA_LLAMA_GB;
+        return [{ capa, para, modelo, instalado }];
+    });
+}

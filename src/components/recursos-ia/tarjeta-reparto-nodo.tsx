@@ -25,7 +25,8 @@ const TEXTO_OFERTA: Record<EstadoOferta, string> = {
     "sin-activar": "La IA pública todavía no está activada en StarSeed. Tu elección queda guardada.",
 };
 
-export function TarjetaRepartoNodo() {
+/** `alLeer`: quien la monta usa también lo que contesta este nodo. */
+export function TarjetaRepartoNodo({ alLeer }: { alLeer?: (e: EstadoRepartoNodo) => void }) {
     const [e, setE] = useState<EstadoRepartoNodo | null>(null);
     const [error, setError] = useState("");
     const [ocupada, setOcupada] = useState(false);
@@ -47,6 +48,10 @@ export function TarjetaRepartoNodo() {
         const reloj = setInterval(() => document.visibilityState === "visible" && void leer(), CADA_MS);
         return () => clearInterval(reloj);
     }, [leer]);
+
+    useEffect(() => {
+        if (e) alLeer?.(e);
+    }, [e, alLeer]);
 
     const mandar = async (orden: OrdenReparto): Promise<boolean> => {
         setOcupada(true);
@@ -92,6 +97,15 @@ export function TarjetaRepartoNodo() {
                         </li>
                     ))}
                 </ul>
+            )}
+            {e.servidor && (
+                <label className="flex cursor-pointer items-start gap-2">
+                    <input type="checkbox" className="mt-0.5" checked={e.liberados !== false} disabled={ocupada} onChange={(ev) => mandar({ accion: "preferir", liberados: ev.target.checked })} />
+                    <span>
+                        Preferir las versiones liberadas en lo privado
+                        <span className="block text-[10px] leading-snug text-white/55">Contestan antes que las oficiales de tamaño parecido. Lo público y lo de grupos usa siempre las oficiales.</span>
+                    </span>
+                </label>
             )}
 
             {e.reparto ? (

@@ -43,5 +43,6 @@ export const EXPLICACION_SIN_FILTROS: readonly string[] = [
   "Su calidad no está medida: nadie las evaluó, y la puntuación que ves es la del modelo original, rotulada así. Algunas pierden el uso de herramientas y por eso no se ofrecen para código y agentes ni para bots.",
   "Responden cosas que la versión del editor rechaza. Lo que hagas con esas respuestas es responsabilidad tuya.",
   "Nunca se eligen solas: solo aparecen en la Biblioteca (Modelos de IA), las eliges tú a mano y solo se usan en tus conversaciones privadas en tu neurona. Jamás con otras personas (bots, dots, grupos, comunidades, páginas), ni en capas públicas, segundo plano o aprendizaje colectivo, ni se sirven a otra cuenta por la malla.",
+  "La excepción son tus propios nodos: en «Reparto entre nodos», lo privado prefiere las versiones liberadas que ya tengas instaladas, y se apaga allí con una casilla.",
   "Puedes apagarlo cuando quieras: se esconden y cualquier elección tuya vuelve a «Automático».",
 ];

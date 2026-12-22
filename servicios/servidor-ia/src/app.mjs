@@ -99,7 +99,9 @@ export function esLiberado(id) {
 
 /** Tamaño declarado en el nombre («qwen3.5-4b», «35b-a3b»), en miles de millones; 0 si no lo dice. PURA. */
 export function tamanoDeNombre(id) {
-    const m = /(?:^|[^a-z0-9.])(\d+(?:\.\d+)?)b(?![a-z0-9])/i.exec(claveModelo(id).replace(/:/g, "-"));
+    const re = /(?:^|[^a-z0-9.])(\d+(?:\.\d+)?)b(?![a-z0-9])/i;
+    // BitNet se anuncia con la ruta de su archivo («…/BitNet-b1.58-2B-4T/ggml-model-i2_s.gguf»): el tamaño está en la carpeta.
+    const m = re.exec(claveModelo(id).replace(/:/g, "-")) || re.exec(String(id || "").replace(/:/g, "-"));
     return m ? Number(m[1]) : 0;
 }
 
@@ -227,7 +229,8 @@ export function crearApp({ token = "", motores = MOTORES, pares = [], fetchImpl 
     async function permitido(c) {
         const salto = Boolean(c.req.header(CABECERA_SALTO));
         const publica = c.req.header(CABECERA_AMBITO) === NOTA_AMBITO;
-        const oficial = publica || Boolean(c.req.header(CABECERA_OFICIAL));
+        // Lo que ve otra gente (público o de un grupo) lo contesta un modelo oficial.
+        const oficial = publica || c.req.header(CABECERA_AMBITO) === "compartida" || Boolean(c.req.header(CABECERA_OFICIAL));
         return (await catalogo()).filter((m) => (!salto || !m.par) && (publica || !m.publico) && (!oficial || !esLiberado(m.id)));
     }
 

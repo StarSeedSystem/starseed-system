@@ -22,6 +22,7 @@ const carpetaModelos = () => casa("motores-ia", "modelos");
 const archivoReparto = () => casa("reparto-ia.json");
 /** Lo relee solo `servicios/servidor-ia/bin/servidor-ia.mjs`. */
 const archivoPublico = () => casa("servidor-ia-publico.json");
+const archivoPreferencias = () => casa("servidor-ia-preferencias.json");
 const registro = () => casa("reparto-ia.log");
 
 interface Guardado {
@@ -75,9 +76,9 @@ async function ultimoAviso(): Promise<string | undefined> {
     return lineas.at(-1)?.slice("repartir: ".length, 300);
 }
 
-async function leerPublica(): Promise<Record<string, unknown>> {
+async function leerAjustes(archivo: string): Promise<Record<string, unknown>> {
     try {
-        const j: unknown = JSON.parse(await readFile(archivoPublico(), "utf8"));
+        const j: unknown = JSON.parse(await readFile(archivo, "utf8"));
         return j && typeof j === "object" ? (j as Record<string, unknown>) : {};
     } catch {
         return {};
@@ -91,18 +92,22 @@ async function servidorVivo(): Promise<string | null> {
 
 export async function estadoReparto(): Promise<EstadoRepartoNodo> {
     const servidor = await servidorVivo();
-    const [m, modelos, nodos, vivo, listo, publica] = await Promise.all([
+    const [m, lista, modelos, nodos, vivo, listo, publica, preferencias] = await Promise.all([
         servidor ? pedir<{ motores?: { id: string; nombre: string; modelos: number; par?: boolean }[] }>(`${servidor}/motores?fresco=1`) : null,
+        servidor ? pedir<{ data?: { id: string; owned_by: string; par?: boolean }[] }>(`${servidor}/v1/models`) : null,
         leerModelos(),
         leerNodos(),
         repartoVivo(),
         pedir<unknown>(`${PARTIDO}/health`),
-        leerPublica(),
+        leerAjustes(archivoPublico()),
+        leerAjustes(archivoPreferencias()),
     ]);
     const aviso = vivo ? undefined : await ultimoAviso();
     return {
         servidor: servidor !== null,
         motores: (m?.motores ?? []).filter((x) => x.modelos > 0).map((x) => ({ id: x.id, nombre: x.nombre, modelos: x.modelos, nodo: Boolean(x.par) })),
+        instalados: (lista?.data ?? []).filter((x) => x.owned_by !== "starseed").map((x) => ({ id: x.id, nodo: x.par ? x.owned_by : "" })),
+        liberados: preferencias.liberados !== false,
         modelos,
         nodos,
         reparto: vivo ? { modelo: vivo.modelo, ayudantes: vivo.ayudantes, desde: vivo.desde, listo: listo !== null } : null,
@@ -139,7 +144,12 @@ export async function cumplirOrden(o: OrdenReparto): Promise<void> {
     if (o.accion === "ofrecer") {
         await mkdir(casa(), { recursive: true });
         // Se conservan los demás límites que alguien haya puesto a mano.
-        await writeFile(archivoPublico(), JSON.stringify({ ...(await leerPublica()), activo: o.encender, solicitudesDia: o.solicitudesDia }));
+        await writeFile(archivoPublico(), JSON.stringify({ ...(await leerAjustes(archivoPublico())), activo: o.encender, solicitudesDia: o.solicitudesDia }));
+        return;
+    }
+    if (o.accion === "preferir") {
+        await mkdir(casa(), { recursive: true });
+        await writeFile(archivoPreferencias(), JSON.stringify({ ...(await leerAjustes(archivoPreferencias())), liberados: o.liberados }));
         return;
     }
     if (o.accion === "apagar") {
