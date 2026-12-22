@@ -158,9 +158,11 @@ def obtener_catalogo_freellmapi(
     try:
         resp = http_get(url)
         data = resp.get("data", [])
-        modelos = [m["id"] for m in data if isinstance(m, dict) and m.get("id")]
-        # Filtrar: nunca "auto" ni modelos Claude
-        modelos_filtrados = [m for m in modelos if m != "auto" and "claude" not in m.lower()]
+        modelos = [m["id"] for m in data if isinstance(m, dict) and m.get("id") and m.get("available") is not False]
+        # Filtrar: nunca los que eligen modelo por su cuenta ("auto", "fusion") ni modelos Claude
+        modelos_filtrados = [m for m in modelos if m not in ("auto", "fusion") and "claude" not in m.lower()]
+        if not modelos_filtrados:  # un 401 o una pasarela arrancando no se guarda como «no hay modelos» media hora
+            raise ValueError(str(resp.get("description") or resp.get("error") or "sin modelos")[:200])
         _escribir_atomico(CATALOGO_DEF, {
             "timestamp": ahora.isoformat(),
             "modelos": modelos_filtrados,
@@ -572,7 +574,11 @@ def llm(
     """
     if http_get is None:
         def http_get_def(url: str) -> dict[str, Any]:
-            return _respuesta_http(lambda: urllib.request.urlopen(url, timeout=30))
+            # `leer_clave` ya está resuelta cuando se llama. Sin su clave, FreeLLMAPI contesta 401 y el catálogo queda vacío.
+            clave = (leer_clave("FREELLMAPI_KEY") or leer_clave("STARSEED_PASARELA_FREELLMAPI_KEY")
+                     if url.startswith("http://127.0.0.1:3001/") else None)
+            cabeceras = {"Authorization": f"Bearer {clave}"} if clave else {}
+            return _respuesta_http(lambda: urllib.request.urlopen(urllib.request.Request(url, headers=cabeceras), timeout=30))
         http_get = http_get_def
 
     if http_post is None:

@@ -98,6 +98,13 @@ class TestTareaEspecialistaAlmacen(unittest.TestCase):
 class TestPromptSinDatosPersonales(unittest.TestCase):
     """Pruebas que el prompt no carries datos personales."""
 
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        entorno = mock.patch.dict(os.environ, {"HOME": self.tmp.name})  # nunca el almacén de verdad
+        entorno.start()
+        self.addCleanup(entorno.stop)
+
     def test_prompt_sin_datos_sensibles(self):
         """El prompt del especialista no debe contener datos personales."""
         caso = {"id": "test-caso-5", "estado": "investigado", "equipo": []}
