@@ -15,6 +15,7 @@ import android.content.Intent
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.database.Cursor
+import android.net.ConnectivityManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -209,6 +210,12 @@ object ActualizadorApk : Application.ActivityLifecycleCallbacks {
             return
         }
         val apk = File(dir(ctx), "StarSeed-${m.codigo}.apk")
+        if (!instalar && !apk.isFile && datosLimitados(ctx)) {
+            // (ACT1222A) La búsqueda automática nunca gasta datos móviles: la ventana la ofrece y la baja quien lo pida.
+            estado(ctx, "", m, "Hay una versión nueva: ${m.version}. Con datos limitados no se descarga sola.")
+            if (actual?.get() == null) avisar(ctx, m, "Ábrela para descargarla: con datos limitados no se baja sola.")
+            return
+        }
         try {
             if (!(apk.isFile && sha256(apk).equals(m.sha256, ignoreCase = true))) {
                 borrarApks(ctx, conservar = apk.name + ".parcial")
@@ -229,6 +236,13 @@ object ActualizadorApk : Application.ActivityLifecycleCallbacks {
         } else if (actual?.get() == null) {
             avisar(ctx, m)
         }
+    }
+
+    /** (ACT1222A) ¿Sale el aparato por una red con límite de datos? Si Android no lo dice, se trata como si lo tuviera. */
+    private fun datosLimitados(ctx: Context): Boolean = try {
+        (ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).isActiveNetworkMetered
+    } catch (e: Exception) {
+        true
     }
 
     private fun leerManifiesto(j: JSONObject, canal: String): Manifiesto? {
@@ -452,7 +466,7 @@ object ActualizadorApk : Application.ActivityLifecycleCallbacks {
         }
     }
 
-    private fun avisar(ctx: Context, m: Manifiesto) {
+    private fun avisar(ctx: Context, m: Manifiesto, texto: String = "Lista: ábrela para instalarla. Android te pedirá confirmar.") {
         try {
             if (leer(ctx, AVISO)?.optLong("version_code", -1) == m.codigo) return
             if (Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) return
@@ -467,7 +481,7 @@ object ActualizadorApk : Application.ActivityLifecycleCallbacks {
             val titulo = if (m.canal == "pruebas") "StarSeed OS ${m.version} · canal de pruebas" else "StarSeed OS ${m.version}"
             b.setSmallIcon(ctx.applicationInfo.icon)
                 .setContentTitle(titulo)
-                .setContentText("Lista: ábrela para instalarla. Android te pedirá confirmar.")
+                .setContentText(texto)
                 .setAutoCancel(true)
             if (pi != null) b.setContentIntent(pi)
             nm.notify(ID_AVISO, b.build())

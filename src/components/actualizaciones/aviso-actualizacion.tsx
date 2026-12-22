@@ -8,7 +8,8 @@
  * Solo en las apps instaladas que tienen número de versión propio (escritorio y Android). La web y la
  * PWA ya tienen su banner del service worker (`components/pwa/update-banner.tsx`) y en iOS la PWA se
  * actualiza sola, así que allí no se abre nada.
- * Al arrancar y cada 6 h compara la versión instalada con la última publicada (`/api/os/versiones`).
+ * Al arrancar, cada 6 h (canal de pruebas: 10 min) y al volver a la app compara la versión instalada con la última
+ * publicada (`/api/os/versiones`). Con una actualización en marcha en la ventana no se busca (ACT1222A).
  *
  * (VER1107B) Arreglo de «Hay una versión nueva» → «Ya estás en la última versión»:
  *   · la versión instalada se lee del objeto global de Tauri (`lib/nativa/info-neurona.ts`), nunca del
@@ -37,7 +38,7 @@ import { comprobarActualizacion, type OpcionesComprobar } from "@/lib/actualizac
 import { guardarUltimaComprobacion, leerUltimaComprobacion } from "@/lib/actualizaciones/ultima-comprobacion";
 import { describirError } from "@/lib/actualizaciones/errores";
 import { EVENTO_ACTUALIZAR_VERSION, leerEstadoVivo, publicarEstadoVivo } from "@/lib/actualizaciones/estado-vivo";
-import { buscarAlVolverLaRed, CADA_MS, CADA_PRUEBAS_MS, crearPlanificador, EVENTO_AUTOMATICA, leerAutomatica } from "@/lib/actualizaciones/planificador-auto";
+import { buscarAlVolverALaVista, buscarAlVolverLaRed, CADA_MS, CADA_PRUEBAS_MS, crearPlanificador, EVENTO_AUTOMATICA, leerAutomatica } from "@/lib/actualizaciones/planificador-auto";
 import { actualizarEscritorio, reiniciarParaActualizar } from "@/lib/nativa/actualizador";
 import { actualizarApkEnApp, instalarApkDescargado, leerEstadoApk, porcentajeApk, textoEstadoApk } from "@/lib/nativa/actualizador-apk";
 import { canalDe, etiquetaCanal, type Canal } from "@/lib/actualizaciones/canal-pruebas";
@@ -46,6 +47,7 @@ import { anunciarVersionPublicada } from "@/lib/notifications/update-notificatio
 import { porcentajeDescarga, textoEstadoActualizacion } from "@/lib/pwa/actualizacion-nativa-logica";
 import { esVersionMasNueva, esVersionSemver } from "@/lib/version/os-release";
 import { anotarIntento, type PasoActualizacion } from "@/lib/actualizaciones/registro-intento";
+import { conexionSinLimite } from "@/lib/actualizaciones/descarga-previa";
 
 export { limpiarVersion, MEDIOS_CON_VENTANA };
 
@@ -138,6 +140,13 @@ export function AvisoActualizacion({ inicioMs }: { /** Solo pruebas: la espera d
   const enMarcha = useRef(false);
   /** (ACT1108B) La versión nueva que se enseñó y se dejó para «Más tarde»: se vuelve a abrir desde Ajustes/Librería. */
   const pendiente = useRef<Aviso | null>(null);
+  /** (ACT1222A) Lo que hay en la ventana ahora, para las búsquedas automáticas y la descarga previa. */
+  const enVentana = useRef<{ version: string | null; estado: Estado }>({ version: null, estado: "" });
+  const bajando = useRef<string | null>(null);
+
+  useEffect(() => {
+    enVentana.current = { version: aviso?.version ?? null, estado };
+  }, [aviso, estado]);
 
   useEffect(() => {
     if (aviso?.medio !== "android") return;
@@ -150,11 +159,32 @@ export function AvisoActualizacion({ inicioMs }: { /** Solo pruebas: la espera d
     };
   }, [aviso?.medio]);
 
+  /**
+   * (ACT1222A) Android: con internet sin límite de datos, el APK se baja y se comprueba solo mientras la ventana está
+   * abierta. Al acabar, el botón pasa a «Instalar»; quien confirma siempre es la persona. Con datos limitados, o si el
+   * sistema no lo dice, no se baja nada hasta que lo pida.
+   */
+  const descargarAntes = useCallback(async (version: string) => {
+    if (bajando.current === version) return;
+    bajando.current = version;
+    const sigueIgual = () => enVentana.current.version === version && enVentana.current.estado === "";
+    const r = (await conexionSinLimite()) && sigueIgual() ? await actualizarApkEnApp({ instalar: false }) : null;
+    if (r?.estado !== "ok" || r.final.fase !== "lista" || r.final.version !== version) {
+      bajando.current = null;
+      return;
+    }
+    if (!sigueIgual()) return;
+    setEstado("instalador");
+    setMensaje(textoEstadoApk(r.final));
+    publicarEstadoVivo({ fase: "instalador", mensaje: textoEstadoApk(r.final), version });
+  }, []);
+
   const comprobar = useCallback(async (opciones: OpcionesComprobar & { pedidaPor?: string } = {}) => {
     if (enMarcha.current) return;
     enMarcha.current = true;
     const mostrar = (a: Aviso) => {
       pendiente.current = a;
+      enVentana.current = { version: a.version, estado: "" }; // ya, sin esperar al pintado: la descarga previa lo mira enseguida
       publicarEstadoVivo({ fase: "disponible", version: a.version, mensaje: `StarSeed OS ${a.version} está lista para instalar.` });
       setAviso(a);
     };
@@ -205,6 +235,7 @@ export function AvisoActualizacion({ inicioMs }: { /** Solo pruebas: la espera d
         pedidaPor: opciones.pedidaPor ?? null,
         canal: r.canal ?? canalDe(d.version),
       });
+      if (r.medio === "android" && leerAutomatica()) void descargarAntes(d.version);
     } catch (e) {
       // (ACT1108B) Antes: silencio. Ahora el error queda dicho en Ajustes › Versión y actualizaciones (con «Buscar ahora»).
       const d = describirError(e);
@@ -213,23 +244,33 @@ export function AvisoActualizacion({ inicioMs }: { /** Solo pruebas: la espera d
       enMarcha.current = false;
       resolverVivo();
     }
-  }, []);
+  }, [descargarAntes]);
 
   useEffect(() => {
     // (ACT1108B) Búsqueda automática: ~20 s tras arrancar y cada 6 h, si el interruptor de Ajustes está activo
     // (por defecto sí). Al volver la red, si la última falló por no haberla, se busca enseguida.
-    const plan = crearPlanificador({
+    // (ACT1115H) Las apps del canal de pruebas buscan más a menudo (antes 6 h: se quedaban atrás).
+    const cadaMs = () => (canalDe(leerUltimaComprobacion()?.instalada) === "pruebas" ? CADA_PRUEBAS_MS : CADA_MS);
+    // (ACT1222A) Con la descarga, la instalación o el reinicio en marcha en la ventana, buscar otra vez la dejaría como al
+    // principio. Volver del instalador de Android también es «volver a la app».
+    let yaBusco = false;
+    const automatica = async () => {
+      yaBusco = true;
+      if (enVentana.current.version === null || enVentana.current.estado === "") await comprobar();
       // (ACT1115H) Tras la búsqueda se reprograma: la primera vez aún no se sabía de qué canal es esta app.
-      buscar: async () => {
-        await comprobar();
-        plan.reprogramar(false);
-      },
+      plan.reprogramar(false);
+    };
+    const plan = crearPlanificador({
+      buscar: automatica,
       activa: leerAutomatica,
       ultimaEn: () => leerUltimaComprobacion()?.en ?? null,
-      // (ACT1115H) Las apps del canal de pruebas buscan cada 45 min (antes 6 h: se quedaban atrás).
-      cadaMs: () => (canalDe(leerUltimaComprobacion()?.instalada) === "pruebas" ? CADA_PRUEBAS_MS : CADA_MS),
+      cadaMs,
       inicioMs,
     });
+    const alVolverALaVista = () => {
+      if (document.visibilityState !== "visible" || !yaBusco || !leerAutomatica()) return;
+      if (buscarAlVolverALaVista({ ahora: Date.now(), ultimaEn: leerUltimaComprobacion()?.en ?? null, cadaMs: cadaMs() })) void automatica();
+    };
     const alCambiarInterruptor = () => {
       plan.reprogramar(false);
       if (leerAutomatica()) void comprobar();
@@ -247,6 +288,7 @@ export function AvisoActualizacion({ inicioMs }: { /** Solo pruebas: la espera d
     };
     window.addEventListener(EVENTO_AUTOMATICA, alCambiarInterruptor);
     window.addEventListener("online", alVolverLaRed);
+    document.addEventListener("visibilitychange", alVolverALaVista);
     window.addEventListener(EVENTO_ACTUALIZAR_VERSION, alActualizar);
     // (VER1107B) «Buscar actualizaciones» en esta neurona, o un pedido FIRMADO de otra neurona de la
     // cuenta («Pedir actualización»): se mira ya, aunque esa versión ya se enseñara. Nunca se instala sola.
@@ -267,6 +309,7 @@ export function AvisoActualizacion({ inicioMs }: { /** Solo pruebas: la espera d
       plan.parar();
       window.removeEventListener(EVENTO_AUTOMATICA, alCambiarInterruptor);
       window.removeEventListener("online", alVolverLaRed);
+      document.removeEventListener("visibilitychange", alVolverALaVista);
       window.removeEventListener(EVENTO_ACTUALIZAR_VERSION, alActualizar);
       window.removeEventListener(EVENTO_BUSCAR_ACTUALIZACION, alPedir);
       parar?.();
@@ -342,7 +385,12 @@ export function AvisoActualizacion({ inicioMs }: { /** Solo pruebas: la espera d
         publicarEstadoVivo({ fase: "error", mensaje: t, error: d });
         return;
       }
-      const f = r.final;
+      let f = r.final;
+      if (f.fase === "lista") {
+        // (ACT1222A) La descarga previa ya estaba en marcha y era sin instalar: aquí la persona sí ha pedido instalarla.
+        const abierto = await instalarApkDescargado();
+        if (abierto.ok) f = { ...f, fase: "instalador", mensaje: null };
+      }
       anotar(f.fase === "error" ? "verificar" : f.fase === "al-dia" || f.fase === "instalada" ? "buscar" : "instalar", f.fase === "error" ? "error" : f.fase, f.fase === "error" ? String(f.mensaje ?? "sin detalle") : textoEstadoApk(f));
       if (f.fase === "al-dia" && aviso.apk && aviso.canal !== "pruebas") {
         abrirApk(); // el canal oficial aún no publica el manifiesto del APK: el .apk del Release
