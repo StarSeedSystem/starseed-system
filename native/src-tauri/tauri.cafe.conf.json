@@ -24,6 +24,12 @@
       "endpoints": [
         "https://github.com/StarSeedSystem/starseed-system/releases/latest/download/latest-cafe.json"
       ]
+    },
+    "deep-link": {
+      "desktop": {
+        "schemes": ["starseed-cafe"]
+      },
+      "mobile": []
     }
   }
 }

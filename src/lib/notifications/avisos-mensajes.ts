@@ -498,7 +498,11 @@ export function iniciarAvisosMensajes(): () => void {
     const bajas: Array<() => void> = [];
     if (esAppNativa()) {
         void avisosNativos()
-            .alAbrir((ruta) => abrirRuta(ruta))
+            .alAbrir((ruta) => {
+                abrirRuta(ruta);
+                // Ya se abrió: que la copia pendiente no devuelva aquí a la persona al enfocar la ventana más tarde.
+                void avisosNativos().pendiente();
+            })
             .then((b) => bajas.push(b));
         void configurarNativa();
         const t = setInterval(() => void configurarNativa(), 60_000);

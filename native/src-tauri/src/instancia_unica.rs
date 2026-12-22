@@ -32,6 +32,8 @@ const TIMEOUT_SERVIDOR_MS: u64 = 400;
 pub enum AccionInstancia {
     Mostrar,
     Ping,
+    /// (INT1222-M) El segundo proceso venía de un enlace a «Internet gratuito» (enlaces_app.rs).
+    AbrirInternet,
 }
 
 impl AccionInstancia {
@@ -39,6 +41,7 @@ impl AccionInstancia {
         match self {
             AccionInstancia::Mostrar => "MOSTRAR",
             AccionInstancia::Ping => "PING",
+            AccionInstancia::AbrirInternet => "INTERNET",
         }
     }
 }
@@ -52,7 +55,21 @@ pub fn puerto_de_identificador(identificador: &str) -> u16 {
     }
 }
 
-/// Valida `<MOSTRAR|PING> <token>` contra el token esperado usando comparación constante. Pura.
+/// Qué le pide un segundo proceso a la app ya abierta, según sus argumentos. Pura.
+pub fn accion_de_argumentos<S: AsRef<str>>(args: impl IntoIterator<Item = S>) -> AccionInstancia {
+    let mut accion = AccionInstancia::Mostrar;
+    for a in args {
+        if crate::enlaces_app::ruta_de_enlace(a.as_ref()).is_some() {
+            return AccionInstancia::AbrirInternet;
+        }
+        if a.as_ref() == crate::segundo_plano::ARG_SEGUNDO_PLANO {
+            accion = AccionInstancia::Ping;
+        }
+    }
+    accion
+}
+
+/// Valida `<MOSTRAR|PING|INTERNET> <token>` contra el token esperado usando comparación constante. Pura.
 pub fn analizar_peticion(linea: &str, token_esperado: &str) -> Option<AccionInstancia> {
     if token_esperado.is_empty() || linea.len() > MAX_LINEA_BYTES {
         return None;
@@ -65,6 +82,7 @@ pub fn analizar_peticion(linea: &str, token_esperado: &str) -> Option<AccionInst
     match verbo {
         "MOSTRAR" => Some(AccionInstancia::Mostrar),
         "PING" => Some(AccionInstancia::Ping),
+        "INTERNET" => Some(AccionInstancia::AbrirInternet),
         _ => None,
     }
 }
@@ -131,7 +149,7 @@ fn enviar_a_instancia_con_token(addr: SocketAddr, accion: AccionInstancia, token
     resp.trim_end_matches(&['\r', '\n'][..]) == "OK"
 }
 
-fn atender_conexion(mut s: TcpStream, token: &str, al_mostrar: &(dyn Fn() + Send + Sync)) {
+fn atender_conexion(mut s: TcpStream, token: &str, al_pedir: &(dyn Fn(AccionInstancia) + Send + Sync)) {
     let _ = s.set_read_timeout(Some(Duration::from_millis(TIMEOUT_SERVIDOR_MS)));
     let _ = s.set_write_timeout(Some(Duration::from_millis(TIMEOUT_SERVIDOR_MS)));
     let mut linea = String::new();
@@ -143,10 +161,10 @@ fn atender_conexion(mut s: TcpStream, token: &str, al_mostrar: &(dyn Fn() + Send
         return;
     }
     match analizar_peticion(&linea, token) {
-        Some(AccionInstancia::Mostrar) => {
+        Some(accion @ (AccionInstancia::Mostrar | AccionInstancia::AbrirInternet)) => {
             let _ = s.write_all(b"OK\n");
             let _ = s.flush();
-            al_mostrar();
+            al_pedir(accion);
         }
         Some(AccionInstancia::Ping) => {
             let _ = s.write_all(b"OK\n");
@@ -170,7 +188,7 @@ fn estado() -> &'static Mutex<Option<EstadoUnico>> {
     E.get_or_init(|| Mutex::new(None))
 }
 
-fn arrancar_servidor(listener: TcpListener, addr: SocketAddr, token: String, al_mostrar: Arc<dyn Fn() + Send + Sync>) {
+fn arrancar_servidor(listener: TcpListener, addr: SocketAddr, token: String, al_pedir: Arc<dyn Fn(AccionInstancia) + Send + Sync>) {
     let apagar = Arc::new(AtomicBool::new(false));
     let apagar_hilo = apagar.clone();
     let hilo = std::thread::Builder::new()
@@ -183,7 +201,7 @@ fn arrancar_servidor(listener: TcpListener, addr: SocketAddr, token: String, al_
                         if apagar_hilo.load(Ordering::SeqCst) {
                             break;
                         }
-                        atender_conexion(s, &token, al_mostrar.as_ref());
+                        atender_conexion(s, &token, al_pedir.as_ref());
                     }
                     Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
                         std::thread::sleep(Duration::from_millis(20));
@@ -199,33 +217,38 @@ fn arrancar_servidor(listener: TcpListener, addr: SocketAddr, token: String, al_
 }
 
 /// Intenta convertirse en la instancia única de este sistema en esta sesión de usuario.
-/// Devuelve `false` si ya había otra instancia viva (a la que se pidió mostrar o PING):
+/// Devuelve `false` si ya había otra instancia viva (a la que se pidió mostrar, PING o abrir un enlace):
 /// el llamador debe salir enseguida sin iniciar servicios ni abrir puertos.
 pub fn adquirir(app: &AppHandle) -> bool {
     let puerto = puerto_de_identificador(&app.config().identifier);
     let addr = SocketAddr::from(([127, 0, 0, 1], puerto));
     let ruta = ruta_token(app);
-    let accion = if std::env::args().any(|a| a == crate::segundo_plano::ARG_SEGUNDO_PLANO) {
-        AccionInstancia::Ping
-    } else {
-        AccionInstancia::Mostrar
-    };
+    let accion = accion_de_argumentos(std::env::args().skip(1));
 
     for intento in 0..REINTENTOS_ADQUIRIR {
         match TcpListener::bind(addr) {
             Ok(listener) => {
                 let token = token_nuevo();
                 let _ = escribir_token(&ruta, &token);
-                let app_mostrar = app.clone();
-                let al_mostrar: Arc<dyn Fn() + Send + Sync> = Arc::new(move || {
-                    let h = app_mostrar.clone();
-                    let _ = app_mostrar.run_on_main_thread(move || crate::segundo_plano::mostrar(&h));
+                let app_pedida = app.clone();
+                let al_pedir: Arc<dyn Fn(AccionInstancia) + Send + Sync> = Arc::new(move |accion| {
+                    let h = app_pedida.clone();
+                    let _ = app_pedida.run_on_main_thread(move || {
+                        crate::segundo_plano::mostrar(&h);
+                        if accion == AccionInstancia::AbrirInternet {
+                            crate::avisos_mensajes::abrir_ruta(&h, crate::enlaces_app::RUTA_INTERNET);
+                        }
+                    });
                 });
-                arrancar_servidor(listener, addr, token, al_mostrar);
+                arrancar_servidor(listener, addr, token, al_pedir);
                 return true;
             }
             Err(_) => {
                 if enviar_a_instancia(addr, accion, &ruta) {
+                    return false;
+                }
+                // La app abierta puede ser una versión anterior, que no conoce los enlaces: que al menos se vea.
+                if accion == AccionInstancia::AbrirInternet && enviar_a_instancia(addr, AccionInstancia::Mostrar, &ruta) {
                     return false;
                 }
                 if intento + 1 < REINTENTOS_ADQUIRIR {
@@ -276,10 +299,22 @@ mod pruebas {
         let tok = "a1b2c3d4e5f60718293a4b5c6d7e8f90";
         assert_eq!(analizar_peticion(&format!("MOSTRAR {tok}\n"), tok), Some(AccionInstancia::Mostrar));
         assert_eq!(analizar_peticion(&format!("PING {tok}\r\n"), tok), Some(AccionInstancia::Ping));
+        assert_eq!(analizar_peticion(&format!("INTERNET {tok}\n"), tok), Some(AccionInstancia::AbrirInternet));
+        assert_eq!(analizar_peticion("INTERNET starseed://malla/internet-gratuito\n", tok), None);
         assert_eq!(analizar_peticion(&format!("MOSTRAR {}x\n", &tok[..31]), tok), None);
         assert_eq!(analizar_peticion(&format!("OTRO {tok}\n"), tok), None);
         assert_eq!(analizar_peticion("", tok), None);
         assert_eq!(analizar_peticion(&format!("MOSTRAR {}", "x".repeat(300)), tok), None);
+    }
+
+    #[test]
+    fn el_enlace_del_segundo_proceso_no_se_pierde() {
+        let enlace = crate::enlaces_app::ENLACE_INTERNET;
+        assert_eq!(accion_de_argumentos(Vec::<String>::new()), AccionInstancia::Mostrar);
+        assert_eq!(accion_de_argumentos(["--segundo-plano"]), AccionInstancia::Ping);
+        assert_eq!(accion_de_argumentos([enlace]), AccionInstancia::AbrirInternet);
+        assert_eq!(accion_de_argumentos(["--segundo-plano", enlace]), AccionInstancia::AbrirInternet);
+        assert_eq!(accion_de_argumentos(["starseed://otra/cosa"]), AccionInstancia::Mostrar);
     }
 
     #[test]
@@ -289,6 +324,7 @@ mod pruebas {
         let token = token_nuevo();
         let mostradas = Arc::new(AtomicUsize::new(0));
         let mostradas_cb = mostradas.clone();
+        let (pide, pedidas) = std::sync::mpsc::channel();
         let apagar = Arc::new(AtomicBool::new(false));
         let apagar_hilo = apagar.clone();
         let token_srv = token.clone();
@@ -298,7 +334,8 @@ mod pruebas {
                 if apagar_hilo.load(Ordering::SeqCst) {
                     break;
                 }
-                atender_conexion(s, &token_srv, &|| {
+                atender_conexion(s, &token_srv, &|accion| {
+                    let _ = pide.send(accion);
                     mostradas_cb.fetch_add(1, Ordering::SeqCst);
                 });
             }
@@ -315,6 +352,9 @@ mod pruebas {
         assert_eq!(mostradas.load(Ordering::SeqCst), 1);
         assert!(!enviar_a_instancia_con_token(addr, AccionInstancia::Mostrar, "token-invalido"));
         assert_eq!(mostradas.load(Ordering::SeqCst), 1);
+        assert!(enviar_a_instancia_con_token(addr, AccionInstancia::AbrirInternet, &token));
+        assert_eq!(pedidas.recv_timeout(Duration::from_secs(5)), Ok(AccionInstancia::Mostrar));
+        assert_eq!(pedidas.recv_timeout(Duration::from_secs(5)), Ok(AccionInstancia::AbrirInternet));
 
         apagar.store(true, Ordering::SeqCst);
         let _ = TcpStream::connect_timeout(&addr, Duration::from_millis(150));

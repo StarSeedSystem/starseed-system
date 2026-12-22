@@ -33,6 +33,8 @@ const MAX_TUBERIAS = 64;
 const TROZO_LECTURA = 64 * 1024;
 const ESPERA_LARGA_MS = 20_000;
 const PLAZO_ABRIR_MS = 12_000;
+/** INT1222-L · Tras el último byte, lo que se deja a quien lee despacio antes de cortar. */
+const PLAZO_ACABAR_MS = 30_000;
 const INACTIVA_MS = 5 * 60_000;
 const MAX_CUERPO_ESCRIBIR = 1024 * 1024;
 const MAX_CUERPO_FETCH = 8 * 1024 * 1024;
@@ -408,6 +410,7 @@ function crearPuertaLocal(opts) {
       });
       t.escribir = (b) => new Promise((r) => (s.write(b) ? r() : s.once("drain", r)));
       t.destruir = () => s.destroy();
+      t.acabar = () => s.end(); // INT1222-L
       s.setNoDelay && s.setNoDelay(true);
       s.setKeepAlive && s.setKeepAlive(true, 30_000); // PTA1110A
       s.setTimeout && s.setTimeout(INACTIVA_MS, () => cerrarTuberia(t, "inactivo"));
@@ -460,7 +463,7 @@ function crearPuertaLocal(opts) {
       dup.push(b);
     };
     t.destruir = () => dup.destroy();
-    t.alCerrarCliente = () => dup.push(null);
+    t.acabar = () => dup.push(null);
     const abierto = new Promise((res) => {
       t.alAbrir = res;
       setTimeout(() => res({ ok: false, m: "sin-respuesta" }), PLAZO_ABRIR_MS).unref();
@@ -813,7 +816,13 @@ function crearPuertaLocal(opts) {
         return json(resp, 200, { ok: true });
       }
       if (accion === "cerrar") {
-        if (t.alCerrarCliente) t.alCerrarCliente();
+        // INT1222-L: `destroy()` tira lo que el navegador (o el sitio) aún no ha recogido. Primero se acaba y luego se corta.
+        const cortar = t.destruir;
+        if (t.acabar && cortar && !t.cerrada) {
+          t.destruir = null;
+          t.acabar();
+          setTimeout(cortar, PLAZO_ACABAR_MS).unref();
+        }
         cerrarTuberia(t, "fin");
         return json(resp, 200, { ok: true });
       }

@@ -125,6 +125,92 @@ describe("acuerdo de sesión", () => {
   });
 });
 
+describe("INT1222-L · acuerdos que se cruzan", () => {
+  type Lado = "NA" | "NB";
+  const otro = { NA: "NB", NB: "NA" } as const;
+  /**
+   * Dos neuronas y un cartero que entrega en el orden que diga `azar`, sin relojes: cada orden se repite siempre igual.
+   * A veces hace dos cosas a la vez, como cuando el acuerdo del otro llega mientras se prepara el propio. Quien inicia
+   * manda algo en cuanto estrena la sesión, que es lo que pide «esperarPrueba».
+   */
+  function cruce(semilla: number, esperarPrueba: boolean) {
+    let x = semilla + 1;
+    const azar = (n: number) => ((x = Math.imul(x ^ (x >>> 15), 0x2c1b3c6d) + 0x9e3779b9), (x >>> 0) % n);
+    // Cada una con su reloj, que no coinciden.
+    const mk = (hora: number) => crearSesionesCifradas({ ahora: () => hora++, esperarPrueba, firmar: async (c) => c });
+    const lados = { NA: mk(1_000_000), NB: mk(500_000) };
+    const correr = async (quienes: Lado[]): Promise<void> => {
+      const enCamino: { de: Lado; sobre?: unknown; trama?: string }[] = [];
+      const porAbrir = [...quienes];
+      const uno = async (): Promise<void> => {
+        const n = porAbrir.length + enCamino.length;
+        if (!n) return;
+        const k = azar(n);
+        if (k < porAbrir.length) {
+          const [de] = porAbrir.splice(k, 1);
+          const sobre = await lados[de].iniciar(de, otro[de]);
+          if (sobre) enCamino.push({ de, sobre });
+          return;
+        }
+        const [{ de, sobre, trama }] = enCamino.splice(k - porAbrir.length, 1);
+        const a = otro[de];
+        if (trama) return void (await lados[a].descifrar(de, trama));
+        const r = await lados[a].recibirAcuerdo(a, de, sobre);
+        if (r.ok && r.respuesta) return void enCamino.push({ de: a, sobre: r.respuesta });
+        const ok = await lados[a].cifrar(de, "ok");
+        if (ok.ok) enCamino.push({ de: a, trama: ok.texto });
+      };
+      while (porAbrir.length + enCamino.length) await Promise.all(azar(3) ? [uno()] : [uno(), uno()]);
+    };
+    const seEntienden = async (): Promise<boolean> => {
+      const [ida, venida] = [await lados.NA.cifrar("NB", "ida"), await lados.NB.cifrar("NA", "venida")];
+      return ida.ok && venida.ok && (await lados.NB.descifrar("NA", ida.texto)).ok && (await lados.NA.descifrar("NB", venida.texto)).ok;
+    };
+    return { ...lados, correr, seEntienden };
+  }
+
+  it("lleguen en el orden que lleguen, las dos acaban entendiéndose (también al renovar)", async () => {
+    const mal: string[] = [];
+    for (let i = 0; i < 300; i++) {
+      const c = cruce(i, i % 2 === 0);
+      for (const vuelta of [1, 2]) {
+        await c.correr(["NA", "NB"]);
+        if (!(await c.seEntienden()) || c.NA.info("NB")!.sesion !== c.NB.info("NA")!.sesion) mal.push(`${i}/${vuelta}`);
+      }
+    }
+    expect(mal).toEqual([]);
+  });
+
+  it("el acuerdo que perdió llega tarde, cuando el otro ya terminó el suyo", async () => {
+    const { NA, NB, seEntienden } = cruce(0, false);
+    const [a, b] = [await NA.iniciar("NA", "NB"), await NB.iniciar("NB", "NA")];
+    const ra = await NB.recibirAcuerdo("NB", "NA", a);
+    await NA.recibirAcuerdo("NA", "NB", ra.ok && ra.respuesta);
+    const rb = await NA.recibirAcuerdo("NA", "NB", b);
+    await NB.recibirAcuerdo("NB", "NA", rb.ok && rb.respuesta);
+    expect(await seEntienden()).toBe(true);
+    expect(NA.info("NB")!.sesion).toBe(NB.info("NA")!.sesion);
+  });
+
+  it("con «esperarPrueba», quien contesta no estrena la sesión hasta que el otro la usa", async () => {
+    const reloj = { t: 1_000_000 };
+    const mk = () => crearSesionesCifradas({ ahora: () => reloj.t, firmar: async (c) => c, esperarPrueba: true });
+    const [A, B] = [mk(), mk()];
+    await acordar(A, B);
+    const r = await B.recibirAcuerdo("NB", "NA", await A.iniciar("NA", "NB"));
+    if (!r.ok) throw new Error(r.motivo);
+    // La contestación va de camino y B sigue mandando: A lo entiende.
+    const pronto = await B.cifrar("NA", "pronto");
+    expect(pronto.ok && (await A.descifrar("NB", pronto.texto))).toEqual({ ok: true, texto: "pronto" });
+    await A.recibirAcuerdo("NA", "NB", r.respuesta);
+    const ok = await A.cifrar("NB", "ok");
+    expect(ok.ok && (await B.descifrar("NA", ok.texto)).ok).toBe(true);
+    const luego = await B.cifrar("NA", "luego");
+    expect(luego.ok && luego.texto).toContain(A.info("NB")!.sesion);
+    expect(luego.ok && luego.texto).not.toContain((JSON.parse((pronto as { texto: string }).texto) as { s: string }).s);
+  });
+});
+
 describe("contador y repetición", () => {
   it("el contador crece, una trama repetida se rechaza y el desorden dentro de la ventana vale", async () => {
     const { A, B } = par();

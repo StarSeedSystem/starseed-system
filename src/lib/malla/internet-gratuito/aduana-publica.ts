@@ -81,7 +81,7 @@ export function crearAduanaPublica(deps: DepsAduana): AduanaPublica {
       case "err":
         return { k: "err", s, m: m ?? "err" };
       case "fin":
-        return { k: "fin", s, ...(m ? { m } : {}) };
+        return { k: "fin", s, ...(m ? { m } : {}), ...(entero(o.n) ? { n: o.n } : {}) };
       case "ack":
         return entero(o.n) ? { k: "ack", s, n: o.n } : null;
       case "dat":

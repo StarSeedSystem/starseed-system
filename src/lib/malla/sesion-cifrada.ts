@@ -50,6 +50,8 @@ export const GRACIA_PREVIA_MS = 60_000;
 export const CADUCA_PENDIENTE_MS = 20_000;
 /** Ventana de contadores aceptados hacia atrás. */
 export const VENTANA_REPETICION = 128;
+/** Con `esperarPrueba`, lo más que se espera a que el otro estrene la sesión nueva. */
+export const ESPERA_PRUEBA_MS = 5_000;
 /** Bytes que añade una trama cifrada además de la expansión base64 (envoltorio JSON + etiqueta GCM). */
 export const SOBRECARGA_FIJA = 96;
 
@@ -77,6 +79,12 @@ export interface DepsSesiones {
   aleatorio?(n: number): Uint8Array;
   /** Solo pruebas: otros límites de renovación (por defecto, los de la política). */
   limites?: Partial<{ tramas: number; ms: number; bytes: number }>;
+  /**
+   * INT1222-L · Quien contesta a una renovación sigue enviando con la sesión de antes hasta que le llega algo con la
+   * nueva: su contestación puede ir detrás de los datos y el otro aún no tendría la clave. Exige que quien inicia
+   * mande algo en cuanto la estrena (lo hace el vínculo público con su «ok»).
+   */
+  esperarPrueba?: boolean;
 }
 
 export type ResultadoCifrar = { ok: true; texto: string; renovar: boolean } | { ok: false; motivo: "sin-sesion" | "limite" | "error" };
@@ -209,6 +217,8 @@ interface Sesion {
   kEnv: CryptoKey;
   kRec: CryptoKey;
   desde: number;
+  /** Orden en que se instaló (para saber si es posterior a un pedido). */
+  turno: number;
   enviadas: number;
   bytes: number;
   /** Contador de envío: siguiente a usar. */
@@ -216,6 +226,8 @@ interface Sesion {
   /** Recepción: mayor visto y los vistos de la ventana. */
   maxVisto: number;
   vistos: Set<number>;
+  /** Contesté yo y aún no ha llegado nada con ella. */
+  sinProbar?: boolean;
   /** Solo la sesión reemplazada: hasta cuándo vale recibir con ella. */
   hasta?: number;
 }
@@ -231,6 +243,11 @@ interface Par {
   activa: Sesion | null;
   previa: Sesion | null;
   pendiente: Pendiente | null;
+  /**
+   * El último acuerdo del otro que valió: un «ini» suyo de antes de `ts` (su reloj) ya no cuenta. Si las dos abren a la
+   * vez, el que pierde puede llegar cuando el otro ya terminó; contestarlo dejaría a cada lado con una sesión distinta.
+   */
+  ultimo: { ts: number; en: number } | null;
 }
 
 const sutil = (): SubtleCrypto => {
@@ -281,6 +298,7 @@ async function derivar(p: { priv: CryptoKey; efPar: string; sid: string; ini: st
     kEnv: p.soyIni ? i2r : r2i,
     kRec: p.soyIni ? r2i : i2r,
     desde: p.ahora,
+    turno: 0,
     enviadas: 0,
     bytes: 0,
     siguiente: 0,
@@ -293,10 +311,24 @@ export function crearSesionesCifradas(deps: DepsSesiones): SesionesCifradas {
   const pares = new Map<string, Par>();
   const aleatorio = deps.aleatorio ?? ((n: number) => globalThis.crypto.getRandomValues(new Uint8Array(n)));
 
+  /**
+   * INT1222-L · Los acuerdos con una misma neurona van de uno en uno. Generar la clave y firmar tardan, y si entre medias
+   * entraba el acuerdo del otro, cada lado se quedaba con una sesión distinta y ninguno entendía al otro.
+   */
+  const turnos = new Map<string, Promise<unknown>>();
+  const enTurno = <T>(id: string, f: () => Promise<T>): Promise<T> => {
+    const r = (turnos.get(id) ?? Promise.resolve()).then(f);
+    const fin = r.catch(() => undefined).then(() => {
+      if (turnos.get(id) === fin) turnos.delete(id);
+    });
+    turnos.set(id, fin);
+    return r;
+  };
+
   const par = (id: string): Par => {
     let p = pares.get(id);
     if (!p) {
-      p = { activa: null, previa: null, pendiente: null };
+      p = { activa: null, previa: null, pendiente: null, ultimo: null };
       pares.set(id, p);
     }
     return p;
@@ -308,7 +340,10 @@ export function crearSesionesCifradas(deps: DepsSesiones): SesionesCifradas {
     if (p.pendiente && t - p.pendiente.desde > CADUCA_PENDIENTE_MS) p.pendiente = null;
   };
 
+  let instaladas = 0;
   const instalar = (p: Par, s: Sesion) => {
+    s.turno = ++instaladas;
+    s.sinProbar = !s.soyIni && !!deps.esperarPrueba;
     if (p.activa) p.previa = { ...p.activa, hasta: deps.ahora() + GRACIA_PREVIA_MS };
     p.activa = s;
     p.pendiente = null;
@@ -320,10 +355,12 @@ export function crearSesionesCifradas(deps: DepsSesiones): SesionesCifradas {
   const duro = (s: Sesion) => s.enviadas >= lT * FACTOR_LIMITE_DURO || s.bytes >= lB * FACTOR_LIMITE_DURO || deps.ahora() - s.desde >= lM * FACTOR_LIMITE_DURO;
   const blando = (s: Sesion) => s.enviadas >= lT || s.bytes >= lB || deps.ahora() - s.desde >= lM;
 
-  async function iniciar(yo: string, otro: string): Promise<unknown | null> {
+  async function iniciar(yo: string, otro: string, pedido: number): Promise<unknown | null> {
     const p = par(otro);
     limpiar(p);
     if (p.pendiente) return null;
+    // Mientras esperaba su turno, el otro abrió y ya hay sesión nueva: otro acuerdo solo la cambiaría.
+    if (p.activa && p.activa.turno > pedido) return null;
     try {
       const sid = aB64(aleatorio(8));
       const { priv, ef } = await generarEfimera();
@@ -351,6 +388,8 @@ export function crearSesionesCifradas(deps: DepsSesiones): SesionesCifradas {
       if (a.k === "ini") {
         // Si las dos abrieron a la vez, gana la de id menor: la otra contesta a la ganadora.
         if (p.pendiente && yo < otro) return { ok: true, respuesta: null, activa: !!p.activa };
+        // Llegó tarde. Solo se mira un rato: si el otro atrasa su reloj, sus acuerdos nuevos tienen que valer.
+        if (p.ultimo && a.ts < p.ultimo.ts && deps.ahora() - p.ultimo.en < CADUCA_PENDIENTE_MS) return { ok: true, respuesta: null, activa: !!p.activa };
         const { priv, ef } = await generarEfimera();
         const s = await derivar({ priv, efPar: a.ef, sid: a.s, ini: otro, res: yo, efIni: a.ef, efRes: ef, soyIni: false, ahora: deps.ahora() });
         if (!s) return { ok: false, motivo: "clave efímera inválida" };
@@ -358,6 +397,7 @@ export function crearSesionesCifradas(deps: DepsSesiones): SesionesCifradas {
         const firmado = await deps.firmar(resp);
         if (!firmado) return { ok: false, motivo: "no se pudo firmar la contestación" };
         instalar(p, s);
+        p.ultimo = { ts: a.ts, en: deps.ahora() };
         return { ok: true, respuesta: firmado, activa: true };
       }
       // res
@@ -369,6 +409,8 @@ export function crearSesionesCifradas(deps: DepsSesiones): SesionesCifradas {
         return { ok: false, motivo: "clave efímera inválida" };
       }
       instalar(p, s);
+      // Al contestar soltó el suyo: hasta los de ese mismo instante son de antes.
+      p.ultimo = { ts: a.ts + 1, en: deps.ahora() };
       return { ok: true, respuesta: null, activa: true };
     } catch {
       return { ok: false, motivo: "no se pudo derivar la clave de sesión" };
@@ -378,8 +420,10 @@ export function crearSesionesCifradas(deps: DepsSesiones): SesionesCifradas {
   async function cifrar(otro: string, texto: string): Promise<ResultadoCifrar> {
     const p = pares.get(otro);
     if (p) limpiar(p);
-    const s = p?.activa;
-    if (!s) return { ok: false, motivo: "sin-sesion" };
+    const nueva = p?.activa;
+    if (!p || !nueva) return { ok: false, motivo: "sin-sesion" };
+    const esperar = nueva.sinProbar && p.previa && !duro(p.previa) && deps.ahora() - nueva.desde < ESPERA_PRUEBA_MS;
+    const s = esperar && p.previa ? p.previa : nueva;
     if (duro(s)) return { ok: false, motivo: "limite" };
     try {
       const n = s.siguiente++;
@@ -387,7 +431,7 @@ export function crearSesionesCifradas(deps: DepsSesiones): SesionesCifradas {
       const ct = new Uint8Array(await sutil().encrypt({ name: "AES-GCM", iv: nonce(s.soyIni, n), additionalData: aad(s.sid, s.soyIni, n) }, s.kEnv, claro));
       s.enviadas += 1;
       s.bytes += claro.length;
-      return { ok: true, texto: `{"t":"${TIPO_TRAMA_CIFRADA}","s":"${s.sid}","n":${n},"c":"${aB64(ct)}"}`, renovar: blando(s) };
+      return { ok: true, texto: `{"t":"${TIPO_TRAMA_CIFRADA}","s":"${s.sid}","n":${n},"c":"${aB64(ct)}"}`, renovar: blando(nueva) };
     } catch {
       return { ok: false, motivo: "error" };
     }
@@ -420,6 +464,7 @@ export function crearSesionesCifradas(deps: DepsSesiones): SesionesCifradas {
       return { ok: false, motivo: "invalida", detalle: "la etiqueta no cuadra (trama alterada o clave distinta)" };
     }
     // Solo tras autenticar se anota el contador (una trama falsa no gasta la ventana).
+    s.sinProbar = false;
     s.vistos.add(n);
     if (n > s.maxVisto) s.maxVisto = n;
     if (s.vistos.size > VENTANA_REPETICION * 2) for (const v of Array.from(s.vistos)) if (v <= s.maxVisto - VENTANA_REPETICION) s.vistos.delete(v);
@@ -431,8 +476,11 @@ export function crearSesionesCifradas(deps: DepsSesiones): SesionesCifradas {
   }
 
   return {
-    iniciar,
-    recibirAcuerdo,
+    iniciar: (yo, otro) => {
+      const pedido = instaladas;
+      return enTurno(otro, () => iniciar(yo, otro, pedido));
+    },
+    recibirAcuerdo: (yo, otro, cuerpo) => enTurno(otro, () => recibirAcuerdo(yo, otro, cuerpo)),
     cifrar,
     descifrar,
     estado: (id) => {

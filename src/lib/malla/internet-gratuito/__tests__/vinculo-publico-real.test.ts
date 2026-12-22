@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { unwrapSigned } from "@/ai/astraura/mesh/mesh-identity";
 import { crearRegistroBlePublico } from "../bluetooth-publico";
 import { crearVinculoVivo, type EntornoVinculo, type NecesidadVinculo, type VinculoVivo } from "../vinculo-publico-real";
@@ -109,6 +109,31 @@ describe("el enlace público con los comandos de la app", () => {
     expect(a.v!.vinculo.vecinos().map((x) => x.id)).toEqual([b.v!.vinculo.miId()]);
     expect(b.v!.vinculo.vecinos()).toHaveLength(1);
     expect(a.comandos).not.toContain("ble_abrir");
+  });
+
+  it("INT1222-L · sin internet y sin nadie mira a menudo, pero solo un rato; con internet, a su ritmo de siempre", async () => {
+    vi.useFakeTimers();
+    try {
+      const m = mundo();
+      const sola = m.app("a", { ip: "192.168.1.10" });
+      const puerta = m.app("b", { conInternet: () => true });
+      vivos.push(sola.v!, puerta.v!);
+      const miradas = (a: { comandos: string[] }) => a.comandos.filter((c) => c === "malla_local_estado").length;
+      const pasar = async (s: number) => {
+        for (let i = 0; i < s; i++) {
+          m.reloj.t += 1000;
+          await vi.advanceTimersByTimeAsync(1000);
+        }
+      };
+      await pasar(24);
+      expect([miradas(sola), miradas(puerta)]).toEqual([8, 2]);
+      await pasar(36);
+      const antes = miradas(sola);
+      await pasar(120);
+      expect(miradas(sola) - antes).toBe(10);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("sin red ni internet, abre Bluetooth con quien oye y se unen al momento", async () => {

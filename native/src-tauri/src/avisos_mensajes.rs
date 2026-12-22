@@ -386,6 +386,15 @@ fn mostrar(app: &AppHandle, a: &AvisoNativo) -> Result<(), String> {
     r
 }
 
+/// Lleva la web a una ruta suya: queda PENDIENTE por si aún no escucha (`avisos_pendiente`) y se emite.
+pub fn abrir_ruta(app: &AppHandle, ruta: &str) {
+    if !ruta_valida(ruta) {
+        return;
+    }
+    con(|e| e.pendiente = Some((ruta.to_string(), ahora_ms())));
+    let _ = app.emit(EVENTO_ABRIR, ruta);
+}
+
 /// Se registra una vez (setup): pulsar una notificación de la app abre su chat.
 pub fn iniciar(app: &AppHandle) {
     use tauri_plugin_notification::NotificationExt;
@@ -403,7 +412,6 @@ pub fn iniciar(app: &AppHandle) {
         let por_id = n.and_then(|n| con(|e| e.rutas.iter().rev().find(|(i, _)| *i == n.id()).map(|(_, r)| r.clone())));
         let ruta = por_extra.or(por_id).or_else(|| con(|e| e.rutas.back().map(|(_, r)| r.clone())));
         let Some(ruta) = ruta.filter(|r| ruta_valida(r)) else { return };
-        con(|e| e.pendiente = Some((ruta.clone(), ahora_ms())));
         #[cfg(desktop)]
         {
             if let Some(v) = h.get_webview_window("main") {
@@ -412,7 +420,7 @@ pub fn iniciar(app: &AppHandle) {
                 let _ = v.set_focus();
             }
         }
-        let _ = h.emit(EVENTO_ABRIR, ruta);
+        abrir_ruta(&h, &ruta);
     });
     if let Err(e) = r {
         con(|s| s.ultimo_error = Some(format!("no se pudo escuchar la pulsación: {e}")));

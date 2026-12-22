@@ -44,10 +44,14 @@ export const MAX_VECINOS_PUBLICOS = 8;
 const FALLOS_RUTA = 3;
 /** Un acuerdo que no se cierra se vuelve a abrir. */
 const REABRIR_ACUERDO_MS = 10_000;
+/** …y antes si llega algo cifrado con una clave que ya no está: mientras tanto no nos entendemos. */
+const REABRIR_PERDIDO_MS = 2_000;
 const ESPERA_SESION_MS = 2_500;
 /** Sin nadie al otro lado, el nombre público se renueva pasada esta edad. */
 const EDAD_IDENTIDAD_MS = 60 * 60_000;
 const MAX_LOTE = 32;
+/** INT1222-L · Lotes de camino a la vez por medio: esperar cada acuse dejaba la red local parada una ida y vuelta por lote. */
+const A_LA_VEZ: Record<TipoCarril, number> = { nativo: 3, ble: 1 };
 const MAX_COLA = 512;
 /** Sin contestar tantas veces, a esa dirección se la saluda solo de vez en cuando (una app anterior no contesta nunca). */
 const SALUDOS_SEGUIDOS = 4;
@@ -127,12 +131,18 @@ interface Ruta {
 
 interface Item {
   texto: string;
+  /** Datos y acuses de túnel van numerados y pueden adelantarse; lo demás llega en el orden en que se mandó. */
+  suelta: boolean;
   fin(ok: boolean): void;
 }
 
 interface Cola {
   items: Item[];
   bombeando: boolean;
+  /** Lotes de camino, si alguno lleva tramas con orden, y cuántos se permiten (baja al fallar y se recupera con cada acierto). */
+  deCamino: number;
+  conOrden: boolean;
+  tope: number;
   cubeta: Cubeta | null;
   ritmo: string;
 }
@@ -200,7 +210,7 @@ export function crearVinculoPublico(deps: DepsVinculoPublico): VinculoPublico {
     const nueva = await creando;
     if (nueva && !identidad) {
       identidad = nueva;
-      sesiones = crearSesionesCifradas({ ahora: deps.ahora, firmar: (c) => nueva.firmar(c) });
+      sesiones = crearSesionesCifradas({ ahora: deps.ahora, firmar: (c) => nueva.firmar(c), esperarPrueba: true });
       avisar("nombre", nueva.id);
     }
     return identidad;
@@ -247,10 +257,10 @@ export function crearVinculoPublico(deps: DepsVinculoPublico): VinculoPublico {
     if (sobre) await mandarClaro(carril, direccion, "ig.hola", sobre);
   }
 
-  async function abrirAcuerdo(id: string, forzar = false, por?: Ruta): Promise<void> {
+  async function abrirAcuerdo(id: string, cada = REABRIR_ACUERDO_MS, por?: Ruta): Promise<void> {
     const r = por ?? mejorRuta(id);
     if (!r || !identidad || !sesiones) return;
-    if (!forzar && deps.ahora() - (abiertos.get(id) ?? -Infinity) < REABRIR_ACUERDO_MS) return;
+    if (deps.ahora() - (abiertos.get(id) ?? -Infinity) < cada) return;
     const sobre = await sesiones.iniciar(identidad.id, id);
     if (!sobre) return;
     abiertos.set(id, deps.ahora());
@@ -292,7 +302,7 @@ export function crearVinculoPublico(deps: DepsVinculoPublico): VinculoPublico {
         return PREFIJO_CIF + r.texto.slice(PREFIJO_TRAMA_CIFRADA.length);
       }
       if (r.motivo === "error" || intento) return null;
-      await abrirAcuerdo(id, true);
+      await abrirAcuerdo(id, 0);
       if (!(await esperarSesion(id))) return null;
     }
     return null;
@@ -308,6 +318,35 @@ export function crearVinculoPublico(deps: DepsVinculoPublico): VinculoPublico {
     }
   }
 
+  async function mandarLote(id: string, c: Cola, r: Ruta, lote: Item[]): Promise<void> {
+    const conOrden = lote.some((i) => !i.suelta);
+    c.deCamino += 1;
+    c.conOrden ||= conOrden;
+    const x = await mandarCifrado(r, `{"t":"ig.l","l":[${lote.map((i) => i.texto).join(",")}]}`);
+    const viva = colas.get(id) === c;
+    if (x.ok) {
+      r.fallos = 0;
+      r.ms = x.ms ?? r.ms;
+      c.tope += 1;
+      for (const i of lote) i.fin(true);
+    } else if (!viva) {
+      for (const i of lote) i.fin(false);
+    } else {
+      c.items.unshift(...lote);
+      // Con varios de camino, fallar todos a la vez es UN fallo: se sigue de uno en uno antes de dar la ruta por perdida.
+      const solo = c.deCamino === 1;
+      c.tope = 1;
+      if (solo) {
+        r.fallos += 1;
+        if (r.fallos >= FALLOS_RUTA) soltarRuta(r); // si era la última, `perder` vacía la cola
+        else await deps.dormir(esperaTrasFallo(r.fallos));
+      }
+    }
+    c.deCamino -= 1;
+    if (conOrden) c.conOrden = false;
+    void bombear(id);
+  }
+
   async function bombear(id: string): Promise<void> {
     const c = colas.get(id);
     if (!c || c.bombeando) return;
@@ -316,22 +355,10 @@ export function crearVinculoPublico(deps: DepsVinculoPublico): VinculoPublico {
       while (c.items.length) {
         const r = mejorRuta(id);
         if (!r) break;
+        if (c.deCamino >= Math.min(c.tope, A_LA_VEZ[r.carril.tipo])) break; // sigue al volver uno
         // Lo que admiten los dos, menos lo que añade el cifrado.
         const propio = r.carril.limites();
         const lim: LimitesCanal = { ...r.limites, maxCuerpo: Math.min(r.limites.maxCuerpo, propio.maxCuerpo) };
-        const cabe = maxTextoPorTrama(limitesParaCifrado(lim)) - 32;
-        let bytes = 0;
-        let n = 0;
-        while (n < c.items.length && n < MAX_LOTE) {
-          const b = bytesUtf8(c.items[n].texto) + 1;
-          if (bytes + b > cabe) break;
-          bytes += b;
-          n++;
-        }
-        if (!n) {
-          c.items.shift()?.fin(false); // no cabe ni sola
-          continue;
-        }
         const ritmo = `${r.clave}/${lim.porVentana}/${lim.ventanaMs}`;
         if (!c.cubeta || c.ritmo !== ritmo) {
           c.cubeta = nuevaCubeta(lim, deps.ahora());
@@ -343,16 +370,28 @@ export function crearVinculoPublico(deps: DepsVinculoPublico): VinculoPublico {
           if (!f.esperaMs) break;
           await deps.dormir(f.esperaMs);
         }
-        const x = await mandarCifrado(r, `{"t":"ig.l","l":[${c.items.slice(0, n).map((i) => i.texto).join(",")}]}`);
-        if (x.ok) {
-          r.fallos = 0;
-          r.ms = x.ms ?? r.ms;
-          for (const i of c.items.splice(0, n)) i.fin(true);
-          continue;
+        const cabe = maxTextoPorTrama(limitesParaCifrado(lim)) - 32;
+        const lote: Item[] = [];
+        const resto: Item[] = [];
+        let bytes = 0;
+        let lleno = false;
+        for (const i of c.items) {
+          const b = bytesUtf8(i.texto) + 1;
+          if (b > cabe) {
+            i.fin(false); // no cabe ni sola
+            continue;
+          }
+          lleno ||= lote.length >= MAX_LOTE || bytes + b > cabe;
+          if (lleno || (c.conOrden && !i.suelta)) {
+            resto.push(i);
+            continue;
+          }
+          bytes += b;
+          lote.push(i);
         }
-        r.fallos += 1;
-        if (r.fallos >= FALLOS_RUTA) soltarRuta(r); // si era la última, `perder` vacía la cola
-        else await deps.dormir(esperaTrasFallo(r.fallos));
+        c.items = resto;
+        if (!lote.length) break;
+        void mandarLote(id, c, r, lote);
       }
     } finally {
       c.bombeando = false;
@@ -401,7 +440,7 @@ export function crearVinculoPublico(deps: DepsVinculoPublico): VinculoPublico {
     Object.assign(r, { confirmada: true, limites: h.limites, visto: t, saludada: t, fallos: 0 });
     // Con sesión viva basta una trama cifrada por aquí para que el otro también dé por buena esta ruta.
     if (sesiones?.estado(id) === "activa") await mandarCifrado(r, '{"t":"ig.ok"}');
-    else await abrirAcuerdo(id, false, r);
+    else await abrirAcuerdo(id, REABRIR_ACUERDO_MS, r);
   }
 
   async function recibirAcuerdo(carril: CarrilPublico, direccion: string, cuerpo: string): Promise<void> {
@@ -450,7 +489,7 @@ export function crearVinculoPublico(deps: DepsVinculoPublico): VinculoPublico {
       if (d.motivo === "desconocida") desconocida = r;
     }
     if (!abierto) {
-      if (desconocida && (desconocida.confirmada || !confirmados.has(desconocida.id))) await abrirAcuerdo(desconocida.id, false, desconocida);
+      if (desconocida && (desconocida.confirmada || !confirmados.has(desconocida.id))) await abrirAcuerdo(desconocida.id, REABRIR_PERDIDO_MS, desconocida);
       return;
     }
     let o: { t?: unknown; l?: unknown };
@@ -531,11 +570,12 @@ export function crearVinculoPublico(deps: DepsVinculoPublico): VinculoPublico {
     enviar(id, trama) {
       if (!deps.activo() || !confirmados.has(id)) return Promise.resolve(false);
       let c = colas.get(id);
-      if (!c) colas.set(id, (c = { items: [], bombeando: false, cubeta: null, ritmo: "" }));
+      if (!c) colas.set(id, (c = { items: [], bombeando: false, deCamino: 0, conOrden: false, tope: Infinity, cubeta: null, ritmo: "" }));
       if (c.items.length >= MAX_COLA) return Promise.resolve(false);
       const cola = c;
       return new Promise((fin) => {
-        cola.items.push({ texto: JSON.stringify(trama), fin });
+        const k = (trama as { k?: unknown } | null)?.k;
+        cola.items.push({ texto: JSON.stringify(trama), suelta: k === "dat" || k === "ack", fin });
         // En la siguiente microtarea: lo que se manda seguido sale junto.
         void Promise.resolve().then(() => bombear(id));
       });

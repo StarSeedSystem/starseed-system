@@ -83,6 +83,26 @@ Lo que no hace, y por qué: **una sola conexión no se parte.** Va cifrada de pu
 todo desde una misma dirección; partirla pide un punto de salida común, elegido por la persona. Tampoco se suman Wi-Fi y
 Bluetooth hacia la **misma** vecina: el Bluetooth añadiría un 1 o 2 % y retrasaría el resto; se usa cuando el Wi-Fi no llega.
 
+### Que la página llegue entera y rápido (INT1222-L)
+
+Salió al probar con dos procesos de verdad en vez de con el simulador (§9, «sin la app»):
+
+- **El aviso de cierre lleva la cuenta.** Un sitio que contesta y cierra en el acto cortaba la página: el aviso adelantaba
+  a los últimos trozos, o llegaba antes de que nadie leyera. `fin` dice ahora cuántos trozos mandó ese lado (`n`) y el
+  otro no cierra hasta tenerlos y entregarlos. Si alguno se pierde, se cierra a los 10 s. Una app anterior no manda `n`:
+  se cierra al acabar lo que ya había llegado.
+- **El proxy de la app espera a quien lee despacio** (`puerta.cjs`, 30 s como mucho). Pide una versión nueva de la app.
+- **Varios lotes a la vez.** Se esperaba el acuse de cada lote antes de mandar el siguiente. Por la red local van tres de
+  camino; por Bluetooth sigue uno. Los datos van numerados y pueden adelantarse; abrir, contestar y cerrar guardan el orden.
+  Si fallan los tres juntos cuenta como un fallo y se sigue de uno en uno.
+- **La ventana del túnel empieza a la medida del enlace** en vez de crecer desde 24 KB en cada página.
+- **Dos acuerdos de cifrado que se cruzan.** Si las dos neuronas abrían la sesión a la vez, cada una podía quedarse con una
+  clave distinta: el enlace constaba como hecho y nada llegaba. Los acuerdos con una misma neurona van ahora de uno en
+  uno, y el que perdió no vale si llega tarde (12.000 órdenes de llegada probados). Es `sesion-cifrada.ts`: vale también para los enlaces privados por la red
+  local y por Bluetooth. Al renovar la clave, en el enlace público quien contesta sigue con la de antes hasta que el otro
+  estrena la nueva.
+- **Unirse antes.** Sin internet y sin nadie, se mira cada 3 s durante el primer minuto; después, cada 12 s.
+
 ## 3. Una sola red Wi-Fi
 
 El mismo nombre de red en todos los nodos, el mismo rango y la **misma dirección de entrada en todos** (`10.83.0.1`),
@@ -211,6 +231,19 @@ abre el paso **antes** de cargar la última página, para que esa prueba acierte
 El API de RFC 8908 (`/api/captivo`) existe, pero la norma exige HTTPS con certificado válido: se anuncia por DHCP 114
 solo si se configura una dirección `https://`. Sin ella funciona la redirección de siempre.
 
+### «Ya lo tengo: abrir StarSeed OS» (INT1222-M)
+
+El enlace es `starseed://malla/internet-gratuito`. La app abre `/red-mesh?vista=internet`, con «Internet gratuito» lo primero.
+
+- **Solo una lista cerrada de enlaces** (`native/src-tauri/src/enlaces_app.rs`). Cualquier web puede abrir un enlace así: por
+  eso solo lleva a una pantalla, nunca acepta términos ni enciende nada.
+- **Linux y Windows:** el sistema arranca un segundo proceso; le pasa el encargo a la app que ya estaba abierta y se cierra.
+- **Android:** la ventanita del Wi-Fi no puede abrir otras apps. Ahí se quita el botón y se dice que se abra desde su icono.
+- **Dentro de la app,** la página `/internet` enlaza directamente con esa pantalla.
+- StarSeed Nexus y StarSeed Café usan sus propios enlaces, así que no se quedan con los de StarSeed OS.
+
+Pide una versión nueva de la app. Con la de hoy el enlace abre la app, si el sistema lo permite, sin cambiar de pantalla.
+
 ### La app entra sola (INT1222-C)
 
 - **Cuándo:** solo con los términos del internet gratuito aceptados y solo si el aparato tiene una dirección `10.83.x.x`.
@@ -271,13 +304,13 @@ Por eso **el Wi-Fi abierto lo levantan nodos y routers**, y los teléfonos y ord
 |---|---|
 | Límites, términos, reparto y ritmo por antena | Hecho, con pruebas |
 | Límite aplicado a los túneles públicos de la app | Hecho, con prueba de velocidad |
-| Reparto justo entre neuronas y peso por lo aportado (INT1222-D, §2) | Hecho, con pruebas de reparto medido; **sin probar entre aparatos** |
-| Navegar por varias neuronas a la vez (INT1222-G, §2.6) | Hecho, con pruebas de túneles entre neuronas simuladas; **sin probar entre aparatos** |
+| Reparto justo entre neuronas y peso por lo aportado (INT1222-D, §2) | Hecho; medido por Wi-Fi entre la Mac y la Maggabox sin la app (§9): 1.660 y 1.655 kb/s |
+| Navegar por varias neuronas a la vez (INT1222-G, §2.6) | Hecho; medido igual: páginas enteras por dos neuronas y, al apagar una, las siguientes salen por la otra |
 | Tarjeta «Internet gratuito» en Conexiones › Internet | Hecha |
 | Portal y nodo Linux | Hecho; probado en red simulada con dos nodos y dos aparatos (`prueba-red-simulada.sh`), **sin probar con una antena real** |
 | Caminar entre nodos sin cortes: misma dirección, llamadas y descargas siguen (INT1222-H, §3) | Hecho; probado en red simulada con tres nodos, cada uno con su salida, **sin probar con antenas reales** |
 | Router doméstico como antena (`--cable`) | Hecho; mismo camino que la prueba simulada, **sin probar con un router** |
-| Botón «abrir StarSeed OS» de la ventana | Abre la app si el sistema lo permite; la app aún no lleva a esta sección |
+| Botón «abrir StarSeed OS» de la ventana (INT1222-M, §4) | Hecho, con pruebas; **sin probar en un aparato**. Pide una versión nueva de la app |
 | Elección para toda la cuenta desde la guía (INT1222-J) | Hecha, con pruebas; cambia algo solo en la app instalada |
 | Términos por áreas en la guía, el registro, `/terminos` y `/privacidad` | Hechos; sin revisión de un profesional del derecho (§10) |
 | Unión sola entre cuentas distintas, solo para internet (INT1222-B, §2.5) | Hecha; probada con enlaces simulados de red local y Bluetooth, **sin probar entre dos aparatos** |
@@ -293,10 +326,16 @@ detecta y empieza sola.
 En el nodo Linux el límite de lo ofrecido se aplica al Wi-Fi gratuito; lo que el propio nodo usa no se frena.
 El primer segundo de cada descarga va sin freno por aparato (sí con el total del nodo): así cuenta nftables.
 
+El cortafuegos de un nodo Linux (ufw o firewalld) deja fuera a las demás neuronas de la misma red. `--activar` abre los dos
+puertos de la malla (47070/udp y 47071/tcp) solo a direcciones locales y `--desactivar` los cierra. En un nodo que no emite
+Wi-Fi: `sudo nodo-linux.sh --puertos`. `--estado` avisa si hace falta. **La Maggabox lo necesita.**
+
 Siguiente, por orden:
 
 - **INT1222-A** · encender el Wi-Fi abierto en un nodo real y pasar el guion del §9.
 - **INT1222-F** · portal dentro del propio router OpenWrt, sin nodo al lado.
+- **INT1222-N** · dejar abierta la conexión entre dos neuronas de la red local en vez de abrir una por trama, y repetir las
+  rondas del §9 desde la Maggabox. Toca la parte nativa.
 - **INT1222-K** · bajar un archivo grande a trozos por varias neuronas a la vez, donde la web lo permita.
 
 ## 9. Guion de prueba en aparatos
@@ -324,6 +363,28 @@ atendidas-a-la-vez=…` cada vez que algo cambia:
     tercero anota `usadas-a-la-vez=2` y cada uno de los otros `atendidas-a-la-vez=1`.
 14. Un aparato ofrece y dos descargan a la vez: los dos bajan a una velocidad parecida (±20 %) aunque uno abra más descargas.
 15. Cerca de un nodo, un teléfono con la app: se conecta y navega sin ventana (`wifi=dentro`), también con datos móviles.
+
+### Sin la app (`scripts/malla/neurona-sin-app.ts`)
+
+Una neurona en la terminal con el mismo código que la app para saludar, cifrar, abrir túneles y repartir; solo cambia quién
+mueve los bytes (Node en vez de la capa nativa). Con `esbuild` queda en un archivo que corre en cualquier nodo con Node.
+
+- `--papel puerta` ofrece internet; `--papel cliente --plan "paginas|URL|URL"` navega por ella y mide.
+- `--ida-vuelta`, `--picos` y `--kbps` imitan un Wi-Fi peor en una sola máquina; `--sitio-local` evita salir a internet.
+- `--plan "esperar|2;…"` espera segundos; `esperar|<hora unix>` hace que dos clientes empiecen a la vez.
+- No prueba lo que es de la app: permisos del sistema, Bluetooth, que siga en segundo plano ni el proxy del aparato.
+
+Medido el 2026-12-22 por el Wi-Fi de casa entre la Mac y la Maggabox (enlace en bruto: de 5,3 a 9,2 Mb/s):
+
+| Ronda | Resultado |
+|---|---|
+| Una puerta (Mac) y dos clientes (Maggabox), 8 MB cada uno a la vez | 1.660 y 1.655 kb/s |
+| Dos puertas (Maggabox) y un cliente (Mac); se apaga una | Lo nota en 4 s; las cuatro páginas siguientes cargan por la otra |
+| Dos puertas y un cliente, 5 MB, primera vez | Cuatro páginas bien; la descarga de 4 MB cayó a 300 kb/s y se cortó |
+| Lo mismo, segunda vez | 1.508 kb/s; una de cuatro páginas falló en un corte del Wi-Fi de unos segundos |
+
+Las dos rondas flojas salen de la Maggabox hacia la Mac, donde el Wi-Fi se quedaba parado a ratos (tramas de más de 3 s).
+La causa no está comprobada. Cada trama abre su propia conexión TCP, y con pérdidas eso cuesta más que tener una abierta.
 
 ## 10. Términos de la red
 

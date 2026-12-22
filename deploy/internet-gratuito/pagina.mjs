@@ -97,9 +97,13 @@ export function paginaConectado({ web, abrirApp, guia, ir, nonce }) {
 <a class="boton principal" href="${esc(w)}/instalar">Continuar con la instalación</a>
 <p>Si tu sistema cierra esta ventana, abre <strong>${esc(w.replace(/^https?:\/\//, ""))}/instalar</strong> en tu navegador.</p>${salir}`);
   }
-  const abrir = ir === "abrir" ? `location.href=${JSON.stringify(abrirApp).replace(/</g, "\\u003c")};` : "";
+  // La ventanita de Android (una WebView, «; wv)») no abre otras apps: ahí el enlace solo daría una página de error.
+  // El guion va al final del cuerpo: antes, el botón que quita aún no existiría.
+  const abrir = ir === "abrir"
+    ? `var a=document.getElementById("abrir");if(/; wv\\)/.test(navigator.userAgent)){a.remove()}else{location.href=${JSON.stringify(abrirApp).replace(/</g, "\\u003c")}}`
+    : "";
   return pagina("Conectado", `<h1>Ya tienes internet</h1><p>Esta ventana se cierra sola. Si sigue aquí, toca «OK», «Listo» o la X. Te recordamos mientras sigas conectado, aunque cambies de nodo.</p>
-${ir === "abrir" ? `<a class="boton principal" href="${esc(abrirApp)}">Abrir StarSeed OS</a>` : ""}
+${ir === "abrir" ? `<a class="boton principal" id="abrir" href="${esc(abrirApp)}">Abrir StarSeed OS</a><p>Si no se abre sola, abre StarSeed OS desde su icono.</p>` : ""}
 <a class="boton guia" href="${esc(guia ?? web)}">Conocer StarSeed OS</a>
-${salir}`, `<script nonce="${esc(nonce)}">${abrir}setTimeout(function(){window.close()},2000)</script>`);
+${salir}<script nonce="${esc(nonce)}">setTimeout(function(){window.close()},2000);${abrir}</script>`);
 }

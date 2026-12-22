@@ -15,6 +15,9 @@ import { crearIdentidadEfimera } from "./identidad-efimera";
 import { crearVinculoPublico, type CarrilPublico, type TipoCarril, type VinculoPublico } from "./vinculo-publico";
 
 const VUELTA_MS = 12_000;
+/** INT1222-L · Sin internet y sin nadie todavía se mira más a menudo, pero solo un rato: después sería batería. */
+const VUELTA_SOLA_MS = 3_000;
+const VUELTAS_SOLA = 20;
 /** Con una llamada por Bluetooth, lo ajeno deja el aire libre: una trama grande por segundo. */
 const PAUSA_LLAMADA_MS = 1_000;
 const TRAMA_GRANDE = 1_024;
@@ -131,9 +134,12 @@ export function crearVinculoVivo(necesidad: NecesidadVinculo, env: EntornoVincul
   }
 
   let ocupado = false;
+  let ultima = -Infinity;
+  let rapidas = VUELTAS_SOLA;
   async function vuelta(): Promise<void> {
     if (ocupado) return;
     ocupado = true;
+    ultima = ahora();
     try {
       // Apagado y sin nada abierto no se toca la radio.
       if (necesidad.activo() || vinculo.miId() || publicosBle().length) await gestionarBle();
@@ -156,7 +162,11 @@ export function crearVinculoVivo(necesidad: NecesidadVinculo, env: EntornoVincul
     if (publicosBle().some((id) => !antes.has(id))) void vinculo.refrescar().catch(() => undefined);
   };
   void env.escuchar?.(EVENTO_CAMBIO_BLE, alCambioBle).then((q) => (vivo ? bajas.push(q) : q())).catch(() => undefined);
-  const reloj = setInterval(() => void vuelta(), VUELTA_MS);
+  const reloj = setInterval(() => {
+    const solo = necesidad.activo() && !necesidad.conInternet() && !vinculo.vecinos().length;
+    if (!solo) rapidas = VUELTAS_SOLA;
+    if ((solo && rapidas-- > 0) || ahora() - ultima >= VUELTA_MS) void vuelta();
+  }, VUELTA_SOLA_MS);
   bajas.push(() => clearInterval(reloj));
 
   return {
