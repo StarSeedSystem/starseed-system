@@ -2,6 +2,7 @@ import type { classifyTask, estimateDifficulty } from "@/ai/astraura/router";
 import { sesgoNivelador, type PreferenciaCapas } from "@/lib/astraura/capas-conciencia";
 import { profundidadNeedle, type Capa } from "./catalogo";
 import { ordenarPorMedidas, type MedidaNeurona } from "./medidas";
+import { FAMILIA_LOCAL_PRINCIPAL, FAMILIAS_LOCALES_OPCIONALES } from "../modelos/tipos";
 
 type Tarea = ReturnType<typeof classifyTask>["kind"];
 type Dificultad = ReturnType<typeof estimateDifficulty>;
@@ -85,6 +86,9 @@ export function planificar(entrada: EntradaPlanificador): PlanCapas {
     (perfil.bateriaPct != null && perfil.bateriaPct < 20);
   const orden = ORDEN[capa];
   const puntuarModelo = (id: string) => orden.includes(id) ? orden.length - orden.indexOf(id) : 0;
+  // En local manda la familia principal; las opcionales van detrás y delante del resto.
+  const puntuarFamilia = (id: string) => id.includes(FAMILIA_LOCAL_PRINCIPAL) ? orden.length + 1
+    : FAMILIAS_LOCALES_OPCIONALES.some((familia) => id.includes(familia)) ? 1 : 0;
   const candidatos: Candidato[] = [];
   const limiteRam = Math.min(perfil.ramMb, entrada.presupuesto.ramMb);
   if (p.activo && p.capas.local) {
@@ -93,7 +97,7 @@ export function planificar(entrada: EntradaPlanificador): PlanCapas {
       if (instalada.capa === capa && verificada(instalada) && !webIncapaz &&
           (instalada.ramMinMb ?? 0) <= limiteRam) {
         candidatos.push({ modelo: instalada.id, donde: "local", capa: instalada,
-          puntos: 30 + puntuarModelo(instalada.id) + sesgoNivelador(p, "astraura-158-local") });
+          puntos: 30 + puntuarModelo(instalada.id) + puntuarFamilia(instalada.id) + sesgoNivelador(p, "astraura-158-local") });
       }
     }
   }

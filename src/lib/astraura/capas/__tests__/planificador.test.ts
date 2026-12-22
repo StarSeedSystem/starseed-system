@@ -78,6 +78,14 @@ describe("planificar", () => {
     expect(plan.respaldo.every((p) => p.donde === "local" || p.donde === "par" || p.donde === "servidor-propio")).toBe(true);
   });
 
+  it("en local prefiere Bonsai y deja BitNet como opción", () => {
+    const bitnet = capa("bitnet-b1.58-2b-4t", "razon");
+    const bonsai = capa("ternary-bonsai2-9b", "razon");
+    const razonar = caso({ tarea: "reasoning", nodos: [] });
+    expect(planificar({ ...razonar, instaladas: [bitnet, bonsai] }).modelo).toBe("ternary-bonsai2-9b");
+    expect(planificar({ ...razonar, instaladas: [bitnet] }).modelo).toBe("bitnet-b1.58-2b-4t");
+  });
+
   it("ajusta la profundidad de Needle al presupuesto", () => {
     expect(planificar(caso({ tarea: "fast", presupuesto: { discoMb: 12, ramMb: 8192 } })).profundidad).toBe(6);
   });
