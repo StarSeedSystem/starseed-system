@@ -15,11 +15,13 @@
  */
 
 import { Check, ChevronDown, Mic, MousePointer2, Play, Send, Settings2, ShieldAlert, ShieldCheck, Square, X } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useRef, useState, FormEvent, MouseEvent } from "react";
 import { cn } from "@/lib/utils";
 import { PALABRA_ESTADO, type ControladorControlUI, type EstadoControlUI, type LineaPlanUI } from "@/lib/control-directo/control-ui";
 import {
   ETIQUETA_MODO,
+  EVENTO_AJUSTES_CONTROL,
   NOTA_MODO,
   leerAjustesControl,
   receptoresSinConsentimiento,
@@ -81,14 +83,48 @@ function crearReconocedor(): Reconocedor | null {
   }
 }
 
+const OFERTA_MODELO = "Ahora mismo Astraura solo puede ensayar: instala BitNet o Laya desde la Librería";
+
+/** ¿Este servidor local puede escribir el plan? Debe listar modelos; en Ollama, el que pide la cadena. */
+async function sondearPlanificador(url: string): Promise<boolean> {
+  try {
+    const r = await fetch(`${url}/models`, { signal: AbortSignal.timeout(800) });
+    if (!r.ok) return false;
+    const { data } = (await r.json()) as { data?: Array<{ id?: string }> };
+    const { MODELO_LOCAL_POR_DEFECTO } = await import("@/lib/control-directo/planificador");
+    return !!data?.length && (!url.includes(":11434") || data.some((m) => m.id === MODELO_LOCAL_POR_DEFECTO));
+  } catch {
+    return false;
+  }
+}
+
+/** La nube permitida cuenta solo con red; si no, se revisan los planificadores de esta neurona. */
+async function hayPlanificadorReal(a: AjustesControlDirecto, sondear: (url: string) => Promise<boolean>): Promise<boolean> {
+  const soloLocal = a.privacidad.soloLocal || a.capas.planificador === "local";
+  if (!soloLocal && navigator.onLine) return true;
+  const [{ ESPECS_LOCALES_POR_DEFECTO, resolverEspec }, { revisarCapas }] = await Promise.all([
+    import("@/lib/control-directo/planificador"),
+    import("@/lib/control-directo/diagnostico"),
+  ]);
+  const capas = ESPECS_LOCALES_POR_DEFECTO.flatMap((spec) => {
+    const d = resolverEspec(spec).destino;
+    return d.tipo === "local" ? [{ nombre: spec, url: d.baseUrl, objetivoMs: 800 }] : [];
+  });
+  const revision = await revisarCapas(capas, { transporte: { ping: (url: string) => sondear(url) }, reloj: () => Date.now() });
+  return Object.values(revision).some((x) => x.responde);
+}
+
 export interface CompaneroCajaProps {
   estado: EstadoControlUI;
   controlador: ControladorControlUI;
   /** Pruebas: aceptar eventos sintéticos como de la persona. */
   confiarSinteticos?: boolean;
+  /** Pruebas: cómo se comprueba que un planificador local responde. */
+  sondear?: (url: string) => Promise<boolean>;
 }
 
-export function CompaneroCaja({ estado: s, controlador: c, confiarSinteticos = false }: CompaneroCajaProps) {
+export function CompaneroCaja({ estado: s, controlador: c, confiarSinteticos = false, sondear = sondearPlanificador }: CompaneroCajaProps) {
+  const [soloDemo, setSoloDemo] = useState(false);
   const [texto, setTexto] = useState("");
   const [escuchando, setEscuchando] = useState(false);
   /** La petición en curso entró por voz: su audio cuenta en «qué se envía». */
@@ -112,6 +148,23 @@ export function CompaneroCaja({ estado: s, controlador: c, confiarSinteticos = f
   }, [s.abierta]);
 
   useEffect(() => () => reconocedor.current?.stop(), []);
+
+  // Sin planificador real se dice siempre. Se revisa al abrir, al acabar, al volver y al cambiar ajustes o red.
+  useEffect(() => {
+    if (!s.abierta || s.corriendo) return;
+    let vivo = true;
+    const revisar = () =>
+      void hayPlanificadorReal(leerAjustesControl(), sondear).then((hay) => {
+        if (vivo) setSoloDemo(!hay);
+      });
+    revisar();
+    const eventos = ["focus", "online", "offline", EVENTO_AJUSTES_CONTROL];
+    eventos.forEach((e) => window.addEventListener(e, revisar));
+    return () => {
+      vivo = false;
+      eventos.forEach((e) => window.removeEventListener(e, revisar));
+    };
+  }, [s.abierta, s.corriendo, sondear]);
 
   const enviar = (e?: FormEvent) => {
     e?.preventDefault();
@@ -234,6 +287,21 @@ export function CompaneroCaja({ estado: s, controlador: c, confiarSinteticos = f
       )}
 
       <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto px-3.5 pb-3.5 pt-2.5">
+        {soloDemo && (
+          <div role="region" aria-label="Oferta de modelo real" className="space-y-2 rounded-xl border border-amber-400/40 bg-amber-500/10 p-2.5 text-[11.5px] leading-snug">
+            <p className="break-words font-semibold text-amber-50">{OFERTA_MODELO}</p>
+            <p className="break-words text-amber-50/80">Laya solo decide: el plan lo escribe un modelo como BitNet.</p>
+            <div className="flex flex-wrap gap-1.5">
+              <Link href="/library?q=BitNet" className={cn(BOTON, "flex-1 cursor-pointer bg-amber-500/80 text-zinc-950 hover:bg-amber-400 motion-reduce:transition-none")}>
+                Instalar BitNet
+              </Link>
+              <Link href="/library?q=laya" className={cn(BOTON, "flex-1 cursor-pointer border border-white/15 text-white/85 hover:bg-white/10 motion-reduce:transition-none")}>
+                Instalar Laya
+              </Link>
+            </div>
+          </div>
+        )}
+
         {s.primerEnsayo && (
           <p className="rounded-xl border border-sky-400/30 bg-sky-500/10 px-2.5 py-2 text-[11.5px] leading-snug text-sky-50">
             Primer uso: <strong>ensayo</strong>. Te enseño dónde actuaría sin tocar nada; después eliges cómo quieres que actúe.
