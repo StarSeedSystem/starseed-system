@@ -51,6 +51,7 @@ import {
 import type { EntradaPlan } from "./planificador";
 import { construirContexto, promptSistema } from "./prompt-control";
 import { FocoPrevisto, type PlanLinea } from "./foco-previsto";
+import { AlmacenTareas } from "./tareas";
 import { BLOQUEOS_NEURONA, MENSAJE_OTRO_AGENTE, MENSAJE_OTRO_AGENTE_EN, modoActua, type RegistroBloqueos, type SoltarBloqueo } from "./bloqueo-agente";
 import {
   AVISO_CORTADA,
@@ -404,6 +405,8 @@ export interface ConfiguracionSesion {
   bloqueos?: RegistroBloqueos;
   neurona?: string;
   idSesion?: string;
+  /** Tareas que cambia `task` y que ve el modelo (por defecto, las de esta neurona). */
+  tareas?: AlmacenTareas;
   /** Pregunta a la persona en el momento (pastilla, voz). Sin ella, la sesión se para en `needs_confirmation` y se reanuda con `confirmar()`. */
   confirmar?: (pendiente: PendienteSesion) => Promise<boolean>;
   /** La compuerta anota lo que deja una línea aceptada por la persona (teclas retenidas, línea tecleada). */
@@ -554,6 +557,9 @@ interface EstadoTurno {
 }
 
 let contadorSesiones = 0;
+
+/** Las tareas de esta neurona: las comparten todas sus sesiones (en memoria; sin sincronizar por cuenta). */
+const TAREAS_NEURONA = new AlmacenTareas();
 
 class ErrorPlanificador extends Error {
   constructor(
@@ -1308,8 +1314,12 @@ export class SesionControl {
       idioma: this.config.idioma,
       dentroDeStarseed: destino === "os",
     });
+    const tareas = this.config.tareas ?? TAREAS_NEURONA;
+    const activa = tareas.activa();
+    const pendientes = [...(activa ? [activa] : []), ...tareas.enCola()];
     const contexto = construirContexto({
       tarea: this.peticion,
+      tareas: pendientes.map((t) => `${t.id} (${t.estado === "activa" ? "active" : "queued"}) ${t.texto}`).join("\n"),
       cuadro: { ancho: obs.ancho, alto: obs.alto, t: (this.obsT - this.t0) / 1000 },
       turno: numero,
       maxTurnos: limitesEfectivos(this.config.limites).turnos,
@@ -1767,6 +1777,19 @@ export class SesionControl {
       this.resumen = o.args.text || "done";
     } else if (o?.verbo === "say") {
       this.dicho.push(o.args.text);
+    } else if (o?.verbo === "task") {
+      // También en ensayo: es la libreta de la sesión, no entrada a la pantalla.
+      const tareas = this.config.tareas ?? TAREAS_NEURONA;
+      const a = o.args;
+      const hecha = a.op === "add" ? tareas.agregar(a.text) !== null : a.op === "activate" ? tareas.activar(a.id) : tareas.terminar(a.id);
+      if (!hecha) {
+        const motivo = "no hay ninguna tarea pendiente con ese id";
+        this.confirmadas.push(`${escrita} (error: unknown_task)`);
+        this.avisos.push(`${escrita} failed: ${motivo}`);
+        plan({ veredicto, motivo, ejecutada: false, simulada: enEnsayo, codigo: "unknown_task" });
+        turno.corrio = true;
+        return;
+      }
     }
 
     // Ensayo: se planea y se enseña, nada sale.
