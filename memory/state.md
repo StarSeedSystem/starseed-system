@@ -4600,4 +4600,4 @@ Pendiente: almacén cifrado del portapapeles (hoy solo memoria de la pestaña) y
 ## 2026-12-22 — DSM1222 · Reticulum, reglas de radio y programas de DataSlayerMedia
 **Sesión por:** Claude (nube), rama `claude/dataslayer-1222`.
 **Resumen ejecutivo:** conector Reticulum con motor inyectado (apagado de fábrica), probado con `personal-rns` 0.3.7 en Chrome a través de un nodo, sin antenas. Fichas y reglas de HaLow, onda corta y satélite. Ocho programas en la Biblioteca.
-**Pendiente:** colas DSM1222 (`architecture/dataslayer-internet-multicapa-1222.md`) y CON1222, el canal de contactos de punta a punta (`architecture/canal-contactos-piloto-1222.md`). Sin confirmar: Reticulum oficial 1.6.2.
+**Pendiente:** colas DSM1222 (`architecture/dataslayer-internet-multicapa-1222.md`) y CON1222, el canal de contactos de punta a punta, que se entrega por «Encargos para MetaGenesis». Sin confirmar: Reticulum oficial 1.6.2.
