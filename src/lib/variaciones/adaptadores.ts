@@ -7,6 +7,10 @@ import type { AdaptadorFamilia } from './familias';
 import { validarVariacion } from './validar';
 import { registrarAdaptadoresProtomolecula } from './adaptadores/protomolecula';
 import { almacenNavegador, type AlmacenLocal } from '@/lib/protomolecula/almacen-moleculas';
+import {
+  ESTILOS_ETIQUETA, PERSPECTIVAS, VISTA_DEFECTO, configuracionPublica, guardarVista,
+  leerAlmacen, type VistaConfig,
+} from '@/lib/ramas4d/vistas';
 
 // Crea un adaptador para una familia dada
 function crearAdaptador(familia: string): AdaptadorFamilia<string | number> {
@@ -79,4 +83,33 @@ registrarAdaptadoresProtomolecula({
   almacen: almacenVariaciones,
   ahora: () => Date.now(),
   nuevoId: idDeVariacion,
+});
+
+// Ramas 4D (MV1125J): se publica SOLO la configuración de la vista propia. La clave
+// canónica es `vista:ramas4d` (la que escribe `variacionDesdeVista`).
+const vistaPropia = (): VistaConfig => leerAlmacen().vistas['persona:yo']?.config ?? VISTA_DEFECTO;
+const guardarVistaPropia = (config: VistaConfig) => {
+  guardarVista({ ambito: 'persona', idAmbito: 'yo', config: configuracionPublica(config) });
+};
+registrarFamilia<VistaConfig>({
+  familia: 'vista',
+  nombre: 'Vista de Ramas 4D',
+  capturar: (clave) => (clave === 'vista:ramas4d' ? configuracionPublica(vistaPropia()) : null),
+  validar: (payload) => {
+    const base = validarVariacion(payload);
+    if (!base.ok) return { ok: false, motivos: base.motivos };
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+      return { ok: false, motivos: ['La vista debe ser un objeto de configuración'] };
+    }
+    const config = configuracionPublica(payload as VistaConfig);
+    const motivos: string[] = [];
+    if (!(PERSPECTIVAS as readonly string[]).includes(config.perspectiva)) motivos.push(`Perspectiva desconocida: ${config.perspectiva}`);
+    if (!(ESTILOS_ETIQUETA as readonly string[]).includes(config.etiquetas.estilo)) motivos.push(`Diseño de etiqueta desconocido: ${config.etiquetas.estilo}`);
+    return motivos.length ? { ok: false, motivos } : { ok: true, payload: config };
+  },
+  aplicar: (_clave, payload) => {
+    const anterior = vistaPropia();
+    guardarVistaPropia(payload);
+    return { deshacer: () => guardarVistaPropia(anterior) };
+  },
 });

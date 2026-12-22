@@ -1,5 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { validarVariacionPublica } from '../../variaciones/fuentes';
+import { adaptadorDe } from '../../variaciones/familias';
+import '../../variaciones/adaptadores';
+import { SYNCED_KEYS, isNeverSyncedKey } from '../../settings-sync';
 import {
   CLAVE_VISTAS,
   EVENTO_VISTAS,
@@ -171,5 +174,35 @@ describe('vistas de Ramas 4D · compartir con permiso', () => {
     expect(variacion.familia).toBe('ramas4d');
     expect(variacion.payload).toEqual(VISTA_DEFECTO);
     expect(JSON.stringify(variacion)).not.toContain('/privado');
+  });
+});
+
+describe('vistas de Ramas 4D · cuenta y registro de variaciones', () => {
+  it('las vistas viajan con la cuenta', () => {
+    expect(SYNCED_KEYS as readonly string[]).toContain(CLAVE_VISTAS);
+    expect(isNeverSyncedKey(CLAVE_VISTAS)).toBe(false);
+  });
+
+  it('el adaptador valida la vista exportada y quita lo ajeno', () => {
+    const adaptador = adaptadorDe('vista:ramas4d');
+    const valida = adaptador?.validar({ ...VISTA_DEFECTO, ref: '/privado' });
+    expect(valida).toEqual({ ok: true, payload: VISTA_DEFECTO });
+    expect(adaptador?.validar('texto')?.ok).toBe(false);
+    expect(adaptador?.validar({ ...VISTA_DEFECTO, perspectiva: 'otra' })?.ok).toBe(false);
+  });
+
+  it('captura, aplica y deshace la vista propia', () => {
+    const { restaurar } = conVentana();
+    try {
+      const adaptador = adaptadorDe('vista:ramas4d');
+      guardarVista({ ambito: 'persona', idAmbito: 'yo', config: VISTA_DEFECTO });
+      const cambio = adaptador?.aplicar('vista:ramas4d', { ...VISTA_DEFECTO, fondo: 'aurora' });
+      expect(adaptador?.capturar('vista:ramas4d')).toMatchObject({ fondo: 'aurora' });
+      cambio?.deshacer();
+      expect(adaptador?.capturar('vista:ramas4d')).toMatchObject({ fondo: 'noche' });
+      expect(adaptador?.capturar('vista:otra')).toBeNull();
+    } finally {
+      restaurar();
+    }
   });
 });

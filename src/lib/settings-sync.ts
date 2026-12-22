@@ -231,6 +231,7 @@ export const SYNCED_KEYS = [
     "starseed.agentes-red.bloqueo.v1", // (Ola 1025U · U3) qué bots de IA ve esta persona: bots bloqueados, modo general, por entidad y por publicación
     "starseed.traduccion.v1", // (TRD1020D · Ola 1020U) idioma de lectura y autotraducción por contexto de cada perfil (src/lib/traduccion/preferencias.ts)
     "starseed.memorias.capsulas.v1", // (MVD1027H0 · H0) qué sujetos tienen cápsula Memvid encendida (src/lib/memorias/capsulas-ajustes.ts)
+    "starseed.ramas4d.vistas.v1", // (MV1125J) vistas de Ramas 4D por persona y grupo; se sanean al leer (src/lib/ramas4d/vistas.ts)
 ] as const;
 
 /**
