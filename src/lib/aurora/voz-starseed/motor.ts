@@ -720,36 +720,12 @@ export async function precalentar(): Promise<void> {
     } catch { /* precalentar nunca rompe la interfaz */ }
 }
 
-/** Para cualquier síntesis en curso (demonio local, nube, Kokoro, speechSynthesis). */
-export async function pararVozStarSeed(): Promise<void> {
-    if (typeof window === "undefined") return;
-    try {
-        const synth = window.speechSynthesis;
-        if (synth) synth.cancel();
-    } catch { /* noop */ }
-    try {
-        const ml = await import("@/lib/aurora/motor-local");
-        if (ml?.pararLocal) await ml.pararLocal();
-    } catch { /* noop */ }
-    try {
-        const kok = await import("@/lib/aurora/tts-oss/kokoro");
-        if (kok?.stopKokoro) await kok.stopKokoro();
-    } catch { /* noop */ }
-}
-
-/** Etiqueta legible del nivel actual, para paneles («Estudio», «Ligera»…). */
-export function nombreNivelActual(): string {
-    const caps = capacidadesEnCache();
-    const nivel = nivelEnUso ?? (caps ? nivelPara(caps) : null);
-    return nivel ? NIVELES[nivel].etiqueta : "Sin determinar";
-}
-
 /** Corta CUALQUIER reproducción de voz en curso (local, OSS, nube, sistema). Nunca lanza. */
 export async function pararVozStarSeed(): Promise<void> {
     if (typeof window === "undefined") return;
     try {
         const { pararLocal } = await import("@/lib/aurora/motor-local");
-        pararLocal();
+        await pararLocal();
     } catch { /* */ }
     try {
         const { stopConfiguredEngine } = await import("@/lib/aurora/tts-oss/speak-router");
@@ -759,5 +735,16 @@ export async function pararVozStarSeed(): Promise<void> {
         const synth = window.speechSynthesis;
         if (synth) synth.cancel();
     } catch { /* */ }
+    try {
+        const kok = await import("@/lib/aurora/tts-oss/kokoro");
+        if (kok?.stopKokoro) await kok.stopKokoro();
+    } catch { /* */ }
     nivelEnUso = null;
+}
+
+/** Etiqueta legible del nivel actual, para paneles («Estudio», «Ligera»…). */
+export function nombreNivelActual(): string {
+    const caps = capacidadesEnCache();
+    const nivel = nivelEnUso ?? (caps ? nivelPara(caps) : null);
+    return nivel ? NIVELES[nivel].etiqueta : "Sin determinar";
 }
