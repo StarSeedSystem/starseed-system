@@ -28,6 +28,7 @@ import {
   type Pregunta,
   type Respuesta,
 } from "./decisor-tipos";
+import { redactar } from "./redactar";
 
 // ── Entrada común ─────────────────────────────────────────────────────────────────────────────
 
@@ -94,6 +95,8 @@ export function jsonOrdenado(v: unknown): string {
 function errorDeRed(e: unknown, senal?: AbortSignal): ErrorMotorCaido {
   if (senal?.aborted) return new ErrorMotorCaido("tiempo agotado");
   const nombre = e instanceof Error ? e.name : "Error";
+  // `fetch` falla con TypeError o AbortError; un Error llano es el transporte vigilado o el proveedor, con su motivo.
+  if (e instanceof Error && nombre === "Error" && e.message) return new ErrorMotorCaido(redactar(e.message).slice(0, 200));
   return new ErrorMotorCaido(nombre === "AbortError" ? "tiempo agotado" : `sin respuesta (${nombre})`);
 }
 
@@ -319,7 +322,7 @@ export function consultaNeedle(p: Pregunta, entrada: EntradaDecisor): string {
 
 /** Respuesta tipada desde una decisión de Needle. `ok:false` = motor caído; lo demás raro = mal formada. */
 export function respuestaDeNeedle(p: Pregunta, d: DecisionNeedle, motor: string): Respuesta {
-  if (!d || d.ok !== true) throw new ErrorMotorCaido(`Needle no decidió (${(d?.error ?? "sin motivo").slice(0, 60)})`);
+  if (!d || d.ok !== true) throw new ErrorMotorCaido(`Needle no decidió (${redactar(d?.error ?? "sin motivo").slice(0, 60)})`); // tapar antes de cortar: media clave no se reconoce
   const llamada = d.llamadas?.[0];
   if (!llamada || typeof llamada.nombre !== "string") throw new ErrorDecisionMalFormada("Needle called no tool");
   const confianza = numeroValido(d.confianza);
@@ -434,7 +437,7 @@ export function motorJev(opciones: OpcionesJev = {}): MotorDecisor {
       } catch (e) {
         throw errorDeRed(e, senal);
       }
-      if (!salida.respuestas) throw new ErrorMotorCaido(salida.motivo ?? "Jev no contestó");
+      if (!salida.respuestas) throw new ErrorMotorCaido(redactar(salida.motivo ?? "Jev no contestó"));
       return respuestasSystemOne(preguntas, { answers: salida.respuestas }, "jev", ahoraMs() - t0);
     },
   };

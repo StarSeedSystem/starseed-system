@@ -16,6 +16,7 @@ import type { ChatMessage } from "@/ai/providers/types";
 import { MedidorCapas } from "./capas-modelos";
 import { ParserLineas, type OpcionesParser, type Parseado } from "./gramatica";
 import { promptSistema } from "./prompt-control";
+import { redactar } from "./redactar";
 import type { Planificador } from "./sesion";
 import { RespuestaTruncada } from "./sesion-turnos";
 
@@ -446,7 +447,9 @@ export function crearPlanificador(opciones: OpcionesPlanificador = {}): Planific
         signal: control.signal,
       });
     } catch (err) {
-      throw new FalloAntesDeEscribir("caido", control.signal.aborted ? `sin respuesta en ${plazo} ms` : `sin respuesta (${err instanceof Error ? err.name : "Error"})`);
+      // `fetch` falla con TypeError o AbortError; un Error llano es el transporte vigilado, que dice por qué no sale.
+      const bloqueo = err instanceof Error && err.name === "Error" ? err.message : null;
+      throw new FalloAntesDeEscribir("caido", control.signal.aborted ? `sin respuesta en ${plazo} ms` : bloqueo ?? `sin respuesta (${err instanceof Error ? err.name : "Error"})`);
     } finally {
       clearTimeout(temporizador);
     }
@@ -519,7 +522,7 @@ export function crearPlanificador(opciones: OpcionesPlanificador = {}): Planific
             } else continue;
           }
         } catch (err) {
-          anotar({ fuente: eslabon.fuente, spec, estado: "sin_modelo", ms: reloj() - ti, motivo: err instanceof Error ? err.message : String(err) });
+          anotar({ fuente: eslabon.fuente, spec, estado: "sin_modelo", ms: reloj() - ti, motivo: redactar(err instanceof Error ? err.message : String(err)) });
           continue;
         }
 
@@ -537,7 +540,8 @@ export function crearPlanificador(opciones: OpcionesPlanificador = {}): Planific
           anotar({ fuente: eslabon.fuente, spec, estado: "ok", ms: reloj() - ti, primerTrozoMs, primeraLineaMs: primeraLineaMs ?? reloj() - t0, fuenteReal });
           return;
         } catch (err) {
-          const motivo = err instanceof Error ? err.message : String(err);
+          // Un proveedor puede repetir la clave en su error: se tapa antes del registro y de la interfaz.
+          const motivo = redactar(err instanceof Error ? err.message : String(err));
           if (senal.aborted) {
             // Parada: ni se sigue ni se prueba otro modelo.
             anotar({ fuente: eslabon.fuente, spec, estado: "abortado", ms: reloj() - ti, primerTrozoMs, primeraLineaMs, motivo: "el turno se paró", fuenteReal });
@@ -552,7 +556,7 @@ export function crearPlanificador(opciones: OpcionesPlanificador = {}): Planific
             // Sus líneas ya corrieron: no se repite el turno en otro modelo. El fallo sube a la sesión,
             // que descarta la línea a medias del búfer (nunca la ejecuta), como Freefall.
             anotar({ fuente: eslabon.fuente, spec, estado: "cortado", ms: reloj() - ti, primerTrozoMs, primeraLineaMs, motivo, fuenteReal });
-            throw err instanceof Error ? err : new Error(motivo);
+            throw new Error(motivo);
           }
           anotar({ fuente: eslabon.fuente, spec, estado: err instanceof FalloAntesDeEscribir ? err.estado : "caido", ms: reloj() - ti, motivo, fuenteReal });
         }
