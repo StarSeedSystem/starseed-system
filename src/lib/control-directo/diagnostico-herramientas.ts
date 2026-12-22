@@ -11,6 +11,7 @@ import type { TablaDom, EntradaElemento, InfoElemento } from "./tabla-elementos"
 import type { ResultadoSesion, LineaPlan } from "./sesion";
 import { crearControlDirecto } from "./crear-control";
 import { leerTablaDom } from "./tabla-elementos";
+import { objetivoDeLinea } from "./objetivo-linea";
 
 export interface ElementoTablaVisible {
   n: number;
@@ -63,9 +64,6 @@ export async function obtenerTablaElementos(): Promise<ElementoTablaVisible[]> {
 
 function esCampoSecretoPorInfo(info: InfoElemento): boolean {
   if (info.role === "AXSecureTextField") return true;
-  if (info.autocomplete && /(current-password|new-password|one-time-code|cc-number|cc-csc)/.test(info.autocomplete)) {
-    return true;
-  }
   const nombre = (info.title ?? "") + (info.label ?? "") + (info.placeholder ?? "") + (info.help ?? "");
   if (/contraseña|password|pin|clave|token|secret/i.test(nombre)) return true;
   return false;
@@ -87,7 +85,7 @@ export async function probarOrdenEnEnsayo(orden: string): Promise<VeredictoPrueb
   const control = crearControlDirecto({
     modo: "ensayo",
     destino: "os",
-    nivelDestino: "proponer",
+    nivelDestino: "controlar",
   });
 
   const resultado: ResultadoSesion = await control.ejecutar(orden);
@@ -103,11 +101,12 @@ export async function probarOrdenEnEnsayo(orden: string): Promise<VeredictoPrueb
     };
   }
 
+  const objetivo = objetivoDeLinea(primeraLinea.linea);
   return {
     veredicto: primeraLinea.veredicto,
     linea: primeraLinea.linea,
-    objetivo: primeraLinea.objetivo
-      ? { x: primeraLinea.objetivo.x, y: primeraLinea.objetivo.y, width: primeraLinea.objetivo.width, height: primeraLinea.objetivo.height }
+    objetivo: objetivo
+      ? { x: objetivo.x, y: objetivo.y, width: objetivo.width, height: objetivo.height }
       : null,
     ejecutada: primeraLinea.ejecutada,
     motivo: primeraLinea.motivo,

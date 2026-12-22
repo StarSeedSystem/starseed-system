@@ -14,9 +14,9 @@
 import { useState, useCallback } from "react";
 import { Check, Copy, RefreshCw, Table, Terminal, MousePointer, Clipboard, AlertTriangle, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { CapaDiagnostico, ResultadoDiagnostico } from "./diagnostico";
-import type { ArregloDiagnostico } from "./diagnostico-arreglos";
-import type { EstadoPreparacion } from "./__tests__/preparacion-1221.types";
+import type { CapaDiagnostico, ResultadoDiagnostico } from "@/lib/control-directo/diagnostico";
+import type { ArregloDiagnostico } from "@/lib/control-directo/diagnostico-arreglos";
+import type { EstadoPreparacion } from "@/lib/control-directo/__tests__/preparacion-1221.types";
 import {
   obtenerTablaElementos,
   probarOrdenEnEnsayo,
@@ -38,10 +38,11 @@ export interface PanelDiagnosticoProps {
   onLeerPunto?: (x: number, y: number) => Promise<InfoBajoPunto>;
 }
 
-const ESTADO_ICONOS: Record<ResultadoDiagnostico["pasa"], { icono: React.ReactNode; color: string }> = {
-  true: { icono: <Check className="h-4 w-4 text-emerald-400" />, color: "border-emerald-400/30 bg-emerald-500/10 text-emerald-300" },
-  false: { icono: <AlertTriangle className="h-4 w-4 text-rose-400" />, color: "border-rose-400/30 bg-rose-500/10 text-rose-300" },
-};
+function iconosPorEstado(pasa: boolean): { icono: React.ReactNode; color: string } {
+  return pasa
+    ? { icono: <Check className="h-4 w-4 text-emerald-400" />, color: "border-emerald-400/30 bg-emerald-500/10 text-emerald-300" }
+    : { icono: <AlertTriangle className="h-4 w-4 text-rose-400" />, color: "border-rose-400/30 bg-rose-500/10 text-rose-300" };
+}
 
 const PERMISO_ICONOS: Record<EstadoPreparacion["permisos"]["accesibilidad"], { icono: React.ReactNode; color: string; texto: string }> = {
   si: { icono: <Check className="h-4 w-4 text-emerald-400" />, color: "border-emerald-400/30 bg-emerald-500/10 text-emerald-300", texto: "Concedido" },
@@ -191,7 +192,7 @@ export function PanelDiagnostico({
           <div className="space-y-1.5 max-h-48 overflow-y-auto">
             {capas.map((capa) => {
               const resultado = revision[capa.nombre];
-              const { icono, color } = resultado ? ESTADO_ICONOS[resultado.pasa] : { icono: <span className="h-4 w-4 text-white/30">—</span>, color: "border-white/10 bg-white/5 text-white/40" };
+              const { icono, color } = resultado ? iconosPorEstado(resultado.pasa) : { icono: <span className="h-4 w-4 text-white/30">—</span>, color: "border-white/10 bg-white/5 text-white/40" };
               const latencia = resultado?.latenciaMs !== undefined ? `${resultado.latenciaMs} ms` : "—";
               const objetivo = `${capa.objetivoMs} ms`;
               return (
