@@ -473,7 +473,7 @@ def orden_claude_escribir(
         *_banderas(modelo, especialista),
         "--allowedTools",
         "Read,Edit,MultiEdit,Write,Glob,Grep,LS,"
-        "Bash(npx tsc:*),Bash(npx vitest:*),Bash(bash scripts/enjambre/tsc-turno.sh:*),"
+        "Bash(npx vitest:*),Bash(bash scripts/enjambre/tsc-turno.sh:*),"
         "Bash(NODE_ENV=test npx vitest:*),Bash(git status:*),Bash(git diff:*),Bash(ls:*)",
     ]
 
