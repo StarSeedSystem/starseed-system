@@ -9388,18 +9388,19 @@ def orden_reponer_modelos(argv):
     return n
 
 
-def debe_pedir_visto_bueno(bloqueante, faltan, aprobacion_pedida, argv):
-    """(2026-09-06, Ola 261, P4) Decide si la rama pide visto bueno humano antes de integrar.
+def debe_pedir_visto_bueno(bloqueante_confirmado, faltan, aprobacion_pedida, argv):
+    """(2026-09-06, Ola 261, P4 / BLQ1220D) Decide si la rama pide visto bueno humano antes de integrar.
 
-    Un bloqueo confirmado por segunda opinión o un alcance incompleto NO se integran solos
+    Un bloqueo CONFIRMADO por segunda opinión o un alcance incompleto NO se integran solos
     (antes de esta ola, un bloqueo confirmado como B2 o Q1 se fusionaba igual en main): la rama
-    queda lista y pasa al flujo `esperando_aprobacion`. La bandera `--integrar-bloqueantes`
+    queda lista y pasa al flujo `esperando_aprobacion`. Un bloqueo SIN confirmar (sin segunda
+    opinión de OTRO proveedor) NO pide visto bueno por sí solo. La bandera `--integrar-bloqueantes`
     recupera el comportamiento antiguo para cuando Maggasukha decide forzarlo a mano.
     Devuelve (True, motivo) o (False, ""). Función pura: la testea test_bloqueo.py.
     """
     if "--integrar-bloqueantes" in (argv or []):
         return False, ""
-    if bloqueante:
+    if bloqueante_confirmado:
         return True, "revisión bloqueante confirmada"
     if faltan:
         return True, "alcance incompleto: faltan %s" % ", ".join(list(faltan)[:8])
@@ -9817,6 +9818,28 @@ def revision_bloqueante(rev):
     if re.match(r"s[ií]\b", limpio):
         return True
     return "bloqueante" in cola and "no bloqueante" not in cola
+
+
+def _extraer_objecion(rev):
+    """Extrae la objeción del revisor: lo que sigue a 'sí, bloqueante —' (o 'si, bloqueante -'),
+    recortado a 400 caracteres. Devuelve None si no hay objeción extraíble.
+    Función pura: la testea test_revision_objecion_1220.py.
+    """
+    texto = rev or ""
+    bajo = texto.lower()
+    pos = bajo.rfind("seguimiento")
+    if pos < 0:
+        return None
+    cola = bajo[pos + len("seguimiento"):]
+    limpio = cola.lstrip("*: \t\n\r")
+    # Busca "sí, bloqueante —" o "si, bloqueante -" (raya em o guión normal)
+    match = re.match(r"s[ií]\s*,\s*bloqueante\s*[—-]\s*(.+)", limpio, re.DOTALL)
+    if not match:
+        return None
+    objecion = match.group(1).strip()
+    if not objecion:
+        return None
+    return objecion[:400]
 
 
 def _cerrar_si_no_aplica(tid, rc, salida, modelo, wt, log, t0):
@@ -11095,8 +11118,11 @@ def ejecutar(t, intento=1):
     # Al revisor se le pide expresamente que NO bloquee por no ver el diff entero, y aun así lo
     # hace (Ola 233, C7: «el diff está truncado» sobre un commit que había pasado tsc y vitest).
     # Si el MOTIVO del bloqueo es solo eso, se degrada a aviso: el corte del diff es nuestro.
+    objecion = None
+    bloqueante_confirmado = False
     if bloqueante:
         motivo = rev.lower().rsplit("seguimiento", 1)[-1][:400]
+        objecion = _extraer_objecion(rev)
         excusas = (
             "truncad",
             "cortad",
@@ -11145,7 +11171,8 @@ def ejecutar(t, intento=1):
                     segundo,
                     dictamen[:400],
                 )
-            elif segundo:
+            elif segundo and confirma:
+                bloqueante_confirmado = True
                 evento(
                     "aviso",
                     tid,
@@ -11155,11 +11182,16 @@ def ejecutar(t, intento=1):
                     segundo,
                     dictamen[:400],
                 )
+            else:
+                # Sin segunda opinión: el bloqueo queda "sin confirmar"
+                bloqueante_confirmado = False
     paso(
         tid,
         "revision",
         revisor=revisor or "ninguno",
         bloqueante=bloqueante,
+        bloqueante_confirmado=bloqueante_confirmado,
+        objecion=objecion,
         caracteres=len(rev or ""),
         segundos=meta_rev.get("segundos", 0),
         intentos=meta_rev.get("intentos", 0),
@@ -11186,13 +11218,14 @@ def ejecutar(t, intento=1):
     # (2026-09-06, Ola 261, P4) Y desde la Ola 261 tampoco se integra un bloqueo confirmado ni
     # un alcance incompleto aunque la cola no pidiera aprobación: pasan por el mismo visto
     # bueno. `--integrar-bloqueantes` recupera el comportamiento antiguo si se fuerza a mano.
+    # (BLQ1220D) Solo un bloqueo CONFIRMADO por segunda opinión cuenta como confirmado.
     aprobacion_pedida = (
         "--aprobacion" in sys.argv
         or os.environ.get("STARSEED_APROBACION") == "1"
         or bool(t.get("aprobacion"))
     )
     pedir_vb, motivo_vb = debe_pedir_visto_bueno(
-        bloqueante, medida.get("faltan", []), aprobacion_pedida, sys.argv
+        bloqueante_confirmado, medida.get("faltan", []), aprobacion_pedida, sys.argv
     )
     if pedir_vb:
         _, sha_rama = sh(["git", "rev-parse", "--short", "HEAD"], cwd=wt, timeout=30)
@@ -11204,9 +11237,10 @@ def ejecutar(t, intento=1):
         # subcadena: una puerta levantada por ALCANCE INCOMPLETO se abría igual a los 10
         # minutos. `revisor` dice qué pasó con el revisor —"respondio" no es "aprobó"— y
         # `motivo_vb` conserva POR QUÉ se pidió el visto bueno, que es lo que hay que respetar.
-        revisor_dice = (
-            "bloqueante" if bloqueante else ("respondio" if rev else "sin_revisor")
-        )
+        if bloqueante and not bloqueante_confirmado:
+            revisor_dice = "bloqueante_sin_confirmar"
+        else:
+            revisor_dice = "bloqueante" if bloqueante else ("respondio" if rev else "sin_revisor")
         set_estado(
             tid,
             estado="esperando_aprobacion",
@@ -11214,18 +11248,25 @@ def ejecutar(t, intento=1):
             segundos=int(time.time() - t0),
             revisor=revisor_dice,
             motivo_vb=motivo_vb,
+            objecion=objecion,
+            bloqueante_confirmado=bloqueante_confirmado,
             faltan=[str(x) for x in list(medida.get("faltan", []))[:8]],
             nota="rama ola/%s (%s) lista · revisión %s"
             % (
                 tid,
                 sha_rama.strip(),
-                "bloqueante" if bloqueante else ("ok" if rev else "sin revisor"),
+                "bloqueante_sin_confirmar" if (bloqueante and not bloqueante_confirmado)
+                else ("bloqueante" if bloqueante else ("ok" if rev else "sin revisor")),
             ),
         )
         latir(tid, "esperando aprobación", modelo=modelo_ok)
         # `motivo` (Ola 261, P4): por qué pide visto bueno — cola, bloqueo confirmado o alcance
         # incompleto. Genesis lo enseña junto al resto de campos (rama, sha, diffstat, revisión,
         # bloqueante, modelo, impacto), que se mantienen idénticos al flujo ya existente.
+        estado_rev = (
+            "bloqueante_sin_confirmar" if (bloqueante and not bloqueante_confirmado)
+            else ("bloqueante" if bloqueante else ("ok" if rev else "sin revisor"))
+        )
         evento(
             "esperando_aprobacion",
             tid,
@@ -11233,7 +11274,7 @@ def ejecutar(t, intento=1):
             % (
                 tid,
                 sha_rama.strip(),
-                "bloqueante" if bloqueante else ("ok" if rev else "sin revisor"),
+                estado_rev,
                 motivo_vb,
             ),
             datos={
@@ -11242,6 +11283,8 @@ def ejecutar(t, intento=1):
                 "diffstat": stat[-1500:],
                 "revision": resumen_rev,
                 "bloqueante": bloqueante,
+                "bloqueante_confirmado": bloqueante_confirmado,
+                "objecion": objecion,
                 "modelo": modelo_ok,
                 "impacto": impacto,
                 "motivo": motivo_vb,
@@ -11258,6 +11301,8 @@ def ejecutar(t, intento=1):
             tid,
             ficha={
                 "bloqueante": bloqueante,
+                "bloqueante_confirmado": bloqueante_confirmado,
+                "objecion": objecion,
                 "revisor": revisor_dice,
                 "faltan": list(medida.get("faltan", [])),
                 "id": tid,
