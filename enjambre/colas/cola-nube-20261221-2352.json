@@ -1,0 +1,26 @@
+{
+ "ola": "nube-20261221",
+ "tareas": [
+  {
+   "id": "FPA1221C",
+   "titulo": "Atajos globales dentro de StarSeed: hablar, abrir, parar todo y parada extra",
+   "archivos": [
+    "src/lib/control-directo/atajos.ts",
+    "src/components/aurora/control-directo/companero-control.tsx",
+    "src/lib/control-directo/__tests__/atajos-1221.test.ts"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nLee primero `architecture/control-directo-freefall-1221.md` (lo que dejó el PR #5 y el mapa de su API) y, en `architecture/pruebas/freefall-pruebas-1221.md`, las filas de tus ids (son las pruebas que tu trabajo tiene que poner en verde).\n\n**Tarea FPA1221C · Atajos globales dentro de StarSeed: hablar, abrir, parar todo y parada extra.**\n**Ids del inventario que cubres:** FF-HAB-01..05, FF-APP-54..57, FF-APP-59 (reglas de atajos).\n\n**Lo que ya existe y sobre lo que construyes (no lo reescribas; si encuentras un fallo real, arréglalo y dilo):** `ajustes.atajos` (FAJ1221A); `controlDirectoUI()`, `abrir`, `detener`; normalización de combos de `gramatica-teclas.ts`; la escucha de `keydown` de `companero-control.tsx`.\n\n**Freefall original que portas** (MIT; léelo en GitHub, https://github.com/walidboulanouar/freefall/blob/main/<ruta>): `app/Sources/FreefallCore/Shortcuts.swift` (registro, conflictos y combos prohibidos); vectores: `app/Tests/FreefallCoreTests/SystemShortcutsTests.swift`.\n\n**Qué hacer:**\n`atajos.ts`: `coincideAtajo(evento, combo)`, `conflictos(atajos)` (dos acciones con el mismo combo, o un combo del sistema que no se debe robar: cmd+q, cmd+w, ctrl+alt+supr, cmd+tab, alt+f4…) y `accionDeTecla(evento, atajos)`. En `companero-control.tsx`, con eventos `isTrusted` y fuera de campos de texto (salvo «parar todo»), ejecuta: hablar → abrir la caja con el micrófono; abrir → `abrir(\"programa\")`; parar todo y parada extra → `detener()`.\n\n**Adaptación a StarSeed OS:** Dentro del OS web. Los atajos globales del sistema (fuera de la ventana) son nativos y van con FFS1221-09/11. Contexto común: Astraura es la IA del orbe; la Protomolécula reparte el trabajo entre capas locales instantáneas (BitNet 1.58 en :8790, Cactus Needle en WASM o servidor, Bonsai, Laya :4470, Jev) y neuronas de la malla P2P; lo local va primero y nada sale de la neurona sin consentimiento.\n\n**Pruebas de aceptación (vitest, deterministas, en `src/lib/control-directo/__tests__/atajos-1221.test.ts`):**\n1. `conflictos` detecta el mismo combo en dos acciones y un combo del sistema prohibido;\n2. un `keydown` real con el combo de «parar todo» mientras corre una sesión llama a `detener()` aunque el foco esté en un campo;\n3. un evento sintético (`isTrusted:false`) no hace nada;\n4. escribir el combo de «abrir» dentro de un `<input>` de otra app no abre la caja.\n\n**Atribución:** todo archivo que porte lógica o vectores de Freefall lleva en la cabecera «Adaptado de Freefall (github.com/walidboulanouar/freefall, MIT, Walid Boulanouar)». En tu informe: vectores de Freefall portados y omitidos (con motivo), API que exportas y lo que queda.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1221 · Freefall completo en StarSeed OS (después del PR #5)",
+   "depende": [],
+   "dependencias_ya_en_main": [
+    "FAJ1221A",
+    "FPA1221A"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1221-221738.json": [
+   "FPA1221C"
+  ]
+ }
+}
