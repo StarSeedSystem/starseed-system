@@ -9,7 +9,7 @@ export const OS_FECHA = "2026-12-13";
 
 export type CanalRelease = "alpha" | "beta" | "estable";
 
-export const OS_CANAL: CanalRelease = "alpha";
+export const OS_CANAL: CanalRelease = "beta";
 
 export const OS_NOTAS =
   "StarSeed OS 0.6.0: multiverso-1125, capacidad-1002, direccion-1205b, nfc-1126, nombre-maggasukha-1125 y almacenes-cerebros-1125.";
