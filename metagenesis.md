@@ -184,6 +184,12 @@ Reglas que el código debe respetar siempre.
   - **Perfiles (públicos):** múltiples facetas (cívico, artístico, profesional) vinculadas a la cuenta única.
   - Responsabilidad legal recae siempre sobre la Cuenta raíz.
 - **Justicia restaurativa, no punitiva:** El sistema digital no implementa bloqueos punitivos sino procesos de mediación (Círculos de Paz).
+- **Funciones de Supabase: cada una declara a quién se abre** (SEG1222B7 · regla permanente, Maggasukha 22-12):
+  - Desde la migración B7 (`20261222035850`, aplicada en producción) las funciones nuevas nacen **cerradas a visitantes sin sesión** (`anon`) y a `PUBLIC`; por defecto solo las ejecutan `authenticated` y `service_role`.
+  - Toda migración que cree o reescriba una función dice en el mismo archivo quién la ejecuta: `revoke execute on function public.<f>(<tipos>) from public, anon;` y `grant execute … to authenticated` (o solo `service_role` si es interna).
+  - Si la función **debe ser pública** (la llama alguien sin sesión: el quiosco del Café con PIN, una página abierta, un formulario público), su migración lleva un `grant execute on function public.<f>(<tipos>) to anon;` **explícito**. Sin él, la llamada del visitante falla con «permission denied for function».
+  - `create or replace` conserva los permisos que la función ya tenía; una firma nueva (otros argumentos) es otra función y nace cerrada.
+  - Guardia: `scripts/puente/test_migraciones_funciones_1222.py` falla si una migración posterior a B7 crea una función sin `grant`/`revoke execute`. La regla «funciones-sql» de `scripts/puente/contexto_agente.py` se la recuerda a los agentes.
 
 ---
 
