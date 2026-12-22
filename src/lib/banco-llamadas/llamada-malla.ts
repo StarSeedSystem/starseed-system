@@ -44,7 +44,9 @@ export interface ResultadoLlamadaBanco {
     contestoTrasS?: number;
 }
 
-export const TOPE_MARCAR_MS = 25_000;
+/** BAN1222C · marcar espera el enlace (hasta 8 s) y el acuse del timbre (ventana de 30 s, cola-timbre): con 25 s el tope
+ *  tapaba el motivo real («sin acuse») con «sin-marcar». 45 s deja terminar a los dos. */
+export const TOPE_MARCAR_MS = 45_000;
 
 /** Un motivo corto y sin espacios, apto para la línea del registro. */
 function limpiarMotivo(m: unknown): string {

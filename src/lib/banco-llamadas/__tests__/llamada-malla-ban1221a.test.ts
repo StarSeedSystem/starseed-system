@@ -2,7 +2,7 @@
  * BAN1221A · la llamada de prueba de la malla espera a que conteste la OTRA punta; no pide «contestar» en la Mac.
  */
 import { describe, expect, it } from "vitest";
-import { ESPERA_CONTESTA_MS, llamadaDeBanco, type EstadoLlamadaBanco, type IoLlamadaBanco } from "../llamada-malla";
+import { ESPERA_CONTESTA_MS, llamadaDeBanco, TOPE_MARCAR_MS, type EstadoLlamadaBanco, type IoLlamadaBanco } from "../llamada-malla";
 
 function io(guion: (t: number) => EstadoLlamadaBanco, opc: { marcarFalla?: boolean; marcarCuelga?: boolean; marcarNo?: string } = {}) {
     let t = 0;
@@ -78,6 +78,11 @@ describe("BAN1221A · llamada de prueba de la malla", () => {
         expect(r.ok).toBe(false);
         expect(r.motivo).toBe("sin-marcar:otra-llamada");
         expect(x.ordenes).toContain("colgar");
+    });
+
+    it("BAN1222C · el tope de marcar cabe la espera del enlace (8 s) más la ventana del timbre (30 s)", async () => {
+        const { VENTANA_TIMBRE_MS } = await import("@/lib/malla/cola-timbre");
+        expect(TOPE_MARCAR_MS).toBeGreaterThan(VENTANA_TIMBRE_MS + 8_000);
     });
 
     it("BAN1222C · marcar responde { ok:false } sin lanzar: es «sin-marcar» con su motivo, no una espera de 30 s", async () => {
