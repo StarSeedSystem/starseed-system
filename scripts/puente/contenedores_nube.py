@@ -32,6 +32,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import subprocess
 import sys
 import time
 from datetime import datetime, timezone
@@ -392,8 +393,49 @@ def capacidad_gh(escritores, agentes_por_job, agentes_por_escritor, max_jobs) ->
     return max(1, min(int(max_jobs), (n * int(agentes_por_escritor)) // por_job))
 
 
-def _catalogo_gh_medido(cat: dict) -> dict:
-    """El catálogo de nube-gh con los jobs que aguantan los escritores vivos (salud compartida). Nunca lanza."""
+#: (2026-12-22, AUD1217B-B2) Freno por falta de rendimiento: si al menos `FRENO_GH_SIN_EXITO` de los últimos
+#: `FRENO_GH_RUNS` runs acabaron sin éxito, un solo job. MEDIDO en 48 h: 84 runs «cero commits», 2480 min.
+WORKFLOW_GH = "enjambre-nube.yml"
+FRENO_GH_RUNS = 8
+FRENO_GH_SIN_EXITO = 6
+#: Tope de la única llamada a `gh`: el inventario no puede quedarse esperando a GitHub.
+FRENO_GH_TOPE_S = 20
+
+
+def freno_gh(jobs, conclusiones) -> tuple:
+    """PURA (AUD1217B-B2): (jobs a la vez, motivo del freno o «»).
+
+    `conclusiones`: las de los últimos runs terminados, del más nuevo al más viejo. Las vacías (un run en
+    marcha) no cuentan. Queda UN job, no 0: ese job es la sonda, y en cuanto sale verde (la conclusión más
+    nueva es «success») vuelve el tope de `capacidad_gh`. Nunca sube los jobs: sin escritor sigue siendo 0."""
+    if jobs <= 1:
+        return jobs, ""
+    ultimas = [str(c) for c in (conclusiones or ()) if c][:FRENO_GH_RUNS]
+    sin_exito = sum(1 for c in ultimas if c != "success")
+    if sin_exito < FRENO_GH_SIN_EXITO or ultimas[0] == "success":
+        return jobs, ""
+    return 1, "freno: %d de los últimos %d runs acabaron sin éxito; vuelve a %d con el próximo run verde" % (
+        sin_exito, len(ultimas), jobs)
+
+
+def _conclusiones_gh() -> list:
+    """Conclusiones de los últimos runs terminados de enjambre-nube, del más nuevo al más viejo: UNA llamada a
+    `gh` con tope de tiempo. Si falla es cosa del medio, no de los runs: [] (no frena) y se dice por stderr."""
+    try:
+        r = subprocess.run(["gh", "run", "list", "--workflow", WORKFLOW_GH, "--status", "completed",
+                            "--limit", str(FRENO_GH_RUNS), "--json", "conclusion"],
+                           cwd=RAIZ, capture_output=True, text=True, timeout=FRENO_GH_TOPE_S,
+                           stdin=subprocess.DEVNULL, check=True)
+        return [f.get("conclusion") for f in json.loads(r.stdout or "[]")]
+    except Exception as e:  # noqa: BLE001
+        print("contenedores: no pude leer los últimos runs de GitHub (%s): sin freno" % type(e).__name__,
+              file=sys.stderr)
+        return []
+
+
+def _catalogo_gh_medido(cat: dict, leer_conclusiones=None) -> dict:
+    """El catálogo de nube-gh con los jobs que aguantan los escritores vivos (salud compartida) y el freno por
+    runs sin éxito (`freno_gh`). `leer_conclusiones`: inyectable en las pruebas. Nunca lanza."""
     try:
         import buscar_capacidad as BC
 
@@ -402,10 +444,16 @@ def _catalogo_gh_medido(cat: dict) -> dict:
                             BC.MAX_RUNS_NUBE)
     except Exception:
         return cat
+    motivo = ""
+    if jobs > 1:  # con 0 o 1 no hay nada que frenar: se ahorra la llamada
+        try:
+            jobs, motivo = freno_gh(jobs, (leer_conclusiones or _conclusiones_gh)())
+        except Exception:  # un fallo leyendo los runs no frena ni borra lo medido por escritores
+            motivo = ""
     medido = dict(cat)
     medido["jobs_simultaneos"] = jobs
-    medido["coste"] = "%s · %d escritor(es) con cupo en la nube (%s) → %d job(s) a la vez" % (
-        cat.get("coste") or "", len(esc), ", ".join(esc) or "ninguno", jobs)
+    medido["coste"] = "%s · %d escritor(es) con cupo en la nube (%s) → %d job(s) a la vez%s" % (
+        cat.get("coste") or "", len(esc), ", ".join(esc) or "ninguno", jobs, " · " + motivo if motivo else "")
     return medido
 
 
