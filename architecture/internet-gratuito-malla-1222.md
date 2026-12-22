@@ -67,29 +67,41 @@ con la misma dirección física virtual. El aparato cree que es siempre el mismo
   de la malla (cable, 802.11s o batman-adv, que ya da los saltos) hasta un nodo con internet.
 - **Se encuentran solos:** cada nodo se anuncia por la malla y dice si tiene salida. Uno sin internet, o con datos
   limitados sin permiso, saca a sus invitados por un vecino que sí tenga. No hay que configurar nada.
-- **Lo que no se conserva:** si al cambiar de nodo cambia la conexión de salida, una descarga o llamada en curso se
-  corta y la aplicación la reabre. Mantenerla viva pide un punto de salida común.
+- **Caminar no corta nada:** lo que ya estaba abierto sigue saliendo por el nodo donde empezó y lo nuevo sale por el
+  nodo donde está el aparato (siguiente apartado).
 
-### La dirección que gestiona la malla: lo que hay y el paso siguiente (INT1222-H)
+### La dirección que gestiona la malla y caminar sin cortes (INT1222-H)
 
 Al cerrarse la ventana no queda ningún enlace que cuidar: el aparato conserva su dirección `10.83.x.x` y su único router,
 `10.83.0.1`, que es el nodo que tenga cerca en cada momento.
 
-Hoy, al cambiar de nodo, el aparato conserva la dirección y no ve la ventana, pero la descarga o llamada abierta puede
-cortarse. Además, la dirección es un cálculo: dos aparatos pueden coincidir y entonces uno recibe otra. Lo mejor posible,
-por orden:
+Cómo funciona (`direcciones.mjs`, `itinerancia.mjs` y las reglas de `nodo-linux.sh`):
 
-1. **Registro compartido de direcciones.** Los nodos se cuentan qué aparato tiene cuál, firmado y con caducidad. El
-   primero que la da la reserva en toda la malla.
-2. **La dirección sigue al aparato.** El nodo que lo recibe anuncia una ruta solo para él y el anterior la retira, como
-   hace `l3roamd` en las redes Freifunk. Los nodos intermedios dejan de traducir direcciones.
-3. **Nodo ancla.** Lo que ya estaba abierto sigue saliendo por el mismo nodo hasta terminar; lo nuevo usa la mejor
-   salida. Así caminar no corta una llamada mientras el ancla siga encendida y alcanzable.
-4. **Con StarSeed OS instalado,** la conexión se identifica por la clave del aparato y no por su IP (como QUIC), así que
-   puede cambiar de antena, de nodo y de salida sin cortarse, y repartirse entre varias. Hacia webs de fuera necesita un
-   punto de salida común, propio y elegido por la persona.
+1. **Registro compartido de direcciones.** En su anuncio periódico cada nodo cuenta qué aparatos tiene, con qué dirección
+   y desde cuándo. Si dos aparatos coinciden, la dirección es de quien la recibió antes. Los demás nodos la guardan
+   reservada y caduca si nadie vuelve a ver al aparato.
+2. **La llegada se nota al momento.** El nodo nuevo oye la primera trama del aparato y pregunta a sus vecinos. El que lo
+   tenía lo suelta, le pasa la lista de lo que hay abierto (protocolo, puertos y destino) y encamina hacia el nodo nuevo
+   lo que vaya para él. Ni ventana ni cambio de dirección.
+3. **Nodo ancla.** Cada conexión abierta conserva su nodo de salida hasta terminar, aunque el aparato pase por varios. Lo
+   nuevo usa la salida del nodo donde está.
+4. **Si el ancla se apaga,** los demás dejan de oír sus anuncios y avisan al aparato de que esas conexiones se cortaron,
+   para que cada aplicación las reabra por otro nodo sin quedarse esperando. Con los tiempos de fábrica son 12-15 s.
+5. **Con StarSeed OS instalado,** la conexión se identifica por la clave del aparato y no por su dirección. Repartir una
+   misma entre varias antenas es INT1222-G. Hacia webs de fuera necesita un punto de salida común, propio y elegido por
+   la persona.
 
-Límites que no se pueden quitar: a quien no tiene la app, si se apaga el ancla se le cortan sus conexiones abiertas (las
+De quién se fía un nodo: solo de los vecinos que oye en la interfaz de la malla, y la respuesta se le pide a su propia
+dirección. No hay firma entre nodos: quien consiga conectarse al cable o a la troncal de la malla puede hacerse pasar por
+uno. Por eso la troncal es de quien pone los nodos y el Wi-Fi de invitados nunca llega a ella. Un invitado no puede pedir
+el traslado de otro.
+
+Medido en la red simulada, cuatro pasadas a la vez con tres nodos y una salida distinta en cada uno: una llamada de 50
+paquetes por segundo aguanta cuatro cambios de nodo con un 3-4 % de pérdida y un corte de 0,2-0,3 s como mucho; una
+descarga termina entera; y la caída del nodo se nota en 2 s (allí los anuncios van más seguidos). Una antena real añade lo
+que tarde el propio teléfono en cambiar de punto de acceso.
+
+Límites que no se pueden quitar: si se apaga el ancla se cortan las conexiones que salían por ella (las
 nuevas salen por otro nodo); la IP pública es la de quien presta internet; y los iPhone cambian de dirección física cada
 dos semanas en redes abiertas, así que estrenan dirección y vuelven a ver la ventana.
 
@@ -223,6 +235,7 @@ Por eso **el Wi-Fi abierto lo levantan nodos y routers**, y los teléfonos y ord
 - Puertos de abuso cerrados (correo saliente, SMB, RDP, telnet).
 - El portal no guarda por dónde navega nadie. Recuerda la sesión solo en memoria.
 - Un vecino puede decir «este aparato ya aceptó», nunca «este aparato tiene prioridad».
+- Entre nodos solo se cuentan la dirección del aparato y, al trasladarse, sus conexiones abiertas. No se guardan.
 - Quien pone el internet sigue siendo titular del contrato: conviene mirar si su operador permite compartirlo.
 
 ## 8. Estado
@@ -233,6 +246,7 @@ Por eso **el Wi-Fi abierto lo levantan nodos y routers**, y los teléfonos y ord
 | Límite aplicado a los túneles públicos de la app | Hecho, con prueba de velocidad |
 | Tarjeta «Internet gratuito» en Conexiones › Internet | Hecha |
 | Portal y nodo Linux | Hecho; probado en red simulada con dos nodos y dos aparatos (`prueba-red-simulada.sh`), **sin probar con una antena real** |
+| Caminar entre nodos sin cortes: misma dirección, llamadas y descargas siguen (INT1222-H, §3) | Hecho; probado en red simulada con tres nodos, cada uno con su salida, **sin probar con antenas reales** |
 | Router doméstico como antena (`--cable`) | Hecho; mismo camino que la prueba simulada, **sin probar con un router** |
 | Botón «abrir StarSeed OS» de la ventana | Abre la app si el sistema lo permite; la app aún no lleva a esta sección |
 | Elección para toda la cuenta desde la guía (INT1222-J) | Hecha, con pruebas; cambia algo solo en la app instalada |
@@ -253,7 +267,6 @@ El primer segundo de cada descarga va sin freno por aparato (sí con el total de
 Siguiente, por orden:
 
 - **INT1222-A** · encender el Wi-Fi abierto en un nodo real y pasar el guion del §9.
-- **INT1222-H** · direcciones compartidas, ruta que sigue al aparato y nodo ancla (§3).
 - **INT1222-D** · peso según lo que de verdad se releva, medido y no declarado.
 - **INT1222-F** · portal dentro del propio router OpenWrt, sin nodo al lado.
 - **INT1222-G** · una misma descarga pública repartida entre varias antenas a la vez con `repartirEntreAntenas`.
@@ -266,7 +279,8 @@ Siguiente, por orden:
 4. Medir la velocidad: no pasa del límite por invitado.
 5. Abrir `http://192.168.0.1` (el router de casa): no debe cargar.
 6. Apagar el Wi-Fi del teléfono dos minutos y volver: la ventana aparece otra vez.
-7. Con dos nodos: caminar de uno a otro con una llamada. Ni ventana ni cambio de IP.
+7. Con dos nodos: caminar de uno a otro con una llamada y una descarga. Ni ventana, ni cambio de IP, ni corte de más de
+   un segundo. Apagar el primero: lo que salía por él se corta y se reabre en unos 15 s.
 8. Poner el nodo a salir por el teléfono con datos móviles: el Wi-Fi gratuito se pausa solo.
 9. `--desactivar`: la red desaparece y el nodo queda como estaba.
 

@@ -11,6 +11,8 @@ import { createSocket } from "node:dgram";
 import { promises as dns } from "node:dns";
 import { readFileSync, writeFileSync } from "node:fs";
 import { promisify } from "node:util";
+import { crearDirecciones, ipDeInvitado } from "./direcciones.mjs";
+import { crearItinerancia } from "./itinerancia.mjs";
 import { crearSesiones, estadoCaptivo, macValida } from "./sesiones.mjs";
 import { paginaBienvenida, paginaConectado } from "./pagina.mjs";
 
@@ -21,8 +23,11 @@ const cfg = {
   jardin: ["starseed-os.vercel.app", "nxstilnyidvkqeosofuh.supabase.co"], usoEn: "/var/lib/starseed/internet-gratuito-uso.json", tabla: "starseed_gratis",
   ...JSON.parse(readFileSync(process.argv[2] ?? "/etc/starseed/internet-gratuito.json", "utf8")),
 };
+// En automático la antena la elige `nodo-linux.sh`, no la configuración.
+cfg.radio = process.env.SG_RADIO || cfg.radio;
 const PORTAL = `http://${cfg.puerta}/`;
 const sesiones = crearSesiones({ graciaMs: cfg.graciaMs });
+const direcciones = crearDirecciones();
 const retos = new Map();
 /** mac → { v, t }: permiso para aceptar desde la ventana de la web, que no puede enviar un formulario al nodo. */
 const fichas = new Map();
@@ -41,18 +46,23 @@ async function nft(accion, conjunto, mac, ip) {
     return false;
   }
 }
-const cerrarPaso = async (mac, ip) => {
+/** `cortar`: lo que tenía abierto se corta en el acto. Si solo se fue, se calla: puede volver con ello desde otro nodo. */
+const cerrarPaso = async (mac, ip, cortar = false) => {
   await nft("delete", "aceptados", mac, ip);
   await nft("delete", "instalados", mac, ip);
+  if (cortar) await echado("add", ip);
 };
+const echado = (accion, ip) => orden("nft", [accion, "element", "inet", cfg.tabla, "echados", `{ ${ip} }`]).catch(() => undefined);
 async function abrirPaso(mac, ip, nivel) {
   if (!(await nft("add", "aceptados", mac, ip))) return false;
   if (nivel === "instalado") await nft("add", "instalados", mac, ip);
+  await echado("delete", ip);
   return true;
 }
 async function admitir(mac, ip, nivel) {
   if (!sesiones.aceptar(mac, ip, nivel)) return false;
-  if (await abrirPaso(mac, ip, sesiones.de(mac).nivel)) return true;
+  // En pausa se recuerda que aceptó; el paso se abre al volver.
+  if (pausado || (await abrirPaso(mac, ip, sesiones.de(mac).nivel))) return true;
   sesiones.olvidar(mac);
   return false;
 }
@@ -75,7 +85,9 @@ async function presentes() {
     try {
       if (cfg.sinRadio) throw new Error("por cable");
       const { stdout } = await orden("iw", ["dev", cfg.radio, "station", "dump"]);
-      asociados = new Set([...stdout.matchAll(/^Station (\S+)/gm)].map((x) => x[1]));
+      // Quien pasó a otro nodo sigue un rato en la lista de la antena: solo cuenta si se le ha oído después.
+      const callado = (mac, ms) => (nodos.cedidoEn(mac) ?? Infinity) + Number(ms) < Date.now();
+      asociados = new Set([...stdout.matchAll(/^Station (\S+)[^]*?inactive time:\s*(\d+) ms/gm)].filter(([, mac, ms]) => nodos.cedidoEn(mac) === null || callado(mac, ms)).map((x) => x[1]));
     } catch {
       /* la interfaz no es una radio */
     }
@@ -97,8 +109,9 @@ async function macDe(ip) {
 
 /* ── Vecinos de la malla: se anuncian solos por la interfaz de la malla, sin configurar nada ── */
 const GRUPO = "239.83.83.83";
-/** ip → { visto, salida } */
+/** ip → { visto, salida, nace } */
 const vecinos = new Map();
+const NACE = randomBytes(6).toString("base64url");
 let ofrezco = false;
 let baliza = null;
 if (cfg.malla) {
@@ -109,8 +122,11 @@ if (cfg.malla) {
     try {
       const o = JSON.parse(m.toString());
       if (o.red !== "starseed-gratis" || (vecinos.size >= 64 && !vecinos.has(de.address))) return;
-      if (!vecinos.has(de.address)) log("nodo vecino:", de.address);
-      vecinos.set(de.address, { visto: Date.now(), salida: o.salida === true });
+      const v = vecinos.get(de.address);
+      if (!v) log("nodo vecino:", de.address);
+      else if (v.nace !== o.nace) void nodos.cayo(de.address);
+      vecinos.set(de.address, { visto: Date.now(), salida: o.salida === true, nace: o.nace });
+      for (const x of Array.isArray(o.tengo) ? o.tengo.slice(0, 40) : []) direcciones.anotar(x?.[0], x?.[1], x?.[2]);
     } catch {
       /* no es nuestro */
     }
@@ -124,33 +140,47 @@ if (cfg.malla) {
     }
   });
 }
-function anunciar() {
+/** Aparatos que este nodo ve ahora y tienen dirección. */
+let aqui = [];
+function anunciar(macs = aqui) {
   if (!baliza) return;
-  const m = JSON.stringify({ red: "starseed-gratis", salida: ofrezco });
-  baliza.send(m, cfg.puertoMalla, GRUPO, () => undefined);
-  for (const [ip, v] of vecinos) if (Date.now() - v.visto > cfg.cicloMs * 4) vecinos.delete(ip);
+  const trozos = direcciones.contar(macs);
+  for (const tengo of trozos.length ? trozos : [[]]) baliza.send(JSON.stringify({ red: "starseed-gratis", salida: ofrezco, nace: NACE, tengo }), cfg.puertoMalla, GRUPO, () => undefined);
+  for (const [ip, v] of vecinos) {
+    if (Date.now() - v.visto <= cfg.cicloMs * 4) continue;
+    vecinos.delete(ip);
+    void nodos.cayo(ip);
+  }
 }
 
-/** «¿Este aparato ya aceptó?» */
-async function aceptoEnOtroNodo(mac) {
-  const r = await Promise.all([...vecinos.keys()].map(async (n) => {
-    try {
-      const x = await fetch(`http://${n}:${cfg.puertoMalla}/sesion?mac=${mac}`, { signal: AbortSignal.timeout(1200) });
-      return x.ok && (await x.json()).acepto === true;
-    } catch {
-      return false;
-    }
-  }));
-  return r.includes(true);
+/** Lo que saben los demás nodos entra en el servidor de direcciones: nadie recibe una que ya tiene otro. */
+let reservasPuestas = "";
+async function reservar() {
+  const dir = process.env.SG_TMP;
+  if (!dir || !cfg.malla) return;
+  direcciones.caducar();
+  const r = direcciones.reservas();
+  if (r === reservasPuestas) return;
+  writeFileSync(`${dir}/reservas`, r + "\n");
+  process.kill(Number(readFileSync(`${dir}/dnsmasq.pid`, "utf8")), "SIGHUP");
+  reservasPuestas = r;
 }
+
+const nodos = crearItinerancia({
+  cfg, orden, sesiones, vecinos, direcciones, cerrarPaso, log, estaPausado: () => pausado !== null,
+  async admitir(mac, ip, nivel) {
+    const ok = await admitir(mac, ip, nivel);
+    if (ok && direcciones.anotar(mac, ip)) anunciar([mac]);
+    return ok;
+  },
+});
+if (cfg.malla) nodos.vigilar();
 const preguntados = new Map();
 async function heredar(mac, ip) {
   if (!vecinos.size || Date.now() - (preguntados.get(mac) ?? 0) < 5000) return false;
   if (preguntados.size > 5000) preguntados.clear();
   preguntados.set(mac, Date.now());
-  if (!(await aceptoEnOtroNodo(mac))) return false;
-  log("viene de otro nodo:", mac.slice(0, 8) + "…");
-  return admitir(mac, ip, "invitado");
+  return nodos.traer(mac, ip);
 }
 
 /* ── Conexión propia: si es limitada no se presta, salvo permiso escrito a mano ── */
@@ -246,6 +276,7 @@ async function regarJardin() {
 }
 
 async function ciclo() {
+  const desde = Date.now();
   const p = await presentes();
   const { fuera, movidas } = sesiones.revisar(p);
   for (const x of fuera) {
@@ -256,7 +287,12 @@ async function ciclo() {
     if (x.antes) await cerrarPaso(x.mac, x.antes);
     if (!pausado) await abrirPaso(x.mac, x.ip, x.nivel);
   }
-  if (p) for (const [mac, ip] of p) if (ip && !sesiones.de(mac)) await heredar(mac, ip);
+  if (p) {
+    aqui = [...p].filter(([mac, ip]) => ipDeInvitado(ip) && direcciones.anotar(mac, ip)).map(([mac]) => mac);
+    // Quien pasó a otro nodo mientras se miraba no se reclama: se lo quitaríamos al nodo donde está.
+    for (const [mac, ip] of p) if (ip && !sesiones.de(mac) && (nodos.cedidoEn(mac) ?? 0) < desde) await heredar(mac, ip);
+  }
+  await reservar().catch((e) => log("reservas:", String(e.message).slice(0, 200)));
   const propia = await salidaPropia();
   await contarUso(propia.limitada === true);
   ofrezco = propia.presta;
@@ -265,6 +301,7 @@ async function ciclo() {
   await ponerNodos();
   await ponerTotal(propia.presta ? propia.kbps : cfg.totalKbps);
   anunciar();
+  await nodos.repasar();
   void regarJardin();
   void mirarWeb();
   await pausar(propia.presta || por ? null : propia.motivo);
@@ -273,7 +310,7 @@ async function pausar(m) {
   if (m === pausado) return;
   pausado = m;
   log(m ? `en pausa: ${m}` : "compartiendo");
-  for (const x of sesiones.todas()) await (m ? cerrarPaso(x.mac, x.ip) : abrirPaso(x.mac, x.ip, x.nivel));
+  for (const x of sesiones.todas()) await (m ? cerrarPaso(x.mac, x.ip, true) : abrirPaso(x.mac, x.ip, x.nivel));
 }
 
 /** ¿Está publicada la ventana completa y la alcanza el nodo? Si no, vale la página propia. */
@@ -386,7 +423,7 @@ async function atender(req, res) {
     const s = sesiones.de(mac);
     sesiones.olvidar(mac);
     preguntados.set(mac, Date.now());
-    if (s) await cerrarPaso(mac, s.ip);
+    if (s) await cerrarPaso(mac, s.ip, true);
     return enviar(res, 303, "", "text/plain", { location: PORTAL });
   }
   if (req.method === "GET" && ruta === "/instalado/reto") {
@@ -423,10 +460,12 @@ const servidor = (f) => {
 servidor(atender).listen(cfg.puerto, "0.0.0.0", () => log(`portal en ${PORTAL} (puerto ${cfg.puerto})`));
 if (cfg.malla) {
   servidor(async (req, res) => {
-    const u = new URL(req.url ?? "/", "http://x");
-    const mac = u.searchParams.get("mac");
-    if (u.pathname !== "/sesion" || !macValida(mac)) return json(res, 404, {});
-    return json(res, 200, { acepto: sesiones.aceptoAqui(mac) });
+    // Solo a un nodo que se está anunciando ahora mismo, y se contesta a su dirección de la malla.
+    const nodo = String(req.socket.remoteAddress ?? "").replace(/^::ffff:/, "");
+    if (req.method !== "POST" || req.url !== "/llego" || !vecinos.has(nodo)) return json(res, 404, {});
+    const o = JSON.parse(await cuerpo(req));
+    if (!macValida(o?.mac) || !ipDeInvitado(o?.ip)) return json(res, 400, {});
+    return json(res, 200, await nodos.ceder(o.mac, o.ip, nodo));
   }).listen(cfg.puertoMalla, cfg.malla.ip);
 }
 process.on("SIGTERM", () => process.exit(0));

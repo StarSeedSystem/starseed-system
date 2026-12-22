@@ -25,8 +25,6 @@ export function crearSesiones({ ahora = () => Date.now(), graciaMs = GRACIA_MS }
     },
     olvidar: (mac) => s.delete(mac),
     de: (mac) => s.get(mac) ?? null,
-    /** Lo que se contesta a un nodo vecino: solo si aceptó. El nivel no viaja: la prioridad se demuestra en cada nodo. */
-    aceptoAqui: (mac) => s.has(mac),
     /**
      * `presentes`: Map mac → ip de los aparatos que este nodo ve AHORA. Devuelve las sesiones caducadas (ya borradas)
      * y las que cambiaron de IP. `null` = no se pudo mirar: no se caduca a nadie por un fallo nuestro.

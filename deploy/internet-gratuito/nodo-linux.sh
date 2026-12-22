@@ -58,6 +58,13 @@ table inet starseed_gratis {
   set ip_instalados { type ipv4_addr; flags dynamic,timeout; timeout 2m; size 4096; }
   set nodos { type ipv4_addr; size 256; }
   set jardin { type ipv4_addr; flags timeout; timeout 1h; size 256; }
+  set cedidos { type ipv4_addr; size 4096; }
+  set flujos { type ipv4_addr . inet_proto . inet_service . ipv4_addr . inet_service; flags dynamic,timeout; timeout 10m; size 16384; }
+  map ancla { type ipv4_addr . inet_proto . inet_service . ipv4_addr . inet_service : mark; flags timeout; timeout 15m; size 16384; }
+  set caidas { type mark; size 256; }
+  map aviso_de { type inet_service : ipv4_addr; flags timeout; timeout 5s; size 256; }
+  map aviso_puerto { type inet_service : inet_service; flags timeout; timeout 5s; size 256; }
+  set echados { type ipv4_addr; flags timeout; timeout 10m; size 4096; }
   set baja { type ipv4_addr; flags dynamic,timeout; timeout 1m; size 4096; }
   set sube { type ipv4_addr; flags dynamic,timeout; timeout 1m; size 4096; }
   set baja_i { type ipv4_addr; flags dynamic,timeout; timeout 1m; size 4096; }
@@ -66,13 +73,36 @@ table inet starseed_gratis {
 
   chain subida { }
 
+  # Caminar entre nodos (INT1222-H, itinerancia.mjs): lo que ya estaba abierto sigue saliendo por el nodo donde empezó.
+  chain marcar {
+    type filter hook prerouting priority mangle; policy accept;
+    # En una descarga habla primero el otro lado: sin reconocerlo aquí, el aparato no contestaría nunca y se quedaría parada.
+    iifname "${m:-sin-malla}" ct state new meta l4proto { tcp, udp } ct mark set ip daddr . meta l4proto . th dport . ip saddr . th sport map @ancla
+    iifname != "$g" return
+    ct mark & 0xffffff00 == 0x5300 meta mark set ct mark return
+    meta l4proto { tcp, udp } meta mark set ip saddr . meta l4proto . th sport . ip daddr . th dport map @ancla ct mark set meta mark
+  }
+  chain anotar {
+    ct state established meta mark & 0xffffff00 != 0x5300 meta l4proto { tcp, udp } update @flujos { ip saddr . meta l4proto . th sport . ip daddr . th dport }
+  }
+  # Aviso a quien solo recibe de un nodo que cayó: sale de aquí como si lo dijera el otro lado, y su respuesta ya encuentra el corte.
+  chain sin_seguir {
+    type filter hook output priority raw; policy accept;
+    oifname "$g" tcp sport @aviso_de notrack
+  }
+  chain disfrazar {
+    type filter hook output priority mangle; policy accept;
+    oifname != "$g" return
+    ip saddr set tcp sport map @aviso_de tcp sport set tcp sport map @aviso_puerto
+  }
+
   chain prerouting {
     type nat hook prerouting priority dstnat - 5; policy accept;
     iifname != "$g" return
     ip daddr $PUERTA tcp dport 80 redirect to :$p
     meta l4proto { tcp, udp } th dport 53 redirect to :53
     ether saddr . ip saddr @aceptados return
-    tcp dport 80 redirect to :$p
+    tcp dport 80 tcp flags & (syn | ack) == syn redirect to :$p
   }
   chain entrada {
     type filter hook input priority filter - 5; policy accept;
@@ -86,6 +116,8 @@ table inet starseed_gratis {
   chain paso {
     type filter hook forward priority filter - 5; policy accept;
     iifname "$g" oifname "$g" drop
+    meta mark @caidas meta l4proto tcp reject with tcp reset
+    meta mark @caidas reject
     iifname "$g" jump de_invitados
     oifname "$g" jump a_invitados
     iifname "${m:-sin-malla}" jump de_nodos
@@ -101,23 +133,34 @@ table inet starseed_gratis {
     jump vetos
     ether saddr . ip saddr @instalados update @ip_instalados { ip saddr } update @sube_i { ip saddr limit rate over $bs bytes/second burst 65536 bytes } drop
     ether saddr . ip saddr @instalados jump subida
+${m:+    ether saddr . ip saddr @instalados jump anotar}
     ether saddr . ip saddr @instalados counter name compartido accept
     ether saddr . ip saddr @aceptados update @sube { ip saddr limit rate over $bi bytes/second burst 65536 bytes } drop
     ether saddr . ip saddr @aceptados jump subida
+${m:+    ether saddr . ip saddr @aceptados jump anotar}
     ether saddr . ip saddr @aceptados counter name compartido accept
+    # Lo que viene a medias de otro nodo se calla un instante: un «no» aquí cortaría lo que ya tenía abierto.
+    ct state new meta l4proto tcp tcp flags & (syn | ack) != syn drop
     ip daddr @jardin tcp dport 443 counter name compartido accept
+    ip saddr != @echados meta l4proto tcp tcp flags & (syn | ack) != syn drop
     meta l4proto tcp reject with tcp reset
     drop
   }
   chain a_invitados {
-    ct state != { established, related } drop
+    ct state != { established, related } ct mark & 0xffffff00 != 0x5300 drop
     ip daddr @ip_instalados update @baja_i { ip daddr limit rate over $bs bytes/second burst 65536 bytes } drop
     ip daddr != @ip_instalados update @baja { ip daddr limit rate over $bi bytes/second burst 65536 bytes } drop
     ip daddr @ip_instalados meta priority set 1:10
     ip daddr != @ip_instalados meta priority set 1:20
     counter name compartido accept
   }
+  chain de_cedidos {
+    jump subida
+    jump anotar
+    counter name compartido accept
+  }
   chain de_nodos {
+    ip saddr @cedidos ct state established jump de_cedidos
     ip saddr != @nodos drop
     jump vetos
     jump subida
@@ -125,6 +168,7 @@ table inet starseed_gratis {
   }
   chain postrouting {
     type nat hook postrouting priority srcnat - 5; policy accept;
+    ct mark & 0xffffff00 == 0x5300 return
     ip saddr $RED oifname != "$g" masquerade
     ${m:+iifname "$m" oifname != "$m" masquerade}
   }
@@ -150,11 +194,13 @@ servir() {
   [ -n "$radio" ] || morir "falta «radio» en $c"
   tmp="$(mktemp -d /run/starseed-gratis.XXXXXX)"
   adelante="$(cat /proc/sys/net/ipv4/ip_forward)"
+  local filtro=""; [ -z "$malla" ] || filtro="$(cat "/proc/sys/net/ipv4/conf/$malla/rp_filter")"
 
   # shellcheck disable=SC2317  # la llama el trap
   limpiar() {
     trap - EXIT INT TERM
-    [ "${#pids[@]}" -eq 0 ] || kill "${pids[@]}" 2>/dev/null || true
+    # Hasta que no se van del todo, sus puertos siguen ocupados para quien arranque después.
+    [ "${#pids[@]}" -eq 0 ] || { kill "${pids[@]}" 2>/dev/null; wait "${pids[@]}" 2>/dev/null; } || true
     nft delete table inet starseed_gratis 2>/dev/null || true
     if tiene iptables; then
       while iptables -D INPUT -i "$g" -j ACCEPT 2>/dev/null; do :; done
@@ -162,6 +208,9 @@ servir() {
       while iptables -D FORWARD -o "$g" -j ACCEPT 2>/dev/null; do :; done
     fi
     ip rule del iif "$g" lookup 1083 2>/dev/null || true
+    while ip rule del pref 10830 2>/dev/null; do :; done
+    ip route flush table all proto 183 2>/dev/null || true
+    [ -z "$filtro" ] || echo "$filtro" >"/proc/sys/net/ipv4/conf/$malla/rp_filter"
     ip route flush table 1083 2>/dev/null || true
     ip route del default metric 9000 2>/dev/null || true
     ip link del "$g" 2>/dev/null || true
@@ -195,6 +244,8 @@ servir() {
   fi
   ip rule add iif "$g" lookup 1083 2>/dev/null || true
   echo 1 >/proc/sys/net/ipv4/ip_forward
+  # Por la malla vuelven respuestas de internet que salieron por otro nodo: con el filtro estricto se tirarían.
+  [ -z "$malla" ] || echo 2 >"/proc/sys/net/ipv4/conf/$malla/rp_filter"
 
   local api; api="$(leer "$c" apiHttps)"
   # Lo que se abre antes de aceptar: dnsmasq apunta justo las direcciones que da a cada aparato. Si no sabe, lo hace el portal.
@@ -203,9 +254,10 @@ servir() {
     for h in ${h//,/ }; do jardin+=("--nftset=/$h/4#inet#starseed_gratis#jardin"); done
   fi
   # Sin dhcp-sequential-ip, dnsmasq elige la IP por la MAC: el mismo aparato recibe la misma en todos los nodos.
+  : >"$tmp/reservas" # la rellena el portal con lo que cuentan los demás nodos
   dnsmasq --keep-in-foreground --conf-file=/dev/null --pid-file="$tmp/dnsmasq.pid" --user=root \
     --interface="$g" --bind-interfaces --except-interface=lo --no-hosts --cache-size=1000 \
-    --dhcp-range=10.83.1.0,10.83.254.255,255.255.0.0,1h --dhcp-authoritative --dhcp-leasefile="$tmp/leases" \
+    --dhcp-range=10.83.1.0,10.83.254.255,255.255.0.0,1h --dhcp-authoritative --dhcp-leasefile="$tmp/leases" --dhcp-hostsfile="$tmp/reservas" \
     --dhcp-option=option:router,"$PUERTA" --dhcp-option=option:dns-server,"$PUERTA" \
     --stop-dns-rebind --rebind-localhost-ok ${jardin[@]+"${jardin[@]}"} ${api:+--dhcp-option=114,"$api"} &
   pids+=($!)
@@ -233,7 +285,7 @@ HOST
     hostapd "$tmp/hostapd.conf" &
     pids+=($!)
   fi
-  node "$AQUI/portal.mjs" "$c" &
+  SG_TMP="$tmp" SG_RADIO="$radio" node "$AQUI/portal.mjs" "$c" &
   pids+=($!)
   decir "Wi-Fi gratuito en marcha por $radio${ipmalla:+ · malla $malla $ipmalla}"
   if [ "$auto" = true ]; then
@@ -282,7 +334,7 @@ activar() {
   local ipm=""
   [ -z "$malla" ] || { ipm="$(ip -4 -o addr show dev "$malla" 2>/dev/null | sed -n '1s/.*inet \([0-9.]*\).*/\1/p')"; [ -n "$ipm" ] || morir "$malla no tiene dirección IPv4"; }
   mkdir -p "$DESTINO" /etc/starseed /var/lib/starseed
-  install -m 755 "$AQUI/nodo-linux.sh" "$DESTINO/"; install -m 644 "$AQUI"/{portal,sesiones,pagina,simbolo,antenas}.mjs "$DESTINO/"
+  install -m 755 "$AQUI/nodo-linux.sh" "$DESTINO/"; install -m 644 "$AQUI"/{portal,sesiones,direcciones,itinerancia,pagina,simbolo,antenas}.mjs "$DESTINO/"
   # El servicio es de root: su Node no puede ser uno que una persona sin permisos pueda cambiar.
   case "$(readlink -f "$(command -v node)")" in /usr/*) ;; *) install -m 755 "$(readlink -f "$(command -v node)")" "$DESTINO/node" ;; esac
   # Mitad para el nodo y mitad para la malla, sobre el 60 % de la capacidad (contrato §2).
