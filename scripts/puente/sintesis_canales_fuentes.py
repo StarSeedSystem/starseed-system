@@ -77,19 +77,30 @@ def debates(consulta, abrir=None, tope=TOPE_WEB):
              "fecha": str(h.get("created_at"))[:10], "comentarios": h.get("num_comments")} for h in d.get("hits", [])]
 
 
+def _afin(descripcion, seguidores, consulta):
+    """Habla del tema en su presentación y no es un medio masivo ni una cuenta vacía."""
+    palabras = [p for p in SC._plano(consulta).split() if len(p) > 3 and p not in ("open", "source", "community", "local")]
+    return 50 <= int(seguidores or 0) <= 80_000 and any(p[:9] in SC._plano(descripcion) for p in palabras)
+
+
 def redes(consulta, abrir=None, tope=TOPE_WEB):
     """Cuentas públicas de Bluesky y Mastodon que tratan un tema (sin iniciar sesión)."""
     q, salida, fallos = urllib.parse.quote(consulta), [], 0
+    bsky = "https://public.api.bsky.app/xrpc/app.bsky.actor."
     try:
-        d = json.loads((abrir or _abrir)("https://public.api.bsky.app/xrpc/app.bsky.actor.searchActors?q=%s&limit=%d" % (q, tope)))
+        d = json.loads((abrir or _abrir)(bsky + "searchActors?q=%s&limit=25" % q))
+        actores = "&".join("actors=" + urllib.parse.quote(a["handle"]) for a in d.get("actors", []))
+        perfiles = json.loads((abrir or _abrir)(bsky + "getProfiles?" + actores)).get("profiles", []) if actores else []
         salida += [{"red": "Bluesky", "titulo": _texto(a.get("displayName") or a["handle"], 80), "descripcion": _texto(a.get("description"), 220),
-                    "enlace": "https://bsky.app/profile/" + a["handle"]} for a in d.get("actors", [])]
+                    "seguidores": a.get("followersCount"), "enlace": "https://bsky.app/profile/" + a["handle"]}
+                   for a in perfiles if _afin(a.get("description"), a.get("followersCount"), consulta)][:tope]
     except Exception:  # noqa: BLE001
         fallos += 1
     try:
-        d = json.loads((abrir or _abrir)("https://mastodon.social/api/v2/search?type=accounts&q=%s&limit=%d" % (q, tope)))
+        d = json.loads((abrir or _abrir)("https://mastodon.social/api/v2/search?type=accounts&q=%s&limit=30" % q))
         salida += [{"red": "Mastodon", "titulo": _texto(a.get("display_name") or a["acct"], 80), "descripcion": _texto(a.get("note"), 220),
-                    "enlace": a.get("url")} for a in d.get("accounts", [])]
+                    "seguidores": a.get("followers_count"), "enlace": a.get("url")}
+                   for a in d.get("accounts", []) if _afin(_texto(a.get("note"), 900), a.get("followers_count"), consulta)][:tope]
     except Exception:  # noqa: BLE001
         fallos += 1
     if fallos == 2:
@@ -123,7 +134,7 @@ def paquete(canal, base=None, ahora=None):
 
 # ─── Listas de Google Drive ───────────────────────────────────────────────────
 
-RE_FILA = re.compile(r"^(?P<nombre>[^\t\n].{1,70})\n\t(?P<tipo>[^\t\n]{3,60})\n", re.M)
+RE_FILA = re.compile(r"^\t?(?P<nombre>[^\t\n][^\n]{1,70})\n(?=\t(?P<tipo>[^\t\n]{3,60})\n)", re.M)
 TIPOS_LISTA = ("persona", "proyecto", "comunidad", "organizacion", "organización", "movimiento", "canal", "grupo", "página", "pagina")
 
 

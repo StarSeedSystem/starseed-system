@@ -278,6 +278,19 @@ def test_nombres_de_la_lista_sin_particulares_ni_excluidos():
     assert [n["nombre"] for n in F.nombres_de_lista(texto, ["vetado total"])] == ["Ana Pérez", "Red Uno"]
 
 
+def test_nombres_con_la_tabla_como_la_exporta_drive():
+    texto = "\ufeffT\r\n\t11 · redes\r\n\tRed Uno\r\n\tcomunidad\r\n\t—\r\n\t[web]\r\n\t13 · x\r\n\tDos\r\n\tcanal\r\n\t—\r\n"
+    assert [n["nombre"] for n in F.nombres_de_lista(texto)] == ["Red Uno", "Dos"]
+
+
+def test_redes_descarta_medios_masivos_y_cuentas_ajenas():
+    perfiles = [{"handle": h, "description": d, "followersCount": n} for h, d, n in
+                (("a.io", "Participatory budgeting tools", 900), ("b.com", "Democracy dies", 3_000_000), ("c.io", "Cats", 900))]
+    datos = {"getProfiles": {"profiles": perfiles}, "searchActors": {"actors": perfiles}, "mastodon": {"accounts": []}}
+    abrir = lambda url: json.dumps(next(v for k, v in datos.items() if k in url)).encode()
+    assert [c["titulo"] for c in F.redes("participatory democracy open source", abrir)] == ["a.io"]
+
+
 def test_reunir_dice_que_falto_y_no_se_cae(base):
     def abrir(url):
         if "news.google" in url:
