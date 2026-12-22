@@ -448,6 +448,9 @@ def cierre_recuperada(entrada, sucesora):
         return {"estado": "sustituida", "nota": "continúa como %s (traer_nube)" % sucesora}
     if str(entrada.get("motivo") or "").startswith("ya está en main"):
         return {"estado": "commit", "nota": "ya está en main (traer_nube)"}
+    if str(entrada.get("motivo") or "").startswith("no aporta nada"):
+        # BLQ1220N: su rama solo llevaba commits de otras tareas del mismo run; la suya sigue sin hacer.
+        return {"estado": "pendiente", "nota": "su rama de la nube no traía trabajo propio: vuelve a la cola (traer_nube)"}
     return None
 
 

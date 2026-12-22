@@ -86,6 +86,13 @@ class Pasada(unittest.TestCase):
         self.assertIn("continúa como PRY1218Fb", p["PRY1218F"]["nota"])
         self.assertEqual(r["reparadas"], [])
 
+    def test_rama_sin_trabajo_propio_devuelve_la_tarea_a_la_cola(self):
+        f = fila("BLQ1220N", "otro")
+        f["commits"][0]["nuevo"] = False
+        r, p, _, traer = self.correr({"BLQ1220N": espera("BLQ1220N")}, [f])
+        self.assertEqual(p["BLQ1220N"]["estado"], "pendiente")
+        self.assertEqual((r["reparadas"], traer.call_count), ([], 0))
+
     def test_no_toca_las_que_esperan_visto_bueno_por_otro_camino(self):
         otra = {"estado": "pendiente_aprobacion", "rama": "ola/EDF1214Db"}
         self.assertEqual(T.recuperadas_en_espera({"EDF1214Db": otra, "X": None}), [])
