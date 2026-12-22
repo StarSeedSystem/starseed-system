@@ -56,6 +56,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -184,6 +185,13 @@ def ruta_en_lista_blanca(ruta, home=None):
         return True
     if (len(partes) >= 8 and partes[1:4] == ["private", "var", "folders"]
             and partes[6] == "X" and partes[7].startswith("com.google.Chrome.code_sign_clone")):
+        return True
+    # (ALM1222B) Restos de nuestras pruebas y de opencode: solo el nombre exacto y solo en un temporal.
+    nombre = partes[-1]
+    if len(partes) == 8 and partes[1:4] == ["private", "var", "folders"] and partes[6] == "T" and (
+            re.fullmatch(r"\.[0-9a-f]{16}-0{8}\.dylib", nombre) or re.fullmatch(r"tmp[a-z0-9_]{8}", nombre)):
+        return True
+    if len(partes) == 4 and partes[1:3] == ["private", "tmp"] and re.fullmatch(r"tmp[a-z0-9_]{8}", nombre):
         return True
     prefijos = (
         home + "/.gradle/caches/",
