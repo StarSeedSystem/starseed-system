@@ -101,7 +101,7 @@ def paquetes(ahora=None, raiz=RAIZ, contactos=_contactos):
             "espera_tu_decision": [{"titulo": _corto(a.get("titulo"), 140), "por_que": _corto(a.get("por_que"), 260)}
                                    for a in acciones if isinstance(a, dict)][:12]},
         "audiovisual": {"t": ahora, "analisis_de_los_agentes": _flota(
-            raiz, fecha, ("noticias", "actividad", "referencias", "ideas", "guiones", "youtube"))},
+            raiz, fecha, ("noticias", "referencias", "ideas", "guiones", "youtube"))},
         "contactos": {"t": ahora, **probar(contactos, {})}}
 
 

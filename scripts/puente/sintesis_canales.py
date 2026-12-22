@@ -35,7 +35,7 @@ PERFILES = {
     "audiovisual": {
         "letra": "a", "nombre": "diseño", "titulo": "Síntesis de diseño", "hora": "07:50",
         "mision": "diseño de todo tipo para StarSeed: gráfico, interfaz del sistema operativo, 3D, movimiento, vídeo, "
-                  "sonido, tipografía, espacios y objetos. No incluyas contactos, mensajes a personas ni difusión: eso va en otra síntesis. "
+                  "sonido, tipografía, espacios y objetos. No incluyas contactos, mensajes a personas ni difusión: eso va en otra síntesis. Tampoco seguridad ni código. "
                   "En «Ideas de piezas», «Guiones y storyboard» y «Sistema de diseño e interfaz» propones tú: dos o tres propuestas "
                   "originales y concretas (qué se ve, con qué técnica y para qué le sirve a StarSeed), inspiradas en las referencias "
                   "del día y en las piezas en curso. Nombra las piezas por su título, no por su número.",
@@ -259,6 +259,11 @@ def aprendido(canal, historia, hoy):
     return lineas
 
 
+#: Lo que solo decide Maggasukha en su propia tarjeta. Tocar una opción de la síntesis nunca puede valer como ese permiso.
+RE_DECISION = re.compile(r"(?<!para )\b(aprob(?:ar|arl[oa]s?|aci[oó]n)|aprueb\w+|compil\w+|comprar\w*|pagar\w*|gastar\w*|publi(?:car|carl[oa]s?|que)|"
+                         r"env[ií](?:ar|arl[oa]s?|e)|borrar\w*|eliminar\w*|higgsfield)\b", re.I)
+
+
 def normalizar_opciones(canal, crudas, pesos=None, tope=4):
     """PURA. Deja como mucho `tope` opciones válidas, una por categoría, las que más sirven primero."""
     cats, vistas, buenas = PERFILES[canal]["categorias"], set(), []
@@ -268,7 +273,8 @@ def normalizar_opciones(canal, crudas, pesos=None, tope=4):
         cat = str(o.get("categoria") or "").strip().lower()
         titulo = re.sub(r"\s+", " ", str(o.get("titulo") or "")).strip()
         encargo = re.sub(r"\s+", " ", str(o.get("encargo") or "")).strip()
-        if cat not in cats or cat in vistas or len(titulo) < 4 or len(encargo) < 15:
+        if cat not in cats or cat in vistas or len(titulo) < 4 or len(encargo) < 15 \
+                or RE_DECISION.search(titulo + ". " + encargo):
             continue
         vistas.add(cat)
         buenas.append({"categoria": cat, "titulo": titulo if len(titulo) <= 44 else titulo[:43].rstrip() + "…",

@@ -347,3 +347,16 @@ def test_redactar_prefiere_la_que_cabe_y_guarda_la_larga_por_si_acaso():
     assert pedir()["modelo"] == "b"
     llamar.todas = True
     assert len(pedir()["cuerpo"]) > 20000
+
+
+def test_enlazar_solo_la_primera_mencion_y_nunca_dentro_de_otro_enlace():
+    ctx = {"a": [{"titulo": "Red Uno", "enlace": "https://u.org"}, {"titulo": "Red Uno Dos", "enlace": "https://d.org"}], "faltan": []}
+    assert M.enlazar("Red Uno Dos y Red Uno, Red Uno.", ctx) == "[Red Uno Dos](https://d.org) y [Red Uno](https://u.org), Red Uno."
+
+
+def test_una_opcion_nunca_es_un_permiso():
+    def op(cat, encargo):
+        return {"categoria": cat, "titulo": "Preparar algo", "encargo": encargo}
+    crudas = [op("borrador", "Preparar un borrador breve para aprobar."), op("nuevo", "Revisar el borrador y aprobarlo hoy mismo."),
+              op("comunidad", "Enviar el mensaje a la comunidad."), op("seguimiento", "Resumir sus publicaciones recientes.")]
+    assert {o["categoria"] for o in SC.normalizar_opciones("contactos", crudas)} == {"borrador", "seguimiento"}
