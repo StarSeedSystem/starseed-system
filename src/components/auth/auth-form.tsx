@@ -33,6 +33,7 @@ import { traducirErrorAuth } from '@/lib/auth/traducir-error'
 import { AVISO_TERMINOS_RED, VERSION_TERMINOS_RED } from '@/lib/legal/terminos-red'
 import { marcarAviso, useAviso } from '@/lib/sync/avisos-cuenta'
 import { pedirCodigoCorreo, soloDigitosCodigo, verificarCodigoCorreo } from '@/lib/auth/codigo-correo'
+import { problemasContrasena, vecesFiltrada } from '@/lib/auth/contrasena-segura'
 
 /** Destino del enlace de confirmación por correo, conservando un `?next=` válido. */
 function redireccionCorreo(): string {
@@ -181,9 +182,26 @@ export function AuthForm({ pestanaInicial = 'signin', destinoAlEntrar, onEntrado
             setIsLoading(false)
             return
         }
+        const [problema] = problemasContrasena(password)
+        if (problema) {
+            setAuthMsg({ tipo: 'error', txt: problema })
+            setIsLoading(false)
+            return
+        }
 
         if (!aceptaTerminos) {
             setAuthMsg({ tipo: 'error', txt: 'Para crear tu cuenta, acepta los términos y las políticas.' })
+            setIsLoading(false)
+            return
+        }
+
+        // Lo último, porque sale a la red. `null` = no se pudo comprobar: es una ayuda, no una puerta.
+        const veces = await vecesFiltrada(password)
+        if (veces !== null && veces > 0) {
+            setAuthMsg({
+                tipo: 'error',
+                txt: `Esta contraseña aparece en filtraciones conocidas de otros sitios (${veces} ${veces === 1 ? 'vez' : 'veces'}). Elige otra que no uses en ningún otro lado.`,
+            })
             setIsLoading(false)
             return
         }
@@ -429,7 +447,7 @@ export function AuthForm({ pestanaInicial = 'signin', destinoAlEntrar, onEntrado
                                 name="password"
                                 type={verPass ? 'text' : 'password'}
                                 required
-                                minLength={esSignup ? 6 : undefined}
+                                aria-describedby={esSignup ? `${idBase}-pass-ayuda` : undefined}
                                 value={pass}
                                 onChange={(e) => setPass(e.target.value)}
                                 placeholder="Tu contraseña"
@@ -446,7 +464,11 @@ export function AuthForm({ pestanaInicial = 'signin', destinoAlEntrar, onEntrado
                                 {verPass ? 'Ocultar' : 'Mostrar'}
                             </button>
                         </div>
-                        {esSignup && <p className="mt-1.5 text-[11px] text-white/45">Mínimo 6 caracteres.</p>}
+                        {esSignup && (
+                            <p id={`${idBase}-pass-ayuda`} className="mt-1.5 text-[11px] leading-snug text-white/55">
+                                Mínimo 10 caracteres, con letras y números. Comprobamos que no esté filtrada sin enviarla a ningún sitio.
+                            </p>
+                        )}
                     </div>
 
                     {esSignup && (

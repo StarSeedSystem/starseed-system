@@ -8,8 +8,9 @@
  *    sesión silencioso antes de cambiar nada: `updateUser` de Supabase no la
  *    comprueba por sí mismo, y cambiar la clave sin demostrar que conoces la
  *    anterior es exactamente lo que haría alguien con una sesión robada.
- *  · Mínimo 8 caracteres y confirmación. Sin reglas absurdas de símbolos:
- *    longitud manda.
+ *  · Mínimo 10 caracteres con letras y números; se avisa si está filtrada
+ *    (`contrasena-segura.ts`: la contraseña no sale del dispositivo). Con
+ *    confirmación y sin reglas absurdas de símbolos.
  *  · Al terminar se cierran las DEMÁS sesiones (`scope: "others"`): la nueva
  *    clave invalida cualquier dispositivo que no sea este.
  */
@@ -18,6 +19,7 @@ import { useState } from "react";
 import { KeyRound, Eye, EyeOff, Loader2, Check } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/utils/supabase/client";
+import { problemasContrasena, vecesFiltrada } from "@/lib/auth/contrasena-segura";
 
 export function CambiarContrasena({ email }: { email: string | null | undefined }) {
     const [actual, setActual] = useState("");
@@ -27,12 +29,19 @@ export function CambiarContrasena({ email }: { email: string | null | undefined 
     const [ocupado, setOcupado] = useState(false);
     const [hecho, setHecho] = useState(false);
 
-    const valida = nueva.length >= 8 && nueva === confirma && actual.length > 0 && nueva !== actual;
+    const problemas = problemasContrasena(nueva);
+    const valida = problemas.length === 0 && nueva === confirma && actual.length > 0 && nueva !== actual;
 
     const cambiar = async () => {
         if (!valida || !email) return;
         setOcupado(true);
         try {
+            // 0 · Avisar si está filtrada. `null` = no se pudo comprobar (sin red): se sigue.
+            const veces = await vecesFiltrada(nueva);
+            if (veces !== null && veces > 0) {
+                toast.error(`Esta contraseña aparece en filtraciones conocidas de otros sitios (${veces} ${veces === 1 ? "vez" : "veces"}). Elige otra que no uses en ningún otro lado.`);
+                return;
+            }
             const sb = createClient();
             // 1 · Demostrar que se conoce la contraseña actual.
             const { error: e1 } = await sb.auth.signInWithPassword({ email, password: actual });
@@ -64,16 +73,17 @@ export function CambiarContrasena({ email }: { email: string | null | undefined 
             <p className="text-[11px] text-muted-foreground">
                 Se comprueba la actual antes de cambiarla, y al terminar se cierran las sesiones de tus otros dispositivos.
             </p>
-            <div className="grid gap-2 sm:grid-cols-3">
+            {/* Columnas de 16rem como mínimo: el marcador de «Nueva» se lee entero en cualquier ancho. */}
+            <div className="grid gap-2 grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))]">
                 <input className={campo} type={ver ? "text" : "password"} placeholder="Contraseña actual" value={actual} onChange={(e) => setActual(e.target.value)} autoComplete="current-password" />
-                <input className={campo} type={ver ? "text" : "password"} placeholder="Nueva (mín. 8)" value={nueva} onChange={(e) => setNueva(e.target.value)} autoComplete="new-password" />
+                <input className={campo} type={ver ? "text" : "password"} placeholder="Nueva (mín. 10, letras y números)" value={nueva} onChange={(e) => setNueva(e.target.value)} autoComplete="new-password" />
                 <input className={campo} type={ver ? "text" : "password"} placeholder="Repite la nueva" value={confirma} onChange={(e) => setConfirma(e.target.value)} autoComplete="new-password" />
             </div>
             {nueva && confirma && nueva !== confirma && (
                 <p className="text-[11px] text-rose-300">Las dos contraseñas nuevas no coinciden.</p>
             )}
-            {nueva && nueva.length < 8 && (
-                <p className="text-[11px] text-amber-300/80">Mínimo 8 caracteres.</p>
+            {nueva && problemas.length > 0 && (
+                <p className="text-[11px] text-amber-300/80">{problemas.join(" ")}</p>
             )}
             <div className="flex flex-wrap items-center gap-2">
                 <button
