@@ -18,7 +18,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Bot, ExternalLink, MessageSquare } from "lucide-react";
+import { Bot, Code2, ExternalLink, MessageSquare, UserCog, Users2 } from "lucide-react";
 
 import { miAccesoMetaGenesis } from "@/lib/metagenesis/accesos";
 import { misEntidades } from "@/lib/genesis/entidades";
@@ -37,6 +37,7 @@ import {
 } from "@/lib/chats-genesis/hilo-unificado";
 import { canalesEspecializadosOrdenados, canalPorPuenteAstraura } from "@/lib/mando/canales-especializados";
 import { estadoAgenteGenesis } from "@/components/messaging/conexiones-genesis";
+import { NIVELES_GENESIS, rutaDeNivel, type NivelGenesis } from "@/components/genesis/niveles";
 import { cn } from "@/lib/utils";
 import { nombreDeChat } from "@/lib/chats-genesis/canon";
 
@@ -204,6 +205,37 @@ function HiloUnificadoPanel({ cliente, esDueno }: { cliente: ClienteChatsGenesis
     );
 }
 
+const ICONO_NIVEL: Record<NivelGenesis, typeof Bot> = { mi: UserCog, poli: Users2, meta: Code2 };
+
+/**
+ * GEN1217A · las entradas a los niveles de Genesis, con su nombre y para qué sirve cada una (los mismos
+ * textos y rutas que `/genesis`). MetaGenesis solo con acceso de desarrollo, y se abre en ventana nueva.
+ */
+function OpcionesGenesis({ conMeta }: { conMeta: boolean }) {
+    return (
+        <nav aria-label="Opciones de Genesis" data-testid="opciones-genesis" className="flex shrink-0 flex-col gap-1.5 sm:flex-row">
+            {NIVELES_GENESIS.filter((n) => n.id !== "meta" || conMeta).map((n) => {
+                const Icono = ICONO_NIVEL[n.id];
+                const href = rutaDeNivel(n.id);
+                return (
+                    <Link
+                        key={n.id}
+                        href={href}
+                        onClick={(e) => alClicMetaGenesis(e, href)}
+                        className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-[11px] leading-snug text-white/60 transition-colors duration-200 hover:bg-white/[0.07] hover:text-white/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/40"
+                    >
+                        <Icono className="size-4 shrink-0 text-emerald-300" aria-hidden />
+                        <span className="min-w-0 break-words">
+                            <strong className="text-[12.5px] font-semibold text-white">{n.nombre}</strong> {n.que}
+                            {n.id === "meta" ? " Se abre en una ventana nueva." : null}
+                        </span>
+                    </Link>
+                );
+            })}
+        </nav>
+    );
+}
+
 export function PestanaGenesis({ cliente, clienteCanon, clienteAparatos }: PestanaGenesisProps) {
     const puerta = useMemo(() => cliente ?? crearClienteChatsGenesis(), [cliente]);
     const [acceso, setAcceso] = useState<AccesoMeta | null>(null);
@@ -269,76 +301,79 @@ export function PestanaGenesis({ cliente, clienteCanon, clienteAparatos }: Pesta
     }, []);
 
     return (
-        <div data-testid="pestana-genesis" className="flex min-h-0 w-full min-w-0 max-w-full flex-1 flex-col gap-3 box-border lg:flex-row">
-            <ListaChatsGenesis
-                acceso={acceso}
-                comprobandoAcceso={comprobando}
-                entidades={entidades}
-                vinculos={prefs.vinculos}
-                valor={valor}
-                onElegir={elegir}
-                onReintentarAcceso={() => setVueltaAcceso((v) => v + 1)}
-                catalogo={catalogo}
-                avisoCatalogo={avisoCatalogo}
-            />
-            <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 rounded-xl border border-white/10 bg-background/50 p-2 shadow-sm sm:p-3">
-                {acceso?.miembro ? (
-                    <div
-                        role="group"
-                        aria-label="Canales especializados de dirección"
-                        data-testid="barra-canales-especializados"
-                        className="flex flex-wrap items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-[11px]"
-                    >
-                        <span className="font-medium text-white/60">Canales:</span>
-                        {canalesEspecializadosOrdenados().map((c) => {
-                            if (c.puenteAstraura !== "genesis" && !acceso.dueno) return null;
-                            const idDestino =
-                                c.puenteAstraura === "genesis"
-                                    ? ID_DIRECCION
-                                    : `puente:${c.puenteAstraura}`;
-                            const activo = valor === idDestino;
-                            return (
-                                <button
-                                    key={c.id}
-                                    type="button"
-                                    aria-pressed={activo}
-                                    onClick={() => elegir(idDestino)}
-                                    title={c.descripcion}
-                                    className={cn(
-                                        "cursor-pointer rounded-md border px-2 py-0.5 transition-colors",
-                                        activo
-                                            ? "border-violet-400/60 bg-violet-500/20 text-white"
-                                            : "border-white/10 text-white/70 hover:bg-white/5 hover:text-white",
-                                    )}
-                                >
-                                    {c.nombreCorto} · {c.botTelegram}
-                                </button>
-                            );
-                        })}
-                        <button
-                            type="button"
-                            aria-pressed={unificado}
-                            data-testid="boton-hilo-unico"
-                            onClick={() => setUnificado((v) => !v)}
-                            className={cn(
-                                "cursor-pointer rounded-md border px-2 py-0.5 transition-colors",
-                                unificado
-                                    ? "border-emerald-400/60 bg-emerald-500/20 text-white"
-                                    : "border-white/10 text-white/70 hover:bg-white/5 hover:text-white",
-                            )}
+        <div className="flex min-h-0 w-full min-w-0 max-w-full flex-1 flex-col gap-3 box-border">
+            <OpcionesGenesis conMeta={miembro} />
+            <div data-testid="pestana-genesis" className="flex min-h-0 w-full min-w-0 max-w-full flex-1 flex-col gap-3 box-border lg:flex-row">
+                <ListaChatsGenesis
+                    acceso={acceso}
+                    comprobandoAcceso={comprobando}
+                    entidades={entidades}
+                    vinculos={prefs.vinculos}
+                    valor={valor}
+                    onElegir={elegir}
+                    onReintentarAcceso={() => setVueltaAcceso((v) => v + 1)}
+                    catalogo={catalogo}
+                    avisoCatalogo={avisoCatalogo}
+                />
+                <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 rounded-xl border border-white/10 bg-background/50 p-2 shadow-sm sm:p-3">
+                    {acceso?.miembro ? (
+                        <div
+                            role="group"
+                            aria-label="Canales especializados de dirección"
+                            data-testid="barra-canales-especializados"
+                            className="flex flex-wrap items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-[11px]"
                         >
-                            Hilo único
-                        </button>
-                    </div>
-                ) : null}
-                {avisoPrefs ? (
-                    <p role="status" data-testid="aviso-prefs" className="shrink-0 rounded-lg border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-[12px] leading-snug text-amber-100">{avisoPrefs}</p>
-                ) : null}
-                {unificado && acceso?.miembro ? (
-                    <HiloUnificadoPanel cliente={puerta} esDueno={acceso.dueno} />
-                ) : (
-                    <Panel valor={valor} cliente={puerta} acceso={acceso} comprobando={comprobando} prefs={prefs} prefsLeidas={prefsLeidas} entidades={entidades} onElegir={elegir} catalogo={catalogo} aparato={aparato} onAparato={setAparato} />
-                )}
+                            <span className="font-medium text-white/60">Canales:</span>
+                            {canalesEspecializadosOrdenados().map((c) => {
+                                if (c.puenteAstraura !== "genesis" && !acceso.dueno) return null;
+                                const idDestino =
+                                    c.puenteAstraura === "genesis"
+                                        ? ID_DIRECCION
+                                        : `puente:${c.puenteAstraura}`;
+                                const activo = valor === idDestino;
+                                return (
+                                    <button
+                                        key={c.id}
+                                        type="button"
+                                        aria-pressed={activo}
+                                        onClick={() => elegir(idDestino)}
+                                        title={c.descripcion}
+                                        className={cn(
+                                            "cursor-pointer rounded-md border px-2 py-0.5 transition-colors",
+                                            activo
+                                                ? "border-violet-400/60 bg-violet-500/20 text-white"
+                                                : "border-white/10 text-white/70 hover:bg-white/5 hover:text-white",
+                                        )}
+                                    >
+                                        {c.nombreCorto} · {c.botTelegram}
+                                    </button>
+                                );
+                            })}
+                            <button
+                                type="button"
+                                aria-pressed={unificado}
+                                data-testid="boton-hilo-unico"
+                                onClick={() => setUnificado((v) => !v)}
+                                className={cn(
+                                    "cursor-pointer rounded-md border px-2 py-0.5 transition-colors",
+                                    unificado
+                                        ? "border-emerald-400/60 bg-emerald-500/20 text-white"
+                                        : "border-white/10 text-white/70 hover:bg-white/5 hover:text-white",
+                                )}
+                            >
+                                Hilo único
+                            </button>
+                        </div>
+                    ) : null}
+                    {avisoPrefs ? (
+                        <p role="status" data-testid="aviso-prefs" className="shrink-0 rounded-lg border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-[12px] leading-snug text-amber-100">{avisoPrefs}</p>
+                    ) : null}
+                    {unificado && acceso?.miembro ? (
+                        <HiloUnificadoPanel cliente={puerta} esDueno={acceso.dueno} />
+                    ) : (
+                        <Panel valor={valor} cliente={puerta} acceso={acceso} comprobando={comprobando} prefs={prefs} prefsLeidas={prefsLeidas} entidades={entidades} onElegir={elegir} catalogo={catalogo} aparato={aparato} onAparato={setAparato} />
+                    )}
+                </div>
             </div>
         </div>
     );
