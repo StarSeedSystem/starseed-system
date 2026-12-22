@@ -243,6 +243,11 @@ interface Par {
   activa: Sesion | null;
   previa: Sesion | null;
   pendiente: Pendiente | null;
+  /**
+   * El último acuerdo del otro que valió: un «ini» suyo de antes de `ts` (su reloj) ya no cuenta. Si las dos abren a la
+   * vez, el que pierde puede llegar cuando el otro ya terminó; contestarlo dejaría a cada lado con una sesión distinta.
+   */
+  ultimo: { ts: number; en: number } | null;
 }
 
 const sutil = (): SubtleCrypto => {
@@ -323,7 +328,7 @@ export function crearSesionesCifradas(deps: DepsSesiones): SesionesCifradas {
   const par = (id: string): Par => {
     let p = pares.get(id);
     if (!p) {
-      p = { activa: null, previa: null, pendiente: null };
+      p = { activa: null, previa: null, pendiente: null, ultimo: null };
       pares.set(id, p);
     }
     return p;
@@ -383,6 +388,8 @@ export function crearSesionesCifradas(deps: DepsSesiones): SesionesCifradas {
       if (a.k === "ini") {
         // Si las dos abrieron a la vez, gana la de id menor: la otra contesta a la ganadora.
         if (p.pendiente && yo < otro) return { ok: true, respuesta: null, activa: !!p.activa };
+        // Llegó tarde. Solo se mira un rato: si el otro atrasa su reloj, sus acuerdos nuevos tienen que valer.
+        if (p.ultimo && a.ts < p.ultimo.ts && deps.ahora() - p.ultimo.en < CADUCA_PENDIENTE_MS) return { ok: true, respuesta: null, activa: !!p.activa };
         const { priv, ef } = await generarEfimera();
         const s = await derivar({ priv, efPar: a.ef, sid: a.s, ini: otro, res: yo, efIni: a.ef, efRes: ef, soyIni: false, ahora: deps.ahora() });
         if (!s) return { ok: false, motivo: "clave efímera inválida" };
@@ -390,6 +397,7 @@ export function crearSesionesCifradas(deps: DepsSesiones): SesionesCifradas {
         const firmado = await deps.firmar(resp);
         if (!firmado) return { ok: false, motivo: "no se pudo firmar la contestación" };
         instalar(p, s);
+        p.ultimo = { ts: a.ts, en: deps.ahora() };
         return { ok: true, respuesta: firmado, activa: true };
       }
       // res
@@ -401,6 +409,8 @@ export function crearSesionesCifradas(deps: DepsSesiones): SesionesCifradas {
         return { ok: false, motivo: "clave efímera inválida" };
       }
       instalar(p, s);
+      // Al contestar soltó el suyo: hasta los de ese mismo instante son de antes.
+      p.ultimo = { ts: a.ts + 1, en: deps.ahora() };
       return { ok: true, respuesta: null, activa: true };
     } catch {
       return { ok: false, motivo: "no se pudo derivar la clave de sesión" };
