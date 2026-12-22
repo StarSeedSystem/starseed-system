@@ -210,7 +210,7 @@ export function SeccionVersion() {
           <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-3">
             <label htmlFor="busqueda-automatica" className="min-w-0 text-sm">
               Buscar actualizaciones automáticamente
-              <span className="block text-xs text-muted-foreground">A los 20 segundos de abrir la app y cada 6 horas. Nunca se instala nada sin que lo aceptes.</span>
+              <span className="block text-xs text-muted-foreground">Al abrir la app, al volver a ella y cada 6 horas (cada 10 minutos en las versiones de prueba). Nunca se instala nada sin que lo aceptes.</span>
             </label>
             <Switch id="busqueda-automatica" checked={auto} onCheckedChange={cambiarAuto} aria-label="Buscar actualizaciones automáticamente" />
           </div>
