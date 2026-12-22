@@ -23,6 +23,12 @@ const BASE: Record<string, Base> = {
   reticulum: { mtu: 500, alcanceM: 15_000, energia: "baja", tiempoAire: "escaso", coste: "gratis", privacidad: "local", llevaFlujos: false, cifrado: "propio", permisos: ["red-local", "antena-lora"] },
   meshtastic: { mtu: 237, alcanceM: 10_000, energia: "baja", tiempoAire: "escaso", coste: "gratis", privacidad: "local", llevaFlujos: false, cifrado: "propio", permisos: ["bluetooth", "antena-lora"] },
   meshcore: { mtu: 255, alcanceM: 12_000, energia: "baja", tiempoAire: "escaso", coste: "gratis", privacidad: "local", llevaFlujos: false, cifrado: "propio", permisos: ["bluetooth", "antena-lora"] },
+  // (DSM1222) Medios que enseña Data Slayer y que faltaban. HaLow (802.11ah) es Wi‑Fi bajo 1 GHz: IP normal, lleva flujos.
+  halow: { mtu: 1500, alcanceM: 1500, energia: "media", tiempoAire: "normal", coste: "gratis", privacidad: "local", llevaFlujos: true, cifrado: "no-dice", permisos: ["red-local"] },
+  // Onda corta de radioaficionado: la norma prohíbe cifrar, así que va siempre en claro y solo lleva lo público.
+  hf: { mtu: 200, alcanceM: null, energia: "alta", tiempoAire: "escaso", coste: "gratis", privacidad: "servidor", llevaFlujos: false, cifrado: "sin-cifrar", permisos: ["licencia-radioaficion"], norma: "radioaficion" },
+  // Satélite de mensajes cortos (Iridium): llega a todo el planeta y se paga por mensaje.
+  satelite: { mtu: 340, alcanceM: null, energia: "media", tiempoAire: "escaso", coste: "datos", privacidad: "servidor", llevaFlujos: false, cifrado: "no-dice", permisos: ["pago-por-mensaje"], norma: "satelite" },
   titanio: { mtu: 1400, alcanceM: 1000, energia: "baja", tiempoAire: "libre", coste: "gratis", privacidad: "local", llevaFlujos: true, cifrado: "propio", permisos: ["bluetooth", "red-local"] },
 };
 
@@ -38,6 +44,9 @@ const ANCHO_DISENO: Record<string, number | null> = {
   meshtastic: 2,
   meshcore: 4,
   titanio: 20_000,
+  halow: 2_000,
+  hf: 0.05,
+  satelite: 1,
 };
 
 export function fichaBase(tipo: string): Base {

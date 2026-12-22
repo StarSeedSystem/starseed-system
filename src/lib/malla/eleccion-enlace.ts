@@ -12,6 +12,7 @@
  *       red local (host↔host): se señalizó por internet, pero el tráfico ya va por el Wi-Fi.
  *   2 · ese mismo canal por internet directo (NAT atravesado) o con ruta aún sin medir.
  *   3 · ese mismo canal reenviado por un servidor TURN.
+ * 3.5 · red Reticulum (malla cifrada de punta a punta por el medio que haya debajo).
  *   4 · relé cifrado del servidor del OS (solo mensajes).
  *   5 · radio LoRa (Meshtastic): solo mensajes CORTOS.
  * Dentro del mismo rango gana la menor latencia medida y luego la mayor capacidad medida.
@@ -37,7 +38,8 @@ import { lanaDeEnlace } from "./matriz-enlaces";
 import { esEnlaceWifiDirecto } from "./enlace-wifi-orquestacion";
 
 // (BLE1108A) `ble`: Bluetooth directo entre dos apps nativas (`ble:<id>`, bluetooth-directo-motor.ts).
-export type TipoEnlace = "local" | "nativo" | "ble" | "cuenta" | "par" | "rele" | "lora";
+// (DSM1222) `reticulum`: red Reticulum cifrada de punta a punta, por el medio que haya debajo (`conector-reticulum.ts`).
+export type TipoEnlace = "local" | "nativo" | "ble" | "cuenta" | "par" | "rele" | "lora" | "reticulum";
 export type ClaseEnvio = "mensaje" | "archivo" | "flujo";
 
 /** Protocolo con el que habla el enlace. Ausente = «starseed», el de siempre. */
@@ -135,6 +137,9 @@ export function rangoEnlace(e: EnlaceDisponible): number {
       if (e.ruta === "misma-red-local") return 1;
       if (e.ruta === "reenviado-turn") return 3;
       return 2;
+    // (DSM1222) Malla de punta a punta, sin servidor que guarde nada: antes que el relé del OS, detrás de los P2P medidos.
+    case "reticulum":
+      return 3.5;
     case "rele":
       return 4;
     case "lora":
@@ -159,6 +164,8 @@ export function motivoRango(e: EnlaceDisponible): string {
       return e.ruta === "internet-directo" ? "canal P2P por internet" : "canal P2P (ruta aún sin medir)";
     case 3:
       return "canal P2P reenviado por un servidor TURN";
+    case 3.5:
+      return "red Reticulum (malla cifrada de punta a punta)";
     case 4:
       return "relé cifrado del servidor del OS";
     case 5:
