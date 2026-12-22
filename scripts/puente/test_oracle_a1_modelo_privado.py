@@ -37,8 +37,8 @@ class ModeloPrivadoEnEstado(unittest.TestCase):
                 return ollama_habilitado
             return original_exists(path)
         
-        # Mock _http para /api/version
-        def mock_http(self, url, extra=()):
+        # Mock _http para /api/version (staticmethod, no self)
+        def mock_http(url, extra=()):
             if "api/version" in url:
                 return ("200" if version_ok else "000", 10)
             return ("000", 10)
@@ -79,11 +79,12 @@ class ModeloPrivadoEnEstado(unittest.TestCase):
         self.mock_exists.start()
         self.addCleanup(self.mock_exists.stop)
         
-        self.mock_habilitado = mock.patch.object(A.Nodo, "_habilitado", lambda self, u: ollama_habilitado and u == "ollama.service")
+        # Patch staticmethods correctly: replace the function in __dict__
+        self.mock_habilitado = mock.patch.object(A.Nodo, "_habilitado", staticmethod(lambda u: ollama_habilitado and u == "ollama.service"))
         self.mock_habilitado.start()
         self.addCleanup(self.mock_habilitado.stop)
         
-        self.mock_activo = mock.patch.object(A.Nodo, "_activo", lambda self, u: "active" if u == "ollama.service" else "inactive")
+        self.mock_activo = mock.patch.object(A.Nodo, "_activo", staticmethod(lambda u: "active" if u == "ollama.service" else "inactive"))
         self.mock_activo.start()
         self.addCleanup(self.mock_activo.stop)
         
@@ -91,12 +92,12 @@ class ModeloPrivadoEnEstado(unittest.TestCase):
         self.mock_leer.start()
         self.addCleanup(self.mock_leer.stop)
         
-        self.mock_http = mock.patch.object(A.Nodo, "_http", mock_http)
+        self.mock_http = mock.patch.object(A.Nodo, "_http", staticmethod(mock_http))
         self.mock_http.start()
         self.addCleanup(self.mock_http.stop)
         
         if cgroup_mem_mb is not None:
-            self.mock_mem = mock.patch.object(A.Nodo, "_memoria_servicio_mb", lambda self, u: cgroup_mem_mb)
+            self.mock_mem = mock.patch.object(A.Nodo, "_memoria_servicio_mb", staticmethod(lambda u: cgroup_mem_mb))
             self.mock_mem.start()
             self.addCleanup(self.mock_mem.stop)
 
