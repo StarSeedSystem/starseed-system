@@ -148,7 +148,7 @@ function SeccionTareas({ titulo, tareas, esActiva }: { titulo: string; tareas: T
       <h4 className="text-[10px] font-semibold uppercase tracking-wide text-white/50">{titulo}</h4>
       <ol aria-label={titulo} className="space-y-1" role="list">
         {tareas.map((t) => (
-          <TareaFila key={t.id} tarea={t} esActiva={esActiva && t.estado === "activa"} />
+          <TareaFila key={t.id} tarea={t} esActiva={!!esActiva && t.estado === "activa"} />
         ))}
       </ol>
     </div>
