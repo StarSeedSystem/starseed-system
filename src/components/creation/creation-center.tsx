@@ -27,6 +27,7 @@ import { QuickPublisher } from "@/components/creation/quick-publisher";
 import { PizarrasPanel } from "@/components/creation/pizarras-panel";
 import { PestanaPublicacion } from "@/components/creacion/pestana-publicacion";
 import { PestanaCreadores } from "@/components/creacion/pestana-creadores";
+import { PestanaProyectos } from "@/components/creacion/pestana-proyectos";
 import { abrirHerramientaCreacion } from "@/lib/creacion/ventanas";
 import {
     parseDestParam,
@@ -48,7 +49,7 @@ import { EntityCreationRow } from "@/components/creation/creation-fields";
 
 // ── Áreas ────────────────────────────────────────────────────────────────────
 
-type AreaId = "lienzo" | "editor" | "fragua" | "pizarras" | "publicar" | "entidades";
+type AreaId = "lienzo" | "editor" | "fragua" | "pizarras" | "publicar" | "entidades" | "proyectos";
 
 const AREAS: Array<{ id: AreaId; label: string; desc: string; icon: LucideIcon }> = [
     { id: "lienzo", label: "Lienzo Universal", desc: "Publicaciones por bloques", icon: Sparkles },
@@ -57,12 +58,13 @@ const AREAS: Array<{ id: AreaId; label: string; desc: string; icon: LucideIcon }
     { id: "editor", label: "Editor Universal", desc: "Edita cualquier sección del OS", icon: Pencil },
     { id: "fragua", label: "Fragua de Widgets", desc: "Widgets generados con IA", icon: Hammer },
     { id: "pizarras", label: "Pizarras", desc: "Espacio de trabajo ilimitado", icon: Presentation },
+    { id: "proyectos", label: "Proyectos", desc: "Lista con filtros (míos, compartidos, públicos)", icon: Hammer },
     { id: "publicar", label: "Zona de Publicación", desc: "Publicar por contexto", icon: Send },
 ];
 
 function parseAreaParam(raw: string | null): AreaId {
     const k = (raw ?? "").trim().toLowerCase();
-    if (k === "fragua" || k === "pizarras" || k === "publicar" || k === "lienzo" || k === "editor" || k === "entidades") return k;
+    if (k === "fragua" || k === "pizarras" || k === "publicar" || k === "lienzo" || k === "editor" || k === "entidades" || k === "proyectos") return k;
     return "lienzo";
 }
 
@@ -272,6 +274,7 @@ export function CreationCenter({ areaFija, sinNavegacion = false }: { areaFija?:
                 {area === "editor" && <EditorPanel />}
                 {area === "fragua" && <FraguaPanel />}
                 {area === "pizarras" && <PizarrasPanel />}
+                {area === "proyectos" && <PestanaProyectos />}
                 {area === "publicar" && <PestanaPublicacion initialDest={dest ?? undefined} />}
                 {area === "entidades" && <PestanaCreadores />}
             </div>
