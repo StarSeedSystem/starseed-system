@@ -33,7 +33,7 @@ import type { EstadoFinal, EventoSesion, LineaPlan, ResultadoSesion } from "./se
 import { CapaTinta } from "./tinta";
 import type { Orden } from "./gramatica-tipos";
 import type { ResultadoTinta } from "./tinta";
-import { hablarRespuesta, detenerRespuestaActual } from "./voz-respuesta";
+import { crearVozControl, decidirVoz, type DepsVozControl, type OrdenVoz, type VozControl } from "./voz";
 
 export type EstadoCompanero =
   | "inactivo"
@@ -121,6 +121,8 @@ export interface DependenciasControlUI {
   backendRegistro?: BackendRegistro;
   /** Intervalo mínimo entre anuncios (ms). Freefall: 1,5 s; StarSeed: 1 s. */
   intervaloAnuncioMs?: number;
+  /** Oído, voz y corte de voz (por defecto, los de esta neurona). */
+  voz?: DepsVozControl;
 }
 
 const ESTADO_DE_FINAL: Readonly<Record<EstadoFinal, EstadoCompanero>> = {
@@ -178,11 +180,13 @@ export class ControladorControlUI {
   private temporizadorQuieto: ReturnType<typeof setTimeout> | null = null;
   /** Motivo por el que no se pudo guardar el registro (`null`: guardado o nada que guardar). */
   private guardado: Promise<string | null> = Promise.resolve(null);
+  private voz: VozControl;
   /** Registro local de las sesiones del orbe y del dock: nunca se envía; al cerrar se guarda cifrado. */
   readonly registro = registroDeEventos({ tokens: () => this.control?.resultado?.tokens ?? NaN });
 
   constructor(deps: DependenciasControlUI = {}) {
     this.deps = deps;
+    this.voz = crearVozControl(deps.voz);
     const a = this.ajustes();
     this.estado = {
       abierta: false,
@@ -224,6 +228,7 @@ export class ControladorControlUI {
 
   private poner(parche: Partial<EstadoControlUI>): void {
     this.estado = { ...this.estado, ...parche };
+    if (!this.viva()) this.voz.dejarDeEscuchar();
     for (const fn of [...this.oyentes]) {
       try {
         fn();
@@ -231,6 +236,11 @@ export class ControladorControlUI {
         /* un oyente roto no para a los demás */
       }
     }
+  }
+
+  /** La sesión corre, está en pausa o espera la pastilla. */
+  private viva(): boolean {
+    return admiteEntrada(this.estado) || this.estado.pendiente !== null;
   }
 
   private ajustes(): AjustesControlDirecto {
@@ -300,7 +310,7 @@ export class ControladorControlUI {
   /** Cierra la caja. Si algo corre, lo para antes (nada sigue actuando sin estar a la vista). */
   cerrar(): void {
     this.olvidarEspera();
-    if (admiteEntrada(this.estado) || this.estado.pendiente) this.detener("Cerrada la caja del control directo");
+    if (this.viva()) this.detener("Cerrada la caja del control directo");
     this.poner({ abierta: false, origen: null, objetivo: null, estado: "inactivo", avisoSalida: false });
   }
 
@@ -361,12 +371,15 @@ export class ControladorControlUI {
     }
   }
 
-  /** Empieza una tarea (escrita o dictada). En el primer uso, siempre en ensayo. */
-  async pedir(texto: string, opciones?: { neuronaDestino?: string }): Promise<ResultadoSesion | null> {
+  /**
+   * Empieza una tarea (escrita o dictada). En el primer uso, siempre en ensayo. Con `porVoz` (o sin
+   * «pulsar para hablar») el oído local sigue atento a «para», «sí» y «no» mientras la sesión viva.
+   */
+  async pedir(texto: string, opciones?: { neuronaDestino?: string; porVoz?: boolean }): Promise<ResultadoSesion | null> {
     const peticion = (texto ?? "").trim();
     const neuronaDestino = opciones?.neuronaDestino;
     if (!peticion || this.estado.corriendo) return null;
-    await detenerRespuestaActual();
+    await this.voz.callar();
     const a = this.ajustes();
     if (receptoresSinConsentimiento(a).length > 0) {
       this.poner({ abierta: true, avisoSalida: true, peticion });
@@ -393,6 +406,9 @@ export class ControladorControlUI {
       cuentaAtras: a.cuentaAtras,
       mostrarCompanero: a.companero.mostrar,
     });
+    if (opciones?.porVoz ?? !a.voz.pulsarParaHablar) {
+      this.voz.escuchar((t) => void this.procesarTranscripcion(t), a.voz.idioma === "auto" ? undefined : a.voz.idioma);
+    } else this.voz.dejarDeEscuchar();
     this.guardado = Promise.resolve(null);
     this.anunciar(primerEnsayo ? "Primer uso: ensayo. Te enseño dónde actuaría sin tocar nada." : `Pensando: ${peticion}`);
     let resultado: ResultadoSesion | null = null;
@@ -467,8 +483,7 @@ export class ControladorControlUI {
         if (lineaTexto.startsWith("say ")) {
           const texto = lineaTexto.slice(4).trim().replace(/^"|"$/g, "");
           if (texto) {
-            const a = this.ajustes();
-            void hablarRespuesta(texto, { voz: a.voz });
+            void this.voz.hablar(texto, this.ajustes().voz);
           }
         }
         return;
@@ -520,8 +535,7 @@ export class ControladorControlUI {
     this.anunciar(`${PALABRA_ESTADO[estado]}. ${mensaje}`);
     // Hablar respuesta final: si hay un resumen distinto del último say, reproducirlo
     if (resumen && resumen !== ultimoSay) {
-      const a = this.ajustes();
-      void hablarRespuesta(resumen, { voz: a.voz });
+      void this.voz.hablar(resumen, this.ajustes().voz);
     }
     const gen = this.generacion;
     void this.guardado.then((motivo) => {
@@ -589,7 +603,7 @@ export class ControladorControlUI {
   detener(motivo = "Parada pedida por la persona"): void {
     const c = this.control;
     this.olvidarEspera();
-    void detenerRespuestaActual();
+    void this.voz.callar();
     if (c) c.detener(motivo);
     if (!this.estado.corriendo) {
       // Sin bucle en marcha (pendiente o en pausa): la sesión queda parada aquí mismo.
@@ -599,6 +613,14 @@ export class ControladorControlUI {
       this.poner({ estado: "parado" });
     }
     this.anunciar("Parado");
+  }
+
+  /** Lo que oye el micrófono con la sesión viva: «para» la detiene; «sí» y «no» contestan la pastilla. */
+  procesarTranscripcion(texto: string): OrdenVoz | null {
+    const orden = decidirVoz(texto, { activa: this.viva(), pendiente: this.estado.pendiente !== null, enEco: this.voz.enEco() });
+    if (orden === "parar") this.detener("Parada por voz");
+    else if (orden) void this.confirmar(orden === "si");
+    return orden;
   }
 
   /** Un Esc de la persona; dos en menos de un segundo paran. Siempre activo, en cualquier modo. */
@@ -614,7 +636,7 @@ export class ControladorControlUI {
     }
     if (paro) {
       this.olvidarEspera();
-      void detenerRespuestaActual();
+      void this.voz.callar();
       if (!this.estado.corriendo) {
         this.generacion += 1;
         this.poner({ estado: "parado", pendiente: null, final: "stopped", mensaje: "Parado con Esc dos veces." });
@@ -639,6 +661,8 @@ export class ControladorControlUI {
   /** Para pruebas y desmontaje. */
   destruir(): void {
     this.olvidarEspera();
+    this.voz.dejarDeEscuchar();
+    void this.voz.callar();
     if (this.temporizadorAnuncio) clearTimeout(this.temporizadorAnuncio);
     this.temporizadorAnuncio = null;
     this.oyentes.clear();
