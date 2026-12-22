@@ -26,6 +26,7 @@ import {
   type AjustesControlDirecto,
   type ParcheAjustesControl,
 } from "./perfil";
+import { registroDeEventos } from "./registro";
 import type { EstadoFinal, EventoSesion, LineaPlan, ResultadoSesion } from "./sesion";
 
 export type EstadoCompanero =
@@ -157,6 +158,8 @@ export class ControladorControlUI {
   private resolverObjetivo: ((linea: string) => RectViewport | null) | null = null;
   /** Número de la sesión actual: los resultados de una sesión vieja no pisan la nueva. */
   private generacion = 0;
+  /** Registro local de las sesiones del orbe y del dock: solo en memoria, nunca se envía. */
+  readonly registro = registroDeEventos({ tokens: () => this.control?.resultado?.tokens ?? NaN });
 
   constructor(deps: DependenciasControlUI = {}) {
     this.deps = deps;
@@ -381,6 +384,7 @@ export class ControladorControlUI {
         reloj: this.deps.reloj ?? extra.reloj,
         alEvento: (e) => {
           if (gen === this.generacion) this.alEvento(e);
+          if (a.historial.guardar) this.registro.alEvento(e);
           try {
             extra.alEvento?.(e);
           } catch {

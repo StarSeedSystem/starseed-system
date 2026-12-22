@@ -4,6 +4,9 @@
  */
 import { describe, it, expect } from "vitest";
 import { leerRegistro, registroDeEventos } from "../registro";
+import { ControladorControlUI } from "../control-ui";
+import type { ControlDirecto } from "../crear-control";
+import { ajustesPorDefecto } from "../perfil";
 import { SesionControl, crearPlanificadorFalso, type LineaPlan } from "../sesion";
 
 const linea = (extra: Partial<LineaPlan> = {}): LineaPlan => ({
@@ -64,6 +67,33 @@ describe("registro de sesión", () => {
     const fin = (final: "paused" | "done") => r.alEvento({ tipo: "final", final, mensaje: "" });
     turno(1); fin("paused"); turno(2); fin("done"); turno(1); fin("paused"); turno(1);
     expect(leerRegistro(r.texto()).filter((e) => e.ev === "session")).toHaveLength(3);
+  });
+
+  it("la sesión del orbe queda en el registro; con «guardar historial» apagado, no", async () => {
+    const pedirCon = async (guardar: boolean) => {
+      const ajustes = ajustesPorDefecto();
+      ajustes.historial.guardar = guardar;
+      const ui = new ControladorControlUI({
+        leerAjustes: () => ajustes,
+        guardarAjustes: () => ajustes,
+        objetivo: () => null,
+        crear: (o) =>
+          ({
+            resultado: { tokens: 7 },
+            ejecutar: async () => {
+              o.alEvento?.({ tipo: "turno", turno: 1 });
+              o.alEvento?.({ tipo: "final", final: "done", mensaje: "" });
+              return { final: "done", mensaje: "", plan: [], dicho: [] };
+            },
+          }) as unknown as ControlDirecto,
+      });
+      await ui.pedir("pulsa Enviar");
+      return leerRegistro(ui.registro.texto());
+    };
+    const eventos = await pedirCon(true);
+    expect(eventos.map((e) => e.ev)).toEqual(["session", "turn", "run_done"]);
+    expect(eventos[2]).toMatchObject({ tokens: 7, costeUsd: null });
+    expect(await pedirCon(false)).toEqual([]);
   });
 
   it("leerRegistro acepta BOM, ignora basura y la última línea cortada, quita campos desconocidos y no lanza", () => {
