@@ -1,0 +1,41 @@
+{
+ "ola": "nube-20261221",
+ "tareas": [
+  {
+   "id": "BLQ1220D",
+   "ola": "1220 · Reparar bloqueadas: el sistema que fabrica atascos y el trabajo que sigue haciendo falta",
+   "titulo": "La revisión bloqueante guarda la objeción y un bloqueo sin segunda opinión queda «sin confirmar»",
+   "archivos": [
+    "scripts/enjambre/starseed-enjambre.py",
+    "scripts/enjambre/test_revision_objecion_1220.py"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto en main, responde «NO APLICA: <por qué>» y no toques nada.\n\nContexto: triaje del 19-12 (doc «MetaGenesis: triaje de las tareas bloqueadas y ola de reparación 1220»), comprobado en la Mac por la dirección el 20-12.\nEn las cuatro bloqueantes del triaje (HIS1214A, SEL1214Cb, TXP1214A, EDF1214Db) no quedó escrita la objeción del revisor:\nhubo que adivinarla leyendo el diff. Y se trató como confirmado un bloqueo que nadie confirmó. En `starseed-enjambre.py`:\n`revision_bloqueante(rev)` (hacia la línea 9703) decide por lo que sigue a «Seguimiento:»; `debe_pedir_visto_bueno(...)`\n(hacia la 9297) habla de «bloqueo confirmado por segunda opinión». Arreglo: (1) guarda en progreso el texto de la objeción\n(lo que sigue a «sí, bloqueante —», recortado a 400 caracteres) en un campo `objecion` y en la nota; (2) si no hubo segunda\nopinión de OTRO proveedor que lo confirme, el estado o la nota dicen «bloqueante sin confirmar» y no cuenta como confirmado.\nPruebas puras: objeción extraída, recortada, y la marca «sin confirmar» cuando falta la segunda opinión.\n\nReglas: como mucho los archivos listados; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; pruebas deterministas, sin red ni ssh reales (dobles), que fallen sin tu cambio; corre solo las tuyas y las del módulo que tocas (`python3 -m pytest <archivo> -q`). No toques `~/.local/bin` (la instalación la hace la dirección). Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. Ningún agente marca nada como aprobado por el dueño.",
+   "capacidad": "gratuita",
+   "dependencias_ya_en_main": [
+    "BLQ1220C"
+   ]
+  },
+  {
+   "id": "BLQ1220F",
+   "ola": "1220 · Reparar bloqueadas: el sistema que fabrica atascos y el trabajo que sigue haciendo falta",
+   "titulo": "Las REAPLICAR con todo «sustituido» se cierran como NO APLICA y no nacen por los render_assets_*.tar.gz",
+   "archivos": [
+    "scripts/puente/reaplicar_cuarentena.py",
+    "scripts/puente/test_reaplicar_sustituido_1220.py"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto en main, responde «NO APLICA: <por qué>» y no toques nada.\n\nContexto: triaje del 19-12 (doc «MetaGenesis: triaje de las tareas bloqueadas y ola de reparación 1220»), comprobado en la Mac por la dirección el 20-12.\nREAPLICAR-20261206-001153-d1b: el reaplicador dijo dos veces «sustituido por un commit posterior» para sus 6 archivos\n(`scripts/puente/reaplicar_cuarentena.py`, hacia la línea 155), pero la tarea siguió viva: la puerta la rechazó por no tocar\nnada y opencode no puede leer la cuarentena. REAPLICAR-20261209-212137 era `render_assets_scene.blend.tar.gz`, un artefacto\nde pruebas que ya se puso en cuarentena 3 veces. Arreglo: (1) si todos los archivos de una reaplicación salen «sustituido por\nun commit posterior», la tarea se cierra como `no_aplica` con ese motivo, sin agente; (2) nunca se crea una REAPLICAR para\n`render_assets_*.tar.gz` (ni otros artefactos de prueba que el módulo ya reconozca). Pruebas puras.\n\nReglas: como mucho los archivos listados; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; pruebas deterministas, sin red ni ssh reales (dobles), que fallen sin tu cambio; corre solo las tuyas y las del módulo que tocas (`python3 -m pytest <archivo> -q`). No toques `~/.local/bin` (la instalación la hace la dirección). Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. Ningún agente marca nada como aprobado por el dueño.",
+   "capacidad": "gratuita",
+   "dependencias_ya_en_main": [
+    "BLQ1220C"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1221-221738.json": [
+   "BLQ1220D",
+   "BLQ1220F"
+  ]
+ }
+}
