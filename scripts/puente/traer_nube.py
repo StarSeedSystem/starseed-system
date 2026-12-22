@@ -409,7 +409,7 @@ def seleccionar_tareas_nube_ola(tareas, progreso, libre_para=None):
         if not any(c.get("nuevo") or c.get("tipo") == "ola" for c in commits
                    if c.get("tipo") in ("salvavidas", "ola", "otro")):
             continue
-        motivo = "trabajo de la nube recuperado de %s" % rama
+        motivo = _NOTA_RECUPERADA + rama
         if estado == "reasignada" and tid in libre_para:
             motivo += " (reasignación liberada: %s)" % libre_para[tid]
         salida.append({
@@ -420,6 +420,35 @@ def seleccionar_tareas_nube_ola(tareas, progreso, libre_para=None):
             "estado_nuevo": "pendiente_aprobacion",
         })
     return salida
+
+
+#: Nota con la que NUB1217A dejaba lo recuperado en «pendiente_aprobacion».
+_NOTA_RECUPERADA = "trabajo de la nube recuperado de "
+
+
+def recuperadas_en_espera(progreso):
+    """PURA (NUB1222A). [(tid, rama)] de lo recuperado de `nube-ola/` que sigue en «pendiente_aprobacion».
+
+    (Medido el 22-12) 34 tareas llevaban así desde el 20-12 y frenaban a todas las que dependen de ellas: el aprobador
+    solo mira ramas locales `ola/<ID>` y se saltaba estas en silencio. Se leen del progreso, no por fecha: aunque la
+    rama pase de 48 h o conste como recuperada, nadie más las recoge."""
+    salida = []
+    for tid, e in (progreso or {}).items():
+        if (isinstance(e, dict) and e.get("estado") == "pendiente_aprobacion" and es_rama_nube_ola(e.get("rama"))
+                and str(e.get("nota") or "").startswith(_NOTA_RECUPERADA)):
+            salida.append((tid, e["rama"]))
+    return sorted(salida)
+
+
+def cierre_recuperada(entrada, sucesora):
+    """PURA (NUB1222A). Campos con los que se cierra una recuperada que ya no hay que traer ni reparar, o None."""
+    if entrada.get("accion") != "superada":
+        return None
+    if sucesora:
+        return {"estado": "sustituida", "nota": "continúa como %s (traer_nube)" % sucesora}
+    if str(entrada.get("motivo") or "").startswith("ya está en main"):
+        return {"estado": "commit", "nota": "ya está en main (traer_nube)"}
+    return None
 
 
 REPARACIONES_MAX = 3
@@ -1404,21 +1433,22 @@ def _revisar(aplicar, espera_integrar_s):
             libre = libre_de_su_reasignacion(f["rama"], entrada_p, vivo, ahora_ts)
             if libre:
                 libre_para[tid] = libre
-    seleccionadas = seleccionar_tareas_nube_ola(filas_ola, progreso, libre_para)
-    for s in seleccionadas:
-        clave = "%s|%s" % (s["rama"], s["tid"])
-        # Evitar duplicados con lo que ya trajo inventario()
-        if not any(e["clave"] == clave for e in entradas):
-            entradas.append({
-                "rama": s["rama"],
-                "tid": s["tid"],
-                "commits": next((f["commits"] for f in filas_ola if f["rama"] == s["rama"]), []),
-                "fecha": next((f["fecha"] for f in filas_ola if f["rama"] == s["rama"]), ""),
-                "accion": "recuperar",
-                "motivo": s["motivo"],
-                "clave": clave,
-                "estado_nuevo": s["estado_nuevo"],
-            })
+    seleccionadas = {s["tid"]: s["rama"] for s in seleccionar_tareas_nube_ola(filas_ola, progreso, libre_para)}
+    # (NUB1222A) Lo recuperado en pasadas anteriores que nadie decidió: se relee su rama, tenga la fecha que tenga.
+    en_espera = dict(recuperadas_en_espera(progreso))
+    for tid, rama in en_espera.items():
+        if seleccionadas.setdefault(tid, rama) == rama and not any(f["rama"] == rama for f in filas_ola):
+            filas_ola += filas_de_ref("origin/" + rama, rama)
+    for tid, rama in seleccionadas.items():
+        clave = "%s|%s" % (rama, tid)
+        fila = next((f for f in filas_ola if f["rama"] == rama and f["tid"] == tid), None)
+        if fila is None or any(e["clave"] == clave for e in entradas):
+            continue
+        # Las mismas reglas que `nube/*`: lo que la nube integró se trae comprobado; lo que quedó a medias se continúa.
+        cola_t, tarea_t = colas.get(tid) or ("", {})
+        accion, motivo = decidir(tid, fila["commits"], id_en_asuntos(tid, asuntos), (progreso.get(tid) or {}).get("estado"),
+                                 cola_t, libre=libre_para.get(tid), tarea=tarea_t)
+        entradas.append(dict(fila, accion=accion, motivo=motivo, clave=clave, recuperada=True))
     entradas = elegir_por_tarea(entradas)
 
     # TRN1106A: si una tarea tiene sucesora viva, archivar en lugar de traer/reparar
@@ -1427,6 +1457,7 @@ def _revisar(aplicar, espera_integrar_s):
         if suc:
             e["accion"] = "superada"
             e["motivo"] = "archivar → la cadena sigue viva en %s" % suc
+            e["sucesora"] = suc
 
     traidas, reparadas, esperando, superadas_nuevas = [], [], [], []
     recuperadas_ahora = []
@@ -1440,7 +1471,27 @@ def _revisar(aplicar, espera_integrar_s):
         # (2026-10-12) Sin el cerrojo `integrar` mientras se comprueba: cada tarea se comprueba en su
         # carpeta y `_traer` solo lo toma para el avance rápido de main. Antes se tenía durante TODA la
         # pasada (tsc de hasta 30 min en la Mac) y el orquestador no podía integrar nada mientras.
+        for e in [x for x in entradas if x.get("recuperada")]:
+            if e["accion"] == "traer":
+                # Reservada mientras se comprueba: sin esto seguiría «pendiente» y otro medio la repetiría.
+                recuperadas_antes.add(e["rama"])
+                if e["tid"] not in en_espera:
+                    _actualizar_progreso({e["tid"]: {"estado": "pendiente_aprobacion", "rama": e["rama"],
+                                                     "nota": _NOTA_RECUPERADA + e["rama"]}})
+                    recuperadas_ahora.append({"tid": e["tid"], "rama": e["rama"]})
+            elif e["tid"] in en_espera and not any(
+                    x["tid"] == e["tid"] and x["accion"] in ("traer", "reparar", "esperar") for x in entradas):
+                cierre = cierre_recuperada(e, e.get("sucesora"))
+                if cierre:
+                    _actualizar_progreso({e["tid"]: cierre})
+        estado["nube_ola_recuperadas"] = sorted(recuperadas_antes)
+        comprobadas = 0
         for e in [x for x in entradas if x["accion"] == "traer"]:
+            if e.get("recuperada"):
+                comprobadas += 1
+                if comprobadas > RESCATES_POR_PASADA:  # cada una prepara una carpeta entera en la Mac
+                    e["accion"], e["motivo"] = "esperar", "recuperada de la nube: se comprueba en la próxima pasada"
+                    continue
             ok, detalle, del_medio = _traer(e, espera_integrar_s)
             if not ok and del_medio:
                 # Fallo de la máquina, no de la tarea: se reintenta, sin crear sucesora.
@@ -1483,23 +1534,6 @@ def _revisar(aplicar, espera_integrar_s):
             hechas_antes[e["clave"]] = {"accion": "reparada", "nuevo": nuevo, "t": time.strftime("%Y-%m-%d %H:%M:%S"),
                                         "rescate": "reparada con la lectura de CAP1025A"}
             reparadas.append({"tid": e["tid"], "nuevo": nuevo, "motivo": e["motivo"][:160]})
-        # NUB1217A: tareas recuperadas de nube-ola — se marcan "pendiente_aprobacion"
-        # para que aprobador_automatico.py las decida con sus puertas (ya acepta `rama` en la entrada).
-        recuperadas_ahora = []
-        for e in [x for x in entradas if x["accion"] == "recuperar"]:
-            _actualizar_progreso({
-                e["tid"]: {
-                    "estado": "pendiente_aprobacion",
-                    "rama": e["rama"],
-                    "nota": e["motivo"],
-                }
-            })
-            hechas_antes[e["clave"]] = {"accion": "recuperada", "t": time.strftime("%Y-%m-%d %H:%M:%S")}
-            recuperadas_ahora.append({"tid": e["tid"], "rama": e["rama"]})
-        # Actualizar el set de ramas ya recuperadas para no repetirlas
-        if recuperadas_ahora:
-            recuperadas_antes.update(r["rama"] for r in recuperadas_ahora)
-            estado["nube_ola_recuperadas"] = sorted(recuperadas_antes)
         # (2026-10-25, CAP1025A) Lo que una pasada antigua tomó por «a medias» siendo una integración de la nube.
         try:
             rescate = rescatar(hechas_antes, asuntos, aplicar=True, espera_integrar_s=espera_integrar_s)
