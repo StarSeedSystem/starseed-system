@@ -19,8 +19,15 @@ arreglo; si la misma causa se repite, la agenda adelanta su comprobación.
 """
 from __future__ import annotations
 
+import contextlib
+import fcntl
 import json
 import os
+import re
+import signal
+import socket
+import subprocess
+import sys
 import time
 from pathlib import Path
 from typing import Any, Callable
@@ -229,6 +236,12 @@ TIPOS_DIRECTOR: dict[str, dict[str, Any]] = {
         "enfriamiento_s": 60 * 60,
         "descripcion": "Director de uso de medios: pasa el parte de 48 h y avisa de los que tienen cupo y nadie usa",
     },
+    "medidores_sueltos": {
+        "ritmo_s": 6 * 60 * 60,  # cada 6 horas (AUD1217B-O1); sin «periodico» por lo mismo que uso_medios
+        "disparadores": [],
+        "enfriamiento_s": 60 * 60,
+        "descripcion": "Director de medidores sueltos: sesiones de este aparato, capacidades de Hermes y novedades de NotebookLM",
+    },
     "contactos": {
         "ritmo_s": 30 * 60,  # cada 30 min
         "disparadores": ["mensaje_nuevo_canal", "periodico"],
@@ -249,7 +262,7 @@ TIPOS_DIRECTOR: dict[str, dict[str, Any]] = {
 #: disparo (sin último disparo registrado)» y nunca llegaban a ejecutar su comprobación.
 DIRECTORES_ARRANQUE_PRIMERO = frozenset({
     "presidente", "produccion", "pruebas", "verificacion", "diseno", "protectores", "supervisores",
-    "salud_medios", "vigia_mando", "uso_medios",
+    "salud_medios", "vigia_mando", "uso_medios", "medidores_sueltos",
 })
 
 
@@ -737,6 +750,196 @@ class DirectorSchedule:
         return resultado
 
 
+# ── (AUD1217B-O1) medidores sueltos: módulos que medían bien y nadie llamaba ─────────────
+
+MEDIDORES_JSON = "~/.starseed/medidores-sueltos.json"
+MEDIDORES_CERROJO = "~/.starseed/cerrojos/medidores-sueltos.lock"
+MEDIDORES_TOPE_S = 8 * 60
+#: Cómo se dice cada estado de `sesiones_medios`. «ok» = la herramienta respondió, no siempre que haya sesión.
+_ESTADOS_SESION = (("sin_sesion", "sin sesión"), ("sin_cupo", "sin cupo"), ("sin_instalar", "sin instalar"),
+                   ("no_pude_comprobar", "sin comprobar"))
+
+
+def _pieza_sesiones(salida: str) -> dict[str, Any]:
+    """PURA. De la tabla solo salen nombres y estados: el motivo puede llevar correos o direcciones."""
+    por_estado: dict[str, list[str]] = {}
+    for linea in salida.splitlines():
+        m = re.match(r"\S+ +([a-z0-9-]+) +(ok|sin_sesion|sin_cupo|no_pude_comprobar) (.*)", linea)
+        if m:
+            estado = "sin_instalar" if m.group(3).strip().startswith("no instalado") else m.group(2)
+            por_estado.setdefault(estado, []).append(m.group(1))
+    if not por_estado:
+        return {"ok": False, "texto": "la tabla de sesiones salió vacía"}
+    partes = ["responden: " + (", ".join(por_estado.get("ok", [])) or "ninguna")]
+    partes += ["%s: %s" % (nombre, ", ".join(por_estado[e])) for e, nombre in _ESTADOS_SESION if e in por_estado]
+    return {"ok": True, "texto": "; ".join(partes)}
+
+
+def _pieza_hermes(salida: str) -> dict[str, Any]:
+    """PURA. Solo la línea que el módulo prepara para el chat; los detalles se quedan en su archivo."""
+    return {"ok": True, "texto": str(json.loads(salida)["linea"])[:600]}
+
+
+def _pieza_notebooklm(salida: str) -> dict[str, Any]:
+    """PURA. Los cuadernos son privados: solo números y por dónde se leyeron."""
+    d = json.loads(salida)
+    if not d.get("via"):
+        return {"ok": False, "texto": str(d.get("motivo") or "sin lectura")[:200]}
+    fallos = int(d.get("fallos") or 0)
+    return {"ok": True, "texto": "se leen por %s" % d["via"], "novedades": int(d["novedades"]),
+            "detalle": " · %d cuadernos, %d novedades%s" % (
+                int(d["cuadernos"]), int(d["novedades"]), ", %d lecturas sin hacer" % fallos if fallos else "")}
+
+
+def _medio_local() -> str | None:
+    """El nombre de este aparato en `sesiones_medios`, o None si no está en su tabla."""
+    from nodo_metagenesis_medio import detectar_medio
+    medio = {"mac": "mac", "oracle-a1": "a1", "gh-actions": "github-actions"}.get(detectar_medio())
+    return medio or ("maggabox" if socket.gethostname().startswith("starseed-nodo-1") else None)
+
+
+def _correr_medidor(guion: str, args: list[str], tope_s: int = MEDIDORES_TOPE_S) -> tuple[int | None, str, str]:
+    """(código, salida, motivo del medio). Va en su propio grupo, que se cierra entero pase lo que pase."""
+    p = None
+    try:
+        p = subprocess.Popen([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), guion), *args],
+                             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True, start_new_session=True)
+        salida, _ = p.communicate(timeout=tope_s)
+        return p.returncode, salida or "", ""
+    except subprocess.TimeoutExpired:
+        return None, "", "pasó de %d min" % (tope_s // 60)
+    finally:
+        if p is not None:
+            for senal in (signal.SIGTERM, signal.SIGKILL):
+                with contextlib.suppress(OSError):  # el grupo ya no existe
+                    os.killpg(p.pid, senal)
+                with contextlib.suppress(subprocess.TimeoutExpired):
+                    p.wait(timeout=5)
+
+
+def _avisar_medidores(texto: str) -> None:
+    import director_chat
+    director_chat.publicar(texto, de="director-medidores", rol="director", tipo="informe")
+
+
+def pasada_medidores(ahora: float, correr=_correr_medidor, avisar=_avisar_medidores,
+                     medio: str | None = None) -> dict[str, Any]:
+    """Corre los tres medidores, guarda el parte y avisa solo de lo que cambió. Un fallo no para a los demás."""
+    cerrojo = os.path.expanduser(MEDIDORES_CERROJO)
+    os.makedirs(os.path.dirname(cerrojo), exist_ok=True)
+    with open(cerrojo, "a+") as candado:  # cerrar el archivo suelta el cerrojo, también si el proceso muere
+        try:
+            fcntl.flock(candado, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            return {"ok": True, "hecho": "ya hay una pasada de medidores en marcha"}
+        return _pasada_medidores(ahora, correr, avisar, medio or _medio_local())
+
+
+def _pasada_medidores(ahora: float, correr, avisar, medio: str | None) -> dict[str, Any]:
+    ruta = os.path.expanduser(MEDIDORES_JSON)
+    previo = _leer_json(ruta, {})
+    antes = (previo.get("piezas") if isinstance(previo, dict) else None) or {}
+    ordenes = (
+        ("sesiones", "sesiones_medios.py", ["comprobar", medio] if medio else None, _pieza_sesiones,
+         "este aparato no está en la tabla de sesiones"),
+        ("hermes", "hermes_capacidades.py", ["comprobar", "--sin-publicar"] if medio == "mac" else None, _pieza_hermes,
+         "solo se mide en la Mac"),
+        ("notebooklm", "agenda_directores.py", ["--notebooklm"], _pieza_notebooklm, ""),
+    )
+    piezas: dict[str, dict[str, Any]] = {}
+    for nombre, guion, args, leer, no_aplica in ordenes:
+        try:
+            codigo, salida, motivo = correr(guion, args) if args else (None, "", no_aplica)
+            pieza = leer(salida) if codigo == 0 else {"ok": False, "texto": motivo or "salió con código %s" % codigo}
+        except Exception as e:  # solo el tipo: el mensaje puede llevar datos privados
+            pieza = {"ok": False, "texto": "no pude medirlo (%s)" % type(e).__name__}
+        # Lo último que se contó se conserva: no poder medir no es un cambio.
+        piezas[nombre] = dict(pieza, avisado=(antes.get(nombre) or {}).get("avisado"))
+    mal = ["%s: %s" % (k, p["texto"]) for k, p in piezas.items() if not p["ok"]]
+    parte = {"t": ahora, "piezas": piezas, "resumen": "; ".join(["%d de 3 medidos" % (3 - len(mal))] + mal)}
+    _escribir_json(ruta, parte)
+    nuevas = {k: p for k, p in piezas.items() if p["ok"] and (p["texto"] != p["avisado"] or p.get("novedades"))}
+    if nuevas:
+        titulos = {"sesiones": "Sesiones de %s" % medio, "hermes": "Hermes", "notebooklm": "NotebookLM"}
+        frases = ["%s: %s%s" % (titulos[k], p["texto"].removeprefix("Hermes · "), p.get("detalle", ""))
+                  for k, p in nuevas.items()]
+        try:
+            avisar(" ".join(("Medidores · " + " · ".join(frases)).split()))  # en una línea, sin espacios dobles
+        except Exception as e:
+            return {"ok": False, "hecho": parte["resumen"] + "; no pude avisar (%s)" % type(e).__name__}
+        for p in nuevas.values():
+            p["avisado"] = p["texto"]
+        _escribir_json(ruta, parte)
+    return {"ok": True, "hecho": parte["resumen"]}
+
+
+def _notebooklm_web(estado: dict[str, Any]) -> tuple[dict[str, Any] | None, str]:
+    """(lectura, motivo) con el navegador propio. Suelta su cerrojo aunque la lectura falle a medias."""
+    try:
+        import actividad_notebooklm_web as AW
+        nav = getattr(AW, "NC", None)
+        if nav is None:
+            return None, "sin navegador propio"
+        cliente = {n: getattr(nav, n) for n in ("abrir", "esperar", "extraer", "cerrar")}
+        try:
+            r = AW.leer(cliente=lambda _sesion: cliente, estado=estado.get("web"))
+        finally:
+            if nav._tomado:  # solo si el cerrojo es de este proceso
+                with contextlib.suppress(Exception):
+                    nav.cerrar()
+    except Exception as e:
+        return None, "la web falló (%s)" % type(e).__name__
+    if not r.get("ok"):
+        return None, "el navegador propio no tiene sesión libre"
+    # A medias no vale: guardar su fecha daría por leído lo que falló.
+    return (None, "la web no dio los cuadernos completos") if r["errores"] or not r["cuadernos"] else (r, "")
+
+
+def _notebooklm_cli(estado: dict[str, Any], tope_s: float = MEDIDORES_TOPE_S - 60) -> tuple[dict[str, Any] | None, str]:
+    """(lectura, motivo) con el CLI. Comparte cerrojo con las peticiones, orden a orden, y para un minuto antes
+    del tope para guardar lo que ya leyó."""
+    import actividad_notebooklm as AN
+    binario = AN.buscar_cli()
+    if not binario:
+        return None, "sin CLI de NotebookLM en este aparato"
+    from peticiones_notebooklm import _cerrojo_notebooklm
+    limite = time.monotonic() + tope_s
+
+    def llamar(args: list[str]) -> dict[str, Any]:
+        with _cerrojo_notebooklm():
+            resta = limite - time.monotonic()
+            return AN.ejecutar_cli(args, binario, timeout=min(90, resta)) if resta > 1 else {"codigo": 2, "stderr": "sin tiempo"}
+
+    r = AN.leer(ejecutar=llamar, estado=estado)
+    if r.get("motivo"):
+        return None, "la sesión de NotebookLM no vale en este aparato"
+    return (None, "el CLI no pudo leer los cuadernos") if r["errores"] and not r["cuadernos"] else (r, "")
+
+
+def leer_notebooklm(carpeta: str | None = None) -> dict[str, Any]:
+    """Novedades de NotebookLM: la web y, si no puede, el CLI. Las fichas se quedan en el aparato; aquí solo números."""
+    import actividad_notebooklm as AN
+    carpeta = carpeta or AN.DIR_ACTIVIDAD
+    ruta_estado = os.path.join(carpeta, AN.NOMBRE_ESTADO)
+    estado = AN.leer_estado(ruta_estado)
+    via, (r, motivo) = "web", _notebooklm_web(estado)
+    if r is None:
+        via, (r, motivo_cli) = "CLI", _notebooklm_cli(estado)
+        if r is None:
+            return {"via": None, "motivo": "%s; %s" % (motivo, motivo_cli)}
+    hoy, total = time.strftime("%Y-%m-%d"), 0
+    for perfil in sorted({f.get("perfil") or "web" for f in r["fichas"]}):
+        # Se suman a las de hoy: `guardar` del módulo pisaría las de la pasada anterior.
+        ruta = os.path.join(carpeta, "fichas", "%s-notebooklm-%s.json" % (hoy, perfil))
+        fichas = list((_leer_json(ruta, {}) or {}).get("fichas") or [])
+        nuevas = [f for f in r["fichas"] if (f.get("perfil") or "web") == perfil and f not in fichas]
+        total += len(nuevas)
+        _escribir_json(ruta, {"perfil": perfil, "fecha": hoy, "privado": True, "fichas": fichas + nuevas})
+    # El estado va al final: si algo se corta antes, la próxima pasada lo vuelve a leer.
+    _escribir_json(ruta_estado, dict(estado, web=r["estado"]) if via == "web" else r["estado"])
+    return {"via": via, "cuadernos": len(r["cuadernos"]), "novedades": total, "fallos": len(r["errores"])}
+
+
 def _segundos_a_legible(segundos: int) -> str:
     """Convierte segundos a formato legible: 30s, 15min, 3h, 1d."""
     if segundos >= 86400 and segundos % 86400 == 0:
@@ -773,7 +976,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--generar", action="store_true", help="Generar agenda.json")
     ap.add_argument("--ruta", default=AGENDA_JSON, help="Ruta de agenda.json")
     ap.add_argument("--listar", action="store_true", help="Listar directores y ritmos")
+    ap.add_argument("--medidores", action="store_true", help="Pasada de los medidores sueltos (la lanza la autocuración)")
+    ap.add_argument("--notebooklm", action="store_true", help="Leer las novedades de NotebookLM; imprime solo números")
     args = ap.parse_args(argv)
+
+    if args.medidores or args.notebooklm:
+        # Un SIGTERM sale por los `finally`: cierra lo que se lanzó y suelta los cerrojos.
+        signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+        print(json.dumps(pasada_medidores(time.time()) if args.medidores else leer_notebooklm(), ensure_ascii=False))
+        return 0
 
     if args.generar:
         agenda = generar_agenda(args.ruta)
@@ -790,5 +1001,4 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    import sys
     sys.exit(main())
