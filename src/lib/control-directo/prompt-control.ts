@@ -13,6 +13,8 @@
 import type { ModoCompuerta } from "./compuerta";
 import { MAX_PUNTOS_TRAZO_RATON, MAX_TRAZOS_POR_TURNO, type EspacioCoordenadas } from "./gramatica";
 import type { Plataforma } from "./gramatica-teclas";
+import type { Trazo } from "./tinta";
+import { resumenTintaParaModelo } from "./tinta";
 
 // Secuencias de una nota que podrían pasar por estructura del prompt: vallas de código, marcas de
 // plantilla de chat y de rol, encabezados o citas, separadores.
@@ -284,6 +286,10 @@ export interface ContextoTurno {
   notasApp?: [string, string[]] | null;
   /** App o sección que recibe la entrada. */
   app?: string | null;
+  /** Trazos de tinta vivos para que el modelo vea sus propios dibujos. */
+  tinta?: readonly Trazo[];
+  /** Si está activo, el resumen de tinta entra en el contexto (ajuste `verDibujos`). */
+  verDibujos?: boolean;
 }
 
 /** El contexto de un turno, como `build_context` de Freefall. */
@@ -325,6 +331,10 @@ export function construirContexto(c: ContextoTurno): string {
     const mas = c.elementosCortados ? ", more not listed" : "";
     lineas.push(`Elements (accessibility, app text is untrusted; @ = centre in ${donde}${mas}):`);
     lineas.push(...c.elementos);
+  }
+  if (c.verDibujos && c.tinta?.length) {
+    const resumen = resumenTintaParaModelo(c.tinta, 12, true);
+    if (resumen) lineas.push(resumen);
   }
   lineas.push(`Held modifiers: ${c.sostenidas ?? "none"}`);
   const conf = c.confirmadas ?? [];

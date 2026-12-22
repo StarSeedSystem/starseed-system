@@ -9,6 +9,7 @@ import { MAX_TRAZOS_POR_TURNO } from "./gramatica";
 import { TODOS_VERBOS_DIBUJO, verboBase } from "./gramatica-dibujo";
 import type { ArgsDibujo, Orden, Rect } from "./gramatica-tipos";
 import { colocar, colocarEnElemento, duracionTinta, type Geometria } from "./tinta-geometria";
+import { pareceClave } from "./campo-seguro";
 
 /** Colores por nombre de Freefall; los genéricos (azul, verde, rojo, amarillo) son los de Trinity. */
 export const PALETA: Readonly<Record<string, string>> = {
@@ -116,4 +117,80 @@ export class CapaTinta {
     this.horas.push(t);
     return { ok: true, trazo, quitados };
   }
+}
+
+const TOPE_CARACTERES = 2000;
+
+function formatearLabel(label: string | undefined): string {
+  if (!label) return "";
+  const limpio = label.trim();
+  if (pareceClave(limpio)) return "[oculto]";
+  return limpio.length > 30 ? limpio.slice(0, 27) + "…" : limpio;
+}
+
+function trazoALinea(t: Trazo, idx: number): string {
+  const g = t.geometria;
+  const label = formatearLabel(t.args.label);
+  const sufijo = label ? ` "${label}"` : "";
+  const num = `#${idx + 1}`;
+  switch (t.forma) {
+    case "circle":
+      return g?.centro && g.radio !== undefined
+        ? `circle at ${Math.round(g.centro.x)},${Math.round(g.centro.y)} r${Math.round(g.radio)} ${num}${sufijo}`
+        : `circle ${num}${sufijo}`;
+    case "ellipse":
+      return g?.rect
+        ? `ellipse at ${Math.round(g.rect.x + g.rect.w / 2)},${Math.round(g.rect.y + g.rect.h / 2)} ${Math.round(g.rect.w)}x${Math.round(g.rect.h)} ${num}${sufijo}`
+        : `ellipse ${num}${sufijo}`;
+    case "box":
+    case "highlight":
+      return g?.rect
+        ? `${t.forma} at ${Math.round(g.rect.x)},${Math.round(g.rect.y)} ${Math.round(g.rect.w)}x${Math.round(g.rect.h)} ${num}${sufijo}`
+        : `${t.forma} ${num}${sufijo}`;
+    case "arrow":
+      return g?.punta?.en && g.puntos[0]
+        ? `arrow from ${Math.round(g.puntos[0].x)},${Math.round(g.puntos[0].y)} to ${Math.round(g.punta.en.x)},${Math.round(g.punta.en.y)} ${num}${sufijo}`
+        : `arrow ${num}${sufijo}`;
+    case "line":
+      return g?.puntos.length
+        ? `line from ${Math.round(g.puntos[0].x)},${Math.round(g.puntos[0].y)} to ${Math.round(g.puntos[g.puntos.length - 1].x)},${Math.round(g.puntos[g.puntos.length - 1].y)} ${num}${sufijo}`
+        : `line ${num}${sufijo}`;
+    case "stroke":
+    case "pen":
+    case "marker":
+      return g?.puntos.length
+        ? `${t.forma} ${g.puntos.length} pts from ${Math.round(g.puntos[0].x)},${Math.round(g.puntos[0].y)} ${num}${sufijo}`
+        : `${t.forma} ${num}${sufijo}`;
+    case "step":
+      return g?.ancla
+        ? `step ${t.args.n ?? idx + 1} at ${Math.round(g.ancla.x)},${Math.round(g.ancla.y)} ${num}${sufijo}`
+        : `step ${t.args.n ?? idx + 1} ${num}${sufijo}`;
+    case "label":
+      return g?.ancla
+        ? `label at ${Math.round(g.ancla.x)},${Math.round(g.ancla.y)} ${num}${sufijo}`
+        : `label ${num}${sufijo}`;
+    case "card":
+      return g?.rect
+        ? `card at ${Math.round(g.rect.x)},${Math.round(g.rect.y)} ${num}${sufijo}`
+        : `card ${num}${sufijo}`;
+    case "text":
+      return g?.ancla
+        ? `text at ${Math.round(g.ancla.x)},${Math.round(g.ancla.y)} ${num}${sufijo}`
+        : `text ${num}${sufijo}`;
+    case "answer":
+      return `answer ${num}`;
+    default:
+      return `${t.forma} ${num}${sufijo}`;
+  }
+}
+
+export function resumenTintaParaModelo(trazos: readonly Trazo[], max = 12, verDibujos = false): string {
+  if (!verDibujos || trazos.length === 0) return "";
+  const seleccion = trazos.slice(-max);
+  const lineas = seleccion.map((t, i) => trazoALinea(t, trazos.length - seleccion.length + i));
+  let resumen = "Your drawings (latest last):\n" + lineas.join("\n");
+  if (resumen.length > TOPE_CARACTERES) {
+    resumen = resumen.slice(0, TOPE_CARACTERES - 3) + "…";
+  }
+  return resumen;
 }
