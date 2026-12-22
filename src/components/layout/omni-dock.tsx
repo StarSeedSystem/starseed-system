@@ -41,9 +41,10 @@ import { useNoLeidosMensajes } from "@/lib/notifications/no-leidos-mensajes";
 import { irOAbrirMetaGenesis } from "@/lib/metagenesis/abrir-ventana";
 import { useHistorial } from "@/components/navegacion/historial-context";
 import {
-    loadFuncionesBasicas, saveFuncionesBasicas, getFuncionesZona, moverFuncion, toggleVisible,
-    CATALOGO_FUNCIONES_BASICAS, RUTAS_FUNCIONES, type AccionBasica, type ConfigFuncionBasica, type ZonaDock,
+    loadFuncionesBasicas, saveFuncionesBasicas, getFuncionesZona,
+    RUTAS_FUNCIONES, type AccionBasica, type ConfigFuncionBasica,
 } from "@/lib/dock/funciones-basicas";
+import { EditorFuncionesRapidas } from "./dock/editor-funciones-rapidas";
 // Funciones rápidas (DCK1220A): glifos sueltos sin círculo, separador y estado honesto de cada una.
 import { GrupoFuncionesRapidas, SeparadorDock, useCapturaPortapapeles, useContextoFunciones } from "./dock/funciones-rapidas-dock";
 import { deshacerGlobal, rehacerGlobal } from "@/lib/navegacion/deshacer-activo";
@@ -62,7 +63,6 @@ import {
     DOCK_ICON_MAP as ICON_MAP,
     DOCK_FALLBACK_ICON as FALLBACK_ICON,
     type DockItemConfig,
-    type DockIconKey,
     type DockFolderConfig,
 } from "./dock-config";
 
@@ -1225,60 +1225,6 @@ function DockEditor({
                     );
                 })}
             </div>
-            </div>
-        </div>
-    );
-}
-
-const ZONAS_FUNCIONES: { zona: ZonaDock; etiqueta: string }[] = [
-    { zona: "izquierda", etiqueta: "Antes de las apps" },
-    { zona: "centro", etiqueta: "Antes de las apps (segundo grupo)" },
-    { zona: "derecha", etiqueta: "Después de las apps" },
-];
-
-/** Editor de funciones rápidas (DCK1220A): cuáles se ven, en qué lado y en qué orden. */
-function EditorFuncionesRapidas({ funciones, onCambiar }: { funciones: ConfigFuncionBasica[]; onCambiar: (next: ConfigFuncionBasica[]) => void }) {
-    const ordenadas = [...funciones].sort((a, b) =>
-        ZONAS_FUNCIONES.findIndex((z) => z.zona === a.zona) - ZONAS_FUNCIONES.findIndex((z) => z.zona === b.zona) || a.orden - b.orden,
-    );
-    return (
-        <div className="mb-3 rounded-2xl border border-foreground/10 bg-foreground/[0.02] p-2.5" data-editor-funciones="">
-            <span className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-foreground/70">Funciones rápidas</span>
-            <p className="mb-2 text-[10px] text-muted-foreground">
-                Iconos sueltos separados de las apps por una línea. Elige cuáles se ven y en qué lado del dock.
-            </p>
-            <div className="grid gap-1.5 sm:grid-cols-2">
-                {ordenadas.map((fn) => {
-                    const cat = CATALOGO_FUNCIONES_BASICAS.find((c) => c.id === fn.id);
-                    if (!cat) return null;
-                    const Icon = ICON_MAP[cat.icono as DockIconKey] ?? FALLBACK_ICON;
-                    const mismaZona = ordenadas.filter((c) => c.zona === fn.zona);
-                    const pos = mismaZona.findIndex((c) => c.id === fn.id);
-                    return (
-                        <div key={fn.id} className={cn("flex items-center gap-2 rounded-lg border px-2 py-1.5 text-xs transition-colors duration-150", fn.visible ? "border-foreground/15 bg-foreground/[0.03]" : "border-foreground/5 opacity-60")}>
-                            <Icon className="h-4 w-4 shrink-0" />
-                            <span className="flex-1 truncate font-medium">{cat.etiqueta}</span>
-                            <select
-                                value={fn.zona}
-                                onChange={(e) => onCambiar(moverFuncion(funciones, fn.id, e.target.value as ZonaDock, 99))}
-                                title="Dónde va en el dock"
-                                aria-label={`Lado del dock para ${cat.etiqueta}`}
-                                className="max-w-[112px] cursor-pointer rounded border border-foreground/10 bg-foreground/5 px-1 py-0.5 text-[9px] text-foreground/80 outline-none"
-                            >
-                                {ZONAS_FUNCIONES.map((z) => <option key={z.zona} value={z.zona}>{z.etiqueta}</option>)}
-                            </select>
-                            <button type="button" disabled={pos <= 0} onClick={() => onCambiar(moverFuncion(funciones, fn.id, fn.zona, pos - 1))} aria-label={`Mover ${cat.etiqueta} antes`} title="Mover antes" className="cursor-pointer rounded p-1 hover:bg-foreground/10 disabled:cursor-not-allowed disabled:opacity-30">
-                                <ArrowLeft className="h-3 w-3" />
-                            </button>
-                            <button type="button" disabled={pos >= mismaZona.length - 1} onClick={() => onCambiar(moverFuncion(funciones, fn.id, fn.zona, pos + 1))} aria-label={`Mover ${cat.etiqueta} después`} title="Mover después" className="cursor-pointer rounded p-1 hover:bg-foreground/10 disabled:cursor-not-allowed disabled:opacity-30">
-                                <ArrowRight className="h-3 w-3" />
-                            </button>
-                            <button type="button" onClick={() => onCambiar(toggleVisible(funciones, fn.id))} aria-pressed={fn.visible} aria-label={fn.visible ? `Ocultar ${cat.etiqueta}` : `Mostrar ${cat.etiqueta}`} title={fn.visible ? "Se ve en el dock" : "Oculta"} className="cursor-pointer rounded p-1 hover:bg-foreground/10">
-                                {fn.visible ? <Check className="h-3 w-3 text-emerald-400" /> : <X className="h-3 w-3 text-muted-foreground" />}
-                            </button>
-                        </div>
-                    );
-                })}
             </div>
         </div>
     );
