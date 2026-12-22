@@ -325,3 +325,15 @@ def test_la_ficha_de_google_se_escribe_entera_y_una_rota_no_tumba(tmp_path):
     assert json.loads(ruta.read_text()) == {"a": 1} and ruta.stat().st_mode & 0o777 == 0o600 and len(list(tmp_path.iterdir())) == 1
     ruta.write_text('{"a": 1}{"b"')
     assert CG.token("x", None, dir_cuentas=str(tmp_path)) is None
+
+
+def test_redactar_prefiere_la_que_cabe_y_guarda_la_larga_por_si_acaso():
+    larga = respuesta("principal").replace("<<<OPCIONES>>>", "x" * 20000 + "\n<<<OPCIONES>>>")
+
+    def llamar(modelo, texto):
+        return larga if modelo == "a" or llamar.todas else respuesta("principal")
+    llamar.modelos, llamar.todas = ("a", "b"), False
+    pedir = lambda: M.redactar("principal", {"fecha": HOY}, SC.ajustes_defecto("principal"), [], llamar=llamar)
+    assert pedir()["modelo"] == "b"
+    llamar.todas = True
+    assert len(pedir()["cuerpo"]) > 20000
