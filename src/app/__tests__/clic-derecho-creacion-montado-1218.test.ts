@@ -40,10 +40,20 @@ describe("ClicDerechoCreacion montado en app-globals.tsx (CRE1218c §4.3)", () =
 import { describe as d, it as i, expect as e, vi } from "vitest";
 import { entradasCreacion } from "../../components/creacion/clic-derecho-creacion";
 import { verificarPropiedad } from "@/lib/creacion/propiedad";
+import type { ContextoMenuTexto } from "@/components/traduccion/menu-texto";
 
 vi.mock("@/lib/creacion/propiedad", () => ({
   verificarPropiedad: vi.fn(),
 }));
+
+function ctx(opciones: { seleccion?: string; objetivo?: Element | null; paginaTraducida?: boolean; editable?: boolean }): ContextoMenuTexto {
+  return {
+    seleccion: opciones.seleccion ?? "",
+    objetivo: opciones.objetivo ?? null,
+    paginaTraducida: opciones.paginaTraducida ?? false,
+    editable: opciones.editable ?? false,
+  };
+}
 
 d("entradasCreacion (pura)", () => {
   i("debe retornar la entrada de edición si es dueño", () => {
@@ -51,7 +61,7 @@ d("entradasCreacion (pura)", () => {
     const acciones = { cuentaId: () => "test-user", editar: vi.fn(), alternativa: vi.fn() };
     const entradas = entradasCreacion(acciones);
     const entradaEditar = entradas.find((entrada) => entrada.id === "creacion-editar");
-    e(entradaEditar?.visible({ objetivo: null })).toBe(true);
+    e(entradaEditar!.visible!(ctx({}))).toBe(true);
   });
 
   i("debe retornar las entradas de alternativa si no es dueño", () => {
@@ -60,7 +70,7 @@ d("entradasCreacion (pura)", () => {
     const entradas = entradasCreacion(acciones);
     const entradaPrivada = entradas.find((entrada) => entrada.id === "creacion-alternativa-privada");
     const entradaPublica = entradas.find((entrada) => entrada.id === "creacion-alternativa-publica");
-    e(entradaPrivada?.visible({ objetivo: null })).toBe(true);
-    e(entradaPublica?.visible({ objetivo: null })).toBe(true);
+    e(entradaPrivada!.visible!(ctx({}))).toBe(true);
+    e(entradaPublica!.visible!(ctx({}))).toBe(true);
   });
 });
