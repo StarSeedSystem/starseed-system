@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { guardianMando } from "@/lib/mando/guardian";
+import { esPeticionDeEstaMaquina } from "@/lib/seguridad/misma-maquina";
 import {
     enviarMensajeCanalEspecializado,
     esIdCanalEspecializado,
@@ -109,6 +110,8 @@ export async function POST(peticion: Request): Promise<Response> {
             texto,
             typeof cuerpo?.origen === "string" ? cuerpo.origen : "metagenesis",
             respuestaA,
+            // La cabecera la pone el navegador: solo la lleva lo que se escribe en la propia página.
+            esPeticionDeEstaMaquina(peticion) && peticion.headers.get("sec-fetch-site") === "same-origin",
         );
         return Response.json(resultado, {
             status: resultado.ok ? 200 : 500,

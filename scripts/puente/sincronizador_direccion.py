@@ -1147,8 +1147,8 @@ def sincronizar_canal_secundario_hermes(
     enviar_fn: Optional[Callable[[str, str, str], Tuple[bool, str]]] = None,
     orden_fn: Optional[Callable[..., Optional[str]]] = None,
 ) -> int:
-    """Sincroniza la sesión Hermes de `general` o `audiovisual` hacia `director/<canal>.jsonl`."""
-    if canal_clave not in ("general", "audiovisual"):
+    """Sincroniza la sesión Hermes de `general`, `audiovisual` o `contactos` hacia `director/<canal>.jsonl`."""
+    if canal_clave not in ("general", "audiovisual", "contactos"):
         return 0
     sync_cfg = (cfg or {}).get("sincronizar_canales") or {}
     if not sync_cfg.get("hermes", True):
@@ -2101,6 +2101,7 @@ def publicar_en_canal_especializado(
     nodos_sync: Optional[List[Dict[str, Any]]] = None,
     capa_permisos: Optional[Dict[str, Any]] = None,
     respuesta_a: Optional[Dict[str, Any]] = None,
+    autor: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """Publica un mensaje en `principal`, `general`, `audiovisual` o `contactos` y lo espeja al bot y Hermes."""
     if canal_clave not in CANALES_ESPECIALIZADOS:
@@ -2141,6 +2142,8 @@ def publicar_en_canal_especializado(
         }
         if adjuntos:
             reg["archivos"] = adjuntos
+        if autor:
+            reg["autor"] = autor  # quién escribe, certificado por el medio (CON1222F); nunca sale del texto
         reg.update(_sanear_metadatos_entrega(contexto, nodos_sync, capa_permisos, respuesta_a))
         _escribir_jsonl_canal(canal_clave, reg, raiz=raiz)
 
@@ -2632,6 +2635,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     p_pub.add_argument("--de", default="alex")
     p_pub.add_argument("--origen", default="metagenesis")
     p_pub.add_argument("--sin-telegram", action="store_true")
+    p_pub.add_argument("--consola-local", action="store_true",
+                       help="lo escribe una persona en la consola de esta máquina (solo lo pone la API)")
     sub.add_parser(
         "nombres",
         help="Muestra por medio el nombre visible de los 3 canales y marca el que no coincide",
@@ -2653,6 +2658,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             de=args.de,
             origen=args.origen,
             enviar_telegram=not args.sin_telegram,
+            autor={"medio": "metagenesis", "id": "consola"} if args.consola_local else None,
             responder_entendi=args.canal == "audiovisual" and args.de == "alex",
         )
         print(json.dumps(res, ensure_ascii=False))

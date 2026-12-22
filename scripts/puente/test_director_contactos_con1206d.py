@@ -212,9 +212,7 @@ class TestPasadaNoEnvia(unittest.TestCase):
             import director_contactos as DC
             with mock.patch.object(DC, "HiloContactos", hilo), \
                  mock.patch.object(DC, "CASA", tmp), \
-                 mock.patch.object(DC, "OLAS", os.path.join(tmp, "olas")), \
-                 mock.patch("director_contactos.S._escribir_json") as mock_escribir, \
-                 mock.patch("director_contactos.DC.publicar") as mock_publicar:
+                 mock.patch("director_contactos.CC.publicar") as mock_publicar:
                 resultado = DC.pasada(seco=True, raiz=tmp)
 
         # Verificar que la pasada funcionó
@@ -222,8 +220,6 @@ class TestPasadaNoEnvia(unittest.TestCase):
         self.assertEqual(resultado.get("procesados"), 1)
         # En seco no debe publicar en el chat
         mock_publicar.assert_not_called()
-        # Debe haber intentado escribir en la cola (fundir_tareas llama a _escribir_json)
-        # mock_escribir.assert_called()  # Puede no llamarse si no hay tareas relevantes
 
 
 class TestEstadosVinculo(unittest.TestCase):
