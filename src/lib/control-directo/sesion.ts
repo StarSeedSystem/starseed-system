@@ -49,8 +49,11 @@ import {
   type UltimoScroll,
 } from "./instantaneas";
 import type { EntradaPlan } from "./planificador";
-import { construirContexto, promptSistema } from "./prompt-control";
+import { construirContexto, notaLlana, promptSistema } from "./prompt-control";
 import { FocoPrevisto, type PlanLinea } from "./foco-previsto";
+import { pareceClave } from "./campo-seguro";
+import { memoriaParaControl, type FuenteHechos } from "./memoria-control";
+import { ALMACEN, agregarNota, limpiarNota } from "./notas-app";
 import { TAREAS_NEURONA, type AlmacenTareas } from "./tareas";
 import { BLOQUEOS_NEURONA, MENSAJE_OTRO_AGENTE, MENSAJE_OTRO_AGENTE_EN, modoActua, type RegistroBloqueos, type SoltarBloqueo } from "./bloqueo-agente";
 import {
@@ -363,6 +366,26 @@ export type EventoSesion =
   | { tipo: "confirmacion"; pendiente: PendienteSesion }
   | { tipo: "final"; final: EstadoFinal; mensaje: string; motivo?: string };
 
+/** Las notas por app que usa la sesión. */
+export interface NotasApp {
+  agregar(app: string, texto: string): void;
+  leer(app: string): readonly string[];
+}
+
+/** Las notas de esta neurona. No lee con `paraPrompt`: cada lectura suya guarda una nota vacía y expulsa las reales. */
+export const NOTAS_NEURONA: NotasApp = {
+  agregar: (app, texto) => void agregarNota(app, texto),
+  leer: (app) => ALMACEN.get(app) ?? [],
+};
+
+/** Donde se guardan las notas si no se sabe qué app recibe la entrada. */
+const APP_DESCONOCIDA = "App desconocida";
+
+/** Una nota sin órdenes coladas ni palabras con forma de clave; vacía si no queda nada. */
+function notaSegura(texto: string): string {
+  return limpiarNota(texto).split(/\s+/).filter((p) => p && !pareceClave(p)).join(" ");
+}
+
 export interface ConfiguracionSesion {
   planificador: Planificador;
   decisor: DecisorFn;
@@ -407,6 +430,13 @@ export interface ConfiguracionSesion {
   idSesion?: string;
   /** Tareas que cambia `task` y que ve el modelo (por defecto, las de esta neurona). */
   tareas?: AlmacenTareas;
+  /** Notas por app que añade `note` y que ve el modelo (por defecto, las de esta neurona: las que enseña la caja). */
+  notas?: NotasApp;
+  /**
+   * Lo que la persona pidió recordar; se lee una vez por petición. Sin ella, no va nada. Quien la pasa
+   * responde del consentimiento: el contexto llega al planificador, que puede ser externo.
+   */
+  memoria?: FuenteHechos;
   /** Pregunta a la persona en el momento (pastilla, voz). Sin ella, la sesión se para en `needs_confirmation` y se reanuda con `confirmar()`. */
   confirmar?: (pendiente: PendienteSesion) => Promise<boolean>;
   /** La compuerta anota lo que deja una línea aceptada por la persona (teclas retenidas, línea tecleada). */
@@ -591,6 +621,8 @@ export class SesionControl {
   private confirmadas: string[] = [];
   private avisos: string[] = [];
   private dicho: string[] = [];
+  /** La memoria de la persona de esta petición; `null` si aún no se ha leído. */
+  private memoria: string | null = null;
   private pendiente: PendienteSesion | null = null;
   private peticion = "";
   private turno = 0;
@@ -925,6 +957,7 @@ export class SesionControl {
     this.confirmadas = [];
     this.avisos = [];
     this.dicho = [];
+    this.memoria = null;
     this.pendiente = null;
     this.peticion = peticion;
     this.turno = 0;
@@ -1113,6 +1146,7 @@ export class SesionControl {
   private async bucle(): Promise<void> {
     const limites = limitesEfectivos(this.config.limites);
     const unSoloTurno = !this.config.planificador.turno;
+    if (this.config.memoria && this.memoria === null) this.memoria = await memoriaParaControl(this.config.memoria);
     while (!this.final) {
       if (this.parado()) {
         this.terminar("stopped", this.motivoParada());
@@ -1316,7 +1350,9 @@ export class SesionControl {
     const pendientes = [...(activa ? [activa] : []), ...tareas.enCola()];
     const contexto = construirContexto({
       tarea: this.peticion,
-      tareas: pendientes.map((t) => `${t.id} (${t.estado === "activa" ? "active" : "queued"}) ${t.texto}`).join("\n"),
+      tareas: pendientes.map((t) => `${t.id} (${t.estado === "activa" ? "active" : "queued"}) ${notaLlana(t.texto)}`).join("\n"),
+      notas: (this.config.notas ?? NOTAS_NEURONA).leer(this.appDeNotas()).map(notaSegura),
+      ...(this.memoria ? { memoria: this.memoria } : {}),
       cuadro: { ancho: obs.ancho, alto: obs.alto, t: (this.obsT - this.t0) / 1000 },
       turno: numero,
       maxTurnos: limitesEfectivos(this.config.limites).turnos,
@@ -1330,6 +1366,33 @@ export class SesionControl {
       app: obs.app ?? this.app(),
     });
     return { sistema, contexto, imagen: obs.imagen ?? null };
+  }
+
+  private appDeNotas(): string {
+    return this.obs.app ?? this.app() ?? APP_DESCONOCIDA;
+  }
+
+  /**
+   * `task` y `note`: la libreta de la sesión, no entrada a la pantalla. Se aplican también en ensayo y en
+   * guía. Devuelve el acuse para el modelo, el fallo, o `null` si la orden no es de la libreta.
+   */
+  private aplicarLibreta(o: Orden | undefined): { acuse: string } | { codigo: string; motivo: string } | null {
+    if (o?.verbo === "note") {
+      const nota = notaSegura(o.args.text);
+      if (!nota) return { codigo: "empty_note", motivo: "la nota no tiene nada que se pueda guardar (vacía, una clave o una orden)" };
+      (this.config.notas ?? NOTAS_NEURONA).agregar(this.appDeNotas(), nota);
+      return { acuse: "note saved" };
+    }
+    if (o?.verbo !== "task") return null;
+    const tareas = this.config.tareas ?? TAREAS_NEURONA;
+    const a = o.args;
+    if (a.op === "add") {
+      const nueva = tareas.agregar(a.text);
+      return nueva ? { acuse: `task ${nueva.id} added` } : { codigo: "empty_task", motivo: "la tarea no tiene texto" };
+    }
+    const hecha = a.op === "activate" ? tareas.activar(a.id) : tareas.terminar(a.id);
+    if (!hecha) return { codigo: "unknown_task", motivo: "no hay ninguna tarea pendiente con ese id" };
+    return { acuse: `task ${a.id} ${a.op === "activate" ? "activated" : "done"}` };
   }
 
   /** Relojes de respuesta y retorno de lo que corrió el turno anterior. */
@@ -1774,25 +1837,21 @@ export class SesionControl {
       this.resumen = o.args.text || "done";
     } else if (o?.verbo === "say") {
       this.dicho.push(o.args.text);
-    } else if (o?.verbo === "task") {
-      // También en ensayo: es la libreta de la sesión, no entrada a la pantalla.
-      const tareas = this.config.tareas ?? TAREAS_NEURONA;
-      const a = o.args;
-      const hecha = a.op === "add" ? tareas.agregar(a.text) !== null : a.op === "activate" ? tareas.activar(a.id) : tareas.terminar(a.id);
-      if (!hecha) {
-        const motivo = "no hay ninguna tarea pendiente con ese id";
-        this.confirmadas.push(`${escrita} (error: unknown_task)`);
-        this.avisos.push(`${escrita} failed: ${motivo}`);
-        plan({ veredicto, motivo, ejecutada: false, simulada: enEnsayo, codigo: "unknown_task" });
-        turno.corrio = true;
-        return;
-      }
+    }
+    const libreta = this.aplicarLibreta(o);
+    if (libreta && "codigo" in libreta) {
+      const { codigo, motivo } = libreta;
+      this.confirmadas.push(`${escrita} (error: ${codigo})`);
+      this.avisos.push(`${escrita} failed: ${motivo}`);
+      plan({ veredicto, motivo, ejecutada: false, simulada: enEnsayo, codigo });
+      turno.corrio = true;
+      return;
     }
 
     // Ensayo: se planea y se enseña, nada sale.
     if (enEnsayo) {
       const preguntaria = veredicto === "confirmar" ? ", would ask user" : "";
-      this.confirmadas.push(`${escrita} (ok, simulated${preguntaria})`);
+      this.confirmadas.push(libreta ? `${escrita} (ok: ${libreta.acuse})` : `${escrita} (ok, simulated${preguntaria})`);
       marcas.enviada = this.ahora();
       plan({ veredicto, motivo: d.motivo, ejecutada: false, simulada: true, relojes: relojes(marcas) });
       turno.corrio = true;
@@ -1811,7 +1870,9 @@ export class SesionControl {
         dobleEscActivo: this.parado(),
         entradaUsuarioActiva: this.entradaActiva(),
       };
-      if (accion.tipo === "dock" && this.config.funcionesDock) {
+      if (libreta) {
+        resultado = { ok: true }; // ya está aplicada: no hay nada que mandar al destino
+      } else if (accion.tipo === "dock" && this.config.funcionesDock) {
         const r = await this.config.funcionesDock(accion.objetivo as AccionDockReflejo);
         resultado = r.ok ? { ok: true } : { ok: false, codigo: "dock_failed", motivo: `El dock no pudo hacer «${accion.objetivo}»` };
       } else {
@@ -1879,7 +1940,7 @@ export class SesionControl {
     } catch {
       /* noop */
     }
-    this.confirmadas.push(`${escrita} (ok)`);
+    this.confirmadas.push(libreta ? `${escrita} (ok: ${libreta.acuse})` : `${escrita} (ok)`);
     const entrada = plan({ veredicto, motivo: d.motivo, ejecutada: true, simulada: false, relojes: r });
     if (mutante) {
       turno.muto = true;
