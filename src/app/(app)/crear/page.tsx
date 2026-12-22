@@ -4,7 +4,7 @@
 // Centro de Creación (Trinity · Horizon) — página completa a la que navega la
 // cortina "Centro de Creación" (side-curtains):
 //   /crear · /crear?area=lienzo · /crear?area=fragua · /crear?area=pizarras ·
-//   /crear?area=publicar&dest=biblioteca|politica|educacion|cultura
+//   /crear?area=proyectos · /crear?area=publicar&dest=biblioteca|politica|educacion|cultura
 //
 // CreationCenter lee useSearchParams, así que se envuelve en <Suspense> y se
 // fuerza el render dinámico (mismo patrón que /publish y /pizarra) para evitar
