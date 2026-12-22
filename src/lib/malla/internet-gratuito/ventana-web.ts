@@ -8,6 +8,9 @@
  */
 
 export const PUERTA_NODO = "http://10.83.0.1";
+export const FICHA_VALIDA = /^[\w-]{32}$/;
+/** Adónde vuelve quien entró o creó su cuenta desde la ventana de un nodo. */
+export const VOLVER_DE_LA_CUENTA = "/internet?listo=1";
 
 export interface VisitaDesdeNodo {
     /** Permiso de un solo uso que el nodo dio a ESTE aparato. */
@@ -20,7 +23,7 @@ export interface VisitaDesdeNodo {
 export function leerVisita(fragmento: string): VisitaDesdeNodo | null {
     const p = new URLSearchParams(fragmento.replace(/^#/, ""));
     const ficha = p.get("ficha") ?? "";
-    if (!/^[\w-]{32}$/.test(ficha)) return null;
+    if (!FICHA_VALIDA.test(ficha)) return null;
     const kbps = Number(p.get("kbps"));
     return { ficha, kbps: Number.isFinite(kbps) && kbps > 0 && kbps <= 1_000_000 ? kbps : null };
 }
@@ -31,7 +34,7 @@ export function enlaceAceptar(visita: VisitaDesdeNodo, ir?: "instalar" | "abrir"
 }
 
 /* La visita se guarda en la pestaña mientras la persona entra o crea su cuenta, para acabar de conectarla a la vuelta. */
-const CLAVE_VISITA = "starseed.internet.visita";
+export const CLAVE_VISITA = "starseed.internet.visita";
 
 export function guardarVisita(visita: VisitaDesdeNodo): void {
     try {
