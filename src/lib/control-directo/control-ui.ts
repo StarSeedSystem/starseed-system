@@ -366,6 +366,7 @@ export class ControladorControlUI {
     const peticion = (texto ?? "").trim();
     const neuronaDestino = opciones?.neuronaDestino;
     if (!peticion || this.estado.corriendo) return null;
+    await detenerRespuestaActual();
     const a = this.ajustes();
     if (receptoresSinConsentimiento(a).length > 0) {
       this.poner({ abierta: true, avisoSalida: true, peticion });
@@ -588,6 +589,7 @@ export class ControladorControlUI {
   detener(motivo = "Parada pedida por la persona"): void {
     const c = this.control;
     this.olvidarEspera();
+    void detenerRespuestaActual();
     if (c) c.detener(motivo);
     if (!this.estado.corriendo) {
       // Sin bucle en marcha (pendiente o en pausa): la sesión queda parada aquí mismo.
@@ -612,6 +614,7 @@ export class ControladorControlUI {
     }
     if (paro) {
       this.olvidarEspera();
+      void detenerRespuestaActual();
       if (!this.estado.corriendo) {
         this.generacion += 1;
         this.poner({ estado: "parado", pendiente: null, final: "stopped", mensaje: "Parado con Esc dos veces." });
