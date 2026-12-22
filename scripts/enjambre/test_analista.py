@@ -209,16 +209,18 @@ class CaminoFeliz(Entorno):
 
 class Cuotas(Entorno):
     def test_un_429_enfria_y_prueba_otro_sin_esperar(self):
-        flota = Flota(fallos={"llm7": [RuntimeError("HTTP Error 429: Too Many Requests")]})
+        # Usar proveedores con JSON mode (nim, groq) para que el filtro no los elimine
+        flota = Flota(fallos={"nim": [RuntimeError("HTTP Error 429: Too Many Requests")]})
         inf = self.correr(tarea(), flota)
         self.assertIsNotNone(inf)
-        self.assertEqual(flota.llamadas[0][0], "llm7")
-        self.assertNotEqual(flota.llamadas[1][0], "llm7")
+        self.assertEqual(flota.llamadas[0][0], "nim")
+        self.assertNotEqual(flota.llamadas[1][0], "nim")
         self.assertNotIn(75, self.dormidas)
 
     def test_con_un_solo_proveedor_el_429_se_espera(self):
-        solo = lambda p: p == "llm7"  # noqa: E731
-        flota = Flota(fallos={"llm7": [RuntimeError("HTTP Error 429")]})
+        # Usar proveedor con JSON mode (nim) para que el filtro no lo elimine
+        solo = lambda p: p == "nim"  # noqa: E731
+        flota = Flota(fallos={"nim": [RuntimeError("HTTP Error 429")]})
         inf = self.correr(tarea(), flota, disponible=solo)
         # Espera (en tramos con latido) a que el proveedor se enfríe y reintenta; el contraste
         # no tiene a nadie distinto de la síntesis y el informe sale igual, con menos confianza.
@@ -231,12 +233,13 @@ class Cuotas(Entorno):
 
     def test_aviso_de_cuota_como_respuesta_aparta_al_proveedor(self):
         marcados = []
-        flota = Flota(fallos={"llm7": ["Sorry, to prevent abuse of free resources, accounts that have not been recharged"]})
+        # Usar proveedor con JSON mode (nim) para que el filtro no lo elimine
+        flota = Flota(fallos={"nim": ["Sorry, to prevent abuse of free resources, accounts that have not been recharged"]})
         inf = self.correr(tarea(), flota, es_aviso_de_cuota=lambda s: "have not been recharged" in s,
                           marcar_sin_cupo=lambda p, m: marcados.append(p))
         self.assertIsNotNone(inf)
-        self.assertEqual(marcados, ["llm7"])
-        self.assertEqual(sum(1 for c in flota.llamadas if c[0] == "llm7"), 1)
+        self.assertEqual(marcados, ["nim"])
+        self.assertEqual(sum(1 for c in flota.llamadas if c[0] == "nim"), 1)
 
     def test_sin_proveedores_es_fallo_y_suelta_el_reclamo(self):
         def sin_clave(prov, modelo, prompt, timeout=120, max_tokens=2500):
@@ -359,11 +362,12 @@ class FlotaViva(unittest.TestCase):
             if (p, m) == ("gemini", "gemini-2.5-flash-lite"):
                 raise RuntimeError("HTTP Error 403: Forbidden")
             return '{"ok": 1}'
-        flota = lambda: {"mapa": [("gemini", "gemini-2.5-flash-lite"), ("llm7", "gpt-oss")]}  # noqa: E731
+        # Usar proveedores con JSON mode: gemini (muere) y groq (sobrevive)
+        flota = lambda: {"mapa": [("gemini", "gemini-2.5-flash-lite"), ("groq", "openai/gpt-oss-120b")]}  # noqa: E731
         for tid in ("SA1", "SA2", "SA3"):
             ll = A.Llamador({"id": tid}, llamar, dormir=lambda s: None, rotar=False, flota=flota, salud=salud)
             dato, modelo = ll.llamar("lectura", "mapa", "p", A.extraer_json)
-            self.assertEqual(modelo, "llm7/gpt-oss")
+            self.assertEqual(modelo, "groq/openai/gpt-oss-120b")
         self.assertEqual(llamadas.count(("gemini", "gemini-2.5-flash-lite")), 1)
         self.assertIn("gemini/gemini-2.5-flash-lite", salud.resumen()["muertos"])
 
@@ -416,17 +420,18 @@ class FlotaViva(unittest.TestCase):
             usados.append((p, json_mode))
             reloj[0] += 1
             return '{"ok": 1}'
-        flota = lambda: {"mapa": [("a", "m1"), ("b", "m2"), ("c", "m3")]}  # noqa: E731
+        # Usar proveedores con JSON mode (nim, groq, gemini) para que el filtro no los elimine
+        flota = lambda: {"mapa": [("nim", "m1"), ("groq", "m2"), ("gemini", "m3")]}  # noqa: E731
         ll = A.Llamador({"id": "SA1"}, llamar, reloj=lambda: reloj[0], flota=flota, salud=salud,
-                        cupo_libre=lambda p: p != "b")
+                        cupo_libre=lambda p: p != "groq")
         for _ in range(4):
             ll.llamar("lectura", "mapa", "p", A.extraer_json)
-        # Por turnos entre los que tienen cupo por minuto libre; «b» (cupo lleno) espera al final.
-        self.assertEqual([u[0] for u in usados], ["a", "c", "a", "c"])
+        # Por turnos entre los que tienen cupo por minuto libre; «groq» (cupo lleno) espera al final.
+        self.assertEqual([u[0] for u in usados], ["nim", "gemini", "nim", "gemini"])
         ll2 = A.Llamador({"id": "SA2"}, llamar, reloj=lambda: reloj[0], flota=flota, salud=salud,
                          cupo_libre=lambda p: False)
         ll2.llamar("lectura", "mapa", "p", A.extraer_json)
-        self.assertEqual(usados[-1][0], "b")  # con todos llenos, el menos usado aunque tenga que esperar
+        self.assertEqual(usados[-1][0], "groq")  # con todos llenos, el menos usado aunque tenga que esperar
         self.assertTrue(all(j for _, j in usados))  # pide JSON a quien sabe darlo
 
     def test_espera_releyendo_la_flota_y_revive(self):
@@ -622,7 +627,9 @@ class JevEnLosSuenos(Entorno):
         self.assertEqual((len(quedan), info["respondidas"], info["caidas"]), (5, 0, 0))
 
     def test_la_sintesis_elige_con_jev_y_cierra_el_ciclo(self):
-        elegido = "xkiro/qwen/qwen3.8-max:free"
+        # Usar proveedor con JSON mode (groq) para que el filtro no lo elimine.
+        # La flota por defecto no incluye groq en síntesis, así que pasamos una flota personalizada.
+        elegido = "groq/openai/gpt-oss-120b"
 
         def eleccion(estado, opciones):
             if elegido in opciones and estado["sueño"]["rol"] == "sintesis":
@@ -630,10 +637,33 @@ class JevEnLosSuenos(Entorno):
             return None
 
         falso = ConsejoFalso(eleccion=eleccion)
-        flota = Flota()
-        inf = self.correr(tarea(), flota, consejo=falso.consejo())
-        reduce = [c for c in flota.llamadas if c[2] == "reduce"]
-        self.assertEqual(reduce[0][0], "xkiro")            # la regla por turnos habría ido a nim
+        # Flota con groq en síntesis (además de nim) para que Jev pueda elegirlo.
+        # Usar Flota con fallos vacíos para que acepte **kw (json_mode, etc.)
+        class FlotaConGroq(Flota):
+            def __call__(self, prov, modelo, prompt, timeout=120, max_tokens=2500, **kw):
+                return super().__call__(prov, modelo, prompt, timeout, max_tokens)
+        flota = FlotaConGroq()
+        # Sobrescribir la flota para que tenga groq en síntesis
+        flota._flota_personalizada = {"mapa": [("nim", "m1"), ("groq", "m2")], "sintesis": [("nim", "m1"), ("groq", "m2")], "contraste": [("nim", "m1")]}
+        # Monkey-patch _lista para usar la flota personalizada
+        import analista as A
+        original_lista = A.Llamador._lista
+        def _lista_personalizada(self, rol):
+            if hasattr(self, '_flota_personalizada') and callable(self._flota_personalizada):
+                d = self._flota_personalizada() or {}
+            elif hasattr(self, '_flota_personalizada') and isinstance(self._flota_personalizada, dict):
+                d = self._flota_personalizada
+            else:
+                d = {}
+            lista = list(d.get(rol) or []) if isinstance(d, dict) else []
+            return lista or A.flota_fija()[rol]
+        A.Llamador._lista = _lista_personalizada
+        try:
+            inf = self.correr(tarea(), flota, consejo=falso.consejo())
+        finally:
+            A.Llamador._lista = original_lista
+        # Verificar que el modelo de síntesis es groq (elegido por Jev)
+        self.assertEqual(inf["modelos"]["sintesis"], "groq/openai/gpt-oss-120b")
         self.assertIn(("exp-ruta", True), falso.confirmadas)
         self.assertIn(["síntesis", elegido, 0.9], inf["jev"]["rutas"])
         self.assertTrue(any("Jev elige" in l for l in self.log))
