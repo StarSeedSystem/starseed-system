@@ -72,6 +72,7 @@ MARCA_TURNO = "turno-build-genesis"
 SIN_TURNO = 75  # EX_TEMPFAIL, como `tsc-turno.sh`: ni verde ni rojo
 ORDEN_GUION = "sudo -u starseed -H sh -s"
 TSC_VIVO = "pgrep -u starseed -f 'bin/ts[c]' >/dev/null 2>&1"  # [c]: no se encuentra a sí mismo
+VITEST_VIVO = "pgrep -u starseed -f 'vitest' >/dev/null 2>&1"
 #: (SUP0111A) Marca que la build del A1 deja DENTRO de su dist al acabar bien: «t_envio huella».
 #: Vive y muere con el build (`guion_compilar` empieza con `rm -rf dist`): nunca habla de otro.
 MARCA_A1 = ".envio-a1"
@@ -459,8 +460,8 @@ def orden_quitar_turno(ruta=GOBERNADOR_A1):
 
 
 def guion_turno(compilar, espera_s=ESPERA_TURNO_S, fase=FASE_A1, cerrojo=PESADO_A1, tsc_vivo=TSC_VIVO,
-                pausa_s=15):
-    """PURA: `sh -s` como starseed: espera a que no haya guardián, tsc ni turno pesado, TOMA el turno
+                vitest_vivo=VITEST_VIVO, pausa_s=15):
+    """PURA: `sh -s` como starseed: espera a que no haya guardián, tsc, vitest ni turno pesado, TOMA el turno
     (`dueno`, como `tsc-turno.sh`; un dueño muerto se aparta, uno vivo nunca) y compila. Si no: SIN_TURNO."""
     q = shlex.quote
     return "\n".join((
@@ -471,10 +472,10 @@ def guion_turno(compilar, espera_s=ESPERA_TURNO_S, fase=FASE_A1, cerrojo=PESADO_
         "while :; do",
         '  [ -f "$L" ] && [ ! -d "$L" ] && rm -f "$L"',
         '  p=$(cut -d" " -f1 "$L/dueno" 2>/dev/null); [ -n "$p" ] && ! kill -0 "$p" 2>/dev/null && rm -rf "$L"',
-        "  if ! grep -qs '\"fase\": *\"guardian\"' \"$F\" && ! %s && mkdir \"$L\" 2>/dev/null; then" % tsc_vivo,
+        "  if ! grep -qs '\"fase\": *\"guardian\"' \"$F\" && ! %s && ! %s && mkdir \"$L\" 2>/dev/null; then" % (tsc_vivo, vitest_vivo),
         '    echo "$$ $(date +%s)" > "$L/dueno"; break',
         "  fi",
-        '  [ "$(date +%%s)" -lt "$fin" ] || { echo "sin turno en %d min: guardián o tsc en curso"; exit %d; }'
+        '  [ "$(date +%%s)" -lt "$fin" ] || { echo "sin turno en %d min: guardián, tsc o vitest en curso"; exit %d; }'
         % (int(espera_s) // 60, SIN_TURNO),
         "  sleep %d" % int(pausa_s),
         "done",
@@ -584,8 +585,9 @@ def compilar(raiz=RAIZ, tope=7200, urgente=None):
         oracle_nodo.ssh(orden_quitar_turno(), timeout=60)
 
 
-def _enviar_y_compilar(ip, raiz, tope, raiz_a1=RAIZ_A1, espera_turno=None):
-    """El camino de siempre en `raiz_a1`; con `espera_turno`, la build va dentro de `guion_turno`."""
+def _enviar_y_compilar(ip, raiz, tope, raiz_a1=RAIZ_A1, espera_turno=ESPERA_TURNO_S):
+    """El camino de siempre en `raiz_a1`; la build SIEMPRE va dentro de `guion_turno`
+    (toma el turno pesado, espera a guardián, tsc y vitest)."""
     rc, cabeza = _git_local(["rev-parse", "HEAD"], raiz)
     if rc != 0:
         return False, "sin git de la Mac: %s" % cola(cabeza)
@@ -623,13 +625,12 @@ def _enviar_y_compilar(ip, raiz, tope, raiz_a1=RAIZ_A1, espera_turno=None):
         oracle_nodo.ssh(orden_marcar_lock(actual, raiz_a1), timeout=60)
     marca = marca_envio(t_envio, huella)  # (SUP0111A) solo se escribe si `next build` acaba bien
     cuerpo = guion_compilar(raiz_a1, marca=marca)
-    if espera_turno is not None:
-        cuerpo = guion_turno(cuerpo, espera_turno)
+    cuerpo = guion_turno(cuerpo, espera_turno)
     rc, salida = oracle_nodo._ssh_bytes(orden_lanzar(), guion_desacoplado(cuerpo).encode("utf-8"), timeout=120)
     if rc != 0:
         return False, "lanzar la build en el A1: %s" % cola(salida)
-    rc_build, detalle = esperar_guion(tope + (espera_turno or 0))
-    rc_build, detalle = _veredicto(rc_build, detalle, "next build en el A1", sin_turno=espera_turno is not None)
+    rc_build, detalle = esperar_guion(tope + espera_turno)
+    rc_build, detalle = _veredicto(rc_build, detalle, "next build en el A1", sin_turno=True)
     if rc_build is None:
         return False, detalle
     return traer_y_cambiar(ip, huella, t_envio, raiz, raiz_a1)
