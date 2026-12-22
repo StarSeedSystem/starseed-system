@@ -44,14 +44,27 @@ QUE_ES = (
 
 
 # ── Leer lo público ──
+class _SinSaltos(urllib.request.HTTPRedirectHandler):
+    """No sigue redirecciones: las sigue `lector_cortes`, que mira a dónde llevan."""
+
+    def redirect_request(self, *_a, **_k):
+        return None
+
+
+SIN_SALTOS = urllib.request.build_opener(_SinSaltos)
+
+
 def contexto_lectura() -> dict:
     """Con qué lee `alcance_fuentes`: cortés, con pausa por dominio y robots.txt respetado."""
     def obtener(peticion, timeout=20):
         if isinstance(peticion, str):  # así pide robots.txt y espera los bytes
             import vigia_referencias
+            if AF.LC._es_red_rechazada(AF.LC.urlsplit(peticion).hostname or ""):
+                return None
             return vigia_referencias.obtener_url_http(peticion)
-        return urllib.request.urlopen(peticion, timeout=timeout)
-    return {"obtener_url": obtener, "dormir": time.sleep, "registros": {}, "robots_vistos": {}, "presupuesto": {}}
+        return SIN_SALTOS.open(peticion, timeout=timeout)
+    return {"obtener_url": obtener, "dormir": time.sleep, "registros": {}, "robots_vistos": {}, "presupuesto": {},
+            "tope_texto": 1_500_000}  # el contacto suele estar al pie de la página
 
 
 def paginas(enlaces: list[str], ctx=None) -> list[dict]:

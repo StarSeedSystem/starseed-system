@@ -109,7 +109,7 @@ def leer_fuente(obj, ctx):
         else:
             r = LC.leer(str(url), ctx)
             cuerpo = r.get("html")
-            texto = (cuerpo.decode("utf-8", "replace") if isinstance(cuerpo, (bytes, bytearray)) else str(cuerpo or ""))[:200000]
+            texto = (cuerpo.decode("utf-8", "replace") if isinstance(cuerpo, (bytes, bytearray)) else str(cuerpo or ""))[:int(ctx.get("tope_texto") or 200000)]
             lectura.update({"ok": True, "texto": texto} if r.get("ok") else
                            {"ok": False, "bloqueado_por": str(r.get("bloqueado_por") or "error")[:60], "citado": True})
         lecturas.append(lectura); hecho += 1; cuenta[dom] = cuenta.get(dom, 0) + 1
