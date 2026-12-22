@@ -222,6 +222,13 @@ TIPOS_DIRECTOR: dict[str, dict[str, Any]] = {
         "enfriamiento_s": LISTA_ENFRIAMIENTO_S,  # enfriamiento 1 hora
         "descripcion": "Director de lista: higiene de tareas pendientes (caducidad, topes generador)",
     },
+    "uso_medios": {
+        "ritmo_s": 6 * 60 * 60,  # cada 6 horas (AUD1217B-U2)
+        # Sin «periodico»: con un ritmo de 6 h ese disparador mira el reloj de «lista», no el suyo.
+        "disparadores": [],
+        "enfriamiento_s": 60 * 60,
+        "descripcion": "Director de uso de medios: pasa el parte de 48 h y avisa de los que tienen cupo y nadie usa",
+    },
     "contactos": {
         "ritmo_s": 30 * 60,  # cada 30 min
         "disparadores": ["mensaje_nuevo_canal", "periodico"],
@@ -242,7 +249,7 @@ TIPOS_DIRECTOR: dict[str, dict[str, Any]] = {
 #: disparo (sin último disparo registrado)» y nunca llegaban a ejecutar su comprobación.
 DIRECTORES_ARRANQUE_PRIMERO = frozenset({
     "presidente", "produccion", "pruebas", "verificacion", "diseno", "protectores", "supervisores",
-    "salud_medios", "vigia_mando",
+    "salud_medios", "vigia_mando", "uso_medios",
 })
 
 

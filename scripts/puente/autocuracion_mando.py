@@ -1156,6 +1156,87 @@ def _hecho_comprobacion(tipo: str, lanzado: bool, pulso_fn=None) -> dict[str, An
     return {"ok": True, "lanzado": True, "pulso": pulso, "hecho": hecho}
 
 
+# ── (AUD1217B-U2) parte de uso por medio: medios con cupo que nadie usa ──────
+
+#: Lo que en la línea de Cloudroom significa «no puede», no «no tenía qué hacer».
+CLOUDROOM_FRENADO = ("sin cupo", "sin sesión", "sin instalar", "pausa:", "tope de créditos")
+PARTE_CAPACIDAD_VIGENTE_S = 6 * 3600
+
+
+def por_que_cloudroom(buscar: dict[str, Any], hace_s: float) -> tuple[str | None, str]:
+    """PURA. (freno, por qué lanzó 0) según la última pasada de «Buscar más capacidad», de hace `hace_s`.
+    Freno: «» = ninguno; None = la búsqueda está a medias y aún no se sabe."""
+    if hace_s > PARTE_CAPACIDAD_VIGENTE_S:
+        return "", "sin parte reciente de «Buscar más capacidad»"
+    linea = next((str(x)[len("Cloudroom: "):] for x in buscar.get("lineas") or [] if str(x).startswith("Cloudroom: ")), "")
+    if not linea:
+        return (None, "búsqueda de capacidad en curso") if buscar.get("en_curso") else ("", "la última búsqueda no habla de Cloudroom")
+    # Lo que va tras « · » son los sueños y los hilos: no dicen si cabe uno nuevo.
+    return linea if any(x in linea.split(" · ")[0] for x in CLOUDROOM_FRENADO) else "", linea
+
+
+def motivo_de_uso(m: dict[str, Any]) -> str:
+    """PURA. Por qué un medio está como está, en una frase."""
+    if m["freno"]:
+        return m["freno"]
+    if m["usos"] is None:
+        return "sin dato: no pude leer %s" % (", ".join(m["sin_leer"]) or "sus registros")
+    if m["usos"]:
+        return "en uso"
+    return "sin uso en 48 h, " + ("con cupo" if m["freno"] == "" else "sin dato de su cupo")
+
+
+def medios_sin_uso(medios: dict[str, Any], antes: list[str]) -> list[str]:
+    """PURA. Medios sin freno y con 0 usos en 48 h. Quien ya estaba sigue si ahora falta su dato: no saber no es un cambio."""
+    return sorted(k for k, m in medios.items() if not m["freno"] and not m["usos"]
+                  and (k in antes or (m["usos"] == 0 and m["freno"] == "")))
+
+
+def linea_de_uso(medios: dict[str, Any], antes: list[str], sin_uso: list[str]) -> str:
+    """PURA. La línea para el Chat Director, o "" si la lista de medios sin uso no cambió."""
+    if set(antes) == set(sin_uso):
+        return ""
+    partes = []
+    if sin_uso:
+        partes.append("con cupo y sin uso en 48 h: " + "; ".join("%s (último uso: %s · %s)" % (
+            k, medios[k]["ultimo"] or "sin dato", medios[k]["motivo"]) for k in sin_uso))
+    fuera = [k for k in antes if k not in sin_uso]
+    if fuera:
+        partes.append("ya no cuentan como parados: " + "; ".join(
+            "%s (%s)" % (k, (medios.get(k) or {}).get("motivo") or "ya no está en el parte") for k in fuera))
+    return " ".join(("Uso de medios · " + " · ".join(partes)).split())
+
+
+def pasada_uso_medios(ahora: float, avisar_fn=None) -> dict[str, Any]:
+    """Lee los registros locales, guarda el parte con su motivo y avisa solo si cambió la lista. No lanza nada."""
+    import agenda_directores as AD
+    import uso_medios as UM
+    casa = os.path.expanduser("~/.starseed")
+    ruta = os.path.join(casa, "uso-medios.json")
+    medios = UM.parte(UM.leer(casa, RAIZ), ahora)
+    buscar = _leer_json(os.path.join(casa, "buscar-capacidad.json"), {})
+    buscar = buscar if isinstance(buscar, dict) else {}
+    freno, porque = por_que_cloudroom(buscar, ahora - UM.epoca(buscar.get("visto")))
+    porque = UM.tachar(porque)[:300]
+    if medios["cloudroom:nube"]["freno"] == "":
+        medios["cloudroom:nube"]["freno"] = porque if freno else freno
+    for k, m in medios.items():
+        m["motivo"] = motivo_de_uso(m)
+        if k.startswith("cloudroom:") and m["usos"] == 0 and m["motivo"] != porque:
+            m["motivo"] += " · última pasada: " + porque
+    previo = _leer_json(ruta, {})
+    antes = [str(k) for k in (previo.get("sin_uso") if isinstance(previo, dict) else None) or []]
+    sin_uso = medios_sin_uso(medios, antes)
+    linea = linea_de_uso(medios, antes, sin_uso)
+    # Primero se guarda: si el disco falla no se avisa, y así no se repite el mismo aviso en cada pasada.
+    AD._escribir_json(ruta, {"t": ahora, "visto": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(ahora)),
+                             "sin_uso": sin_uso, "medios": medios})
+    if linea and avisar_fn:
+        avisar_fn(linea)
+    return {"ok": True, "lanzado": False, "hecho": "uso_medios: parte guardado, %d medio(s) con cupo y sin uso%s" % (
+        len(sin_uso), " (" + ", ".join(sin_uso) + ")" if sin_uso else "")}
+
+
 def accion_director(tipo: str, est: dict[str, Any], *, real: bool = True,
                     avisar_fn=None, lanzar_fn=None, pulso_fn=None) -> dict[str, Any]:
     """Ejecuta la comprobación propia de un director. NUNCA inventa una revisión.
@@ -1208,6 +1289,13 @@ def accion_director(tipo: str, est: dict[str, Any], *, real: bool = True,
                         detalle, "; pasada lanzada" if lanzado else "; no pude lanzar la pasada")}
         except Exception as e:
             return {"ok": False, "hecho": "almacenamiento: %s" % e}
+    if tipo == "uso_medios":
+        if not real:
+            return {"ok": True, "lanzado": False, "hecho": "uso_medios: parte no medido en pruebas"}
+        try:
+            return pasada_uso_medios(float(est.get("ahora") or time.time()), avisar_fn)
+        except Exception as e:
+            return {"ok": False, "hecho": "uso_medios: no pude pasar el parte (%s: %s)" % (type(e).__name__, e)}
 
     if tipo in ACCIONES_DIRECTOR_EN_FONDO:
         lanzado = _lanzar_comprobacion_en_fondo(tipo) if real else False
