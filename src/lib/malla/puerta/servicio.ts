@@ -304,6 +304,14 @@ function registrarPuerta(texto: string): void {
   }
 }
 
+/** INT1222 · Cómo va el internet gratuito aquí, sin nombres ni direcciones: las rondas de pruebas lo leen en la Mac. */
+export function lineaInternetGratuito(e: EstadoServicioPuerta): string {
+  const siNo = (v: boolean | null): string => (v === null ? "no-se-sabe" : v ? "si" : "no");
+  const v = e.gratuitoVivo;
+  const limites = (v?.limites ?? []).filter((l) => l.motivo !== "solo-senal").map((l) => `${l.antena}:${Math.round(l.mallaKbps)}`).join(",");
+  return `internet-gratuito activo=${siNo(!!e.gratuito && gratuitoActivo(e.gratuito))} con-limite=${siNo(e.conexionMedida)} wifi=${e.wifiGratuito ?? "no-se-sabe"} ofrece=${v ? v.oferta.motivo : "midiendo"} otras-cuentas=${v?.vecinos ?? 0} kbps=${limites || "-"}`;
+}
+
 export const pararDeCompartir = (): void => gestorVivo?.detenerCompartir();
 export const revocarVecina = (id: string): void => gestorVivo?.revocar(id);
 
@@ -337,6 +345,7 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
   let capasDetectadas: CapaPuerta[] = []; // PTA1108C
   let cacheVecinosLan: string[] = []; // PTA1108C
   let fallosSonda = 0; // PTA1110A
+  let ultimaLinea = ""; // INT1222 · última línea del internet gratuito en el registro
   let ultimaSondaWeb: number | null = null; // DIR1129G
   let forzarSondaWeb = false; // DIR1129G: el sistema avisó de un cambio de red
   const post = op.post ?? postLocalPorDefecto();
@@ -569,6 +578,12 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
         if (sistema !== estado.conexionMedida) publicar({ conexionMedida: sistema });
         const wifi = nativo ? await wifiGratuito(post, gratuitoActivo(estado.gratuito ?? leerGratuito())) : null;
         if (wifi !== estado.wifiGratuito) publicar({ wifiGratuito: wifi });
+        // Va por el registro de llamadas porque es el que se copia a la Mac. Solo cuando cambia algo que no sea la velocidad.
+        const linea = lineaInternetGratuito(estado);
+        if (nativo && estado.gratuitoVivo && linea.split(" kbps=")[0] !== ultimaLinea) {
+          ultimaLinea = linea.split(" kbps=")[0];
+          void import("@/lib/llamadas/voz-datos/diagnostico").then((m) => m.anotarLlamada("web-version", null, linea)).catch(() => undefined);
+        }
         fisico = await leerEstadoFisico(sistema);
         // PTA1108C: capas que esta neurona alcanza (servidores propios, LAN, routers).
         try {

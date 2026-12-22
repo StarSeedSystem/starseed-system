@@ -75,7 +75,8 @@ privacidad».
 - puntos: mitad para ti y mitad para los demás en cada antena · se ajusta solo a la capacidad y la batería · datos
   limitados, solo si tú escribes el tope · por cable, antena USB o la misma antena · en un Wi‑Fi abierto te protege
   el candado de cada web (HTTPS) · los teléfonos, Windows y Mac ayudan como relevo; el Wi‑Fi abierto lo dan nodos
-  Linux y routers · la unión automática entre cuentas distintas está en camino.
+  Linux y routers · los aparatos de otras cuentas se unen solos y solo para internet: no ven quién eres ni tus
+  archivos.
 - preguntaAurora: «Aurora, abre el internet gratuito»
 
 **capas-conciencia** · Capas de conciencia · Ajustes → Inteligencia

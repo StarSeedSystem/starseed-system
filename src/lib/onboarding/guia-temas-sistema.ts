@@ -71,7 +71,7 @@ export const TEMAS_SISTEMA: TemaGuia[] = [
       "por cable, antena USB o la misma antena",
       "en un Wi‑Fi abierto te protege el candado de cada web (HTTPS)",
       "los teléfonos, Windows y Mac ayudan como relevo; el Wi‑Fi abierto lo dan nodos Linux y routers",
-      "la unión automática entre cuentas distintas está en camino",
+      "los aparatos de otras cuentas se unen solos y solo para internet: no ven quién eres ni tus archivos",
     ],
   },
   {

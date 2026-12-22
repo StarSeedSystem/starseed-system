@@ -2,7 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { aliasPublico } from "@/lib/malla/internet-gratuito/identidad-efimera";
 import type { NecesidadVinculo, VinculoVivo } from "@/lib/malla/internet-gratuito/vinculo-publico-real";
-import { activarInternetGratuito, estadoPuerta, iniciarPuertaMalla } from "../servicio";
+import { activarInternetGratuito, estadoPuerta, iniciarPuertaMalla, lineaInternetGratuito } from "../servicio";
+import { wifiGratuito, type PostLocal } from "../puente-local";
 import type { TransportePuerta } from "../tunel";
 
 const vecinas = (n: number) => vi.waitFor(() => expect(estadoPuerta().gratuitoVivo?.vecinos).toBe(n), 3000);
@@ -98,5 +99,36 @@ describe("la puerta con neuronas de otras cuentas", () => {
   it("si el enlace no arranca, la puerta sigue como siempre", async () => {
     parar = iniciarPuertaMalla({ transporte: solo, yo: "mi-neurona", esNativo: false, sonda: async () => ({ conInternet: true, latenciaMs: 5 }), publico: async () => Promise.reject(new Error("no")) });
     await vecinas(0);
+  });
+});
+
+describe("INT1222-C · el Wi-Fi gratuito visto desde la página", () => {
+  const responde = (cuerpo: unknown, ok = true) => {
+    const pedidos: string[] = [];
+    const post = (async (accion: string, texto: string) => (pedidos.push(`${accion} ${texto}`), { ok, json: async () => cuerpo })) as unknown as PostLocal;
+    return { post, pedidos };
+  };
+  it("dice a la app si puede entrar y lee cómo va", async () => {
+    const r = responde({ estado: "dentro" });
+    expect(await wifiGratuito(r.post, true)).toBe("dentro");
+    expect(r.pedidos).toEqual(['portal {"activo":true}']);
+  });
+  it("con una app anterior o una respuesta rara, no se sabe", async () => {
+    expect(await wifiGratuito(responde({ error: "accion" }, false).post, true)).toBeNull();
+    expect(await wifiGratuito(responde({ estado: "otra-cosa" }).post, true)).toBeNull();
+    expect(await wifiGratuito((async () => Promise.reject(new Error("sin puerta"))) as unknown as PostLocal, true)).toBeNull();
+  });
+});
+
+describe("INT1222 · la línea del registro para las rondas de pruebas", () => {
+  it("cuenta el estado sin nombres ni direcciones", () => {
+    const base = estadoPuerta();
+    const linea = lineaInternetGratuito({ ...base, gratuito: null, gratuitoVivo: null, conexionMedida: null, wifiGratuito: null });
+    expect(linea).toBe("internet-gratuito activo=no con-limite=no-se-sabe wifi=no-se-sabe ofrece=midiendo otras-cuentas=0 kbps=-");
+    const viva = lineaInternetGratuito({
+      ...base, conexionMedida: false, wifiGratuito: "dentro",
+      gratuitoVivo: { vecinos: 2, oferta: { aporta: true, motivo: "libre" } as never, limites: [{ antena: "wifi", propioKbps: 900, mallaKbps: 900, motivo: "ok" }, { antena: "lora", propioKbps: 0, mallaKbps: 0, motivo: "solo-senal" }] },
+    });
+    expect(viva).toContain("con-limite=no wifi=dentro ofrece=libre otras-cuentas=2 kbps=wifi:900");
   });
 });
