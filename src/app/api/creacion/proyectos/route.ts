@@ -6,6 +6,11 @@ import {
     puedeLeer, puedeEscribir, puedeAdministrar,
     type Proyecto, type ProyectoInput, type ProyectoUpdate, type VisibilidadProyecto, type EntityRef, type RolParticipante,
 } from "@/lib/creacion/proyectos-almacen";
+import { conectar, desconectar, loQueSeComparte, type Conexion } from "@/lib/creacion/proyectos-conexiones";
+
+// Las conexiones viajan dentro de los ajustes del proyecto.
+type Ajustes = NonNullable<Proyecto["ajustes"]> & { conexiones?: Conexion[] };
+const conexionesDe = (p: Proyecto): Conexion[] => (p.ajustes as Ajustes | undefined)?.conexiones ?? [];
 
 async function userRef(): Promise<EntityRef | null> {
     const { data: { user } } = await (await createClient()).auth.getUser();
@@ -23,6 +28,13 @@ export async function GET(req: NextRequest) {
             const p = await obtenerProyecto(id, u ?? undefined); if (!p) return err("No encontrado", 404);
             if (u && !puedeLeer(p, u.id)) return err("Sin permiso", 403);
             return ok(p.participantes);
+        }
+        if (sp.get("accion") === "conexiones") {
+            if (!u) return err("Sesión requerida", 401);
+            const id = sp.get("proyectoId"); if (!id) return err("Falta proyectoId", 400);
+            const p = await obtenerProyecto(id, u); if (!p) return err("No encontrado", 404);
+            if (!puedeLeer(p, u.id)) return err("Sin permiso", 403);
+            return ok(conexionesDe(p).map((c) => ({ ...c, comparte: loQueSeComparte(p, c) })));
         }
         const f: { ownerRef?: EntityRef; visibilidad?: VisibilidadProyecto; entidadPadre?: EntityRef; incluirArchivados?: boolean } = {};
         if (sp.get("soloMios") === "true" || !u) f.ownerRef = u ?? undefined;
@@ -44,6 +56,22 @@ export async function POST(req: NextRequest) {
             const p = await obtenerProyecto(proyectoId, u); if (!p) return err("No encontrado", 404);
             if (!puedeAdministrar(p, u.id)) return err("Sin permiso", 403);
             return ok(await agregarParticipante(proyectoId, { userId, rol }, u));
+        }
+        if (accion === "conectar" || accion === "desconectar") {
+            const { proyectoId, conexion, destino } = d as { proyectoId: string; conexion?: Conexion; destino?: Conexion["destino"] };
+            const meta = accion === "conectar" ? conexion?.destino : destino;
+            if (!proyectoId || !meta?.tipo || !meta.id || (accion === "conectar" && !Array.isArray(conexion?.comparte))) {
+                return err("Faltan datos", 400);
+            }
+            const p = await obtenerProyecto(proyectoId, u); if (!p) return err("No encontrado", 404);
+            if (!puedeEscribir(p, u.id)) return err("Sin permiso", 403);
+            const r = accion === "conectar"
+                ? conectar(p, u.id, conexion!, conexionesDe(p))
+                : desconectar(p, u.id, meta, conexionesDe(p));
+            if (!r.ok) return err(r.error, 400);
+            const ajustes: Ajustes = { ...(p.ajustes as Ajustes), conexiones: r.conexiones };
+            await actualizarProyecto(proyectoId, { ajustes }, u);
+            return ok(r.conexiones);
         }
         const { nombre, descripcion, tipo, visibilidad, entidadPadre, areasTrabajo, hitos, participantes, permisos, disenoVinculado, ajustes } = d as Partial<ProyectoInput> & { entidadPadre?: EntityRef };
         if (!nombre || !descripcion || !tipo || !visibilidad) return err("Campos obligatorios faltantes", 400);

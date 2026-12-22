@@ -1,6 +1,18 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
+import { NextRequest } from "next/server";
 import { conectar, desconectar, loQueSeComparte, type Conexion } from "../proyectos-conexiones";
-import { crearProyectoPuro, type VisibilidadProyecto } from "../proyectos-puro";
+import { crearProyectoPuro, type Proyecto, type VisibilidadProyecto } from "../proyectos-puro";
+import { GET, POST } from "@/app/api/creacion/proyectos/route";
+
+const memoria = vi.hoisted(() => ({ p: null as unknown }));
+vi.mock("@/utils/supabase/server", () => ({
+    createClient: async () => ({ auth: { getUser: async () => ({ data: { user: { id: "ana" } } }) } }),
+}));
+vi.mock("@/lib/creacion/proyectos-almacen", async () => ({
+    ...(await vi.importActual<object>("@/lib/creacion/proyectos-puro")),
+    obtenerProyecto: async () => memoria.p,
+    actualizarProyecto: async (_id: string, cambios: object) => (memoria.p = { ...(memoria.p as object), ...cambios }),
+}));
 
 const proyecto = (visibilidad: VisibilidadProyecto = "privada") =>
     crearProyectoPuro({
@@ -74,5 +86,31 @@ describe("loQueSeComparte", () => {
     it("deja de compartir si el proyecto se vuelve privado o se archiva", () => {
         expect(loQueSeComparte(proyecto(), canalPublico)).toEqual([]);
         expect(loQueSeComparte({ ...proyecto(), archivado: true }, cerebro)).toEqual([]);
+    });
+});
+
+describe("ruta de proyectos", () => {
+    const url = "http://local/api/creacion/proyectos";
+    const enviar = (body: object) => POST(new NextRequest(url, { method: "POST", body: JSON.stringify(body) }));
+    const leer = async () => (await (await GET(new NextRequest(`${url}?accion=conexiones&proyectoId=p`))).json()).data;
+
+    it("conecta, entrega solo lo que se comparte hoy y desconecta", async () => {
+        memoria.p = proyecto("publica");
+        expect((await enviar({ accion: "conectar", proyectoId: "p", conexion: canalPublico })).status).toBe(200);
+        expect(await leer()).toEqual([{ ...canalPublico, comparte: ["ficha", "hitos"] }]);
+        expect((memoria.p as Proyecto).ajustes?.calendario).toBe(true);
+
+        memoria.p = { ...(memoria.p as Proyecto), visibilidad: "privada" };
+        expect(await leer()).toEqual([{ ...canalPublico, comparte: [] }]);
+
+        await enviar({ accion: "desconectar", proyectoId: "p", destino: canalPublico.destino });
+        expect(await leer()).toEqual([]);
+    });
+
+    it("rechaza lo que incumple las reglas o llega incompleto", async () => {
+        memoria.p = proyecto();
+        expect((await enviar({ accion: "conectar", proyectoId: "p", conexion: canalPublico })).status).toBe(400);
+        expect((await enviar({ accion: "conectar", proyectoId: "p", conexion: {} })).status).toBe(400);
+        expect(await leer()).toEqual([]);
     });
 });
