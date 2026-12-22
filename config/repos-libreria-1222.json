@@ -1,0 +1,375 @@
+{
+  "ola": "Ola DSM1222 · programas de DataSlayerMedia para la malla universal",
+  "fecha": "2026-12-22",
+  "principio": "Lo que enseña el canal DataSlayerMedia entra como módulos de la malla multicapa de StarSeed: el conector Reticulum es nativo y los equipos (Haven, HaLow, LoRa, onda corta) son nodos externos con los que habla. Mismo contrato de fichas que las tandas 1025–1221.",
+  "decisiones": [
+    "Ninguna ficha se preinstala: casi todas piden equipo de radio.",
+    "De los repos GPL solo se usa su interfaz de red o su protocolo, sin copiar código.",
+    "meshlink-wifi-gateway no entra: no tiene licencia y trae contraseña de fábrica."
+  ],
+  "licencias_verificadas": {
+    "KenAKAFrosty/Prns": "MIT OR Apache-2.0 (archivo de licencia del repo en 04ecaef, leído el 2026-12-22)",
+    "attermann/microReticulum": "Apache-2.0 (archivo de licencia del repo en 5dd9af9, leído el 2026-12-22)",
+    "I-AM-ENGINEER/RNode_Halow_Firmware": "MIT (archivo de licencia del repo en 9e0309c, leído el 2026-12-22)",
+    "buildwithparallel/haven-manet-ip-mesh-radio": "MIT (archivo de licencia del repo en 2345406, leído el 2026-12-22)",
+    "OpenMANET/openmanetd": "GPL-3.0 (archivo de licencia del repo en 0ef9c17, leído el 2026-12-22)",
+    "meshlinkfoundation/broker": "MIT (archivo de licencia del repo en bdec916, leído el 2026-12-22)",
+    "buildwithparallel/crosstalk": "MIT (archivo de licencia del repo en c1ae465, leído el 2026-12-22)",
+    "buildwithparallel/reticulum-hf-bridge": "MIT (archivo de licencia del repo en bddfc54, leído el 2026-12-22)"
+  },
+  "paquetes": [
+    {
+      "id": "lib-kenakafrosty-prns",
+      "repo": "KenAKAFrosty/Prns",
+      "nombre": "Personal RNS",
+      "titulo": "Motor Reticulum para navegador, Node y aparatos pequeños",
+      "kind": "tool",
+      "icono": "RadioTower",
+      "grupo": "malla",
+      "canal": "commits",
+      "licencia": "MIT OR Apache-2.0",
+      "version_actual": "04ecaef",
+      "fecha_version": "2026-10-16",
+      "estado": "alfa",
+      "actividad": "Repo leído el 2026-12-22 · último commit 04ecaef del 2026-10-16 · MIT OR Apache-2.0",
+      "area": [
+        "malla",
+        "telecomunicaciones",
+        "libreria",
+        "reticulum",
+        "lora",
+        "ble",
+        "websocket"
+      ],
+      "efecto": "CONECTOR-MALLA",
+      "preinstalar": "manual",
+      "claude": false,
+      "gratis": true,
+      "gratis_motivo": "Código libre (MIT OR Apache-2.0).",
+      "corre_aqui": true,
+      "que_es": "Reescritura en Rust del protocolo Reticulum: malla cifrada de punta a punta que une Wi‑Fi, LoRa, USB, Bluetooth e internet. GitHub: https://github.com/KenAKAFrosty/Prns",
+      "nota": "Es el motor del conector Reticulum de StarSeed (`src/lib/malla/conectores/conector-reticulum.ts`). Probado el 2026-12-22 con `personal-rns` 0.3.7: dos conectores en un navegador, a través de un nodo, texto de ida y vuelta y 60 kB.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace. El motor aún no viene dentro del OS (tarea DSM1222A). Pasó datos por un nodo de Reticulum oficial 1.5.4; con la 1.6.2 no se pudo confirmar.",
+      "requisitos": {
+        "so": [
+          "Navegador con WebAssembly",
+          "macOS",
+          "Linux",
+          "Windows"
+        ],
+        "arquitecturas": [
+          "arm64",
+          "x86_64"
+        ],
+        "ram_gb": null,
+        "vram_gb": null,
+        "fuente": "README, package.json de personal-rns 0.3.7 y prueba propia."
+      }
+    },
+    {
+      "id": "lib-attermann-microreticulum",
+      "repo": "attermann/microReticulum",
+      "nombre": "microReticulum",
+      "titulo": "Reticulum en C++ para placas ESP32 y nRF52",
+      "kind": "tool",
+      "icono": "RadioTower",
+      "grupo": "malla",
+      "canal": "commits",
+      "licencia": "Apache-2.0",
+      "version_actual": "5dd9af9",
+      "fecha_version": "2026-11-10",
+      "estado": "alfa",
+      "actividad": "Repo leído el 2026-12-22 · último commit 5dd9af9 del 2026-11-10 · Apache-2.0",
+      "area": [
+        "malla",
+        "telecomunicaciones",
+        "libreria",
+        "reticulum",
+        "lora",
+        "esp32"
+      ],
+      "efecto": "CONECTOR-MALLA",
+      "preinstalar": "manual",
+      "claude": false,
+      "gratis": true,
+      "gratis_motivo": "Código libre (Apache-2.0).",
+      "corre_aqui": false,
+      "que_es": "Versión de Reticulum en C++ que cabe en placas de radio baratas, sin teléfono ni ordenador al lado. GitHub: https://github.com/attermann/microReticulum",
+      "nota": "Base candidata para nodos de relevo StarSeed autónomos (solares, en un dron o en un tejado) que hablan con el conector Reticulum.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace. Necesita una placa con radio y grabarle el programa; no se ha probado en una placa real.",
+      "requisitos": {
+        "so": [
+          "Placas ESP32 y nRF52"
+        ],
+        "arquitecturas": [
+          "xtensa",
+          "arm"
+        ],
+        "ram_gb": null,
+        "vram_gb": null,
+        "fuente": "README del repo."
+      }
+    },
+    {
+      "id": "lib-i-am-engineer-rnode_halow_firmware",
+      "repo": "I-AM-ENGINEER/RNode_Halow_Firmware",
+      "nombre": "RNode HaLow",
+      "titulo": "Reticulum sobre Wi‑Fi HaLow barato",
+      "kind": "tool",
+      "icono": "RadioTower",
+      "grupo": "malla",
+      "canal": "commits",
+      "licencia": "MIT",
+      "version_actual": "9e0309c",
+      "fecha_version": "2026-08-26",
+      "estado": "alfa",
+      "actividad": "Repo leído el 2026-12-22 · último commit 9e0309c del 2026-08-26 · MIT",
+      "area": [
+        "malla",
+        "telecomunicaciones",
+        "libreria",
+        "reticulum",
+        "halow"
+      ],
+      "efecto": "CONECTOR-MALLA",
+      "preinstalar": "manual",
+      "claude": false,
+      "gratis": true,
+      "gratis_motivo": "Código libre (MIT).",
+      "corre_aqui": false,
+      "que_es": "Programa para módulos HaLow económicos: los convierte en un puente entre Reticulum y Wi‑Fi de largo alcance. GitHub: https://github.com/I-AM-ENGINEER/RNode_Halow_Firmware",
+      "nota": "Da a la malla un tramo mucho más ancho que LoRa. StarSeed ya tiene la ficha del medio `halow`; se conecta por TCP desde un nodo.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace. Las bandas permitidas cambian según el país: comprueba la tuya antes de emitir. No probado con antenas reales.",
+      "requisitos": {
+        "so": [
+          "Módulos HaLow compatibles"
+        ],
+        "arquitecturas": [
+          "riscv",
+          "arm"
+        ],
+        "ram_gb": null,
+        "vram_gb": null,
+        "fuente": "README del repo."
+      }
+    },
+    {
+      "id": "lib-buildwithparallel-haven-manet-ip-mesh-radio",
+      "repo": "buildwithparallel/haven-manet-ip-mesh-radio",
+      "nombre": "Haven",
+      "titulo": "Radio de malla con internet sobre Raspberry Pi y HaLow",
+      "kind": "tool",
+      "icono": "Server",
+      "grupo": "malla",
+      "canal": "commits",
+      "licencia": "MIT",
+      "version_actual": "2345406",
+      "fecha_version": "2026-12-11",
+      "estado": "beta",
+      "actividad": "Repo leído el 2026-12-22 · último commit 2345406 del 2026-12-11 · MIT",
+      "area": [
+        "malla",
+        "telecomunicaciones",
+        "libreria",
+        "halow",
+        "openwrt",
+        "nodo"
+      ],
+      "efecto": "CONECTOR-MALLA",
+      "preinstalar": "manual",
+      "claude": false,
+      "gratis": true,
+      "gratis_motivo": "Código libre (MIT). Las piezas del equipo se compran aparte.",
+      "corre_aqui": false,
+      "que_es": "Guía y programas para construir un nodo de malla con Raspberry Pi: Wi‑Fi HaLow entre nodos y Wi‑Fi normal para los teléfonos. Incluye voz por pulsación y búsqueda de señales de radio. GitHub: https://github.com/buildwithparallel/haven-manet-ip-mesh-radio",
+      "nota": "Equipo de referencia para un nodo StarSeed de largo alcance: lleva internet normal, así que el OS lo usa como una red local más. La puerta de enlace gratuita sería la de INT1222.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace. Cambia las contraseñas de fábrica antes de encenderlo. Haven 1 (Pi 4) es estable y Haven 2 (Pi 5) es experimental, según el repo.",
+      "requisitos": {
+        "so": [
+          "OpenWrt u OpenMANET en Raspberry Pi 4 o 5"
+        ],
+        "arquitecturas": [
+          "arm64"
+        ],
+        "ram_gb": null,
+        "vram_gb": null,
+        "fuente": "README y guías del repo."
+      }
+    },
+    {
+      "id": "lib-openmanet-openmanetd",
+      "repo": "OpenMANET/openmanetd",
+      "nombre": "OpenMANET",
+      "titulo": "Servicio que gobierna una malla HaLow en OpenWrt",
+      "kind": "tool",
+      "icono": "Server",
+      "grupo": "malla",
+      "canal": "commits",
+      "licencia": "GPL-3.0",
+      "version_actual": "0ef9c17",
+      "fecha_version": "2026-12-20",
+      "estado": "beta",
+      "actividad": "Repo leído el 2026-12-22 · último commit 0ef9c17 del 2026-12-20 · GPL-3.0",
+      "area": [
+        "malla",
+        "telecomunicaciones",
+        "libreria",
+        "halow",
+        "openwrt",
+        "nodo"
+      ],
+      "efecto": "CONECTOR-MALLA",
+      "preinstalar": "manual",
+      "claude": false,
+      "gratis": true,
+      "gratis_motivo": "Código libre (GPL-3.0).",
+      "corre_aqui": false,
+      "que_es": "Servicio que organiza los nodos de una malla HaLow: quién da internet, direcciones y estado. GitHub: https://github.com/OpenMANET/openmanetd",
+      "nota": "StarSeed solo hablaría con él por su interfaz de red, para enseñar el estado de los nodos en la Red Mesh.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace. Licencia GPL-3.0: no se copia ni se enlaza su código dentro del OS.",
+      "requisitos": {
+        "so": [
+          "OpenWrt"
+        ],
+        "arquitecturas": [
+          "arm64"
+        ],
+        "ram_gb": null,
+        "vram_gb": null,
+        "fuente": "README y LICENSE del repo."
+      }
+    },
+    {
+      "id": "lib-meshlinkfoundation-broker",
+      "repo": "meshlinkfoundation/broker",
+      "nombre": "MeshLink Broker",
+      "titulo": "Portal de bienvenida para compartir internet",
+      "kind": "tool",
+      "icono": "Server",
+      "grupo": "malla",
+      "canal": "commits",
+      "licencia": "MIT",
+      "version_actual": "bdec916",
+      "fecha_version": "2026-10-30",
+      "estado": "alfa",
+      "actividad": "Repo leído el 2026-12-22 · último commit bdec916 del 2026-10-30 · MIT",
+      "area": [
+        "malla",
+        "telecomunicaciones",
+        "libreria",
+        "portal",
+        "internet-gratuito"
+      ],
+      "efecto": "CONECTOR-MALLA",
+      "preinstalar": "manual",
+      "claude": false,
+      "gratis": true,
+      "gratis_motivo": "Código libre (MIT).",
+      "corre_aqui": false,
+      "que_es": "Portal cautivo con niveles de velocidad: quien se conecta al Wi‑Fi ve una página y elige cómo navegar. GitHub: https://github.com/meshlinkfoundation/broker",
+      "nota": "Referencia para el nivel gratuito de INT1222: velocidad básica para todos. StarSeed deja fuera los pagos y la reventa.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace. Muchas compañías prohíben revender tu conexión: pregunta a la tuya. El repo hermano meshlink-wifi-gateway no tiene licencia y no se usa.",
+      "requisitos": {
+        "so": [
+          "Linux con Node.js"
+        ],
+        "arquitecturas": [
+          "arm64",
+          "x86_64"
+        ],
+        "ram_gb": null,
+        "vram_gb": null,
+        "fuente": "README y package.json del repo."
+      }
+    },
+    {
+      "id": "lib-buildwithparallel-crosstalk",
+      "repo": "buildwithparallel/crosstalk",
+      "nombre": "Crosstalk",
+      "titulo": "Mensajería sobre Reticulum con mapa de relevos",
+      "kind": "tool",
+      "icono": "MessagesSquare",
+      "grupo": "malla",
+      "canal": "commits",
+      "licencia": "MIT",
+      "version_actual": "c1ae465",
+      "fecha_version": "2026-12-02",
+      "estado": "alfa",
+      "actividad": "Repo leído el 2026-12-22 · último commit c1ae465 del 2026-12-02 · MIT",
+      "area": [
+        "malla",
+        "telecomunicaciones",
+        "libreria",
+        "reticulum",
+        "mensajeria"
+      ],
+      "efecto": "CONECTOR-MALLA",
+      "preinstalar": "manual",
+      "claude": false,
+      "gratis": true,
+      "gratis_motivo": "Código libre (MIT).",
+      "corre_aqui": false,
+      "que_es": "Mensajería cifrada sobre Reticulum con vista de los nodos que solo hacen de relevo y del estado del camino. GitHub: https://github.com/buildwithparallel/crosstalk",
+      "nota": "Aporta ideas a la Red Mesh: ver qué nodos son solo relevo, puntos de estado del camino y apagar lo que falla en vez de caerse (esto último ya lo hace el conector).",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace. Depende de Reticulum en Python, con licencia propia que restringe usos: se usa aparte, sin copiar código.",
+      "requisitos": {
+        "so": [
+          "macOS",
+          "Linux",
+          "Windows"
+        ],
+        "arquitecturas": [
+          "arm64",
+          "x86_64"
+        ],
+        "ram_gb": null,
+        "vram_gb": null,
+        "fuente": "README del repo."
+      }
+    },
+    {
+      "id": "lib-buildwithparallel-reticulum-hf-bridge",
+      "repo": "buildwithparallel/reticulum-hf-bridge",
+      "nombre": "Reticulum HF Bridge",
+      "titulo": "Mensajes de Reticulum por onda corta",
+      "kind": "tool",
+      "icono": "RadioTower",
+      "grupo": "malla",
+      "canal": "commits",
+      "licencia": "MIT",
+      "version_actual": "bddfc54",
+      "fecha_version": "2026-10-01",
+      "estado": "alfa",
+      "actividad": "Repo leído el 2026-12-22 · último commit bddfc54 del 2026-10-01 · MIT",
+      "area": [
+        "malla",
+        "telecomunicaciones",
+        "libreria",
+        "reticulum",
+        "hf",
+        "radioaficion"
+      ],
+      "efecto": "CONECTOR-MALLA",
+      "preinstalar": "manual",
+      "claude": false,
+      "gratis": true,
+      "gratis_motivo": "Código libre (MIT).",
+      "corre_aqui": false,
+      "que_es": "Puente que saca mensajes por onda corta de radioaficionado, para distancias sin ninguna infraestructura. GitHub: https://github.com/buildwithparallel/reticulum-hf-bridge",
+      "nota": "StarSeed ya tiene la regla para este medio: solo datos públicos, en claro y con permiso expreso (`norma-medio.ts`).",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace. Hace falta licencia de radioaficionado y todo sale en claro. El enlace propio que enseña el autor fue de unas 2 millas.",
+      "requisitos": {
+        "so": [
+          "Linux con radio Hermes-Lite 2"
+        ],
+        "arquitecturas": [
+          "arm64",
+          "x86_64"
+        ],
+        "ram_gb": null,
+        "vram_gb": null,
+        "fuente": "README del repo."
+      }
+    }
+  ]
+}

@@ -370,7 +370,7 @@ export function ChatDirector({ onAbrirAjustes }: ChatDirectorProps = {}) {
                             modelo: datos.modelo,
                             canales: datos.canales,
                         },
-                        { id: "direccion", nombre: "Dirección principal" },
+                        { id: "direccion", nombre: "Principal" },
                     );
                     if (resp.ok) {
                         enviadoPorEspejo = true;

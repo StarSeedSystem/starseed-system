@@ -48,7 +48,15 @@ export interface FichaCapacidades {
   permisos: string[];
   /** true si ancho o latencia vienen de una medida real del enlace. */
   medida: boolean;
+  /**
+   * (DSM1222) Norma de uso del medio (`norma-medio.ts`). Ausente = uso libre. «radioaficion»: la norma prohíbe cifrar
+   * y pide licencia; «satelite»: cada envío cuesta dinero. Las dos necesitan el permiso expreso de la persona.
+   */
+  norma?: NormaMedio;
 }
+
+/** (DSM1222) Quién puede usar el medio y en qué condiciones. Ver `norma-medio.ts`. */
+export type NormaMedio = "libre" | "radioaficion" | "satelite";
 
 /** Cómo se llama el tipo de un conector: los siete de hoy más lo que se enchufe después. */
 export type TipoConector = EnlaceDisponible["tipo"] | (string & {});
