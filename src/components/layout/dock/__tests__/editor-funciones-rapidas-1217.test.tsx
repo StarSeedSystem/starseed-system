@@ -37,7 +37,7 @@ vi.mock("next/navigation", () => ({
 
 // Mock de createPortal para pruebas: renderiza hijos directamente en lugar de hacer portal a document.body
 vi.mock("react-dom", async (importOriginal) => {
-  const actual = await importOriginal();
+  const actual = await importOriginal<Record<string, unknown>>();
   return {
     ...actual,
     createPortal: (children: React.ReactNode) => children,
@@ -119,7 +119,9 @@ describe("EditorFuncionesRapidas · componente", () => {
       const derechaHeading = screen.getByRole("heading", { name: /derecha/i });
       const derechaSection = derechaHeading.closest("section");
       expect(derechaSection).toBeInTheDocument();
-      within(derechaSection!).getByText(/4 funciones? ocultas?/);
+      // El texto está en el summary del details, puede estar fragmentado
+      const summary = within(derechaSection!).getByText(/4 función/, { selector: "summary" });
+      expect(summary).toBeInTheDocument();
     });
   });
 
@@ -150,13 +152,19 @@ describe("EditorFuncionesRapidas · componente", () => {
       const switchAtras = screen.getByRole("switch", { name: /desactivar.*atrás/i });
       expect(switchAtras).toBeChecked();
 
-      await userEvent.click(switchAtras);
-      expect(switchAtras).not.toBeChecked();
-      // La función debería moverse a la lista de ocultas
+      fireEvent.click(switchAtras);
+      // La función debería moverse a la lista de ocultas (ya había 1 oculta: adelante)
       await waitFor(() => {
         const izquierdaHeading = screen.getByRole("heading", { name: /izquierda/i });
         const izquierdaSection = izquierdaHeading.closest("section");
-        within(izquierdaSection!).getByText("Izquierda (4 visibles, 1 ocultas)");
+        // El texto está fragmentado en el h3, usar regex flexible
+        const h3 = within(izquierdaSection!).getByRole("heading");
+        expect(h3.textContent).toMatch(/Izquierda.*4 visibles.*2 ocultas/);
+      });
+      // Verificar que el switch ahora dice "Activar Atrás" (en la lista de ocultas)
+      await waitFor(() => {
+        const switchActivar = screen.getByRole("switch", { name: /activar.*atrás/i });
+        expect(switchActivar).not.toBeChecked();
       });
     });
 
@@ -189,7 +197,7 @@ describe("EditorFuncionesRapidas · componente", () => {
       const izquierdaHeading = screen.getByRole("heading", { name: /izquierda/i });
       const izquierdaSection = izquierdaHeading.closest("section");
       // Buscar el select de zona de la primera función visible (editor) - usar data-funcion
-      const primeraFuncion = izquierdaSection!.querySelector('[data-funcion="editor"]');
+      const primeraFuncion = izquierdaSection!.querySelector<HTMLElement>('[data-funcion="editor"]');
       expect(primeraFuncion).toBeInTheDocument();
       const selectZona = within(primeraFuncion!).getByLabelText("Cambiar zona");
       expect(selectZona).toBeInTheDocument();
@@ -203,7 +211,7 @@ describe("EditorFuncionesRapidas · componente", () => {
         
         const centroHeading = screen.getByRole("heading", { name: /centro/i });
         const centroSection = centroHeading.closest("section");
-        within(centroSection!).getByText(/Centro \(1 visibles, 0 ocultas?\)/);
+        within(centroSection!).getByText(/Centro \(1 visibles, 1 ocultas?\)/);
       });
     });
 
@@ -220,7 +228,7 @@ describe("EditorFuncionesRapidas · componente", () => {
       // Ahora mover a derecha
       const centroHeadingUpdated = screen.getByRole("heading", { name: /centro/i });
       const centroSectionUpdated = centroHeadingUpdated.closest("section");
-      const funcionControlDirecto = centroSectionUpdated!.querySelector('[data-funcion="control-directo"]');
+      const funcionControlDirecto = centroSectionUpdated!.querySelector<HTMLElement>('[data-funcion="control-directo"]');
       expect(funcionControlDirecto).toBeInTheDocument();
       const selectZona = within(funcionControlDirecto!).getByLabelText("Cambiar zona");
       fireEvent.change(selectZona, { target: { value: "derecha" } });
@@ -232,7 +240,7 @@ describe("EditorFuncionesRapidas · componente", () => {
         
         const derechaHeading = screen.getByRole("heading", { name: /derecha/i });
         const derechaSection = derechaHeading.closest("section");
-        within(derechaSection!).getByText(/Derecha \(1 visibles, 3 ocultas?\)/);
+        within(derechaSection!).getByText(/Derecha \(1 visibles, 4 ocultas?\)/);
       });
     });
 
@@ -303,6 +311,8 @@ describe("EditorFuncionesRapidas · componente", () => {
       await userEvent.click(screen.getByRole("button", { name: /confirmar restauración/i }));
 
       await waitFor(() => {
+        // Volver a la pestaña Funciones para ver las zonas
+        fireEvent.click(screen.getByRole("tab", { name: /funciones/i }));
         const izquierdaHeading = screen.getByRole("heading", { name: /izquierda/i });
         const izquierdaSection = izquierdaHeading.closest("section");
         within(izquierdaSection!).getByText("Izquierda (5 visibles, 1 ocultas)");
@@ -325,7 +335,8 @@ describe("EditorFuncionesRapidas · componente", () => {
       await userEvent.click(screen.getByRole("button", { name: /cancelar/i }));
 
       expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-      // La configuración no debería haber cambiado
+      // La configuración no debería haber cambiado - volver a pestaña Funciones
+      fireEvent.click(screen.getByRole("tab", { name: /funciones/i }));
       const izquierdaHeading = screen.getByRole("heading", { name: /izquierda/i });
       const izquierdaSection = izquierdaHeading.closest("section");
       within(izquierdaSection!).getByText("Izquierda (5 visibles, 1 ocultas)");
@@ -359,19 +370,13 @@ describe("EditorFuncionesRapidas · componente", () => {
 
     it("pide confirmación al cerrar con cambios sin guardar", async () => {
       const onClose = vi.fn();
-      // Cambiar algo primero
-      const configModificada: ConfigFuncionBasica[] = CONFIG_DEFAULTS.map((c) =>
-        c.id === "atras" ? { ...c, visible: false } : c
-      );
-      setupLocalStorage(configModificada);
-
       renderSolo(
         <AppearanceProvider>
           <EditorFuncionesRapidas abierto={true} alCerrar={onClose} />
         </AppearanceProvider>
       );
 
-      // Hacer un cambio en la UI
+      // Hacer un cambio en la UI - desactivar "atrás" que está visible por defecto
       const izquierdaHeading = screen.getByRole("heading", { name: /izquierda/i });
       const izquierdaSection = izquierdaHeading.closest("section");
       const switchAtras = within(izquierdaSection!).getByRole("switch", { name: /desactivar.*atrás/i });

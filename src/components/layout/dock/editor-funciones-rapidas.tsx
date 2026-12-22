@@ -188,7 +188,7 @@ function FilaFuncion({
         <Switch
           checked={config.visible}
           onCheckedChange={alAlternarVisible}
-          aria-label={config.visible ? "Desactivar" : "Activar"}
+          aria-label={config.visible ? `Desactivar ${catalogo.etiqueta}` : `Activar ${catalogo.etiqueta}`}
           className="cursor-pointer"
         />
       </div>
