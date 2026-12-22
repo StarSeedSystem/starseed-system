@@ -23,6 +23,7 @@ import "@/lib/design/theme-catalog";
 import { appliedTheme, applyTheme as applyThemePack, applyThemeTokens } from "@/lib/design/theme-engine";
 import { curatedPresets } from "@/lib/themes/curated-presets";
 import { registrarAdaptadoresApariencia } from "@/lib/variaciones/adaptadores/apariencia";
+import type { SeleccionEstilos } from "@/lib/estilos/seleccion";
 // Petición a la Protomolécula (Ola 1026P · P3): solo la constante del aviso (módulo sin dependencias).
 import { EVENTO_APLICAR_FONDO } from "@/lib/protomolecula/peticion/fondo-evento";
 // Fuentes de la marca (DSN1019D): aquí se decide el tema y la tipografía del
@@ -468,6 +469,11 @@ export interface AppearanceConfig {
     assistant: {
         visible: boolean;
     };
+    /**
+     * (EST1222) Estilo elegido para widgets, menús del multimenú y material de los elementos.
+     * Solo ids; qué dibuja cada uno lo decide su catálogo. Ausente = diseño predeterminado.
+     */
+    estilos?: SeleccionEstilos;
 }
 
 const defaultConfig: AppearanceConfig = {
