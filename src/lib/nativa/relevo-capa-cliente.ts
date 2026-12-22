@@ -70,6 +70,9 @@ async function medir() {
     enLlamada,
     escribiendo: !puedeRecargarSuave(),
     enLinea: typeof navigator === "undefined" || navigator.onLine !== false,
+    // REL1222A · en Android el relevo solo con la app en segundo plano (cerrarla a la vista parece un fallo).
+    android: typeof navigator !== "undefined" && /android/i.test(navigator.userAgent || ""),
+    visible: typeof document === "undefined" || document.visibilityState !== "hidden",
   };
 }
 
@@ -232,8 +235,13 @@ export function iniciarRelevoNativo(): () => void {
   };
   const t0 = setTimeout(() => void tick(), 5000);
   const iv = setInterval(() => void tick(), MIRAR_RELEVO_CADA_MS);
+  // REL1222A · también al irse a segundo plano: en Android es el único momento en que se pide el relevo.
+  let trasOcultar: ReturnType<typeof setTimeout> | null = null;
   const alVolver = () => {
+    if (trasOcultar) clearTimeout(trasOcultar);
+    trasOcultar = null;
     if (document.visibilityState === "visible") void tick();
+    else trasOcultar = setTimeout(() => void tick(), 3000);
   };
   try {
     document.addEventListener("visibilitychange", alVolver);
@@ -245,6 +253,7 @@ export function iniciarRelevoNativo(): () => void {
     pararCenso();
     clearTimeout(t0);
     clearInterval(iv);
+    if (trasOcultar) clearTimeout(trasOcultar);
     try {
       document.removeEventListener("visibilitychange", alVolver);
     } catch {
