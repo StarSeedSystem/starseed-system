@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { ESPERA_CONTESTA_MS, llamadaDeBanco, TOPE_MARCAR_MS, type EstadoLlamadaBanco, type IoLlamadaBanco } from "../llamada-malla";
 
-function io(guion: (t: number) => EstadoLlamadaBanco, opc: { marcarFalla?: boolean; marcarCuelga?: boolean; marcarNo?: string } = {}) {
+function io(guion: (t: number) => EstadoLlamadaBanco, opc: { marcarFalla?: boolean; marcarCuelga?: boolean; marcarNo?: string; marcarTarde?: Promise<void> } = {}) {
     let t = 0;
     const ordenes: string[] = [];
     const x: IoLlamadaBanco & { ordenes: string[] } = {
@@ -13,6 +13,7 @@ function io(guion: (t: number) => EstadoLlamadaBanco, opc: { marcarFalla?: boole
             ordenes.push(nombre);
             if (nombre === "llamar" && opc.marcarFalla) throw new Error("otra-llamada");
             if (nombre === "llamar" && opc.marcarCuelga) return new Promise(() => undefined);
+            if (nombre === "llamar" && opc.marcarTarde) return opc.marcarTarde.then(() => ({ ok: true }));
             if (nombre === "llamar" && opc.marcarNo) return { ok: false, motivo: opc.marcarNo };
             if (nombre === "contestar") throw new Error("sin-timbre");
             return {};
@@ -89,5 +90,18 @@ describe("BAN1221A · llamada de prueba de la malla", () => {
         const x = io(() => ({ activa: false, contestada: false }), { marcarNo: "No se pudo empezar la llamada." });
         const r = await llamadaDeBanco(x, "2f497ab2", 60_000);
         expect(r).toMatchObject({ ok: false, motivo: "sin-marcar:no-marca-no-se-pudo-empezar-la-llamada" });
+    });
+
+    it("BAN1222D · marcar que termina tras el tope: se cuelga en cuanto marca (sin llamadas zombi)", async () => {
+        let soltar: () => void = () => undefined;
+        const tarde = new Promise<void>((r) => (soltar = r));
+        const x = io(() => ({ activa: false, contestada: false }), { marcarTarde: tarde });
+        const r = await llamadaDeBanco(x, "2f497ab2", 60_000);
+        expect(r.motivo).toBe("sin-marcar:tope");
+        const antes = x.ordenes.filter((o) => o === "colgar").length;
+        soltar();
+        await new Promise((r) => setTimeout(r, 0));
+        await new Promise((r) => setTimeout(r, 0));
+        expect(x.ordenes.filter((o) => o === "colgar").length).toBe(antes + 1);
     });
 });
