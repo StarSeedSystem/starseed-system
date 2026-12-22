@@ -73,6 +73,98 @@ def clasificar_sucio(lineas):
     return curacion_logica.clasificar_lineas(lineas, PROPIAS)
 
 
+#: (BLQ1220C) Cuántas líneas del final cuentan como «la respuesta»: lo de más arriba es trabajo, no veredicto.
+LINEAS_DE_CIERRE = 25
+_ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+#: La línea EMPIEZA por «NO APLICA», en mayúsculas (como lo piden los encargos), y luego un separador, un motivo
+#: que arranca con «porque»/«ya», o nada (el motivo va en la línea siguiente).
+_NO_APLICA = re.compile(
+    r"^[\s>#*_`«\"]*(?:(?:Respuesta|Resultado|Veredicto|Conclusión)[\s*_]*:[\s*_`«\"]*)?"
+    r"NO[ _]APLICA(?P<resto>[*_`»\"]*(?:\s*$|\s*[:.;,(·—–-].*|\s+(?:porque|ya)\b.*))")
+#: Otro veredicto posterior desdice al «NO APLICA».
+_OTRO_VEREDICTO = re.compile(r"^[\s>#*_`«\"]*(?:INTEGRABLE|PENDIENTE-DE)\b")
+
+
+def motivo_no_aplica(salida):
+    """PURA (BLQ1220C). El motivo si la respuesta FINAL de un agente es «NO APLICA: <motivo>»; si no, "".
+
+    Exige motivo: un «NO APLICA» pelado, o el hueco del encargo sin rellenar («<motivo>»), no cierra nada."""
+    texto = _ANSI.sub("", str(salida or ""))
+    lineas = [l.strip() for l in texto.splitlines() if l.strip()][-LINEAS_DE_CIERRE:]
+    for i in range(len(lineas) - 1, -1, -1):
+        if _OTRO_VEREDICTO.match(lineas[i]):
+            return ""
+        m = _NO_APLICA.match(lineas[i])
+        if not m:
+            continue
+        motivo = m.group("resto").strip(" \t*_`»\":.;,·—–-")
+        if not motivo and i + 1 < len(lineas):
+            motivo = lineas[i + 1].strip(" \t*_`»\":.;,·—–-")
+        if motivo.startswith("<") or len(re.findall(r"[^\W\d_]", motivo)) < 3:
+            return ""
+        return motivo[:300]
+    return ""
+
+
+def cierre_no_aplica(salida, tocados):
+    """PURA (BLQ1220C). Motivo con el que cerrar la tarea como `no_aplica`, o "" si sigue el camino normal.
+
+    Solo sin archivos tocados: quien dice «NO APLICA» y aun así escribió pasa por las puertas como cualquiera."""
+    if any(str(x).strip() for x in (tocados or ())):
+        return ""
+    return motivo_no_aplica(salida)
+
+
+def puertas_no_aplica(progreso, ahora, declarados_por_id=None, tope_min=6):
+    """PURA (BLQ1220C). [(id, motivo)] de las paradas que no tocaron nada y dejaron dicho «NO APLICA: …».
+
+    `clasificar_puertas` las rechazaba por «no tocó ninguno de sus N archivos» y cada rechazo criaba una sucesora
+    (18 en MNU1217Js) de algo que ya estaba en main."""
+    salida = []
+    for tid, e in sorted((progreso or {}).items()):
+        if not isinstance(e, dict) or e.get("estado") != "esperando_aprobacion":
+            continue
+        if _minutos(e.get("t"), ahora) < tope_min or e.get("revisor") == "bloqueante":
+            continue
+        declarados = [str(x) for x in ((declarados_por_id or {}).get(tid) or [])]
+        if not declarados or len(e.get("faltan") or []) < len(declarados):
+            continue
+        for campo in ("respuesta", "nota", "motivo"):
+            motivo = cierre_no_aplica(e.get(campo), e.get("tocados"))
+            if motivo:
+                salida.append((tid, motivo))
+                break
+    return salida
+
+
+def cerrar_no_aplica(cierres, raiz=None, ahora=None):
+    """Anota los cierres en `progreso-correcciones.json` (los aplica el vigilante). Devuelve las frases."""
+    if not cierres:
+        return []
+    ruta = os.path.join(raiz or RAIZ, "starseed_memory_root", "olas", "progreso-correcciones.json")
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            ya = json.load(f)
+    except FileNotFoundError:
+        ya = {}
+    except Exception as e:  # noqa: BLE001 — sin leerlo entero no se pisa: lo repite la próxima pasada
+        return ["no pude anotar los «NO APLICA»: %s" % type(e).__name__]
+    ya = ya if isinstance(ya, dict) else {}
+    frases = []
+    for tid, motivo in cierres:
+        if (ya.get(tid) or {}).get("estado") == "no_aplica":
+            continue  # ya anotado: falta solo que el vigilante lo aplique
+        ya[tid] = {"estado": "no_aplica", "nota": "NO APLICA: " + motivo,
+                   "t": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(ahora or time.time()))}
+        frases.append("cierro %s como «no aplica»: %s" % (tid, motivo))
+    if frases:
+        tmp = ruta + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(ya, f, ensure_ascii=False, indent=1)
+        os.replace(tmp, ruta)
+    return frases
+
+
 def clasificar_puertas(progreso, ahora, declarados_por_id=None, tope_min=6,
                        ya_integradas=None):
     """Reparte las puertas paradas en (rechazar, aprobar_con_seguimiento).
@@ -92,7 +184,8 @@ def clasificar_puertas(progreso, ahora, declarados_por_id=None, tope_min=6,
     pedirlo entero es la peor economía posible. Desde hoy:
 
       · revisión bloqueante           → rechazar (hay un defecto de verdad)
-      · no tocó NINGÚN archivo suyo   → rechazar (hizo otra cosa)
+      · no tocó NINGÚN archivo suyo   → rechazar (hizo otra cosa), salvo que dijera
+                                        «NO APLICA: …» (BLQ1220C, `puertas_no_aplica`)
       · tocó algunos pero no todos    → APROBAR e integrar lo verde, y el resto
                                         sale como tarea de seguimiento, pequeña
                                         y con los archivos que faltan escritos
@@ -118,6 +211,7 @@ def clasificar_puertas(progreso, ahora, declarados_por_id=None, tope_min=6,
     declarados_por_id = declarados_por_id or {}
     ya_integradas = set(ya_integradas or ())
     a_rechazar, a_aprobar, bloqueantes = [], [], []
+    no_aplican = {t for t, _ in puertas_no_aplica(progreso, ahora, declarados_por_id, tope_min)}
     for tid, e in sorted((progreso or {}).items()):
         if not isinstance(e, dict) or e.get("estado") != "esperando_aprobacion":
             continue
@@ -125,6 +219,8 @@ def clasificar_puertas(progreso, ahora, declarados_por_id=None, tope_min=6,
             continue
         if tid in ya_integradas:
             # Su código ya está en main: la objeción la resolvió otra cosa.
+            continue
+        if tid in no_aplican:
             continue
         if e.get("revisor") == "bloqueante":
             objecion = str(e.get("objecion") or e.get("motivo") or "")
@@ -1244,6 +1340,9 @@ def desatascar(raiz, vivo, n_agentes, progreso, ahora=None, ruta_estado=None):
     puertas, parciales, bloqueantes = clasificar_puertas(
         progreso, ahora, declarados, ya_integradas=ya_dentro
     )
+    frases += cerrar_no_aplica(
+        [(t, m) for t, m in puertas_no_aplica(progreso, ahora, declarados) if t not in ya_dentro],
+        raiz=raiz, ahora=ahora)
     if bloqueantes:
         frases += reparar_bloqueantes(bloqueantes, raiz=raiz, ahora=ahora)
     frases += reparar_aprobaciones_pendientes(raiz=raiz, ahora=ahora, progreso=progreso,

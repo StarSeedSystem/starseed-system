@@ -2161,7 +2161,9 @@ def estados_de_dependencias(ids, prog=None, tareas=None, para=None):
     for d in list(ids or []):
         if efectivo is not None:
             try:
-                salida.append(efectivo(d, prog, tareas=tareas, para=para))
+                est = efectivo(d, prog, tareas=tareas, para=para)
+                # (BLQ1220C) «No aplica» = su propósito ya estaba en main: quien la espera puede seguir.
+                salida.append("integrada" if est in ("no_aplica", "no-aplica") else est)
                 continue
             except Exception:  # noqa: BLE001 — una cadena rara nunca para la tanda
                 pass
@@ -3514,6 +3516,7 @@ CATEGORIA_DE = {
     "inicio": "escritura",
     "aviso": "escritura",
     "sin_cambios": "escritura",
+    "no_aplica": "escritura",
     "reenrutado": "escritura",
     "estancado": "supervision",
     "latido": "supervision",
@@ -3722,7 +3725,7 @@ LATIDO_REMOTO_S = 600
 #: Lo IMPORTANTE va al bus salvo `estancado` (frecuente y local: así lo fija el contrato
 #: y su prueba), más los cambios de estado de una tarea.
 TIPOS_BUS = (set(IMPORTANTES) - {"estancado"}) | {
-    "commit", "rechazada", "inicio", "aprobacion", "detenida",
+    "commit", "rechazada", "inicio", "aprobacion", "detenida", "no_aplica",
 }
 
 
@@ -9777,6 +9780,38 @@ def revision_bloqueante(rev):
     return "bloqueante" in cola and "no bloqueante" not in cola
 
 
+def _cerrar_si_no_aplica(tid, rc, salida, modelo, wt, log, t0):
+    """(BLQ1220C) ¿El agente terminó bien, no tocó nada y su respuesta final es «NO APLICA: <motivo>»? Entonces la
+    tarea se cierra aquí como `no_aplica` y devuelve True.
+
+    Antes esa salida se tiraba: si los archivos declarados ya existían en main, la tarea iba a las puertas y acababa
+    «rechazada: no toco NINGUNO de los N archivos», y de ahí salía otra sucesora (18 en MNU1217Js, GEN1217As y
+    GUI1217As). La regla vive en `desatascar.cierre_no_aplica`; sin ella, todo sigue como antes."""
+    if rc != 0:
+        return False
+    try:
+        import desatascar as _desatascar
+
+        if not _desatascar.motivo_no_aplica(salida):
+            return False
+        # Cuenta también lo que la rama ya traía de un intento anterior: eso va a las puertas.
+        motivo = _desatascar.cierre_no_aplica(salida, _tocados_por_la_tarea(wt, log))
+    except Exception:  # noqa: BLE001 — sin la regla a mano, el camino normal
+        return False
+    if not motivo:
+        return False
+    set_estado(
+        tid,
+        estado="no_aplica",
+        modelo=modelo,
+        segundos=int(time.time() - t0),
+        nota="NO APLICA: " + motivo,
+    )
+    evento("no_aplica", tid, "%s: NO APLICA: %s" % (modelo, motivo))
+    limpiar_worktree(tid)
+    return True
+
+
 def ejecutar(t, intento=1):
     # Sueños profundos: leer y escribir un informe, nunca tocar el repositorio.
     if str(t.get("tipo") or "").strip().lower() == "analisis":
@@ -10080,6 +10115,8 @@ def ejecutar(t, intento=1):
                 % modelo,
             )
             continue
+        if _cerrar_si_no_aplica(tid, rc, out, modelo, wt, log, t0):
+            return
         # La cuenta de ChatGPT no admite el modelo de Codex (400 «model_not_found», desde el
         # 2026-10-23): no es cuota ni culpa de la tarea. Fuera de la rotación 24 h, y el
         # intento NO cuenta, como con una pasarela caída (DEC1028C).
@@ -10387,6 +10424,8 @@ def ejecutar(t, intento=1):
                     % modelo,
                 )
                 continue
+            if _cerrar_si_no_aplica(tid, rc, out, modelo, wt, log, t0):
+                return
             reaccion = reaccionar_al_fallo(
                 tid, modelo, out, time.time() - t0, pendientes
             )
@@ -11405,7 +11444,7 @@ def ejecutar_seguro(t):
         if not perdido:
             try:
                 cerrar_arriendo(
-                    t["id"], estado_final in ("commit", "informe"), time.time() - inicio
+                    t["id"], estado_final in ("commit", "informe", "no_aplica"), time.time() - inicio
                 )
             except Exception:
                 pass
@@ -11764,6 +11803,7 @@ ESTADOS_TERMINADOS = (
     "pendiente_aprobacion",
     "bloqueada",
     "informe",
+    "no_aplica",  # (BLQ1220C) cerrada sin código: su propósito ya estaba en main
 )
 
 
