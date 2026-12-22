@@ -9791,3 +9791,21 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 **Lo que quedó fuera, una por una:**
 - `DR1222-3` — otra cosa: NO APLICA: el Dream diario ya cambia solo de modelo y de proveedor, y lo hace al primer fallo, no al segundo
 - `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-22 15:16 · auto-1222-113224
+
+**Lo que se pidió.** sí
+
+**Resultado.** 3 de 10 integradas. 7 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 6 tareas se fueron por lo mismo — otra cosa (FVO1221Fb, FRE1221D, REAPLICAR-20261220-172218, SA1220103, RIM-diaria-arreglar-el-lector-637b19-v2, FVO1221F). Es 60 % de la ola.
+
+**Lo que quedó fuera, una por una:**
+- `FVO1221Fb` — otra cosa: reasignada a la nube 20261222
+- `FRE1221D` — otra cosa: reasignada a la nube 20261222
+- `REAPLICAR-20261220-172218` — otra cosa: NO APLICA: con una comprobación pendiente.** No cambié ningún archivo. No pude ejecutar el reaplicador seguro: la orden pide un permiso que 
+- `SA1220103` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--pruebas-fiabilidad.md (ya estaba)
+- `PRM1221B` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/PRM1221B conservada
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+- `FVO1221F` — otra cosa: continúa como FVO1221Fb desde la rama nube-ola/51127779458/ola/FVO1221F (traer_nube)
