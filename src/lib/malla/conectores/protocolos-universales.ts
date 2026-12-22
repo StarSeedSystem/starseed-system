@@ -17,7 +17,10 @@ export type FamiliaProtocoloUniversal =
   | "webrtc"
   | "ble"
   | "red-local"
-  | "personalizado";
+  | "personalizado"
+  | "halow"
+  | "hf"
+  | "satelite";
 
 export type RolTransmisionProtocolo =
   | "control-bajo-consumo"
@@ -164,6 +167,45 @@ const PROTOCOLOS_BASE: ConfigProtocoloMalla[] = [
     permiteCapaPrivada: true,
     formatosAdmitidos: ["json", "binario", "baliza"],
   },
+  {
+    id: "halow",
+    nombre: "HaLow (802.11ah) Wi‑Fi bajo 1 GHz",
+    familia: "halow",
+    habilitado: true,
+    rol: "datos-alta-velocidad",
+    prioridad: 60,
+    endpoint: "halow://auto",
+    mtuBytes: 1500,
+    permiteCapaPublica: true,
+    permiteCapaPrivada: true,
+    formatosAdmitidos: ["json", "binario", "jpeg-cuadro", "video-stream", "archivo-chunk"],
+  },
+  {
+    id: "hf",
+    nombre: "Onda corta (HF) radioafición",
+    familia: "hf",
+    habilitado: false,
+    rol: "control-bajo-consumo",
+    prioridad: 40,
+    endpoint: "hf://radioaficion",
+    mtuBytes: 200,
+    permiteCapaPublica: true,
+    permiteCapaPrivada: false,
+    formatosAdmitidos: ["texto", "cw", "js8call", "binario-compacto"],
+  },
+  {
+    id: "satelite",
+    nombre: "Satélite (Iridium) mensajes cortos",
+    familia: "satelite",
+    habilitado: false,
+    rol: "control-bajo-consumo",
+    prioridad: 35,
+    endpoint: "iridium://sbd",
+    mtuBytes: 340,
+    permiteCapaPublica: true,
+    permiteCapaPrivada: true,
+    formatosAdmitidos: ["texto", "binario-compacto", "baliza"],
+  },
 ];
 
 export function configUniversalPorDefecto(): AjustesMallaUniversal {
@@ -186,7 +228,7 @@ function esRegistro(x: unknown): x is Record<string, unknown> {
   return !!x && typeof x === "object" && !Array.isArray(x);
 }
 
-const FAMILIAS_VALIDAS = new Set<FamiliaProtocoloUniversal>([
+export const FAMILIAS_VALIDAS = new Set<FamiliaProtocoloUniversal>([
   "reticulum",
   "meshtastic",
   "meshcore",
@@ -196,6 +238,9 @@ const FAMILIAS_VALIDAS = new Set<FamiliaProtocoloUniversal>([
   "ble",
   "red-local",
   "personalizado",
+  "halow",
+  "hf",
+  "satelite",
 ]);
 
 const ROLES_VALIDOS = new Set<RolTransmisionProtocolo>([
