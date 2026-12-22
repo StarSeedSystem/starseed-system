@@ -30,8 +30,12 @@ encender() {
     mkdir -p "$(dirname "${PLIST_DST}")"
     sed -e "s|__REPO__|${REPO_ROOT}|g" -e "s|__HOME__|${HOME}|g" "${PLIST_SRC}" > "${PLIST_DST}"
     # Siempre desde cero, para que tome la plantilla nueva.
-    launchctl bootout "gui/$(id -u)/${LABEL}" 2>/dev/null && sleep 2 || true
-    launchctl bootstrap "gui/$(id -u)" "${PLIST_DST}"
+    launchctl bootout "gui/$(id -u)/${LABEL}" 2>/dev/null || true
+    # launchd tarda en soltar el anterior y mientras tanto rechaza el nuevo («Bootstrap failed: 5»).
+    for _ in $(seq 15); do
+      launchctl bootstrap "gui/$(id -u)" "${PLIST_DST}" 2>/dev/null && break
+      sleep 2
+    done
   else
     bash "${REPO_ROOT}/servicios/servidor-ia/systemd/instalar.sh" --encender >&2
   fi

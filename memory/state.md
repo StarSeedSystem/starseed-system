@@ -4607,8 +4607,9 @@ Pendiente: almacén cifrado del portapapeles (hoy solo memoria de la pestaña) y
 ## 2026-12-22 — REP1222B · El reparto de IA se hace solo
 
 El servidor-ia encuentra a los demás nodos propios (los `starseed-*` de SSH), sirve los `.gguf` de cada uno bajo demanda y se
-enciende, se apaga y se ve desde «Reparto entre nodos». Puerta pública con límites, apagada de fábrica y sin conectar: falta
-decidir quién puede usarla. Contrato: `architecture/reparto-modelos-malla-1222.md`.
+enciende, se apaga y se ve desde «Reparto entre nodos». Capa pública para personas con cuenta (decisión de Maggasukha): la
+pregunta va directa y cifrada entre los dos aparatos y la base solo los presenta. Ofrecer está apagado de fábrica.
+**Pendiente:** aplicar `20261224010000_ia_publica.sql` con su sí y probarla entre dos redes reales. Contrato: `architecture/reparto-modelos-malla-1222.md`.
 
 ## 2026-12-22 — REP1222A · Modelos de IA repartidos entre procesadores, almacenes y nodos
 **Sesión por:** Claude (Opus 5.6), a petición de Maggasukha.
@@ -4618,4 +4619,4 @@ la misma memoria. `servidor-ia` 1.1 reparte solicitudes enteras entre nodos con 
 modelos (`starseed/conjunto`). `repartir.mjs` parte un GGUF entre nodos por SSH midiendo su memoria. Magnitude 0.3.48 en
 la Biblioteca. Contrato y mediciones: `architecture/reparto-modelos-malla-1222.md`.
 **Regla:** los trozos de un modelo solo van a nodos propios y por túnel; a la capa pública, solicitudes enteras y públicas.
-**Pendiente:** encender el reparto desde Genesis, descubrir pares por la malla, ofrecer un nodo a la capa pública, guion para Windows.
+**Pendiente:** guion para Windows (lo demás, en REP1222B).

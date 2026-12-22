@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -16,6 +16,11 @@ describe("órdenes del reparto", () => {
             expect(leerOrden({ accion: "repartir", ...mala }, conocidos)).toHaveProperty("error");
         expect(leerOrden(null, conocidos)).toHaveProperty("error");
         expect(leerOrden({ accion: "servidor", encender: "si" }, conocidos)).toHaveProperty("error");
+    });
+    it("ofrecer solo admite los topes de la lista", () => {
+        expect(leerOrden({ accion: "ofrecer", encender: true, solicitudesDia: 50 }, conocidos)).toEqual({ accion: "ofrecer", encender: true, solicitudesDia: 50 });
+        expect(leerOrden({ accion: "ofrecer", encender: true, solicitudesDia: 1e9 }, conocidos)).toMatchObject({ solicitudesDia: 200 });
+        expect(leerOrden({ accion: "ofrecer" }, conocidos)).toHaveProperty("error");
     });
     it("nombra los nodos sin el prefijo", () => expect(nombreDeNodo("starseed-maggabox")).toBe("Maggabox"));
 });
@@ -53,6 +58,15 @@ describe("reparto en el nodo", () => {
         await cumplirOrden({ accion: "apagar" });
         expect(await estadoReparto()).toMatchObject({ reparto: null });
         expect((await estadoReparto()).aviso).toBeUndefined();
+    });
+
+    it("ofrecer la IA está apagado de fábrica y conserva los límites puestos a mano", async () => {
+        expect((await estadoReparto()).publica).toEqual({ activo: false, solicitudesDia: 200 });
+        const archivo = join(casa, ".starseed/servidor-ia-publico.json");
+        writeFileSync(archivo, '{"maxTokens":64}');
+        await cumplirOrden({ accion: "ofrecer", encender: true, solicitudesDia: 50 });
+        expect((await estadoReparto()).publica).toEqual({ activo: true, solicitudesDia: 50 });
+        expect(JSON.parse(readFileSync(archivo, "utf8"))).toEqual({ maxTokens: 64, activo: true, solicitudesDia: 50 });
     });
 
     it("no toca un proceso ajeno que heredó el pid, y cuenta por qué se cerró el reparto", async () => {

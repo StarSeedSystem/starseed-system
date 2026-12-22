@@ -4,16 +4,26 @@
  * TarjetaRepartoNodo — enciende, apaga y enseña el reparto real de este nodo (REP1222B).
  * Solo aparece donde el OS corre en el propio nodo: en la web `/api/mando/*` no existe y no se pinta nada.
  */
-import { useCallback, useEffect, useState } from "react";
-import { Loader2, Power, Split } from "lucide-react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { Globe2, Loader2, Power, Split } from "lucide-react";
 
 import { BTN, SELECT } from "@/components/astraura/s158/shared";
-import { nombreDeNodo, type EstadoRepartoNodo, type OrdenReparto } from "@/lib/recursos-ia/reparto-nodo-tipos";
+import { estadoOferta, fijarOfrecerIaPublica, suscribirEstadoOferta, type EstadoOferta } from "@/lib/network/ia-publica";
+import { SOLICITUDES_DIA, nombreDeNodo, type EstadoRepartoNodo, type OrdenReparto } from "@/lib/recursos-ia/reparto-nodo-tipos";
 import { cn } from "@/lib/utils";
 import { FOCO, fmtGb } from "./piezas";
 
 const RUTA = "/api/mando/reparto-ia";
 const CADA_MS = 20_000;
+
+const TEXTO_OFERTA: Record<EstadoOferta, string> = {
+    apagada: "Este navegador no la está ofreciendo.",
+    conectando: "Conectando…",
+    ofreciendo: "Tu nodo puede recibir preguntas ahora.",
+    "sin-puerta": "El servidor de este nodo no ha abierto la puerta. Comprueba que el reparto de solicitudes esté encendido.",
+    "sin-sesion": "Inicia sesión en StarSeed OS para ofrecerla.",
+    "sin-activar": "La IA pública todavía no está activada en StarSeed. Tu elección queda guardada.",
+};
 
 export function TarjetaRepartoNodo() {
     const [e, setE] = useState<EstadoRepartoNodo | null>(null);
@@ -21,6 +31,8 @@ export function TarjetaRepartoNodo() {
     const [ocupada, setOcupada] = useState(false);
     const [modelo, setModelo] = useState("");
     const [ayudantes, setAyudantes] = useState<string[]>([]);
+
+    const oferta = useSyncExternalStore(suscribirEstadoOferta, estadoOferta, () => "apagada" as const);
 
     const leer = useCallback(async () => {
         try {
@@ -36,7 +48,7 @@ export function TarjetaRepartoNodo() {
         return () => clearInterval(reloj);
     }, [leer]);
 
-    const mandar = async (orden: OrdenReparto) => {
+    const mandar = async (orden: OrdenReparto): Promise<boolean> => {
         setOcupada(true);
         setError("");
         try {
@@ -44,11 +56,19 @@ export function TarjetaRepartoNodo() {
             const j = await r.json();
             if (r.ok) setE(j as EstadoRepartoNodo);
             else setError(String(j?.error ?? "No se pudo."));
+            return r.ok;
         } catch {
             setError("Este nodo no contesta ahora.");
+            return false;
         } finally {
             setOcupada(false);
         }
+    };
+
+    const ofrecer = async (encender: boolean, solicitudesDia: number) => {
+        // Al apagar, este navegador deja de ofrecerla aunque el nodo no conteste.
+        if (!encender) fijarOfrecerIaPublica(false);
+        if ((await mandar({ accion: "ofrecer", encender, solicitudesDia })) && encender) fijarOfrecerIaPublica(true);
     };
 
     if (!e) return null;
@@ -114,6 +134,35 @@ export function TarjetaRepartoNodo() {
                     </div>
                 )
             )}
+            <div className="flex flex-col gap-1.5 border-t border-white/10 pt-2" data-testid="ofrecer-publica">
+                <div className="flex flex-wrap items-center gap-2">
+                    <Globe2 className={cn("h-3.5 w-3.5 shrink-0", e.publica.activo ? "text-[#39FF14]" : "text-white/40")} aria-hidden="true" />
+                    <span>Ofrecer la IA de este nodo a personas con cuenta de StarSeed: {e.publica.activo ? "sí" : "no"}</span>
+                    <button type="button" className={cn(boton, "ml-auto")} disabled={ocupada || (!e.servidor && !e.publica.activo)} onClick={() => ofrecer(!e.publica.activo, e.publica.solicitudesDia)}>
+                        {e.publica.activo ? "Dejar de ofrecerla" : "Ofrecerla"}
+                    </button>
+                </div>
+                <p className="text-[10px] leading-snug text-white/55">
+                    Solo contestan los modelos de este nodo, sin acceso a tus archivos ni a tus otros nodos. Quien pregunta puede ver tu dirección de internet. Funciona mientras StarSeed OS esté abierto aquí, fuera de la pantalla de Genesis.
+                </p>
+                {e.publica.activo && (
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                        <label className="flex items-center gap-1.5">
+                            Preguntas al día
+                            <select className={cn(SELECT, "w-24")} value={e.publica.solicitudesDia} disabled={ocupada} onChange={(ev) => ofrecer(true, Number(ev.target.value))}>
+                                {[...new Set([...SOLICITUDES_DIA, e.publica.solicitudesDia])]
+                                    .sort((a, b) => a - b)
+                                    .map((n) => (
+                                        <option key={n} value={n}>
+                                            {n}
+                                        </option>
+                                    ))}
+                            </select>
+                        </label>
+                        <span role="status">{TEXTO_OFERTA[oferta]}</span>
+                    </div>
+                )}
+            </div>
             {(error || e.aviso) && (
                 <p role="status" className="text-[#FFBF00]">
                     {error || `El último reparto se cerró: ${e.aviso}`}

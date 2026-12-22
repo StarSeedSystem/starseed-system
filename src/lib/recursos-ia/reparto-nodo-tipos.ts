@@ -14,12 +14,18 @@ export interface EstadoRepartoNodo {
     nodos: string[];
     /** Modelo partido entre nodos que hay encendido. `listo`: ya contesta. */
     reparto: { modelo: string; ayudantes: string[]; desde: string; listo: boolean } | null;
+    /** La puerta para otras personas con cuenta. Apagada de fábrica. */
+    publica: { activo: boolean; solicitudesDia: number };
     /** Lo último que dijo el reparto si se cerró solo. */
     aviso?: string;
 }
 
+/** Topes que se pueden elegir; el primero es el de fábrica (`servicios/servidor-ia/src/publica.mjs`). */
+export const SOLICITUDES_DIA = [200, 50, 500, 1000];
+
 export type OrdenReparto =
     | { accion: "servidor"; encender: boolean }
+    | { accion: "ofrecer"; encender: boolean; solicitudesDia: number }
     | { accion: "apagar" }
     | { accion: "repartir"; modelo: string; ayudantes: string[] };
 
@@ -30,6 +36,10 @@ export type OrdenReparto =
 export function leerOrden(crudo: unknown, conocidos: Pick<EstadoRepartoNodo, "modelos" | "nodos">): OrdenReparto | { error: string } {
     const c = (crudo && typeof crudo === "object" ? crudo : {}) as Record<string, unknown>;
     if (c.accion === "servidor" && typeof c.encender === "boolean") return { accion: "servidor", encender: c.encender };
+    if (c.accion === "ofrecer" && typeof c.encender === "boolean") {
+        const n = c.solicitudesDia as number;
+        return { accion: "ofrecer", encender: c.encender, solicitudesDia: SOLICITUDES_DIA.includes(n) ? n : SOLICITUDES_DIA[0] };
+    }
     if (c.accion === "apagar") return { accion: "apagar" };
     if (c.accion !== "repartir") return { error: "No conozco esa orden." };
     if (!conocidos.modelos.some((m) => m.nombre === c.modelo)) return { error: "Ese modelo no está en este nodo." };

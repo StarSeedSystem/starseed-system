@@ -81,14 +81,27 @@ bash scripts/puente/servidor_ia_servicio.sh encender   # macOS y Linux; también
 Astraura los usa con la fuente «Tus nodos (reparto StarSeed)»: `starseed/auto` manda cada solicitud al nodo libre más
 capaz y `starseed/conjunto` pregunta a dos o tres modelos de familias distintas y el más capaz une las respuestas.
 
-Con `auto`, si un nodo no empieza a contestar en 60 s la solicitud pasa a otro, y ese nodo queda para el final durante 15
+Con `auto`, si un nodo no empieza a contestar en 30 s la solicitud pasa a otro, y ese nodo queda para el final durante 15
 minutos.
 
-**Ofrecer un nodo a la capa pública** (`src/publica.mjs`): apagado de fábrica. Con `"activo": true` en
-`~/.starseed/servidor-ia-publico.json` abre otra puerta en `127.0.0.1:4482`. Límites, que el dueño cambia ahí mismo:
-`solicitudesDia` (200), `maxTokens` (512) y `maxEntradaKb` (32). Solo conversa con los modelos de ESE nodo, una solicitud
-a la vez, cede si el dueño está usando la IA, no acepta herramientas ni elegir modelo, no enseña el catálogo y no guarda
-lo que se pregunta.
+**Llamarlo desde el navegador:** solo la app de StarSeed OS (esta máquina, la app instalada y la web oficial) y los
+orígenes de `STARSEED_SERVIDOR_IA_ORIGENES`. A cualquier otra página se le contesta 403 antes de tocar un modelo.
+
+**Capa pública** (decisión de Maggasukha, 22-12: personas con cuenta de StarSeed). Ofrecer está apagado de fábrica.
+
+1. El interruptor de la pantalla escribe `~/.starseed/servidor-ia-publico.json`; el servidor lo relee cada 3 s y abre o
+   cierra otra puerta en `127.0.0.1:4482` (`src/publica.mjs`). Límites: `solicitudesDia` (200), `maxTokens` (512) y
+   `maxEntradaKb` (32). Solo conversa con los modelos de ESE nodo, una solicitud a la vez, cede si el dueño está usando la
+   IA, no acepta herramientas ni elegir modelo y no guarda lo que se pregunta.
+2. `src/lib/network/ia-publica.ts` presenta a las dos personas con las funciones `ia_publica_*` de Supabase
+   (`20261224010000_ia_publica.sql`): exigen sesión, ponen el tope de 40 preguntas por persona y día y no enseñan a nadie la
+   cuenta del otro. Las tablas están cerradas; solo guardan de paso los datos de conexión, que se vacían al usarse.
+3. La pregunta y la respuesta van por WebRTC, directas y cifradas entre los dos aparatos. **Nunca pasan por la base de
+   datos.** Quien atiende puede leer la pregunta y cada parte puede ver la dirección de internet de la otra: se avisa a las
+   dos en la pantalla.
+
+No entra sola en el enrutador de Astraura: una conversación privada no debe acabar en el nodo de otra persona sin que se
+elija. El nodo se ofrece mientras StarSeed OS esté abierto en él, fuera de `/genesis`, donde la malla no se monta.
 
 **En la pantalla:** `/agent?tab=recursos-ia` → «Reparto entre nodos». Donde el OS corre en el propio nodo, ahí mismo se
 enciende y apaga el servidor-ia, se ve qué nodos contestan y se parte un modelo entre nodos (`/api/mando/reparto-ia`).
@@ -121,8 +134,18 @@ enciende su caché (`-c`) y el segundo arranque no vuelve a enviar las capas.
 Magnitude 0.3.48 arranca y mide el equipo en un contenedor limpio de Linux. En la Maggabox está instalado, pero su
 servicio no llegó a contestar en 100 s con 300 a 800 MB de RAM libres: ahí conviene llama.cpp con un modelo pequeño.
 
+**Reparto de solicitudes desde la Mac**, con el servidor encendido en los tres nodos: encontró sola la Maggabox y el A1. La
+Maggabox contestó en 44,5 s partiendo de apagada. El modelo de 7B del A1 no contestó en 150 s; por eso `auto` tiene límite de
+espera y relevo.
+
+**Capa pública**, en un contenedor con dos navegadores Chromium, dos cuentas, PostgreSQL 16 y un motor de mentira: la
+pregunta llegó y volvió por WebRTC en 5,2 s y la base de datos no la vio. El cupo del nodo, no preguntarse a sí misma y
+apagar funcionan. Entre dos casas distintas no está probado.
+
 ## 7. Lo que falta
 
-- La puerta pública está lista, pero nadie de fuera llega a ella: falta que Maggasukha decida quién puede usarla y, según
-  eso, el relevo por la malla y su interruptor en la pantalla.
+- Aplicar la migración `20261224010000_ia_publica.sql` en producción, con el sí de Maggasukha. Hasta entonces la pantalla
+  dice que la IA pública no está activada.
+- Probarla entre dos aparatos reales de cuentas y redes distintas.
+- Que un nodo sin pantalla (la Maggabox, el A1) pueda ofrecerse sin tener StarSeed OS abierto.
 - El guion para Windows.

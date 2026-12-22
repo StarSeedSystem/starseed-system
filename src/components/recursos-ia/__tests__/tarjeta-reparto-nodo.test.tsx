@@ -1,9 +1,10 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
+import { ofreceIaPublica } from "@/lib/network/ia-publica";
 import { TarjetaRepartoNodo } from "../tarjeta-reparto-nodo";
 
-const BASE = { servidor: true, motores: [{ id: "a1", nombre: "A1", modelos: 2, nodo: true }], modelos: [{ nombre: "qwen.gguf", gb: 1 }], nodos: ["starseed-a1"], reparto: null };
+const BASE = { servidor: true, motores: [{ id: "a1", nombre: "A1", modelos: 2, nodo: true }], modelos: [{ nombre: "qwen.gguf", gb: 1 }], nodos: ["starseed-a1"], reparto: null, publica: { activo: false, solicitudesDia: 200 } };
 
 afterEach(() => {
     cleanup();
@@ -42,4 +43,31 @@ it("dice por qué no se pudo", async () => {
     render(<TarjetaRepartoNodo />);
     fireEvent.click(await screen.findByRole("button", { name: "Apagar" }));
     expect((await screen.findByRole("status")).textContent).toContain("falta node");
+});
+
+it("ofrecer la IA empieza apagado, avisa de lo que se ve y se guarda en este navegador", async () => {
+    const ordenes: unknown[] = [];
+    let publica = BASE.publica;
+    vi.stubGlobal("fetch", vi.fn(async (_u: string, init?: RequestInit) => {
+        if (init?.body) {
+            const o = JSON.parse(String(init.body));
+            ordenes.push(o);
+            publica = { activo: o.encender, solicitudesDia: o.solicitudesDia };
+        }
+        return Response.json({ ...BASE, publica });
+    }));
+    render(<TarjetaRepartoNodo />);
+    const caja = await screen.findByTestId("ofrecer-publica");
+    expect(caja.textContent).toContain("StarSeed: no");
+    expect(caja.textContent).toContain("ver tu dirección de internet");
+    expect(ofreceIaPublica()).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Ofrecerla" }));
+    fireEvent.change(await screen.findByLabelText("Preguntas al día"), { target: { value: "50" } });
+    await waitFor(() => expect(ordenes).toHaveLength(2));
+    expect(ofreceIaPublica()).toBe(true);
+    await waitFor(() => expect((screen.getByRole("button", { name: "Dejar de ofrecerla" }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByRole("button", { name: "Dejar de ofrecerla" }));
+    await screen.findByRole("button", { name: "Ofrecerla" });
+    expect(ofreceIaPublica()).toBe(false);
+    expect(ordenes).toEqual([200, 50, 50].map((solicitudesDia, i) => ({ accion: "ofrecer", encender: i < 2, solicitudesDia })));
 });

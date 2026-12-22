@@ -82,10 +82,19 @@ function escuchar([p, ...otros]) {
 }
 escuchar(process.env.STARSEED_SERVIDOR_IA_PUERTO ? [puerto] : PUERTOS_SERVIDOR);
 
-const oferta = leerOferta(leerJson(enStarseed("servidor-ia-publico.json")));
-if (oferta.activo) {
-    const rutaUso = enStarseed("servidor-ia-publico-uso.json");
-    const uso = { dia: "", hechas: 0, ...leerJson(rutaUso) };
+/** Abre y cierra la puerta pública según su archivo, sin reiniciar: lo cambia la pantalla de Genesis. */
+const rutaUso = enStarseed("servidor-ia-publico-uso.json");
+const uso = { dia: "", hechas: 0, ...leerJson(rutaUso) };
+let publica = null;
+let ofertaPuesta = "";
+function revisarOferta() {
+    const oferta = leerOferta(leerJson(enStarseed("servidor-ia-publico.json")));
+    const clave = JSON.stringify(oferta);
+    if (clave === ofertaPuesta) return;
+    ofertaPuesta = clave;
+    publica?.close();
+    publica = null;
+    if (!oferta.activo) return;
     const alUsar = (u) => {
         try {
             writeFileSync(rutaUso, JSON.stringify(u));
@@ -93,10 +102,16 @@ if (oferta.activo) {
             /* sin disco: el tope sigue contando en memoria */
         }
     };
-    serve({ fetch: crearAppPublica({ interna: app, token, oferta, uso, alUsar }).fetch, port: PUERTO_PUBLICO, hostname: "127.0.0.1" }, () => {
+    publica = serve({ fetch: crearAppPublica({ interna: app, token, oferta, uso, alUsar }).fetch, port: PUERTO_PUBLICO, hostname: "127.0.0.1" }, () => {
         console.log(`servidor-ia: puerta pública en 127.0.0.1:${PUERTO_PUBLICO} (${oferta.solicitudesDia} solicitudes al día)`);
     });
+    publica.on("error", (e) => {
+        console.error(`servidor-ia: sin puerta pública: ${e.message}`);
+        ofertaPuesta = ""; // se reintenta en la próxima revisión
+    });
 }
+revisarOferta();
+setInterval(revisarOferta, 3_000).unref();
 
 for (const s of ["SIGINT", "SIGTERM"]) {
     process.on(s, () => {

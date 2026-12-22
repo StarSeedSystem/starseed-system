@@ -4,12 +4,13 @@
  * Es otra puerta (127.0.0.1:4482) con menos poderes: solo conversar con los modelos de ESTA máquina,
  * una solicitud entera cada vez, con tope por día y de largo. No enseña qué modelos hay, no pasa a tus
  * otros nodos, no guarda ni registra lo que se pregunta, y cede el sitio si tú estás usando la IA.
- * Quién puede llegar hasta esta puerta lo decide la malla, no este archivo.
+ * Hasta aquí llegan personas con cuenta de StarSeed, por `src/lib/network/ia-publica.ts` (decisión de
+ * Maggasukha, 22-12).
  */
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 
-import { MODELO_AUTO } from "./app.mjs";
+import { MODELO_AUTO, soloDesdeStarseed } from "./app.mjs";
 
 export const PUERTO_PUBLICO = 4482;
 export const LIMITES = { solicitudesDia: 200, maxTokens: 512, maxEntradaKb: 32 };
@@ -42,6 +43,7 @@ export function crearAppPublica({ interna, token = "", oferta, uso = { dia: "", 
         return oferta.solicitudesDia - uso.hechas;
     };
 
+    app.use("*", soloDesdeStarseed());
     app.get("/salud", (c) => c.json({ ok: true, servicio: "servidor-ia-publico", libre: !ocupada && !interna.enMarcha() && quedan() > 0 }));
     app.post("/v1/chat/completions", bodyLimit({ maxSize: oferta.maxEntradaKb * 1024, onError: (c) => fallo(c, 413, "La solicitud es demasiado larga para este nodo.", "muy_larga") }), async (c) => {
         // Se lee fuera del try: si pasa del tamaño, el error es de bodyLimit y debe llegar hasta él.

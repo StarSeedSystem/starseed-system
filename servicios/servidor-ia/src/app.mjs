@@ -74,7 +74,7 @@ const CABECERA_AMBITO = "x-starseed-ambito";
 const NOTA_AMBITO = "publica";
 const MAX_CONJUNTO = 3;
 /** Con `auto`, cuánto se espera a que un nodo empiece a contestar antes de probar otro. */
-export const PACIENCIA_MS = 60_000;
+export const PACIENCIA_MS = 30_000;
 /** Cuánto se deja para el final a un nodo que agotó la paciencia. */
 const LENTO_MS = 15 * 60_000;
 
@@ -135,6 +135,24 @@ export function validarPares(lista) {
         vistos.add(p.id);
         return true;
     });
+}
+
+/** La propia app de StarSeed OS: su web oficial, esta máquina y la app instalada. */
+export function origenPropio(o) {
+    return o === "https://starseed-os.vercel.app" || /^(https?:\/\/(localhost|127\.0\.0\.1|tauri\.localhost)(:\d+)?|tauri:\/\/localhost)$/.test(o);
+}
+
+/**
+ * Deja llamar desde el navegador a la app de StarSeed y a los orígenes declarados. A cualquier otra página se le
+ * niega la solicitud entera: sin leer la respuesta ya podría gastar el modelo de esta máquina.
+ */
+export function soloDesdeStarseed(origenes = []) {
+    const vale = (o) => origenPropio(o) || origenes.includes(o);
+    const permiso = cors({ origin: (o) => (vale(o) ? o : ""), allowHeaders: ["Authorization", "Content-Type", "X-StarSeed-Ambito"], allowMethods: ["GET", "POST", "OPTIONS"] });
+    return (c, sigue) => {
+        const o = c.req.header("origin");
+        return o && !vale(o) ? c.json({ error: { message: "Esta página no puede usar la IA de este nodo.", type: "invalid_request_error", code: "origen_no_permitido" } }, 403) : permiso(c, sigue);
+    };
 }
 
 function errorOpenAI(c, estado, mensaje, codigo) {
@@ -279,8 +297,7 @@ export function crearApp({ token = "", motores = MOTORES, pares = [], fetchImpl 
         return errorOpenAI(c, 502, `${ultimo?.motor ?? "Ningún nodo"} no contesta ahora.`, "motor_caido");
     }
 
-    // Navegadores de la cuenta (la web del OS) pueden llamarlo; el resto, solo de máquina a máquina.
-    app.use("*", cors({ origin: (o) => (origenes.includes(o) ? o : ""), allowHeaders: ["Authorization", "Content-Type", "X-StarSeed-Ambito"], allowMethods: ["GET", "POST", "OPTIONS"] }));
+    app.use("*", soloDesdeStarseed(origenes));
     app.get("/salud", (c) => c.json({ ok: true, servicio: "servidor-ia", version: VERSION, con_token: Boolean(token) }));
     if (token) {
         app.use("/v1/*", bearerAuth({ token }));

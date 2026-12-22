@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 
 import { raizDelProyecto } from "@/lib/mando/raiz";
-import type { EstadoRepartoNodo, OrdenReparto } from "./reparto-nodo-tipos";
+import { SOLICITUDES_DIA, type EstadoRepartoNodo, type OrdenReparto } from "./reparto-nodo-tipos";
 
 const correr = promisify(execFile);
 /** El segundo es donde se pone si otro programa tiene el primero (`servicios/servidor-ia/src/vecinos.mjs`). */
@@ -20,6 +20,8 @@ const PARTIDO = "http://127.0.0.1:8796";
 const casa = (...partes: string[]) => join(homedir(), ".starseed", ...partes);
 const carpetaModelos = () => casa("motores-ia", "modelos");
 const archivoReparto = () => casa("reparto-ia.json");
+/** Lo relee solo `servicios/servidor-ia/bin/servidor-ia.mjs`. */
+const archivoPublico = () => casa("servidor-ia-publico.json");
 const registro = () => casa("reparto-ia.log");
 
 interface Guardado {
@@ -73,6 +75,15 @@ async function ultimoAviso(): Promise<string | undefined> {
     return lineas.at(-1)?.slice("repartir: ".length, 300);
 }
 
+async function leerPublica(): Promise<Record<string, unknown>> {
+    try {
+        const j: unknown = JSON.parse(await readFile(archivoPublico(), "utf8"));
+        return j && typeof j === "object" ? (j as Record<string, unknown>) : {};
+    } catch {
+        return {};
+    }
+}
+
 async function servidorVivo(): Promise<string | null> {
     const salud = await Promise.all(SERVIDORES.map((s) => pedir<{ servicio?: string }>(`${s}/salud`)));
     return SERVIDORES[salud.findIndex((x) => x?.servicio === "servidor-ia")] ?? null;
@@ -80,12 +91,13 @@ async function servidorVivo(): Promise<string | null> {
 
 export async function estadoReparto(): Promise<EstadoRepartoNodo> {
     const servidor = await servidorVivo();
-    const [m, modelos, nodos, vivo, listo] = await Promise.all([
+    const [m, modelos, nodos, vivo, listo, publica] = await Promise.all([
         servidor ? pedir<{ motores?: { id: string; nombre: string; modelos: number; par?: boolean }[] }>(`${servidor}/motores?fresco=1`) : null,
         leerModelos(),
         leerNodos(),
         repartoVivo(),
         pedir<unknown>(`${PARTIDO}/health`),
+        leerPublica(),
     ]);
     const aviso = vivo ? undefined : await ultimoAviso();
     return {
@@ -94,6 +106,7 @@ export async function estadoReparto(): Promise<EstadoRepartoNodo> {
         modelos,
         nodos,
         reparto: vivo ? { modelo: vivo.modelo, ayudantes: vivo.ayudantes, desde: vivo.desde, listo: listo !== null } : null,
+        publica: { activo: publica.activo === true, solicitudesDia: Number(publica.solicitudesDia) || SOLICITUDES_DIA[0] },
         ...(aviso ? { aviso } : {}),
     };
 }
@@ -123,6 +136,12 @@ async function repartir(o: Extract<OrdenReparto, { accion: "repartir" }>): Promi
 
 export async function cumplirOrden(o: OrdenReparto): Promise<void> {
     if (o.accion === "repartir") return repartir(o);
+    if (o.accion === "ofrecer") {
+        await mkdir(casa(), { recursive: true });
+        // Se conservan los demás límites que alguien haya puesto a mano.
+        await writeFile(archivoPublico(), JSON.stringify({ ...(await leerPublica()), activo: o.encender, solicitudesDia: o.solicitudesDia }));
+        return;
+    }
     if (o.accion === "apagar") {
         const vivo = await repartoVivo();
         if (vivo) process.kill(vivo.pid, "SIGTERM");

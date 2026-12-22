@@ -30,6 +30,7 @@ import type { Alcance, InventarioRecursos, RequisitosModelo } from "@/lib/recurs
 import { cn } from "@/lib/utils";
 import { BitsBadge, FOCO, fmtGb, fmtNum, todosLosAlmacenes, todosLosProcesadores } from "./piezas";
 import type { ConfirmacionDescarga } from "./seccion-capacidades";
+import { PanelIaPublica } from "./panel-ia-publica";
 import { TarjetaRepartoNodo } from "./tarjeta-reparto-nodo";
 
 const FILA = "min-w-0 rounded-xl border border-white/10 bg-white/[0.03] p-2.5";
@@ -181,7 +182,14 @@ export function SeccionReparto({
         });
     };
 
-    if (!nodos.length) return <Empty text="Todavía no se detectó ningún nodo con memoria para modelos locales." />;
+    // Sin nodo propio es cuando más falta hace la IA que ofrecen otras personas.
+    if (!nodos.length)
+        return (
+            <div className="flex min-w-0 flex-col gap-3">
+                <Empty text="Todavía no se detectó ningún nodo con memoria para modelos locales." />
+                <PanelIaPublica />
+            </div>
+        );
     return (
         <div className="flex min-w-0 flex-col gap-3" data-testid="seccion-reparto">
             <TarjetaRepartoNodo />
@@ -246,6 +254,7 @@ export function SeccionReparto({
                     </div>
                 )}
             </div>
+            <PanelIaPublica />
         </div>
     );
 }
