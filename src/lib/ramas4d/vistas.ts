@@ -61,6 +61,9 @@ const mapa = (v: unknown): Record<string, string> => {
 /** Un color personalizado compartido solo puede ser #rgb o #rrggbb: nada de CSS arbitrario. */
 const soloHex = (m: Record<string, string>): Record<string, string> =>
   Object.fromEntries(Object.entries(m).filter(([, v]) => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v)));
+/** Un token es el nombre de una variable del tema (`primary`, `chart-1`), no una expresión CSS. */
+const soloToken = (m: Record<string, string>): Record<string, string> =>
+  Object.fromEntries(Object.entries(m).filter(([, v]) => /^[a-z][a-z0-9-]*$/.test(v)));
 
 export function normalizarConfig(crudo: unknown): VistaConfig {
   const c = obj(crudo);
@@ -74,7 +77,7 @@ export function normalizarConfig(crudo: unknown): VistaConfig {
     perspectiva: txt(c.perspectiva, VISTA_DEFECTO.perspectiva),
     formasPorTipo: mapa(c.formasPorTipo),
     iconosPorTipo: mapa(c.iconosPorTipo),
-    colores: { tokens: mapa(colores.tokens), personalizados: soloHex(mapa(colores.personalizados)) },
+    colores: { tokens: soloToken(mapa(colores.tokens)), personalizados: soloHex(mapa(colores.personalizados)) },
     fisica: { gravedad: num(fisica.gravedad, 0.5), distancia: num(fisica.distancia, 8), velocidad: num(fisica.velocidad, 1) },
     fondo: txt(c.fondo, VISTA_DEFECTO.fondo),
     sonidoEspacial: { activo: bool(sonido.activo, false), volumen: Math.min(1, Math.max(0, num(sonido.volumen, 0.5))) },
@@ -97,9 +100,11 @@ export function migrarAlmacen(crudo: unknown): AlmacenVistas {
         configCruda.sonidoEspacial = { activo: configCruda.sonido, volumen: num(obj(configCruda.sonidoEspacial).volumen, 0.5) };
       }
     }
+    // La clave es `ambito:id`: si la entrada no trae esos campos, salen de ella.
+    const [prefijo, ...resto] = clave.split(':');
     vistas[clave] = {
-      ambito: g.ambito === 'grupo' ? 'grupo' : 'persona',
-      idAmbito: txt(g.idAmbito, clave.split(':')[0]),
+      ambito: (g.ambito ?? prefijo) === 'grupo' ? 'grupo' : 'persona',
+      idAmbito: txt(g.idAmbito, resto.join(':') || clave),
       config: normalizarConfig(configCruda),
     };
   }

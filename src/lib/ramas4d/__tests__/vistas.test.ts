@@ -91,6 +91,12 @@ describe('vistas de Ramas 4D · migración de versiones', () => {
     expect(vista.config.fisica.velocidad).toBe(1);
   });
 
+  it('saca el ámbito y el id de la clave cuando la vista antigua no los trae', () => {
+    const { vistas } = migrarAlmacen({ v: 1, vistas: { 'grupo:sangha': { plantilla: 'politica' } } });
+
+    expect(vistas['grupo:sangha']).toMatchObject({ ambito: 'grupo', idAmbito: 'sangha' });
+  });
+
   it('una vista v2 se conserva al serializar y volver a migrar', () => {
     const original = migrarAlmacen({
       v: 2,
@@ -137,6 +143,14 @@ describe('vistas de Ramas 4D · saneamiento de la configuración', () => {
     });
 
     expect(config.colores.personalizados).toEqual({ corto: '#0af', seis: '#00aaff' });
+  });
+
+  it('solo acepta nombres de token del tema, no expresiones CSS', () => {
+    const config = normalizarConfig({
+      colores: { tokens: { acento: 'chart-1', arista: 'primary)), url(x', fondo: 'red;' } },
+    });
+
+    expect(config.colores.tokens).toEqual({ acento: 'chart-1' });
   });
 
   it('no arrastra claves ajenas a la configuración (referencias ni contenido)', () => {
