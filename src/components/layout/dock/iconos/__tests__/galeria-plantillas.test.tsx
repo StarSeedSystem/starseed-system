@@ -69,10 +69,10 @@ beforeEach(() => {
 afterEach(() => { cleanup(); limpiarEntorno(); });
 
 describe("GaleriaPlantillas · de serie", () => {
-    it("enseña las cuatro plantillas de serie y dice que aún no hay ninguna aplicada", () => {
+    it("enseña todas las plantillas de serie y dice que aún no hay ninguna aplicada", () => {
         abrir();
         expect(screen.getByText(/Ninguna plantilla aplicada/)).toBeInTheDocument();
-        expect(tarjetas()).toHaveLength(4);
+        expect(tarjetas()).toHaveLength(PLANTILLAS_SERIE.length);
         for (const nombre of ["Trinity", "Cristal líquido", "Flor de la vida", "Monocromo"]) expect(tarjeta(nombre)).toBeInTheDocument();
         // cada tarjeta enseña una muestra con iconos diseñados
         expect(tarjeta("Trinity").querySelectorAll("[data-icono-disenado]").length).toBeGreaterThanOrEqual(3);
