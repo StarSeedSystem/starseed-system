@@ -315,12 +315,11 @@ async function getNeuronHermesChats(neuronId: string): Promise<Record<string, st
 export async function registerHermioneChatEverywhere(uid: string, convId: string, name: string): Promise<number> {
   try {
     const sb = serverWriteClient();
-    const { data } = await sb.from("neuron_devices").select("id, capabilities, owner").limit(50);
-    const rows = (data as Array<{ id: string; capabilities?: any; owner: string }>) || [];
+    // Adenda 74: solo neuronas de esta cuenta. El dueño se filtra en la consulta: el tope se aplica después.
+    const { data } = await sb.from("neuron_devices").select("id, capabilities").eq("owner", uid).limit(50);
+    const rows = (data as Array<{ id: string; capabilities?: any }>) || [];
     let updated = 0;
     for (const row of rows) {
-      // Adenda 74: solo neuronas de esta cuenta (owner = uid)
-      if (row.owner !== uid) continue;
       const c = row.capabilities || {};
       const bridge = c.bridge;
       const hasHermes =
@@ -369,12 +368,11 @@ export async function backfillAllHermesNeurons(uid: string): Promise<number> {
   try {
     const convs = await listHermioneConversations(uid);
     const sb = serverWriteClient();
-    const { data } = await sb.from("neuron_devices").select("id, capabilities, owner").limit(50);
-    const rows = (data as Array<{ id: string; capabilities?: any; owner: string }>) || [];
+    // Solo neuronas de esta cuenta, filtradas en la consulta (el tope se aplica después).
+    const { data } = await sb.from("neuron_devices").select("id, capabilities").eq("owner", uid).limit(50);
+    const rows = (data as Array<{ id: string; capabilities?: any }>) || [];
     let total = 0;
     for (const row of rows) {
-      // Solo neuronas de esta cuenta
-      if (row.owner !== uid) continue;
       const c = row.capabilities || {};
       const bridge = c.bridge;
       const hasHermes =
