@@ -104,6 +104,8 @@ def prompt(canal, ctx, aj, aprendido, previas=()):
         "- Cita la fuente con su enlace tal como viene en DATOS. Si algo es una idea tuya, dilo.\n"
         "- Cuenta lo encontrado y por qué importa para StarSeed. Elige lo mejor y descarta lo que no encaje, aunque esté en DATOS: "
         "mejor tres hallazgos explicados que una lista.\n"
+        "- Agrupa: ninguna sección pasa de seis puntos de dos o tres frases. Lo menor se resume en una sola frase al final.\n"
+        "- Explica para qué sirve cada cosa y evita nombres internos, siglas y códigos de tareas.\n"
         "- Si una sección no tiene nada nuevo, escribe una sola frase que lo diga.\n"
         "- No repitas lo ya contado en ANTERIORES salvo que haya cambiado.\n"
         "- Llama a la persona Maggasukha y de tú, sin suponer su género.",
@@ -176,14 +178,21 @@ def redactar(canal, ctx, aj, aprendido, previas=(), llamar=None):
             return AS._redactar_con_modelo(texto, clave, base, modelo, None)
         llamar.modelos = modelos_disponibles(base, clave)
     encargo, permitidos, fallos = prompt(canal, ctx, aj, aprendido, previas), F.enlaces(ctx), []
+    larga = None  # correcta pero desbordada: se entrega solo si ningún otro modelo se ciñe
     for modelo in getattr(llamar, "modelos", ("modelo",)):
         try:
             resumen, cuerpo, opciones = partir_respuesta(llamar(modelo, encargo))
             resumen, cuerpo = revisar(canal, resumen, cuerpo, aj, permitidos)
-            return {"resumen": resumen, "cuerpo": cuerpo, "opciones": opciones, "modelo": modelo}
+            hecha = {"resumen": resumen, "cuerpo": cuerpo, "opciones": opciones, "modelo": modelo}
+            if len(cuerpo) <= SC.EXTENSIONES[aj["extension"]][1] * 1.4:
+                return hecha
+            larga = min(larga or hecha, hecha, key=lambda x: len(x["cuerpo"]))
+            raise ValueError("demasiado larga (%d caracteres)" % len(cuerpo))
         except Exception as e:  # noqa: BLE001 — el siguiente modelo lo intenta
             fallos.append("%s: %s" % (modelo, str(e)[:120] or type(e).__name__))
             log(canal, "·", fallos[-1])
+    if larga:
+        return larga
     raise RuntimeError("ningún modelo la redactó bien: " + "; ".join(fallos)[:400])
 
 
