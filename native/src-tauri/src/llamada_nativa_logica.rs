@@ -279,6 +279,15 @@ pub struct EstadoKotlin {
     /// Hay sensor de proximidad y Android deja apagar la pantalla con él.
     #[serde(default)]
     pub sensor_proximidad: bool,
+    /// (PRM1221Bs) Permisos especiales de Android: `None` = APK anterior que no los mide.
+    #[serde(default)]
+    pub no_molestar: Option<bool>,
+    #[serde(default)]
+    pub todos_archivos: Option<bool>,
+    #[serde(default)]
+    pub superposicion: Option<bool>,
+    #[serde(default)]
+    pub escribir_ajustes: Option<bool>,
     #[serde(default)]
     pub eventos: Vec<EventoKotlin>,
 }
@@ -411,6 +420,22 @@ fn motivo_android(e: &EstadoKotlin) -> String {
     }
     if !e.notificaciones {
         return "Las notificaciones de StarSeed están apagadas: con la app cerrada no se oirá la llamada.".into();
+    }
+    let mut faltan = Vec::new();
+    if e.no_molestar == Some(false) {
+        faltan.push("No molestar");
+    }
+    if e.todos_archivos == Some(false) {
+        faltan.push("Acceso a todos los archivos");
+    }
+    if e.superposicion == Some(false) {
+        faltan.push("Mostrar sobre otras apps");
+    }
+    if e.escribir_ajustes == Some(false) {
+        faltan.push("Modificar ajustes del sistema");
+    }
+    if !faltan.is_empty() {
+        return format!("Faltan permisos especiales: {}. Se conceden en Ajustes › Acceso especial.", faltan.join(", "));
     }
     String::new()
 }
