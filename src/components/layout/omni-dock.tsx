@@ -48,6 +48,7 @@ import {
 import { GrupoFuncionesRapidas, SeparadorDock, useCapturaPortapapeles, useContextoFunciones } from "./dock/funciones-rapidas-dock";
 import { deshacerGlobal, rehacerGlobal } from "@/lib/navegacion/deshacer-activo";
 import { abrirControlDirecto } from "@/lib/control-directo/control-ui";
+import { repetirRutina } from "@/lib/control-directo/rutinas";
 const PanelPortapapeles = lazy(() => import("./dock/panel-portapapeles"));
 import {
     loadDockConfig,
@@ -116,6 +117,10 @@ export function OmniDock() {
             case "control-directo":
                 // FOR1221A: la misma sesión que abre el orbe (caja + compañero).
                 abrirControlDirecto("dock");
+                return;
+            case "repetir-rutina":
+                // FTA1221G: invocar repetirRutina en ensayo
+                repetirRutina({ nombre: "guardada", pasos: [] }, { modo: "ensayo" });
                 return;
             case "captura":
             case "buscar":

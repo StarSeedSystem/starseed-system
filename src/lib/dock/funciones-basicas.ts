@@ -20,7 +20,8 @@ export type AccionBasica =
   | "captura"
   | "buscar"
   | "nota-rapida"
-  | "cursor";
+  | "cursor"
+  | "repetir-rutina";
 
 export interface FuncionBasica {
   id: AccionBasica;
@@ -77,6 +78,7 @@ export const CATALOGO_FUNCIONES_BASICAS: FuncionBasica[] = [
   { id: "portapapeles", etiqueta: "Portapapeles", icono: "ClipboardList", accion: "portapapeles" },
   { id: "editor", etiqueta: "Editar funciones", icono: "SlidersHorizontal", accion: "editor" },
   { id: "control-directo", etiqueta: "Control directo", icono: "MousePointer", accion: "control-directo" },
+  { id: "repetir-rutina", etiqueta: "Rutina guardada", icono: "Redo2", accion: "repetir-rutina" },
   { id: "captura", etiqueta: "Captura", icono: "Camera", accion: "captura" },
   { id: "buscar", etiqueta: "Buscar", icono: "Search", accion: "buscar" },
   { id: "nota-rapida", etiqueta: "Nota rápida", icono: "FileText", accion: "nota-rapida" },
@@ -92,6 +94,7 @@ export const CONFIG_DEFAULTS: ConfigFuncionBasica[] = [
   { id: "rehacer", visible: true, zona: "izquierda", orden: 4 },
   { id: "adelante", visible: false, zona: "izquierda", orden: 5 },
   { id: "control-directo", visible: false, zona: "centro", orden: 0 },
+  { id: "repetir-rutina", visible: false, zona: "centro", orden: 1 },
   { id: "captura", visible: false, zona: "derecha", orden: 0 },
   { id: "buscar", visible: false, zona: "derecha", orden: 1 },
   { id: "nota-rapida", visible: false, zona: "derecha", orden: 2 },
@@ -385,6 +388,8 @@ export function estadoFuncionBasica(id: AccionBasica, ctx: ContextoFunciones): E
     case "control-directo":
       // FOR1221A: abre la misma caja del control directo que el orbe (el primer uso es un ensayo).
       return { habilitada: true, titulo: "Control directo de Astraura: pídele que haga algo en la pantalla (el primer uso es un ensayo)" };
+    case "repetir-rutina":
+      return { habilitada: true, titulo: "Repetir rutina guardada: modo ensayo" };
     case "captura":
       return { habilitada: true, titulo: "Captura: abrir la Cámara" };
     case "buscar":
