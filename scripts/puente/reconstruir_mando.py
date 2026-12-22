@@ -422,6 +422,32 @@ def publicacion_va_a_compilar(publicacion) -> bool:
     return False
 
 
+def _espera_ci_por_a1(estado, huella_actual) -> str | None:
+    """PURA: si el último intento del A1 con estas mismas fuentes falló por memoria
+    ('no cabe' / A1C1222A / 'Killed' / OOM), devuelve el motivo para esperar la CI.
+    Solo se aplica a fallos DEL A1 (tienen a1_ok/a1_error), no a fallos de la Mac.
+    """
+    if not isinstance(estado, dict):
+        return None
+    if estado.get("huella_intentada") != huella_actual:
+        return None
+    # Solo si hay evidencia de que falló EN EL A1 (a1_ok o a1_error presentes)
+    if "a1_ok" not in estado and "a1_error" not in estado:
+        return None
+    if not estado.get("ok") is False:
+        return None
+    error = str(estado.get("error") or "").lower()
+    a1_error = str(estado.get("a1_error") or "").lower()
+    for e in (error, a1_error):
+        if "a1c1222a" in e or "no cabe" in e:
+            return "espero el build de la CI: el A1 no tiene memoria"
+        if e == "killed" or "killed" in e:
+            return "espero el build de la CI: el A1 no tiene memoria"
+        if any(x in e for x in ("heap out of memory", "out of memory", "oom", "reached heap limit")):
+            return "espero el build de la CI: el A1 no tiene memoria"
+    return None
+
+
 def decidir(huella_actual, estado, ahora, espera_tras_fallo_s=ESPERA_TRAS_FALLO_S,
             mas_nuevas=None):
     """PURA: (reconstruir: bool, motivo: str).
@@ -442,6 +468,9 @@ def decidir(huella_actual, estado, ahora, espera_tras_fallo_s=ESPERA_TRAS_FALLO_
     if mas_nuevas is not None:
         if mas_nuevas == 0:
             return False, "la pantalla está al día"
+        espera_ci = _espera_ci_por_a1(estado, huella_actual)
+        if espera_ci:
+            return False, espera_ci
         espera = _espera_por_fallo(huella_actual, estado, ahora, espera_tras_fallo_s)
         if espera:
             return False, espera
@@ -450,8 +479,14 @@ def decidir(huella_actual, estado, ahora, espera_tras_fallo_s=ESPERA_TRAS_FALLO_
         return True, "no hay build registrado: la pantalla podría ser de cualquier versión"
     if construida == huella_actual:
         if estado.get("ok") is False:
+            espera_ci = _espera_ci_por_a1(estado, huella_actual)
+            if espera_ci:
+                return False, espera_ci
             return False, "el último build falló con estas mismas fuentes: espero un cambio"
         return False, "la pantalla está al día"
+    espera_ci = _espera_ci_por_a1(estado, huella_actual)
+    if espera_ci:
+        return False, espera_ci
     espera = _espera_por_fallo(huella_actual, estado, ahora, espera_tras_fallo_s)
     if espera:
         return False, espera
@@ -576,10 +611,15 @@ def reconstruir(huella_actual) -> dict:
         "por_disco": bool(por_disco) and not ok,
         "por_memoria": not ok and not por_disco and fallo_por_memoria(rc, salida),
     }
+    if ok:
+        datos["freno"] = None
     # (2026-09-25) Se FUNDE con lo guardado: reescribirlo entero perdía `build_servido`, y
     # la pasada siguiente, al no encontrarlo, reiniciaba Genesis «porque hay un build más
     # nuevo» —el mismo que ya servía— y el reinicio anotaba ok=True, borrando el fallo.
-    _guardar(dict(_leer_estado(), **datos))
+    nuevo = dict(_leer_estado(), **datos)
+    if ok:
+        nuevo.pop("freno", None)
+    _guardar(nuevo)
     print("[%s] build %s en %d s%s" % (time.strftime("%H:%M"), "ok" if ok else "FALLÓ",
                                        segundos, "" if ok else ": " + (datos["error"] or "")),
           flush=True)
@@ -844,8 +884,10 @@ def _reiniciar_mando_sin_cerrojo(cambiar=None) -> bool:
     # `estado` se cierra aquí a propósito: solo se reinicia tras un build bueno o para
     # servir uno ajeno que ya está en el disco, así que en los dos casos la pantalla queda
     # al día. Si no, un intento interrumpido dejaba «reconstruyendo» puesto para siempre.
-    _guardar(dict(_leer_estado(), build_servido=servido, estado="al-dia", ok=True,
-                  error=None, visto=time.strftime("%Y-%m-%d %H:%M:%S")))
+    nuevo = dict(_leer_estado(), build_servido=servido, estado="al-dia", ok=True,
+                 error=None, visto=time.strftime("%Y-%m-%d %H:%M:%S"))
+    nuevo.pop("freno", None)
+    _guardar(nuevo)
     print("Genesis reiniciado: la pantalla ya sirve el código nuevo (%s)" % (servido or "?"),
           flush=True)
     return bool(hecho)
@@ -1336,12 +1378,16 @@ def una_pasada(forzar: bool = False) -> bool:
                 print("[%s] espero: %s, pero %s" % (time.strftime("%H:%M"), motivo, texto), flush=True)
                 _guardar(dict(_leer_estado(), estado=de_espera, freno=texto, visto=time.strftime("%Y-%m-%d %H:%M:%S")))
                 return False
-        if not forzar and not motivo_dependencias(*_version_next()):
+        if not motivo_dependencias(*_version_next()):
             # (SUP1219C) Antes que nada, lo que ya compiló GitHub con 8 GB: ni la memoria del A1 ni la de la Mac.
             import build_de_ci
             de_la_ci, detalle, _ = build_de_ci.traer(sys.modules[__name__])
             if de_la_ci == "puesto":
                 print("[%s] TRAIGO DE LA CI: %s; %s" % (time.strftime("%H:%M"), motivo, detalle), flush=True)
+                nuevo = dict(_leer_estado(), estado="al-dia", ok=True, error=None,
+                             visto=time.strftime("%Y-%m-%d %H:%M:%S"))
+                nuevo.pop("freno", None)
+                _guardar(nuevo)
                 return True
             if de_la_ci == "fallo":
                 print("[%s] %s" % (time.strftime("%H:%M"), detalle), flush=True)
