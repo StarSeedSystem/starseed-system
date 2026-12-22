@@ -11,7 +11,9 @@ import type {
   PermisoPiso,
   AsignacionPiso,
   CapaTransmision,
+  AmbitoEdificio,
 } from "./tipos";
+import { AMBITOS_ENTIDAD } from "./tipos";
 import { agregarPiso, crearEdificio } from "./modelo";
 
 export interface PlantillaPiso {
@@ -379,4 +381,82 @@ export function edificioPoliGenesis(dueno: string, ahora: number = Date.now()) {
     ],
     ahora
   );
+}
+
+// (2026-12-22, SUP1222E) Ids completos y deterministas: «edf-<ámbito>-<id de la entidad>». Antes eran 8 caracteres
+// de un hash de 32 bits (con ~65 000 edificios, ~39 % de que dos chocaran y uno pisara al otro al guardarse).
+export function idEdificioDeEntidad(ambito: string, idEntidad: string): string {
+  return `edf-${ambito}-${idEntidad}`;
+}
+
+export function edificioDeEntidad(
+  ambito: AmbitoEdificio,
+  idEntidad: string,
+  nombre: string,
+  duenoId: string,
+  ahora: number = Date.now()
+) {
+  if (!AMBITOS_ENTIDAD.includes(ambito as any)) {
+    throw new Error(`Ámbito "${ambito}" no válido para edificio de entidad. Use: ${AMBITOS_ENTIDAD.join(", ")}`);
+  }
+
+  const idEdificio = idEdificioDeEntidad(ambito, idEntidad);
+
+  const edf = crearEdificio(
+    {
+      nombre,
+      descripcion: `Edificio de ${ambito}: ${nombre}`,
+      dueno: duenoId,
+      ambito,
+    },
+    ahora
+  );
+
+  const edfConId = { ...edf, id: idEdificio };
+
+  const pisoPublico = agregarPiso(edfConId, {
+    nombre: "Lo público",
+    funcion: "contenidos",
+    descripcion: "Contenido visible para todos",
+    vista: "2d",
+    permisos: { ver: "publico", editar: "privado", ejecutar: "privado" },
+  }, ahora);
+
+  const conPisoPublico = {
+    ...pisoPublico,
+    pisos: pisoPublico.pisos.map((p) => ({ ...p, id: `${idEdificio}-piso-publico` })),
+  };
+
+  const pisoParticipan = agregarPiso(conPisoPublico, {
+    nombre: "Quienes participan",
+    funcion: "comunidad",
+    descripcion: "Miembros, roles y perfiles",
+    vista: "2d",
+    permisos: { ver: "grupo", editar: "privado", ejecutar: "privado" },
+  }, ahora);
+
+  const conPisoParticipan = {
+    ...pisoParticipan,
+    pisos: pisoParticipan.pisos.map((p, i) =>
+      i === pisoParticipan.pisos.length - 1 ? { ...p, id: `${idEdificio}-piso-participan` } : p
+    ),
+  };
+
+  const pisoInterno = agregarPiso(conPisoParticipan, {
+    nombre: "Lo interno",
+    funcion: "operaciones",
+    descripcion: "Gestión interna, solo para el dueño",
+    vista: "2d",
+    permisos: { ver: "privado", editar: "privado", ejecutar: "privado" },
+  }, ahora);
+
+  const resultado = {
+    ...pisoInterno,
+    id: idEdificio,
+    pisos: pisoInterno.pisos.map((p, i) =>
+      i === pisoInterno.pisos.length - 1 ? { ...p, id: `${idEdificio}-piso-interno` } : p
+    ),
+  };
+
+  return resultado;
 }
