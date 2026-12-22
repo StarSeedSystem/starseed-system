@@ -35,6 +35,7 @@ const ACENTO_POR_PASO: Record<string, Acento> = {
   cerebros: "magenta",
   neurona: "emerald",
   guia: "amber",
+  estilo: "magenta",
 };
 
 /** Acento de un paso por su clave; desconocida → rota por hash sencillo. */

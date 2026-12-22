@@ -38,7 +38,7 @@ const num = (v: unknown, lo: number, hi: number, fb: number): number => (typeof 
 const idNuevo = (): string => globalThis.crypto?.randomUUID?.() ?? `f${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 const PARECE_URL = /^\s*(\/\/|[a-z][a-z0-9+.-]*:\/\/|(data|blob|javascript|vbscript|file):)/i;
 /** Color o degradado CSS que no puede pedir nada a la red: sin comillas, `:`, `;`, `url(` ni `image-set`. */
-const cssSeguro = (s: string): boolean => s.length <= 600 && /^[#a-z0-9%(),.\s/+-]*$/i.test(s) && !/url\(|image-set/i.test(s);
+export const cssSeguro = (s: string): boolean => s.length <= 600 && /^[#a-z0-9%(),.\s/+-]*$/i.test(s) && !/url\(|image-set/i.test(s);
 
 /** data: de imagen o vídeo, `starseed://library/…`, la Biblioteca y —solo en privado— lo de este aparato. */
 export function urlAdmitida(u: string, o: Pick<OpcionesSet, "biblioteca" | "compartido">): boolean {

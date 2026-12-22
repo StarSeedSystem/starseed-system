@@ -34,6 +34,8 @@ export interface SeleccionEstilos {
   };
   /** Transparencia y tono de los elementos (ventanas, tarjetas, menús). */
   material?: string;
+  /** Preset completo del que se partió (`presets-inicio.ts`); solo informa: cada parte se puede cambiar después. */
+  preset?: string;
 }
 
 /** Clave dentro de `DashboardWidget.settings` para el estilo de UN widget concreto; gana a todo lo demás. */
@@ -55,7 +57,7 @@ function mapaDeIds(v: unknown, permitidas?: readonly string[]): Record<string, s
 /** Limpia lo que venga de otro aparato, de un archivo o de la IA: solo ids válidos, sin claves extrañas. */
 export function normalizarSeleccion(v: unknown): SeleccionEstilos {
   if (!v || typeof v !== "object" || Array.isArray(v)) return {};
-  const o = v as { widgets?: Record<string, unknown>; menus?: Record<string, unknown>; material?: unknown };
+  const o = v as { widgets?: Record<string, unknown>; menus?: Record<string, unknown>; material?: unknown; preset?: unknown };
   const porTipo = mapaDeIds(o.widgets?.porTipo);
   const porOrilla = mapaDeIds(o.menus?.porOrilla, ORILLAS_MENU);
   const widgets = {
@@ -70,6 +72,7 @@ export function normalizarSeleccion(v: unknown): SeleccionEstilos {
     ...(Object.keys(widgets).length ? { widgets } : {}),
     ...(Object.keys(menus).length ? { menus } : {}),
     ...(esIdEstilo(o.material) ? { material: o.material } : {}),
+    ...(esIdEstilo(o.preset) ? { preset: o.preset } : {}),
   };
 }
 
@@ -83,4 +86,21 @@ export function estiloDeWidget(s: SeleccionEstilos | undefined, tipo: string, aj
 /** Estilo de un menú: el de su orilla › el de todos › null (diseño predeterminado). */
 export function estiloDeMenu(s: SeleccionEstilos | undefined, orilla: OrillaMenu): string | null {
   return s?.menus?.porOrilla?.[orilla] ?? s?.menus?.todos ?? null;
+}
+
+/**
+ * Parche para `updateConfig({ estilos })` que deja la selección EXACTAMENTE como `nueva`. `updateConfig` fusiona en
+ * profundidad: sin apagar a mano las claves de la selección anterior, un widget conservaría el estilo del preset de antes.
+ */
+export function parcheSeleccion(anterior: SeleccionEstilos | undefined, nueva: SeleccionEstilos): Record<string, unknown> {
+  const mapa = (a: Record<string, string> | undefined, b: Record<string, string> | undefined): Record<string, string | undefined> => ({
+    ...Object.fromEntries(Object.keys(a ?? {}).map((k) => [k, undefined])),
+    ...(b ?? {}),
+  });
+  return {
+    widgets: { porDefecto: nueva.widgets?.porDefecto, porTipo: mapa(anterior?.widgets?.porTipo, nueva.widgets?.porTipo) },
+    menus: { todos: nueva.menus?.todos, porOrilla: mapa(anterior?.menus?.porOrilla, nueva.menus?.porOrilla) },
+    material: nueva.material,
+    preset: nueva.preset,
+  };
 }
