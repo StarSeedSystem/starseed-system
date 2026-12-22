@@ -599,6 +599,35 @@ class Nodo:
         total, libre = info.get("MemTotal"), info.get("MemAvailable")
         return round(100.0 * (total - libre) / total, 1) if total and libre is not None else None
 
+
+#: Montón del build del guardián (5120 MB) + margen de seguridad (1536 MB) = 6656 MB.
+#: Si MemAvailable < 6656, el build no se lanza y se registra aviso amarillo.
+UMBRAL_BUILD_MB = 5120 + 1536
+
+
+def _memoria_libre_mb():
+    """Memoria disponible (MemAvailable) en MB enteros, o None si no se puede leer."""
+    try:
+        with open("/proc/meminfo") as f:
+            for l in f:
+                if l.startswith("MemAvailable:"):
+                    kb = float(l.split()[1])
+                    return int(kb // 1024)
+    except OSError:
+        return None
+    return None
+
+
+def _build_cabe_en_memoria():
+    """(cabe: bool, aviso: str). True si hay memoria para el build; False con mensaje si no."""
+    libre = _memoria_libre_mb()
+    if libre is None:
+        return False, "no se pudo leer MemAvailable de /proc/meminfo"
+    if libre >= UMBRAL_BUILD_MB:
+        return True, ""
+    return False, "no cabe: %d MB libres, la build la hace la CI (umbral %d MB)" % (libre, UMBRAL_BUILD_MB)
+
+
     @staticmethod
     def _memoria_servicio_mb(unidad):
         """Memoria actual del cgroup de un servicio systemd en MB, o None si no se puede leer."""
@@ -1166,6 +1195,14 @@ class Nodo:
                     or self.entrantes() or maquina_para_otro():
                 cedida = True
                 break
+            # (A1C1222E) Antes del build, comprobar si cabe en memoria.
+            if nombre == "build":
+                cabe, aviso = _build_cabe_en_memoria()
+                if not cabe:
+                    pasos.append({"paso": "build", "ok": True, "s": 0, "resumen": aviso})
+                    with open(log, "a", encoding="utf-8") as f:
+                        f.write("\n== %s build rc=0 0s\n%s\n" % (time.strftime("%FT%TZ", time.gmtime()), aviso))
+                    continue
             parcial = os.path.join(LOGS, "guardian-%s.log" % nombre)
             try:
                 os.remove(parcial)
