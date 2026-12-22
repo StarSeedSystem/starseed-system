@@ -201,6 +201,7 @@ class TestPanelMediosDiceVerdad(unittest.TestCase):
         uso = {"tope_mensual_hasta": "2026-12-24"}
         with mock.patch("subprocess.run") as mock_run, \
              mock.patch.object(MC, "cli_path", return_value="/fake/room-cli"), \
+             mock.patch("time.time", return_value=AHORA), \
              mock.patch("medio_cloudroom.leer_uso", return_value=uso):
             mock_run.side_effect = [
                 hecho(out=json.dumps(local)),
