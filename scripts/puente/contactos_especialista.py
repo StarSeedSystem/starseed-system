@@ -11,6 +11,9 @@ from __future__ import annotations
 import json
 import os
 import re
+import subprocess
+import sys
+import tempfile
 import time
 import urllib.request
 from datetime import datetime, timezone
@@ -154,7 +157,34 @@ def leer_respuesta(texto: str, rol: str) -> tuple[list[dict], str]:
     return propuestas[:10], ""
 
 
+def _con_claude(prompt: str) -> tuple[str, str] | None:
+    """Claude con el plan, solo si el nivelador lo deja. SIN herramientas: el encargo lleva páginas de terceros."""
+    import equipo_claude as EC
+    import nivelador_claude as N
+    ajustes = N.ajustes()
+    if not ajustes or not ajustes.get("activo") or not N.claude_puede()[0]:
+        return None
+    env = EC._entorno()
+    if EC._token():
+        env["CLAUDE_CODE_OAUTH_TOKEN"] = EC._token()
+    modelo = N.id_modelo("sonnet")
+    with tempfile.TemporaryDirectory() as vacia:  # fuera del repo: ni memoria del proyecto ni archivos a mano
+        r = subprocess.run([EC.CLAUDE_BIN, "-p", "--model", modelo, "--output-format", "json", "--max-turns", "1", "--tools", "",
+                            "--no-session-persistence", *N.banderas_ligeras()],
+                           input=prompt, capture_output=True, text=True, timeout=240, cwd=vacia, env=env)
+    doc = json.loads(r.stdout or "{}")
+    texto = str(doc.get("result") or "")
+    return (texto, modelo) if r.returncode == 0 and texto and not doc.get("is_error") else None
+
+
 def _modelo(prompt: str) -> tuple[str, str]:
+    try:
+        hecho = _con_claude(prompt)
+    except Exception as e:  # noqa: BLE001 — sin Claude se sigue con los gratuitos
+        print(f"[contactos] Claude no respondió: {type(e).__name__}", file=sys.stderr)
+        hecho = None
+    if hecho:
+        return hecho
     import entorno
     import peticiones_llm
     return peticiones_llm.llm([{"role": "user", "content": prompt}], 3000, leer_clave=entorno.leer_clave)

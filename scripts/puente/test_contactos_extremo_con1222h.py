@@ -273,6 +273,30 @@ class LosModelosGratuitosSeEncuentran(unittest.TestCase):
             (Path(d) / "c.json").write_text(json.dumps({"timestamp": PL.datetime.now().isoformat(), "modelos": []}))
             self.assertEqual(PL.obtener_catalogo_freellmapi(lambda u: {"data": [{"id": "libre"}]}, PL.datetime.now), ["libre"])
 
+    def test_claude_solo_con_permiso_del_nivelador_y_sin_herramientas(self):
+        import nivelador_claude as N
+        import peticiones_llm as PL
+        ordenes = []
+
+        def correr(cmd, **k):
+            ordenes.append((cmd, k))
+            return mock.Mock(returncode=0, stdout='{"result": "de claude"}')
+
+        with mock.patch.object(CES.subprocess, "run", correr), mock.patch.object(PL, "llm", lambda *a, **k: ("gratis", "g")), \
+                mock.patch.object(N, "claude_puede", lambda: (True, "")):
+            with mock.patch.object(N, "ajustes", lambda: None):
+                self.assertEqual(CES._modelo("x"), ("gratis", "g"))
+                self.assertEqual(ordenes, [])
+            with mock.patch.object(N, "ajustes", lambda: {"activo": True}):
+                self.assertEqual(CES._modelo("x")[0], "de claude")
+                cmd, k = ordenes[-1]
+                self.assertEqual(cmd[cmd.index("--tools") + 1], "")
+                self.assertIn("--strict-mcp-config", cmd)
+                self.assertEqual(k["input"], "x")
+                self.assertNotIn("ANTHROPIC_API_KEY", k["env"])
+                with mock.patch.object(CES.subprocess, "run", lambda *a, **k: mock.Mock(returncode=1, stdout="")):
+                    self.assertEqual(CES._modelo("x"), ("gratis", "g"))
+
 
 if __name__ == "__main__":
     unittest.main()
