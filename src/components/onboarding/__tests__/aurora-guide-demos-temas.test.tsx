@@ -7,6 +7,7 @@ import { TODOS_LOS_TEMAS } from "../../../lib/onboarding/guia-temas-red";
 const ETIQUETA_POR_CLAVE: Record<string, RegExp> = {
   protomolecula: /^Protomolécula:/,
   malla: /^Redes mesh:/,
+  "internet-gratuito": /^Internet gratuito:/,
   "capas-conciencia": /^Capas de conciencia/,
   "neuronas-cerebro": /^Neuronas y cerebro:/,
   "pilar-politica": /^Política:/,

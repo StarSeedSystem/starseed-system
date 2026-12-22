@@ -82,7 +82,7 @@ export function SugerenciasAntenas() {
           void preguntar();
         }}
       >
-        <input value={pregunta} onChange={(e) => setPregunta(e.target.value)} maxLength={500} aria-label="Pregunta para Astraura" placeholder="Qué router tienes, o qué quieres lograr" className="min-w-0 flex-1 rounded-lg border border-white/15 bg-black/20 px-2.5 py-2 text-[11px] text-white placeholder:text-white/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-300" />
+        <input value={pregunta} onChange={(e) => setPregunta(e.target.value)} maxLength={500} aria-label="Pregunta para Astraura" placeholder="Qué router tienes, o qué quieres lograr" className="min-w-0 flex-1 basis-full rounded-lg border border-white/15 bg-black/20 px-2.5 py-2 sm:basis-0 text-[11px] text-white placeholder:text-white/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-300" />
         <button type="submit" disabled={pensando || nodos === null} className={BOTON}>{pensando ? "Pensando…" : "Pedir ayuda a Astraura"}</button>
       </form>
       {respuesta && (

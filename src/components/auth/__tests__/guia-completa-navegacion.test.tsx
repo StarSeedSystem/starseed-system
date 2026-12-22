@@ -100,7 +100,7 @@ describe("la guía completa en la ventana de acceso", () => {
             }
         }
         expect(await screen.findByTestId("auth-form")).toHaveAttribute("data-pestana", "signup");
-        // Los diez temas que Alex pidió explicar pasaron por la ventana.
+        // Los temas que Alex pidió explicar pasaron por la ventana.
         expect(PASOS_GUIA.filter((p) => p.demo).length).toBeGreaterThanOrEqual(21);
     }, 90_000);
 
@@ -187,6 +187,8 @@ describe("retomar donde se quedó", () => {
         await esperarPaso("orbe");
         expect(leerProgresoGuia()).toBe(indiceDePaso("orbe"));
         fireEvent.click(screen.getByRole("button", { name: /^Ir al capítulo 9 de 9/ }));
+        await esperarPaso("terminos"); // primero se leen los términos
+        fireEvent.click(botonSiguiente());
         await esperarPaso("cuenta");
         expect(leerProgresoGuia()).toBeNull();
     });
@@ -239,6 +241,8 @@ describe("teclado, dedo y movimiento", () => {
 
         // En la cuenta (el formulario) no hacen nada.
         fireEvent.click(screen.getByRole("button", { name: /^Ir al capítulo 9 de 9/ }));
+        await esperarPaso("terminos"); // primero se leen los términos
+        fireEvent.click(botonSiguiente());
         await esperarPaso("cuenta");
         fireEvent.keyDown(screen.getByLabelText("Correo"), { key: "ArrowLeft" });
         await act(async () => { await new Promise((r) => setTimeout(r, 120)); });
@@ -312,11 +316,11 @@ describe("teclado, dedo y movimiento", () => {
 });
 
 describe("la página (/login y /bienvenida)", () => {
-    it("trae la misma guía: capítulos, índice y «Paso 30 de 30» en la cuenta", async () => {
+    it("trae la misma guía: capítulos, índice y el último «Paso N de N» en la cuenta", async () => {
         render(<PaginaAcceso desde="login" />);
         await esperarPaso("cuenta");
         expect(screen.getAllByRole("button", { name: /^Ir al capítulo \d de 9/ })).toHaveLength(9);
-        expect(screen.getByTestId("progreso-guia").textContent).toBe("Paso 30 de 30");
+        expect(screen.getByTestId("progreso-guia").textContent).toBe(etiquetaProgreso(ULTIMO_PASO));
         // Y se puede volver al principio sin salir de la página.
         fireEvent.click(screen.getByRole("button", { name: /^Ir al capítulo 1 de 9/ }));
         await esperarPaso("bienvenida");

@@ -4605,3 +4605,6 @@ Pendiente: almacén cifrado del portapapeles (hoy solo memoria de la pestaña) y
 - Una conexión sin clasificar ya no se da por libre en la capa pública: hay que decir que no tiene límite.
 - Ventana completa en `/internet` (símbolo, fondo, guía que acaba en instalar o crear cuenta); el nodo salta a ella y conserva su copia local. Al terminar cualquier opción el nodo abre internet y la ventana se cierra donde el sistema lo permite.
 - Antenas (INT1222-I): cada nodo detecta las suyas y con `--auto` elige solo (cable y antena, la misma antena, o esperar); tarjeta «Cómo colocar tus nodos», aviso en Notificaciones y, si se marca, en chats de grupos. Astraura ayuda con los modelos de cada persona.
+- Guía de introducción (INT1222-J): la malla explicada con lo nuevo y dos pasos donde se decide. «Internet gratuito para todos»: ajustes automáticos para toda la cuenta o configurar cada aparato. «Los términos de la red»: doce apartados por área, que también pide el registro. Nada viene marcado; los datos limitados siguen siendo permiso aparte.
+- Los términos (`src/lib/legal/terminos-red.ts`) son un borrador sin revisión legal: faltan entidad responsable, país y ley, y edad mínima.
+- Arreglado de paso: en `/bienvenida` y `/login` la ventana «Sistemas de Astraura» tapaba la guía a los pocos segundos; ahora espera (`data-ss-primer-plano`).

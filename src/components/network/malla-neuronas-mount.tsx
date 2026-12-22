@@ -126,6 +126,8 @@ function MallaNeuronasEngine() {
   useMotorPerezoso(() => import("@/lib/malla/puerta/servicio").then((m) => m.iniciarPuertaMalla));
   // (2026-12-22 · INT1222-I) Cada nodo mide sus antenas y cables y sugiere cómo colocarse para repartir internet.
   useMotorPerezoso(() => import("@/lib/malla/internet-gratuito/avisos-antenas").then((m) => m.iniciarAvisosAntenas));
+  // (2026-12-22 · INT1222-J) «Aceptar los ajustes automáticos» de la guía vale para la cuenta: aquí lo aplica cada aparato.
+  useMotorPerezoso(() => import("@/lib/malla/internet-gratuito/eleccion-cuenta").then((m) => m.iniciarEleccionCuenta));
   useMotorPerezoso(() => import("@/lib/nativa/faro-clave-cuenta").then((m) => m.iniciarClaveFaroNativa));
   // (2026-11-08 · OFF1108A) Arranque sin internet: espejo de la instantánea de la cuenta (huellas probadas
   // de las neuronas propias), aprendizaje de lo que se liga por prueba de cuenta y reintento inmediato del

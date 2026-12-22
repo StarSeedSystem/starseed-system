@@ -8,8 +8,9 @@ Wi-Fi abierto y gratuito que cualquier aparato puede usar, con o sin StarSeed OS
 
 1. **Reciprocidad.** Usar el internet gratuito como neurona es aceptar ser router. En cada antena, el límite por
    segundo de lo que se usa de la malla y el de lo que se ofrece a la malla es **el mismo número**.
-2. **Nada se enciende sin permiso.** La aceptación de los términos, en cada aparato, enciende las dos cosas a la vez
-   (ofrecer y usar). Apagarlo apaga las dos y devuelve los ajustes que había.
+2. **Nada se enciende sin permiso.** Aceptar los términos enciende las dos cosas a la vez (ofrecer y usar). Se acepta
+   aparato por aparato, o una vez para todos los de la cuenta con «Ajustes automáticos» (INT1222-J). Apagarlo apaga las
+   dos y devuelve los ajustes que había.
 3. **Datos móviles limitados: no se comparten.** Una conexión limitada no aporta internet salvo que la persona escriba
    a mano una velocidad y unos MB al día. Una conexión que el sistema no sabe clasificar **no se da por libre**: se
    pregunta una vez «¿esta conexión tiene límite de datos?». Un aparato así sigue siendo relevo, que no gasta saldo.
@@ -91,6 +92,20 @@ se gestiona solo.
   la pregunta; nunca el nombre de la red ni claves.
 - **Avisos:** un aviso por situación y solo del propio aparato, en Notificaciones. Se apaga en la tarjeta. Los chats de
   grupos y páginas no reciben nada hasta que la persona marca cuáles; se publica en su nombre y sin el nombre del nodo.
+
+### La elección en la guía de introducción (INT1222-J)
+
+Pedido de Maggasukha (22-12): quien llega nuevo entiende la malla en la guía y ahí mismo elige.
+
+- **Paso «Internet gratuito para todos»** (`paso-interactivo.tsx`), con dos opciones y nada marcado de antemano:
+  - *Ajustes automáticos*: se leen los términos, se marca la casilla y vale para todos los aparatos de la cuenta
+    (`eleccion-cuenta.ts`, marca `internet-gratuito.auto.v1` sincronizada).
+  - *Configurar cada nodo y neurona*: la tarjeta de siempre más las sugerencias de antenas.
+- **Manda lo que la persona decidió en ese aparato.** Si lo encendió o apagó a mano, la elección de la cuenta no lo toca.
+- **La elección de la cuenta nunca da permiso para los datos limitados.** Eso se escribe a mano en cada aparato.
+- En un navegador solo se guarda la elección: actúa en la app instalada, que es la que puede ser router.
+- Retirarla apaga el internet gratuito en los aparatos que se encendieron por ella.
+- **Paso «Los términos de la red»**, justo antes de crear la cuenta: ver §10.
 
 ## 4. La ventana de bienvenida
 
@@ -189,6 +204,8 @@ Por eso **el Wi-Fi abierto lo levantan nodos y routers**, y los teléfonos y ord
 | Portal y nodo Linux | Hecho; probado en red simulada con dos nodos y dos aparatos (`prueba-red-simulada.sh`), **sin probar con una antena real** |
 | Router doméstico como antena (`--cable`) | Hecho; mismo camino que la prueba simulada, **sin probar con un router** |
 | Botón «abrir StarSeed OS» de la ventana | Abre la app si el sistema lo permite; la app aún no lleva a esta sección |
+| Elección para toda la cuenta desde la guía (INT1222-J) | Hecha, con pruebas; cambia algo solo en la app instalada |
+| Términos por áreas en la guía, el registro, `/terminos` y `/privacidad` | Hechos; **borrador pendiente de revisión legal** (§10) |
 | Antenas detectadas, modo automático y sugerencias (INT1222-I) | Hecho; el modo automático se probó con antenas simuladas. Leer las antenas en una neurona pide una versión nueva de la app |
 
 Maggabox (mirada el 2026-12-22, sin cambiar nada): su Wi-Fi (BCM4331, controlador `b43`) puede emitir, pero no a la vez
@@ -223,6 +240,22 @@ Siguiente, por orden:
 7. Con dos nodos: caminar de uno a otro con una llamada. Ni ventana ni cambio de IP.
 8. Poner el nodo a salir por el teléfono con datos móviles: el Wi-Fi gratuito se pausa solo.
 9. `--desactivar`: la red desaparece y el nodo queda como estaba.
+
+## 10. Términos de la red
+
+Una sola fuente, `src/lib/legal/terminos-red.ts`, con doce apartados: uso, cuenta y perfiles, privacidad, Política,
+Educación, Cultura, grupos y páginas, Librería, Astraura, malla e internet gratuito, convivencia, cambios y salida. Los
+leen la guía, el formulario de registro, `/terminos` y `/privacidad`.
+
+- Crear una cuenta pide marcar la casilla. Se guardan la versión y la fecha en los datos de la cuenta y la marca
+  `terminos.red.v1`. Subir `VERSION_TERMINOS_RED` vuelve a pedirla.
+- Explorar sin cuenta no la pide. Las cuentas de antes no quedan bloqueadas: la ven en la guía.
+- Solo dicen lo que el sistema hace hoy: los votos son públicos, los mensajes por la nube no van cifrados de punta a
+  punta y borrar la cuenta se pide por correo.
+
+**Es un borrador** hecho con los principios del proyecto; no lo ha revisado ningún profesional del derecho. Faltan
+decisiones de Maggasukha: entidad responsable, país y ley que se aplican, y edad mínima. Un botón para borrar la cuenta
+también está pendiente.
 
 ## Fuentes
 

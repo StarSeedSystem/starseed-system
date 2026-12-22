@@ -180,6 +180,7 @@ describe("el catálogo de la guía completa", () => {
     const pedidos = [
       "protomolecula",
       "malla",
+      "internet-gratuito",
       "capas-conciencia",
       "neuronas-cerebro",
       "pilar-politica",

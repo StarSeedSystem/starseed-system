@@ -1,4 +1,4 @@
-// GUI1021O · Ajustes → la guía de introducción con sus diez temas.
+// GUI1021O · Ajustes → la guía de introducción con sus once temas.
 // Lo puro: el mapa de tema a icono. Lo visible: cada uno abre la guía en su tema.
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { HelpCircle } from "lucide-react";
@@ -28,11 +28,11 @@ function escucharPeticiones(): { peticiones: PeticionGuia[]; dejar: () => void }
 }
 
 describe("temas con icono", () => {
-  it("conserva los diez temas en el orden del tour y da un icono distinto a cada uno", () => {
+  it("conserva los once temas en el orden del tour y da un icono distinto a cada uno", () => {
     const filas = temasConIcono();
-    expect(filas).toHaveLength(10);
+    expect(filas).toHaveLength(11);
     expect(filas.map((f) => f.tema.key)).toEqual(TODOS_LOS_TEMAS.map((t) => t.key));
-    expect(new Set(filas.map((f) => f.Icono)).size).toBe(10);
+    expect(new Set(filas.map((f) => f.Icono)).size).toBe(11);
     for (const fila of filas) {
       expect(fila.tema.titulo.trim().length).toBeGreaterThan(0);
       expect(fila.Icono).toBeTruthy();
@@ -56,7 +56,7 @@ describe("lista de temas", () => {
     }
   });
 
-  it("muestra los diez títulos con su icono, en botones de 44 px y cursor pointer", () => {
+  it("muestra los once títulos con su icono, en botones de 44 px y cursor pointer", () => {
     render(<ListaTemasGuia />);
     const lista = screen.getByRole("list", { name: "Temas de la guía de introducción" });
     expect(lista).toBeTruthy();

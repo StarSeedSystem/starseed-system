@@ -1,7 +1,7 @@
 /**
  * internet-gratuito/ajustes — términos aceptados y límites de ESTE aparato (INT1222).
- * Contrato: `architecture/internet-gratuito-malla-1222.md` §1. Decisión local: no se copia a otras neuronas, porque
- * cada aparato acepta por sí mismo gastar su conexión y su batería.
+ * Contrato: `architecture/internet-gratuito-malla-1222.md` §1. Los límites y los permisos de datos son de este aparato y no
+ * se copian a otros. Aceptar los ajustes automáticos sí es de la cuenta: `eleccion-cuenta.ts`.
  */
 
 import type { AjustesPuerta, AjustePublico } from "@/lib/malla/puerta/politica";

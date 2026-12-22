@@ -1,7 +1,7 @@
 /**
  * GUIA1025U · el recorrido de Aurora recorre la MISMA guía completa que la ventana de acceso.
  *
- * Mismos 29 pasos, el mismo «Paso N de M», la misma barra de capítulos y el mismo índice; encima, lo propio de
+ * Mismos pasos, el mismo «Paso N de M», la misma barra de capítulos y el mismo índice; encima, lo propio de
  * Aurora (voz, «Ir», «Hazlo por mí»), que sin cuenta se sustituye por «Disponible al entrar», y un final que
  * depende de si hay sesión: sin ella, crear cuenta, entrar o explorar; con ella, su espacio.
  */
@@ -114,7 +114,7 @@ async function eventos<T>(nombre: string, accion: () => void | Promise<void>): P
 }
 
 describe("la guía de Aurora recorre el catálogo único", () => {
-    it("los 29 pasos, en orden, con «Paso N de 29» y su demostración", async () => {
+    it("todos los pasos, en orden, con «Paso N de M» y su demostración", async () => {
         await abrir({ desde: "boton" });
         for (let i = 0; i < TOTAL_PASOS; i++) {
             const paso = PASOS_GUIA[i];
@@ -148,6 +148,8 @@ describe("la guía de Aurora recorre el catálogo único", () => {
         for (let i = 0; i < 6; i++) siguiente();
         await esperarPaso(PASOS_GUIA[6].id);
         fireEvent.click(screen.getByRole("button", { name: /^Ir al capítulo 9 de 9/ }));
+        await esperarPaso("terminos");
+        siguiente();
         await esperarPaso("cuenta");
         await waitFor(() => expect(screen.getByTestId("guia-cuenta")).toBeInTheDocument());
         await waitFor(() => expect(screen.getByTestId("guia-tarjeta").querySelectorAll("[data-demo]")).toHaveLength(0));
@@ -315,6 +317,8 @@ describe("retomar donde se quedó", () => {
         expect(screen.queryByTestId("guia-retomada")).toBeNull();
         expect(leerProgresoGuia()).toBe(indiceDePaso("genesis"));
         fireEvent.click(screen.getByRole("button", { name: /^Ir al capítulo 9 de 9/ }));
+        await esperarPaso("terminos");
+        siguiente();
         await esperarPaso("cuenta");
         await waitFor(() => expect(leerProgresoGuia()).toBeNull());
     });

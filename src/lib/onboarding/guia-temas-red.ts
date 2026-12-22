@@ -59,5 +59,5 @@ export const TEMAS_RED: readonly TemaGuia[] = [
   },
 ];
 
-/** Los diez temas de la guía: primero los del sistema y luego los de la red. */
+/** Los once temas de la guía: primero los del sistema y luego los de la red. */
 export const TODOS_LOS_TEMAS: readonly TemaGuia[] = [...TEMAS_SISTEMA, ...TEMAS_RED];

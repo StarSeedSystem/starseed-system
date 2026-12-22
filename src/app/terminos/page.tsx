@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { FECHA_TERMINOS_RED, SECCIONES_TERMINOS } from "@/lib/legal/terminos-red";
 
 export const metadata: Metadata = {
   title: "Términos · StarSeed OS",
-  description: "Términos de uso de la app «StarSeed actividad» de StarSeed OS: acceso de solo lectura para el dueño y datos privados en sus nodos. Resumen en inglés.",
+  description: "Términos de uso de StarSeed OS y política de cada área, y los de la app «StarSeed actividad» (solo lectura para el dueño). Resumen en inglés.",
   alternates: { canonical: "/terminos" },
-  openGraph: { title: "Términos · StarSeed OS", description: "Solo lectura para el dueño, datos privados en sus nodos. Resumen en inglés.", url: "/terminos", locale: "es_ES" },
+  openGraph: { title: "Términos · StarSeed OS", description: "Uso del sistema y política de cada área de la red. Resumen en inglés.", url: "/terminos", locale: "es_ES" },
 };
 
 const CONTACTO = "fundacionstarseed@gmail.com";
@@ -20,6 +21,7 @@ const H2 = "flex items-center gap-3 font-headline text-xl font-semibold tracking
 const FILETE = "h-5 w-1 rounded-full";
 const P = "text-[15px] leading-relaxed text-foreground/85";
 const FUERTE = "font-semibold text-foreground";
+const ACENTOS = ["bg-trinity-emerald", "bg-trinity-azure", "bg-trinity-amber", "bg-trinity-crimson"];
 const ENLACE = "cursor-pointer text-primary underline underline-offset-4 hover:text-primary/80";
 
 /** Enlace externo del OS. */
@@ -51,17 +53,17 @@ export default function TerminosPage() {
           <p className="font-code text-[11px] uppercase tracking-[0.2em] text-muted-foreground">StarSeed OS · documento público</p>
           <h1 className={H1}>Términos</h1>
           <p className="text-sm text-muted-foreground">
-            Vigentes desde el <time dateTime={VIGENCIA}>11 de noviembre de 2026</time>. Dudas o peticiones:{" "}
+            Red y uso del sistema: vigentes desde el <time dateTime={FECHA_TERMINOS_RED.iso}>{FECHA_TERMINOS_RED.texto}</time>. App «StarSeed actividad»:
+            desde el <time dateTime={VIGENCIA}>11 de noviembre de 2026</time>. Dudas o peticiones:{" "}
             <a href={`mailto:${CONTACTO}`} className={ENLACE}>{CONTACTO}</a>.
           </p>
         </header>
 
-        <Seccion titulo="Qué es y en qué estado está" acento="bg-trinity-emerald">
-          <p>
-            StarSeed OS es un sistema operativo social descentralizado, <strong className={FUERTE}>en desarrollo</strong> y de{" "}
-            <strong className={FUERTE}>código abierto</strong>. Se ofrece tal cual, sin garantías de disponibilidad mientras evoluciona.
-          </p>
-        </Seccion>
+        {SECCIONES_TERMINOS.map((s, i) => (
+          <Seccion key={s.id} titulo={s.titulo} acento={ACENTOS[i % ACENTOS.length]}>
+            <ul className="list-disc space-y-2 pl-5">{s.puntos.map((p) => <li key={p}>{p}</li>)}</ul>
+          </Seccion>
+        ))}
 
         <Seccion titulo="Uso de la app «StarSeed actividad»" acento="bg-trinity-azure">
           <p>
@@ -72,7 +74,7 @@ export default function TerminosPage() {
           </p>
         </Seccion>
 
-        <Seccion titulo="Tus datos" acento="bg-trinity-amber">
+        <Seccion titulo="Los datos de «StarSeed actividad»" acento="bg-trinity-amber">
           <p>
             Lo leído se queda en los nodos del dueño: <strong className={FUERTE}>no se vende, no se comparte ni se usa para publicidad</strong>.
             El tratamiento de los datos recibidos de las API de Google respeta la{" "}
@@ -88,12 +90,15 @@ export default function TerminosPage() {
             Summary in English
           </h2>
           <p className="text-sm leading-relaxed text-muted-foreground">
-            StarSeed OS is a decentralized social operating system, in development and open source, offered as is. The Google app «StarSeed
+            StarSeed OS is a decentralized social operating system, in development and open source, offered as is. Use it to create, learn and
+            organize; do not use it to harm, deceive, harass or impersonate others. Your data is yours and is never sold. Votes are public. Sharing
+            internet through the mesh is off until you accept it, and limited mobile data is never shared unless you set an amount. Conflicts are
+            resolved through mediation. The Spanish text prevails. The Google app «StarSeed
             actividad» serves <strong className={FUERTE}>only its owner</strong>: agents read the owner&apos;s own activity (sent emails, Drive files,
             YouTube) in <strong className={FUERTE}>read-only mode</strong> to prepare private syntheses; they never write to the accounts. Data
             stays on the owner&apos;s nodes — never sold, never shared, never used for advertising. Google API data is handled under the Google API
             Services User Data Policy (Limited Use). Revoke access at <Externo href={URL_REVOCAR}>myaccount.google.com/permissions</Externo>.
-            Contact: {CONTACTO}. Effective date: 11 November 2026.
+            Contact: {CONTACTO}. Effective: network terms, 22 December 2026; «StarSeed actividad», 11 November 2026.
           </p>
         </section>
 

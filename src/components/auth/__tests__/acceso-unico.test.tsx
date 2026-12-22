@@ -68,11 +68,13 @@ vi.mock("@/components/onboarding/aurora-guide-demos", () => ({ StepDemo: ({ step
 vi.mock("@/components/onboarding/onboarding-wizard", () => ({ default: () => <div data-testid="onboarding-wizard" /> }));
 
 import { VentanaAcceso, PaginaAcceso } from "../ventana-acceso";
+import { primerPlanoOcupado } from "@/lib/ui/fullscreen-modal";
 import { LoginExperience } from "../login-experience";
 import LoginPage from "@/app/(main)/login/page";
 import BienvenidaPage from "@/app/(app)/bienvenida/page";
 import { EVENTO_ABRIR_GUIA, type PeticionGuia } from "@/lib/onboarding/guia-acceso";
 import { CLAVE_INTRO_SALTADA } from "@/lib/onboarding/primer-arranque";
+import { ULTIMO_PASO, etiquetaProgreso } from "@/lib/onboarding/guia-completa";
 
 /** Los botones del OS leen la apariencia: como en la app, todo va dentro de su proveedor. */
 const render = (ui: ReactElement) => renderCrudo(<AppearanceProvider>{ui}</AppearanceProvider>);
@@ -129,7 +131,7 @@ function comprobarVentanaUnica(raiz: HTMLElement) {
     // La barra de capítulos de la guía completa (nueve) y el índice.
     expect(within(tarjeta).getAllByRole("button", { name: /^Ir al capítulo \d de 9/ })).toHaveLength(9);
     expect(within(tarjeta).getByTestId("indice-guia-boton")).toBeInTheDocument();
-    expect(within(tarjeta).getByTestId("progreso-guia").textContent).toBe("Paso 30 de 30");
+    expect(within(tarjeta).getByTestId("progreso-guia").textContent).toBe(etiquetaProgreso(ULTIMO_PASO));
     // Y no quedan restos de los diseños viejos.
     expect(raiz.textContent).not.toContain("Identidad Digital");
     expect(raiz.textContent).not.toContain("Accede al StarSeed Network");
@@ -138,6 +140,14 @@ function comprobarVentanaUnica(raiz: HTMLElement) {
 }
 
 describe("PaginaAcceso (la ventana en una página)", () => {
+    it("ocupa el primer plano mientras se ve: las ventanas que se abren solas no tapan la guía", () => {
+        expect(primerPlanoOcupado()).toBe(false);
+        const { unmount } = render(<PaginaAcceso desde="bienvenida" />);
+        expect(primerPlanoOcupado()).toBe(true);
+        unmount();
+        expect(primerPlanoOcupado()).toBe(false);
+    });
+
     it("abre en la cuenta: una tarjeta con todo lo de la ventana única", async () => {
         const { container } = render(<PaginaAcceso desde="login" />);
         expect(await screen.findByRole("heading", { level: 1, name: "Crea tu cuenta o entra" })).toBeInTheDocument();
@@ -154,6 +164,8 @@ describe("PaginaAcceso (la ventana en una página)", () => {
         fireEvent.click(await screen.findByRole("button", { name: "Empezar la introducción" }));
         await screen.findByRole("heading", { name: "Qué es StarSeed OS" });
         fireEvent.click(screen.getByRole("button", { name: /^Ir al capítulo 9 de 9/ }));
+        await screen.findByRole("heading", { name: "Los términos de la red" });
+        fireEvent.click(screen.getByRole("button", { name: "Crear cuenta o entrar" }));
         await screen.findByRole("heading", { name: "Crea tu cuenta o entra" });
     });
 
@@ -161,6 +173,8 @@ describe("PaginaAcceso (la ventana en una página)", () => {
         render(<PaginaAcceso desde="login" pasoInicial="intro" />);
         await screen.findByRole("heading", { name: "Te damos la bienvenida a StarSeed OS" });
         fireEvent.click(screen.getByRole("button", { name: /^Ir al capítulo 9 de 9/ }));
+        await screen.findByRole("heading", { name: "Los términos de la red" });
+        fireEvent.click(screen.getByRole("button", { name: "Crear cuenta o entrar" }));
         await screen.findByRole("heading", { name: "Crea tu cuenta o entra" });
         // Quien recorrió la introducción llega a «Crear cuenta».
         expect(await screen.findByRole("tab", { name: "Crear cuenta" })).toHaveAttribute("aria-selected", "true");

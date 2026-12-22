@@ -30,6 +30,7 @@ import {
   Network,
   Palette,
   Play,
+  RadioTower,
   ShieldCheck,
   Sparkles,
   type LucideIcon,
@@ -51,6 +52,7 @@ import {
 const ICONO_POR_TEMA: Readonly<Record<string, LucideIcon>> = {
   protomolecula: Atom,
   malla: Network,
+  "internet-gratuito": RadioTower,
   "capas-conciencia": Layers,
   "neuronas-cerebro": Brain,
   "pilar-politica": Landmark,
@@ -73,7 +75,7 @@ function temasConIcono(
   return temas.map((tema) => ({ tema, Icono: iconoDeTema(tema) }));
 }
 
-/** La lista de los diez temas: cada uno abre la guía directamente en él. La monta `GuideButtonToggle`. */
+/** La lista de los once temas: cada uno abre la guía directamente en él. La monta `GuideButtonToggle`. */
 function ListaTemasGuia() {
   return (
     <ul
@@ -199,7 +201,7 @@ export function GuideButtonToggle() {
     <div className="mt-3 rounded-xl border border-white/10 bg-white/[0.02] p-3">
       <p className="text-sm font-medium text-foreground">Ver la guía de introducción</p>
       <p className="mt-0.5 text-xs leading-snug text-muted-foreground">
-        Los diez temas del sistema y de la red: pulsa uno para abrir la guía directamente en él.
+        Los once temas del sistema y de la red: pulsa uno para abrir la guía directamente en él.
       </p>
       <ListaTemasGuia />
     </div>

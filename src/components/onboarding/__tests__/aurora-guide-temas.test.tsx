@@ -2,10 +2,10 @@ import { describe, it, expect, vi } from "vitest";
 import { STEPS } from "../aurora-guide";
 import { TODOS_LOS_TEMAS } from "@/lib/onboarding/guia-temas-red";
 
-describe("aurora-guide · los diez temas del tour (Ola 1021G)", () => {
+describe("aurora-guide · los once temas del tour (Ola 1021G)", () => {
   const clavesTema = TODOS_LOS_TEMAS.map((t) => t.key);
 
-  it("el tour recorre los diez temas, en el orden de TODOS_LOS_TEMAS", () => {
+  it("el tour recorre los once temas, en el orden de TODOS_LOS_TEMAS", () => {
     const clavesTour = STEPS.map((p) => p.key);
     expect(clavesTour.length).toBeGreaterThan(clavesTema.length);
     const soloTemas = clavesTour.filter((k) => clavesTema.includes(k));

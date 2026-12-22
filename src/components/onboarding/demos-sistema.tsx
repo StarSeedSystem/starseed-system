@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Demostraciones animadas de la guía (GUI1021D): Protomolécula, malla, capas de conciencia y neuronas/cerebro.
+ * Demostraciones animadas de la guía (GUI1021D): Protomolécula, malla, internet gratuito, capas de conciencia y neuronas/cerebro.
  * Misma firma que `aurora-guide-demos.tsx` ({ accent, reduce }). SVG ligero de 200×112 (se lee igual a 200 que a
  * 320 px), trazo fino, proporción áurea y bucles lentos; con `reduce` queda quieto en un fotograma completo.
  * Textos según `architecture/guias-introduccion.md` §3: nada que no exista se enseña como si existiera.
@@ -147,6 +147,47 @@ export function MallaDemo({ accent, reduce }: DemoSistemaProps) {
   );
 }
 
+/* ───────── INTERNET GRATUITO ─────────
+   Tu aparato y el de otra persona salen por el mismo nodo: dos carriles que siempre miden lo mismo y que se
+   ensanchan y estrechan a la vez, como el límite que se ajusta solo a la capacidad y a la batería. */
+export function InternetGratuitoDemo({ accent, reduce }: DemoSistemaProps) {
+  const carriles = [
+    { c: accent, sube: 50, de: [44, 30] as Punto },
+    { c: TRINITY.logic, sube: 62, de: [38, 82] as Punto },
+  ];
+  const ancho = { strokeWidth: [9, 4, 9] };
+  return (
+    <Escena accent={accent} etiqueta="Internet gratuito: tu aparato y el de otra persona salen a internet por el mismo nodo, con el mismo límite cada uno, que se ajusta solo">
+      {(brillo) => (
+        <>
+          {carriles.map(({ c, sube, de: [x, y] }) => (
+            <g key={sube}>
+              <motion.path d={`M${x} ${y}L88 ${sube}`} stroke={c} strokeOpacity={0.22} strokeWidth={9} strokeLinecap="round" {...vivo(reduce, ancho, loop(7))} />
+              <motion.path d={`M106 ${sube}H156`} stroke={c} strokeOpacity={0.22} strokeWidth={9} strokeLinecap="round" {...vivo(reduce, ancho, loop(7))} />
+              {[0, 1, 2].map((i) => (
+                <motion.circle key={i} cx={114 + i * 17} cy={sube} r={1.5} fill={c} {...vivo(reduce, { cx: [x, 88, 106, 156], cy: [y, sube, sube, sube], opacity: [0, 1, 1, 0] }, loop(3.6, { ease: "linear", delay: i * 1.2, times: [0, 0.4, 0.55, 1] }))} />
+              ))}
+            </g>
+          ))}
+          <Portatil x={28} y={27} c={TINTA} s={1.1} />
+          <Movil x={28} y={81} c={TINTA} s={1.15} />
+          <Nucleo x={97} y={45} r={9} brillo={brillo} reduce={reduce} />
+          <Antena x={97} y={57} c={TINTA} s={1.35} />
+          <g stroke={TINTA} strokeWidth={0.8}>
+            <circle cx={174} cy={56} r={13} fill={VIDRIO} />
+            <path d="M161 56h26M174 43c-8 7 -8 19 0 26M174 43c8 7 8 19 0 26" />
+          </g>
+          <Texto x={28} y={47}>tú</Texto>
+          <Texto x={28} y={104}>otra persona</Texto>
+          <Texto x={97} y={86}>nodo</Texto>
+          <Texto x={131} y={40} size={7.5}>mismo límite</Texto>
+          <Texto x={174} y={82}>internet</Texto>
+        </>
+      )}
+    </Escena>
+  );
+}
+
 /* ───────── 3 · CAPAS DE CONCIENCIA ─────────
    Cuatro anillos en progresión áurea (9·φⁿ): local, malla y nube se encienden de dentro afuera —lo local
    primero— y se apagan juntos; la colectiva, discontinua y tenue, no llega a encenderse: va «en camino». */
@@ -229,5 +270,5 @@ export function NeuronasCerebroDemo({ accent, reduce }: DemoSistemaProps) {
 
 /** Por clave de tema de la guía (`guia-temas-sistema.ts`), para quien las monte en el tour. */
 export const DEMOS_SISTEMA = {
-  protomolecula: ProtomoleculaDemo, malla: MallaDemo, "capas-conciencia": CapasConcienciaDemo, "neuronas-cerebro": NeuronasCerebroDemo,
+  protomolecula: ProtomoleculaDemo, malla: MallaDemo, "internet-gratuito": InternetGratuitoDemo, "capas-conciencia": CapasConcienciaDemo, "neuronas-cerebro": NeuronasCerebroDemo,
 } as const;

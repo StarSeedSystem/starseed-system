@@ -91,6 +91,8 @@ import {
   EarOff,
   Atom,
   Network,
+  RadioTower,
+  ScrollText,
   Layers,
   Landmark,
   GraduationCap,
@@ -121,6 +123,7 @@ import {
   PUEDO_PAUSAR,
   EXCLuye_SEGURO,
   usoDock,
+  DecisionPaso,
 } from "./guia-completa-ui";
 import {
   ETIQUETA_MODO,
@@ -286,6 +289,7 @@ const ICONOS: Record<string, React.ComponentType<{ className?: string }>> = {
   "gestos-hibridos": Move,
   protomolecula: Atom,
   malla: Network,
+  "internet-gratuito": RadioTower,
   "capas-conciencia": Layers,
   "neuronas-cerebro": Brain,
   "pilar-politica": Landmark,
@@ -299,6 +303,7 @@ const ICONOS: Record<string, React.ComponentType<{ className?: string }>> = {
   astraura: Brain,
   perfil: UserCircle,
   cerebros: Server,
+  terminos: ScrollText,
   cuenta: UserPlus,
 };
 
@@ -374,7 +379,7 @@ function decorar(paso: PasoGuia): GuideStep {
 
 /**
  * Los pasos del recorrido: los del catálogo único, en su orden. Se exporta para
- * las pruebas del tour: incluye los diez temas de `TODOS_LOS_TEMAS` (Protomolécula,
+ * las pruebas del tour: incluye los once temas de `TODOS_LOS_TEMAS` (Protomolécula,
  * malla, capas, neuronas/cerebro, los tres pilares, Librería/Biblioteca, Genesis y
  * personalización), una sola vez cada uno, con su icono y su color Trinity.
  */
@@ -1382,6 +1387,7 @@ const lastCmdTsRef = useRef<number>(0);
                       {/* Las ideas clave del tema y, en «Qué es», sus tarjetas */}
                       <PuntosPaso puntos={step.paso.puntos} color={step.accent} className="mt-3" />
                       <TarjetasPaso paso={step.paso} className="mt-3" />
+                      <DecisionPaso paso={step.paso} className="mt-3" />
 
                       {/* Chips de gestos (solo en el paso del orbe) */}
                       {step.key === "orbe" && (
