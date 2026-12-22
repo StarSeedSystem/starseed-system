@@ -12,6 +12,7 @@ describe("TEMAS_SISTEMA · temas del sistema", () => {
     expect(TEMAS_SISTEMA.map((t) => t.key)).toEqual([
       "protomolecula",
       "malla",
+      "internet-gratuito",
       "capas-conciencia",
       "neuronas-cerebro",
     ]);

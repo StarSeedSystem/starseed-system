@@ -36,6 +36,8 @@ vi.mock("@/lib/entorno/deteccion-entorno", () => ({
 vi.mock("@/lib/aurora/voz-starseed/motor", () => ({ precalentar: async () => undefined }));
 
 import { AuthForm } from "../auth-form";
+import { AVISO_TERMINOS_RED, VERSION_TERMINOS_RED } from "@/lib/legal/terminos-red";
+import { _reiniciarCacheAvisosParaPruebas, estadoAviso, marcarAviso } from "@/lib/sync/avisos-cuenta";
 
 const respuesta = (cuerpo: unknown, ok = true) => ({ ok, json: async () => cuerpo }) as unknown as Response;
 
@@ -43,8 +45,13 @@ function escribir(etiqueta: string | RegExp, valor: string) {
     fireEvent.change(screen.getByLabelText(etiqueta), { target: { value: valor } });
 }
 
+const casillaTerminos = () => screen.getByRole("checkbox", { name: /acepto los términos y las políticas/ }) as HTMLInputElement;
+const aceptarTerminos = () => fireEvent.click(casillaTerminos());
+
 beforeEach(() => {
     vi.clearAllMocks();
+    window.localStorage.clear();
+    _reiniciarCacheAvisosParaPruebas();
     sim.sugerido = null;
     sim.signIn.mockResolvedValue({ error: null });
     sim.signUp.mockResolvedValue({ error: null, data: { session: { access_token: "a" } } });
@@ -173,6 +180,7 @@ describe("AuthForm · crear cuenta", () => {
         escribir("Correo", "ana@star.seed");
         escribir("Contraseña", "secreto1");
         escribir("Confirmar contraseña", "secreto1");
+        aceptarTerminos();
         fireEvent.click(screen.getByRole("button", { name: "Crear mi cuenta" }));
         await waitFor(() => expect(sim.navegarSuave).toHaveBeenCalledWith(expect.anything(), "/bienvenida"));
         expect(sim.signUp).toHaveBeenCalledWith(expect.objectContaining({ email: "ana@star.seed", password: "secreto1" }));
@@ -186,6 +194,7 @@ describe("AuthForm · crear cuenta", () => {
         escribir("Correo", "ana@correo.com");
         escribir("Contraseña", "secreto1");
         escribir("Confirmar contraseña", "secreto1");
+        aceptarTerminos();
         fireEvent.click(screen.getByRole("button", { name: "Crear mi cuenta" }));
         const aviso = await screen.findByRole("status");
         expect(aviso.textContent).toContain("No se abrió sesión automática");
@@ -198,9 +207,49 @@ describe("AuthForm · crear cuenta", () => {
         escribir("Correo", "ana@correo.com");
         escribir("Contraseña", "secreto1");
         escribir("Confirmar contraseña", "secreto1");
+        aceptarTerminos();
         fireEvent.click(screen.getByRole("button", { name: "Crear mi cuenta" }));
         const alerta = await screen.findByRole("alert");
         expect(alerta.textContent).toContain("Ese correo ya tiene cuenta. Inicia sesión.");
+    });
+});
+
+describe("AuthForm · términos", () => {
+    const rellenar = () => {
+        escribir("Correo", "ana@star.seed");
+        escribir("Contraseña", "secreto1");
+        escribir("Confirmar contraseña", "secreto1");
+    };
+
+    it("sin aceptarlos no se crea la cuenta, y se dice por qué", async () => {
+        const { container } = render(<AuthForm pestanaInicial="signup" />);
+        rellenar();
+        expect(casillaTerminos().checked).toBe(false);
+        expect(casillaTerminos().required).toBe(true);
+        // Aunque el envío se salte la validación del navegador.
+        fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+        expect((await screen.findByRole("alert")).textContent).toContain("acepta los términos");
+        expect(sim.signUp).not.toHaveBeenCalled();
+    });
+
+    it("la cuenta guarda qué versión se aceptó y cuándo", async () => {
+        render(<AuthForm pestanaInicial="signup" />);
+        rellenar();
+        aceptarTerminos();
+        fireEvent.click(screen.getByRole("button", { name: "Crear mi cuenta" }));
+        await waitFor(() => expect(sim.navegarSuave).toHaveBeenCalled());
+        const { data } = sim.signUp.mock.calls[0][0].options;
+        expect(data.terminos_version).toBe(VERSION_TERMINOS_RED);
+        expect(Number.isNaN(Date.parse(data.terminos_aceptados_en))).toBe(false);
+        expect(estadoAviso(AVISO_TERMINOS_RED).estado).toBe("hecho");
+    });
+
+    it("si ya se aceptaron en la guía, la casilla llega marcada; «Entrar» no la enseña", () => {
+        marcarAviso(AVISO_TERMINOS_RED, "hecho");
+        render(<AuthForm pestanaInicial="signup" />);
+        expect(casillaTerminos().checked).toBe(true);
+        fireEvent.click(screen.getByRole("tab", { name: "Entrar" }));
+        expect(screen.queryByRole("checkbox")).toBeNull();
     });
 });
 

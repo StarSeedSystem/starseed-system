@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { FECHA_TERMINOS_RED, seccionTerminos } from "@/lib/legal/terminos-red";
 
 export const metadata: Metadata = {
   title: "Política de privacidad · StarSeed OS",
@@ -51,7 +52,8 @@ export default function PrivacidadPage() {
           <p className="font-code text-[11px] uppercase tracking-[0.2em] text-muted-foreground">StarSeed OS · documento público</p>
           <h1 className={H1}>Política de privacidad</h1>
           <p className="text-sm text-muted-foreground">
-            Vigente desde el <time dateTime={VIGENCIA}>11 de noviembre de 2026</time>. Para cualquier duda o petición sobre estos datos, escribe a{" "}
+            Vigente desde el <time dateTime={VIGENCIA}>11 de noviembre de 2026</time>; actualizada el{" "}
+            <time dateTime={FECHA_TERMINOS_RED.iso}>{FECHA_TERMINOS_RED.texto}</time>. Para cualquier duda o petición sobre estos datos, escribe a{" "}
             <a href={`mailto:${CONTACTO}`} className={ENLACE}>{CONTACTO}</a>.
           </p>
         </header>
@@ -62,6 +64,10 @@ export default function PrivacidadPage() {
             <strong className={FUERTE}>código abierto</strong>. Cada persona puede desplegar su propio nodo y tener su exocórtex: una
             inteligencia personal que le pertenece y que trabaja sobre sus datos, en sus máquinas.
           </p>
+        </Seccion>
+
+        <Seccion titulo="Tu cuenta de StarSeed OS" acento="bg-trinity-cyan">
+          <ul className="list-disc space-y-2 pl-5">{seccionTerminos("privacidad").puntos.map((p) => <li key={p}>{p}</li>)}</ul>
         </Seccion>
 
         <Seccion titulo="La app «StarSeed actividad»" acento="bg-trinity-azure">

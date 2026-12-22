@@ -1,0 +1,274 @@
+# Internet gratuito por la malla · una sola red para todas las neuronas y nodos (INT1222)
+
+Encargo de Maggasukha (2026-12-22): toda neurona y todo nodo es router y relevo de una malla multicapa, y ofrece un
+Wi-Fi abierto y gratuito que cualquier aparato puede usar, con o sin StarSeed OS. Amplía, sin sustituir,
+`red-sin-dependencias.md` §5.3 (la puerta) y `malla-cristalina-sio2.md` §8 (routers, modo mesh y modo banco).
+
+## 1. Las reglas
+
+1. **Reciprocidad.** Usar el internet gratuito como neurona es aceptar ser router. En cada antena, el límite por
+   segundo de lo que se usa de la malla y el de lo que se ofrece a la malla es **el mismo número**.
+2. **Nada se enciende sin permiso.** Aceptar los términos enciende las dos cosas a la vez (ofrecer y usar). Se acepta
+   aparato por aparato, o una vez para todos los de la cuenta con «Ajustes automáticos» (INT1222-J). Apagarlo apaga las
+   dos y devuelve los ajustes que había.
+3. **Datos móviles limitados: no se comparten.** Una conexión limitada no aporta internet salvo que la persona escriba
+   a mano una velocidad y unos MB al día. Una conexión que el sistema no sabe clasificar **no se da por libre**: se
+   pregunta una vez «¿esta conexión tiene límite de datos?». Un aparato así sigue siendo relevo, que no gasta saldo.
+4. **Primero quien aporta.** Los sistemas instalados tienen más peso que los invitados cuando falta capacidad. Lo que
+   uno no usa, lo aprovecha el otro.
+5. **El invitado siempre puede entrar gratis.** Sin cuenta y sin instalar nada, con el Wi-Fi normal de su aparato.
+6. **La puerta no lee el contenido.** Entre neuronas el túnel es TLS de punta a punta. Un Wi-Fi abierto clásico no va
+   cifrado por el aire: el invitado tiene la protección de HTTPS y la ventana se lo dice.
+
+## 2. Límite por segundo de cada antena
+
+`src/lib/malla/internet-gratuito/limites-antena.ts`
+
+```
+util   = capacidad medida × parte de la gama (baja 40 % · media 60 % · alta 80 %)
+parte  = util / 2
+propio = malla = min(parte, límite escrito a mano)
+```
+
+- La gama sale de la memoria y los núcleos. Con dato desconocido se toma la gama baja.
+- Batería baja sin cargar: la malla queda en 0 y se dice por qué. Por debajo del doble de la reserva, la mitad.
+- Relevo que recibe y emite por la **misma radio**: cada byte ocupa el aire dos veces, así que su capacidad útil es la
+  mitad (la app aún no detecta sola este caso).
+- LoRa y NFC no llevan internet: transportan señalización, texto y localización. Su límite de internet es 0.
+- `repartirEntreAntenas` fracciona una demanda entre antenas en proporción a lo que cada una tiene libre. Calculado y
+  probado, **sin conectar todavía a los túneles**: hoy cada túnel público va por una antena a la vez (INT1222-G).
+- `ritmo.ts` aplica el límite de verdad: reserva turno por antena y sentido, y hace esperar los bytes que sobran.
+
+## 3. Una sola red Wi-Fi
+
+El mismo nombre de red en todos los nodos, el mismo rango y la **misma dirección de entrada en todos** (`10.83.0.1`),
+con la misma dirección física virtual. El aparato cree que es siempre el mismo router y cambia de nodo él solo.
+
+- **Misma IP en todos los nodos:** la dirección se calcula de la dirección física del aparato, así que todos le dan la
+  misma sin hablar entre ellos. Si otro invitado ya la tiene en ese nodo, recibe otra.
+- **Entre nodos se encamina, no se puentea.** Cada nodo es dueño de su tramo; el tráfico del invitado va por la interfaz
+  de la malla (cable, 802.11s o batman-adv, que ya da los saltos) hasta un nodo con internet.
+- **Se encuentran solos:** cada nodo se anuncia por la malla y dice si tiene salida. Uno sin internet, o con datos
+  limitados sin permiso, saca a sus invitados por un vecino que sí tenga. No hay que configurar nada.
+- **Lo que no se conserva:** si al cambiar de nodo cambia la conexión de salida, una descarga o llamada en curso se
+  corta y la aplicación la reabre. Mantenerla viva pide un punto de salida común.
+
+### La dirección que gestiona la malla: lo que hay y el paso siguiente (INT1222-H)
+
+Al cerrarse la ventana no queda ningún enlace que cuidar: el aparato conserva su dirección `10.83.x.x` y su único router,
+`10.83.0.1`, que es el nodo que tenga cerca en cada momento.
+
+Hoy, al cambiar de nodo, el aparato conserva la dirección y no ve la ventana, pero la descarga o llamada abierta puede
+cortarse. Además, la dirección es un cálculo: dos aparatos pueden coincidir y entonces uno recibe otra. Lo mejor posible,
+por orden:
+
+1. **Registro compartido de direcciones.** Los nodos se cuentan qué aparato tiene cuál, firmado y con caducidad. El
+   primero que la da la reserva en toda la malla.
+2. **La dirección sigue al aparato.** El nodo que lo recibe anuncia una ruta solo para él y el anterior la retira, como
+   hace `l3roamd` en las redes Freifunk. Los nodos intermedios dejan de traducir direcciones.
+3. **Nodo ancla.** Lo que ya estaba abierto sigue saliendo por el mismo nodo hasta terminar; lo nuevo usa la mejor
+   salida. Así caminar no corta una llamada mientras el ancla siga encendida y alcanzable.
+4. **Con StarSeed OS instalado,** la conexión se identifica por la clave del aparato y no por su IP (como QUIC), así que
+   puede cambiar de antena, de nodo y de salida sin cortarse, y repartirse entre varias. Hacia webs de fuera necesita un
+   punto de salida común, propio y elegido por la persona.
+
+Límites que no se pueden quitar: a quien no tiene la app, si se apaga el ancla se le cortan sus conexiones abiertas (las
+nuevas salen por otro nodo); la IP pública es la de quien presta internet; y los iPhone cambian de dirección física cada
+dos semanas en redes abiertas, así que estrenan dirección y vuelven a ver la ventana.
+
+### Cómo se coloca cada nodo: antenas detectadas y sugerencias (INT1222-I)
+
+Decisión de Maggasukha (22-12): el cable no es obligatorio. Cable y antenas son dos opciones configurables y el sistema
+se gestiona solo.
+
+- **Cada nodo mira lo que tiene** (`deploy/internet-gratuito/antenas.mjs`; en las neuronas, la acción `antenas` de
+  `puerta.cjs`): qué antenas hay, si pueden emitir, si pueden recibir y emitir a la vez, y por dónde le llega internet.
+- **`nodo-linux.sh --auto` elige y cambia solo:** `libre` (internet por cable u otra antena, y una antena emite),
+  `misma` (una sola antena hace las dos cosas, si su controlador lo permite, a la mitad de velocidad) o `esperar`. Un
+  plan distinto tiene que repetirse tres veces antes de cambiar, para que un parpadeo no tire la red.
+- **Sugerencias** (`sugerencias-antenas.ts`): con las antenas de todas las neuronas de la cuenta dice qué conviene en
+  cada una (cable, antena USB, la misma antena, o nada). Son reglas, no IA: funcionan sin internet.
+- **Astraura** ayuda a aplicarlas con los modelos que la persona tenga puestos, locales o externos. Recibe las antenas y
+  la pregunta; nunca el nombre de la red ni claves.
+- **Avisos:** un aviso por situación y solo del propio aparato, en Notificaciones. Se apaga en la tarjeta. Los chats de
+  grupos y páginas no reciben nada hasta que la persona marca cuáles; se publica en su nombre y sin el nombre del nodo.
+
+### La elección en la guía de introducción (INT1222-J)
+
+Pedido de Maggasukha (22-12): quien llega nuevo entiende la malla en la guía y ahí mismo elige.
+
+- **Paso «Internet gratuito para todos»** (`paso-interactivo.tsx`), con dos opciones y nada marcado de antemano:
+  - *Ajustes automáticos*: se leen los términos, se marca la casilla y vale para todos los aparatos de la cuenta
+    (`eleccion-cuenta.ts`, marca `internet-gratuito.auto.v1` sincronizada).
+  - *Configurar cada nodo y neurona*: la tarjeta de siempre más las sugerencias de antenas.
+- **Manda lo que la persona decidió en ese aparato.** Si lo encendió o apagó a mano, la elección de la cuenta no lo toca.
+- **La elección de la cuenta nunca da permiso para los datos limitados.** Eso se escribe a mano en cada aparato.
+- En un navegador solo se guarda la elección: actúa en la app instalada, que es la que puede ser router.
+- Retirarla apaga el internet gratuito en los aparatos que se encendieron por ella.
+- **Paso «Los términos de la red»**, justo antes de crear la cuenta: ver §10.
+
+## 4. La ventana de bienvenida
+
+`deploy/internet-gratuito/portal.mjs` · sin dependencias, Node ≥ 18.
+
+El sistema del invitado la abre solo: al conectarse pide una página de prueba y el nodo contesta con la bienvenida.
+Desde ahí salta a la ventana completa, `https://starseed-os.vercel.app/internet` (`src/app/internet/`): símbolo, fondo
+animado y, en este orden, **guía de introducción** · abrir StarSeed OS · iniciar sesión · instalar · **seguir gratis con
+el Wi-Fi normal**. La guía termina en instalar o crear cuenta.
+
+- **Respaldo:** el nodo solo salta si la página está publicada y el propio aparato alcanza la web (2,5 s como mucho). Si
+  no, se queda su copia local (`pagina.mjs`), con el mismo símbolo, fondo y opciones.
+- **Vuelta al nodo:** una página con candado no puede enviarle un formulario al nodo sin aviso del navegador. Vuelve con
+  un enlace a `http://10.83.0.1/aceptar` y una **ficha** de un solo uso ligada a ese aparato, que viaja en el fragmento
+  de la dirección y no llega al servidor web.
+- **Fondo:** el ligero de CSS si se llega desde un nodo, para no gastar internet prestado; por internet normal se pone
+  encima el fondo del OS cuando carga.
+- Lo que se abre antes de aceptar es solo la web de StarSeed y sus cuentas. Por eso la descarga abre antes internet.
+
+### Cierre automático
+
+Ninguna página puede obligar a un sistema a cerrar su ventana; la cierra él cuando su prueba de conexión pasa. El nodo
+abre el paso **antes** de cargar la última página, para que esa prueba acierte a la primera, y además pide `close()`.
+
+| Al terminar | Qué ocurre |
+|---|---|
+| Conectarme gratis | Internet abierto; la ventana se cierra |
+| Iniciar sesión o crear cuenta | Se hace dentro de la ventana; al volver, internet abierto y se cierra |
+| Abrir StarSeed OS | Internet abierto, intenta abrir la app y se cierra |
+| Instalar | Internet abierto y botón para seguir; si el sistema cierra la ventana, se sigue en el navegador |
+
+| Sistema | Cierre |
+|---|---|
+| Android | Se cierra sola al detectar internet, según el fabricante |
+| iPhone y iPad | Cambia «Cancelar» por «OK»; en varias versiones hay que tocarlo |
+| Mac | Ventana del sistema; depende de la versión |
+| Windows y Linux | Suele ser una pestaña del navegador normal; el navegador puede negarse a cerrarla |
+
+| Situación | Qué pasa |
+|---|---|
+| Primera conexión | Ventana. Sin aceptar solo se alcanza el portal, el DNS y las páginas de StarSeed para instalar o entrar |
+| Acepta | Navega. Se recuerda mientras siga conectado |
+| Pasa a otro nodo de la malla | Sin ventana: el nodo nuevo pregunta a sus vecinos |
+| Se desconecta o pierde la señal más de 60 s | Se olvida. Al volver se abre la ventana |
+| Tiene StarSeed OS con permiso | Firma un reto con su clave y entra sin ventana, con prioridad (el nodo ya lo admite; que la app lo firme es INT1222-C) |
+
+El API de RFC 8908 (`/api/captivo`) existe, pero la norma exige HTTPS con certificado válido: se anuncia por DHCP 114
+solo si se configura una dirección `https://`. Sin ella funciona la redirección de siempre.
+
+La firma demuestra que el aparato tiene una clave, no que contribuya. Medir lo que releva antes de darle más peso es
+INT1222-D.
+
+## 5. Qué puede cada sistema
+
+| Sistema | Wi-Fi abierto para cualquiera | Relevo de la malla | Por qué |
+|---|---|---|---|
+| Router doméstico | Sí, como antena de un nodo por cable (`--cable`) | Con OpenWrt | Modo punto de acceso y red sin clave |
+| Nodo Linux | Sí, si su Wi-Fi admite modo AP | Sí | hostapd, dnsmasq, nftables, tc |
+| Android | No desde una app normal | Sí: Wi-Fi Direct, Aware, Bluetooth | `startTethering` pide un permiso de sistema; el punto local de una app sale con clave al azar y sin internet |
+| Windows | Solo con clave | Sí | La API de zona con cobertura no ofrece red sin clave |
+| macOS | Solo si la persona enciende «Compartir Internet» | Sí | Apple no ofrece forma admitida para que lo haga una app |
+| iPhone y iPad | No | Con la app abierta | Sin API pública |
+| Navegador | No | No | Sin sockets ni antenas |
+
+Por eso **el Wi-Fi abierto lo levantan nodos y routers**, y los teléfonos y ordenadores suman como relevos y puertas.
+
+## 6. Qué aporta cada antena
+
+| Antena | Uso | Límite real |
+|---|---|---|
+| Wi-Fi 2,4 / 5 / 6 GHz | Invitados y troncal | Potencia y canales según el país |
+| Wi-Fi HaLow | Troncal de largo alcance entre nodos | Necesita módulo; los teléfonos no lo traen |
+| Bluetooth | Relevo cercano, arranque del vínculo | Cientos de kb/s |
+| Cable | Troncal y salida | El mejor si existe |
+| 4G / 5G | Salida a internet | Limitada: solo con límite manual. Una antena propia de telefonía pide licencia |
+| LoRa | Descubrir nodos, texto, avisos, estado | No lleva navegación; ciclo de emisión por país |
+| NFC | Emparejar al tocar, ancla exacta de posición para el radar | Centímetros |
+| Onda corta (ionosfera) | Recibir; emitir solo con licencia | Las bandas de aficionado no admiten mensajes cifrados: no sirve para internet público |
+
+## 7. Seguridad
+
+- El invitado no alcanza la red de casa, otras redes privadas, ni a los demás invitados.
+- Del propio nodo solo ve DHCP, DNS y el portal; nunca SSH.
+- Puertos de abuso cerrados (correo saliente, SMB, RDP, telnet).
+- El portal no guarda por dónde navega nadie. Recuerda la sesión solo en memoria.
+- Un vecino puede decir «este aparato ya aceptó», nunca «este aparato tiene prioridad».
+- Quien pone el internet sigue siendo titular del contrato: conviene mirar si su operador permite compartirlo.
+
+## 8. Estado
+
+| Pieza | Estado |
+|---|---|
+| Límites, términos, reparto y ritmo por antena | Hecho, con pruebas |
+| Límite aplicado a los túneles públicos de la app | Hecho, con prueba de velocidad |
+| Tarjeta «Internet gratuito» en Conexiones › Internet | Hecha |
+| Portal y nodo Linux | Hecho; probado en red simulada con dos nodos y dos aparatos (`prueba-red-simulada.sh`), **sin probar con una antena real** |
+| Router doméstico como antena (`--cable`) | Hecho; mismo camino que la prueba simulada, **sin probar con un router** |
+| Botón «abrir StarSeed OS» de la ventana | Abre la app si el sistema lo permite; la app aún no lleva a esta sección |
+| Elección para toda la cuenta desde la guía (INT1222-J) | Hecha, con pruebas; cambia algo solo en la app instalada |
+| Términos por áreas en la guía, el registro, `/terminos` y `/privacidad` | Hechos; sin revisión de un profesional del derecho (§10) |
+| Antenas detectadas, modo automático y sugerencias (INT1222-I) | Hecho; el modo automático se probó con antenas simuladas. Leer las antenas en una neurona pide una versión nueva de la app |
+
+Maggabox (mirada el 2026-12-22, sin cambiar nada): su Wi-Fi (BCM4331, controlador `b43`) puede emitir, pero no a la vez
+que recibe, y es su única conexión. Tal como está sirve de relevo y de salida para aparatos con StarSeed OS. Para que
+ella misma emita el Wi-Fi abierto le hace falta un cable hasta el router o una antena USB; con `--activar --auto` lo
+detecta y empieza sola.
+
+En el nodo Linux el límite de lo ofrecido se aplica al Wi-Fi gratuito; lo que el propio nodo usa no se frena.
+El primer segundo de cada descarga va sin freno por aparato (sí con el total del nodo): así cuenta nftables.
+
+Siguiente, por orden:
+
+- **INT1222-A** · encender el Wi-Fi abierto en un nodo real y pasar el guion del §9.
+- **INT1222-B** · vínculo «solo internet público» entre cuentas distintas sin aceptar nada. Hoy la sincronización entre
+  cuentas pide aceptación, y no se puede reutilizar: abriría también archivos y mensajes. Hace falta un vínculo aparte
+  que solo lleve el canal de la puerta.
+- **INT1222-H** · direcciones compartidas, ruta que sigue al aparato y nodo ancla (§3).
+- **INT1222-C** · la app firma el reto del portal al entrar en la red (lado Node; pide compilar).
+- **INT1222-D** · peso según lo que de verdad se releva, medido y no declarado.
+- **INT1222-F** · portal dentro del propio router OpenWrt, sin nodo al lado.
+- **INT1222-G** · una misma descarga pública repartida entre varias antenas a la vez con `repartirEntreAntenas`.
+- **INT1222-E** · conexión limitada leída del sistema (Android `isActiveNetworkMetered`, NetworkManager); pide compilar.
+
+## 9. Guion de prueba en aparatos
+
+1. En el nodo: `sudo bash deploy/internet-gratuito/nodo-linux.sh --estado`. Dice si la antena puede.
+2. `--activar --radio <antena> --capacidad <kb/s de tu conexión>`, o `--cable <puerto>` si la antena es otro router. Con un teléfono sin StarSeed OS, conectar a «StarSeed Internet Libre»: se abre la ventana sola.
+3. Sin aceptar, abrir una web: no carga. Aceptar: carga.
+4. Medir la velocidad: no pasa del límite por invitado.
+5. Abrir `http://192.168.0.1` (el router de casa): no debe cargar.
+6. Apagar el Wi-Fi del teléfono dos minutos y volver: la ventana aparece otra vez.
+7. Con dos nodos: caminar de uno a otro con una llamada. Ni ventana ni cambio de IP.
+8. Poner el nodo a salir por el teléfono con datos móviles: el Wi-Fi gratuito se pausa solo.
+9. `--desactivar`: la red desaparece y el nodo queda como estaba.
+
+## 10. Términos de la red
+
+Una sola fuente, `src/lib/legal/terminos-red.ts`, con doce apartados: uso, cuenta y perfiles, privacidad, Política,
+Educación, Cultura, grupos y páginas, Librería, Astraura, malla e internet gratuito, convivencia, cambios y salida. Los
+leen la guía, el formulario de registro, `/terminos` y `/privacidad`.
+
+- Crear una cuenta pide marcar la casilla. Se guardan la versión y la fecha en los datos de la cuenta y la marca
+  `terminos.red.v1`. Subir `VERSION_TERMINOS_RED` vuelve a pedirla.
+- Explorar sin cuenta no la pide. Las cuentas de antes no quedan bloqueadas: la ven en la guía.
+- Solo dicen lo que el sistema hace hoy: los votos son públicos, los mensajes por la nube no van cifrados de punta a
+  punta y borrar la cuenta se pide por correo.
+
+**Decidido por Maggasukha (22-12):** los términos piden respetar las leyes locales de cada persona y por la red responde
+la red misma. No se fija entidad, país ni edad mínima: la edad es la que marque la ley de cada lugar.
+
+El texto sale de los principios del proyecto y no lo ha revisado un profesional del derecho. Queda pendiente un botón para
+borrar la cuenta.
+
+## Fuentes
+
+- Portal: RFC 8908 y 8910; Android 11 <https://developer.android.com/about/versions/11/features/captive-portal>; Apple
+  <https://developer.apple.com/news/?id=q78sq5rv>
+- Red única: Gluon <https://gluon.readthedocs.io/en/main/user/site.html>
+- Windows: <https://learn.microsoft.com/en-us/uwp/api/windows.networking.networkoperators.tetheringwifiauthenticationkind>
+- Android: <https://learn.microsoft.com/en-us/dotnet/api/android.net.tetheringmanager.starttethering>
+- macOS: <https://developer.apple.com/forums/thread/759297>
+- HaLow en teléfonos: <https://octet-stream.net/b/scb/2026-08-09-wifi-halow-on-phones.html>
+- Cierre de la ventana por sistema: https://captivebehavior.wballiance.com/ y https://www.cisco.com/c/en/us/td/docs/wireless/spaces/captive-portal/b_cisco-spaces-captive-portal-app-guide/m-captive-portal-behavior.html
+- Ruta que sigue al aparato: https://github.com/freifunk-gluon/l3roamd
+- Conexión que sobrevive al cambio de IP (QUIC): https://blog.apnic.net/2023/10/02/how-quic-helps-you-seamlessly-connect-to-different-networks/
+- Direcciones Wi-Fi privadas de Apple: https://support.apple.com/en-mk/102509

@@ -28,6 +28,17 @@ export const RUTAS_CONSOLA = ["/genesis", "/metagenesis", "/mando", "/voces"];
  */
 export const RUTAS_MINIMAS = ["/voces"];
 
+/**
+ * Rutas de PORTADA (INT1222): la primera pantalla de quien aún no tiene StarSeed OS, a menudo dentro del
+ * navegador reducido con el que su sistema abre el Wi-Fi gratuito. Sin dock, orbes ni ventanas del OS: solo la
+ * página y la guía de introducción, que se pide desde ella.
+ */
+export const RUTAS_PORTADA = ["/internet"];
+
+export function esRutaPortada(ruta: string | null): boolean {
+    return Boolean(ruta && RUTAS_PORTADA.includes(ruta));
+}
+
 export function esRutaConsola(ruta: string | null): boolean {
     return Boolean(ruta && RUTAS_CONSOLA.some((r) => ruta.startsWith(r)));
 }
@@ -38,13 +49,20 @@ export function esRutaMinima(ruta: string | null): boolean {
 
 export function SoloFueraDeConsola({ children }: { children: ReactNode }) {
     const ruta = usePathname();
-    if (esRutaConsola(ruta)) return null;
+    if (esRutaConsola(ruta) || esRutaPortada(ruta)) return null;
     return <>{children}</>;
 }
 
 /** Cromo que tampoco se monta en las rutas mínimas (dock, Trinity, guía, ventanas de arranque). */
-export function SoloFueraDeMinima({ children }: { children: ReactNode }) {
+export function SoloFueraDeMinima({ children, tambienEnPortada = false }: { children: ReactNode; tambienEnPortada?: boolean }) {
     const ruta = usePathname();
-    if (esRutaMinima(ruta)) return null;
+    if (esRutaMinima(ruta) || (esRutaPortada(ruta) && !tambienEnPortada)) return null;
+    return <>{children}</>;
+}
+
+/** Los orbes: siguen en las rutas de consola y mínimas, pero en la portada no. */
+export function SoloFueraDePortada({ children }: { children: ReactNode }) {
+    const ruta = usePathname();
+    if (esRutaPortada(ruta)) return null;
     return <>{children}</>;
 }

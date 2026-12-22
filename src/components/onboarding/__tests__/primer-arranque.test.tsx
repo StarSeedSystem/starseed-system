@@ -241,8 +241,10 @@ describe("PrimerArranque · sin sesión", () => {
         const capitulos = Array.from(ventana.querySelectorAll("button[aria-label^='Ir al capítulo']"));
         expect(capitulos).toHaveLength(9);
         expect(document.querySelectorAll("[data-tarjeta-acceso]")).toHaveLength(1);
-        // Se salta a la cuenta con el último capítulo.
+        // El último capítulo: primero los términos y luego la cuenta.
         fireEvent.click(capitulos[8] as HTMLElement);
+        await screen.findByRole("heading", { name: "Los términos de la red" });
+        fireEvent.click(screen.getByRole("button", { name: "Crear cuenta o entrar" }));
         await screen.findByRole("heading", { name: "Crea tu cuenta o entra" });
         expect((await screen.findByTestId("auth-form", {}, { timeout: 5000 })).getAttribute("data-pestana")).toBe("signup");
     });

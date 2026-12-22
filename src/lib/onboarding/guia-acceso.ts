@@ -21,7 +21,7 @@
 export const EVENTO_ABRIR_GUIA = "starseed:open-guide";
 
 /** Desde dónde se puede abrir la guía. */
-export const ORIGENES_GUIA = ["login", "bienvenida", "ajustes", "aviso", "boton"] as const;
+export const ORIGENES_GUIA = ["login", "bienvenida", "ajustes", "aviso", "boton", "internet"] as const;
 export type OrigenGuia = (typeof ORIGENES_GUIA)[number];
 
 /** Las ventanas de acceso que cubren la pantalla (§5: AuthGate de entrada, la bienvenida y el aviso de retomar sesión). */
@@ -33,13 +33,13 @@ export interface PeticionGuia {
   temaInicial?: string;
 }
 
-/* ─────────── Lo que pide la guía al terminar sin cuenta (solo en /login y /bienvenida) ─────────── */
+/* ─────────── Lo que pide la guía al terminar sin cuenta (solo en /login, /bienvenida e /internet) ─────────── */
 
 /** El evento con el que la guía le dice a la ventana de acceso de la PÁGINA que vaya al formulario. */
 export const EVENTO_ACCION_GUIA = "starseed:guia-accion";
 
 /** Qué pidió quien terminó la guía sin cuenta. */
-export type AccionGuia = "crear-cuenta" | "entrar";
+export type AccionGuia = "crear-cuenta" | "entrar" | "instalar";
 
 /**
  * La guía (que va por encima de la página de acceso) pide ir al formulario en la pestaña que toque.

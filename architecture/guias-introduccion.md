@@ -31,8 +31,9 @@ privacidad».
   verificación biométrica de «una persona, una voz» aún no existe: no se menciona como hecho.
 - **Dinámicas:** cada tema tiene su mini demostración animada (framer-motion, en bucle suave, respeta reduced-motion)
   y su «Hazlo por mí» o «Ir» a la ruta real. Se adapta al aparato (táctil, ratón, híbrido) como el resto del tour.
-- **Cuentas que ya vieron la guía** reciben UNA vez el aviso «Novedades de la guía: 10 temas nuevos», que abre el
-  tour en el primer tema nuevo (regla de propagación: lo nuevo llega también a las cuentas existentes).
+- **Cuentas que ya vieron la guía** reciben UNA vez por versión el aviso «Novedades de la guía: N temas nuevos», que
+  abre el tour en el primer tema nuevo (regla de propagación: lo nuevo llega también a las cuentas existentes). La
+  versión 3 (`GUIA_VERSION`, INT1222) trae `malla`, `internet-gratuito` y `terminos`.
 
 ## 3. Textos (fuente de verdad; `voz` es la versión corta que narra Aurora)
 
@@ -48,14 +49,34 @@ privacidad».
 - preguntaAurora: «Aurora, abre la Protomolécula»
 
 **malla** · Redes mesh · `/red-mesh`
-- cuerpo: «Tus aparatos forman una malla: se vinculan solos entre sí cuando hay dos o más conectados de tu cuenta, y
-  pueden hablar sin internet con un código o un QR, por Wi‑Fi o por radio LoRa (Meshtastic). Por radio viajan
-  mensajes cortos, nunca audio. Con otras cuentas solo hay vínculo si las dos lo aceptan, y nada privado viaja sin
-  cifrar.»
-- voz: «La malla une tus aparatos y funciona incluso sin internet, por Wi‑Fi, por código QR o por radio LoRa.»
-- puntos: autovínculo de tus neuronas · sin internet: QR o código · LoRa para texto corto · malla y Wi‑Fi a la vez ·
-  posición apagada por defecto y tú decides qué retransmites.
+- cuerpo: «Tus aparatos forman una malla: se vinculan solos cuando hay dos o más conectados de tu cuenta y se
+  hablan por el camino que mejor vaya en cada momento: Bluetooth, Wi‑Fi, cable, código QR o radio LoRa
+  (Meshtastic), también sin internet. Cada aparato es neurona y a la vez relevo, así que uno alcanza a otro pasando
+  por los de en medio. Por radio viajan mensajes cortos, nunca audio. Con otras cuentas solo hay vínculo si las dos
+  lo aceptan, y nada privado viaja sin cifrar.»
+- voz: «La malla une tus aparatos por el mejor camino que haya, incluso sin internet: Bluetooth, Wi‑Fi, cable,
+  código QR o radio LoRa. Cada uno sirve de relevo a los demás.»
+- puntos: autovínculo de tus neuronas · cada aparato es también relevo · sin internet: QR o código · LoRa para
+  texto corto · el camino se elige solo entre todas las antenas · posición apagada por defecto y tú decides qué
+  retransmites.
 - preguntaAurora: «Aurora, abre la red mesh»
+
+**internet-gratuito** · Internet gratuito para todos · `/red-mesh`
+- cuerpo: «Con el internet gratuito, los aparatos y nodos que aceptan reparten la conexión que les sobra. Los nodos
+  y routers preparados abren un Wi‑Fi sin clave, «StarSeed Internet Libre», al que se conecta cualquier teléfono u
+  ordenador, con o sin cuenta. El trato es parejo: en cada antena, lo que usas de la malla y lo que ofreces tienen
+  el mismo límite por segundo, que sube o baja solo según la capacidad y la batería. Entre aparatos con StarSeed OS
+  los datos viajan cifrados, y tu red de casa queda fuera del alcance de los demás. Los datos móviles limitados no
+  se comparten salvo que tú escribas cuánto. Puedes aceptar los ajustes automáticos o configurar cada nodo y
+  neurona.»
+- voz: «El internet gratuito reparte la conexión que sobra. Lo que usas y lo que ofreces tienen el mismo límite,
+  que se ajusta solo, y tus datos móviles limitados no se tocan. Acepta los ajustes automáticos o configura cada
+  aparato.»
+- puntos: mitad para ti y mitad para los demás en cada antena · se ajusta solo a la capacidad y la batería · datos
+  limitados, solo si tú escribes el tope · por cable, antena USB o la misma antena · en un Wi‑Fi abierto te protege
+  el candado de cada web (HTTPS) · los teléfonos, Windows y Mac ayudan como relevo; el Wi‑Fi abierto lo dan nodos
+  Linux y routers · la unión automática entre cuentas distintas está en camino.
+- preguntaAurora: «Aurora, abre el internet gratuito»
 
 **capas-conciencia** · Capas de conciencia · Ajustes → Inteligencia
 - cuerpo: «Astraura piensa en cuatro capas: local (tu aparato), malla (tus otras neuronas), nube y colectiva. Puedes
@@ -190,17 +211,25 @@ textoPorPerfil?, vozPorPerfil?, conSesion?}`. Los textos del sistema y de la red
 `guia-temas-sistema.ts` y `guia-temas-red.ts` (§3). Lo que NO vive en el catálogo, a propósito: iconos, selectores del
 foco y las acciones de «Hazlo por mí» (son de la interfaz de Aurora).
 
-| # | Capítulo | Pasos (24) |
+| # | Capítulo | Pasos |
 |---|---|---|
 | 1 | Bienvenida | `bienvenida`, `que-es` |
 | 2 | Trinity y gestos | `orbe`, `trinity-zenith`, `trinity-horizon`, `trinity-logic`, `trinity-anchor`, `gestos-hibridos` |
-| 3 | El sistema | `protomolecula`, `malla`, `capas-conciencia`, `neuronas-cerebro` |
+| 3 | El sistema | `protomolecula`, `malla`, `internet-gratuito` (se decide), `capas-conciencia`, `neuronas-cerebro` |
 | 4 | La red | `pilar-politica`, `pilar-educacion`, `pilar-cultura` |
 | 5 | Librería y Biblioteca | `libreria-biblioteca` |
 | 6 | Genesis y PoliGenesis | `genesis` |
 | 7 | Personalización segura | `personalizacion-segura` |
 | 8 | Tu espacio | `escritorio`, `dashboard`, `astraura`, `perfil`, `cerebros` («Tu cerebro», `/cerebro`) |
-| 9 | Tu cuenta | `cuenta` («Crea tu cuenta o entra»; con sesión, «Tu cuenta, tu espacio») |
+| 9 | Tu cuenta | `terminos` (se acepta), `cuenta` («Crea tu cuenta o entra»; con sesión, «Tu cuenta, tu espacio») |
+
+**Pasos con decisión** (`PASOS_CON_DECISION`, INT1222): `internet-gratuito` y `terminos` llevan, bajo la explicación, una
+pieza donde la persona elige (`onboarding/paso-interactivo.tsx`, cargada a demanda por `DecisionPaso`). Es la misma en la
+ventana de acceso y en la guía de Aurora. Nada viene marcado y se puede seguir sin decidir; crear la cuenta sí pide los
+términos. Reglas en `internet-gratuito-malla-1222.md` §3 (INT1222-J) y §10.
+
+Las páginas `/login`, `/bienvenida` y el portero de sesión se marcan con `data-ss-primer-plano`: las ventanas que se abren
+solas (sistemas de Astraura, voz, permisos) esperan. Sin esa marca tapaban la guía a los pocos segundos de entrar.
 
 Las demostraciones se cargan **a demanda** (`onboarding/demo-paso.tsx` → `DemoPaso`, `React.lazy` + marco quieto +
 límite de error: si una no carga, el paso sigue sin ella). Salen de `demos-sistema.tsx` (`DEMOS_SISTEMA`),
@@ -227,7 +256,7 @@ donde se quedó. `Ajustes → Reproducir guía del sistema` usa esa misma puerta
 Los dos recorridos enseñan lo mismo, con las mismas piezas (`onboarding/guia-completa-ui.tsx`):
 - **Índice de capítulos** accesible (`IndiceGuia`: botón con `aria-expanded`, lista con el capítulo en curso y sus
   pasos, Esc lo cierra) y **barra de capítulos** (`BarraCapitulos`: nueve tramos de 44 px; 24 puntos no caben a 360 px);
-- **«Paso N de 24»** (`etiquetaProgreso`, anunciado con `aria-live`);
+- **«Paso N de {total}»** (`etiquetaProgreso`, anunciado con `aria-live`);
 - **«Saltar a crear cuenta»** en cada paso (menos en el último, donde ya está el formulario) y **«Explorar sin cuenta»**
   siempre a mano;
 - **Retomar donde se quedó** (`guia-progreso.ts`, clave local `starseed.guia.completa.progreso.v1`, se guarda el **id**

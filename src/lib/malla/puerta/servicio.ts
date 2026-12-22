@@ -33,6 +33,10 @@ import { crearContadorBanco } from "@/lib/malla/internet/almacen-contadores";
 import { leerAjustes } from "@/lib/malla/internet/almacen-ajustes";
 import { ajustesPorDefecto } from "@/lib/malla/internet/defectos-audiencia";
 import { safeGet, safeSet } from "@/lib/safe-storage";
+// INT1222 · Internet gratuito: límite por segundo y por antena de la capa pública, y cuándo se presta la salida.
+import { antenaDeEnlace, crearEnlaceGratuito } from "@/lib/malla/internet-gratuito/enlace-puerta";
+import { apagar as apagarGratuito, encender as encenderGratuito, guardarGratuito, leerGratuito, type AjustesGratuito } from "@/lib/malla/internet-gratuito/ajustes";
+import type { LimiteAntena, OfertaInternet } from "@/lib/malla/internet-gratuito/limites-antena";
 import { tocaSondarWeb } from "@/lib/malla/puerta/sonda-economica"; // DIR1129G
 import { activarModoLocal, atenderEntradas, crearAbrirTcpLocal, leerIaLocal, leerSubredesLocales, postLocalPorDefecto, puertaLocalDisponible, respaldoFetchLocal, sondaPropiaNode, type HandleAtencion, type PostLocal } from "@/lib/malla/puerta/puente-local";
 // PTA1108B: el webview, el navegador de la app y las descargas de Rust salen por el proxy local de la puerta.
@@ -76,6 +80,9 @@ export interface EstadoServicioPuerta {
   bytesHoy: { mias: number; otras: number };
   preguntas: PreguntaPendiente[];
   ajustes: AjustesPuerta;
+  /** INT1222 · Internet gratuito: ajustes, qué se presta ahora y límite de cada antena (`null` hasta la primera medida). */
+  gratuito: AjustesGratuito | null;
+  gratuitoVivo: { oferta: OfertaInternet; limites: LimiteAntena[] } | null;
   /** Puerto del proxy HTTP local cuando el modo «salir por la malla» está encendido (para el navegador de la app). */
   proxyLocal: number | null;
   /** PTA1108C · Capas que ESTA neurona alcanza y podría ofrecer (se anuncian solo las que el dueño comparte). */
@@ -104,7 +111,7 @@ export interface EstadoServicioPuerta {
 
 const VACIO: EstadoServicioPuerta = {
   activo: false, nativo: false, conInternet: true, puertas: [], internetPor: null, compartiendo: [], auditoria: [],
-  bytesHoy: { mias: 0, otras: 0 }, preguntas: [], ajustes: AJUSTES_PUERTA_POR_DEFECTO, proxyLocal: null, capasPropias: [],
+  bytesHoy: { mias: 0, otras: 0 }, preguntas: [], ajustes: AJUSTES_PUERTA_POR_DEFECTO, gratuito: null, gratuitoVivo: null, proxyLocal: null, capasPropias: [],
   actividad: [], carriles: [], bytesPorSegundo: null, avisos: [], preguntaUso: null, preguntaGrande: null, iaPorMalla: [],
   rol: null, movil: { medida: false, bytesHoy: 0 }, ambitoUso: null,
 };
@@ -207,6 +214,24 @@ export function cambiarAjustesPuerta(f: (a: AjustesPuerta) => AjustesPuerta): vo
   gestorVivo?.anunciar();
 }
 
+/** INT1222 · Términos y límites del internet gratuito de este aparato. Solo se guarda lo que la persona cambia. */
+export function cambiarGratuito(f: (g: AjustesGratuito) => AjustesGratuito): boolean {
+  const g = f(leerGratuito());
+  if (!guardarGratuito(g)) return false;
+  publicar({ gratuito: g });
+  return true;
+}
+
+/** INT1222 · Aceptar los términos (ofrecer y usar a la vez) o apagarlo. Sin poder guardarlo no se enciende. */
+export function activarInternetGratuito(encendido: boolean): boolean {
+  const base = estado.activo ? aj : leerAjustesPuerta();
+  const r = encendido ? encenderGratuito(leerGratuito(), base, Date.now()) : apagarGratuito(leerGratuito(), base);
+  if (!cambiarGratuito(() => r.gratuito) && encendido) return false;
+  aj = base;
+  cambiarAjustesPuerta(() => r.puerta);
+  return true;
+}
+
 /**
  * PTA1110B · Ajusta (o crea) un grupo o comunidad: «Compartir internet con este grupo» / «Usar el de este grupo» y los miembros
  * que esta neurona conoce (la lista que guardó cuando hubo red; sin prueba criptográfica offline todavía, ver §5.3).
@@ -302,7 +327,7 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
   let forzarSondaWeb = false; // DIR1129G: el sistema avisó de un cambio de red
   const post = op.post ?? postLocalPorDefecto();
   aj = leerAjustesPuerta();
-  publicar({ activo: true, ajustes: aj });
+  publicar({ activo: true, ajustes: aj, gratuito: leerGratuito() });
 
   // AUD1117 · Contadores del modo banco en el almacén local de la neurona (nunca se suben a un servidor).
   const almacenLocal = {
@@ -370,7 +395,18 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
       const sincroProxy: SincroProxy | null = nativo ? crearSincroProxy(op.puenteProxy !== undefined ? op.puenteProxy : puenteProxyPorDefecto()) : null;
       if (sincroProxy) bajas.push(() => void sincroProxy.detener());
       const gestorTabla = new TablaPuertas(() => Date.now(), yo);
-      const estadoPropio = (): EstadoPropio => ({ conInternet: sonda.conInternet, ...fisico });
+      const gratuito = crearEnlaceGratuito({
+        ajustes: () => estado.gratuito ?? leerGratuito(),
+        declarada: () => leerAjustes(almacenLocal, ajustesPorDefecto()).declaraLimitada,
+        fisico: () => fisico,
+        conInternet: () => sonda.conInternet,
+        almacen: almacenLocal,
+        antenaDe: (v) => {
+          const m = meta(v);
+          return antenaDeEnlace(m.tipoEnlace, m.etiqueta);
+        },
+      });
+      const estadoPropio = (): EstadoPropio => ({ conInternet: sonda.conInternet, ...fisico, prestaPublica: gratuito.presta() });
       const decisor = new DecisorRol(); // PTA1110B: papeles que cambian solos, sin parpadeo
 
       const gestor = crearGestorPuerta({
@@ -380,16 +416,17 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
         cambiarAjustes: cambiarAjustesPuerta,
         estado: estadoPropio,
         contadorBanco,
+        ritmoPublico: (v, lado, n) => gratuito.ritmo(v, lado, n), // INT1222
         anuncioPropio: () => {
           const e = estadoPropio();
           // PTA1110B: también si solo se ofrece a algún grupo o a la capa pública.
-          const comparteAlguien = aj.misNeuronas || aj.otrasCuentas !== "nunca" || aj.publica.ofrecer || Object.values(aj.grupos).some((g) => g.compartir !== "nunca");
+          const comparteAlguien = aj.misNeuronas || aj.otrasCuentas !== "nunca" || (aj.publica.ofrecer && e.prestaPublica !== false) || Object.values(aj.grupos).some((g) => g.compartir !== "nunca");
           if (!nativo) return null;
           // PTA1108C: además de internet, las capas privadas que el dueño comparte (aunque esta neurona no tenga internet).
           const detalle = capasAnunciables(aj, capasDetectadas);
           const capas: CapaSalida[] = e.conInternet && comparteAlguien ? ["internet"] : [];
           if (!capas.length && !detalle.length) return null;
-          return crearAnuncioPropio({ id: yo, uid: miCuenta ?? undefined, capas, detalle, latenciaMs: sonda.latenciaMs, estado: e, op: aj.publica.ofrecer, f: transporte.enviarBin ? ["cap", "bin"] : ["cap"], ahora: Date.now() });
+          return crearAnuncioPropio({ id: yo, uid: miCuenta ?? undefined, capas, detalle, latenciaMs: sonda.latenciaMs, estado: e, op: aj.publica.ofrecer && e.prestaPublica !== false, f: transporte.enviarBin ? ["cap", "bin"] : ["cap"], ahora: Date.now() });
         },
         capasPropias: () => capasDetectadas, // PTA1108C
         hostsStarSeed: () => hostsStarSeed(), // PTA1110A
@@ -436,6 +473,7 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
           // PTA1110B
           rol: decisor.actual(),
           movil: { medida: fisico.medida, bytesHoy: gestor.bytesHoyMovil() },
+          gratuitoVivo: { oferta: gratuito.oferta(), limites: gratuito.limites() }, // INT1222
           ambitoUso: propio ? ambitoUsoDe(propio.puerta) : null,
         });
         sincronizarProxy(); // PTA1108B

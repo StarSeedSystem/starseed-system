@@ -76,7 +76,7 @@ import type { DestinoAlEntrar } from "@/lib/auth/destino-al-entrar";
 import { AuthForm, type OrigenEntrada, type PestanaAcceso } from "@/components/auth/auth-form";
 
 import { DemoPaso } from "@/components/onboarding/demo-paso";
-import { BarraCapitulos, IndiceGuia, PuntosPaso, RazonesCuenta, TarjetasPaso } from "@/components/onboarding/guia-completa-ui";
+import { BarraCapitulos, DecisionPaso, IndiceGuia, PuntosPaso, RazonesCuenta, TarjetasPaso } from "@/components/onboarding/guia-completa-ui";
 import { IconoStarSeed } from "@/components/onboarding/icono-starseed";
 import { SelectorIdioma } from "@/components/idiomas/selector-idioma"; // IDI1115N
 
@@ -302,6 +302,7 @@ export function ContenidoAcceso({
                         {paso.demo && <DemoPaso clave={paso.demo} accent={acento} reduce={reducir} />}
                         <PuntosPaso puntos={paso.puntos} color={acento} />
                         <TarjetasPaso paso={paso} />
+                        <DecisionPaso paso={paso} />
                         {paso.id === "bienvenida" && (
                             <div className="flex w-full flex-col gap-2 sm:flex-row sm:justify-center">
                                 <Button className="min-h-[44px] cursor-pointer" onClick={siguiente}>
@@ -470,6 +471,9 @@ export function PaginaAcceso({ desde, pasoInicial = "acceso", pestanaInicial, de
         <main
             data-testid="pagina-acceso"
             data-desde={desde}
+            // (INT1222-J) Esta página ocupa el primer plano: las ventanas que se abren solas (sistemas de Astraura, voz,
+            // permisos) esperan a que termine. Sin esta marca tapaban la guía de quien entra por primera vez.
+            data-ss-primer-plano=""
             // z 90: bajo la guía de Aurora (z 95), para que «Conoce StarSeed» se vea por encima.
             className="fixed inset-0 z-[90] overflow-y-auto bg-[radial-gradient(circle_at_30%_18%,#1a1030,#05060d_70%)] text-white"
         >

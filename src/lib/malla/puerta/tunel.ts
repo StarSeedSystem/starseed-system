@@ -136,6 +136,12 @@ export interface DepsGestor {
  */
 contadorBanco?: ContadorBanco;
   /**
+   * INT1222 · Límite por segundo y por antena de la capa pública. Espera el turno de esos bytes; `false` = no hay
+   * límite disponible y el túnel se cierra. Solo se llama para la capa pública: mis neuronas y mis grupos no pasan
+   * por aquí. Sin esto no hay límite por segundo.
+   */
+  ritmoPublico?: (vecino: string, lado: "ofrecido" | "propio", bytes: number) => Promise<boolean>;
+  /**
    * LAB1220E · Testigo de una orden de prueba: como relé o puerta, anota SOLO tamaño, huella y si los bytes tienen forma
    * TLS (el cifrado del túnel es el TLS de punta a punta). Nunca los bytes. Lo enciende la orden; sin él, nada cambia.
    */
@@ -363,6 +369,8 @@ interface Sesion {
   grupoId?: string;
   /** PTA1110B · salida a internet (no a una capa privada): se corta si esta neurona pierde su salida. */
   haciaInternet?: boolean;
+  /** INT1222 · Va por la capa pública (como cliente también, donde `ambito` es siempre «mias»): se le aplica `ritmoPublico`. */
+  publica?: boolean;
   desde: number;
   ultimo: number;
   socket?: SocketSalida;
@@ -679,9 +687,18 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
     }
   }
 
-  function mandarDatos(l: Lado, s: Sesion, datos: Uint8Array): Promise<boolean> {
-    if (s.cerrada) return Promise.resolve(false);
-    if (datos.length === 0) return Promise.resolve(true);
+  /** INT1222 · Turno de la capa pública. Frena a quien trae los bytes, así que no crece ninguna cola aquí. */
+  async function turnoPublico(s: Sesion, vecino: string, bytes: number): Promise<boolean> {
+    if (!s.publica || !deps.ritmoPublico || bytes === 0) return !s.cerrada;
+    const hay = await deps.ritmoPublico(vecino, s.rol === "cliente" ? "propio" : "ofrecido", bytes);
+    if (!hay) cerrar(s, "sin-capacidad");
+    return !s.cerrada;
+  }
+
+  async function mandarDatos(l: Lado, s: Sesion, datos: Uint8Array): Promise<boolean> {
+    if (s.cerrada) return false;
+    if (datos.length === 0) return true;
+    if (s.publica && deps.ritmoPublico && !(await turnoPublico(s, l.vecino, datos.length))) return false;
     const em = emisor(l.vecino);
     return new Promise<boolean>((res) => {
       em.pend.push({ l, s, datos, off: 0, res, desde: ahora() });
@@ -737,6 +754,8 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
 
   async function entregar(s: Sesion, l: Lado, bytes: Uint8Array): Promise<void> {
     s.ultimo = ahora();
+    // INT1222: lo que se RECIBE también gasta antena. En un relé se cuenta al reenviar, en `mandarDatos`.
+    if (s.rol !== "rele" && !(await turnoPublico(s, l.vecino, bytes.length))) throw new Error("sin-capacidad");
     if (s.rol === "puerta") {
       contar(s.grupo, bytes.length, true);
       deps.contadorBanco?.contar(s.ambito, bytes.length); // AUD1117
@@ -827,10 +846,13 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
     if (s.rol === "cliente") return false;
     rotar();
     const a = deps.ajustes();
+    // INT1222: si la salida pasa a ser limitada con un túnel público abierto, se corta en el siguiente byte.
+    if (s.rol === "puerta" && s.publica && deps.estado().prestaPublica === false) return true;
     // PTA1110B: cuota POR ÁMBITO (mis neuronas, cada grupo, otras cuentas, pública) y tope aparte por datos móviles.
     if (usoDe(s.grupo) >= topesDeAmbito(a, s.ambito, s.grupoId).bytesDia) return true;
     // AUD1117 · Modo banco: la ración del día manda sobre otras cuentas; «mias» nunca se raciona y un relé no gasta la ración.
     if (s.rol === "puerta" && deps.contadorBanco && !deps.contadorBanco.revisar(s.ambito).permitido) return true;
+    if (s.publica && deps.estado().prestaPublica === true) return false; // INT1222: su tope de datos limitados es aparte
     return s.rol === "puerta" && deps.estado().medida && uso.movil >= a.datosMoviles.bytesDia;
   }
 
@@ -936,6 +958,7 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
       const f = capacidadesPropias();
             // PTA1110B: si la puerta es pública para mí, lo digo: la puerta me atiende por su capa pública (o me pregunta), no por una cuenta que no comparte.
       const uso0 = ambitoDePuerta(aj0, e, { miCuenta: deps.miCuenta?.() ?? null, vecinoMismaCuenta: (id) => metas.get(id)?.mismaCuenta === true });
+      s.publica = uso0.ambito === "publica"; // INT1222
       const r = await abrirHacia(s, e.vecino, { k: "abrir", host, port, ttl: e.anuncio.saltos, via: [yo], de: yo, mc: true, ...(uso0.ambito === "publica" ? { am: "publica" as const } : {}), ...(f ? { f } : {}) });
       if (r.ok) {
         s.abierta = true;
@@ -1000,7 +1023,7 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
     const grupo: Sesion["grupo"] = claveCubo(amb.ambito, amb.grupo);
     const s: Sesion = {
       id: nuevoId(), rol: "puerta", a: nuevoLado(vecino, t.s), b: null, cerrada: false, abierta: false, de: t.de, host: String(t.host).slice(0, 253),
-      puerto: Number(t.port) || 0, bytes: 0, grupo, ambito: amb.ambito, ...(amb.grupo ? { grupoId: amb.grupo } : {}), desde: ahora(), ultimo: ahora(), backlog: [],
+      puerto: Number(t.port) || 0, bytes: 0, grupo, ambito: amb.ambito, publica: amb.ambito === "publica", ...(amb.grupo ? { grupoId: amb.grupo } : {}), desde: ahora(), ultimo: ahora(), backlog: [],
       ...camposNuevos(clasificarTrafico(String(t.host), Number(t.port) || 0, { hostsStarSeed: deps.hostsStarSeed?.() }), meta.etiqueta),
     };
     // PTA1110A: binario solo si quien abre lo ofrece Y este transporte lo lleva (cada tramo del túnel se negocia solo).

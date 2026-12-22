@@ -17,11 +17,15 @@
  */
 
 import { RedMeshCenter } from "@/components/mesh/red-mesh-center";
+import { SugerenciasAntenas } from "@/components/mesh/mapa-senales/internet/sugerencias-antenas";
 
 export default function RedMeshPage() {
   return (
     <main className="min-h-screen px-4 py-8 md:px-8">
       <RedMeshCenter />
+      <div className="mx-auto mt-6 w-full max-w-4xl">
+        <SugerenciasAntenas />
+      </div>
     </main>
   );
 }

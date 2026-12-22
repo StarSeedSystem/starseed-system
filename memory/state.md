@@ -4601,3 +4601,14 @@ Pendiente: almacén cifrado del portapapeles (hoy solo memoria de la pestaña) y
 **Sesión por:** Claude (nube), rama `claude/dataslayer-1222`.
 **Resumen ejecutivo:** conector Reticulum con motor inyectado (apagado de fábrica), probado con `personal-rns` 0.3.7 en Chrome a través de un nodo, sin antenas. Fichas y reglas de HaLow, onda corta y satélite. Ocho programas en la Biblioteca.
 **Pendiente:** colas DSM1222 (`architecture/dataslayer-internet-multicapa-1222.md`) y CON1222, el canal de contactos de punta a punta, que van directas a `starseed_memory_root/olas/` (`cola-direccion-1222-*.json`). Sin confirmar: Reticulum oficial 1.6.2.
+## 2026-12-22 · INT1222 · Internet gratuito por la malla (carril Claude, rama `claude/internet-malla-1222`)
+
+- Contrato: `architecture/internet-gratuito-malla-1222.md`. Encargo de Maggasukha: toda neurona y nodo es router de la malla y hay un Wi-Fi abierto común.
+- App: `src/lib/malla/internet-gratuito/` (límite igual para lo propio y lo ofrecido por antena, términos, datos limitados solo con permiso escrito) aplicado a los túneles públicos de la puerta; tarjeta «Internet gratuito» en Conexiones › Internet.
+- Nodo: `deploy/internet-gratuito/` (ventana de bienvenida, cortafuegos, velocidad, una sola red entre nodos). `prueba-red-simulada.sh` lo prueba de extremo a extremo; falta una antena real.
+- Una conexión sin clasificar ya no se da por libre en la capa pública: hay que decir que no tiene límite.
+- Ventana completa en `/internet` (símbolo, fondo, guía que acaba en instalar o crear cuenta); el nodo salta a ella y conserva su copia local. Al terminar cualquier opción el nodo abre internet y la ventana se cierra donde el sistema lo permite.
+- Antenas (INT1222-I): cada nodo detecta las suyas y con `--auto` elige solo (cable y antena, la misma antena, o esperar); tarjeta «Cómo colocar tus nodos», aviso en Notificaciones y, si se marca, en chats de grupos. Astraura ayuda con los modelos de cada persona.
+- Guía de introducción (INT1222-J): la malla explicada con lo nuevo y dos pasos donde se decide. «Internet gratuito para todos»: ajustes automáticos para toda la cuenta o configurar cada aparato. «Los términos de la red»: doce apartados por área, que también pide el registro. Nada viene marcado; los datos limitados siguen siendo permiso aparte.
+- Los términos (`src/lib/legal/terminos-red.ts`) piden respetar las leyes locales y dicen que por la red responde la red misma (decisión de Maggasukha, 22-12), sin fijar entidad, país ni edad. No los ha revisado un profesional del derecho.
+- Arreglado de paso: en `/bienvenida` y `/login` la ventana «Sistemas de Astraura» tapaba la guía a los pocos segundos; ahora espera (`data-ss-primer-plano`).
