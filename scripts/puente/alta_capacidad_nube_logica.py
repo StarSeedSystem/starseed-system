@@ -19,6 +19,7 @@ import re
 from datetime import datetime
 
 import nivelador_claude
+from vigilante_logica import sucesora_integrada
 
 MEDIO = "claude-nube"
 ESTADO_PRESTADA = "reasignada"
@@ -282,6 +283,16 @@ def huerfanas(progreso, registro):
     return sorted(tid for tid in (progreso or {}) if _prestada(progreso, tid) and tid not in abiertas_)
 
 
+def _dependencia_cumplida(tid, progreso, vistas):
+    """PURA (NUB1222A). ¿`tid` está integrada, ella o una sucesora suya? La misma regla que el reparto y el vigilante.
+    `vistas` guarda lo ya resuelto en la misma pasada: buscar la sucesora recorre el progreso entero (10 000 tareas)."""
+    if tid not in vistas:
+        entrada = progreso.get(tid)
+        vistas[tid] = ((isinstance(entrada, dict) and entrada.get("estado") in CUMPLIDAS)
+                       or sucesora_integrada(tid, progreso) is not None)
+    return vistas[tid]
+
+
 def candidatas(colas, progreso, registro, historial=None, ahora=None):
     """Tareas que el carril puede tomar, en su orden: [(tarea, nombre de la cola)].
 
@@ -291,6 +302,7 @@ def candidatas(colas, progreso, registro, historial=None, ahora=None):
     ≥ 3 archivos, ya fallidas y, al final, antigüedad en su cola."""
     progreso = progreso if isinstance(progreso, dict) else {}
     vistas, en_registro, filas = set(), {str(s["tarea"]) for s in _sesiones(registro)}, []
+    dependencias = {}
     if historial is not None:
         en_registro |= bloqueadas_por_historial(historial, ahora if ahora is not None else 0.0)
     for nombre, tareas in colas:
@@ -313,7 +325,7 @@ def candidatas(colas, progreso, registro, historial=None, ahora=None):
             depende = t.get("depende") or []
             if isinstance(depende, str):
                 depende = [depende]
-            if any(not isinstance(progreso.get(d), dict) or (progreso.get(d) or {}).get("estado") not in CUMPLIDAS for d in depende):
+            if any(not _dependencia_cumplida(str(d), progreso, dependencias) for d in depende):
                 continue
             clave = (0 if t.get("alta_capacidad") else 1, 0 if _num_archivos(t) >= 3 else 1,
                      0 if ya_fallo(t, entrada) else 1, pos)
