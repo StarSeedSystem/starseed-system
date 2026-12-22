@@ -21,9 +21,10 @@ import { highlight as resaltarAurora } from "@/lib/aurora/screen-control/screen-
 import { enlaceInstantaneo, errorDeEnlace, ESQUEMA } from "./gramatica-enlaces";
 import { MODIFICADORES } from "./gramatica-teclas";
 import type { Orden } from "./gramatica-tipos";
-import { AlmacenTablas, cambioElemento, esCampoSecreto, esRolTexto, esSuperficiePropia, fotoDom, leerTablaDom, lineasTabla, tablaParaGramatica, esSecretoDom, type EntradaElemento, type OpcionesTablaDom, type TablaDom } from "./tabla-elementos";
+import { AlmacenTablas, cambioElemento, esCampoSecreto, esRolTexto, esSecretoDom, esSuperficiePropia, fotoDom, leerTablaDom, lineasTabla, tablaParaGramatica, type EntradaElemento, type OpcionesTablaDom, type TablaDom } from "./tabla-elementos";
 import { EstadoSostenido, Mapeo, mapeoViewport, PASOS_ARRASTRE, type Boton } from "./mapeo";
 import type { TablaElementos } from "./gramatica-tipos";
+import type { ResultadoTinta, Trazo } from "./tinta";
 
 // ── Tipos compartidos con el orquestador ──────────────────────────────────────
 
@@ -72,6 +73,7 @@ export type CodigoEjecucion = CodigoFreefall | CodigoStarSeed;
  * Cómo se hizo cada orden. Equivalencias con `x-observed-via` de Freefall: dom-press ≈ ax-press,
  * dom-focus ≈ ax-focus, dom-insert ≈ ax-insert, dom-events/dom-keys/dom-scroll ≈ pid-events,
  * nativo-propio ≈ hid-events; dry-run, noop y overlay son los mismos.
+ * ink: tinta del modo guía.
  */
 export type Via =
   | "dom-press"
@@ -95,6 +97,7 @@ export type Via =
   | "nativo-propio"
   | "dry-run"
   | "noop"
+  | "ink"
   | "none";
 
 /** El `via` en el vocabulario de Freefall (`computer.command.results.observed.via`). */
@@ -102,6 +105,7 @@ export function viaFreefall(v: Via): string {
   const mapa: Partial<Record<Via, string>> = {
     "dom-press": "ax-press", "dom-focus": "ax-focus", "dom-insert": "ax-insert", "dom-events": "pid-events",
     "dom-keys": "pid-events", "dom-scroll": "pid-events", "dom-read": "ax-read", "nativo-propio": "hid-events",
+    "ink": "ink",
   };
   return mapa[v] ?? v;
 }
@@ -128,6 +132,11 @@ export type PoliticaEnlaces = "abrir" | "pedir" | "nunca";
 /** A qué se abre: ruta de StarSeed, app de StarSeed, enlace web o borrador de correo (`OPEN_KINDS`). */
 export type TipoAbrir = "seccion" | "app" | "url" | "draft";
 
+export interface PuertoTinta {
+  /** Aplica una orden de tinta (circle, box, arrow, etc.) y devuelve el resultado. */
+  aplicar: (o: Orden) => ResultadoTinta | Promise<ResultadoTinta>;
+}
+
 export interface PuertosDom {
   /** Elemento bajo un punto del viewport (por defecto, `document.elementFromPoint`). */
   elementoEn?: (x: number, y: number) => Element | null;
@@ -141,6 +150,8 @@ export interface PuertosDom {
   dormir?: (ms: number) => Promise<void>;
   /** Resalta un elemento (por defecto, el marco ámbar de Aurora). */
   resaltar?: (el: HTMLElement) => void;
+  /** Puerto opcional de tinta para el modo guía: si existe, los verbos de tinta lo usan y devuelven via="ink". */
+  tinta?: PuertoTinta;
 }
 
 export interface ContextoDom {
@@ -148,6 +159,8 @@ export interface ContextoDom {
   cuadro?: { ancho: number; alto: number } | null;
   /** Solo comprobar y planear (modo ensayo): nada se envía. */
   ensayo?: boolean;
+  /** Modo de la compuerta: ensayo, guia, fondo, conducir. */
+  modo?: "ensayo" | "guia" | "fondo" | "conducir";
   /** Conducir mueve el Mausbot; fondo actúa sin mover el puntero. */
   moverCursor?: boolean;
   politicaEnlaces?: PoliticaEnlaces;
@@ -355,6 +368,7 @@ export function tipoDeAbrir(nombre: string): { tipo: TipoAbrir; destino: string 
 // ── Ejecutor ──────────────────────────────────────────────────────────────────
 
 const VERBOS_TINTA = new Set(["box", "highlight", "circle", "ellipse", "line", "arrow", "stroke", "step", "label", "card", "text", "pen", "marker", "erase", "answer", "clear"]);
+const VERBOS_TINTA_ELEMENTO = new Set(["el_box", "el_highlight", "el_circle", "el_ellipse", "el_arrow", "el_step", "el_label", "el_card", "el_answer"]);
 
 /** Tabla publicada para el planificador: id, entradas, líneas del prompt y la tabla del parser. */
 export interface TablaPublicada {
@@ -441,6 +455,33 @@ export class EjecutorDom {
   }
 
   private async ejecutarSinCaptura(o: Orden, ctx: ContextoDom): Promise<ResultadoAccion> {
+    const esTinta = VERBOS_TINTA.has(o.verbo) || VERBOS_TINTA_ELEMENTO.has(o.verbo);
+    const esMutanteNoTinta = ["click", "double", "drag", "scroll", "type", "press", "hold", "release"].includes(o.verbo);
+    const esGuia = ctx.modo === "guia";
+
+    // En modo guía, los verbos mutantes que no son de tinta se rechazan con el mensaje de Freefall
+    if (esGuia && esMutanteNoTinta) {
+      return { ok: false, ejecutado: false, via: "none", codigo: "guide_mode", motivo: "guide_mode: Guide never acts; point, circle or say instead" };
+    }
+
+    // Verbos de tinta: si hay puerto de tinta, lo usamos
+    if (esTinta) {
+      if (this.puertos.tinta) {
+        if (ctx.ensayo) return { ok: true, ejecutado: false, via: "dry-run" };
+        try {
+          const resultado = await this.puertos.tinta.aplicar(o);
+          if (resultado.ok === true) {
+            return { ok: true, ejecutado: true, via: "ink", observado: resultado.trazo ? { trazo: resultado.trazo.id } : {}, ...(resultado.quitados?.length ? { quitados: resultado.quitados.map((t) => t.id) } : {}) };
+          }
+          return { ok: false, ejecutado: false, via: "ink", codigo: resultado.codigo, motivo: resultado.motivo };
+        } catch (e) {
+          return { ok: false, ejecutado: false, via: "ink", codigo: "bad_command", motivo: e instanceof Error ? e.message : "error en el puerto de tinta" };
+        }
+      }
+      // Sin puerto de tinta: ink_unavailable honesto
+      return { ok: false, ejecutado: false, via: "none", codigo: "ink_unavailable", motivo: "la tinta del modo guía todavía no está en StarSeed (FFS1221-14): nada se dibujó" };
+    }
+
     switch (o.verbo) {
       case "el_press":
       case "el_focus":
@@ -481,9 +522,6 @@ export class EjecutorDom {
       case "point":
         return { ok: true, ejecutado: false, via: "noop", motivo: "sin entrada de pantalla: lo atiende la sesión" };
       default:
-        if (VERBOS_TINTA.has(o.verbo) || o.verbo.startsWith("el_")) {
-          return { ok: false, ejecutado: false, via: "none", codigo: "ink_unavailable", motivo: "la tinta del modo guía todavía no está en StarSeed (FFS1221-14): nada se dibujó" };
-        }
         return { ok: false, ejecutado: false, via: "none", codigo: "bad_command", motivo: `bad_command: ${o.verbo} no se ejecuta dentro del OS` };
     }
   }
