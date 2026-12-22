@@ -4,7 +4,8 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { ControladorControlUI } from "../control-ui";
-import type { ControlDirecto } from "../crear-control";
+import type { ControlDirecto, OpcionesControlDirecto } from "../crear-control";
+import type { EventoSesion } from "../sesion";
 import { ajustesPorDefecto } from "../perfil";
 import { AlmacenRegistro, type BackendRegistro, type OpcionesAlmacen, type ResumenSesion } from "../registro-almacen";
 
@@ -32,11 +33,12 @@ function ajustes(guardar = true) {
 }
 
 function crearControlConAlEvento(final: "done" | "error" = "done") {
-  return (o: { alEvento?: (e: { tipo: string; final?: string; mensaje?: string; turno?: number }) => void }) =>
-    ({
+  return (opciones: OpcionesControlDirecto) => {
+    const alEvento = opciones.alEvento;
+    return {
       ejecutar: async () => {
-        o.alEvento?.({ tipo: "turno", turno: 1 });
-        o.alEvento?.({ tipo: "final", final, mensaje: final === "done" ? "Listo." : "Error." });
+        alEvento?.({ tipo: "turno", turno: 1 });
+        alEvento?.({ tipo: "final", final, mensaje: final === "done" ? "Listo." : "Error.", motivo: undefined });
         return { final, mensaje: final === "done" ? "Listo." : "Error.", plan: [], dicho: [], tokens: 7 };
       },
       confirmar: vi.fn(),
@@ -44,10 +46,11 @@ function crearControlConAlEvento(final: "done" | "error" = "done") {
       detener: vi.fn(),
       registrarEsc: vi.fn(() => false),
       registrarEntradaUsuario: vi.fn(),
-    }) as unknown as ControlDirecto;
+    } as unknown as ControlDirecto;
+  };
 }
 
-function crearUI(opciones: { ajustes?: ReturnType<typeof ajustes>; almacen?: AlmacenRegistro; backend?: BackendRegistro; controlFactory?: (opciones: { alEvento?: (e: { tipo: string; final?: string; mensaje?: string; turno?: number }) => void }) => ControlDirecto } = {}) {
+function crearUI(opciones: { ajustes?: ReturnType<typeof ajustes>; almacen?: AlmacenRegistro; backend?: BackendRegistro; controlFactory?: (opciones: OpcionesControlDirecto) => ControlDirecto } = {}) {
   const a = opciones.ajustes ?? ajustes();
   return new ControladorControlUI({
     leerAjustes: () => a,
