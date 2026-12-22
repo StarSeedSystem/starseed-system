@@ -313,13 +313,17 @@ Siguiente, por orden:
 9. `--desactivar`: la red desaparece y el nodo queda como estaba.
 
 Con la app instalada y los términos aceptados (familia F17 del catálogo de pruebas). Cada aparato deja en `enlaces.log` una
-línea `internet-gratuito activo=… con-limite=… wifi=… ofrece=… otras-cuentas=…` cada vez que algo cambia:
+línea `internet-gratuito activo=… con-limite=… wifi=… ofrece=… otras-cuentas=… usadas-a-la-vez=…
+atendidas-a-la-vez=…` cada vez que algo cambia:
 
 10. En cada aparato, `con-limite` coincide con lo que dice su sistema. Con datos móviles limitados sale `si` y no ofrece nada.
 11. Dos aparatos de cuentas distintas, cerca y en el mismo Wi-Fi: en menos de un minuto `otras-cuentas=1` en los dos, sin
     preguntar. Se quita el Wi-Fi de uno: vuelve a salir por Bluetooth.
 12. El que se quedó sin internet abre una web por el otro. No ve su nombre, sus archivos ni sus otras neuronas.
-13. Cerca de un nodo, un teléfono con la app: se conecta y navega sin ventana (`wifi=dentro`), también con datos móviles.
+13. Dos aparatos de otras cuentas ofrecen internet y un tercero no tiene: al abrir una página con muchas imágenes, el
+    tercero anota `usadas-a-la-vez=2` y cada uno de los otros `atendidas-a-la-vez=1`.
+14. Un aparato ofrece y dos descargan a la vez: los dos bajan a una velocidad parecida (±20 %) aunque uno abra más descargas.
+15. Cerca de un nodo, un teléfono con la app: se conecta y navega sin ventana (`wifi=dentro`), también con datos móviles.
 
 ## 10. Términos de la red
 

@@ -86,7 +86,7 @@ export interface EstadoServicioPuerta {
   ajustes: AjustesPuerta;
   /** INT1222 · Internet gratuito: ajustes, qué se presta ahora y límite de cada antena (`null` hasta la primera medida). */
   gratuito: AjustesGratuito | null;
-  gratuitoVivo: { oferta: OfertaInternet; limites: LimiteAntena[]; /** Neuronas de otras cuentas unidas ahora, solo para internet público. */ vecinos: number } | null;
+  gratuitoVivo: { oferta: OfertaInternet; limites: LimiteAntena[]; /** Neuronas de otras cuentas unidas ahora, solo para internet público. */ vecinos: number; /** Lo más que se ha visto desde que arrancó: puertas públicas usadas a la vez y neuronas atendidas a la vez. */ usadas?: number; atendidas?: number } | null;
   /** INT1222-E · ¿Tiene límite de datos esta conexión, según el sistema? `null` = no lo dice. */
   conexionMedida: boolean | null;
   /** INT1222-C · Si este aparato está en el Wi-Fi gratuito de StarSeed y si la app ya entró sola. */
@@ -309,7 +309,7 @@ export function lineaInternetGratuito(e: EstadoServicioPuerta): string {
   const siNo = (v: boolean | null): string => (v === null ? "no-se-sabe" : v ? "si" : "no");
   const v = e.gratuitoVivo;
   const limites = (v?.limites ?? []).filter((l) => l.motivo !== "solo-senal").map((l) => `${l.antena}:${Math.round(l.mallaKbps)}`).join(",");
-  return `internet-gratuito activo=${siNo(!!e.gratuito && gratuitoActivo(e.gratuito))} con-limite=${siNo(e.conexionMedida)} wifi=${e.wifiGratuito ?? "no-se-sabe"} ofrece=${v ? v.oferta.motivo : "midiendo"} otras-cuentas=${v?.vecinos ?? 0} kbps=${limites || "-"}`;
+  return `internet-gratuito activo=${siNo(!!e.gratuito && gratuitoActivo(e.gratuito))} con-limite=${siNo(e.conexionMedida)} wifi=${e.wifiGratuito ?? "no-se-sabe"} ofrece=${v ? v.oferta.motivo : "midiendo"} otras-cuentas=${v?.vecinos ?? 0} usadas-a-la-vez=${v?.usadas ?? 0} atendidas-a-la-vez=${v?.atendidas ?? 0} kbps=${limites || "-"}`;
 }
 
 export const pararDeCompartir = (): void => gestorVivo?.detenerCompartir();
@@ -346,6 +346,8 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
   let cacheVecinosLan: string[] = []; // PTA1108C
   let fallosSonda = 0; // PTA1110A
   let ultimaLinea = ""; // INT1222 · última línea del internet gratuito en el registro
+  let usadas = 0;
+  let atendidas = 0;
   let ultimaSondaWeb: number | null = null; // DIR1129G
   let forzarSondaWeb = false; // DIR1129G: el sistema avisó de un cambio de red
   const post = op.post ?? postLocalPorDefecto();
@@ -499,6 +501,8 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
           id: e.anuncio.id, nombre: nombres(e.anuncio.id), enlace: e.enlace, saltos: e.anuncio.saltos, puntuacion: Math.round(puntuarPuerta(e)), medida: e.anuncio.medida, capas: e.anuncio.detalle ?? [],
         }));
         const propio = gestor.tunelesPropios()[0];
+        usadas = Math.max(usadas, new Set(gestor.tunelesPropios().map((t) => t.puerta).filter((p) => ambitoUsoDe(p) === "publica")).size);
+        atendidas = Math.max(atendidas, new Set(gestor.compartiendo().filter((c) => c.grupo === "publica").map((c) => c.vecino)).size);
         publicar({
           puertas,
           conInternet: sonda.conInternet,
@@ -515,7 +519,7 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
           // PTA1110B
           rol: decisor.actual(),
           movil: { medida: fisico.medida, bytesHoy: gestor.bytesHoyMovil() },
-          gratuitoVivo: { oferta: gratuito.oferta(), limites: gratuito.limites(), vecinos: publico?.vinculo.vecinos().length ?? 0 }, // INT1222
+          gratuitoVivo: { oferta: gratuito.oferta(), limites: gratuito.limites(), vecinos: publico?.vinculo.vecinos().length ?? 0, usadas, atendidas }, // INT1222
           ambitoUso: propio ? ambitoUsoDe(propio.puerta) : null,
         });
         sincronizarProxy(); // PTA1108B

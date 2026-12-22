@@ -124,11 +124,11 @@ describe("INT1222 · la línea del registro para las rondas de pruebas", () => {
   it("cuenta el estado sin nombres ni direcciones", () => {
     const base = estadoPuerta();
     const linea = lineaInternetGratuito({ ...base, gratuito: null, gratuitoVivo: null, conexionMedida: null, wifiGratuito: null });
-    expect(linea).toBe("internet-gratuito activo=no con-limite=no-se-sabe wifi=no-se-sabe ofrece=midiendo otras-cuentas=0 kbps=-");
+    expect(linea).toBe("internet-gratuito activo=no con-limite=no-se-sabe wifi=no-se-sabe ofrece=midiendo otras-cuentas=0 usadas-a-la-vez=0 atendidas-a-la-vez=0 kbps=-");
     const viva = lineaInternetGratuito({
       ...base, conexionMedida: false, wifiGratuito: "dentro",
-      gratuitoVivo: { vecinos: 2, oferta: { aporta: true, motivo: "libre" } as never, limites: [{ antena: "wifi", propioKbps: 900, mallaKbps: 900, motivo: "ok" }, { antena: "lora", propioKbps: 0, mallaKbps: 0, motivo: "solo-senal" }] },
+      gratuitoVivo: { vecinos: 2, usadas: 2, atendidas: 1, oferta: { aporta: true, motivo: "libre" } as never, limites: [{ antena: "wifi", propioKbps: 900, mallaKbps: 900, motivo: "ok" }, { antena: "lora", propioKbps: 0, mallaKbps: 0, motivo: "solo-senal" }] },
     });
-    expect(viva).toContain("con-limite=no wifi=dentro ofrece=libre otras-cuentas=2 kbps=wifi:900");
+    expect(viva).toContain("con-limite=no wifi=dentro ofrece=libre otras-cuentas=2 usadas-a-la-vez=2 atendidas-a-la-vez=1 kbps=wifi:900");
   });
 });
