@@ -3,8 +3,8 @@
 // El CRUD vive en <RecordatoriosPanel/>; aquí solo el marco de la página.
 // Se envuelve en CalendarProvider para leer/escribir el mismo proveedor que
 // el Hub, perfil, página, grupo, evento y cultura.
-
-"use client";
+// (SUP1222A) Sin "use client": la página es de servidor para poder exportar `metadata`;
+// CalendarProvider y RecordatoriosPanel ya son de cliente.
 
 import { CalendarProvider } from "@/contexts/calendar-context";
 import { RecordatoriosPanel } from "@/components/recordatorios/recordatorios-panel";
