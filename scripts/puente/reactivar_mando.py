@@ -158,6 +158,26 @@ def _correr(orden, tope_s=30):
     return subprocess.run(orden, capture_output=True, text=True, timeout=tope_s)
 
 
+def _kickstart(etiqueta, uid=None, tope_s=60, correr_kickstart=None):
+    """Lanza `launchctl kickstart -k` con tope mayor y maneja TimeoutExpired.
+    `correr_kickstart` se inyecta en las pruebas para no llamar a launchctl real."""
+    uid = uid or os.getuid()
+    if correr_kickstart is not None:
+        return correr_kickstart(["launchctl", "kickstart", "-k", "gui/%d/%s" % (uid, etiqueta)], tope_s)
+    try:
+        return subprocess.run(
+            ["launchctl", "kickstart", "-k", "gui/%d/%s" % (uid, etiqueta)],
+            capture_output=True, text=True, timeout=tope_s
+        )
+    except subprocess.TimeoutExpired as e:
+        return subprocess.CompletedProcess(
+            args=["launchctl", "kickstart", "-k", "gui/%d/%s" % (uid, etiqueta)],
+            returncode=124,
+            stdout=e.stdout or "",
+            stderr=(e.stderr or "") + "\n[DEBUG-kickstart] TimeoutExpired tras %ds" % tope_s
+        )
+
+
 def _leer_plist(ruta):
     """El plist como lo lee launchd. `plistlib` (expat) es más estricto que CoreFoundation: un «--» dentro de un
     comentario lo tumba y launchd lo lee bien (codegraph-sync, 02-11: 121 pasadas, salida 0, y el reactivador
@@ -237,7 +257,7 @@ def paso_servicios(correr=_correr, plists_fn=_plists, historial=None, ahora=None
                               % (corto, len(relanzos_recientes(historial, etiqueta, ahora)),
                                  VENTANA_RELANZOS_S // 3600, salida))
                 continue
-            r = correr(["launchctl", "kickstart", "-k", "gui/%d/%s" % (uid, etiqueta)])
+            r = _kickstart(etiqueta, uid, correr_kickstart=None if real else correr)
             historial[etiqueta] = relanzos_recientes(historial, etiqueta, ahora) + [ahora]
             (relanzados if r.returncode == 0 else mal).append(
                 corto if r.returncode == 0 else "%s (%s)" % (corto, (r.stderr or "").strip()[:80]))
@@ -319,7 +339,7 @@ def paso_orquestador(correr=_correr):
         listas = -1
     if listas == 0:
         return {"paso": "Orquestador", "estado": "ok", "detalle": "parado y sin trabajo listo"}
-    r = correr(["launchctl", "kickstart", "-k", "gui/%d/com.starseed.vigilante" % os.getuid()])
+    r = _kickstart("com.starseed.vigilante", correr_kickstart=correr)
     return {"paso": "Orquestador", "estado": "reparado" if r.returncode == 0 else "fallo",
             "detalle": "no había ninguno vivo con %s tarea(s) lista(s): relancé el vigilante, que lo arranca"
             % ("varias" if listas < 0 else listas)}
