@@ -6,8 +6,9 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parsearLinea, type Orden, type TablaElementos } from "../gramatica";
-import { EjecutorDom, type PuertosDom, type ResultadoAccion } from "../ejecutor-dom";
+import { EjecutorDom, type PuertosDom, type PuertoTinta, type ResultadoAccion } from "../ejecutor-dom";
 import { CapaTinta } from "../tinta";
+import type { ResultadoTinta, Trazo } from "../tinta";
 
 // ── Ayudas ────────────────────────────────────────────────────────────────────
 
@@ -68,10 +69,10 @@ function comprobarForma(r: ResultadoAccion): void {
 describe("FTI1221D · ejecutor con tinta en modo guía", () => {
   it("con puerto de tinta falso, `circle 10 10 5` en modo guía devuelve ok:true, ejecutado:true, via:'ink'", async () => {
     const trazosRecibidos: Array<{ verbo: string; args: unknown }> = [];
-    const tintaMock: PuertosDom["tinta"] = {
-      aplicar: vi.fn((o: Orden) => {
+    const tintaMock: PuertoTinta = {
+      aplicar: vi.fn((o: Orden): ResultadoTinta => {
         trazosRecibidos.push({ verbo: o.verbo, args: o.args });
-        return { ok: true, trazo: { id: "t1", forma: "circle", args: o.args, geometria: null, color: "#007fff", creado: Date.now(), ttl: Infinity }, quitados: [] };
+        return { ok: true, trazo: { id: "t1", forma: "circle", args: o.args, geometria: null, color: "#007fff", creado: Date.now(), ttl: Infinity } as Trazo, quitados: [] };
       }),
     };
 
@@ -101,8 +102,8 @@ describe("FTI1221D · ejecutor con tinta en modo guía", () => {
 
   it("en guía `box #1` con puerto de tinta dibuja sobre el elemento", async () => {
     document.body.innerHTML = `<button id="b1" data-r="100,100,80,30">Uno</button>`;
-    const tintaMock: PuertosDom["tinta"] = {
-      aplicar: vi.fn(() => ({ ok: true, trazo: { id: "t1", forma: "box", args: {}, geometria: null, color: "#007fff", creado: Date.now(), ttl: Infinity }, quitados: [] })),
+    const tintaMock: PuertoTinta = {
+      aplicar: vi.fn((): ResultadoTinta => ({ ok: true, trazo: { id: "t1", forma: "box", args: {}, geometria: null, color: "#007fff", creado: Date.now(), ttl: Infinity } as Trazo, quitados: [] })),
     };
 
     const ej = new EjecutorDom({ tinta: tintaMock, elementoEn, resaltar: () => {} });
@@ -114,8 +115,8 @@ describe("FTI1221D · ejecutor con tinta en modo guía", () => {
   });
 
   it("en guía `arrow 100 100 200 200` con puerto de tinta dibuja la flecha", async () => {
-    const tintaMock: PuertosDom["tinta"] = {
-      aplicar: vi.fn(() => ({ ok: true, trazo: { id: "t1", forma: "arrow", args: {}, geometria: null, color: "#007fff", creado: Date.now(), ttl: Infinity }, quitados: [] })),
+    const tintaMock: PuertoTinta = {
+      aplicar: vi.fn((): ResultadoTinta => ({ ok: true, trazo: { id: "t1", forma: "arrow", args: {}, geometria: null, color: "#007fff", creado: Date.now(), ttl: Infinity } as Trazo, quitados: [] })),
     };
 
     const ej = new EjecutorDom({ tinta: tintaMock, elementoEn, resaltar: () => {} });
@@ -125,8 +126,8 @@ describe("FTI1221D · ejecutor con tinta en modo guía", () => {
   });
 
   it("en guía `step 1 100 100` con puerto de tinta dibuja el paso", async () => {
-    const tintaMock: PuertosDom["tinta"] = {
-      aplicar: vi.fn(() => ({ ok: true, trazo: { id: "t1", forma: "step", args: {}, geometria: null, color: "#007fff", creado: Date.now(), ttl: Infinity }, quitados: [] })),
+    const tintaMock: PuertoTinta = {
+      aplicar: vi.fn((): ResultadoTinta => ({ ok: true, trazo: { id: "t1", forma: "step", args: {}, geometria: null, color: "#007fff", creado: Date.now(), ttl: Infinity } as Trazo, quitados: [] })),
     };
 
     const ej = new EjecutorDom({ tinta: tintaMock, elementoEn, resaltar: () => {} });
@@ -136,8 +137,8 @@ describe("FTI1221D · ejecutor con tinta en modo guía", () => {
   });
 
   it("en guía `label 100 100 'texto'` con puerto de tinta dibuja la etiqueta", async () => {
-    const tintaMock: PuertosDom["tinta"] = {
-      aplicar: vi.fn(() => ({ ok: true, trazo: { id: "t1", forma: "label", args: {}, geometria: null, color: "#007fff", creado: Date.now(), ttl: Infinity }, quitados: [] })),
+    const tintaMock: PuertoTinta = {
+      aplicar: vi.fn((): ResultadoTinta => ({ ok: true, trazo: { id: "t1", forma: "label", args: {}, geometria: null, color: "#007fff", creado: Date.now(), ttl: Infinity } as Trazo, quitados: [] })),
     };
 
     const ej = new EjecutorDom({ tinta: tintaMock, elementoEn, resaltar: () => {} });
@@ -147,8 +148,8 @@ describe("FTI1221D · ejecutor con tinta en modo guía", () => {
   });
 
   it("en guía `card 100 100 'texto'` con puerto de tinta dibuja la tarjeta", async () => {
-    const tintaMock: PuertosDom["tinta"] = {
-      aplicar: vi.fn(() => ({ ok: true, trazo: { id: "t1", forma: "card", args: {}, geometria: null, color: "#007fff", creado: Date.now(), ttl: Infinity }, quitados: [] })),
+    const tintaMock: PuertoTinta = {
+      aplicar: vi.fn((): ResultadoTinta => ({ ok: true, trazo: { id: "t1", forma: "card", args: {}, geometria: null, color: "#007fff", creado: Date.now(), ttl: Infinity } as Trazo, quitados: [] })),
     };
 
     const ej = new EjecutorDom({ tinta: tintaMock, elementoEn, resaltar: () => {} });
@@ -158,8 +159,8 @@ describe("FTI1221D · ejecutor con tinta en modo guía", () => {
   });
 
   it("en guía `text 100 100 'texto'` con puerto de tinta dibuja el texto", async () => {
-    const tintaMock: PuertosDom["tinta"] = {
-      aplicar: vi.fn(() => ({ ok: true, trazo: { id: "t1", forma: "text", args: {}, geometria: null, color: "#007fff", creado: Date.now(), ttl: Infinity }, quitados: [] })),
+    const tintaMock: PuertoTinta = {
+      aplicar: vi.fn((): ResultadoTinta => ({ ok: true, trazo: { id: "t1", forma: "text", args: {}, geometria: null, color: "#007fff", creado: Date.now(), ttl: Infinity } as Trazo, quitados: [] })),
     };
 
     const ej = new EjecutorDom({ tinta: tintaMock, elementoEn, resaltar: () => {} });
@@ -169,8 +170,8 @@ describe("FTI1221D · ejecutor con tinta en modo guía", () => {
   });
 
   it("en guía `pen 100 100 50 0` con puerto de tinta dibuja el trazo", async () => {
-    const tintaMock: PuertosDom["tinta"] = {
-      aplicar: vi.fn(() => ({ ok: true, trazo: { id: "t1", forma: "pen", args: {}, geometria: null, color: "#007fff", creado: Date.now(), ttl: Infinity }, quitados: [] })),
+    const tintaMock: PuertoTinta = {
+      aplicar: vi.fn((): ResultadoTinta => ({ ok: true, trazo: { id: "t1", forma: "pen", args: {}, geometria: null, color: "#007fff", creado: Date.now(), ttl: Infinity } as Trazo, quitados: [] })),
     };
 
     const ej = new EjecutorDom({ tinta: tintaMock, elementoEn, resaltar: () => {} });
@@ -180,8 +181,8 @@ describe("FTI1221D · ejecutor con tinta en modo guía", () => {
   });
 
   it("en guía `marker 100 100 50 0` con puerto de tinta dibuja el marcador", async () => {
-    const tintaMock: PuertosDom["tinta"] = {
-      aplicar: vi.fn(() => ({ ok: true, trazo: { id: "t1", forma: "marker", args: {}, geometria: null, color: "#007fff", creado: Date.now(), ttl: Infinity }, quitados: [] })),
+    const tintaMock: PuertoTinta = {
+      aplicar: vi.fn((): ResultadoTinta => ({ ok: true, trazo: { id: "t1", forma: "marker", args: {}, geometria: null, color: "#007fff", creado: Date.now(), ttl: Infinity } as Trazo, quitados: [] })),
     };
 
     const ej = new EjecutorDom({ tinta: tintaMock, elementoEn, resaltar: () => {} });
@@ -191,8 +192,8 @@ describe("FTI1221D · ejecutor con tinta en modo guía", () => {
   });
 
   it("en guía `erase @id1` con puerto de tinta borra el trazo", async () => {
-    const tintaMock: PuertosDom["tinta"] = {
-      aplicar: vi.fn(() => ({ ok: true, trazo: null, quitados: [{ id: "t1", forma: "circle", args: {}, geometria: null, color: "#007fff", creado: Date.now(), ttl: Infinity }] })),
+    const tintaMock: PuertoTinta = {
+      aplicar: vi.fn((): ResultadoTinta => ({ ok: true, trazo: null, quitados: [{ id: "t1", forma: "circle", args: {}, geometria: null, color: "#007fff", creado: Date.now(), ttl: Infinity } as Trazo] })),
     };
 
     const ej = new EjecutorDom({ tinta: tintaMock, elementoEn, resaltar: () => {} });
@@ -202,8 +203,8 @@ describe("FTI1221D · ejecutor con tinta en modo guía", () => {
   });
 
   it("en guía `clear` con puerto de tinta limpia todo", async () => {
-    const tintaMock: PuertosDom["tinta"] = {
-      aplicar: vi.fn(() => ({ ok: true, trazo: null, quitados: [{ id: "t1", forma: "circle", args: {}, geometria: null, color: "#007fff", creado: Date.now(), ttl: Infinity }] })),
+    const tintaMock: PuertoTinta = {
+      aplicar: vi.fn((): ResultadoTinta => ({ ok: true, trazo: null, quitados: [{ id: "t1", forma: "circle", args: {}, geometria: null, color: "#007fff", creado: Date.now(), ttl: Infinity } as Trazo] })),
     };
 
     const ej = new EjecutorDom({ tinta: tintaMock, elementoEn, resaltar: () => {} });
@@ -213,8 +214,8 @@ describe("FTI1221D · ejecutor con tinta en modo guía", () => {
   });
 
   it("en guía `answer 'texto'` con puerto de tinta dibuja la respuesta", async () => {
-    const tintaMock: PuertosDom["tinta"] = {
-      aplicar: vi.fn(() => ({ ok: true, trazo: { id: "t1", forma: "answer", args: {}, geometria: null, color: "#007fff", creado: Date.now(), ttl: Infinity }, quitados: [] })),
+    const tintaMock: PuertoTinta = {
+      aplicar: vi.fn((): ResultadoTinta => ({ ok: true, trazo: { id: "t1", forma: "answer", args: {}, geometria: null, color: "#007fff", creado: Date.now(), ttl: Infinity } as Trazo, quitados: [] })),
     };
 
     const ej = new EjecutorDom({ tinta: tintaMock, elementoEn, resaltar: () => {} });
@@ -224,8 +225,8 @@ describe("FTI1221D · ejecutor con tinta en modo guía", () => {
   });
 
   it("en modo ensayo con puerto de tinta devuelve dry-run (no dibuja)", async () => {
-    const tintaMock: PuertosDom["tinta"] = {
-      aplicar: vi.fn(() => ({ ok: true, trazo: { id: "t1", forma: "circle", args: {}, geometria: null, color: "#007fff", creado: Date.now(), ttl: Infinity }, quitados: [] })),
+    const tintaMock: PuertoTinta = {
+      aplicar: vi.fn((): ResultadoTinta => ({ ok: true, trazo: { id: "t1", forma: "circle", args: {}, geometria: null, color: "#007fff", creado: Date.now(), ttl: Infinity } as Trazo, quitados: [] })),
     };
 
     const ej = new EjecutorDom({ tinta: tintaMock, elementoEn, resaltar: () => {} });
@@ -237,8 +238,8 @@ describe("FTI1221D · ejecutor con tinta en modo guía", () => {
 
   it("en modo fondo con puerto de tinta dibuja (el fondo actúa)", async () => {
     const ctxFondo = { ...ctxBase, modo: "fondo" as const, moverCursor: false };
-    const tintaMock: PuertosDom["tinta"] = {
-      aplicar: vi.fn(() => ({ ok: true, trazo: { id: "t1", forma: "circle", args: {}, geometria: null, color: "#007fff", creado: Date.now(), ttl: Infinity }, quitados: [] })),
+    const tintaMock: PuertoTinta = {
+      aplicar: vi.fn((): ResultadoTinta => ({ ok: true, trazo: { id: "t1", forma: "circle", args: {}, geometria: null, color: "#007fff", creado: Date.now(), ttl: Infinity } as Trazo, quitados: [] })),
     };
 
     const ej = new EjecutorDom({ tinta: tintaMock, elementoEn, resaltar: () => {} });
@@ -248,8 +249,8 @@ describe("FTI1221D · ejecutor con tinta en modo guía", () => {
   });
 
   it("en modo conducir con puerto de tinta dibuja (conducir actúa)", async () => {
-    const tintaMock: PuertosDom["tinta"] = {
-      aplicar: vi.fn(() => ({ ok: true, trazo: { id: "t1", forma: "circle", args: {}, geometria: null, color: "#007fff", creado: Date.now(), ttl: Infinity }, quitados: [] })),
+    const tintaMock: PuertoTinta = {
+      aplicar: vi.fn((): ResultadoTinta => ({ ok: true, trazo: { id: "t1", forma: "circle", args: {}, geometria: null, color: "#007fff", creado: Date.now(), ttl: Infinity } as Trazo, quitados: [] })),
     };
 
     const ej = new EjecutorDom({ tinta: tintaMock, elementoEn, resaltar: () => {} });
@@ -259,8 +260,8 @@ describe("FTI1221D · ejecutor con tinta en modo guía", () => {
   });
 
   it("puerto de tinta que falla devuelve el error de la tinta", async () => {
-    const tintaMock: PuertosDom["tinta"] = {
-      aplicar: vi.fn(() => ({ ok: false, codigo: "draw_limit", motivo: "draw_limit: too many drawings this turn" })),
+    const tintaMock: PuertoTinta = {
+      aplicar: vi.fn((): ResultadoTinta => ({ ok: false, codigo: "draw_limit", motivo: "draw_limit: too many drawings this turn" })),
     };
 
     const ej = new EjecutorDom({ tinta: tintaMock, elementoEn, resaltar: () => {} });
@@ -271,9 +272,9 @@ describe("FTI1221D · ejecutor con tinta en modo guía", () => {
 
   it("el puerto de tinta recibe la orden completa con sus argumentos", async () => {
     const recibida: Orden | null = null;
-    const tintaMock: PuertosDom["tinta"] = {
-      aplicar: vi.fn((o: Orden) => {
-        return { ok: true, trazo: { id: "t1", forma: "box", args: o.args, geometria: null, color: "#007fff", creado: Date.now(), ttl: Infinity }, quitados: [] };
+    const tintaMock: PuertoTinta = {
+      aplicar: vi.fn((o: Orden): ResultadoTinta => {
+        return { ok: true, trazo: { id: "t1", forma: "box", args: o.args, geometria: null, color: "#007fff", creado: Date.now(), ttl: Infinity } as Trazo, quitados: [] };
       }),
     };
 
