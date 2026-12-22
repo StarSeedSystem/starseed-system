@@ -382,6 +382,9 @@ mueve los bytes (Node en vez de la capa nativa). Con `esbuild` queda en un archi
 - `--plan "esperar|2;…"` espera segundos; `esperar|<hora unix>` hace que dos clientes empiecen a la vez.
 - `--una-por-mensaje` se comporta como una app anterior, que abre una conexión por trama.
 - No prueba lo que es de la app: permisos del sistema, Bluetooth, que siga en segundo plano ni el proxy del aparato.
+- `--app IP,IP --ip MÍA` habla con apps instaladas, como una neurona de otra cuenta: prueba el reparto sin una segunda cuenta.
+  Pide una dirección solo para ella en esa red (en macOS, un alias de `en0`, con contraseña de administrador), porque la app
+  reconoce a sus vecinas por la IP y siempre les contesta al 47071. Su faro va solo a esas apps.
 
 Medido el 2026-12-22 por el Wi-Fi de casa entre la Mac y la Maggabox (enlace en bruto: de 5,3 a 9,2 Mb/s):
 

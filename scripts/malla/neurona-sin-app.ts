@@ -1,10 +1,14 @@
 /**
  * Neurona de prueba SIN app: la lógica real del internet gratuito (servicio, enlace público, firma, túneles y puerta.cjs) en un
  * proceso de Node, con la red local de la app imitada por TCP y UDP de verdad. Un proceso = una neurona = una «cuenta».
+ *
+ * Con `--app IP,IP` habla con apps StarSeed OS de verdad (su faro y su canal local), como una neurona de otra cuenta. Necesita
+ * una dirección propia (`--ip`): la app reconoce a sus vecinas por la IP y contesta siempre al puerto 47071.
  */
 import http from "node:http";
 import net from "node:net";
 import dgram from "node:dgram";
+import { randomBytes } from "node:crypto";
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 
@@ -22,6 +26,11 @@ const IDA_VUELTA = Number(arg("ida-vuelta", "0"));
 const PICOS = Number(arg("picos", "0"));
 const SITIO_LOCAL = Number(arg("sitio-local", "0"));
 const dormir = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+/** Apps de verdad a las que se presenta. */
+const APPS = arg("app").split(",").filter(Boolean);
+const MIA = arg("ip");
+const PUERTO_APP = 47071;
+const PUERTO_FARO_APP = 47070;
 const PUERTO_FARO = Number(arg("faro", "47170"));
 const GRUPO = "239.255.70.83";
 const t0 = Date.now();
@@ -40,8 +49,9 @@ g.dispatchEvent = ev.dispatchEvent.bind(ev);
 Object.defineProperty(globalThis, "navigator", { value: { onLine: true, userAgent: "node" }, configurable: true });
 
 /* ── red local de la app: SSM1 por TCP con acuse, y faro UDP multicast ── */
-const vip = (n: number) => `192.168.222.${n}`;
-const vecinos = new Map<number, { ip: string; puerto: number; visto: number }>();
+const vip = (n: number | string) => `192.168.222.${n}`;
+/** Por la IP que ve la lógica: la suya si es una app, `192.168.222.N` si es otra neurona de prueba. */
+const vecinos = new Map<string, { ip: string; puerto: number; visto: number }>(APPS.map((ip) => [ip, { ip, puerto: PUERTO_APP, visto: Infinity }]));
 const cuenta = { enviados: 0, fallidos: 0, recibidos: 0, bytes: 0, msSuma: 0, cortados: 0, conexiones: 0 };
 const trama = (tipo: number, cuerpo: string): Buffer => {
   const b = Buffer.from(cuerpo, "utf8");
@@ -80,16 +90,17 @@ let atendiendo = 0;
 const oyente = net.createServer((s) => {
   s.setNoDelay(true);
   const leer = lector(s);
+  const de = (s.remoteAddress ?? "").replace(/^::ffff:/, "");
   void (async () => {
     for (let espera = 3000; ; espera = 20_000) {
       const texto = await leer(espera);
       if (texto === null) break;
       if (atendiendo >= 8) { cuenta.cortados++; break; }
       atendiendo++;
-      const { v, j } = JSON.parse(texto) as { v: number; j: string };
+      const { v, j } = APPS.length ? { v: de, j: texto } : (JSON.parse(texto) as { v: number; j: string });
       cuenta.recibidos++;
       s.write(trama(2, UNA_POR_MENSAJE ? '{"ok":true}' : '{"ok":true,"sigue":true}'));
-      alLlegar(vip(v), j);
+      alLlegar(APPS.length ? de : vip(v), j);
       atendiendo--;
       if (UNA_POR_MENSAJE) return void s.end();
     }
@@ -97,7 +108,7 @@ const oyente = net.createServer((s) => {
   })();
 });
 async function enviar(ip: string, json: string): Promise<{ ok: boolean; valor?: { ms: number }; motivo?: string }> {
-  const v = vecinos.get(Number(ip.split(".")[3]));
+  const v = vecinos.get(ip);
   if (!v) return { ok: false, motivo: "sin vecino" };
   const t = Date.now();
   const clave = `${v.ip}:${v.puerto}`;
@@ -111,13 +122,13 @@ async function enviar(ip: string, json: string): Promise<{ ok: boolean; valor?: 
   libres.set(clave, reserva);
   if (IDA_VUELTA) await dormir(IDA_VUELTA * (1.5 + Math.random() * 0.4) + (Math.random() < PICOS ? IDA_VUELTA * 4 : 0)); // abrir la conexión y que llegue la trama
   if (!c) {
-    const s = net.connect({ host: v.ip, port: v.puerto, noDelay: true });
+    const s = net.connect({ host: v.ip, port: v.puerto, noDelay: true, ...(APPS.length ? { localAddress: MIA } : {}) });
     c = { s, leer: lector(s), desde: 0 };
     const abierta = await new Promise<boolean>((r) => { const reloj = setTimeout(() => r(false), 2000); s.once("connect", () => (clearTimeout(reloj), r(true))); s.once("close", () => (clearTimeout(reloj), r(false))); });
     if (!abierta) { s.destroy(); return mal("sin conexión"); }
     cuenta.conexiones++;
   }
-  c.s.write(trama(1, JSON.stringify({ v: N, j: json })));
+  c.s.write(trama(1, APPS.length ? json : JSON.stringify({ v: N, j: json })));
   const acuse = await c.leer(3000);
   if (acuse === null) { c.s.destroy(); return mal("sin acuse"); }
   if (IDA_VUELTA) await dormir(IDA_VUELTA / 2);
@@ -128,6 +139,25 @@ async function enviar(ip: string, json: string): Promise<{ ok: boolean; valor?: 
   return { ok: true, valor: { ms: Date.now() - t } };
 }
 
+/** El faro anónimo de `faro.rs` (sin clave de cuenta), solo a las apps de la prueba: el resto de la red no se entera. */
+async function anunciarseALasApps(): Promise<void> {
+  if (!net.isIPv4(MIA)) throw new Error("--app necesita --ip con una dirección solo para esta neurona");
+  const s = dgram.createSocket("udp4");
+  await new Promise<void>((r) => s.bind(0, MIA, () => r()));
+  const faro = (): void => {
+    const b = Buffer.alloc(37);
+    b.write("SSF1", 0, "latin1");
+    b[4] = 1;
+    b.writeUInt32BE(Math.floor(Date.now() / 300_000), 6);
+    randomBytes(8).copy(b, 10);
+    b.writeUInt16BE(PUERTO_APP, 18);
+    b[20] = 1; // escritorio
+    for (const ip of APPS) s.send(b, PUERTO_FARO_APP, ip);
+  };
+  faro();
+  setInterval(faro, 8000);
+}
+
 async function principal(): Promise<void> {
   const req = createRequire(process.argv[1]);
   const P = req("./puerta.cjs") as { crearPuertaLocal(o?: unknown): { manejar(q: http.IncomingMessage, r: http.ServerResponse): void; parar(): void } };
@@ -135,27 +165,29 @@ async function principal(): Promise<void> {
   const srv = http.createServer((q, r) => nodo.manejar(q, r));
   await new Promise<void>((r) => srv.listen(0, "127.0.0.1", r));
   const base = `http://127.0.0.1:${(srv.address() as net.AddressInfo).port}/__starseed/puerta/`;
-  await new Promise<void>((r) => oyente.listen(Number(arg("puerto", "0")), "0.0.0.0", r));
+  await new Promise<void>((r) => APPS.length ? oyente.listen(PUERTO_APP, MIA, r) : oyente.listen(Number(arg("puerto", "0")), "0.0.0.0", r));
   const miPuerto = (oyente.address() as net.AddressInfo).port;
 
-  const faro = dgram.createSocket({ type: "udp4", reuseAddr: true });
-  faro.on("message", (m, r) => {
-    try {
-      const x = JSON.parse(m.toString()) as { n: number; p: number; ip?: string };
-      if (x.n !== N) vecinos.set(x.n, { ip: r.address, puerto: x.p, visto: Date.now() });
-    } catch { /* no es mío */ }
-  });
-  await new Promise<void>((r) => faro.bind(PUERTO_FARO, () => r()));
-  const mia = arg("ip");
-  faro.addMembership(GRUPO, mia || undefined);
-  if (mia) faro.setMulticastInterface(mia);
-  faro.setMulticastLoopback(true);
-  const anunciar = () => faro.send(JSON.stringify({ n: N, p: miPuerto }), PUERTO_FARO, GRUPO);
-  anunciar();
-  setInterval(anunciar, 2000);
+  if (APPS.length) await anunciarseALasApps();
+  else {
+    const faro = dgram.createSocket({ type: "udp4", reuseAddr: true });
+    faro.on("message", (m, r) => {
+      try {
+        const x = JSON.parse(m.toString()) as { n: number; p: number; ip?: string };
+        if (x.n !== N) vecinos.set(vip(x.n), { ip: r.address, puerto: x.p, visto: Date.now() });
+      } catch { /* no es mío */ }
+    });
+    await new Promise<void>((r) => faro.bind(PUERTO_FARO, () => r()));
+    faro.addMembership(GRUPO, MIA || undefined);
+    if (MIA) faro.setMulticastInterface(MIA);
+    faro.setMulticastLoopback(true);
+    const anunciar = () => faro.send(JSON.stringify({ n: N, p: miPuerto }), PUERTO_FARO, GRUPO);
+    anunciar();
+    setInterval(anunciar, 2000);
+  }
   // Vecinas que el faro no alcanza (cortafuegos): «2=127.0.0.1:47302,3=192.168.0.15:47301».
   const fijas = arg("fijas").split(",").filter(Boolean).map((x) => /^(\d+)=(.+):(\d+)$/.exec(x)!);
-  const fijar = () => fijas.forEach(([, n, ip, p]) => vecinos.set(Number(n), { ip, puerto: Number(p), visto: Date.now() }));
+  const fijar = () => fijas.forEach(([, n, ip, p]) => vecinos.set(vip(n), { ip, puerto: Number(p), visto: Date.now() }));
   fijar();
   setInterval(fijar, 2000);
 
@@ -178,7 +210,7 @@ async function principal(): Promise<void> {
     publico: async (nec) => {
       const v = crearVinculoVivo(nec, {
         llamar: (async (c: string, a?: Record<string, unknown>) => {
-          if (c === "malla_local_estado") return { ok: true, valor: { max_cuerpo: 262144, limite_mensajes: 900, limite_ventana_ms: 10000, vecinos: [...vecinos].filter(([, x]) => Date.now() - x.visto < 20_000).map(([n]) => ({ ip: vip(n), neurona: null, puerto: 47071, canal: true })) } };
+          if (c === "malla_local_estado") return { ok: true, valor: { max_cuerpo: 262144, limite_mensajes: 900, limite_ventana_ms: 10000, vecinos: [...vecinos].filter(([, x]) => Date.now() - x.visto < 20_000).map(([ip]) => ({ ip, neurona: null, puerto: PUERTO_APP, canal: true })) } };
           if (c === "malla_local_enviar") return enviar(String(a?.ip), String(a?.json));
           return { ok: false, motivo: "sin radio" };
         }) as never,
