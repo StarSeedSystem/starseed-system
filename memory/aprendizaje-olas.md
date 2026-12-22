@@ -9777,3 +9777,17 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
 - `PTE1222A` — otra cosa
 - `PTE1222C` — otra cosa
+
+## 2026-12-22 11:22 · auto-1222-105535
+
+**Lo que se pidió.** Mando
+
+**Resultado.** 4 de 6 integradas. 2 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 2 tareas se fueron por lo mismo — otra cosa (DR1222-3, RIM-diaria-arreglar-el-lector-637b19-v2). Es 33 % de la ola.
+- claude/opus integró 3 tareas sin fallar una.
+
+**Lo que quedó fuera, una por una:**
+- `DR1222-3` — otra cosa: NO APLICA: el Dream diario ya cambia solo de modelo y de proveedor, y lo hace al primer fallo, no al segundo
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
