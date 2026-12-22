@@ -373,7 +373,7 @@ export interface NotasApp {
 }
 
 /** Las notas de esta neurona. No lee con `paraPrompt`: cada lectura suya guarda una nota vacía y expulsa las reales. */
-export const NOTAS_NEURONA: NotasApp = {
+const NOTAS_NEURONA: NotasApp = {
   agregar: (app, texto) => void agregarNota(app, texto),
   leer: (app) => ALMACEN.get(app) ?? [],
 };
