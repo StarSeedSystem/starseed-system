@@ -93,6 +93,12 @@ REGLAS = [
     ("servidor-cliente", ("escritor", "revisor"),
      "Un módulo que importa `node:*` es solo de servidor: sus tipos puros van aparte; una ruta de Next solo exporta GET/POST/config.",
      "metagenesis.md · Publicar"),
+    # (SEG1222B7) Las funciones nuevas de la base ya no nacen abiertas a visitantes; cada una
+    # dice a quién se abre y la guardia de migraciones lo exige. (No va al revisor: su contexto
+    # es de 900 caracteres y desplazaría «citar»; la guardia ya frena lo que se le escape.)
+    ("funciones-sql", ("escritor", "supervisor", "subagente"),
+     "SQL: toda función nueva o reescrita declara a quién se abre en su migración (`revoke execute … from public, anon` y `grant execute … to authenticated` o solo `service_role`).",
+     "scripts/puente/test_migraciones_funciones_1222.py · guardia"),
     ("bloqueante", ("revisor",),
      "Bloqueante SOLO por un defecto visible en el código mostrado que rompa comportamiento, seguridad o datos; la falta de contexto es riesgo, no bloqueo.",
      "scripts/enjambre/starseed-enjambre.py · revisar"),
