@@ -16,10 +16,6 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { Download, Lock, MousePointer2, ShieldCheck, Upload } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
-  AjustesEntradaControl,
-  AjustesAtajosControl,
-  ToleranciaEntrada,
-  VelocidadEntrada,
   CAPAS_CONTROL,
   CLAVE_AJUSTES_CONTROL,
   ETIQUETA_CAPA,
@@ -42,9 +38,13 @@ import {
   receptoresDe,
   receptoresSinConsentimiento,
   type AjustesControlDirecto,
+  type AjustesEntradaControl,
+  type AjustesAtajosControl,
   type CapaControl,
   type ParcheAjustesControl,
   type PoliticaCapa,
+  type ToleranciaEntrada,
+  type VelocidadEntrada,
 } from "@/lib/control-directo/perfil";
 
 const ETIQUETA_NIVEL: Record<string, string> = {

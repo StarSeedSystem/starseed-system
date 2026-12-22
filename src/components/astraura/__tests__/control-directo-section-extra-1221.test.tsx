@@ -30,13 +30,15 @@ describe("ControlDirectoSection extra", () => {
 
   it("grabar ctrl+shift+h como hablar y luego el mismo como abrir muestra aviso de conflicto y no guarda el segundo", () => {
     render(<ControlDirectoSection ahora={AHORA} />);
+    fireEvent.click(screen.getByRole("button", { name: "Grabar nuevo atajo para hablar" }));
     act(() => {
-      fireEvent.keyDown(window, { ctrlKey: true, shiftKey: true, key: "h" });
+      fireEvent.keyDown(window, { ctrlKey: true, shiftKey: true, key: "H" });
     });
     const a1 = leerAjustesControl();
     expect(a1.atajos.hablar).toBe("ctrl+shift+h");
+    fireEvent.click(screen.getByRole("button", { name: "Grabar nuevo atajo para abrir" }));
     act(() => {
-      fireEvent.keyDown(window, { ctrlKey: true, shiftKey: true, key: "h" });
+      fireEvent.keyDown(window, { ctrlKey: true, shiftKey: true, key: "H" });
     });
     const a2 = leerAjustesControl();
     expect(a2.atajos.abrir).toBe("open");
@@ -44,7 +46,7 @@ describe("ControlDirectoSection extra", () => {
     expect(aviso.textContent).toMatch(/choca/);
   });
 
-  it("existe el texto «Esc dos veces lo para todo» y no hay control para cambiarlo", () => {
+  it("existe el texto «Esc dos veces lo para todo» y no hay ningún control para cambiarlo", () => {
     render(<ControlDirectoSection />);
     expect(screen.getByText(/Esc dos veces lo para todo/)).toBeTruthy();
     expect(screen.queryByRole("checkbox", { name: /esc|cierre|salir/i })).toBeNull();
