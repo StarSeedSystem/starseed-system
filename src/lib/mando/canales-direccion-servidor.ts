@@ -377,6 +377,8 @@ export async function enviarMensajeCanalEspecializado(
     texto: string,
     origen = "metagenesis",
     respuestaA?: RespuestaArchivoCanal,
+    // Lo escribe una persona en la consola de esta máquina: es lo que permite aprobar un mensaje de contacto.
+    desdeConsolaLocal = false,
 ): Promise<{
     ok: boolean;
     id?: string;
@@ -416,6 +418,7 @@ export async function enviarMensajeCanalEspecializado(
         });
         args.push("--respuesta-a", respuestaJson);
     }
+    if (desdeConsolaLocal && canal === "contactos") args.push("--consola-local");
     const { stdout } = await ejecutarArchivo("python3", args, {
         cwd: raiz,
         env,
