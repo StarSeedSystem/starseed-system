@@ -53,6 +53,7 @@ function obtenerIdReceptor(hostname: string): string {
     "openai.com": "externos-pago",
     "anthropic.com": "externos-pago",
     "api.openai.com": "externos-pago",
+    "ai-gateway.vercel.sh": "externos-pago",
   };
   // El dominio exacto o un subdominio suyo
   for (const [key, id] of Object.entries(mapa)) {

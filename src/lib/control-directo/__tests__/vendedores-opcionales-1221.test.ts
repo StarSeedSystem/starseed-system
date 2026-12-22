@@ -6,6 +6,8 @@
 import { describe, expect, it } from "vitest";
 import { CADENA_PLAN_POR_DEFECTO, crearPlanificador, cuerpoResponses, resolverEspec, type EslabonPlan, type OpcionesPlanificador } from "../planificador";
 import { RespuestaTruncada } from "../sesion-turnos";
+import { ajustesPorDefecto } from "../perfil";
+import { urlPermitida } from "../privacidad";
 
 const sse = (...eventos: object[]): Response => new Response(eventos.map((e) => `data: ${JSON.stringify(e)}\n\n`).join(""));
 const PAGO = (spec: string): EslabonPlan[] => [{ fuente: "externo-pago", especs: [spec] }];
@@ -39,6 +41,13 @@ describe("vendedores externos opcionales", () => {
   it("la cadena por defecto no los contiene", () => {
     const especs = CADENA_PLAN_POR_DEFECTO.flatMap((e) => e.especs ?? []);
     expect(especs.filter((s) => /^(vercel|openai-responses):/.test(s))).toEqual([]);
+  });
+
+  it("el gateway de Vercel pide el consentimiento de pago, no el gratuito", () => {
+    const con = (id: string) => ({ ...ajustesPorDefecto(), consentimiento: { receptores: [id], aceptadoEn: null } });
+    const url = "https://ai-gateway.vercel.sh/v1/chat/completions";
+    expect(urlPermitida(url, con("externos-gratis"))).toBe(false);
+    expect(urlPermitida(url, con("externos-pago"))).toBe(true);
   });
 
   it("forma del cuerpo de Responses: instrucciones aparte, entrada por partes y sin guardar", () => {
