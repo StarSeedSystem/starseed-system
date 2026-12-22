@@ -24,9 +24,11 @@ import {
   receptoresSinConsentimiento,
   tipoDestinoDe,
   type AjustesControlDirecto,
+  type AjustesHistorialControl,
   type ParcheAjustesControl,
 } from "./perfil";
-import { registroDeEventos } from "./registro";
+import { leerRegistro, registroDeEventos } from "./registro";
+import { AlmacenRegistro, type BackendRegistro } from "./registro-almacen";
 import type { EstadoFinal, EventoSesion, LineaPlan, ResultadoSesion } from "./sesion";
 
 export type EstadoCompanero =
@@ -111,6 +113,8 @@ export interface DependenciasControlUI {
   neurona?: () => { nombre: string; color: string };
   /** Reloj en ms (para Esc Esc y la pausa). */
   reloj?: () => number;
+  /** Dónde se guarda el registro cifrado (por defecto, IndexedDB). */
+  backendRegistro?: BackendRegistro;
   /** Intervalo mínimo entre anuncios (ms). Freefall: 1,5 s; StarSeed: 1 s. */
   intervaloAnuncioMs?: number;
 }
@@ -158,7 +162,9 @@ export class ControladorControlUI {
   private resolverObjetivo: ((linea: string) => RectViewport | null) | null = null;
   /** Número de la sesión actual: los resultados de una sesión vieja no pisan la nueva. */
   private generacion = 0;
-  /** Registro local de las sesiones del orbe y del dock: solo en memoria, nunca se envía. */
+  /** Motivo por el que no se pudo guardar el registro (`null`: guardado o nada que guardar). */
+  private guardado: Promise<string | null> = Promise.resolve(null);
+  /** Registro local de las sesiones del orbe y del dock: nunca se envía; al cerrar se guarda cifrado. */
   readonly registro = registroDeEventos({ tokens: () => this.control?.resultado?.tokens ?? NaN });
 
   constructor(deps: DependenciasControlUI = {}) {
@@ -370,6 +376,7 @@ export class ControladorControlUI {
       cuentaAtras: a.cuentaAtras,
       mostrarCompanero: a.companero.mostrar,
     });
+    this.guardado = Promise.resolve(null);
     this.anunciar(primerEnsayo ? "Primer uso: ensayo. Te enseño dónde actuaría sin tocar nada." : `Pensando: ${peticion}`);
     let resultado: ResultadoSesion | null = null;
     try {
@@ -384,7 +391,10 @@ export class ControladorControlUI {
         reloj: this.deps.reloj ?? extra.reloj,
         alEvento: (e) => {
           if (gen === this.generacion) this.alEvento(e);
-          if (a.historial.guardar) this.registro.alEvento(e);
+          if (a.historial.guardar) {
+            this.registro.alEvento(e);
+            if (e.tipo === "final") this.guardarSesion(a.historial);
+          }
           try {
             extra.alEvento?.(e);
           } catch {
@@ -408,6 +418,17 @@ export class ControladorControlUI {
       }
     }
     return resultado;
+  }
+
+  /** Cifra en esta neurona la sesión recién cerrada. Solo esa: lo que la persona borró no reaparece. */
+  private guardarSesion(historial: AjustesHistorialControl): void {
+    const sesion = leerRegistro(this.registro.lineas[this.registro.lineas.length - 1] ?? "")[0]?.sesion;
+    const lineas = this.registro.lineas.filter((l) => leerRegistro(l)[0]?.sesion === sesion);
+    const almacen = new AlmacenRegistro({ historial, backend: this.deps.backendRegistro });
+    this.guardado = this.guardado.then(async () => {
+      const r = await almacen.guardar(lineas);
+      return r.ok ? null : r.motivo;
+    });
   }
 
   private alEvento(e: EventoSesion): void {
@@ -463,6 +484,10 @@ export class ControladorControlUI {
     }
     this.poner(parche);
     this.anunciar(`${PALABRA_ESTADO[estado]}. ${r.mensaje}`);
+    const gen = this.generacion;
+    void this.guardado.then((motivo) => {
+      if (motivo && gen === this.generacion) this.poner({ mensaje: `${r.mensaje} ${motivo}`.trim() });
+    });
   }
 
   // ── Confirmar, parar, pausar ────────────────────────────────────────────────

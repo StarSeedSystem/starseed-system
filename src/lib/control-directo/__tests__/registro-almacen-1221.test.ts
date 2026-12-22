@@ -2,7 +2,10 @@
  * Almacén local cifrado del registro (FRE1221B).
  * Adaptado de Freefall (github.com/walidboulanouar/freefall, MIT, Walid Boulanouar).
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { ControladorControlUI } from "../control-ui";
+import type { ControlDirecto } from "../crear-control";
+import { ajustesPorDefecto } from "../perfil";
 import { AlmacenRegistro, type BackendRegistro, type OpcionesAlmacen } from "../registro-almacen";
 
 const DIA = 86_400_000;
@@ -98,5 +101,49 @@ describe("AlmacenRegistro", () => {
     const { backend } = memoria();
     const roto = nuevo({ backend: { ...backend, escribir: async () => Promise.reject(new Error("lleno")) } });
     expect((await roto.almacen.guardar(sesion("a", T0))).ok).toBe(false);
+  });
+});
+
+describe("el orbe y el dock guardan su registro", () => {
+  function interfaz(backend: BackendRegistro, guardar = true) {
+    const ajustes = ajustesPorDefecto();
+    ajustes.historial.guardar = guardar;
+    return new ControladorControlUI({
+      backendRegistro: backend,
+      leerAjustes: () => ajustes,
+      guardarAjustes: () => ajustes,
+      objetivo: () => null,
+      crear: (o) =>
+        ({
+          ejecutar: async () => {
+            o.alEvento?.({ tipo: "turno", turno: 1 });
+            o.alEvento?.({ tipo: "final", final: "done", mensaje: "Listo." });
+            return { final: "done", mensaje: "Listo.", plan: [], dicho: [] };
+          },
+        }) as unknown as ControlDirecto,
+    });
+  }
+
+  it("al cerrar la sesión queda cifrada en el almacén, y lo borrado no reaparece", async () => {
+    const { mapa, backend } = memoria();
+    const almacen = new AlmacenRegistro({ backend, historial: { guardar: true, dias: 14 } });
+    const ui = interfaz(backend);
+    await ui.pedir("pulsa Enviar");
+    await vi.waitFor(async () => expect(await almacen.listar()).toMatchObject([{ estado: "done" }]));
+    const [primera] = await almacen.listar();
+    await almacen.borrarTodo();
+    await ui.pedir("pulsa Guardar");
+    await vi.waitFor(async () => expect(await almacen.listar()).toHaveLength(1));
+    expect(mapa.has(`sesion:${primera.id}`)).toBe(false);
+  });
+
+  it("con el historial apagado no escribe; si no puede guardar, lo dice", async () => {
+    const apagado = memoria();
+    await interfaz(apagado.backend, false).pedir("pulsa Enviar");
+    expect(apagado.mapa.size).toBe(0);
+    const roto = { ...memoria().backend, leer: async () => Promise.reject(new Error("disco")) };
+    const ui = interfaz(roto);
+    await ui.pedir("pulsa Enviar");
+    await vi.waitFor(() => expect(ui.getSnapshot().mensaje).toBe("Listo. No se pudo guardar el registro en esta neurona."));
   });
 });
