@@ -4604,6 +4604,12 @@ Pendiente: almacén cifrado del portapapeles (hoy solo memoria de la pestaña) y
 
 ---
 
+## 2026-12-22 — REP1222B · El reparto de IA se hace solo
+
+El servidor-ia encuentra a los demás nodos propios (los `starseed-*` de SSH), sirve los `.gguf` de cada uno bajo demanda y se
+enciende, se apaga y se ve desde «Reparto entre nodos». Puerta pública con límites, apagada de fábrica y sin conectar: falta
+decidir quién puede usarla. Contrato: `architecture/reparto-modelos-malla-1222.md`.
+
 ## 2026-12-22 — REP1222A · Modelos de IA repartidos entre procesadores, almacenes y nodos
 **Sesión por:** Claude (Opus 5.6), a petición de Maggasukha.
 **Resumen:** Recursos de IA sabe ahora si un modelo cabe entero en un nodo, si Magnitude puede llevarlo entre memoria y

@@ -4,8 +4,8 @@
  * SeccionReparto — «Reparto entre nodos» (REP1222A · architecture/reparto-modelos-malla-1222.md).
  *
  * Enseña lo que presta cada nodo, qué modelo local conviene a Astraura, a cada agente y a cada bot, y
- * cómo se divide un modelo que no cabe en un solo sitio. Todo sale de `reparto.ts` (puro). Aquí no se
- * descarga ni se arranca nada: elegir guarda la decisión, igual que en el resto del panel.
+ * cómo se divide un modelo que no cabe en un solo sitio. Los planes salen de `reparto.ts` (puro) y elegir
+ * solo guarda la decisión; lo que enciende y apaga de verdad es `TarjetaRepartoNodo`, en el propio nodo.
  */
 import { useEffect, useMemo, useState } from "react";
 import { Bot as BotIcon, BrainCircuit, Combine, Drama, Server, type LucideIcon } from "lucide-react";
@@ -30,6 +30,7 @@ import type { Alcance, InventarioRecursos, RequisitosModelo } from "@/lib/recurs
 import { cn } from "@/lib/utils";
 import { BitsBadge, FOCO, fmtGb, fmtNum, todosLosAlmacenes, todosLosProcesadores } from "./piezas";
 import type { ConfirmacionDescarga } from "./seccion-capacidades";
+import { TarjetaRepartoNodo } from "./tarjeta-reparto-nodo";
 
 const FILA = "min-w-0 rounded-xl border border-white/10 bg-white/[0.03] p-2.5";
 const TONOS_PARTE = ["bg-[#007FFF]", "bg-[#39FF14]", "bg-[#FFBF00]", "bg-[#DC143C]"];
@@ -183,6 +184,7 @@ export function SeccionReparto({
     if (!nodos.length) return <Empty text="Todavía no se detectó ningún nodo con memoria para modelos locales." />;
     return (
         <div className="flex min-w-0 flex-col gap-3" data-testid="seccion-reparto">
+            <TarjetaRepartoNodo />
             <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" aria-label="Memoria que presta cada nodo">
                 {nodos.map((n) => (
                     <FilaNodo key={n.id} n={n} />

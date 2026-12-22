@@ -6,17 +6,24 @@
  *   STARSEED_SERVIDOR_IA_TOKEN    (Bearer que piden /v1/* y /motores; nunca se imprime)
  *   STARSEED_SERVIDOR_IA_ORIGENES (orígenes web permitidos, separados por comas; por defecto, el OS local en :9002)
  *   STARSEED_SERVIDOR_IA_PARES    (JSON con los nodos vecinos; por defecto ~/.starseed/servidor-ia-pares.json)
+ *   STARSEED_SERVIDOR_IA_VECINOS  (0 para no buscar solo tus otros nodos por SSH; por defecto los busca)
  *
  * El archivo de pares es una lista de `{ id, nombre, base, tokenVar?, publico? }`. El token de un
- * vecino nunca va en el archivo: `tokenVar` dice qué variable de entorno lo tiene.
+ * vecino nunca va en el archivo: `tokenVar` dice qué variable de entorno lo tiene. Además entran solos
+ * los nodos `starseed-*` de ~/.ssh/config que tengan su servidor-ia (src/vecinos.mjs).
+ * Los .gguf de ~/.starseed/motores-ia/modelos se sirven solos (src/motor-propio.mjs).
+ * ~/.starseed/servidor-ia-publico.json con `"activo": true` abre la puerta pública (src/publica.mjs).
  */
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
 import { serve } from "@hono/node-server";
 
 import { crearApp } from "../src/app.mjs";
+import { cuidarMotor } from "../src/motor-propio.mjs";
+import { crearAppPublica, leerOferta, PUERTO_PUBLICO } from "../src/publica.mjs";
+import { buscarVecinos, nodosDeSsh } from "../src/vecinos.mjs";
 
 const puerto = Number(process.env.STARSEED_SERVIDOR_IA_PUERTO || 4480);
 const host = process.env.STARSEED_SERVIDOR_IA_HOST || "127.0.0.1";
@@ -37,6 +44,51 @@ function leerPares() {
         return [];
     }
 }
-serve({ fetch: crearApp({ token, origenes, pares: leerPares() }).fetch, port: puerto, hostname: host }, (i) => {
+const enStarseed = (nombre) => join(homedir(), ".starseed", nombre);
+function leerJson(ruta) {
+    try {
+        return JSON.parse(readFileSync(ruta, "utf8"));
+    } catch {
+        return null;
+    }
+}
+function nodosPropios() {
+    if (process.env.STARSEED_SERVIDOR_IA_VECINOS === "0") return [];
+    try {
+        return nodosDeSsh(readFileSync(join(homedir(), ".ssh", "config"), "utf8"));
+    } catch {
+        return [];
+    }
+}
+
+const declarados = leerPares();
+const motor = cuidarMotor(homedir());
+const vecinos = buscarVecinos(nodosPropios());
+const app = crearApp({ token, origenes, pares: () => [...declarados, ...vecinos.pares()] });
+serve({ fetch: app.fetch, port: puerto, hostname: host }, (i) => {
     console.log(`servidor-ia escuchando en http://${host}:${i.port} (${token ? "con token" : "solo esta máquina"})`);
 });
+
+const oferta = leerOferta(leerJson(enStarseed("servidor-ia-publico.json")));
+if (oferta.activo) {
+    const rutaUso = enStarseed("servidor-ia-publico-uso.json");
+    const uso = { dia: "", hechas: 0, ...leerJson(rutaUso) };
+    const alUsar = (u) => {
+        try {
+            writeFileSync(rutaUso, JSON.stringify(u));
+        } catch {
+            /* sin disco: el tope sigue contando en memoria */
+        }
+    };
+    serve({ fetch: crearAppPublica({ interna: app, token, oferta, uso, alUsar }).fetch, port: PUERTO_PUBLICO, hostname: "127.0.0.1" }, () => {
+        console.log(`servidor-ia: puerta pública en 127.0.0.1:${PUERTO_PUBLICO} (${oferta.solicitudesDia} solicitudes al día)`);
+    });
+}
+
+for (const s of ["SIGINT", "SIGTERM"]) {
+    process.on(s, () => {
+        motor.parar();
+        vecinos.parar();
+        process.exit(0);
+    });
+}

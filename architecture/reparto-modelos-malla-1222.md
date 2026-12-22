@@ -61,11 +61,33 @@ node servicios/servidor-ia/bin/repartir.mjs modelo.gguf --ayudante starseed-magg
 Sin GPU en el principal, sus capas son las que **no** se descargan: `--tensor-split` solo nombra a los ayudantes y
 `--gpu-layers` es la suma de sus capas. Con `--gpu-layers 99` todo el modelo se iría a los ayudantes (medido).
 
-**Repartir solicitudes:** los nodos vecinos van en `~/.starseed/servidor-ia-pares.json` (ver el README del servicio).
+**Repartir solicitudes:** el servidor-ia encuentra solo a los demás nodos y no hay que escribir nada.
+
+```bash
+bash scripts/puente/servidor_ia_servicio.sh encender   # macOS y Linux; también «apagar» y «estado»
+```
+
+- **Descubrimiento** (`src/vecinos.mjs`): cada `Host starseed-…` de `~/.ssh/config` es un nodo propio, porque se entra con
+  su llave. Abre un túnel al `127.0.0.1:4480` de cada uno; si contesta un servidor-ia entra en el reparto, si se cae sale y
+  se reintenta entre 30 s y 10 min. `STARSEED_SERVIDOR_IA_VECINOS=0` lo apaga. `~/.starseed/servidor-ia-pares.json` sigue
+  valiendo para nodos que no van por SSH.
+- **Modelos de cada nodo** (`src/motor-propio.mjs`): los `.gguf` de `~/.starseed/motores-ia/modelos` se sirven solos en
+  `127.0.0.1:8798`, si ocupan como mucho el 60 % de la memoria total. Uno cargado a la vez, y a los cinco minutos sin uso
+  suelta la memoria.
+- **Teléfonos y demás neuronas:** en cuanto el servidor-ia contesta, esa neurona lo ofrece a las otras de la cuenta por la
+  malla del navegador (`ia-por-malla.ts`).
+
 Astraura los usa con la fuente «Tus nodos (reparto StarSeed)»: `starseed/auto` manda cada solicitud al nodo libre más
 capaz y `starseed/conjunto` pregunta a dos o tres modelos de familias distintas y el más capaz une las respuestas.
 
-**En la pantalla:** `/agent?tab=recursos-ia` → «Reparto entre nodos».
+**Ofrecer un nodo a la capa pública** (`src/publica.mjs`): apagado de fábrica. Con `"activo": true` en
+`~/.starseed/servidor-ia-publico.json` abre otra puerta en `127.0.0.1:4482`. Límites, que el dueño cambia ahí mismo:
+`solicitudesDia` (200), `maxTokens` (512) y `maxEntradaKb` (32). Solo conversa con los modelos de ESE nodo, una solicitud
+a la vez, cede si el dueño está usando la IA, no acepta herramientas ni elegir modelo, no enseña el catálogo y no guarda
+lo que se pregunta.
+
+**En la pantalla:** `/agent?tab=recursos-ia` → «Reparto entre nodos». Donde el OS corre en el propio nodo, ahí mismo se
+enciende y apaga el servidor-ia, se ve qué nodos contestan y se parte un modelo entre nodos (`/api/mando/reparto-ia`).
 
 ## 5. Qué corre dónde
 
@@ -97,7 +119,6 @@ servicio no llegó a contestar en 100 s con 300 a 800 MB de RAM libres: ahí con
 
 ## 7. Lo que falta
 
-- Que Genesis encienda y apague `repartir.mjs` desde la pantalla: hoy el plan se ve ahí y se lanza desde la terminal.
-- Que la malla descubra sola los pares del servidor-ia: hoy se escriben en su archivo.
-- Ofrecer un nodo a la capa pública con su límite de uso y su medidor.
+- La puerta pública está lista, pero nadie de fuera llega a ella: falta que Maggasukha decida quién puede usarla y, según
+  eso, el relevo por la malla y su interruptor en la pantalla.
 - El guion para Windows.

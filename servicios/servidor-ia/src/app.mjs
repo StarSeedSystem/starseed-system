@@ -17,7 +17,9 @@ import { Hono } from "hono";
 import { bearerAuth } from "hono/bearer-auth";
 import { cors } from "hono/cors";
 
-export const VERSION = "1.1.0";
+import { MOTOR_PROPIO } from "./motor-propio.mjs";
+
+export const VERSION = "1.2.0";
 
 /** Motores que conoce (todos en el bucle local de la neurona). */
 export const MOTORES = [
@@ -35,6 +37,7 @@ export const MOTORES = [
     // el que StarSeed arranca entero o repartido entre nodos propios (deploy/reparto-ia).
     { id: "magnitude", nombre: "Magnitude", base: "http://127.0.0.1:10100/inference/v1" },
     { id: "llama-cpp", nombre: "llama.cpp (StarSeed)", base: "http://127.0.0.1:8796/v1" },
+    MOTOR_PROPIO,
 ];
 export const LAYA = "http://127.0.0.1:4470/v1/systemone";
 const CATALOGO_MS = 30_000;
@@ -135,11 +138,12 @@ function errorOpenAI(c, estado, mensaje, codigo) {
 
 /**
  * `pares`: servidores de IA de otros nodos, `{ id, nombre, base, token?, publico? }`. Un par con
- * `publico: true` no es de la cuenta: solo recibe solicitudes marcadas como públicas.
+ * `publico: true` no es de la cuenta: solo recibe solicitudes marcadas como públicas. Puede ser una
+ * función: los vecinos que se descubren solos (src/vecinos.mjs) entran y salen mientras el servidor corre.
  */
 export function crearApp({ token = "", motores = MOTORES, pares = [], fetchImpl = fetch, origenes = [], laya = LAYA } = {}) {
     const app = new Hono();
-    const destinos = [...motores, ...validarPares(pares).map((p) => ({ ...p, nombre: p.nombre || p.id, par: true }))];
+    const destinos = () => [...motores, ...validarPares(typeof pares === "function" ? pares() : pares).map((p) => ({ ...p, nombre: p.nombre || p.id, par: true }))];
     const ocupados = {};
     let cache = { t: 0, data: [] };
 
@@ -151,8 +155,9 @@ export function crearApp({ token = "", motores = MOTORES, pares = [], fetchImpl 
 
     async function catalogo(fresco = false) {
         if (!fresco && Date.now() - cache.t < CATALOGO_MS) return cache.data;
+        const ahora = destinos();
         const porMotor = await Promise.all(
-            destinos.map(async (motor) => {
+            ahora.map(async (motor) => {
                 try {
                     const r = await fetchImpl(`${motor.base}/models`, { headers: cabeceras(motor), signal: AbortSignal.timeout(SONDA_MS) });
                     if (!r.ok) return { motor, modelos: [] };
@@ -163,8 +168,8 @@ export function crearApp({ token = "", motores = MOTORES, pares = [], fetchImpl 
                 }
             }),
         );
-        const publicos = new Set(destinos.filter((d) => d.publico).map((d) => d.id));
-        const remotos = new Set(destinos.filter((d) => d.par).map((d) => d.id));
+        const publicos = new Set(ahora.filter((d) => d.publico).map((d) => d.id));
+        const remotos = new Set(ahora.filter((d) => d.par).map((d) => d.id));
         cache = {
             t: Date.now(),
             data: unirCatalogos(porMotor).map((m) => ({ ...m, ...(remotos.has(m.owned_by) ? { par: true } : {}), ...(publicos.has(m.owned_by) ? { publico: true } : {}) })),
@@ -181,7 +186,8 @@ export function crearApp({ token = "", motores = MOTORES, pares = [], fetchImpl 
 
     /** Una solicitud entera a un destino, contando su carga hasta que termina de verdad. */
     async function pedir(modelo, cuerpo, signal) {
-        const d = destinos.find((x) => x.id === modelo.owned_by);
+        const d = destinos().find((x) => x.id === modelo.owned_by);
+        if (!d) throw new Error("ese nodo ya no está");
         ocupados[d.id] = (ocupados[d.id] || 0) + 1;
         let suelto = false;
         const soltar = () => {
@@ -264,7 +270,7 @@ export function crearApp({ token = "", motores = MOTORES, pares = [], fetchImpl 
     app.get("/motores", async (c) => {
         const data = await catalogo(c.req.query("fresco") === "1");
         return c.json({
-            motores: destinos.map((m) => ({
+            motores: destinos().map((m) => ({
                 id: m.id,
                 nombre: m.nombre,
                 modelos: data.filter((x) => x.owned_by === m.id).length,
@@ -327,5 +333,7 @@ export function crearApp({ token = "", motores = MOTORES, pares = [], fetchImpl 
         }
     });
 
+    /** Solicitudes en marcha ahora: la puerta pública cede si hay alguna. */
+    app.enMarcha = () => Object.values(ocupados).reduce((a, b) => a + b, 0);
     return app;
 }
