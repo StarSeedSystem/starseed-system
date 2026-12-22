@@ -356,11 +356,11 @@ export function textoDialogoDom(d: Element): string {
   return textoDialogo(limpio(titulo), textos);
 }
 
-/** Nombre de un antecesor con nombre propio (para controles sin nombre: icono dentro de «Acciones»). */
-function antecesorConNombre(el: Element): string {
+/** Nombre de un antecesor con nombre propio (para controles sin nombre: icono dentro de «Acciones»), sin salir de `limite`. */
+function antecesorConNombre(el: Element, limite: ParentNode): string {
   let p = el.parentElement;
   let saltos = 0;
-  while (p && saltos < 6) {
+  while (p && saltos < 6 && limite.contains(p)) {
     const n = p.getAttribute("aria-label") || p.getAttribute("title") || "";
     if (n.trim()) return limpio(n);
     if (p.matches?.('[role="dialog"], dialog, main, body')) return "";
@@ -464,17 +464,34 @@ export function fotoDom(el: Element): FotoElemento | null {
 }
 
 /**
+ * La sección que la persona eligió compartir (`data-seccion`), o null si no está en la página. Una pestaña
+ * o un botón con esa marca lleva a la sección, no es la sección. Se compara el valor: el nombre guardado
+ * nunca entra en un selector.
+ */
+export function raizDeSeccion(seccion: string | null | undefined): Element | null {
+  if (!seccion || typeof document === "undefined") return null;
+  return Array.from(document.querySelectorAll("[data-seccion]"))
+    .find((el) => el.getAttribute("data-seccion") === seccion && !el.matches(SELECTOR_TABLA) && !esSuperficiePropia(el)) ?? null;
+}
+
+/** Texto del diálogo para la tabla; si el diálogo es más grande que la raíz compartida, solo el de la raíz. */
+function textoDialogoEn(d: Element, raiz: ParentNode | undefined): string {
+  return textoDialogoDom(raiz instanceof Element && !raiz.contains(d) ? raiz : d);
+}
+
+/**
  * El elemento con el foco del teclado en el DOM, como lo ve la compuerta (`ElementContext.focused`):
  * `info` es null si el foco está en el cuerpo (desconocido para Return y Espacio). `propia` dice si el
  * foco está en el orbe, el compañero o un panel del control directo, que nunca reciben teclas. Nunca
- * lleva el valor de un campo secreto.
+ * lleva el valor de un campo secreto. Con `raiz`, un foco de fuera de ella no se cuenta (`info` null).
  */
-export function focoDom(): { info: InfoElemento | null; propia: boolean } {
+export function focoDom(raiz?: ParentNode): { info: InfoElemento | null; propia: boolean } {
   try {
     if (typeof document === "undefined") return { info: null, propia: false };
     const a = document.activeElement;
     if (!a || a === document.body || a === document.documentElement) return { info: null, propia: false };
     if (esSuperficiePropia(a)) return { info: null, propia: true };
+    if (raiz && !raiz.contains(a)) return { info: null, propia: false };
     const r = a.getBoundingClientRect();
     const info: InfoElemento = {
       role: rolDom(a),
@@ -489,7 +506,7 @@ export function focoDom(): { info: InfoElemento | null; propia: boolean } {
     if (capa) {
       info.layer = capa.capa;
       if (capa.capa === "dialog") {
-        const d = textoDialogoDom(capa.contenedor);
+        const d = textoDialogoEn(capa.contenedor, raiz);
         if (d) info.dialog = d;
       }
     }
@@ -500,7 +517,10 @@ export function focoDom(): { info: InfoElemento | null; propia: boolean } {
 }
 
 export interface OpcionesTablaDom {
-  /** Dónde buscar (por defecto, `document`). */
+  /**
+   * Dónde buscar (por defecto, `document`). Con una sección, nada de fuera entra en la tabla: ni sus
+   * elementos, ni el nombre de un antecesor, ni el texto del diálogo que la contiene.
+   */
   raiz?: ParentNode;
   /** Tamaño del viewport (por defecto, `window.innerWidth/innerHeight`). */
   viewport?: { ancho: number; alto: number };
@@ -560,14 +580,14 @@ export function leerTablaDom(opciones: OpcionesTablaDom = {}): TablaDom {
       if (!(cx >= 0 && cx < cuadro.ancho && cy >= 0 && cy < cuadro.alto)) continue;
       const nombre = nombreDe(info.title ?? "", info.label ?? "", info.placeholder ?? "", info.help ?? "");
       if (!nombre) {
-        const ant = antecesorConNombre(el);
+        const ant = antecesorConNombre(el, raiz);
         if (ant) info.ancestor = ant;
       }
       const capa = capaDom(el);
       if (capa) {
         info.layer = capa.capa;
         if (capa.capa === "dialog") {
-          const d = textoDialogoDom(capa.contenedor);
+          const d = textoDialogoEn(capa.contenedor, opciones.raiz);
           if (d) info.dialog = d;
         }
       }

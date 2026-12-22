@@ -13,7 +13,8 @@
 
 import { EntradaUsuario, type ModoCompuerta } from "./compuerta";
 import type { ControlDirecto, OpcionesControlDirecto } from "./crear-control";
-import { canalRemotoReal, type PuertoCanalRemoto, type PuertoMausbot, type PuertosEjecucion } from "./ejecutor";
+import { canalRemotoReal, ejecutorSesionDe, publicarTablaDom, type EjecutorControl, type PuertoCanalRemoto, type PuertoMausbot, type PuertosEjecucion } from "./ejecutor";
+import { mapeoViewport } from "./mapeo";
 import type { RectViewport } from "./objetivo-linea";
 import { colorDe } from "@/lib/neurons/color-publico";
 import { destinosDeLaCuenta } from "./destinos-cuenta";
@@ -29,9 +30,10 @@ import {
 } from "./perfil";
 import { leerRegistro, registroDeEventos } from "./registro";
 import { AlmacenRegistro, type BackendRegistro } from "./registro-almacen";
-import type { EstadoFinal, EventoSesion, LineaPlan, ResultadoSesion } from "./sesion";
+import type { EstadoFinal, EventoSesion, LineaPlan, ResultadoEjecutorSesion, ResultadoSesion } from "./sesion";
+import { esSuperficiePropia, focoDom, raizDeSeccion } from "./tabla-elementos";
 import { CapaTinta } from "./tinta";
-import type { Orden } from "./gramatica-tipos";
+import type { ArgsDibujo, Orden } from "./gramatica-tipos";
 import type { ResultadoTinta } from "./tinta";
 import { crearVozControl, decidirVoz, type DepsVozControl, type OrdenVoz, type VozControl } from "./voz";
 
@@ -385,6 +387,17 @@ export class ControladorControlUI {
       this.poner({ abierta: true, avisoSalida: true, peticion });
       return null;
     }
+    // Compartir solo una sección (dentro del OS). Sin ella delante no se empieza: nunca se abre a toda la pantalla.
+    const privado = a.privacidad.compartir === "seccion" && (this.deps.extra?.destino ?? "os") === "os";
+    const seccion = a.privacidad.seccion;
+    if (privado && !raizDeSeccion(seccion)) {
+      const mensaje = seccion
+        ? `Solo compartes la sección «${seccion}» y no está en esta página. Ábrela, o cambia lo que compartes en Ajustes.`
+        : "Has elegido compartir solo una sección, pero falta decir cuál. Elígela en Ajustes.";
+      this.poner({ abierta: true, peticion, estado: "error", mensaje });
+      this.anunciar(mensaje);
+      return null;
+    }
     const primerEnsayo = a.primerUso === "pendiente";
     const modo = primerEnsayo ? "ensayo" : modoEfectivo(a, { pedido: this.estado.modo });
     const gen = ++this.generacion;
@@ -415,7 +428,9 @@ export class ControladorControlUI {
     try {
       const motor = await this.cargarMotor();
       const base = await motor.opcionesPorAjustes(a);
-      const extra = this.deps.extra ?? {};
+      let propio: ControlDirecto | null = null;
+      const inyectado = this.deps.extra ?? {};
+      const extra = privado ? { ...inyectado, ...soloSeccion(seccion, inyectado, () => propio) } : inyectado;
       const opciones: OpcionesControlDirecto = {
         ...base,
         ...extra,
@@ -440,7 +455,7 @@ export class ControladorControlUI {
           this.anunciar(`Apuntando a ${acc.etiqueta}`);
         }),
       };
-      this.control = await motor.crear(opciones);
+      this.control = propio = await motor.crear(opciones);
       resultado = await this.control.ejecutar(peticion);
       if (gen === this.generacion) this.aplicarResultado(resultado);
     } catch (e) {
@@ -769,6 +784,87 @@ export function puertosConCompanero(
       tinta: {
         aplicar: (orden: Orden): ResultadoTinta => capaTinta.aplicar(orden),
       },
+    },
+  };
+}
+
+// ── Compartir solo una sección (FPR1221F) ─────────────────────────────────────
+
+type PuntoEn = (x: number, y: number) => Element | null;
+
+/** ¿Hay texto de fuera de la sección (flotando encima o detrás) dentro de esa región del viewport? */
+function hayTextoAjeno(raiz: Element, x1: number, y1: number, x2: number, y2: number): boolean {
+  return Array.from(document.body.querySelectorAll("*")).some((el) => {
+    if (raiz.contains(el) || esSuperficiePropia(el)) return false; // el orbe y el compañero nunca se leen
+    if (!el.matches("input, textarea") && !Array.from(el.childNodes).some((n) => n.nodeType === 3 && !!n.textContent?.trim())) return false;
+    const r = el.getBoundingClientRect();
+    const [cx, cy] = [r.left + r.width / 2, r.top + r.height / 2];
+    return r.width > 0 && r.height > 0 && cx >= x1 && cx <= x2 && cy >= y1 && cy <= y2;
+  });
+}
+
+/** Por qué una orden se sale de la sección compartida, o null si se queda dentro. */
+function salidaDeSeccion(o: Orden, raiz: Element | null, ej: EjecutorControl, puntoEn: PuntoEn): ResultadoEjecutorSesion | null {
+  const fuera = (codigo: "off_target_window" | "off_target_element", que: string): ResultadoEjecutorSesion => ({
+    ok: false, codigo, motivo: `${codigo}: ${que} está fuera de la sección que compartes`,
+  });
+  const a = o.args as ArgsDibujo & { key?: string };
+  const { cuadro, espacio } = ej.contexto;
+  const m = mapeoViewport({ ancho: window.innerWidth || 1, alto: window.innerHeight || 1 }, espacio === "norm1000" ? { ancho: 1000, alto: 1000 } : cuadro);
+  const puntos: number[][] = [...(a.pts ?? [])];
+  if (a.x !== undefined && a.y !== undefined) {
+    puntos.push([a.x, a.y]);
+    if (a.w !== undefined && a.h !== undefined) puntos.push([a.x + a.w - 1, a.y + a.h - 1]);
+  }
+  if (a.x1 !== undefined && a.y1 !== undefined) puntos.push([a.x1, a.y1]);
+  if (a.x2 !== undefined && a.y2 !== undefined) puntos.push([a.x2, a.y2]);
+  const vista = puntos.map(([x, y]) => m.aGlobal(x, y));
+  if (o.verbo === "hold" && a.key === "mouse") vista.push(ej.dom.ultimoPunto ?? { x: window.innerWidth / 2, y: window.innerHeight / 2 });
+  if (vista.some((p) => !puntoEn(p.x, p.y))) return fuera("off_target_window", "ese punto");
+  if (raiz && (o.verbo === "inspect" || o.verbo === "copy") && hayTextoAjeno(raiz, vista[0].x, vista[0].y, vista[1].x, vista[1].y)) {
+    return fuera("off_target_window", "parte del texto de esa región");
+  }
+  if (a.el !== undefined) {
+    const tabla = a.table ?? ej.dom.tablas.ultima;
+    const entrada = tabla ? ej.dom.tablas.buscar(tabla, a.el) : null;
+    if (entrada && !raiz?.contains(entrada.ref)) return fuera("off_target_element", `#${a.el}`);
+  }
+  // En ensayo nada se teclea, y el clic ensayado antes no movió el foco: no se juzga por él.
+  const teclea = ej.contexto.modo !== "ensayo" && (o.verbo === "type" || o.verbo === "press" || (o.verbo === "hold" && a.key !== "mouse"));
+  return teclea && !raiz?.contains(document.activeElement) ? fuera("off_target_element", "el foco del teclado") : null;
+}
+
+/**
+ * Modo privado dentro del OS: el cuadro (tabla, foco y texto) sale solo de la sección, y toda orden que se
+ * salga de ella se rechaza antes del ejecutor. La sección se busca cada vez: si desaparece, ni se ve ni se
+ * toca nada. Va sin imagen (la captura recortada es nativa, FFS1221-08). `control` da la sesión ya creada.
+ */
+function soloSeccion(seccion: string | null, extra: Partial<OpcionesControlDirecto>, control: () => ControlDirecto | null): Partial<OpcionesControlDirecto> {
+  const bajo: PuntoEn = extra.puertos?.dom?.elementoEn ?? ((x, y) => document.elementFromPoint?.(x, y) ?? null);
+  const puntoEn: PuntoEn = (x, y) => {
+    const el = bajo(x, y);
+    return el && raizDeSeccion(seccion)?.contains(el) ? el : null;
+  };
+  return {
+    puertos: { ...extra.puertos, dom: { ...extra.puertos?.dom, elementoEn: puntoEn } },
+    observar: extra.observar ?? (async () => {
+      const raiz = raizDeSeccion(seccion) ?? document.createDocumentFragment();
+      const { dom, lineas, gramatica } = publicarTablaDom({ raiz, cuadro: extra.cuadro ?? null });
+      const foco = focoDom(raiz).info;
+      const { APP_STARSEED } = await import("./sesion");
+      return {
+        ancho: dom.cuadro.ancho, alto: dom.cuadro.alto, imagen: null, app: extra.app ?? APP_STARSEED,
+        elementos: lineas, tabla: gramatica, infos: dom.entradas.map((e) => e.info), recortada: dom.recortada, foco,
+        firma: `${lineas.join("\n")}|${foco ? `${foco.role}:${foco.x},${foco.y}:${foco.value ?? ""}` : "-"}`,
+        puntero: extra.cuadro?.puntero ?? null,
+      };
+    }),
+    ejecutor: async (accion, o) => {
+      const ej = control()?.ejecutor;
+      if (!ej) return { ok: false, codigo: "no_target_app", motivo: "la sesión todavía no está lista" };
+      const salida = accion.orden ? salidaDeSeccion(accion.orden, raizDeSeccion(seccion), ej, puntoEn) : null;
+      if (salida) ej.soltarTodo();
+      return salida ?? (extra.ejecutor ?? ejecutorSesionDe(ej))(accion, o);
     },
   };
 }
