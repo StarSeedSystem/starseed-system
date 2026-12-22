@@ -28,6 +28,7 @@ import {
 } from "@/lib/control-directo/perfil";
 import type { ModoCompuerta } from "@/lib/control-directo/compuerta";
 import { colorDe } from "@/lib/neurons/color-publico";
+import { TareasCaja } from "./tareas-caja";
 
 const ETIQUETA_VEREDICTO: Record<LineaPlanUI["veredicto"], { texto: string; clase: string }> = {
   permitir: { texto: "haría", clase: "border-emerald-400/40 bg-emerald-500/15 text-emerald-100" },
@@ -409,6 +410,9 @@ export function CompaneroCaja({ estado: s, controlador: c, confiarSinteticos = f
             </ol>
           </div>
         )}
+
+        {/* Tareas y notas de la app. */}
+        <TareasCaja appNombre="StarSeed OS › Documentos" />
 
         {/* Tras el primer ensayo: elegir modo. */}
         {s.eligiendoModo && !activa && (
