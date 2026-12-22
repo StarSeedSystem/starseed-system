@@ -164,17 +164,20 @@ def _con_claude(prompt: str) -> tuple[str, str] | None:
     ajustes = N.ajustes()
     if not ajustes or not ajustes.get("activo") or not N.claude_puede()[0]:
         return None
-    env = EC._entorno()
-    if EC._token():
-        env["CLAUDE_CODE_OAUTH_TOKEN"] = EC._token()
     modelo = N.id_modelo("sonnet")
+    orden = [EC.CLAUDE_BIN, "-p", "--model", modelo, "--output-format", "json", "--max-turns", "1", "--tools", "",
+             "--no-session-persistence", *N.banderas_ligeras()]
     with tempfile.TemporaryDirectory() as vacia:  # fuera del repo: ni memoria del proyecto ni archivos a mano
-        r = subprocess.run([EC.CLAUDE_BIN, "-p", "--model", modelo, "--output-format", "json", "--max-turns", "1", "--tools", "",
-                            "--no-session-persistence", *N.banderas_ligeras()],
-                           input=prompt, capture_output=True, text=True, timeout=240, cwd=vacia, env=env)
-    doc = json.loads(r.stdout or "{}")
-    texto = str(doc.get("result") or "")
-    return (texto, modelo) if r.returncode == 0 and texto and not doc.get("is_error") else None
+        # La sesión de la Mac primero; el token largo solo si no la hay (launchd sin llavero).
+        for token in (None, EC._token()):
+            env = {**EC._entorno(), **({"CLAUDE_CODE_OAUTH_TOKEN": token} if token else {})}
+            r = subprocess.run(orden, input=prompt, capture_output=True, text=True, timeout=240, cwd=vacia, env=env)
+            doc = json.loads(r.stdout or "{}")
+            texto = str(doc.get("result") or "")
+            if r.returncode == 0 and texto and not doc.get("is_error"):
+                return texto, modelo
+            print(f"[contactos] Claude: {texto[:120] or 'sin respuesta'}", file=sys.stderr)
+    return None
 
 
 def _modelo(prompt: str) -> tuple[str, str]:
