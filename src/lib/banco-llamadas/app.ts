@@ -23,6 +23,7 @@ import type { MensajeMalla } from "@/lib/mensajeria/neuronas/bandeja";
 import type { ViaMensaje } from "@/lib/mensajeria/medios/tipos";
 import type { ResultadoArchivoNeurona } from "@/lib/mensajeria/neuronas/archivos-neurona";
 import type { Args } from "@/lib/control-remoto/niveles";
+import type { EnlaceLocalVivo } from "@/lib/malla/registro-enlaces-locales";
 
 let actor: ActorBanco | null = null;
 let reloj: ReturnType<typeof setInterval> | null = null;
@@ -430,7 +431,89 @@ export function mundoMallaReal(d: DepsMundoMalla = {}): MundoMalla {
             }
             return { ok: r.ok, medio: r.medio, audio: r.audio, video: r.video, reanudacionMs: r.reanudacionMs, ...(r.motivo ? { motivo: r.motivo } : {}) };
         },
+        hacerLlamadaGrupo: async (destinos, duracionMs, plan) => {
+            // GRP1222A · llamada de grupo sin servidor con esas neuronas; cada una contesta por orden de control (o a mano).
+            const { llamadaGrupoDeBanco } = await import("./llamada-grupo-banco");
+            const mb = await import("@/lib/llamadas/medios-banco");
+            mb.permitirMediosSinteticos(120_000);
+            const leer = async () => (await import("@/lib/llamadas/store")).leerLlamadas().activa;
+            try {
+                return await llamadaGrupoDeBanco(
+                    {
+                        empezar: async (pedidas) => {
+                            const { enlacesLocalesVivos } = await import("@/lib/malla/registro-enlaces-locales");
+                            const gm = await import("@/lib/llamadas/grupo-malla");
+                            const motor = await import("@/lib/llamadas/grupo-malla-motor");
+                            const { uidActual } = await import("@/lib/consumo/usuario");
+                            const uid = await uidActual();
+                            if (!uid) return { ok: false, motivo: "sin-cuenta", invitadas: [] };
+                            const todos = enlacesLocalesVivos();
+                            const elegidos = enlacesGrupoBanco(todos, pedidas, plan.via);
+                            if (!elegidos.length) return { ok: false, motivo: `sin-enlace-local vivos=${todos.length}`, invitadas: [] };
+                            const p = gm.planGrupoMalla({ miembros: [uid], miUid: uid, enlaces: motor.enlacesParaGrupo(elegidos), pedido: "video" });
+                            const neuronaDe = new Map(elegidos.map((e) => [e.id, String(e.par.neuronDeviceId ?? "").toLowerCase()]));
+                            const r = await motor.empezarLlamadaGrupoMalla({ hiloId: "cerebro-banco-grupo", tipoChat: "grupo", tipo: "video", titulo: "Prueba de grupo", miembros: [uid], plan: p });
+                            const invitadas = p.invitados.map((i) => neuronaDe.get(i.enlaceId) ?? "").filter(Boolean);
+                            return r.ok ? { ok: true, invitadas } : { ok: false, motivo: r.motivo ?? "no-marca", invitadas };
+                        },
+                        pedirContestar: async (neurona) => {
+                            let s = sesiones.get(neurona);
+                            if (!s) {
+                                s = new SesionHacia(neurona);
+                                sesiones.set(neurona, s);
+                            }
+                            const r = await conTope(s.orden("contestar", { camara: true }), 10_000, null);
+                            return r ? { ok: r.ok, motivo: r.motivo } : { ok: false, motivo: "orden-sin-respuesta" };
+                        },
+                        estado: async () => {
+                            const a = await leer();
+                            if (!a) return { activa: false, otros: 0 };
+                            const e = a.motor.estado();
+                            return { activa: true, otros: (e.participantes ?? []).filter((p) => !p.yo).length, camara: !!e.camara };
+                        },
+                        colgar: async () => {
+                            if (await leer()) (await import("@/lib/llamadas/acciones")).colgarLlamada("orden");
+                        },
+                        ahora: () => Date.now(),
+                        dormir,
+                        anotar: (detalle) => marcarBanco(detalle, destinos[0] ?? null),
+                    },
+                    destinos,
+                    duracionMs,
+                );
+            } finally {
+                mb.cerrarMediosSinteticos();
+            }
+        },
     };
+}
+
+/**
+ * GRP1222A · un enlace local vivo por neurona pedida (el de menor ida y vuelta), del carril pedido si la orden trae uno:
+ * BLE si pide «ble-*», red local si pide «lan-tcp». Puro salvo leer el enlace.
+ */
+export function enlacesGrupoBanco(vivos: EnlaceLocalVivo[], pedidas: string[], via: string): EnlaceLocalVivo[] {
+    const quiere = new Set(pedidas.map((p) => p.toLowerCase()));
+    const esBle = (e: EnlaceLocalVivo) => /ble|blue/i.test(`${e.id} ${e.par.plataforma ?? ""}`);
+    const mejor = new Map<string, { e: EnlaceLocalVivo; rtt: number }>();
+    for (const e of vivos) {
+        const n = String(e.par.neuronDeviceId ?? "").toLowerCase();
+        if (!n || !quiere.has(n)) continue;
+        let abierto = false;
+        let rtt = Number.POSITIVE_INFINITY;
+        try {
+            abierto = e.abierto();
+            rtt = e.rttMs() ?? Number.POSITIVE_INFINITY;
+        } catch {
+            abierto = false;
+        }
+        if (!abierto) continue;
+        if (via.startsWith("ble-") && !esBle(e)) continue;
+        if (via === "lan-tcp" && esBle(e)) continue;
+        const antes = mejor.get(n);
+        if (!antes || rtt < antes.rtt) mejor.set(n, { e, rtt });
+    }
+    return Array.from(mejor.values(), (x) => x.e);
 }
 
 const hechasMalla = new Set<string>();
