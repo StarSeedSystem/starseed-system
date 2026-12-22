@@ -269,6 +269,9 @@ class LosModelosGratuitosSeEncuentran(unittest.TestCase):
             (Path(d) / "c.json").unlink()
             self.assertEqual(PL.obtener_catalogo_freellmapi(lambda u: {"error": "401"}, PL.datetime.now), [])
             self.assertFalse((Path(d) / "c.json").exists())
+            # Uno vacío que ya estuviera guardado tampoco vale: se vuelve a preguntar.
+            (Path(d) / "c.json").write_text(json.dumps({"timestamp": PL.datetime.now().isoformat(), "modelos": []}))
+            self.assertEqual(PL.obtener_catalogo_freellmapi(lambda u: {"data": [{"id": "libre"}]}, PL.datetime.now), ["libre"])
 
 
 if __name__ == "__main__":
