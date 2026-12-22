@@ -189,6 +189,36 @@ function marcarBanco(detalle: string, neurona: string | null): void {
     void import("@/lib/llamadas/voz-datos/diagnostico").then((m) => m.anotarLlamada("banco", neurona, detalle)).catch(() => undefined);
 }
 
+/** BAN1222F: ¿es esta la ventana de arriba? Una copia de la app dentro de un marco no tiene el puente nativo. */
+export function marcoDeLaPagina(w: { top?: unknown; self?: unknown } | undefined = typeof window === "undefined" ? undefined : window): "top" | "marco" {
+    try {
+        return !w || w.top === w.self ? "top" : "marco";
+    } catch {
+        return "marco"; // un marco de otro origen ni deja leer `top`
+    }
+}
+
+/**
+ * BAN1222F: toma la orden en el servidor de la Mac antes de ejecutarla; solo la página que la crea la ejecuta.
+ * Un servidor sin la toma (400) deja seguir, como antes; ya-tomada o un fallo de red, no.
+ */
+export async function tomarOrden(id: string, f: typeof fetch = fetch, marco = marcoDeLaPagina()): Promise<boolean> {
+    try {
+        const r = await f("/api/banco-llamadas", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ tipo: "tomar-orden", id, marco }),
+            cache: "no-store",
+        });
+        if (r.status === 400) return true;
+        if (!r.ok) return false;
+        const j = (await r.json()) as { ok?: unknown };
+        return j.ok === true;
+    } catch {
+        return false;
+    }
+}
+
 /** BAN1130M: escribe el resultado de una orden de prueba como `<id>.resultado.json` (mismo POST que prueba-control). */
 async function escribirResultadoPrueba(id: string, resultado: { ok: boolean; motivo: string }): Promise<void> {
     await fetch("/api/banco-llamadas", {
@@ -575,6 +605,7 @@ async function sondearOrdenMalla(): Promise<void> {
     const o = leerOrdenMalla(orden);
     if (!o || hechasMalla.has(o.id)) return;
     hechasMalla.add(o.id);
+    if (!(await tomarOrden(o.id))) return; // BAN1222F: otra página de la Mac ya la tiene
     try {
         const res = await ejecutarOrdenMalla(o, mundoMallaReal());
         await escribirResultadoPrueba(o.id, { ok: res.ok, motivo: res.motivo });
