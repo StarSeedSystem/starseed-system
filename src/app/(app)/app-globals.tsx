@@ -77,6 +77,12 @@ const ClicDerechoGlobal = dynamic(
   () => import("@/components/variaciones/clic-derecho-global").then((m) => m.ClicDerechoGlobal),
   { ssr: false },
 );
+// Clic derecho del Centro de Creación (contrato §4.3): añade al menú del texto «Editar» (si es tuyo) o
+// «Crear versión alternativa» privada o pública (si no lo es). Se monta UNA vez aquí.
+const ClicDerechoCreacion = dynamic(
+  () => import("@/components/creacion/clic-derecho-creacion").then((m) => m.ClicDerechoCreacion),
+  { ssr: false },
+);
 // Ventanas flotantes del Centro de Creación (contrato §4.2): escucha `starseed:creacion:abrir`
 // y abre la herramienta desde cualquier parte del OS con `abrirHerramientaCreacion(id, {ventana: true})`.
 const HostVentanasCreacion = dynamic(() => import("@/components/creacion/host-ventanas-creacion"), {
@@ -136,6 +142,7 @@ export default function AppGlobals() {
        <MontajeIdioma />
       {/* Ola 1019V: clic derecho global de variaciones + anfitrión de la ventana «Variaciones públicas». */}
       <ClicDerechoGlobal />
+      <ClicDerechoCreacion />
       <VariacionesHost />
       <LimiteDeFallo seccion="global/ventanas-creacion" variante="invisible"><HostVentanasCreacion /></LimiteDeFallo>
       {/* NEU1126E (parte 2): la ventana de neurona («comparte neurona» / «aparato nuevo») en toda la
