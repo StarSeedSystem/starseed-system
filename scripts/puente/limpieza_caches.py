@@ -36,6 +36,10 @@ PREFIJOS_PRUEBAS = ("maggabox", "capas_privadas", "potenciar-pruebas", "cupo-cod
 EDAD_PRUEBAS_S = 12 * 3600
 #: Tamaño «redondo» en MiB (múltiplo entero de 2^20 bytes)
 MIB = 1 << 20
+#: (ALM1222B) Cada arranque de opencode deja una biblioteca de 4,8 MB en el temporal y nadie la borra: el 22-12
+#: había 1 211. Solo ese nombre exacto (punto, 16 hexadecimales, ocho ceros) y con más de 6 h.
+DYLIB_OPENCODE = re.compile(r"^\.[0-9a-f]{16}-0{8}\.dylib$")
+EDAD_DYLIB_S = 6 * 3600
 #: Temporal del usuario (respeta TMPDIR; es donde quedan las tmp* de las pruebas)
 TEMP_USUARIO = tempfile.gettempdir()
 
@@ -116,6 +120,34 @@ def temporales_de_pruebas(candidatas, mtime_fn, ahora, proceso_vivo,
             "temporal_pruebas": True,
         })
     return acciones
+
+
+def bibliotecas_de_opencode(candidatas, mtime_fn, ahora, tamano_mb):  # PURA con inyectados
+    """(ALM1222B) Bibliotecas que opencode extrae en cada arranque, de más de 6 h → acciones «borrar».
+    Un proceso que aún la tuviera cargada sigue funcionando: el sistema guarda el archivo hasta que lo suelta."""
+    acciones = []
+    for r in candidatas or []:
+        if not DYLIB_OPENCODE.match(os.path.basename(str(r))):
+            continue
+        try:
+            m = mtime_fn(r)
+        except OSError:
+            continue
+        if m is None or ahora - m <= EDAD_DYLIB_S:
+            continue
+        acciones.append({"accion": "borrar", "ruta": r, "mb": round(max(tamano_mb(r), 0.0), 1),
+                         "por_que": "biblioteca temporal de un arranque de opencode de hace más de 6 h"})
+    return acciones
+
+
+def carpetas_temporales(temp_usuario=None, comun="/private/tmp"):
+    """Temporal del usuario y /private/tmp, con ruta real y sin repetir (las pruebas dejan restos en los dos)."""
+    rutas = []
+    for r in (temp_usuario or tempfile.gettempdir(), comun):
+        real = os.path.realpath(r)
+        if os.path.isdir(real) and real not in rutas:
+            rutas.append(real)
+    return rutas
 
 
 def vetada(ruta):  # PURA: la lista negra, y nunca una ruta relativa ni con «..»
@@ -240,15 +272,22 @@ def plan(libre_gb, existe, tamano_mb, proceso_vivo, enlace_destino,
             if r not in uso and not proceso_vivo(r):
                 poner("borrar", r, tamano_mb(r), "versión vieja sin procesos (en uso: %s)" % os.path.basename(destino))
     # (TMP1205B · a) temporales de pruebas del usuario
-    temp_dir = tempfile.gettempdir()
-    candidatas = [r for r in os.listdir(temp_dir) if TEMP_PRUEBAS.match(r)]
-    mtime = lambda r: os.path.getmtime(os.path.join(temp_dir, r))
+    # (ALM1222B) Con rutas ABSOLUTAS: hasta el 22-12 iban solo los nombres, `vetada` rechaza toda ruta
+    # relativa y la limpieza no borraba nada (1 807 carpetas del 19-12 seguían en /private/tmp).
     ahora = time.time()
     listar = lambda r: os.listdir(r) if os.path.isdir(r) else []
     tamano_archivo = lambda r: os.path.getsize(r) if os.path.isfile(r) else 0
+    entradas = []
+    for carpeta in carpetas_temporales():
+        try:
+            entradas += [os.path.join(carpeta, n) for n in os.listdir(carpeta)]
+        except OSError:
+            continue
+    propias = [r for r in entradas if TEMP_PRUEBAS.match(os.path.basename(r))
+               and os.path.isdir(r) and not os.path.islink(r)]
     tb_acciones = temporales_de_pruebas(
-        candidatas, mtime, ahora, proceso_vivo, listar, tamano_archivo, tamano_mb
-    )
+        propias, os.path.getmtime, ahora, proceso_vivo, listar, tamano_archivo, tamano_mb
+    ) + bibliotecas_de_opencode(entradas, os.path.getmtime, ahora, lambda r: os.path.getsize(r) / MIB)
     for a in tb_acciones:
         poner(a["accion"], a["ruta"], a["mb"], a["por_que"])
     # el paso «al Drive»: borrarlos JAMÁS (lista negra), pero el viejo viaja con copia verificada;
@@ -290,7 +329,9 @@ def resumen(hecho):
     """PURA. Una línea con los MB liberados y, para que quede anotado, cada ruta tocada."""
     def verbo(accion):
         return {"borrar": "borré", "al_drive": "llevé al Drive"}.get(accion, "recorté")
-    cada = "; ".join("%s %s ≈%d MB" % (verbo(a["accion"]), a["ruta"], a["mb"]) for a in hecho)
+    cada = "; ".join("%s %s ≈%d MB" % (verbo(a["accion"]), a["ruta"], a["mb"]) for a in hecho[:12])
+    if len(hecho) > 12:  # (ALM1222B) los temporales pueden ser cientos: el aviso no los nombra uno a uno
+        cada += "; y %d más ≈%d MB" % (len(hecho) - 12, sum(a["mb"] for a in hecho[12:]))
     return "liberados ≈%d MB según du, fuera de la lista blanca de Genesis: %s" % (sum(a["mb"] for a in hecho), cada)
 
 

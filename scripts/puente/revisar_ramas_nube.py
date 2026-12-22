@@ -246,6 +246,33 @@ def texto_informe(notas):
 
 # ── la máquina ──────────────────────────────────────────────────────────────────
 
+DIAS_PAQUETE_COMPLETO = 7
+
+
+def toca_paquete_completo(nombres, dia, dias=DIAS_PAQUETE_COMPLETO):
+    """PURA: ¿no hay ningún paquete completo (`ramas-nube-AAAA-MM-DD.bundle`) de los últimos `dias` días?"""
+    hoy = time.mktime(time.strptime(dia, "%Y-%m-%d"))
+    for n in nombres or []:
+        m = re.fullmatch(r"ramas-nube-(\d{4}-\d{2}-\d{2})\.bundle", n)
+        if not m:
+            continue
+        try:
+            edad = (hoy - time.mktime(time.strptime(m.group(1), "%Y-%m-%d"))) / 86400
+        except ValueError:
+            continue
+        if -0.5 <= edad < dias - 0.5:
+            return False
+    return True
+
+
+def _ruta_libre(base):
+    ruta, n = base + ".bundle", 1
+    while os.path.exists(ruta):
+        n += 1
+        ruta = "%s-%d.bundle" % (base, n)
+    return ruta
+
+
 def archivar(ramas, fecha=None):
     """Copia cada rama del remoto a `refs/archivo/<rama>`, verifica el sha y escribe el paquete.
     Devuelve {archivadas: {rama: sha}, fallidas: [rama], paquete}."""
@@ -274,14 +301,18 @@ def archivar(ramas, fecha=None):
     paquete = None
     if archivadas:
         os.makedirs(ARCHIVO, exist_ok=True)
-        paquete = os.path.join(ARCHIVO, "ramas-nube-%s.bundle" % (fecha or time.strftime("%Y-%m-%d")))
-        # (2026-10-06) El paquete es ACUMULADO: todo `refs/archivo/nube/*`, no solo esta pasada.
-        # Con un nombre por día y solo las ramas de la pasada, la siguiente del mismo día pisaba
-        # el paquete de la revisión grande (72 ramas). `^main`: solo lo que main no tiene; para
-        # recuperarlo basta un clon con main. El archivo principal son las refs (verificadas
-        # arriba); el paquete es la copia portátil, así que si no se puede escribir (p. ej. todo
-        # ya está en main y el paquete saldría vacío) no se pierde la pasada.
-        rc, salida = T._git(["bundle", "create", paquete, "--glob=refs/archivo/nube", "^main"], timeout=600)
+        # (ALM1222C) Antes cada pasada rehacía el paquete ENTERO (188 MB, varias veces al día) y Google
+        # Drive guardaba una copia pendiente de cada versión: 1,5 GB de la Mac en un solo día (22-12).
+        # Ahora el completo se rehace como mucho cada 7 días y el resto de pasadas escribe un paquete
+        # pequeño, con hora, solo con sus ramas: no pisa a nadie y juntos lo tienen todo. `^main`: solo lo
+        # que main no tiene. El archivo principal siguen siendo las refs, verificadas arriba.
+        dia = fecha or time.strftime("%Y-%m-%d")
+        if toca_paquete_completo(os.listdir(ARCHIVO), dia):
+            paquete, que = os.path.join(ARCHIVO, "ramas-nube-%s.bundle" % dia), ["--glob=refs/archivo/nube"]
+        else:
+            paquete = _ruta_libre(os.path.join(ARCHIVO, "ramas-nube-%s-%s" % (dia, time.strftime("%H%M%S"))))
+            que = ["refs/archivo/" + r for r in archivadas]
+        rc, salida = T._git(["bundle", "create", paquete, *que, "^main"], timeout=600)
         if rc != 0:
             paquete = None
     return {"archivadas": archivadas, "fallidas": fallidas, "paquete": paquete}
