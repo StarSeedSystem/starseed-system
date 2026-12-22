@@ -51,7 +51,7 @@ import {
 import type { EntradaPlan } from "./planificador";
 import { construirContexto, promptSistema } from "./prompt-control";
 import { FocoPrevisto, type PlanLinea } from "./foco-previsto";
-import { AlmacenTareas } from "./tareas";
+import { TAREAS_NEURONA, type AlmacenTareas } from "./tareas";
 import { BLOQUEOS_NEURONA, MENSAJE_OTRO_AGENTE, MENSAJE_OTRO_AGENTE_EN, modoActua, type RegistroBloqueos, type SoltarBloqueo } from "./bloqueo-agente";
 import {
   AVISO_CORTADA,
@@ -557,9 +557,6 @@ interface EstadoTurno {
 }
 
 let contadorSesiones = 0;
-
-/** Las tareas de esta neurona: las comparten todas sus sesiones (en memoria; sin sincronizar por cuenta). */
-const TAREAS_NEURONA = new AlmacenTareas();
 
 class ErrorPlanificador extends Error {
   constructor(

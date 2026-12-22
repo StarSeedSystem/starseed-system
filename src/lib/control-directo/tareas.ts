@@ -118,3 +118,6 @@ export class AlmacenTareas {
     }
   }
 }
+
+/** Las tareas de esta neurona: las comparten sus sesiones y la caja del orbe (en memoria; sin sincronizar por cuenta). */
+export const TAREAS_NEURONA = new AlmacenTareas();
