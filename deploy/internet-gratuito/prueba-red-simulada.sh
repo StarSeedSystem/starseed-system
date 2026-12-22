@@ -168,6 +168,13 @@ v="$(kbps c2)"; if [ "$v" -gt 300 ] && [ "$v" -lt 2700 ]; then bien "a la veloci
 sleep 2; es "y al pasar de los 2 MB del día se corta" 503 "$(aceptar c2)"
 kill "${NODO[a]}"; wait "${NODO[a]}" 2>/dev/null; encender a; hasta 10 listo a; sleep 1.5; dhcp c2 >/dev/null
 es "reiniciar el nodo no devuelve el tope del día" 503 "$(aceptar c2)"
+
+kill "${NODO[a]}"; wait "${NODO[a]}" 2>/dev/null # INT1222-P · un NetworkManager de mentira
+mkdir "$T/nm"; printf '#!/bin/sh\nread -r d <"%s"; [ "$d" = calla ] && exit 8; echo "$d"\n' "$T/nm/dice" >"$T/nm/nmcli"; chmod +x "$T/nm/nmcli"; echo "yes (guessed)" >"$T/nm/dice"
+conf a 10.84.0.1 12000 4000 8000 ""; PATH="$T/nm:$PATH" encender a; hasta 10 listo a; sleep 1; dhcp c2 >/dev/null
+es "si lo dice el sistema tampoco presta" 503 "$(aceptar c2)"
+echo calla >"$T/nm/dice"; sleep 2; es "y si el sistema deja de contestar sigue sin prestar" 503 "$(aceptar c2)"
+echo no >"$T/nm/dice"; sleep 2; es "cuando dice que ya no hay límite, presta" 303 "$(aceptar c2)"
 fi
 
 if [ "$PARTE" = todo ] || [ "$PARTE" = caminar ]; then

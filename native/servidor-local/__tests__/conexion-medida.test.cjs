@@ -51,3 +51,36 @@ test("la página lo pregunta por la puerta local", async () => {
   await p.manejar({ method: "POST", url: "/__starseed/puerta/conexion", on() {} }, resp);
   assert.ok("medida" in JSON.parse(cuerpo));
 });
+
+// INT1222-P · En la Maggabox, con la memoria llena, `nmcli` tardó más de los 4 s la primera vez: la neurona estuvo un minuto sin ofrecer internet.
+test("si un programa no contesta a la primera, se le pregunta otra vez", async () => {
+  const perezoso = (tabla) => {
+    const vistos = new Set();
+    return async (p, args) => {
+      if (vistos.has(p)) return tabla[p] ?? "";
+      vistos.add(p);
+      return "";
+    };
+  };
+  assert.equal(await conexionMedida("linux", perezoso({ ip: "default via 192.168.1.1 dev wlan0 metric 600\n", nmcli: "no (guessed)\n" })), false);
+  assert.equal(await conexionMedida("linux", perezoso({ ip: "default via 192.168.1.1 dev wlan0 metric 600\n", nmcli: "yes\n" })), true);
+  assert.equal(await conexionMedida("win32", perezoso({ "powershell.exe": "2\r\n" })), true);
+});
+
+test("un «no se sabe» se vuelve a preguntar pronto; una respuesta clara se guarda", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"] });
+  const respuestas = [null, false];
+  let veces = 0;
+  const p = crearPuertaLocal({ conexionMedida: async () => respuestas[veces++] });
+  const preguntar = async () => {
+    let cuerpo = "";
+    await p.manejar({ method: "POST", url: "/__starseed/puerta/conexion", on() {} }, { headersSent: false, writeHead() {}, end: (b) => (cuerpo = String(b)) });
+    return JSON.parse(cuerpo).medida;
+  };
+  assert.equal(await preguntar(), null);
+  t.mock.timers.tick(process.platform === "win32" ? 21_000 : 6_000);
+  assert.equal(await preguntar(), false);
+  t.mock.timers.tick(6_000);
+  assert.equal(await preguntar(), false);
+  assert.equal(veces, 2);
+});

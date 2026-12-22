@@ -324,6 +324,7 @@ Por eso **el Wi-Fi abierto lo levantan nodos y routers**, y los teléfonos y ord
 | Términos por áreas en la guía, el registro, `/terminos` y `/privacidad` | Hechos; sin revisión de un profesional del derecho (§10) |
 | Unión sola entre cuentas distintas, solo para internet (INT1222-B, §2.5) | Hecha; probada con enlaces simulados de red local y Bluetooth, **sin probar entre dos aparatos** |
 | Límite de datos leído del sistema (INT1222-E) | Hecho; comprobado con lo que contestan la Mac y la Maggabox. Pide una versión nueva de la app |
+| Si el sistema tarda o deja de decir si hay límite (INT1222-P) | Hecho. La app pregunta otra vez en segundos; el nodo Linux no presta mientras lo último que supo sea «con límite». La parte de la app pide una versión nueva |
 | La app entra sola en el Wi-Fi gratuito (INT1222-C) | Hecho; la app de escritorio entra en el nodo de verdad en la red simulada. En Android compila y el nodo admite su firma, **sin probar en un teléfono**. Pide una versión nueva |
 | Antenas detectadas, modo automático y sugerencias (INT1222-I) | Hecho; el modo automático se probó con antenas simuladas. Leer las antenas en una neurona pide una versión nueva de la app |
 
@@ -393,6 +394,12 @@ Medido el 2026-12-22 por el Wi-Fi de casa entre la Mac y la Maggabox (enlace en 
 
 Las dos rondas flojas salen de la Maggabox hacia la Mac, donde el Wi-Fi se quedaba parado a ratos (tramas de más de 3 s).
 Cada trama abría su propia conexión TCP, y con pérdidas eso cuesta más que tener una abierta (INT1222-N, §4).
+
+Con la conexión abierta, mismo día y mismo Wi-Fi (en bruto, de 4,8 a 6,6 Mb/s): las cuatro páginas cargan en 6,4 s (antes
+tres de cuatro, en 11,7 s) y los 5 MB bajan a 1.402 kb/s. La descarga no ganó velocidad; lo que se quitó son los fallos.
+
+Esa ronda tardó 67 s en empezar. La Maggabox tenía la memoria llena, `nmcli` no contestaba en los 4 s que se le esperaban y,
+sin saber si su conexión tenía límite, no ofrecía internet (INT1222-P).
 
 ## 10. Términos de la red
 
