@@ -60,6 +60,18 @@ test("un nodo entra cuando contesta, sale cuando se cae y se reintenta con calma
     assert.ok(b.hijos[1].muerto);
 });
 
+test("si el 4480 del nodo es de otro programa, entra por el segundo puerto", async () => {
+    const b = banco();
+    const fetchImpl = async (url) => (url.includes(`:${PUERTO_TUNELES + 3}/`) ? new Response(JSON.stringify({ servicio: "servidor-ia" })) : new Response("{}", { status: 404 }));
+    const v = buscarVecinos(["starseed-a1", "starseed-b2"], { ...b, fetchImpl, revisionMs: 30_000 });
+    try {
+        await v.vuelta();
+        assert.deepEqual(v.pares(), [{ id: "b2", nombre: "B2", base: `http://127.0.0.1:${PUERTO_TUNELES + 3}/v1` }]);
+    } finally {
+        v.parar();
+    }
+});
+
 test("un nodo sin servidor-ia no deja el túnel abierto", async () => {
     const b = banco();
     const v = buscarVecinos(["starseed-a1"], { ...b, revisionMs: 30_000 });

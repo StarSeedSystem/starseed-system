@@ -16,7 +16,7 @@ En macOS usa launchd (`launchd/com.starseed.servidor-ia.plist`) y en Linux una u
 
 ## Puerto y seguridad
 
-* Puerto por defecto: **4480**
+* Puerto por defecto: **4480**; si es de otro programa (Colibri), **4483**
 * Sin `STARSEED_SERVIDOR_IA_TOKEN` el servidor solo escucha en `127.0.0.1`.
 * Para exponerlo fuera de la máquina define `STARSEED_SERVIDOR_IA_TOKEN` y usa `STARSEED_SERVIDOR_IA_HOST` distinto de localhost. Las rutas `/v1/*` y `/motores` requieren Bearer.
 

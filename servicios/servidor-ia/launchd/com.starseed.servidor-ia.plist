@@ -12,7 +12,7 @@
     <string>--nombre</string>
     <string>servidor-ia</string>
     <string>--</string>
-    <string>/opt/homebrew/bin/node</string>
+    <string>node</string>
     <string>__REPO__/servicios/servidor-ia/bin/servidor-ia.mjs</string>
   </array>
   <key>RunAtLoad</key>
@@ -28,7 +28,7 @@
   <key>EnvironmentVariables</key>
   <dict>
     <key>PATH</key>
-    <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+    <string>__HOME__/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
   </dict>
 </dict>
 </plist>

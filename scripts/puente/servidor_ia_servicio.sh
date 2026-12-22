@@ -16,13 +16,22 @@ uso() {
 
 [[ $# -eq 1 ]] || uso
 
-vivo() { curl -fs --max-time 2 http://127.0.0.1:4480/salud >/dev/null; }
+# En 4483 si otro programa tiene el 4480: por eso se mira quién contesta.
+vivo() {
+  local p
+  for p in 4480 4483; do
+    curl -fs --max-time 2 "http://127.0.0.1:${p}/salud" 2>/dev/null | grep -q '"servidor-ia"' && return 0
+  done
+  return 1
+}
 
 encender() {
   if [[ "${SISTEMA}" == Darwin ]]; then
     mkdir -p "$(dirname "${PLIST_DST}")"
-    sed "s|__REPO__|${REPO_ROOT}|g" "${PLIST_SRC}" > "${PLIST_DST}"
-    launchctl print "gui/$(id -u)/${LABEL}" >/dev/null 2>&1 || launchctl bootstrap "gui/$(id -u)" "${PLIST_DST}"
+    sed -e "s|__REPO__|${REPO_ROOT}|g" -e "s|__HOME__|${HOME}|g" "${PLIST_SRC}" > "${PLIST_DST}"
+    # Siempre desde cero, para que tome la plantilla nueva.
+    launchctl bootout "gui/$(id -u)/${LABEL}" 2>/dev/null && sleep 2 || true
+    launchctl bootstrap "gui/$(id -u)" "${PLIST_DST}"
   else
     bash "${REPO_ROOT}/servicios/servidor-ia/systemd/instalar.sh" --encender >&2
   fi
@@ -49,7 +58,7 @@ apagar() {
 
 estado() {
   if vivo; then
-    echo "servidor-ia activo en 127.0.0.1:4480"
+    echo "servidor-ia activo"
   else
     echo "servidor-ia no responde"
   fi

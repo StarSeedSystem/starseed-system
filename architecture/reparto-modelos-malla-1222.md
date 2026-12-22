@@ -68,7 +68,8 @@ bash scripts/puente/servidor_ia_servicio.sh encender   # macOS y Linux; también
 ```
 
 - **Descubrimiento** (`src/vecinos.mjs`): cada `Host starseed-…` de `~/.ssh/config` es un nodo propio, porque se entra con
-  su llave. Abre un túnel al `127.0.0.1:4480` de cada uno; si contesta un servidor-ia entra en el reparto, si se cae sale y
+  su llave. Abre un túnel al `127.0.0.1:4480` de cada uno (y al
+  4483, donde se pone solo si el 4480 es de otro programa, como Colibri en el A1); si contesta un servidor-ia entra en el reparto, si se cae sale y
   se reintenta entre 30 s y 10 min. `STARSEED_SERVIDOR_IA_VECINOS=0` lo apaga. `~/.starseed/servidor-ia-pares.json` sigue
   valiendo para nodos que no van por SSH.
 - **Modelos de cada nodo** (`src/motor-propio.mjs`): los `.gguf` de `~/.starseed/motores-ia/modelos` se sirven solos en

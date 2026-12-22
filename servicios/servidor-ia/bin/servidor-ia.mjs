@@ -23,7 +23,7 @@ import { serve } from "@hono/node-server";
 import { crearApp } from "../src/app.mjs";
 import { cuidarMotor } from "../src/motor-propio.mjs";
 import { crearAppPublica, leerOferta, PUERTO_PUBLICO } from "../src/publica.mjs";
-import { buscarVecinos, nodosDeSsh } from "../src/vecinos.mjs";
+import { buscarVecinos, nodosDeSsh, PUERTOS_SERVIDOR } from "../src/vecinos.mjs";
 
 const puerto = Number(process.env.STARSEED_SERVIDOR_IA_PUERTO || 4480);
 const host = process.env.STARSEED_SERVIDOR_IA_HOST || "127.0.0.1";
@@ -65,9 +65,22 @@ const declarados = leerPares();
 const motor = cuidarMotor(homedir());
 const vecinos = buscarVecinos(nodosPropios());
 const app = crearApp({ token, origenes, pares: () => [...declarados, ...vecinos.pares()] });
-serve({ fetch: app.fetch, port: puerto, hostname: host }, (i) => {
-    console.log(`servidor-ia escuchando en http://${host}:${i.port} (${token ? "con token" : "solo esta máquina"})`);
-});
+function escuchar([p, ...otros]) {
+    const servidor = serve({ fetch: app.fetch, port: p, hostname: host }, (i) => {
+        console.log(`servidor-ia escuchando en http://${host}:${i.port} (${token ? "con token" : "solo esta máquina"})`);
+    });
+    servidor.on("error", (e) => {
+        if (e.code === "EADDRINUSE" && otros.length) {
+            console.log(`servidor-ia: el puerto ${p} es de otro programa; pruebo ${otros[0]}`);
+            return escuchar(otros);
+        }
+        console.error(`servidor-ia: ${e.message}`);
+        motor.parar();
+        vecinos.parar();
+        process.exit(1);
+    });
+}
+escuchar(process.env.STARSEED_SERVIDOR_IA_PUERTO ? [puerto] : PUERTOS_SERVIDOR);
 
 const oferta = leerOferta(leerJson(enStarseed("servidor-ia-publico.json")));
 if (oferta.activo) {

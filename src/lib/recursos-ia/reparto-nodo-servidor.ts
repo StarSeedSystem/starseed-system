@@ -13,7 +13,8 @@ import { raizDelProyecto } from "@/lib/mando/raiz";
 import type { EstadoRepartoNodo, OrdenReparto } from "./reparto-nodo-tipos";
 
 const correr = promisify(execFile);
-const SERVIDOR = "http://127.0.0.1:4480";
+/** El segundo es donde se pone si otro programa tiene el primero (`servicios/servidor-ia/src/vecinos.mjs`). */
+const SERVIDORES = ["http://127.0.0.1:4480", "http://127.0.0.1:4483"];
 const PARTIDO = "http://127.0.0.1:8796";
 
 const casa = (...partes: string[]) => join(homedir(), ".starseed", ...partes);
@@ -72,10 +73,15 @@ async function ultimoAviso(): Promise<string | undefined> {
     return lineas.at(-1)?.slice("repartir: ".length, 300);
 }
 
+async function servidorVivo(): Promise<string | null> {
+    const salud = await Promise.all(SERVIDORES.map((s) => pedir<{ servicio?: string }>(`${s}/salud`)));
+    return SERVIDORES[salud.findIndex((x) => x?.servicio === "servidor-ia")] ?? null;
+}
+
 export async function estadoReparto(): Promise<EstadoRepartoNodo> {
-    const [salud, m, modelos, nodos, vivo, listo] = await Promise.all([
-        pedir<{ servicio?: string }>(`${SERVIDOR}/salud`),
-        pedir<{ motores?: { id: string; nombre: string; modelos: number; par?: boolean }[] }>(`${SERVIDOR}/motores?fresco=1`),
+    const servidor = await servidorVivo();
+    const [m, modelos, nodos, vivo, listo] = await Promise.all([
+        servidor ? pedir<{ motores?: { id: string; nombre: string; modelos: number; par?: boolean }[] }>(`${servidor}/motores?fresco=1`) : null,
         leerModelos(),
         leerNodos(),
         repartoVivo(),
@@ -83,7 +89,7 @@ export async function estadoReparto(): Promise<EstadoRepartoNodo> {
     ]);
     const aviso = vivo ? undefined : await ultimoAviso();
     return {
-        servidor: salud?.servicio === "servidor-ia",
+        servidor: servidor !== null,
         motores: (m?.motores ?? []).filter((x) => x.modelos > 0).map((x) => ({ id: x.id, nombre: x.nombre, modelos: x.modelos, nodo: Boolean(x.par) })),
         modelos,
         nodos,
