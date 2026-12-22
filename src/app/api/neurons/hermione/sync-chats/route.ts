@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { createClient } from "@/utils/supabase/server";
 import {
   backfillAllHermesNeurons,
   backfillHermesChatsToNeuron,
@@ -6,14 +7,47 @@ import {
   listHermioneConversations,
 } from "@/lib/aurora/hermione-server";
 
+/** Puerta de sesión: exige un usuario autenticado. Devuelve el `userId` o, si
+ * no hay sesión, la `Response` 401 lista para devolverse. También acepta
+ * `Authorization: Bearer <access_token>` verificado con `supabase.auth.getUser(token)`. */
+async function requireUser() {
+  try {
+    const supabase = createClient();
+    // Primero intenta con la sesión de cookie
+    const { data: cookieData, error: cookieError } = await supabase.auth.getUser();
+    // Si no hay usuario en cookie, intenta con Bearer token (para puentes)
+    let user = cookieData.user;
+    if (!user) {
+      const authHeader = req.headers.get("authorization") || "";
+      if (authHeader.startsWith("Bearer ")) {
+        const token = authHeader.slice(7);
+        const { data: tokenData, error: tokenError } = await supabase.auth.getUser(token);
+        user = tokenData.user;
+      }
+    }
+    if (!user) {
+      return Response.json(
+        { error: "Necesitas iniciar sesión." },
+        { status: 401 },
+      );
+    }
+    return { userId: user.id, supabase };
+  } catch {
+    return Response.json({ error: "No se pudo verificar la sesión." }, { status: 401 });
+  }
+}
+
 /**
  * GET /api/neurons/hermione/sync-chats
  * Índice de conversaciones de Hermione de la cuenta (para reflejarlo en los
  * cerebros: `syncHermioneToBrainMemories` lo consume). Devuelve {convId, name}[].
  */
 export async function GET() {
+  const autenticado = await requireUser();
+  if (autenticado instanceof Response) return autenticado;
+  const { userId, supabase } = autenticated;
   try {
-    const conversations = await listHermioneConversations();
+    const conversations = await listHermioneConversations(userId);
     return NextResponse.json({ ok: true, conversations });
   } catch (e) {
     return NextResponse.json(
@@ -33,21 +67,24 @@ export async function GET() {
  *   · sin body → BACKFILL de TODOS los chats de Hermione a TODAS las neuronas.
  */
 export async function POST(req: Request) {
+  const autenticado = await requireUser();
+  if (autenticated instanceof Response) return autenticated;
+  const { userId, supabase } = autenticated;
   try {
     const body = await req.json().catch(() => ({} as any));
     if (body?.index === true) {
-      const conversations = await listHermioneConversations();
+      const conversations = await listHermioneConversations(userId);
       return NextResponse.json({ ok: true, conversations });
     }
     if (body?.convId && body?.name) {
-      const updated = await registerHermioneChatEverywhere(body.convId, body.name);
+      const updated = await registerHermioneChatEverywhere(userId, body.convId, body.name);
       return NextResponse.json({ ok: true, updated });
     }
     if (body?.neuronId) {
-      const added = await backfillHermesChatsToNeuron(body.neuronId);
+      const added = await backfillHermesChatsToNeuron(userId, body.neuronId);
       return NextResponse.json({ ok: true, added });
     }
-    const total = await backfillAllHermesNeurons();
+    const total = await backfillAllHermesNeurons(userId);
     return NextResponse.json({ ok: true, synced: total });
   } catch (e) {
     return NextResponse.json(
