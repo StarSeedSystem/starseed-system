@@ -63,7 +63,7 @@ export function sanearGratuito(crudo: unknown): AjustesGratuito {
 export const gratuitoActivo = (g: AjustesGratuito): boolean => g.terminos !== null;
 
 /** Con el límite por segundo puesto, el tope diario público solo es una red de seguridad. */
-const TOPES_ACTIVO = { bytesDia: 20 * 1024 ** 3, bateriaMin: 0.3, permitirRedMedida: false, maxTuneles: 16 };
+const TOPES_ACTIVO = { bytesDia: 20 * 1024 ** 3, bateriaMin: 0.3, permitirRedMedida: false, maxTuneles: 40 };
 
 /** Aceptar los términos enciende ofrecer Y usar. */
 export function encender(g: AjustesGratuito, puerta: AjustesPuerta, ahora: number): { gratuito: AjustesGratuito; puerta: AjustesPuerta } {

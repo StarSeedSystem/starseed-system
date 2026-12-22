@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { AJUSTES_PUERTA_POR_DEFECTO, decidirServir } from "@/lib/malla/puerta/politica";
 import { apagar, encender, GRATUITO_APAGADO, gratuitoActivo, sanearGratuito } from "../ajustes";
 import { crearEnlaceGratuito } from "../enlace-puerta";
-import { ANTENAS, gamaDeAparato, limiteAntena, ofertaInternet, repartirEntreAntenas, repartirEntreUsuarios, type EntradaLimite } from "../limites-antena";
+import { ANTENAS, gamaDeAparato, limiteAntena, ofertaInternet, type EntradaLimite } from "../limites-antena";
 import { crearRitmo } from "../ritmo";
 
 const base: EntradaLimite = { antena: "wifi", capacidadKbps: 40_000, gama: "media", bateria: null, cargando: false, bateriaMin: 0.3 };
@@ -79,22 +79,6 @@ describe("términos", () => {
   });
 });
 
-describe("repartos", () => {
-  it("los instalados pesan el doble y lo que sobra se aprovecha", () => {
-    const u = (id: string, instalado: boolean, demandaKbps: number) => ({ id, instalado, demandaKbps });
-    const r = repartirEntreUsuarios(900, [u("app", true, 5000), u("inv", false, 5000)]);
-    expect(r.app).toBeCloseTo(600);
-    expect(r.inv).toBeCloseTo(300);
-    expect(repartirEntreUsuarios(900, [u("app", true, 100), u("inv", false, 5000)]).inv).toBeCloseTo(800);
-  });
-  it("fracciona entre antenas sin pasar de lo libre ni usar LoRa", () => {
-    const r = repartirEntreAntenas(1500, { wifi: 900, bluetooth: 100, lora: 50 });
-    expect(r).toEqual({ wifi: 900, bluetooth: 100 });
-    expect(repartirEntreAntenas(500, { wifi: 900, bluetooth: 100 })).toEqual({ wifi: 450, bluetooth: 50 });
-    expect(repartirEntreAntenas(500, {})).toEqual({});
-  });
-});
-
 describe("ritmo", () => {
   const reloj = () => {
     let t = 0;
@@ -106,6 +90,38 @@ describe("ritmo", () => {
     for (let i = 0; i < 100; i++) await ritmo.tomar("wifi", "ofrecido", 10_000); // 8 Mbit
     expect(r.ahora()).toBeGreaterThanOrEqual(9_700);
     expect(r.ahora()).toBeLessThanOrEqual(10_000);
+  });
+  /** Una neurona con `conexiones` a la vez pidiendo sin parar durante `ms`; devuelve los bytes que se llevó. */
+  const pedir = (ritmo: ReturnType<typeof crearRitmo>, quien: string, o: { conexiones: number; trozo: number; ms: number; peso?: number; desde?: number }) => {
+    let dado = 0;
+    const t0 = Date.now();
+    const una = async () => {
+      await new Promise((r) => setTimeout(r, o.desde ?? 0));
+      while (Date.now() - t0 < o.ms) {
+        await ritmo.tomar("wifi", "ofrecido", o.trozo, quien, o.peso);
+        dado += o.trozo;
+      }
+    };
+    return Promise.all(Array.from({ length: o.conexiones }, una)).then(() => dado);
+  };
+  it("a la vez, cada neurona recibe lo mismo: ni más conexiones ni trozos más grandes dan más", async () => {
+    const ritmo = crearRitmo({ limiteKbps: () => 8000 });
+    const [una, muchas] = await Promise.all([pedir(ritmo, "a", { conexiones: 2, trozo: 2048, ms: 800 }), pedir(ritmo, "b", { conexiones: 20, trozo: 8192, ms: 800 })]);
+    expect(una / muchas).toBeGreaterThan(0.6);
+    expect(una / muchas).toBeLessThan(1.5);
+  });
+  it("quien aporta recibe el doble", async () => {
+    const ritmo = crearRitmo({ limiteKbps: () => 8000 });
+    const [aporta, no] = await Promise.all([pedir(ritmo, "a", { conexiones: 4, trozo: 4096, ms: 800, peso: 2 }), pedir(ritmo, "b", { conexiones: 4, trozo: 4096, ms: 800 })]);
+    expect(aporta / no).toBeGreaterThan(1.5);
+    expect(aporta / no).toBeLessThan(2.5);
+  });
+  it("quien llega tarde entra a la par, no a cobrar lo de antes; y lo que nadie más usa es para quien pide", async () => {
+    const ritmo = crearRitmo({ limiteKbps: () => 8000 });
+    const [sola, tarde] = await Promise.all([pedir(ritmo, "a", { conexiones: 4, trozo: 4096, ms: 1200 }), pedir(ritmo, "b", { conexiones: 4, trozo: 4096, ms: 1200, desde: 600 })]);
+    expect(sola + tarde).toBeGreaterThan(900_000); // 8000 kb/s durante 1,2 s son 1,2 MB
+    expect(sola / tarde).toBeGreaterThan(2.2); // 600 ms sola y 600 ms a medias: 3 a 1
+    expect(sola / tarde).toBeLessThan(4);
   });
   it("con el límite en cero no envía nada", async () => {
     expect(await crearRitmo({ limiteKbps: () => 0, ...reloj() }).tomar("wifi", "propio", 1)).toBe(false);

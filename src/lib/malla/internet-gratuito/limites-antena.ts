@@ -6,7 +6,6 @@
  * SIEMPRE el mismo límite. Un solo número (`limite`), leído por los dos lados.
  */
 
-import { repartirAnchoBanda } from "@/lib/malla/cristal/ancho-banda";
 import type { EstadoConexion } from "@/lib/malla/internet/tipos";
 
 export const ANTENAS = ["cable", "wifi", "halow", "bluetooth", "movil", "lora", "nfc"] as const;
@@ -107,29 +106,4 @@ export function ofertaInternet(e: {
   if (!p || p.kbps <= 0 || p.mbDia <= 0) return { aporta: false, motivo: "limitada" };
   if (e.mbLimitadaHoy >= p.mbDia) return { aporta: false, motivo: "tope-dia" };
   return { aporta: true, topeKbps: p.kbps, mbDia: p.mbDia, motivo: "limitada-con-permiso" };
-}
-
-/* ───────────────────────── Repartos ───────────────────────── */
-
-export interface UsuarioMalla {
-  id: string;
-  /** Con StarSeed OS (también es router de la malla) o invitado con Wi-Fi normal. */
-  instalado: boolean;
-  demandaKbps: number;
-}
-
-/** Reparte lo que una antena ofrece: quien también aporta pesa el doble; lo que uno no usa lo aprovecha otro. */
-export function repartirEntreUsuarios(mallaKbps: number, usuarios: readonly UsuarioMalla[]): Record<string, number> {
-  return repartirAnchoBanda(
-    usuarios.map((u) => ({ id: u.id, prioridad: u.instalado ? 1 : 2, demandaKbps: Math.max(0, u.demandaKbps), enlaces: ["antena"] })),
-    { antena: Math.max(0, mallaKbps) },
-  );
-}
-
-/** Fracciona una demanda entre antenas en proporción a lo que cada una tiene libre. Nunca pasa de lo libre. */
-export function repartirEntreAntenas(demandaKbps: number, libres: Readonly<Partial<Record<Antena, number>>>): Partial<Record<Antena, number>> {
-  const utiles = (Object.entries(libres) as Array<[Antena, number]>).filter(([a, k]) => !SOLO_SENAL.has(a) && k > 0);
-  const total = utiles.reduce((s, [, k]) => s + k, 0);
-  const pide = Math.min(Math.max(0, demandaKbps), total);
-  return total > 0 && pide > 0 ? Object.fromEntries(utiles.map(([a, k]) => [a, (pide * k) / total])) : {};
 }
