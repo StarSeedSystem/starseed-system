@@ -67,6 +67,10 @@ export class GuiaControlDirecto {
     this.guardado = guardado;
   }
 
+  pasoCapas(): boolean {
+    return this.estado.paso === "capas";
+  }
+
   obtenerEstado(): EstadoGuiaControl {
     return { ...this.estado };
   }

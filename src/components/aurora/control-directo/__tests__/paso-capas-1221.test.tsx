@@ -25,7 +25,7 @@ function renderPasoCapas(ajustes: AjustesControlDirecto) {
       ajustes={ajustes}
       alCambiarPolitica={() => {}}
       alProbar={() => {}}
-      alComprobarClave={() => "ok"}
+      alComprobarClave={() => Promise.resolve("ok")}
     />
   );
 }
