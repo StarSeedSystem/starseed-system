@@ -46,7 +46,7 @@ describe("repetirEnEnsayo · FF-CLI-22, FF-APP-82", () => {
 
     const resultado = await repetirEnEnsayo(registro, {
       ejecutor: ejecutor as any,
-    });
+    } as any);
 
     expect(resultado.final).toBe("done");
     expect(ejecutor).not.toHaveBeenCalled();
