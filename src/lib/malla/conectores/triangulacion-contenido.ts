@@ -14,6 +14,7 @@ import type { EnlaceDisponible } from "@/lib/malla/eleccion-enlace";
 import { fichaDeTipo } from "./fichas";
 import type { TipoConector } from "./tipos";
 import {
+  FAMILIAS_VALIDAS,
   ordenarProtocolosPorTarea,
   type AjustesMallaUniversal,
   type ConfigProtocoloMalla,
@@ -94,6 +95,7 @@ function esElegibleEnCapa(nodo: NodoAlmacenCandidato, capa: CapaRed): boolean {
 }
 
 function tipoEnlaceCompatible(enlace: EnlaceCandidato, proto: ConfigProtocoloMalla): boolean {
+  if (!FAMILIAS_VALIDAS.has(proto.familia)) return false;
   const t: string = enlace.tipo;
   const ruta: string = enlace.ruta ?? "";
   if (proto.familia === "red-local" && (t === "local" || t === "nativo")) return true;
@@ -102,6 +104,9 @@ function tipoEnlaceCompatible(enlace: EnlaceCandidato, proto: ConfigProtocoloMal
   if (proto.familia === "reticulum" && (t === "reticulum" || t === "lora")) return true;
   if ((proto.familia === "meshtastic" || proto.familia === "meshcore") && (t === "lora" || t === proto.familia)) return true;
   if (proto.familia === "titanio" && (t === "titanio" || t === "local" || t === "par")) return true;
+  if (proto.familia === "halow" && (t === "halow" || t === "local" || t === "nativo")) return true;
+  if (proto.familia === "hf" && t === "hf") return true;
+  if (proto.familia === "satelite" && t === "satelite") return true;
   return t === proto.id || t === proto.familia;
 }
 
