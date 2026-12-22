@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { QuantumOrbParamsDisplay, QuantumOrbParamsProvider } from "@/components/astraura/orbe";
 import {
   buildAstraura158Bitnet, describeAstraura158Engine, fetchAstraura158BitnetStatus, fetchAstraura158Processes, fetchAstraura158Status,
   fetchAstraura158SyncTelemetry, fetchAstraura158SystemSenses, type Astraura158BitnetServerProfile,
@@ -125,6 +126,14 @@ export function TelemetriaTab({ target }: S158TabProps) {
           hint="Diagnóstico honesto del motor nativo — auto-refresco cada 15 s. Si un dato no viene del backend, se dice: nunca se inventa."
           right={<button type="button" className={BTN} onClick={reloadAll} aria-label="Recargar telemetría"><RefreshCw className={cn("h-3 w-3", loading && "animate-spin")} aria-hidden="true" /> Recargar</button>}
         />
+      </div>
+
+      {/* Orbe: vector visual en vivo (canal `params` del bus; no depende del backend). */}
+      <div className={cn(CARD, "p-3")}>
+        <SectionTitle icon={Activity} title="Expresión de la orbe" tone="text-emerald-300" hint="Se mueve con la orbe de esta pestaña del navegador. Hasta la primera señal enseña los valores de partida, no una medida." />
+        <QuantumOrbParamsProvider>
+          <QuantumOrbParamsDisplay className="mt-2" />
+        </QuantumOrbParamsProvider>
       </div>
 
       {/* Motor */}
