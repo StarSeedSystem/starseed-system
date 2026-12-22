@@ -7,6 +7,8 @@ import { COMPARTIR, type Compartir } from "@/lib/malla/cristal/puertas-internet"
 import type { PreferenciasRedAparato } from "@/lib/malla/preferencias-red-compartida";
 import type { DecisionComparticion } from "@/lib/malla/auto-compartir";
 import type { PuertaInternet } from "@/lib/malla/cristal/puertas-internet";
+import { AvisoCompania } from "@/components/mesh/mapa-senales/internet/aviso-compania";
+
 
 type Props = {
   preferencias: PreferenciasRedAparato;
@@ -76,6 +78,7 @@ export function PanelRedCompartida({ preferencias, puertas, decisiones, onCambia
 
   return (
     <section aria-label="Compartir internet por la malla" className="space-y-3">
+      <AvisoCompania />
       <label
         htmlFor="compartir-internet-malla"
         className={cn(
