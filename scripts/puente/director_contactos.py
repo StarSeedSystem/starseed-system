@@ -24,6 +24,7 @@ REPO = os.path.dirname(os.path.dirname(AQUI))
 if AQUI not in sys.path:
     sys.path.insert(0, AQUI)
 
+import contactos_recogida as CR  # noqa: E402
 import director_contactos_logica as DCL  # noqa: E402
 import director_chat as DC  # noqa: E402
 import suenos as S  # noqa: E402
@@ -146,13 +147,15 @@ def _publicar_parte(caso: dict, accion: str, raiz: str | None = None) -> dict:
 def pasada(seco: bool = False, raiz: str | None = None) -> dict[str, Any]:
     """Una pasada del director: lee hilo, procesa mensajes, encarga trabajo, publica partes."""
     ahora = datetime.now()
+    # Primero lo que ya entregaron los especialistas: el caso se encarga con su estado al día (CON1222B)
+    recogida = [] if seco else CR.recoger_todos(CASA)
     estado = _cargar_estado()
     ultimo = estado.get("ultimo_procesado", 0)
 
     # Leer mensajes nuevos
     nuevos = _leer_hilo_nuevos(ultimo)
     if not nuevos:
-        return {"ok": True, "mensaje": "Sin mensajes nuevos", "procesados": 0}
+        return {"ok": True, "mensaje": "Sin mensajes nuevos", "procesados": 0, "recogida": recogida}
 
     resultados = []
     max_id = ultimo
@@ -216,7 +219,7 @@ def pasada(seco: bool = False, raiz: str | None = None) -> dict[str, Any]:
                 estado["casos_procesados"][r["caso"]] = ahora.isoformat()
         _guardar_estado(estado)
 
-    return {"ok": True, "procesados": len(nuevos), "resultados": resultados}
+    return {"ok": True, "procesados": len(nuevos), "resultados": resultados, "recogida": recogida}
 
 
 def _rol_relevante_para_accion(rol: str, accion: str, estado: str) -> bool:
