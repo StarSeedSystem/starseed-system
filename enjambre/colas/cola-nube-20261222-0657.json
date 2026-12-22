@@ -1,0 +1,42 @@
+{
+ "ola": "nube-20261222",
+ "tareas": [
+  {
+   "id": "BLQ1220Hb",
+   "ola": "1220 · Reparar bloqueadas: el sistema que fabrica atascos y el trabajo que sigue haciendo falta",
+   "titulo": "analista.py usa de verdad la flota filtrada por JSON mode",
+   "archivos": [
+    "scripts/enjambre/analista.py",
+    "scripts/enjambre/test_analista_flota_json_1220.py"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto en main, responde «NO APLICA: <por qué>» y no toques nada.\n\nContexto: triaje del 19-12 (doc «MetaGenesis: triaje de las tareas bloqueadas y ola de reparación 1220»), comprobado en la Mac por la dirección el 20-12.\nEn la rama de REAPLICAR-20261206-001153-d1b apareció un fallo real de `scripts/enjambre/analista.py`: el filtro de la flota por\n«JSON mode» no hace nada. Ahí `self._con_json = \"json_mode\" in parametros` (hacia la línea 1463), `_invocar(..., json_mode)`\n(hacia la 1573) y la llamada con `json_mode=True` (hacia la 1585). Busca dónde se filtra la flota a los modelos que aceptan\nJSON mode y por qué no se aplica (la flota filtrada se pasa como valor donde se espera una función, o al revés, y se acaba\nusando la flota entera); haz que con `json_mode=True` solo se prueben los que lo aceptan, y que sin ninguno se vuelva a la\nflota entera sin `json_mode`. Pruebas puras con una flota simulada.\n\nReglas: como mucho los archivos listados; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; pruebas deterministas, sin red ni ssh reales (dobles), que fallen sin tu cambio; corre solo las tuyas y las del módulo que tocas (`python3 -m pytest <archivo> -q`). No toques `~/.local/bin` (la instalación la hace la dirección). Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. Ningún agente marca nada como aprobado por el dueño.\n\n## CONTINÚA DESDE LA NUBE (rama `nube-ola/50700386772/ola/BLQ1220H`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube-ola/50700386772/ola/BLQ1220H:refs/remotes/origin/nube-ola/50700386772/ola/BLQ1220H\"` y `git cherry-pick --no-commit 094915486dca`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/enjambre/analista.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "capacidad": "gratuita",
+   "origen": "nube-reparar",
+   "rama_nube": "nube-ola/50700386772/ola/BLQ1220H"
+  },
+  {
+   "id": "FRE1221B",
+   "titulo": "Almacén local cifrado y borrable del registro",
+   "archivos": [
+    "src/lib/control-directo/registro-almacen.ts",
+    "src/lib/control-directo/__tests__/registro-almacen-1221.test.ts"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nLee primero `architecture/control-directo-freefall-1221.md` (lo que dejó el PR #5 y el mapa de su API) y, en `architecture/pruebas/freefall-pruebas-1221.md`, las filas de tus ids (son las pruebas que tu trabajo tiene que poner en verde).\n\n**Tarea FRE1221B · Almacén local cifrado y borrable del registro.**\n**Ids del inventario que cubres:** FF-CFG-26, FF-CFG-37, FF-CFG-48 (almacén), FF-APP-84.\n\n**Lo que ya existe y sobre lo que construyes (no lo reescribas; si encuentras un fallo real, arréglalo y dilo):** `registroDeEventos`/`leerRegistro` (FRE1221A); WebCrypto AES-GCM como en `src/lib/malla/cifrado-archivo.ts` (`sellarTrozo`/`abrirTrozo` como referencia); `ajustes.historial` (FAJ1221B).\n\n**Freefall original que portas** (MIT; léelo en GitHub, https://github.com/walidboulanouar/freefall/blob/main/<ruta>): `src/freefall/datadir.py`, `src/freefall/telemetry.py` (permisos 0600, rotación); vectores: `tests/test_storage_paths.py`, `tests/test_data_dir.py`.\n\n**Qué hacer:**\n`AlmacenRegistro` con backend inyectable (por defecto IndexedDB; en pruebas un mapa en memoria): guarda cada sesión cifrada con una clave AES-GCM no exportable propia de la neurona, lista (id, fecha, estado final, duración), lee, borra una, borra todo, y aplica `historial.dias` y un tope de sesiones. Si WebCrypto no está, **no guarda** y lo dice.\n\n**Adaptación a StarSeed OS:** Datos sensibles de la persona: se quedan en la neurona, cifrados y borrables. Contexto común: Astraura es la IA del orbe; la Protomolécula reparte el trabajo entre capas locales instantáneas (BitNet 1.58 en :8790, Cactus Needle en WASM o servidor, Bonsai, Laya :4470, Jev) y neuronas de la malla P2P; lo local va primero y nada sale de la neurona sin consentimiento.\n\n**Pruebas de aceptación (vitest, deterministas, en `src/lib/control-directo/__tests__/registro-almacen-1221.test.ts`):**\n1. guardar y leer devuelve las mismas líneas; el valor guardado en el backend no contiene el texto en claro;\n2. con `dias:1` y reloj +2 días, la sesión vieja desaparece al listar;\n3. `borrarTodo` deja la lista vacía;\n4. sin `crypto.subtle` (simulado), `guardar` devuelve `{ok:false, motivo}` y no escribe nada.\n\n**Atribución:** todo archivo que porte lógica o vectores de Freefall lleva en la cabecera «Adaptado de Freefall (github.com/walidboulanouar/freefall, MIT, Walid Boulanouar)». En tu informe: vectores de Freefall portados y omitidos (con motivo), API que exportas y lo que queda.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1221 · Freefall completo en StarSeed OS (después del PR #5)",
+   "depende": [],
+   "revisor_quitadas": [
+    "FRE1221A"
+   ],
+   "dependencias_ya_en_main": [
+    "FAJ1221B"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1222-060008.json": [
+   "FRE1221B",
+   "BLQ1220Hb"
+  ]
+ }
+}
