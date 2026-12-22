@@ -58,8 +58,8 @@ export function limpiarNota(texto: string): string {
   limpia = limpia.replace(/```[\s\S]*?```/g, "");
   limpia = limpia.replace(/~~~[\s\S]*?~~~/g, "");
 
-  // Quitar [INST] ... [/INST], reemplazando con espacio para no unir palabras
-  limpia = limpia.replace(/\[INST\].*?\[\/INST\]/gs, " ");
+  // Quitar [INST] ... [/INST], manteniendo el contenido (sin las marcas)
+  limpia = limpia.replace(/\[INST\]([\s\S]*?)\[\/INST\]/g, "$1");
 
   // Dividir en líneas, filtrar las que empiezan por marcas de instrucción
   const lineas = limpia.split("\n");
