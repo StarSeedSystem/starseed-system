@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 
 import type { PrefsChatsGenesis } from "@/lib/chats-genesis/tipos";
@@ -164,5 +164,36 @@ describe("PestanaGenesis · opciones GEN1217A", () => {
         window.localStorage.setItem("starseed.genesis.chats.seleccion.v1", ID_DIRECCION);
         await montar({ ancho: 1440, acceso: { miembro: true, dueno: true } });
         await waitFor(() => expect(screen.getByRole("tablist", { name: "Vistas de dirección" })).toBeInTheDocument());
+    });
+
+    const opciones = () => within(screen.getByRole("navigation", { name: "Opciones de Genesis" })).getAllByRole("link");
+
+    it.each([360, 1440])("a %i px, una cuenta normal ve las entradas Genesis y PoliGenesis con para qué sirven, sin MetaGenesis", async (ancho) => {
+        await montar({ ancho, acceso: { miembro: false, dueno: false } });
+        expect(opciones().map((a) => a.getAttribute("href"))).toEqual(["/genesis?nivel=mi", "/genesis?nivel=poli"]);
+        expect(opciones()[0]).toHaveTextContent(/^Genesis Tu cuenta/);
+        expect(opciones()[1]).toHaveTextContent(/^PoliGenesis Los grupos y páginas/);
+    });
+
+    it("sin poder comprobar el acceso tampoco se ofrece la entrada MetaGenesis", async () => {
+        await montar({ ancho: 1440, acceso: null });
+        expect(opciones()).toHaveLength(2);
+    });
+
+    it("una cuenta de desarrollo ve además MetaGenesis, que se abre en una ventana nueva", async () => {
+        const abrir = vi.spyOn(window, "open").mockReturnValue({ opener: null } as unknown as Window);
+        try {
+            await montar({ ancho: 1440, acceso: { miembro: true, dueno: false } });
+            await waitFor(() => expect(opciones()).toHaveLength(3));
+            const meta = opciones()[2];
+            expect(meta).toHaveAttribute("href", "/metagenesis");
+            expect(meta).toHaveTextContent(/^MetaGenesis El código del OS/);
+            fireEvent.click(meta);
+            expect(abrir).toHaveBeenCalledTimes(1);
+            expect(String(abrir.mock.calls[0][0])).toMatch(/\/metagenesis$/);
+            expect(String(abrir.mock.calls[0][2])).toContain("popup=yes");
+        } finally {
+            abrir.mockRestore();
+        }
     });
 });
