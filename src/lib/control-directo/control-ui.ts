@@ -13,7 +13,7 @@
 
 import type { ModoCompuerta } from "./compuerta";
 import type { ControlDirecto, OpcionesControlDirecto } from "./crear-control";
-import type { PuertoCanalRemoto, PuertoMausbot, PuertosEjecucion } from "./ejecutor";
+import { canalRemotoReal, type PuertoCanalRemoto, type PuertoMausbot, type PuertosEjecucion } from "./ejecutor";
 import type { RectViewport } from "./objetivo-linea";
 import { colorDe } from "@/lib/neurons/color-publico";
 import { destinosDeLaCuenta } from "./destinos-cuenta";
@@ -610,9 +610,7 @@ export function puertosConCompanero(
     puedeActuar: async (p) => (await import("@/lib/mausbot/cursor-agente")).puedeActuar(p),
     anunciarAccion: (a) => void import("@/lib/mausbot/cursor-agente").then((m) => m.anunciarAccion(a)).catch(() => null),
   };
-  const canalRemoto: PuertoCanalRemoto = inyectados?.canalRemoto ?? {
-    mandarOrden: async (para, nombre, args, o) => (await import("@/lib/control-remoto/canal")).mandarOrden(para, nombre, args, o),
-  };
+  const canalRemoto: PuertoCanalRemoto = inyectados?.canalRemoto ?? canalRemotoReal();
   const nivel = modo === "conducir" ? "aplicar" : modo === "fondo" ? "aplicar-bajo" : "proponer";
   return {
     ...(inyectados ?? {}),

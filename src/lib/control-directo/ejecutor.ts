@@ -16,20 +16,25 @@
 
 import { pasarCompuerta, validarModo, validarNivelDestino, type AccionControl, type ContextoCompuerta, type ModoCompuerta, type NivelDestino } from "./compuerta";
 import type { AccionAgente, NivelBot } from "@/lib/mausbot/cursor-agente";
+import { RegistroSesiones, registroGlobal } from "@/lib/control-remoto/registro-sesiones";
+import { MOTIVOS_TERMINALES } from "@/lib/control-remoto/palabras";
 import { definicion as obtenerDefinicion, MAX_TEXTO, type Args, type Nivel } from "@/lib/control-remoto/niveles";
 import type { RespuestaOrden } from "@/lib/control-remoto/orden";
 import type { EjecutorFn } from "./sesion";
 import { MUTANTES, parsearLinea } from "./gramatica";
 import type { ElementoTabla, Orden } from "./gramatica-tipos";
-import { EjecutorDom, type CodigoEjecucion, type PoliticaEnlaces, type PuertosDom, type ResultadoAccion, type TablaPublicada, type Via } from "./ejecutor-dom";
+import { EjecutorDom, type CodigoEjecucion as CodigoDom, type PoliticaEnlaces, type PuertosDom, type ResultadoAccion, type TablaPublicada, type Via } from "./ejecutor-dom";
 import { EstadoSostenido, Mapeo, OrdenesVistas, SinMapeo, mapeoRejilla, mapeoViewport, planificarEventos, type EventoSO, type GeometriaPantalla } from "./mapeo";
 import { focoDom, type OpcionesTablaDom } from "./tabla-elementos";
 import { codigoDeMotivoNativo } from "./puerta-propia";
 
-export type { CodigoEjecucion, CodigoFreefall, CodigoStarSeed, Via, PoliticaEnlaces, TablaPublicada, ResultadoAccion } from "./ejecutor-dom";
+export type { CodigoFreefall,CodigoStarSeed, Via, PoliticaEnlaces, TablaPublicada, ResultadoAccion } from "./ejecutor-dom";
 export { viaFreefall, publicarTablaDom, ALMACEN_DOM, tipoDeAbrir } from "./ejecutor-dom";
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
+
+/** Los códigos del DOM y el de «la otra neurona no deja controlarla». */
+export type CodigoEjecucion = CodigoDom | "remote_consent_denied";
 
 export type DestinoEjecucion = "os" | "neurona-propia" | "otra-neurona";
 
@@ -77,7 +82,8 @@ export interface OpcionesOrden {
   permitidaPorSesion?: boolean;
 }
 
-export interface ResultadoEjecucion extends ResultadoAccion {
+export interface ResultadoEjecucion extends Omit<ResultadoAccion, "codigo"> {
+  codigo?: CodigoEjecucion;
   orden: Orden;
   destino: DestinoEjecucion;
   /** Eventos del sistema que corresponden a la orden (siempre planeados, también en ensayo). */
@@ -134,6 +140,42 @@ export interface PuertoNativo {
 
 export interface PuertoCanalRemoto {
   mandarOrden: (para: string, nombre: string, args: Args, opciones?: { nivel?: Nivel; sesion?: string | null; esperaMs?: number }) => Promise<RespuestaOrden>;
+  /** Abre o reutiliza la sesión que acepta el otro lado. El canal real (`canalRemotoReal`) siempre la trae. */
+  pedirSesion?: (para: string) => Promise<SesionRemota>;
+}
+
+export type SesionRemota = { ok: true; sesion: string; usada: () => void; olvidar: () => void } | { ok: false; motivo: string };
+
+/** La sesión ya no existe en el otro lado, pero nadie la ha retirado: se vuelve a pedir una vez. */
+const SESION_PERDIDA: ReadonlySet<string> = new Set(["sin-sesion", "sesion-caducada"]);
+
+/**
+ * El canal remoto de verdad: la sesión es la de `registroGlobal`, compartida con la ventana de control
+ * (una sola petición de permiso, un solo carril de envío). Quien decide es la puerta del otro aparato.
+ */
+export function canalRemotoReal(
+  registro: RegistroSesiones = registroGlobal,
+  mandar: PuertoCanalRemoto["mandarOrden"] = async (para, nombre, args, o) => (await import("@/lib/control-remoto/canal")).mandarOrden(para, nombre, args, o),
+): PuertoCanalRemoto {
+  const enCarril: PuertoCanalRemoto["mandarOrden"] = (para, nombre, args, o) => {
+    const carril = registro.carrilDe(para);
+    const envio = () => mandar(para, nombre, args, o);
+    const siguiente = carril.cola.then(envio, envio);
+    carril.cola = siguiente.catch(() => undefined);
+    return siguiente;
+  };
+  return {
+    mandarOrden: enCarril,
+    pedirSesion: async (para) => {
+      // `debil`: no impide que la cierre su dueño. `auto`: tras un «no», no insiste en cada orden.
+      const r = await registro.abrir(para, (nombre, args, o) => enCarril(para, nombre, args, o), { nivel: "controlar", debil: true, auto: true });
+      const s = r.resultado as { sesion?: string; nivel?: string } | undefined;
+      const sesion = s?.sesion;
+      if (!r.ok || !sesion) return { ok: false, motivo: r.motivo || "sin-sesion" };
+      if (s?.nivel !== "controlar") return { ok: false, motivo: "nivel: allí solo dejan ver" };
+      return { ok: true, sesion, usada: () => registro.usada(para), olvidar: () => registro.olvidar(para, sesion) };
+    },
+  };
 }
 
 export interface PuertosEjecucion {
@@ -166,9 +208,7 @@ export function puertosReales(): PuertosEjecucion {
       puedeActuar: async (p) => (await import("@/lib/mausbot/cursor-agente")).puedeActuar(p),
       anunciarAccion: (a) => void import("@/lib/mausbot/cursor-agente").then((m) => m.anunciarAccion(a)),
     },
-    canalRemoto: {
-      mandarOrden: async (para, nombre, args, o) => (await import("@/lib/control-remoto/canal")).mandarOrden(para, nombre, args, o),
-    },
+    canalRemoto: canalRemotoReal(),
   };
 }
 
@@ -369,6 +409,8 @@ export class EjecutorControl {
   readonly sostenidoNativo = new EstadoSostenido();
   private ctx: ContextoEjecucion;
   private puertos: PuertosEjecucion;
+  /** La otra neurona retiró el control: en esta sesión no se vuelve a pedir ni a mandar nada. */
+  private retirado: string | null = null;
 
   constructor(ctx: ContextoEjecucion, puertos?: PuertosEjecucion) {
     this.ctx = ctx;
@@ -419,6 +461,7 @@ export class EjecutorControl {
   /** Sesión nueva: los ids vuelven a empezar (`SeenCommands.reset`). */
   reiniciar(): void {
     this.vistas.reiniciar();
+    this.retirado = null;
     this.dom.tablas.vaciar();
     this.soltarTodo();
   }
@@ -639,14 +682,47 @@ export class EjecutorControl {
       }
     }
     if (ensayo) return { ...base, ok: true, ejecutado: false, via: "dry-run", ordenesRemotas: plan.ordenes };
+    const destino = ctx.neuronaDestino;
     let enviadas = 0;
+    // Contrato §7: sin la aceptación del otro lado no sale ninguna orden.
+    const denegado = (motivo: string) =>
+      fallo("remote_consent_denied", `remote_consent_denied: la otra neurona no deja controlarla (${motivo}). Acéptalo allí y vuelve a pedirlo.`, {
+        ordenesRemotas: plan.ordenes,
+        ejecutado: enviadas > 0,
+        observado: { enviadas: String(enviadas), de: String(plan.ordenes.length) },
+      });
+    if (this.retirado) return denegado(this.retirado);
+    const pedir = async (): Promise<SesionRemota | null> => {
+      try {
+        return (await canal.pedirSesion?.(destino)) ?? null;
+      } catch (e) {
+        return { ok: false, motivo: e instanceof Error ? e.message : "sin respuesta" };
+      }
+    };
+    let permiso = await pedir();
+    if (permiso && !permiso.ok) return denegado(permiso.motivo);
     for (const o of plan.ordenes) {
       const args = obtenerDefinicion(o.nombre)!.validar(o.args)!;
-      let r: RespuestaOrden;
-      try {
-        r = await canal.mandarOrden(ctx.neuronaDestino, o.nombre, args, { nivel: ctx.nivelDestino as Nivel });
-      } catch (e) {
-        r = { tipo: "respuesta", nonce: "", ok: false, motivo: e instanceof Error ? e.message : "sin respuesta" };
+      const mandar = async (): Promise<RespuestaOrden> => {
+        try {
+          const con = permiso?.ok ? { nivel: "controlar" as const, sesion: permiso.sesion } : { nivel: ctx.nivelDestino as Nivel };
+          return await canal.mandarOrden(destino, o.nombre, args, con);
+        } catch (e) {
+          return { tipo: "respuesta", nonce: "", ok: false, motivo: e instanceof Error ? e.message : "sin respuesta" };
+        }
+      };
+      let r = await mandar();
+      if (permiso?.ok && !r.ok && SESION_PERDIDA.has(r.motivo)) {
+        permiso.olvidar();
+        permiso = await pedir();
+        if (permiso && !permiso.ok) return denegado(permiso.motivo);
+        r = await mandar();
+      }
+      if (permiso?.ok && r.ok) permiso.usada();
+      else if (permiso?.ok && (MOTIVOS_TERMINALES.has(r.motivo) || r.motivo === "limite-cumplido")) {
+        permiso.olvidar();
+        this.retirado = r.motivo;
+        return denegado(r.motivo);
       }
       if (informaCampoSeguro(r)) {
         // La neurona destino dice que el foco es un campo seguro: no se escribe nada más en él.
