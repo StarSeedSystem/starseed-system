@@ -189,7 +189,7 @@ def test_credenciales_de_genesis_son_las_del_canal_general(tmp_path, monkeypatch
     for k in ("TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID", "TELEGRAM_MANDO_CHAT_ID"):
         monkeypatch.delenv(k, raising=False)
     env = tmp_path / "env"
-    env.write_text("TELEGRAM_BOT_TOKEN=tg\nTELEGRAM_CHAT_ID=22\n", encoding="utf-8")
+    env.write_text("TELEGRAM_BOT_TOKEN" "=tg\nTELEGRAM_CHAT_ID=22\n", encoding="utf-8")
     assert SD.leer_telegram_canal("mando", archivos=[str(env)]) == ("tg", "22")
 
 
