@@ -2,7 +2,7 @@
 # Prueba de extremo a extremo del Wi-Fi gratuito (INT1222) con espacios de red de Linux: un internet de mentira, una red de
 # casa, dos nodos unidos por la malla (el B sin internet propio) y dos aparatos sin StarSeed OS. Ejecuta los mismos
 # `nodo-linux.sh --servir` y `portal.mjs` que un nodo real; lo único que falta es la radio (hostapd), que aquí es un cable.
-#   sudo bash prueba-red-simulada.sh [navegar|limitada]   (sin nada, las dos partes; necesita ip, nft, tc, dnsmasq, busybox, curl, ping, node y python3)
+#   sudo bash prueba-red-simulada.sh [navegar|limitada|caminar]   (sin nada, las tres partes; necesita ip, nft, tc, dnsmasq, busybox, curl, ping, node y python3)
 set -uo pipefail
 PARTE="${1:-todo}"
 AQUI="$(cd "$(dirname "$0")" && pwd)"
@@ -18,9 +18,11 @@ hasta() { local s="$1" i; shift; for ((i = 0; i < s * 4; i++)); do "$@" && retur
 fin() {
   local p n
   for p in "${PIDS[@]}"; do kill "$p" 2>/dev/null; done
+  sleep 1
+  for n in inet casa a b c mallas aire c1 c2; do for p in $(ip netns pids "$P$n" 2>/dev/null); do kill -9 "$p" 2>/dev/null; done; done
   wait 2>/dev/null
-  for n in inet casa a b aire c1 c2; do ip netns del "$P$n" 2>/dev/null; rm -rf "/etc/netns/$P$n"; done
-  if [ "$FALLOS" -gt 0 ]; then echo "--- nodo A"; tail -25 "$T/a.log"; echo "--- nodo B"; tail -25 "$T/b.log"; fi
+  for n in inet casa a b c mallas aire c1 c2; do ip netns del "$P$n" 2>/dev/null; rm -rf "/etc/netns/$P$n"; done
+  if [ "$FALLOS" -gt 0 ]; then echo "--- nodo A"; tail -25 "$T/a.log"; echo "--- nodo B"; tail -25 "$T/b.log"; [ ! -f "$T/c.log" ] || { echo "--- nodo C"; tail -25 "$T/c.log"; }; fi
   rm -rf "$T"
 }
 trap fin EXIT
@@ -30,7 +32,7 @@ cable() { ip link add "x$1$$" type veth peer name "y$1$$"; ip link set "x$1$$" n
 cable 1 inet lan a wan; cable 2 inet lan2 casa eth; cable 3 a mesh b mesh; cable 4 aire ra a radio; cable 5 aire rb b radio; cable 6 aire p1 c1 wifi; cable 7 aire p2 c2 wifi
 
 # Internet y la red de casa (192.168.50.0/24) con una impresora que un invitado no debe alcanzar.
-en inet ip link add puente type bridge; en inet ip link set lan master puente; en inet ip link set lan2 master puente; en inet ip link set puente up
+en inet ip link add puente address 02:00:00:00:50:01 type bridge; en inet ip link set lan master puente; en inet ip link set lan2 master puente; en inet ip link set puente up
 en inet ip addr add 192.168.50.1/24 dev puente; en inet ip addr add 45.0.0.10/32 dev lo; en inet ip addr add 45.0.0.20/32 dev lo
 en casa ip addr add 192.168.50.9/24 dev eth; en casa ip route add default via 192.168.50.1
 en a ip addr add 192.168.50.2/24 dev wan; en a ip route add default via 192.168.50.1
@@ -68,7 +70,7 @@ aceptar() { codigo "$1" -d condiciones=si http://10.83.0.1/aceptar; }
 
 kbps() { en "$1" curl -s -o /dev/null -m 25 -w '%{speed_download}' "${2:-http://ejemplo.prueba:8080/grande}" | awk '{printf "%d", $1*8/1000}'; }
 
-if [ "$PARTE" != limitada ]; then
+if [ "$PARTE" = todo ] || [ "$PARTE" = navegar ]; then
 echo "— un aparato sin StarSeed OS llega al nodo A"
 a_nodo p1 a; IP1="$(dhcp c1)"
 case "$IP1" in 10.83.*) bien "recibe dirección ($IP1)" ;; *) mal "sin dirección" ;; esac
@@ -95,7 +97,7 @@ es "su sistema sabe que ya no hay ventana (RFC 8908)" '{"captive":false,"user-po
 
 echo "— lo que no debe alcanzar"
 es "la red de casa" 000 "$(codigo c1 http://192.168.50.9/)"
-es "la red interna de la malla" 000 "$(codigo c1 http://10.84.0.1:8381/sesion)"
+es "la red interna de la malla" 000 "$(codigo c1 http://10.84.0.1:8381/llego)"
 es "correo saliente (puerto 25)" 000 "$(codigo c1 http://45.0.0.10:25/)"
 en a python3 -m http.server 22 >/dev/null 2>&1 & PIDS+=($!)
 sleep 0.5; es "los servicios del nodo (puerto 22)" 000 "$(codigo c1 http://10.83.0.1:22/)"
@@ -146,7 +148,7 @@ es "la ventana se abre otra vez" 302 "$(codigo c1 http://ejemplo.prueba/)"
 es "vuelve a aceptar" 303 "$(aceptar c1)"
 fi
 
-if [ "$PARTE" != navegar ]; then
+if [ "$PARTE" = todo ] || [ "$PARTE" = limitada ]; then
 [ "$PARTE" = todo ] || { a_nodo p1 b; dhcp c1 >/dev/null; es "un aparato navega en B a través de A" "303 200" "$(aceptar c1) $(codigo c1 http://ejemplo.prueba:8080/)"; }
 
 echo "— el nodo A pasa a datos limitados"
@@ -166,6 +168,93 @@ v="$(kbps c2)"; if [ "$v" -gt 300 ] && [ "$v" -lt 2700 ]; then bien "a la veloci
 sleep 2; es "y al pasar de los 2 MB del día se corta" 503 "$(aceptar c2)"
 kill "${NODO[a]}"; wait "${NODO[a]}" 2>/dev/null; encender a; hasta 10 listo a; sleep 1.5; dhcp c2 >/dev/null
 es "reiniciar el nodo no devuelve el tope del día" 503 "$(aceptar c2)"
+fi
+
+if [ "$PARTE" = todo ] || [ "$PARTE" = caminar ]; then
+echo "— camina por tres nodos, cada uno con su propio internet, sin cortar nada (INT1222-H)"
+for n in a b; do kill "${NODO[$n]}"; wait "${NODO[$n]}" 2>/dev/null; en "$n" ip link set mesh down; done
+for n in c mallas; do ip netns add "$P$n"; en "$n" ip link set lo up; done
+en mallas ip link add malla type bridge; en mallas ip link set malla up
+cable 8 inet lan3 b wan; cable 9 inet lan4 c wan; cable c aire rc c radio
+i=0; for n in a b c; do
+  i=$((i + 1)); en "$n" ip link del mesh 2>/dev/null; cable "d$i" mallas "m$i" "$n" mesh; en mallas ip link set "m$i" master malla
+  en "$n" ip addr add "10.84.0.$i/24" dev mesh
+done
+for l in lan3 lan4; do en inet ip link set "$l" master puente; done
+en b ip addr add 192.168.50.3/24 dev wan; en c ip addr add 192.168.50.4/24 dev wan
+for n in b c; do en "$n" ip route replace default via 192.168.50.1; done
+mkdir -p "/etc/netns/${P}c"; echo "nameserver 45.0.0.10" >"/etc/netns/${P}c/resolv.conf"
+en aire ip link add brc type bridge; en aire ip link set rc master brc; en aire ip link set brc up
+i=0; for n in a b c; do i=$((i + 1)); conf "$n" "10.84.0.$i" 12000 4000 8000 ',"graciaMs":60000'; encender "$n"; done
+for n in a b c; do hasta 10 listo "$n" || mal "el nodo $n no arranca"; done
+sleep 2
+
+cat >"$T/llamada.py" <<'PY'
+# Una llamada: 50 paquetes por segundo por UDP que el otro lado devuelve con la dirección que ve.
+import socket, sys, threading, time
+s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+if sys.argv[1] == "servir":
+    s.bind(("45.0.0.10", 5004))
+    while True:
+        d, de = s.recvfrom(2000); s.sendto(d + b"|" + ("%s:%d" % de).encode(), de)
+s.connect(("45.0.0.10", 5004)); s.settimeout(0.2)
+vistas, llega, n, fin = set(), [], 0, time.time() + float(sys.argv[2])
+def leer():
+    while time.time() < fin + 0.5:
+        try: vistas.add(s.recv(2000).split(b"|")[1]); llega.append(time.time())
+        except OSError: pass
+h = threading.Thread(target=leer); h.start()
+while time.time() < fin:
+    try: s.send(b"voz" * 50)
+    except OSError: pass
+    n += 1; time.sleep(0.02)
+h.join()
+hueco = max((b - a for a, b in zip(llega, llega[1:])), default=99)
+print(len(vistas), round(100 * (n - len(llega)) / n), round(hueco * 1000), round((fin - llega[-1]) * 1000) if llega else 99999)
+PY
+en inet python3 "$T/llamada.py" servir & PIDS+=($!)
+ir_a() { a_nodo p1 "$1"; en c1 ping -c1 -W1 10.83.0.1 >/dev/null 2>&1; } # al cambiar de antena, el sistema comprueba su router
+
+a_nodo p1 a; IP1="$(dhcp c1)"; es "acepta en el nodo A" 303 "$(aceptar c1)"
+sleep 1
+en c1 python3 "$T/llamada.py" llamar 21 >"$T/llamada" & L=$!
+en c1 curl -s -o "$T/bajada" -m 40 -w '%{http_code} %{size_download}' http://ejemplo.prueba:8080/enorme >"$T/curl" & D=$!
+sleep 3; ir_a b; sleep 4; es "en B estrena conexión por el internet de B" 200 "$(codigo c1 http://ejemplo.prueba:8080/)"
+ir_a c; sleep 4; ir_a a; sleep 4; ir_a b
+wait $L; wait $D
+read -r vistas perdido hueco cola <"$T/llamada"
+es "la descarga abierta en A termina entera tras pasar por B, C, A y B" "200 9000000" "$(cat "$T/curl")"
+es "para quien está al otro lado de la llamada, la dirección no cambió" 1 "$vistas"
+if [ "$perdido" -le 8 ] && [ "$hueco" -le 1000 ] && [ "$cola" -le 500 ]; then bien "la llamada sigue: $perdido % perdido en cuatro cambios, corte más largo $hueco ms"; else mal "la llamada: $perdido % perdido, corte más largo $hueco ms, últimos $cola ms en silencio"; fi
+es "y conserva su dirección" "$IP1" "$(dhcp c1)"
+
+echo "— el nodo donde empezó se apaga"
+ir_a a; sleep 1
+en c1 curl -s -o /dev/null -m 30 -w '%{http_code} %{time_total}' http://ejemplo.prueba:8080/enorme >"$T/curl" & D=$!
+sleep 2; ir_a b; sleep 2; kill -9 "${NODO[a]}" 2>/dev/null; en a ip link set mesh down; t0=$(date +%s)
+wait $D; t=$(($(date +%s) - t0)); if [ "$t" -le 8 ]; then bien "lo que salía por él se corta pronto para que la aplicación lo reabra ($t s)"; else mal "tarda $t s en saber que se cortó"; fi
+es "y lo nuevo sale por B" 200 "$(codigo c1 http://ejemplo.prueba:8080/)"
+
+echo "— dos aparatos a los que les tocaría la misma dirección"
+OTRA="$(python3 - "$IP1" <<'PY'
+# dnsmasq reparte por un cálculo sobre la dirección física: se busca otra que caiga en la misma.
+import sys
+a = [int(x) for x in sys.argv[1].split(".")]; n = (254 - 1) * 256 + 256
+def pos(m):
+    j = 0
+    for b in m: j = (b + (j << 6) + (j << 16) - j) & 0xffffffff
+    return j % n
+q = (a[2] - 1) * 256 + a[3]
+for i in range(1 << 24):
+    m = [2, 7, 9, i >> 16 & 255, i >> 8 & 255, i & 255]
+    if pos(m) == q: print(":".join("%02x" % b for b in m)); break
+PY
+)"
+a_nodo p2 c; en c2 ip link set wifi down; en c2 ip link set wifi address "$OTRA"; en c2 ip link set wifi up; sleep 1
+IP2="$(dhcp c2)"
+case "$IP2" in "$IP1") mal "los dos tienen $IP1" ;; 10.83.*) bien "el segundo, en otro nodo, recibe otra ($IP1 y $IP2)" ;; *) mal "el segundo no recibe dirección" ;; esac
+kill "${NODO[b]}"; wait "${NODO[b]}" 2>/dev/null
+if en b ip rule | grep -q 10830 || en b ip route show table all proto 183 | grep -q . || en b nft list tables | grep -q starseed_gratis; then mal "al parar deja restos"; else bien "al parar no deja restos en el nodo"; fi
 fi
 
 if [ "$FALLOS" -eq 0 ]; then echo "TODO BIEN"; else echo "$FALLOS fallos"; exit 1; fi
