@@ -1,6 +1,6 @@
 # Genesis · contexto compartido de los cuatro entornos
 
-> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-22 05:55:27 desde Genesis vivo.
+> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-22 10:55:08 desde Genesis vivo.
 > **No lo edites a mano: se regenera.** Lo permanente va en `metagenesis.md` y en `AGENTS.md`.
 
 Este archivo es el primer mensaje del chat principal en **Claude (Cowork)**, **Codex**,
@@ -16,15 +16,16 @@ mismo canal, así que ninguno necesita que otro le resuma nada.
 | Agentes escribiendo | **0** |
 | En esta ola | integradas 1 · en curso 0 · esperando aprobación 0 · pendientes 0 |
 | Últimas 4 olas | en curso 0 · pendientes 0 · integradas 3 |
-| HEAD | `93c0478956 chore(memoria): aprendizaje de la ola auto-1222-053021` |
-| Sin publicar | 10 commits |
+| HEAD | `4d833d1032 chore(memoria): aprendizaje de la ola auto-1222-103111` |
+| Sin publicar | 103 commits |
 | Árbol | limpio |
 
-## Quién escribe ahora (latido de `cola-auto-1222-053021.json`, hace 19s)
+## Quién escribe ahora (latido de `cola-auto-1222-103111.json`, hace 13s)
 
 | tarea | fase | modelo | lleva | quieto | bytes |
 |---|---|---|---|---|---|
-| `PSE1220As` | hecho | apinex/free/gemini-3.8-flash | 3 min | 186 s | 187160 |
+| `MV1125Jd` | hecho | claude/sonnet | 2 min | 132 s | 25076 |
+| `BON1201B-d1b-d3` | hecho | claude/sonnet | 14 min | 821 s | 14242 |
 
 **Estar quieta no es estar colgada:** un escritor gratuito puede pensar 5-15 min sin escribir un byte.
 El orquestador ya corta él solo la que se cuelga y pasa al siguiente escritor: no la sueltes a mano.
