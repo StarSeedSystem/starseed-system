@@ -2,13 +2,13 @@
 
 /**
  * Panel del portapapeles del OS (DCK1220A) — se abre desde la función rápida «Portapapeles»
- * del dock. Enseña lo copiado dentro de StarSeed en esta sesión: copiarlo otra vez, fijarlo,
- * quitarlo, borrar lo no fijado y pausar el historial. Si el navegador lo permite, también
+ * del dock. Enseña lo copiado dentro de StarSeed en esta sesión: buscarlo, copiarlo otra vez,
+ * fijarlo, quitarlo, borrar lo no fijado (con confirmación aquí mismo) y pausar el historial. Si el navegador lo permite, también
  * puede apuntar lo que hay ahora en el portapapeles del sistema.
  */
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ClipboardList, ClipboardPaste, Copy, Pause, Pin, PinOff, Play, Trash2, X } from "lucide-react";
+import { ClipboardList, ClipboardPaste, Copy, Pause, Pin, PinOff, Play, Search, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { portapapelesOS, type ElementoPortapapeles } from "@/lib/portapapeles/historial-portapapeles";
 
@@ -21,12 +21,20 @@ function useHistorialPortapapeles() {
   return useSyncExternalStore(suscribir, () => instantanea.current, () => instantanea.current);
 }
 
-const BTN = "grid size-9 shrink-0 place-items-center rounded-lg text-foreground/60 transition-colors duration-150 cursor-pointer hover:bg-foreground/10 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300/70";
+const BTN = "grid size-11 min-h-11 shrink-0 place-items-center rounded-lg text-foreground/60 transition-colors duration-150 cursor-pointer hover:bg-foreground/10 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300/70 motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-40";
+const BTN_TEXTO = "min-h-11 cursor-pointer rounded-lg px-3 text-xs font-semibold hover:bg-foreground/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300/70";
+
+/** Sin mayúsculas ni acentos, para que «cancion» encuentre «Canción». */
+const llano = (t: string) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
 export default function PanelPortapapeles({ alCerrar }: { alCerrar: () => void }) {
   const { lista, pausado } = useHistorialPortapapeles();
   const [aviso, setAviso] = useState<string | null>(null);
+  const [busqueda, setBusqueda] = useState("");
+  const [confirmando, setConfirmando] = useState(false);
   const raiz = useRef<HTMLDivElement | null>(null);
+  const papelera = useRef<HTMLButtonElement | null>(null);
+  const visibles = lista.filter((e) => llano(e.texto).includes(llano(busqueda.trim())));
   const escribir = typeof navigator !== "undefined" && !!window.isSecureContext && typeof navigator.clipboard?.writeText === "function";
   const leer = typeof navigator !== "undefined" && !!window.isSecureContext && typeof navigator.clipboard?.readText === "function";
 
@@ -61,6 +69,20 @@ export default function PanelPortapapeles({ alCerrar }: { alCerrar: () => void }
     }
   };
 
+  const cancelarBorrado = () => {
+    setConfirmando(false);
+    papelera.current?.focus();
+  };
+
+  // Escape deshace primero lo que está a medias (confirmación o búsqueda); después cierra.
+  const escapar = (ev: React.KeyboardEvent) => {
+    if (ev.key !== "Escape" || (!confirmando && !busqueda)) return;
+    ev.stopPropagation();
+    ev.preventDefault();
+    if (confirmando) cancelarBorrado();
+    else setBusqueda("");
+  };
+
   const traerDelSistema = async () => {
     try {
       const texto = await navigator.clipboard.readText();
@@ -77,11 +99,30 @@ export default function PanelPortapapeles({ alCerrar }: { alCerrar: () => void }
       role="dialog"
       aria-label="Portapapeles"
       data-panel-portapapeles=""
+      onKeyDown={escapar}
       className="pointer-events-auto w-[min(92vw,380px)] rounded-3xl border border-foreground/15 bg-card/75 p-3 shadow-2xl backdrop-blur-2xl outline-none"
     >
       <div className="mb-2 flex items-center gap-2">
         <ClipboardList className="size-4 text-sky-200" aria-hidden />
-        <h4 className="flex-1 text-xs font-bold uppercase tracking-wider text-foreground/80">Portapapeles</h4>
+        <h4 className="min-w-0 flex-1 text-xs font-bold uppercase tracking-wider text-foreground/80">Portapapeles</h4>
+        <button type="button" className={BTN} onClick={alCerrar} title="Cerrar" aria-label="Cerrar el portapapeles">
+          <X className="size-4" />
+        </button>
+      </div>
+
+      {/* Cabecera en dos filas: así los botones de 44 px caben en un móvil de 320 px. */}
+      <div className="mb-2 flex items-center">
+        <label className="mr-1 flex min-h-11 min-w-0 flex-1 items-center gap-1.5 rounded-xl border border-foreground/15 bg-foreground/[0.04] px-2 focus-within:ring-2 focus-within:ring-sky-300/70">
+          <Search className="size-3.5 shrink-0 text-foreground/60" aria-hidden />
+          <input
+            type="search"
+            value={busqueda}
+            onChange={(ev) => setBusqueda(ev.target.value)}
+            aria-label="Buscar en lo copiado"
+            placeholder="Buscar"
+            className="w-full min-w-0 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground sm:text-xs"
+          />
+        </label>
         <button
           type="button"
           className={BTN}
@@ -95,7 +136,7 @@ export default function PanelPortapapeles({ alCerrar }: { alCerrar: () => void }
         </button>
         <button
           type="button"
-          className={BTN}
+          className={cn(BTN, pausado && "bg-amber-400/20 text-foreground ring-1 ring-amber-400/60")}
           onClick={() => portapapelesOS.pausar(!pausado)}
           aria-pressed={pausado}
           title={pausado ? "Reanudar: volver a apuntar lo que copies" : "Pausar: dejar de apuntar lo que copies"}
@@ -104,16 +145,16 @@ export default function PanelPortapapeles({ alCerrar }: { alCerrar: () => void }
           {pausado ? <Play className="size-4" /> : <Pause className="size-4" />}
         </button>
         <button
+          ref={papelera}
           type="button"
           className={BTN}
-          onClick={() => portapapelesOS.borrar()}
+          onClick={() => setConfirmando(true)}
+          disabled={!lista.some((e) => !e.fijado)}
+          aria-expanded={confirmando}
           title="Borrar todo lo que no esté fijado"
           aria-label="Borrar el historial (lo fijado se queda)"
         >
           <Trash2 className="size-4" />
-        </button>
-        <button type="button" className={BTN} onClick={alCerrar} title="Cerrar" aria-label="Cerrar el portapapeles">
-          <X className="size-4" />
         </button>
       </div>
 
@@ -122,38 +163,53 @@ export default function PanelPortapapeles({ alCerrar }: { alCerrar: () => void }
         {pausado && <strong className="ml-1 text-amber-300">En pausa.</strong>}
       </p>
 
+      {confirmando && (
+        <div role="group" aria-label="Confirmar el borrado" className="mb-2 flex flex-wrap items-center justify-end gap-1 rounded-2xl border border-red-400/40 bg-red-400/10 px-2 py-1">
+          <span className="flex-1 basis-40 text-xs text-foreground">¿Borrar todo lo no fijado?</span>
+          <button type="button" autoFocus className={BTN_TEXTO} onClick={cancelarBorrado}>Cancelar</button>
+          <button
+            type="button"
+            className={cn(BTN_TEXTO, "bg-red-600 text-white hover:bg-red-700")}
+            onClick={() => { portapapelesOS.borrar(); setConfirmando(false); raiz.current?.focus(); }}
+          >
+            Sí, borrar
+          </button>
+        </div>
+      )}
+
       {lista.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-foreground/15 px-3 py-6 text-center text-xs text-muted-foreground">
           Aún no has copiado nada. Selecciona un texto y pulsa Ctrl+C (⌘C en Mac).
         </p>
+      ) : visibles.length === 0 ? (
+        <p className="px-3 py-4 text-center text-xs text-muted-foreground">Nada coincide con la búsqueda.</p>
       ) : (
-        <ul className="max-h-72 space-y-1.5 overflow-y-auto pr-0.5">
-          {lista.map((e) => (
-            <li key={e.id} className={cn("flex items-start gap-1 rounded-2xl border px-2 py-1.5", e.fijado ? "border-sky-300/30 bg-sky-300/[0.06]" : "border-foreground/10 bg-foreground/[0.03]")}>
+        <ul className="max-h-[min(18rem,40dvh)] space-y-1.5 overflow-y-auto pr-0.5">
+          {visibles.map((e) => (
+            <li key={e.id} className={cn("flex items-center rounded-2xl border px-2 py-1", e.fijado ? "border-sky-300/30 bg-sky-300/[0.06]" : "border-foreground/10 bg-foreground/[0.03]")}>
               <button
                 type="button"
                 onClick={() => void copiar(e)}
                 aria-disabled={!escribir || undefined}
                 disabled={!escribir}
                 title={escribir ? "Copiar otra vez" : "Este navegador no deja escribir en el portapapeles aquí"}
-                className="min-h-9 flex-1 cursor-pointer whitespace-pre-wrap break-words text-left text-xs text-foreground/85 line-clamp-3 transition-colors duration-150 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60"
+                aria-label={`Copiar otra vez: ${e.texto.slice(0, 60)}`}
+                className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-1.5 rounded-lg text-left text-xs text-foreground/85 transition-colors duration-150 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300/70 motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {e.texto}
-              </button>
-              <button type="button" className={BTN} onClick={() => void copiar(e)} disabled={!escribir} aria-label="Copiar otra vez" title="Copiar otra vez">
-                <Copy className="size-3.5" />
+                <Copy className="size-3.5 shrink-0 text-foreground/50" aria-hidden />
+                <span className="line-clamp-3 min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]">{e.texto}</span>
               </button>
               <button
                 type="button"
                 className={BTN}
                 onClick={() => portapapelesOS.fijar(e.id, !e.fijado)}
                 aria-pressed={e.fijado}
-                aria-label={e.fijado ? "Soltar" : "Fijar"}
+                aria-label={`${e.fijado ? "Soltar" : "Fijar"}: ${e.texto.slice(0, 60)}`}
                 title={e.fijado ? "Soltar (podrá borrarse)" : "Fijar (no se borra)"}
               >
                 {e.fijado ? <PinOff className="size-3.5" /> : <Pin className="size-3.5" />}
               </button>
-              <button type="button" className={BTN} onClick={() => portapapelesOS.quitar(e.id)} aria-label="Quitar" title="Quitar del historial">
+              <button type="button" className={BTN} onClick={() => { portapapelesOS.quitar(e.id); raiz.current?.focus(); }} aria-label={`Quitar: ${e.texto.slice(0, 60)}`} title="Quitar del historial">
                 <X className="size-3.5" />
               </button>
             </li>
