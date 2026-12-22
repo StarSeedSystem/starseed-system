@@ -10,9 +10,9 @@ import {
 /** Puerta de sesión: exige un usuario autenticado. Devuelve el `userId` o, si
  * no hay sesión, la `Response` 401 lista para devolverse. También acepta
  * `Authorization: Bearer <access_token>` verificado con `supabase.auth.getUser(token)`. */
-async function requireUser() {
+async function requireUser(req: Request) {
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     // Primero intenta con la sesión de cookie
     const { data: cookieData, error: cookieError } = await supabase.auth.getUser();
     // Si no hay usuario en cookie, intenta con Bearer token (para puentes)
@@ -27,13 +27,13 @@ async function requireUser() {
     }
     if (!user) {
       return Response.json(
-        { error: "Necesitas iniciar sesión." },
+        { ok: false, error: "Necesitas iniciar sesión." },
         { status: 401 },
       );
     }
     return { userId: user.id, supabase };
   } catch {
-    return Response.json({ error: "No se pudo verificar la sesión." }, { status: 401 });
+    return Response.json({ ok: false, error: "No se pudo verificar la sesión." }, { status: 401 });
   }
 }
 
@@ -42,10 +42,10 @@ async function requireUser() {
  * Índice de conversaciones de Hermione de la cuenta (para reflejarlo en los
  * cerebros: `syncHermioneToBrainMemories` lo consume). Devuelve {convId, name}[].
  */
-export async function GET() {
-  const autenticado = await requireUser();
+export async function GET(req: Request) {
+  const autenticado = await requireUser(req);
   if (autenticado instanceof Response) return autenticado;
-  const { userId, supabase } = autenticated;
+  const { userId, supabase } = autenticado;
   try {
     const conversations = await listHermioneConversations(userId);
     return NextResponse.json({ ok: true, conversations });
@@ -67,9 +67,9 @@ export async function GET() {
  *   · sin body → BACKFILL de TODOS los chats de Hermione a TODAS las neuronas.
  */
 export async function POST(req: Request) {
-  const autenticado = await requireUser();
-  if (autenticated instanceof Response) return autenticated;
-  const { userId, supabase } = autenticated;
+  const autenticado = await requireUser(req);
+  if (autenticado instanceof Response) return autenticado;
+  const { userId, supabase } = autenticado;
   try {
     const body = await req.json().catch(() => ({} as any));
     if (body?.index === true) {
@@ -81,8 +81,14 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true, updated });
     }
     if (body?.neuronId) {
-      const added = await backfillHermesChatsToNeuron(userId, body.neuronId);
-      return NextResponse.json({ ok: true, added });
+      const result = await backfillHermesChatsToNeuron(userId, body.neuronId);
+      if (!result.authorized) {
+        return NextResponse.json(
+          { ok: false, error: "La neurona no pertenece a esta cuenta." },
+          { status: 403 },
+        );
+      }
+      return NextResponse.json({ ok: true, added: result.added });
     }
     const total = await backfillAllHermesNeurons(userId);
     return NextResponse.json({ ok: true, synced: total });
