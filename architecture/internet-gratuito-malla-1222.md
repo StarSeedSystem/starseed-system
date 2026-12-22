@@ -83,6 +83,26 @@ Lo que no hace, y por qué: **una sola conexión no se parte.** Va cifrada de pu
 todo desde una misma dirección; partirla pide un punto de salida común, elegido por la persona. Tampoco se suman Wi-Fi y
 Bluetooth hacia la **misma** vecina: el Bluetooth añadiría un 1 o 2 % y retrasaría el resto; se usa cuando el Wi-Fi no llega.
 
+### Que la página llegue entera y rápido (INT1222-L)
+
+Salió al probar con dos procesos de verdad en vez de con el simulador (§9, «sin la app»):
+
+- **El aviso de cierre lleva la cuenta.** Un sitio que contesta y cierra en el acto cortaba la página: el aviso adelantaba
+  a los últimos trozos, o llegaba antes de que nadie leyera. `fin` dice ahora cuántos trozos mandó ese lado (`n`) y el
+  otro no cierra hasta tenerlos y entregarlos. Si alguno se pierde, se cierra a los 10 s. Una app anterior no manda `n`:
+  se cierra al acabar lo que ya había llegado.
+- **El proxy de la app espera a quien lee despacio** (`puerta.cjs`, 30 s como mucho). Pide una versión nueva de la app.
+- **Varios lotes a la vez.** Se esperaba el acuse de cada lote antes de mandar el siguiente. Por la red local van tres de
+  camino; por Bluetooth sigue uno. Los datos van numerados y pueden adelantarse; abrir, contestar y cerrar guardan el orden.
+  Si fallan los tres juntos cuenta como un fallo y se sigue de uno en uno.
+- **La ventana del túnel empieza a la medida del enlace** en vez de crecer desde 24 KB en cada página.
+- **Dos acuerdos de cifrado que se cruzan.** Si las dos neuronas abrían la sesión a la vez, cada una podía quedarse con una
+  clave distinta: el enlace constaba como hecho y nada llegaba (3 de 27 parejas; con el arreglo, 0 de 36). Los acuerdos
+  con una misma neurona van ahora de uno en uno. Es `sesion-cifrada.ts`: vale también para los enlaces privados por la red
+  local y por Bluetooth. Al renovar la clave, en el enlace público quien contesta sigue con la de antes hasta que el otro
+  estrena la nueva.
+- **Unirse antes.** Sin internet y sin nadie, se mira cada 3 s durante el primer minuto; después, cada 12 s.
+
 ## 3. Una sola red Wi-Fi
 
 El mismo nombre de red en todos los nodos, el mismo rango y la **misma dirección de entrada en todos** (`10.83.0.1`),
@@ -293,6 +313,10 @@ detecta y empieza sola.
 En el nodo Linux el límite de lo ofrecido se aplica al Wi-Fi gratuito; lo que el propio nodo usa no se frena.
 El primer segundo de cada descarga va sin freno por aparato (sí con el total del nodo): así cuenta nftables.
 
+El cortafuegos de un nodo Linux (ufw o firewalld) deja fuera a las demás neuronas de la misma red. `--activar` abre los dos
+puertos de la malla (47070/udp y 47071/tcp) solo a direcciones locales y `--desactivar` los cierra. En un nodo que no emite
+Wi-Fi: `sudo nodo-linux.sh --puertos`. `--estado` avisa si hace falta. **La Maggabox lo necesita.**
+
 Siguiente, por orden:
 
 - **INT1222-A** · encender el Wi-Fi abierto en un nodo real y pasar el guion del §9.
@@ -324,6 +348,15 @@ atendidas-a-la-vez=…` cada vez que algo cambia:
     tercero anota `usadas-a-la-vez=2` y cada uno de los otros `atendidas-a-la-vez=1`.
 14. Un aparato ofrece y dos descargan a la vez: los dos bajan a una velocidad parecida (±20 %) aunque uno abra más descargas.
 15. Cerca de un nodo, un teléfono con la app: se conecta y navega sin ventana (`wifi=dentro`), también con datos móviles.
+
+### Sin la app (`scripts/malla/neurona-sin-app.ts`)
+
+Una neurona en la terminal con el mismo código que la app para saludar, cifrar, abrir túneles y repartir; solo cambia quién
+mueve los bytes (Node en vez de la capa nativa). Con `esbuild` queda en un archivo que corre en cualquier nodo con Node.
+
+- `--papel puerta` ofrece internet; `--papel cliente --plan "paginas|URL|URL"` navega por ella y mide.
+- `--ida-vuelta`, `--picos` y `--kbps` imitan un Wi-Fi peor en una sola máquina; `--sitio-local` evita salir a internet.
+- No prueba lo que es de la app: permisos del sistema, Bluetooth, que siga en segundo plano ni el proxy del aparato.
 
 ## 10. Términos de la red
 

@@ -49,7 +49,7 @@ export type Trama =
   | { k: "err"; s: string; m: string }
   | { k: "dat"; s: string; n: number; b: string }
   | { k: "ack"; s: string; n: number }
-  | { k: "fin"; s: string; m?: string };
+  | { k: "fin"; s: string; m?: string; n?: number /* INT1222-L: trozos que mandó este lado; el otro cierra cuando los tiene todos */ };
 
 export interface MetaVecino extends EstimacionEnlace {
   /** El vecino demostró ser de mi cuenta (certificado o huella guardada). */
@@ -281,6 +281,8 @@ const REINTENTOS_TRAMA = 3;
 const PLAZO_APERTURA_MS = 8_000;
 const PLAZO_PREGUNTA_MS = 30_000;
 const PLAZO_ACK_MS = 20_000;
+/** INT1222-L · Tras el aviso de cierre, lo que se espera a los trozos que ya venían de camino. */
+const PLAZO_FIN_MS = 10_000;
 const INACTIVIDAD_MS = 120_000;
 const MAX_AUDITORIA = 100;
 const MAX_SESIONES = 64;
@@ -332,6 +334,10 @@ interface Lado {
   bin: boolean;
   sinAck: number;
   timerAck: ReturnType<typeof setTimeout> | null;
+  /** INT1222-L · El otro lado avisó de que terminó: motivo, trozos que mandó (null si no lo dice) y plazo. */
+  fin: { m: string; n: number | null; reloj: ReturnType<typeof setTimeout> } | null;
+  /** El otro lado contestó «ok» (la sesión se da por abierta un instante después). */
+  aceptado: boolean;
 }
 
 /** PTA1110A · Cola de envío de UN vecino: los túneles que comparten un carril se reparten su capacidad medida. */
@@ -467,7 +473,7 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
   function nuevoLado(vecino: string, sid: string): Lado {
     return {
       vecino, sid, tx: 0, acked: -1, rx: 0, reorden: new Map(), esperando: [], drenando: false, cola: Promise.resolve(true),
-      enVuelo: new Map(), servido: 0, ultimoEnvio: ahora(), ofrecioBin: false, bin: false, sinAck: 0, timerAck: null,
+      enVuelo: new Map(), servido: 0, ultimoEnvio: ahora(), ofrecioBin: false, bin: false, sinAck: 0, timerAck: null, fin: null, aceptado: false,
     };
   }
   function registrar(s: Sesion, l: Lado): void {
@@ -479,6 +485,7 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
     for (const f of l.esperando.splice(0)) f();
     if (l.timerAck) clearTimeout(l.timerAck);
     l.timerAck = null;
+    if (l.fin) clearTimeout(l.fin.reloj);
     // PTA1110A: lo que quedaba en vuelo de este lado ya no ocupa la ventana del carril; se despierta a la cola de envío.
     const em = emisores.get(l.vecino);
     if (em) {
@@ -504,7 +511,9 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
   function emisor(v: string): Emisor {
     let e = emisores.get(v);
     if (!e) {
-      e = { vecino: v, pend: [], bombeando: false, bytesVuelo: 0, wnd: 3 * TROZO_INICIAL, minRtt: Infinity, srtt: 0, muestras: [], huecos: [] };
+      // INT1222-L: con una capacidad conocida se empieza con una décima de segundo de ese carril; sin ella, con tres trozos pequeños.
+      const wnd = Math.min(VENTANA_MAX_BYTES, Math.max(3 * TROZO_INICIAL, ((T.anchoKbps?.(v) ?? 0) * 1000) / 8 / 10));
+      e = { vecino: v, pend: [], bombeando: false, bytesVuelo: 0, wnd, minRtt: Infinity, srtt: 0, muestras: [], huecos: [] };
       emisores.set(v, e);
     }
     return e;
@@ -815,7 +824,27 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
     } finally {
       l.drenando = false;
     }
-    if (!s.cerrada && l.reorden.has(l.rx)) void drenar(s, l);
+    if (s.cerrada) return;
+    if (l.reorden.has(l.rx)) void drenar(s, l);
+    else cerrarSiEstaTodo(s, l);
+  }
+
+  /** INT1222-L · El otro lado ya terminó: se cierra al entregar lo que mandó (sin la cuenta, lo que hubiera llegado seguido). */
+  function cerrarSiEstaTodo(s: Sesion, l: Lado): void {
+    if (!l.fin || s.cerrada || !s.abierta || l.drenando) return;
+    if (l.fin.n !== null ? l.rx >= l.fin.n : !l.reorden.has(l.rx)) cerrar(s, l.fin.m, l);
+  }
+
+  /** El aviso de cierre puede llegar antes que los últimos trozos o mientras aún se escriben: cortar ahí dejaba la página a medias. */
+  function terminar(s: Sesion, l: Lado, m: string, n: unknown): void {
+    if (l.fin) return;
+    const vencer = (): void => {
+      if (!l.fin || s.cerrada) return;
+      if (l.drenando) l.fin.reloj = setTimeout(vencer, PLAZO_FIN_MS); // aún se entrega (o espera a la persona)
+      else cerrar(s, m, l);
+    };
+    l.fin = { m, n: typeof n === "number" && Number.isInteger(n) && n >= 0 ? n : null, reloj: setTimeout(vencer, PLAZO_FIN_MS) };
+    cerrarSiEstaTodo(s, l);
   }
 
   function aceptarDat(s: Sesion, l: Lado, n: number, bytes: Uint8Array): void {
@@ -881,7 +910,7 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
     sesiones.delete(s.id);
     for (const l of [s.a, s.b]) {
       if (!l) continue;
-      if (l !== desde) void T.enviar(l.vecino, { k: "fin", s: l.sid, m: motivo }).catch(() => undefined);
+      if (l !== desde) void T.enviar(l.vecino, { k: "fin", s: l.sid, m: motivo, n: l.tx }).catch(() => undefined);
       soltarLado(l);
     }
     try {
@@ -988,6 +1017,7 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
       if (r.ok) {
         s.abierta = true;
         deps.tabla.marcarAcierto(e.anuncio.id);
+        if (s.b) cerrarSiEstaTodo(s, s.b);
         return tunelDe(s);
       }
       sesiones.delete(s.id);
@@ -1003,6 +1033,7 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
 
   function tunelDe(s: Sesion): TunelCliente {
     const info = s.info as { puerta: string; enlace: string; saltos: number };
+    let volcado: Promise<unknown> = Promise.resolve();
     return {
       id: s.id,
       tipo: s.tipo,
@@ -1012,15 +1043,20 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
       saltos: info.saltos,
       escribir: async (b) => (s.cerrada || !s.b ? false : mandarDatos(s.b, s, b)),
       alDatos(cb) {
-        s.datos = cb;
+        // Lo que llegó antes de tener a quién dárselo va primero, también delante del aviso de cierre.
         const pend = s.backlog.splice(0);
-        void (async () => {
+        volcado = (async () => {
           for (const b of pend) await cb(b);
-        })();
+        })().catch(() => undefined);
+        s.datos = async (b) => {
+          await volcado;
+          await cb(b);
+        };
       },
       alCerrar(cb) {
-        if (s.cerrada) cb("cerrado");
-        else s.alCerrar = cb;
+        const avisar = (m: string): void => void Promise.resolve().then(() => volcado).then(() => cb(m));
+        if (s.cerrada) avisar("cerrado");
+        else s.alCerrar = avisar;
       },
       cerrar: () => cerrar(s, "fin"),
     };
@@ -1173,6 +1209,7 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
       if (r.ok) {
         s.abierta = true;
         responder(okTrama());
+        if (s.b) cerrarSiEstaTodo(s, s.b);
         return;
       }
       ultimo = r.m;
@@ -1222,6 +1259,7 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
         } else if (t.k === "esp") e.s.alApertura?.({ esp: true });
         else {
           if (e.l.ofrecioBin && Array.isArray(t.f) && t.f.includes("bin")) e.l.bin = true; // PTA1110A: el otro lado aceptó el binario
+          e.l.aceptado = true;
           e.s.alApertura?.({ ok: true });
         }
         return;
@@ -1239,8 +1277,9 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
       case "fin": {
         const e = porLado.get(clave(vecino, t.s));
         if (!e) return;
-        if (!e.s.abierta && e.l === e.s.b) e.s.alApertura?.({ ok: false, m: typeof t.m === "string" ? t.m.slice(0, 40) : "fin" });
-        else cerrar(e.s, typeof t.m === "string" ? t.m.slice(0, 40) : "fin", e.l);
+        if (!e.s.abierta && e.l === e.s.b && !e.l.aceptado) e.s.alApertura?.({ ok: false, m: typeof t.m === "string" ? t.m.slice(0, 40) : "fin" });
+        else if (!e.s.abierta && e.l === e.s.a) cerrar(e.s, typeof t.m === "string" ? t.m.slice(0, 40) : "fin", e.l); // desistió antes de abrirse
+        else terminar(e.s, e.l, typeof t.m === "string" ? t.m.slice(0, 40) : "fin", t.n);
         return;
       }
     }

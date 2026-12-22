@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { AJUSTES_PUERTA_POR_DEFECTO, type AjustesPuerta, type EstadoPropio } from "@/lib/malla/puerta/politica";
 import { TablaPuertas, crearAnuncioPropio, type AnuncioPuerta } from "@/lib/malla/puerta/tabla";
 import {
@@ -63,7 +63,7 @@ class FalsoSocket implements SocketSalida {
 const estadoConInternet: EstadoPropio = { conInternet: true, bateria: 0.9, cargando: false, medida: false };
 const estadoSin: EstadoPropio = { conInternet: false, bateria: 0.9, cargando: false, medida: false };
 
-function crearRed(opts: { desordenar?: boolean } = {}) {
+function crearRed(opts: { desordenar?: boolean; perder?: (t: Trama) => boolean } = {}) {
   const nodos = new Map<string, Nodo>();
   const oyentes = new Map<string, (v: string, t: Trama, m: MetaVecino) => void>();
   const enlaces = new Set<string>();
@@ -97,6 +97,7 @@ function crearRed(opts: { desordenar?: boolean } = {}) {
         async enviar(vecino, t) {
           if (!enlaces.has(clave(id, vecino))) return false;
           tramas.push({ de: id, a: vecino, t });
+          if (opts.perder?.(t)) return true;
           const entrega = (): void => {
             const m: MetaVecino = { mismaCuenta: cuenta.get(id) === cuenta.get(vecino), tipoEnlace: tipo.get(clave(id, vecino)) ?? "local", etiqueta: tipo.get(clave(id, vecino)) ?? "local" };
             oyentes.get(vecino)?.(id, JSON.parse(JSON.stringify(t)) as Trama, m);
@@ -649,5 +650,79 @@ describe("LAB1220D · ruta fijada para la prueba de internet (puerta, relevo y c
     expect(cierre).toBe("cuota");
     a.tabla.marcarAcierto("c");
     expect(await a.gestor.abrirTunel("starseed-os.vercel.app", 443, { soloPuerta: "c", soloVecino: "c" })).toEqual({ error: "cuota" });
+  });
+});
+
+describe("INT1222-L · el sitio contesta y cierra: no se pierde el final", () => {
+  /** Abre por la puerta, el sitio manda `n` bytes en trozos y cierra en el acto; quien lee tarda `lento` ms por trozo. */
+  async function leerHastaElCierre(o: { rele?: boolean; desordenar?: boolean; n: number; lento: number; antesDeLeer?: boolean }) {
+    const red = crearRed({ desordenar: o.desordenar });
+    const tab = listo(red.nodo("tablet"));
+    const mac = listo(red.nodo("mac", { tcp: true, est: estadoConInternet }));
+    if (o.rele) {
+      listo(red.nodo("rele"));
+      red.enlazar("tablet", "rele");
+      red.enlazar("rele", "mac");
+    } else red.enlazar("tablet", "mac");
+    mac.gestor.anunciar();
+    await pausa(80);
+    const t = await tab.gestor.abrirTunel("example.com", 443);
+    if ("error" in t) throw new Error(t.error);
+    const datos = aleatorios(o.n);
+    const responder = async (): Promise<void> => {
+      for (let i = 0; i < datos.length; i += 3000) await mac.sockets[0].servidorManda(datos.subarray(i, i + 3000));
+      mac.sockets[0].servidorCierra();
+    };
+    if (o.antesDeLeer) {
+      await responder();
+      await pausa(80);
+    }
+    const rec: number[] = [];
+    let motivo = "";
+    const fin = new Promise<void>((res) => t.alCerrar((m) => ((motivo = m), res())));
+    t.alDatos(async (b) => {
+      await pausa(o.lento);
+      rec.push(...b);
+    });
+    if (!o.antesDeLeer) void responder();
+    await fin;
+    return { igual: Buffer.from(rec).equals(Buffer.from(datos)), motivo };
+  }
+
+  it("quien lee despacio recibe todo antes del aviso de cierre", async () => {
+    expect(await leerHastaElCierre({ n: 20_000, lento: 5 })).toEqual({ igual: true, motivo: "fin" });
+  });
+  it("aunque el aviso adelante a los últimos trozos", async () => {
+    expect((await leerHastaElCierre({ n: 20_000, lento: 1, desordenar: true })).igual).toBe(true);
+  });
+  it("y por una neurona intermedia", async () => {
+    expect((await leerHastaElCierre({ n: 20_000, lento: 3, desordenar: true, rele: true })).igual).toBe(true);
+  });
+  it("también si llegó entero antes de que nadie leyera", async () => {
+    expect((await leerHastaElCierre({ n: 3000, lento: 3, antesDeLeer: true })).igual).toBe(true);
+  });
+  it("si un trozo no llega nunca, no se queda abierto para siempre", async () => {
+    vi.useFakeTimers();
+    try {
+      const red = crearRed({ perder: (t) => t.k === "dat" && t.n === 1 });
+      const tab = listo(red.nodo("tablet"));
+      const mac = listo(red.nodo("mac", { tcp: true, est: estadoConInternet }));
+      red.enlazar("tablet", "mac");
+      mac.gestor.anunciar();
+      await vi.advanceTimersByTimeAsync(50);
+      const t = await tab.gestor.abrirTunel("example.com", 443);
+      if ("error" in t) throw new Error(t.error);
+      let cerrado = false;
+      t.alCerrar(() => (cerrado = true));
+      t.alDatos(() => undefined);
+      await mac.sockets[0].servidorManda(aleatorios(2000));
+      mac.sockets[0].servidorCierra();
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(cerrado).toBe(false);
+      await vi.advanceTimersByTimeAsync(6_000);
+      expect(cerrado).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

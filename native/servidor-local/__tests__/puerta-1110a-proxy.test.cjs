@@ -18,9 +18,12 @@ function servidorDe(puerta) {
   });
 }
 
+/** Más de lo que cabe en los búferes del sistema. */
+const GRANDE = Buffer.alloc(12_000_000, "g");
+
 /** Sitio de prueba: responde texto y acepta WebSocket (eco). */
 function sitio() {
-  const s = http.createServer((q, r) => r.end("hola:" + q.headers.host + q.url));
+  const s = http.createServer((q, r) => (q.url === "/grande" ? r.writeHead(200, { connection: "close" }).end(GRANDE) : r.end("hola:" + q.headers.host + q.url)));
   s.on("upgrade", (q, socket) => {
     const acepta = crypto.createHash("sha1").update(q.headers["sec-websocket-key"] + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").digest("base64");
     socket.write("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: " + acepta + "\r\n\r\n");
@@ -118,6 +121,19 @@ test("http simple por el proxy: llega con su host y el puerto 80", () =>
     });
     assert.match(cuerpo, /^hola:sitio\.example\/ruta\?x=1/);
     assert.ok(pedidos.some((p) => p.host === "sitio.example" && p.port === 80));
+  }));
+
+test("INT1222-L · si el sitio cierra al terminar y el navegador lee despacio, no se pierde el final", () =>
+  montar(async ({ proxy }) => {
+    const { sock } = await connect(proxy, "sitio.example:80");
+    let n = 0;
+    sock.write("GET /grande HTTP/1.1\r\nHost: sitio.example\r\n\r\n");
+    sock.pause();
+    await new Promise((r) => setTimeout(r, 2500)); // el sitio ya mandó todo y cerró; el navegador aún no lee
+    sock.on("data", (b) => (n += b.length));
+    sock.resume();
+    await new Promise((r) => sock.on("close", r));
+    assert.ok(n > GRANDE.length, `llegaron ${n} de ${GRANDE.length}`);
   }));
 
 test("CONNECT a :80 y a :8080 abren túnel con el host y el puerto pedidos", () =>

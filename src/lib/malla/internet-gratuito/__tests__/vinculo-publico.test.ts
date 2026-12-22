@@ -13,6 +13,8 @@ function aire() {
   const oido: Array<{ de: string; a: string; json: string }> = [];
   const cortes = new Set<string>();
   const cola: Array<Promise<void>> = [];
+  /** Lo que tarda cada envío y si se pierde; sin tocar, al instante y nunca. */
+  const red = { tarda: (): number => 0, falla: (): boolean => false, aLaVez: 0, maximo: 0 };
   const asentar = async (): Promise<void> => {
     for (let i = 0; i < 40; i++) {
       await Promise.all(cola.splice(0));
@@ -30,7 +32,12 @@ function aire() {
       async enviar(d, json) {
         oido.push({ de: mia, a: d, json });
         const c = cajas.get(d);
-        if (!c || cortes.has(`${tipo}`) || cortes.has(d)) return { ok: false, motivo: "no está" };
+        red.maximo = Math.max(red.maximo, ++red.aLaVez);
+        const falla = red.falla();
+        const ms = red.tarda();
+        if (ms) await new Promise((r) => setTimeout(r, ms));
+        red.aLaVez--;
+        if (!c || falla || cortes.has(`${tipo}`) || cortes.has(d)) return { ok: false, motivo: "no está" };
         cola.push(Promise.resolve().then(() => c.v.recibir(tipo, mia, json)));
         return { ok: true, ms: 3 };
       },
@@ -52,7 +59,7 @@ function aire() {
     for (const [tipo, d] of Object.entries(dirs) as Array<[TipoCarril, string]>) cajas.set(d, { v, tipo });
     return { v, recibido, cambios };
   };
-  return { aparato, reloj, oido, cortes, cajas, asentar };
+  return { aparato, reloj, oido, cortes, cajas, asentar, red };
 }
 
 describe("vínculo público entre cuentas distintas", () => {
@@ -153,6 +160,54 @@ describe("vínculo público entre cuentas distintas", () => {
     expect(await b.v.enviar(a.v.miId()!, { k: "sigue" })).toBe(true);
     await r.asentar();
     expect(a.recibido.at(-1)?.t).toEqual({ k: "sigue" });
+  });
+
+  describe("INT1222-L · varios lotes de camino", () => {
+    const LOTE = { maxCuerpo: 16 * 1024, porVentana: 10_000, ventanaMs: 1000 };
+    const dat = (n: number) => ({ k: "dat", s: "s", n, b: "A".repeat(8000) });
+    const unidos = async (tipo: TipoCarril) => {
+      const r = aire();
+      const a = r.aparato({ [tipo]: "d1" }, { lim: LOTE });
+      const b = r.aparato({ [tipo]: "d2" }, { lim: LOTE });
+      await a.v.refrescar();
+      await r.asentar();
+      r.red.maximo = 0;
+      return { r, a, b, mandar: (t: unknown) => a.v.enviar(b.v.miId()!, t) };
+    };
+
+    it("por la red local van tres a la vez; por Bluetooth, uno", async () => {
+      for (const [tipo, n] of [["nativo", 3], ["ble", 1]] as const) {
+        const { r, b, mandar } = await unidos(tipo);
+        r.red.tarda = () => 4;
+        expect((await Promise.all(Array.from({ length: 12 }, (_, i) => mandar(dat(i))))).every(Boolean)).toBe(true);
+        await r.asentar();
+        expect(r.red.maximo).toBe(n);
+        expect(b.recibido).toHaveLength(12);
+      }
+    });
+
+    it("abrir, contestar y cerrar llegan en su orden aunque los datos se adelanten", async () => {
+      const { r, b, mandar } = await unidos("nativo");
+      let x = 0;
+      r.red.tarda = () => [12, 1, 7, 2, 9, 3][x++ % 6];
+      const orden = Array.from({ length: 24 }, (_, i) => (i % 4 === 0 ? { k: i % 8 ? "fin" : "abrir", s: `s${i}` } : dat(i)));
+      await Promise.all(orden.map(mandar));
+      await r.asentar();
+      const conOrden = (l: unknown[]) => l.filter((t) => (t as { k: string }).k !== "dat");
+      expect(conOrden(b.recibido.map((y) => y.t))).toEqual(conOrden(orden));
+      expect(b.recibido).toHaveLength(24);
+    });
+
+    it("si fallan los tres a la vez cuenta como un fallo: no se pierde el vecino ni ningún dato", async () => {
+      const { r, a, b, mandar } = await unidos("nativo");
+      r.red.tarda = () => 4;
+      let fallos = 4; // los tres de golpe y otro después
+      r.red.falla = () => fallos-- > 0;
+      expect((await Promise.all(Array.from({ length: 9 }, (_, i) => mandar(dat(i))))).every(Boolean)).toBe(true);
+      await r.asentar();
+      expect(a.cambios).not.toContain("va");
+      expect(b.recibido.map((y) => (y.t as { n: number }).n).sort((p, q) => p - q)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+    });
   });
 
   it("el mismo vecino por dos medios: usa la red local y, si cae, sigue por Bluetooth", async () => {

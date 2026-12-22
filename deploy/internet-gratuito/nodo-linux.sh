@@ -5,6 +5,7 @@
 #   sudo nodo-linux.sh --activar --radio wlan1 [--capacidad KBPS] [--malla IFAZ] [--limitada KBPS:MB_DIA] [--canal N] [--pais ES]
 #   sudo nodo-linux.sh --activar --cable eth1 [...]   la antena es un router cualquiera en modo punto de acceso, sin clave
 #   sudo nodo-linux.sh --desactivar             lo deja como estaba
+#   sudo nodo-linux.sh --puertos                solo deja pasar a las demás neuronas por el cortafuegos (también lo hace --activar)
 #   nodo-linux.sh --servir CONFIG.json          lo que ejecuta el servicio (primer plano)
 set -euo pipefail
 
@@ -12,6 +13,7 @@ AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SERVICIO=starseed-internet-gratuito
 CONF=/etc/starseed/internet-gratuito.json
 DESTINO=/opt/starseed/internet-gratuito
+PUERTOS=/etc/starseed/puertos-neuronas # existe si los abrió este guion
 SSID="StarSeed Internet Libre"
 # Iguales en TODOS los nodos: para el aparato, cambiar de nodo es seguir en la misma red.
 PUERTA=10.83.0.1
@@ -36,11 +38,37 @@ con_node() {
   done
 }
 
+# INT1222-L · Por aquí se encuentran (47070/udp) y se hablan (47071/tcp) las neuronas de la misma red. Con ufw o firewalld
+# puestos, a este nodo no le llega nadie. Solo se abre a direcciones de red local.
+LOCALES="10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16"
+cortafuegos() {
+  if tiene ufw && grep -qi '^ENABLED=yes' /etc/ufw/ufw.conf 2>/dev/null; then echo ufw
+  elif tiene firewall-cmd && firewall-cmd --state >/dev/null 2>&1; then echo firewalld; fi
+}
+puertos() { # abrir | cerrar
+  local que="$1" cual r p
+  [ "$que" = abrir ] || [ -f "$PUERTOS" ] || return 0
+  if [ "$que" = abrir ]; then cual="$(cortafuegos)"; [ -n "$cual" ] || return 0; else cual="$(cat "$PUERTOS")"; fi
+  for r in $LOCALES; do for p in 47070/udp 47071/tcp; do
+    if [ "$cual" = ufw ]; then
+      if [ "$que" = abrir ]; then ufw allow from "$r" to any port "${p%/*}" proto "${p#*/}" comment 'StarSeed OS' >/dev/null
+      else ufw delete allow from "$r" to any port "${p%/*}" proto "${p#*/}" >/dev/null || true; fi
+    else
+      p="rule family=ipv4 source address=$r port port=${p%/*} protocol=${p#*/} accept"
+      if [ "$que" = abrir ]; then firewall-cmd -q --permanent --add-rich-rule="$p"; else firewall-cmd -q --permanent --remove-rich-rule="$p" || true; fi
+    fi
+  done; done
+  [ "$cual" = ufw ] || firewall-cmd -q --reload
+  if [ "$que" = abrir ]; then mkdir -p /etc/starseed; echo "$cual" >"$PUERTOS"; decir "Las demás neuronas de la red local ya pueden entrar ($cual)."; else rm -f "$PUERTOS"; fi
+}
+
 estado() {
   local f; f="$(faltan)"
   decir "Programas que faltan: ${f:-ninguno}"
   ! tiene node || node "$AQUI/antenas.mjs" --estado
   if tiene systemctl && systemctl is-active --quiet "$SERVICIO" 2>/dev/null; then decir "Wi-Fi gratuito: ENCENDIDO"; else decir "Wi-Fi gratuito: apagado"; fi
+  local cf; cf="$(cortafuegos)"
+  [ -z "$cf" ] || [ -f "$PUERTOS" ] || decir "El cortafuegos ($cf) está puesto y puede dejar fuera a las demás neuronas. Para dejarlas pasar: sudo nodo-linux.sh --puertos"
 }
 
 plan() { node "$AQUI/antenas.mjs" --plan; }
@@ -354,6 +382,7 @@ RestartSec=10
 [Install]
 WantedBy=multi-user.target
 UNIT
+  puertos abrir
   systemctl daemon-reload
   systemctl enable "$SERVICIO"
   systemctl restart "$SERVICIO"
@@ -368,6 +397,7 @@ desactivar() {
   systemctl disable --now "$SERVICIO" 2>/dev/null || true
   rm -f "/etc/systemd/system/$SERVICIO.service" "$CONF"
   systemctl daemon-reload
+  puertos cerrar
   [ -z "$radio" ] || soltar_antena "$radio" yes
   decir "Apagado. Todo queda como estaba."
 }
@@ -377,6 +407,7 @@ case "${1:---estado}" in
   --estado) estado ;;
   --activar) shift; activar "$@" ;;
   --desactivar) desactivar ;;
+  --puertos) [ "$(id -u)" = 0 ] || morir "hace falta sudo"; [ -n "$(cortafuegos)" ] || decir "No hay cortafuegos que abrir."; puertos abrir ;;
   --servir) servir "${2:-$CONF}" ;;
-  *) sed -n '2,9p' "$0"; exit 2 ;;
+  *) sed -n '2,10p' "$0"; exit 2 ;;
 esac

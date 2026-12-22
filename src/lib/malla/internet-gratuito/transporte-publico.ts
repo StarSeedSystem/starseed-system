@@ -14,6 +14,8 @@ import type { MetaVecino, Trama, TransportePuerta } from "@/lib/malla/puerta/tun
 
 export const ETIQUETA_PUBLICA = { nativo: "Internet público · Wi‑Fi", ble: "Internet público · Bluetooth" } as const;
 
+const ANCHO_LAN_KBPS = 2_000;
+
 export interface TransporteConPublico extends TransportePuerta {
   /** Cómo es el enlace con un vecino público; null si no lo es o ya no está. */
   metaPublica(vecino: string): MetaVecino | null;
@@ -66,6 +68,7 @@ export function componerTransporte(base: TransportePuerta, publico: VinculoPubli
       const p = vecino(v);
       return p ? (p.tipo === "ble" ? 4096 : 8192) : tamBase ? tamBase(v) : 8192;
     },
-    ...(anchoBase ? { anchoKbps: (v: string) => (esIdPublico(v) ? null : anchoBase(v)) } : {}),
+    // Por la red local se empieza con lo que da un Wi‑Fi flojo; a partir de ahí manda lo medido. Por Bluetooth, desde poco.
+    anchoKbps: (v) => (esIdPublico(v) ? (vecino(v)?.tipo === "nativo" ? ANCHO_LAN_KBPS : null) : anchoBase?.(v) ?? null),
   };
 }

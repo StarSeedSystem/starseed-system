@@ -17,6 +17,11 @@ const PAPEL = arg("papel", "puerta");
 const SEGUNDOS = Number(arg("segundos", "120"));
 const KBPS = Number(arg("kbps", "0"));
 const PLAN = arg("plan", "");
+/** Para probar en una sola máquina: ms de ida y vuelta que se añaden, y puerto local al que se conecta la puerta en vez de salir. */
+const IDA_VUELTA = Number(arg("ida-vuelta", "0"));
+const PICOS = Number(arg("picos", "0"));
+const SITIO_LOCAL = Number(arg("sitio-local", "0"));
+const dormir = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const PUERTO_FARO = Number(arg("faro", "47170"));
 const GRUPO = "239.255.70.83";
 const t0 = Date.now();
@@ -85,12 +90,14 @@ async function enviar(ip: string, json: string): Promise<{ ok: boolean; valor?: 
   if (!v) return { ok: false, motivo: "sin vecino" };
   const t = Date.now();
   try {
+    if (IDA_VUELTA) await dormir(IDA_VUELTA * (1.5 + Math.random() * 0.4) + (Math.random() < PICOS ? IDA_VUELTA * 4 : 0)); // abrir la conexión y que llegue la trama
     const s = net.connect({ host: v.ip, port: v.puerto, noDelay: true });
     const reloj = setTimeout(() => s.destroy(), 2000);
     s.once("connect", () => clearTimeout(reloj));
     const acuse = leerTrama(s, 5000);
     s.write(trama(1, JSON.stringify({ v: N, j: json })));
     await acuse;
+    if (IDA_VUELTA) await dormir(IDA_VUELTA / 2);
     s.destroy();
     cuenta.enviados++;
     cuenta.bytes += json.length;
@@ -98,6 +105,7 @@ async function enviar(ip: string, json: string): Promise<{ ok: boolean; valor?: 
     return { ok: true, valor: { ms: Date.now() - t } };
   } catch (e) {
     cuenta.fallidos++;
+    decir("envio-mal", { a: ip, motivo: String((e as Error).message) });
     return { ok: false, motivo: String((e as Error).message) };
   }
 }
@@ -105,7 +113,7 @@ async function enviar(ip: string, json: string): Promise<{ ok: boolean; valor?: 
 async function principal(): Promise<void> {
   const req = createRequire(process.argv[1]);
   const P = req("./puerta.cjs") as { crearPuertaLocal(o?: unknown): { manejar(q: http.IncomingMessage, r: http.ServerResponse): void; parar(): void } };
-  const nodo = P.crearPuertaLocal();
+  const nodo = P.crearPuertaLocal(SITIO_LOCAL ? { lookup: async () => [{ address: "93.184.216.34", family: 4 }], conectar: (_p: number, ip: string, listo: () => void) => Object.defineProperty(net.connect({ host: "127.0.0.1", port: SITIO_LOCAL }, listo), "remoteAddress", { value: ip }) } : undefined);
   const srv = http.createServer((q, r) => nodo.manejar(q, r));
   await new Promise<void>((r) => srv.listen(0, "127.0.0.1", r));
   const base = `http://127.0.0.1:${(srv.address() as net.AddressInfo).port}/__starseed/puerta/`;
@@ -140,8 +148,10 @@ async function principal(): Promise<void> {
   if (KBPS) cambiarGratuito((x) => ({ ...x, manualKbps: { ...x.manualKbps, wifi: KBPS } }));
 
   let salida = PAPEL !== "cliente";
+  /** La prueba no toca el Wi-Fi del aparato, y en una sola máquina no hay red que diga si tiene límite de datos. */
+  const fijo = (accion: string): string | null => (accion === "portal" ? '{"estado":null}' : accion === "conexion" && SITIO_LOCAL ? '{"medida":false}' : null);
   const parar = iniciarPuertaMalla({
-    post: ((accion: string, cuerpo?: BodyInit | null, headers?: Record<string, string>, signal?: AbortSignal) => (accion === "portal" ? Promise.resolve(new Response('{"estado":null}')) : fetch(base + accion, { method: "POST", body: cuerpo ?? null, headers, signal }))) as never,
+    post: ((accion: string, cuerpo?: BodyInit | null, headers?: Record<string, string>, signal?: AbortSignal) => (fijo(accion) ? Promise.resolve(new Response(fijo(accion))) : fetch(base + accion, { method: "POST", body: cuerpo ?? null, headers, signal }))) as never,
     esNativo: true,
     puenteProxy: null,
     yo: `neurona-de-prueba-${N}`,
@@ -192,7 +202,7 @@ async function principal(): Promise<void> {
     });
   if (PLAN) {
     const espera = Number(arg("vecinas", "1"));
-    const limite = Date.now() + 90_000;
+    const limite = Math.min(Date.now() + 90_000, t0 + SEGUNDOS * 1000 - 5_000);
     while (Date.now() < limite && !(estadoPuerta().proxyLocal && estadoPuerta().puertas.length >= espera)) await new Promise((r) => setTimeout(r, 200));
     decir("listo", { proxy: !!estadoPuerta().proxyLocal, puertas: estadoPuerta().puertas.length });
     for (const paso of PLAN.split(";")) {
