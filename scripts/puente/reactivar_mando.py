@@ -33,6 +33,7 @@ import fcntl
 import json
 import os
 import plistlib
+import signal
 import subprocess
 import sys
 import time
@@ -457,8 +458,60 @@ def _publicar(texto):
 
 PASOS = (paso_servicios, paso_autocuracion, paso_orquestador, paso_medidores, paso_agenda_directores)
 
+#: (2026-12-21, SUP1221C) Topes. El 21-12 a las 15:38 la autocuración se quedó 2,5 h parseando JSON con la Mac
+#: sin memoria (intercambio 12 de 13 GB): el reactivador seguía con el cerrojo, el botón lanzaba otros que
+#: salían al momento («ya hay un reactivador en marcha») y el parte no cambiaba. Ahora cada paso tiene su tope
+#: y la pasada entera el suyo; un paso cortado se apunta como fallo y se sigue con el siguiente.
+TOPE_PASO_S = 8 * 60
+TOPE_TOTAL_S = 25 * 60
 
-def reactivar(origen="boton", pasos=PASOS, guardar=_guardar, publicar=_publicar, reloj=time.time):
+
+class PasoCortado(BaseException):
+    """BaseException para que un `except Exception` dentro de un paso no se lo trague."""
+
+
+def _con_tope(paso, tope_s=None):
+    """Corre `paso()` con un temporizador; al pasar de `tope_s` lanza PasoCortado. Fuera del hilo principal
+    (sin señales) lo corre sin tope."""
+    tope_s = TOPE_PASO_S if tope_s is None else tope_s
+    try:
+        anterior = signal.signal(signal.SIGALRM, _alarma)
+    except ValueError:
+        return paso()
+    signal.setitimer(signal.ITIMER_REAL, tope_s)
+    try:
+        return paso()
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, anterior)
+
+
+def _alarma(_num, _marco):
+    raise PasoCortado()
+
+
+def parte_del_cerrojo_ocupado(informe, dueno, ahora):
+    """PURA (SUP1221C). Si otro reactivador tiene el cerrojo y su parte «en marcha» pasa de TOPE_TOTAL_S, el parte
+    nuevo que se ve en Genesis: no está en marcha y dice quién lo tiene y desde cuándo. Si no, None (no se toca)."""
+    if not isinstance(informe, dict) or not informe.get("enMarcha"):
+        return None
+    try:
+        t0 = time.mktime(time.strptime(informe.get("t", ""), "%Y-%m-%d %H:%M:%S"))
+    except (TypeError, ValueError):
+        return None
+    minutos = (ahora - t0) / 60.0
+    if minutos * 60 <= TOPE_TOTAL_S:
+        return None
+    quien = ("el proceso %s" % dueno) if dueno else "otro proceso"
+    nuevo = dict(informe)
+    nuevo.update({"enMarcha": False, "colgado": True,
+                  "resumen": "%s lleva %d min con el reactivador sin terminar (desde las %s) y no deja lanzar otro: "
+                             "hay que cerrarlo" % (quien, int(minutos), str(informe.get("t", ""))[11:16])})
+    return nuevo
+
+
+def reactivar(origen="boton", pasos=PASOS, guardar=_guardar, publicar=_publicar, reloj=time.time,
+              correr_paso=_con_tope):
     """Corre los pasos en orden; un paso que lanza no para a los demás."""
     t0 = reloj()
     informe = {"t": time.strftime("%Y-%m-%d %H:%M:%S"), "origen": origen, "enMarcha": True,
@@ -466,7 +519,10 @@ def reactivar(origen="boton", pasos=PASOS, guardar=_guardar, publicar=_publicar,
     guardar(informe)
     for paso in pasos_para(origen, pasos):
         try:
-            r = paso()
+            r = correr_paso(paso)
+        except PasoCortado:
+            r = {"paso": getattr(paso, "__name__", "paso"), "estado": "fallo",
+                 "detalle": "se cortó: pasó de %d min sin terminar" % (TOPE_PASO_S // 60)}
         except Exception as e:
             r = {"paso": getattr(paso, "__name__", "paso"), "estado": "fallo",
                  "detalle": "%s: %s" % (type(e).__name__, e)}
@@ -493,9 +549,25 @@ def main(argv=None):
         try:
             fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
+            try:
+                f.seek(0)
+                dueno = f.read().strip()[:20]
+                with open(INFORME, encoding="utf-8") as fi:
+                    nuevo = parte_del_cerrojo_ocupado(json.load(fi), dueno, time.time())
+                if nuevo:
+                    _guardar(nuevo)
+            except (OSError, ValueError):
+                pass
             print(json.dumps({"enMarcha": True, "resumen": "ya hay un reactivador en marcha"},
                              ensure_ascii=False))
             return 0
+        try:
+            f.seek(0)
+            f.truncate()
+            f.write(str(os.getpid()))
+            f.flush()
+        except OSError:
+            pass
         try:
             informe = reactivar(args.origen)
         finally:
