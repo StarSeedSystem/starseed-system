@@ -10,6 +10,9 @@
  * Adaptado de Freefall (github.com/walidboulanouar/freefall, MIT, Walid Boulanouar):
  * `providers/__init__.py` (cadenas `vendor:modelo`), `providers/openai_compatible.py` y `_http.py`
  * (cuerpo, pensamiento apagado en Ollama, SSE) y `first_model.py` (elección por el banco).
+ *
+ * Vercel AI Gateway y OpenAI Responses son eslabones opcionales: no están en la cadena por defecto.
+ * Solo salen en el eslabón de pago, con pago permitido y con la clave de la persona.
  */
 
 import type { ChatMessage } from "@/ai/providers/types";
@@ -34,6 +37,8 @@ export type DestinoVendor =
   | { tipo: "local"; baseUrl: string; pensamientoApagado?: boolean }
   /** Una fuente del enrutador de Astraura (`sourceId` del catálogo), o el enrutador entero si es `null`. */
   | { tipo: "enrutador"; fuente: string | null; gratis: boolean }
+  /** API externa fuera del catálogo del enrutador: se llama directo, con la clave de la persona. */
+  | { tipo: "directo"; baseUrl: string; protocolo: "chat" | "responses" }
   /** No escribe órdenes (Laya y Jev deciden: van en el decisor). */
   | { tipo: "no-planifica"; motivo: string };
 
@@ -56,6 +61,8 @@ export const VENDEDORES: Readonly<Record<string, DestinoVendor>> = {
   anthropic: { tipo: "enrutador", fuente: "anthropic-paid", gratis: false },
   claude: { tipo: "enrutador", fuente: "anthropic-paid", gratis: false },
   openai: { tipo: "enrutador", fuente: "openai-paid", gratis: false },
+  vercel: { tipo: "directo", baseUrl: "https://ai-gateway.vercel.sh/v1", protocolo: "chat" },
+  "openai-responses": { tipo: "directo", baseUrl: "https://api.openai.com/v1", protocolo: "responses" },
   // Sin fuente propia en el catálogo: el enrutador elige, solo de pago si se permite.
   deepseek: { tipo: "enrutador", fuente: null, gratis: false },
   laya: { tipo: "no-planifica", motivo: "Laya decide (opción, puntuación); no escribe órdenes: úsala en el decisor" },
@@ -204,9 +211,32 @@ export function cuerpoOpenAI(
   };
 }
 
+/** Cuerpo de `/responses` de OpenAI: instrucciones aparte, entrada por partes y sin guardar la respuesta. */
+export function cuerpoResponses(modelo: string, sistema: string, contexto: string, imagen: string | null | undefined, maxTokens: number): Record<string, unknown> {
+  const partes: unknown[] = [{ type: "input_text", text: contexto }];
+  if (imagen) partes.push({ type: "input_image", image_url: imagen });
+  return { model: modelo, instructions: sistema, input: [{ role: "user", content: partes }], stream: true, store: false, max_output_tokens: maxTokens };
+}
+
+/** Lo que aporta un evento del flujo: texto nuevo o corte por el límite de tokens. */
+type LectorEvento = (json: unknown) => { delta?: unknown; truncado?: boolean };
+
+const eventoChat: LectorEvento = (json) => {
+  const eleccion = (json as { choices?: Array<{ delta?: { content?: unknown }; finish_reason?: unknown }> }).choices?.[0];
+  return { delta: eleccion?.delta?.content, truncado: eleccion?.finish_reason === "length" };
+};
+
+const eventoResponses: LectorEvento = (json) => {
+  const e = json as { type?: string; delta?: unknown; response?: { incomplete_details?: { reason?: string } } };
+  if (e.type === "response.output_text.delta") return { delta: e.delta };
+  if (e.type === "response.incomplete" && e.response?.incomplete_details?.reason === "max_output_tokens") return { truncado: true };
+  if (e.type === "response.incomplete" || e.type === "response.failed" || e.type === "error") throw new Error(`Responses: ${e.type}`);
+  return {};
+};
+
 /** Trozos de texto de un flujo SSE de chat/completions (`data: {...}`, `[DONE]`). */
 /** Lanza `RespuestaTruncada` al final si el modelo paró por su límite (`finish_reason: "length"`). */
-export async function* textoDeSSE(cuerpo: ReadableStream<Uint8Array>): AsyncGenerator<string> {
+export async function* textoDeSSE(cuerpo: ReadableStream<Uint8Array>, leerEvento: LectorEvento = eventoChat): AsyncGenerator<string> {
   const lector = cuerpo.getReader();
   const decodificador = new TextDecoder();
   let resto = "";
@@ -234,9 +264,9 @@ export async function* textoDeSSE(cuerpo: ReadableStream<Uint8Array>): AsyncGene
         } catch {
           continue;
         }
-        const eleccion = (json as { choices?: Array<{ delta?: { content?: unknown }; finish_reason?: unknown }> }).choices?.[0];
-        if (eleccion?.finish_reason === "length") truncado = true;
-        const delta = eleccion?.delta?.content;
+        const evento = leerEvento(json);
+        if (evento.truncado) truncado = true;
+        const delta = evento.delta;
         if (typeof delta === "string" && delta) yield delta;
       }
     }
@@ -318,7 +348,7 @@ export interface EntradaPlan {
   /** Prompt del sistema (`promptSistema`) y contexto del turno (`construirContexto`). */
   sistema: string;
   contexto: string;
-  /** El cuadro como URL de datos: solo lo reciben los locales (el enrutador lleva texto). */
+  /** El cuadro como URL de datos: lo reciben los locales y los directos (el enrutador lleva texto). */
   imagen?: string | null;
 }
 
@@ -328,6 +358,8 @@ export interface OpcionesPlanificador {
   permitirPago?: boolean;
   fetch?: typeof fetch;
   enrutador?: EnrutadorFn;
+  /** Clave de la persona para un vendor directo. Sin ella, ese eslabón se salta. */
+  clave?: (vendor: string) => string | null | undefined | Promise<string | null | undefined>;
   /** URLs propias por vendor local (solo https o de esta máquina). */
   urls?: Readonly<Record<string, string>>;
   /** Plazo para que un local responda con cabeceras (ms). */
@@ -426,8 +458,10 @@ export function crearPlanificador(opciones: OpcionesPlanificador = {}): Planific
   const enrutador = opciones.enrutador ?? enrutadorAstraura;
   const maxTokens = opciones.maxTokens ?? 600;
 
-  async function* local(r: EspecResuelta, e: EntradaPlan, senal: AbortSignal): AsyncGenerator<string> {
-    if (r.destino.tipo !== "local") return;
+  async function* porHttp(r: EspecResuelta, e: EntradaPlan, senal: AbortSignal, clave?: string): AsyncGenerator<string> {
+    const d = r.destino;
+    if (d.tipo !== "local" && d.tipo !== "directo") return;
+    const responses = d.tipo === "directo" && d.protocolo === "responses";
     const f = opciones.fetch ?? fetch;
     const mensajes: ChatMessage[] = [
       { role: "system", content: e.sistema },
@@ -440,10 +474,14 @@ export function crearPlanificador(opciones: OpcionesPlanificador = {}): Planific
     if (senal.aborted) control.abort();
     else senal.addEventListener("abort", () => control.abort(), { once: true });
     try {
-      res = await f(`${r.destino.baseUrl}/chat/completions`, {
+      res = await f(`${d.baseUrl}/${responses ? "responses" : "chat/completions"}`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(cuerpoOpenAI(r.modelo, mensajes, e.imagen, maxTokens, r.destino.pensamientoApagado === true)),
+        headers: { "Content-Type": "application/json", ...(clave ? { Authorization: `Bearer ${clave}` } : {}) },
+        body: JSON.stringify(
+          responses
+            ? cuerpoResponses(r.modelo, e.sistema, e.contexto, e.imagen, maxTokens)
+            : cuerpoOpenAI(r.modelo, mensajes, e.imagen, maxTokens, d.tipo === "local" && d.pensamientoApagado === true),
+        ),
         signal: control.signal,
       });
     } catch (err) {
@@ -455,7 +493,7 @@ export function crearPlanificador(opciones: OpcionesPlanificador = {}): Planific
     }
     if (res.status === 404) throw new FalloAntesDeEscribir("sin_modelo", `el servidor no tiene «${r.modelo}» (HTTP 404)`);
     if (!res.ok || !res.body) throw new FalloAntesDeEscribir("caido", `HTTP ${res.status}`);
-    yield* textoDeSSE(res.body);
+    yield* textoDeSSE(res.body, responses ? eventoResponses : eventoChat);
   }
 
   async function* turno(e: EntradaPlan, _numero?: number, senalExterna?: AbortSignal): AsyncGenerator<string, void, unknown> {
@@ -495,7 +533,17 @@ export function crearPlanificador(opciones: OpcionesPlanificador = {}): Planific
             );
           } else {
             const r = resolverEspec(spec, opciones.urls);
-            if (r.destino.tipo === "local") flujo = local(r, e, senal);
+            if (r.destino.tipo === "local") flujo = porHttp(r, e, senal);
+            else if (r.destino.tipo === "directo") {
+              // Externo y de pago: nunca desde un eslabón local, de StarSeed o gratis.
+              const permitido = eslabon.fuente === "externo-pago" && opciones.permitirPago;
+              const clave = permitido ? await opciones.clave?.(r.vendor) : null;
+              if (!clave) {
+                anotar({ fuente: eslabon.fuente, spec, estado: "saltado", ms: 0, motivo: permitido ? "sin clave" : "solo en el eslabón de pago permitido" });
+                continue;
+              }
+              flujo = porHttp(r, e, senal, clave);
+            }
             else if (r.destino.tipo === "enrutador") {
               const gratis = eslabon.fuente !== "externo-pago" && r.destino.gratis;
               if (!r.destino.gratis && !opciones.permitirPago) {
