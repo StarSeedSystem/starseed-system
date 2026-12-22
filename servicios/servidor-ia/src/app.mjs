@@ -19,7 +19,7 @@ import { cors } from "hono/cors";
 
 import { MOTOR_PROPIO } from "./motor-propio.mjs";
 
-export const VERSION = "1.2.0";
+export const VERSION = "1.3.0";
 
 /** Motores que conoce (todos en el bucle local de la neurona). */
 export const MOTORES = [
@@ -67,6 +67,10 @@ export function resolverModelo(id, catalogo) {
 /** Modelos virtuales: el servidor decide quién contesta. */
 export const MODELO_AUTO = "starseed/auto";
 export const MODELO_CONJUNTO = "starseed/conjunto";
+/** Capa ligera: BitNet, Bonsai y los demás pequeños primero; para saludos, bots y trabajo de fondo. */
+export const MODELO_LIGERO = "starseed/ligero";
+/** Quien la manda (la puerta pública) solo recibe modelos oficiales, nunca una versión liberada. */
+export const CABECERA_OFICIAL = "x-starseed-solo-oficial";
 /** Una solicitud que ya pasó por otro nodo no vuelve a salir (evita vueltas sin fin). */
 const CABECERA_SALTO = "x-starseed-salto";
 /** `publica` deja usar nodos ajenos. Sin ella, una solicitud solo toca lo propio. */
@@ -88,6 +92,11 @@ export function conversa(m) {
     return !/embed|bge|rerank|whisper|asr|tts|kokoro/i.test(m.id);
 }
 
+/** Versión liberada (sin rechazos) de un modelo, por su nombre: es lo único que dice un motor. PURA. */
+export function esLiberado(id) {
+    return /abliterat|uncensor|heretic|derestrict|unfiltered|liberad[oa]|sin-?filtros/i.test(String(id || ""));
+}
+
 /** Tamaño declarado en el nombre («qwen3.5-4b», «35b-a3b»), en miles de millones; 0 si no lo dice. PURA. */
 export function tamanoDeNombre(id) {
     const m = /(?:^|[^a-z0-9.])(\d+(?:\.\d+)?)b(?![a-z0-9])/i.exec(claveModelo(id).replace(/:/g, "-"));
@@ -97,27 +106,37 @@ export function tamanoDeNombre(id) {
 /**
  * Orden de intento para un modelo: primero el nodo con menos solicitudes en marcha, después lo
  * local y después el orden declarado. Con `auto` entran todos, del más capaz al menos, y los de un
- * nodo que acaba de tardar demasiado (`lentos`) quedan para el final. PURA.
+ * nodo que acaba de tardar demasiado (`lentos`) quedan para el final. `ligero` es lo mismo al revés: el más
+ * pequeño que conversa (desde mil millones) primero. Con `liberados`, una versión liberada cuenta como el doble de
+ * capaz: gana a las oficiales parecidas, no a una mucho mayor. PURA.
  */
-export function ordenarDestinos(catalogo, pedido, ocupados = {}, lentos = new Set()) {
-    const auto = pedido === MODELO_AUTO;
+export function ordenarDestinos(catalogo, pedido, ocupados = {}, lentos = new Set(), liberados = false) {
+    const ligero = pedido === MODELO_LIGERO;
+    const auto = pedido === MODELO_AUTO || ligero;
+    const peso = (m) => {
+        const b = tamanoDeNombre(m.id);
+        const bono = liberados && esLiberado(m.id) ? 2 : 1;
+        if (!ligero) return b * bono;
+        return b >= 1 ? bono / b : 0;
+    };
     const exacto = catalogo.find((m) => m.id === pedido);
     const clave = claveModelo(pedido);
     const posibles = auto ? catalogo.filter(conversa) : exacto ? [exacto, ...catalogo.filter((m) => m !== exacto && claveModelo(m.id) === clave)] : [];
     const carga = (m) => ocupados[m.owned_by] || 0;
     return posibles
         .map((m, i) => ({ m, i }))
-        .sort((a, b) => (auto ? Number(lentos.has(a.m.owned_by)) - Number(lentos.has(b.m.owned_by)) : 0) || carga(a.m) - carga(b.m) || (auto ? tamanoDeNombre(b.m.id) - tamanoDeNombre(a.m.id) : 0) || Number(Boolean(a.m.par)) - Number(Boolean(b.m.par)) || a.i - b.i)
+        .sort((a, b) => (auto ? Number(lentos.has(a.m.owned_by)) - Number(lentos.has(b.m.owned_by)) : 0) || carga(a.m) - carga(b.m) || (auto ? peso(b.m) - peso(a.m) : 0) || Number(Boolean(a.m.par)) - Number(Boolean(b.m.par)) || a.i - b.i)
         .map((x) => x.m);
 }
 
 /** Hasta tres modelos distintos, de familias distintas, repartidos entre motores. PURA. */
-export function elegirConjunto(catalogo, maximo = MAX_CONJUNTO) {
-    const familia = (m) => (/^[a-z]+/.exec(claveModelo(m.id).replace(/^(ternary|unsloth)-/, "")) || [claveModelo(m.id)])[0];
+export function elegirConjunto(catalogo, maximo = MAX_CONJUNTO, liberados = false) {
+    const familia = (m) => (/^[a-z]+/.exec(claveModelo(m.id).replace(/^(ternary|unsloth|huihui)-/, "")) || [claveModelo(m.id)])[0];
+    const peso = (m) => tamanoDeNombre(m.id) * (liberados && esLiberado(m.id) ? 2 : 1);
     const vistos = new Set();
     return catalogo
         .filter(conversa)
-        .sort((a, b) => tamanoDeNombre(b.id) - tamanoDeNombre(a.id) || a.id.localeCompare(b.id))
+        .sort((a, b) => peso(b) - peso(a) || a.id.localeCompare(b.id))
         .filter((m) => !vistos.has(familia(m)) && vistos.add(familia(m)))
         .slice(0, maximo);
 }
@@ -163,8 +182,9 @@ function errorOpenAI(c, estado, mensaje, codigo) {
  * `pares`: servidores de IA de otros nodos, `{ id, nombre, base, token?, publico? }`. Un par con
  * `publico: true` no es de la cuenta: solo recibe solicitudes marcadas como públicas. Puede ser una
  * función: los vecinos que se descubren solos (src/vecinos.mjs) entran y salen mientras el servidor corre.
+ * `prefiereLiberados()`: lo que eligió el dueño del nodo; nunca vale para la puerta pública.
  */
-export function crearApp({ token = "", motores = MOTORES, pares = [], fetchImpl = fetch, origenes = [], laya = LAYA, pacienciaMs = PACIENCIA_MS } = {}) {
+export function crearApp({ token = "", motores = MOTORES, pares = [], fetchImpl = fetch, origenes = [], laya = LAYA, pacienciaMs = PACIENCIA_MS, prefiereLiberados = () => true } = {}) {
     const app = new Hono();
     const destinos = () => [...motores, ...validarPares(typeof pares === "function" ? pares() : pares).map((p) => ({ ...p, nombre: p.nombre || p.id, par: true }))];
     const ocupados = {};
@@ -207,8 +227,12 @@ export function crearApp({ token = "", motores = MOTORES, pares = [], fetchImpl 
     async function permitido(c) {
         const salto = Boolean(c.req.header(CABECERA_SALTO));
         const publica = c.req.header(CABECERA_AMBITO) === NOTA_AMBITO;
-        return (await catalogo()).filter((m) => (!salto || !m.par) && (publica || !m.publico));
+        const oficial = publica || Boolean(c.req.header(CABECERA_OFICIAL));
+        return (await catalogo()).filter((m) => (!salto || !m.par) && (publica || !m.publico) && (!oficial || !esLiberado(m.id)));
     }
+
+    /** ¿Hay aquí algún modelo oficial que pueda contestar a otras personas? */
+    app.ofreceOficial = async () => (await catalogo()).some((m) => !m.par && conversa(m) && !esLiberado(m.id));
 
     /** Una solicitud entera a un destino, contando su carga hasta que termina de verdad. */
     async function pedir(modelo, cuerpo, signal) {
@@ -268,6 +292,8 @@ export function crearApp({ token = "", motores = MOTORES, pares = [], fetchImpl 
     /** Un modelo tras otro hasta que uno contesta. Un error de la propia solicitud (4xx) no se repite. */
     async function conRelevo(c, lista, cuerpo, { conPaciencia = false } = {}) {
         let ultimo = null;
+        // Algunas versiones liberadas pierden las herramientas: entonces sigue el siguiente.
+        const sinHerramientas = (r, m) => r.status === 400 && conPaciencia && Array.isArray(cuerpo.tools) && esLiberado(m.id) && m !== lista.at(-1);
         const saltados = new Set();
         for (const [i, m] of lista.entries()) {
             if (saltados.has(m.owned_by)) continue;
@@ -278,7 +304,7 @@ export function crearApp({ token = "", motores = MOTORES, pares = [], fetchImpl 
             try {
                 const { r, cuerpo: flujo } = await pedir(m, cuerpo, AbortSignal.any([corte.signal, ...(c.req.raw.signal ? [c.req.raw.signal] : [])]));
                 clearTimeout(reloj);
-                if (r.status >= 500 || r.status === 429 || r.status === 401 || r.status === 404) {
+                if (r.status >= 500 || r.status === 429 || r.status === 401 || r.status === 404 || sinHerramientas(r, m)) {
                     await flujo?.cancel();
                     ultimo = m;
                     continue;
@@ -320,7 +346,7 @@ export function crearApp({ token = "", motores = MOTORES, pares = [], fetchImpl 
     app.get("/v1/models", async (c) => {
         const data = await permitido(c);
         const virtuales = [];
-        if (data.length) virtuales.push({ id: MODELO_AUTO, object: "model", owned_by: "starseed", motor: "El mejor disponible" });
+        if (data.length) virtuales.push({ id: MODELO_AUTO, object: "model", owned_by: "starseed", motor: "El mejor disponible" }, { id: MODELO_LIGERO, object: "model", owned_by: "starseed", motor: "El más ligero disponible" });
         if (elegirConjunto(data).length > 1) virtuales.push({ id: MODELO_CONJUNTO, object: "model", owned_by: "starseed", motor: "Varios modelos a la vez" });
         // A otro nodo no se le ofrecen los virtuales: cada servidor decide con lo suyo.
         return c.json({ object: "list", data: c.req.header(CABECERA_SALTO) ? data : [...data, ...virtuales] });
@@ -335,7 +361,7 @@ export function crearApp({ token = "", motores = MOTORES, pares = [], fetchImpl 
         }
         const data = await permitido(c);
         if (cuerpo?.model === MODELO_CONJUNTO) {
-            const miembros = elegirConjunto(data);
+            const miembros = elegirConjunto(data, MAX_CONJUNTO, prefiereLiberados());
             if (miembros.length > 1 && Array.isArray(cuerpo.messages)) {
                 const dichas = await Promise.allSettled(miembros.map((m) => texto(m, cuerpo, c.req.raw.signal)));
                 const buenas = dichas.flatMap((x, i) => (x.status === "fulfilled" ? [{ m: miembros[i], t: x.value }] : []));
@@ -352,12 +378,13 @@ export function crearApp({ token = "", motores = MOTORES, pares = [], fetchImpl 
             cuerpo = { ...cuerpo, model: MODELO_AUTO };
         }
         const resuelto = resolverModelo(cuerpo?.model, data);
-        const pedido = cuerpo?.model === MODELO_AUTO ? MODELO_AUTO : resuelto ? `${resuelto.motor}/${resuelto.modelo}` : cuerpo?.model;
+        const virtual = [MODELO_AUTO, MODELO_LIGERO].includes(cuerpo?.model);
+        const pedido = virtual ? cuerpo.model : resuelto ? `${resuelto.motor}/${resuelto.modelo}` : cuerpo?.model;
         // El nombre a secas que está en varios nodos ya no es ambiguo si es el MISMO modelo: se reparte.
         const iguales = !resuelto && typeof pedido === "string" ? data.filter((m) => m.id.endsWith(`/${pedido}`)) : [];
-        const lista = ordenarDestinos(data, iguales[0]?.id ?? pedido, ocupados, lentos());
+        const lista = ordenarDestinos(data, iguales[0]?.id ?? pedido, ocupados, lentos(), prefiereLiberados());
         if (!lista.length) return errorOpenAI(c, 404, `Ningún motor de esta neurona sirve «${cuerpo?.model ?? ""}».`, "modelo_desconocido");
-        return conRelevo(c, lista, cuerpo, { conPaciencia: pedido === MODELO_AUTO });
+        return conRelevo(c, lista, cuerpo, { conPaciencia: virtual });
     });
 
     // Decisiones tipadas (contrato openjev) con Laya local: lo mismo que /api/jev/systemone.

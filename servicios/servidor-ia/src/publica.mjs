@@ -3,14 +3,14 @@
  *
  * Es otra puerta (127.0.0.1:4482) con menos poderes: solo conversar con los modelos de ESTA máquina,
  * una solicitud entera cada vez, con tope por día y de largo. No enseña qué modelos hay, no pasa a tus
- * otros nodos, no guarda ni registra lo que se pregunta, y cede el sitio si tú estás usando la IA.
+ * otros nodos, solo contesta con modelos oficiales (nunca una versión liberada), no guarda ni registra lo que se pregunta, y cede el sitio si tú estás usando la IA.
  * Hasta aquí llegan personas con cuenta de StarSeed, por `src/lib/network/ia-publica.ts` (decisión de
  * Maggasukha, 22-12).
  */
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 
-import { MODELO_AUTO, soloDesdeStarseed } from "./app.mjs";
+import { CABECERA_OFICIAL, MODELO_AUTO, soloDesdeStarseed } from "./app.mjs";
 
 export const PUERTO_PUBLICO = 4482;
 export const LIMITES = { solicitudesDia: 200, maxTokens: 512, maxEntradaKb: 32 };
@@ -44,7 +44,7 @@ export function crearAppPublica({ interna, token = "", oferta, uso = { dia: "", 
     };
 
     app.use("*", soloDesdeStarseed());
-    app.get("/salud", (c) => c.json({ ok: true, servicio: "servidor-ia-publico", libre: !ocupada && !interna.enMarcha() && quedan() > 0 }));
+    app.get("/salud", async (c) => c.json({ ok: true, servicio: "servidor-ia-publico", libre: !ocupada && !interna.enMarcha() && quedan() > 0 && (await interna.ofreceOficial()) }));
     app.post("/v1/chat/completions", bodyLimit({ maxSize: oferta.maxEntradaKb * 1024, onError: (c) => fallo(c, 413, "La solicitud es demasiado larga para este nodo.", "muy_larga") }), async (c) => {
         // Se lee fuera del try: si pasa del tamaño, el error es de bodyLimit y debe llegar hasta él.
         const texto = await c.req.text();
@@ -66,7 +66,8 @@ export function crearAppPublica({ interna, token = "", oferta, uso = { dia: "", 
             const r = await interna.request("/v1/chat/completions", {
                 method: "POST",
                 // «salto»: que conteste esta máquina y no otro nodo de la cuenta.
-                headers: { "Content-Type": "application/json", "x-starseed-salto": "1", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+                // Y «solo oficial»: decisión de Maggasukha (22-12), sin interruptor.
+                headers: { "Content-Type": "application/json", "x-starseed-salto": "1", [CABECERA_OFICIAL]: "1", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
                 body: JSON.stringify(cuerpo),
                 signal: c.req.raw.signal,
             });

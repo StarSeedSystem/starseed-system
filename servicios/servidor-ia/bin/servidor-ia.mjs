@@ -13,6 +13,7 @@
  * los nodos `starseed-*` de ~/.ssh/config que tengan su servidor-ia (src/vecinos.mjs).
  * Los .gguf de ~/.starseed/motores-ia/modelos se sirven solos (src/motor-propio.mjs).
  * ~/.starseed/servidor-ia-publico.json con `"activo": true` abre la puerta pública (src/publica.mjs).
+ * ~/.starseed/servidor-ia-preferencias.json con `"liberados": false` deja de preferir las versiones liberadas.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -64,7 +65,12 @@ function nodosPropios() {
 const declarados = leerPares();
 const motor = cuidarMotor(homedir());
 const vecinos = buscarVecinos(nodosPropios());
-const app = crearApp({ token, origenes, pares: () => [...declarados, ...vecinos.pares()] });
+/** Versiones liberadas primero en lo privado, salvo que el dueño del nodo lo apague en la pantalla. */
+let liberados = true;
+const releerPreferencias = () => (liberados = leerJson(enStarseed("servidor-ia-preferencias.json"))?.liberados !== false);
+releerPreferencias();
+setInterval(releerPreferencias, 3_000).unref();
+const app = crearApp({ token, origenes, pares: () => [...declarados, ...vecinos.pares()], prefiereLiberados: () => liberados });
 function escuchar([p, ...otros]) {
     const servidor = serve({ fetch: app.fetch, port: p, hostname: host }, (i) => {
         console.log(`servidor-ia escuchando en http://${host}:${i.port} (${token ? "con token" : "solo esta máquina"})`);
