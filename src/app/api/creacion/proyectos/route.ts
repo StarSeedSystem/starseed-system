@@ -30,14 +30,14 @@ export async function GET(req: NextRequest) {
             const id = sp.get("proyectoId"); if (!id) return err("Falta proyectoId", 400);
             const p = await obtenerProyecto(id, u ?? undefined); if (!p) return err("No encontrado", 404);
             if (u && !puedeLeer(p, u.id)) return err("Sin permiso", 403);
-            return ok(await obtenerConexionesProyecto(id, u));
+            return ok(await obtenerConexionesProyecto(id, u ?? undefined));
         }
         if (sp.get("accion") === "evaluar-acceso") {
             const id = sp.get("proyectoId"); if (!id) return err("Falta proyectoId", 400);
             const userId = sp.get("userId") ?? u?.id; if (!userId) return err("Falta userId", 400);
             const p = await obtenerProyecto(id, u ?? undefined); if (!p) return err("No encontrado", 404);
             if (u && !puedeLeer(p, u.id)) return err("Sin permiso", 403);
-            return ok(await evaluarAcceso(id, userId, u));
+            return ok(await evaluarAcceso(id, userId, u ?? undefined));
         }
         const f: { ownerRef?: EntityRef; visibilidad?: VisibilidadProyecto; entidadPadre?: EntityRef; incluirArchivados?: boolean } = {};
         if (sp.get("soloMios") === "true" || !u) f.ownerRef = u ?? undefined;
