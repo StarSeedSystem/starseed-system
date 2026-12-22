@@ -39,8 +39,13 @@ CATALOGO = {
                    "humano": True, "nota": "Cuota por minuto y por día; los nombres de modelo cambian a menudo."},
     "xkiro":      {"nombre": "xkiro", "enlace": "https://api.xkiro.com/",
                    "humano": True, "nota": "Cuota diaria de modelos gratuitos; se repone al día siguiente."},
-    "tokenrouter": {"nombre": "TokenRouter", "enlace": "https://api.tokenrouter.com/",
-                   "humano": True, "nota": "«No available channel» es del lado de ellos: el modelo no tiene proveedor detrás."},
+    # SUP1222F: el enlace es la página donde se CREA la clave, y `dias_clave` es lo que dura la que Maggasukha elige
+    # (30 días, sin límite de IP, porque MetaGenesis sale a internet desde varias IP). Con eso «Te toca a ti» avisa
+    # 3 días antes de que caduque, no después de que el enjambre se quede sin TokenRouter.
+    "tokenrouter": {"nombre": "TokenRouter", "enlace": "https://www.tokenrouter.com/console/token",
+                   "humano": True, "dias_clave": 30,
+                   "nota": ("Crea la clave de 30 días sin límite de IP. «No available channel» es del lado de ellos: "
+                            "el modelo no tiene proveedor detrás.")},
     "aihubmix":   {"nombre": "AIHubMix", "enlace": "https://aihubmix.com/token",
                    "humano": True, "nota": "Pide recarga para seguir usando los recursos gratuitos."},
 "apinex":     {"nombre": "apinex", "enlace": "https://apinex.bond/airdrop?tab=quests",

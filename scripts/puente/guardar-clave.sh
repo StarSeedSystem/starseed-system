@@ -85,6 +85,21 @@ PY
   fi
 done
 unset VALOR
+# SUP1222F: apunta CUÁNDO se guardó (nunca el valor), para que «Te toca a ti» avise antes de que caduque.
+python3 - "$NOMBRE" <<'PY2' 2>/dev/null || true
+import json, os, sys, time
+ruta = os.path.expanduser("~/.starseed/claves-guardadas.json")
+try:
+    datos = json.load(open(ruta, encoding="utf-8"))
+    if not isinstance(datos, dict):
+        datos = {}
+except Exception:
+    datos = {}
+datos[sys.argv[1]] = time.strftime("%Y-%m-%d %H:%M")
+tmp = ruta + ".tmp"
+json.dump(datos, open(tmp, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+os.replace(tmp, ruta)
+PY2
 echo "Guardada. Los archivos se cargan enteros, sin errores."
 echo "Huella (para distinguirla, nunca el valor): $(grep -E "^(export )?$NOMBRE=" "$ENV_FILE" | head -1 | sed -E 's/^(export )?[A-Z0-9_]+=//; s/^"//; s/"$//' | shasum -a 256 | cut -c1-8)"
 echo "Comprueba si la pasarela responde con:"
