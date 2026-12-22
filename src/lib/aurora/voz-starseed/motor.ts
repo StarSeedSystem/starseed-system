@@ -720,6 +720,23 @@ export async function precalentar(): Promise<void> {
     } catch { /* precalentar nunca rompe la interfaz */ }
 }
 
+/** Para cualquier síntesis en curso (demonio local, nube, Kokoro, speechSynthesis). */
+export async function pararVozStarSeed(): Promise<void> {
+    if (typeof window === "undefined") return;
+    try {
+        const synth = window.speechSynthesis;
+        if (synth) synth.cancel();
+    } catch { /* noop */ }
+    try {
+        const ml = await import("@/lib/aurora/motor-local");
+        if (ml?.pararLocal) await ml.pararLocal();
+    } catch { /* noop */ }
+    try {
+        const kok = await import("@/lib/aurora/tts-oss/kokoro");
+        if (kok?.stopKokoro) await kok.stopKokoro();
+    } catch { /* noop */ }
+}
+
 /** Etiqueta legible del nivel actual, para paneles («Estudio», «Ligera»…). */
 export function nombreNivelActual(): string {
     const caps = capacidadesEnCache();

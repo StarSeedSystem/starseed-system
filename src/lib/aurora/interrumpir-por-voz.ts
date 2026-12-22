@@ -70,7 +70,7 @@ export function decidirInterrupcion(muestras: ArrayLike<number>, estadoAnterior:
 /** `soltar()` libera el micro; es idempotente. */
 export interface MontajeInterrupcion { soltar: () => void; }
 /** Opciones del montaje: quién corta (el `interrupt()` del motor) y el arranque del habla. */
-interface OpcionesMontaje { alInterrumpir: () => void; movil?: boolean; inicioHabla?: number; }
+export interface OpcionesMontaje { alInterrumpir: () => void; movil?: boolean; inicioHabla?: number; }
 
 /** Abre el micro (echoCancellation + noiseSuppression), mide con `decidirInterrupcion` y corta al cumplir el mínimo. */
 export async function montarInterrupcionPorVoz(opciones: OpcionesMontaje): Promise<MontajeInterrupcion | null> {

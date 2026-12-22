@@ -466,6 +466,11 @@ export class ControladorControlUI {
         else if (l.simulada && l.objetivo) parche.estado = "apuntando";
         this.poner(parche);
         this.anunciar(`${l.simulada ? "Ensayo" : l.ejecutada ? "Hecho" : "Línea"}: ${l.linea}`);
+
+        // Barge-in: activar interrupción por voz cuando Astraura dice algo (say ejecutado, no simulado)
+        if (l.ejecutada && !l.simulada && l.linea.trim().startsWith("say ")) {
+          void this.activarBargeIn(this.ahora());
+        }
         return;
       }
       case "confirmacion": {
@@ -508,7 +513,10 @@ export class ControladorControlUI {
     if (r.final === "paused" && this.entradaEn !== null) {
       mensaje = parche.mensaje = AVISO_QUIETO;
       this.esperarQuieto();
-    } else this.olvidarEspera();
+    } else {
+      this.olvidarEspera();
+      this.desactivarBargeIn();
+    }
     this.poner(parche);
     this.anunciar(`${PALABRA_ESTADO[estado]}. ${mensaje}`);
     const gen = this.generacion;
@@ -541,6 +549,7 @@ export class ControladorControlUI {
     const c = this.control;
     if (!c || this.estado.final !== "paused" || this.estado.corriendo) return null;
     const gen = this.generacion;
+    this.desactivarBargeIn();
     this.poner({ corriendo: true, pendiente: null, estado: "pensando" });
     this.anunciar("Reanudando");
     try {
@@ -577,6 +586,7 @@ export class ControladorControlUI {
   detener(motivo = "Parada pedida por la persona"): void {
     const c = this.control;
     this.olvidarEspera();
+    this.desactivarBargeIn();
     if (c) c.detener(motivo);
     if (!this.estado.corriendo) {
       // Sin bucle en marcha (pendiente o en pausa): la sesión queda parada aquí mismo.
@@ -638,6 +648,52 @@ export class ControladorControlUI {
   /** Para pruebas: limpiar avisos. */
   limpiarAvisos(): void {
     this.poner({ avisoAtajo: null, avisoActualizacion: null });
+  }
+
+  /** Desactiva el barge-in (interrupción por voz) si está activo. */
+  private desactivarBargeIn(): void {
+    if (this.bargeIn) {
+      this.bargeIn.desactivar();
+      this.bargeIn = null;
+    }
+  }
+
+  /** Activa el barge-in mientras Astraura habla (dicho no null). */
+  private async activarBargeIn(inicioHabla: number): Promise<void> {
+    if (this.bargeIn) return;
+    this.bargeIn = crearControlBargeIn();
+    await this.bargeIn.activar({
+      alInterrumpir: () => this.detener("Interrumpido por voz"),
+      inicioHabla,
+      movil: false,
+    });
+  }
+
+  /** Procesa una transcripción de voz: parada, confirmación sí/no, o la reenvía como entrada. */
+  async procesarTranscripcionVoz(transcripcion: string): Promise<void> {
+    const { corriendo, pendiente, final, dicho } = this.estado;
+
+    // 1. Palabra de parada durante sesión corriendo
+    if (corriendo && esPalabraDeParada(transcripcion)) {
+      this.detener("Parada por voz");
+      return;
+    }
+
+    // 2. Respuesta sí/no con pastilla pendiente (needs_confirmation)
+    if (pendiente && final === "needs_confirmation") {
+      const respuesta = respuestaSiNo(transcripcion);
+      if (respuesta === "si") {
+        await this.confirmar(true);
+      } else if (respuesta === "no") {
+        await this.confirmar(false);
+      }
+      return;
+    }
+
+    // 3. Barge-in: si Astraura está hablando (dicho no null) y el usuario habla encima
+    if (dicho && this.bargeIn === null) {
+      await this.activarBargeIn(this.ahora());
+    }
   }
 }
 
