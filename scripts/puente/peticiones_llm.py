@@ -148,7 +148,7 @@ def obtener_catalogo_freellmapi(
     """Obtiene modelos vivos de FreeLLMAPI (/v1/models). Cache 30 min."""
     ahora = ahora_fn()
     catalogo = _leer_json(CATALOGO_DEF, {})
-    if _catalogo_valido(catalogo, ahora):
+    if catalogo.get("modelos") and _catalogo_valido(catalogo, ahora):  # vacío no vale: se vuelve a preguntar
         modelos = catalogo.get("modelos", [])
         if log_fn:
             log_fn(f"Catálogo FreeLLMAPI en caché: {len(modelos)} modelos")
