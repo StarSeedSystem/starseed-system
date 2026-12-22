@@ -185,16 +185,16 @@ def redactar(canal, ctx, aj, aprendido, previas=(), llamar=None):
 
 
 #: Preferencia por familia; se cruza con lo que la pasarela dice tener hoy, así un modelo retirado no estorba.
-FAMILIAS = ("gemini-3", "gemini-2.5-flash", "minimax-m3", "kimi-k3", "glm-5", "deepseek-v4", "nemotron-3", "qwen3", "gpt-oss-120b",
-            "mistral-large", "mistral-medium", "llama-3.3-70b")
+FAMILIAS = ("gemini-3", "nemotron-3-ultra", "minimax-m3", "gemini-flash-lite", "mistral-large", "deepseek-v4", "glm-5", "gpt-oss-120b",
+            "nemotron-3", "kimi-k3", "qwen3", "command-a", "gemini-2.5-flash", "mistral-medium", "llama-3.3-70b")
 
 
 def ordenar_modelos(ids, preferido=None):
-    """PURA. Como mucho dos por familia y ocho en total."""
+    """PURA. Como mucho dos por familia y dieciséis en total: los que no tienen cupo contestan en un segundo."""
     salida = [preferido] if preferido else []
     for f in FAMILIAS:
         salida += [i for i in ids if f in i.lower() and not re.search(r"embed|image|tts|vision|guard|coder|live", i, re.I) and i not in salida][:2]
-    return salida[:8]
+    return salida[:16]
 
 
 def modelos_disponibles(base, clave):
