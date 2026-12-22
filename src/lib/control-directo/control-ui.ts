@@ -32,7 +32,7 @@ import { AlmacenRegistro, type BackendRegistro } from "./registro-almacen";
 import type { EstadoFinal, EventoSesion, LineaPlan, ResultadoSesion } from "./sesion";
 import { esPalabraDeParada } from "./voz-texto";
 import { respuestaSiNo } from "./confirmacion-voz";
-import { crearControlBargeIn, type ControlBargeIn } from "./voz";
+import { conBargeIn } from "./voz";
 
 export type EstadoCompanero =
   | "inactivo"
@@ -178,7 +178,7 @@ export class ControladorControlUI {
   /** Motivo por el que no se pudo guardar el registro (`null`: guardado o nada que guardar). */
   private guardado: Promise<string | null> = Promise.resolve(null);
   /** Control de interrupción por voz (barge-in) mientras Astraura habla. */
-  private bargeIn: ControlBargeIn | null = null;
+  private bargeInCleanup: (() => void) | null = null;
   /** Registro local de las sesiones del orbe y del dock: nunca se envía; al cerrar se guarda cifrado. */
   readonly registro = registroDeEventos({ tokens: () => this.control?.resultado?.tokens ?? NaN });
 
@@ -521,10 +521,9 @@ export class ControladorControlUI {
 
   /** Activa la escucha de interrupción por voz (barge-in) mientras Astraura habla. */
   private async activarBargeIn(): Promise<void> {
-    if (this.bargeIn?.activo) return;
-    this.bargeIn = crearControlBargeIn();
+    if (this.bargeInCleanup) return;
     try {
-      await this.bargeIn.activar({
+      this.bargeInCleanup = await conBargeIn({
         alInterrumpir: () => this.detener("Interrumpido por voz"),
         inicioHabla: this.ahora(),
         movil: typeof navigator !== "undefined" && /Mobi|Android/i.test(navigator.userAgent),
@@ -532,14 +531,14 @@ export class ControladorControlUI {
       // Desactivar automáticamente tras 15 s (margen para que la persona interrumpa)
       setTimeout(() => this.desactivarBargeIn(), 15000);
     } catch {
-      this.bargeIn = null;
+      this.bargeInCleanup = null;
     }
   }
 
   /** Desactiva la escucha de interrupción por voz. */
   private desactivarBargeIn(): void {
-    this.bargeIn?.desactivar();
-    this.bargeIn = null;
+    this.bargeInCleanup?.();
+    this.bargeInCleanup = null;
   }
 
   // ── Confirmar, parar, pausar ────────────────────────────────────────────────

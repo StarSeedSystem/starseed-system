@@ -13,18 +13,26 @@ describe("voz parada - FVO1221F", () => {
       crear: vi.fn(),
       extra: {},
       leerAjustes: () => ({
-        primerUso: "elegido",
+        version: 1,
         modo: "fondo",
-        limites: { turnos: 6, segundos: 120 },
-        umbralDecisor: 0.6,
-        confirmaciones: { os: true, "esta-neurona": true, "otra-neurona": true },
-        privacidad: { soloLocal: false },
-        capas: { planificador: "local", decisor: "local" },
-        destinos: { os: "completo", "esta-neurona": "completo", "otra-neurona": "completo" },
+        primerUso: "elegido",
+        conducirPermitido: false,
+        orbe: { pulsar: "control-directo", mantener: "menu-astraura" },
+        confirmaciones: { "esta-neurona": true, "neurona-cuenta": true, "nodo-privado": true, "nodo-publico": true, "servidor-privado": true, "servidor-publico": true },
         cuentaAtras: 10,
-        companero: { mostrar: true },
-        historial: { guardar: false },
-        consentimiento: { receptores: [], aceptadoEn: "" },
+        capas: { reflejo: "local", decisor: "local", anclaje: "local", planificador: "local" },
+        umbralDecisor: 0.6,
+        limites: { turnos: 6, segundos: 120 },
+        destinos: { "esta-neurona": "controlar", "neurona-cuenta": "controlar", "nodo-privado": "ver", "nodo-publico": "ninguno", "servidor-privado": "ver", "servidor-publico": "ninguno" },
+        transporte: "auto",
+        companero: { mostrar: true, velocidad: "normal" },
+        consentimiento: { receptores: [], aceptadoEn: null },
+        voz: { pulsarParaHablar: true, idioma: "es", soloLocal: true, hablarRespuestas: false, motorVoz: null, velocidadVoz: 1.0 },
+        atajos: { hablar: "say", abrir: "open", pararTodo: "esc esc", paradaExtra: null, confirmar: "enter", cancelar: "esc" },
+        entrada: { tolerancia: "estandar", velocidad: "normal" },
+        tinta: { dibujar: true, verDibujos: false, seguirCursor: true },
+        privacidad: { soloLocal: false, compartir: "pantalla", seccion: null, appsExcluidas: [] },
+        historial: { guardar: false, dias: 14 },
       }),
       guardarAjustes: vi.fn(),
       reloj: () => Date.now(),
@@ -116,18 +124,26 @@ describe("voz parada - FVO1221F", () => {
       crear: vi.fn().mockResolvedValue(controlFalso),
       extra: {},
       leerAjustes: () => ({
-        primerUso: "elegido",
+        version: 1,
         modo: "fondo",
-        limites: { turnos: 6, segundos: 120 },
-        umbralDecisor: 0.6,
-        confirmaciones: { os: true, "esta-neurona": true, "otra-neurona": true },
-        privacidad: { soloLocal: false },
-        capas: { planificador: "local", decisor: "local" },
-        destinos: { os: "completo", "esta-neurona": "completo", "otra-neurona": "completo" },
+        primerUso: "elegido",
+        conducirPermitido: false,
+        orbe: { pulsar: "control-directo", mantener: "menu-astraura" },
+        confirmaciones: { "esta-neurona": true, "neurona-cuenta": true, "nodo-privado": true, "nodo-publico": true, "servidor-privado": true, "servidor-publico": true },
         cuentaAtras: 10,
-        companero: { mostrar: true },
-        historial: { guardar: false },
-        consentimiento: { receptores: [], aceptadoEn: "" },
+        capas: { reflejo: "local", decisor: "local", anclaje: "local", planificador: "local" },
+        umbralDecisor: 0.6,
+        limites: { turnos: 6, segundos: 120 },
+        destinos: { "esta-neurona": "controlar", "neurona-cuenta": "controlar", "nodo-privado": "ver", "nodo-publico": "ninguno", "servidor-privado": "ver", "servidor-publico": "ninguno" },
+        transporte: "auto",
+        companero: { mostrar: true, velocidad: "normal" },
+        consentimiento: { receptores: [], aceptadoEn: null },
+        voz: { pulsarParaHablar: true, idioma: "es", soloLocal: true, hablarRespuestas: false, motorVoz: null, velocidadVoz: 1.0 },
+        atajos: { hablar: "say", abrir: "open", pararTodo: "esc esc", paradaExtra: null, confirmar: "enter", cancelar: "esc" },
+        entrada: { tolerancia: "estandar", velocidad: "normal" },
+        tinta: { dibujar: true, verDibujos: false, seguirCursor: true },
+        privacidad: { soloLocal: false, compartir: "pantalla", seccion: null, appsExcluidas: [] },
+        historial: { guardar: false, dias: 14 },
       }),
       guardarAjustes: vi.fn(),
       reloj: () => Date.now(),
@@ -143,7 +159,7 @@ describe("voz parada - FVO1221F", () => {
       configurarControlador(controlFalso);
 
       // Forzar estado corriendo
-      controlador.poner({ corriendo: true, estado: "pensando", pendiente: null });
+      (controlador as any).poner({ corriendo: true, estado: "pensando", pendiente: null });
       expect(controlador.getSnapshot().corriendo).toBe(true);
 
       await controlador.procesarTranscripcionVoz?.("para");
@@ -168,7 +184,7 @@ describe("voz parada - FVO1221F", () => {
       const controlFalso = crearControlFalso(detenerMock);
       configurarControlador(controlFalso);
 
-      controlador.poner({ corriendo: true, estado: "pensando", pendiente: null });
+      (controlador as any).poner({ corriendo: true, estado: "pensando", pendiente: null });
       expect(controlador.getSnapshot().corriendo).toBe(true);
 
       await controlador.procesarTranscripcionVoz?.("para qué sirve esto");
@@ -184,7 +200,7 @@ describe("voz parada - FVO1221F", () => {
       configurarControlador(controlFalso);
 
       // Simular estado con pastilla pendiente (needs_confirmation)
-      controlador.poner({
+      (controlador as any).poner({
         corriendo: false,
         pendiente: { linea: "click #1", razon: "confirmar", objetivo: null },
         final: "needs_confirmation",
@@ -202,7 +218,7 @@ describe("voz parada - FVO1221F", () => {
       const controlFalso = crearControlFalso(vi.fn(), confirmarMock);
       configurarControlador(controlFalso);
 
-      controlador.poner({
+      (controlador as any).poner({
         corriendo: false,
         pendiente: { linea: "click #1", razon: "confirmar", objetivo: null },
         final: "needs_confirmation",
@@ -221,7 +237,7 @@ describe("voz parada - FVO1221F", () => {
       configurarControlador(controlFalso);
 
       // Sin pastilla pendiente
-      controlador.poner({
+      (controlador as any).poner({
         corriendo: true,
         pendiente: null,
         final: null,
