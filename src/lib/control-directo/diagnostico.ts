@@ -51,3 +51,5 @@ export async function revisarCapas(
 
   return resultados;
 }
+
+export { arreglosPara, type ArregloDiagnostico } from "./diagnostico-arreglos";
