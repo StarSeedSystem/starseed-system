@@ -4,12 +4,26 @@ import * as React from "react";
 import { getAuroraBridge } from "@/lib/aurora/open-aurora";
 import { derivarEstado, type EstadoAsistente } from "@/lib/widgets/astraura/estado-forma";
 
+export interface EstadoVivo {
+  estado: EstadoAsistente;
+  voz: boolean;
+  /** El aparato tiene voz pero está apagada: se puede encender desde el widget. */
+  vozApagada: boolean;
+  /** Lo que va oyendo mientras hablas. */
+  oyendo: string;
+  escuchar: () => void;
+  callar: () => void;
+  encenderVoz: () => void;
+}
+
 export function useEstadoAstraura(
   visible: boolean,
   ultimaMs: number | null
-): { estado: EstadoAsistente; voz: boolean; escuchar: () => void; callar: () => void } {
+): EstadoVivo {
   const [estado, setEstado] = React.useState<EstadoAsistente>("calma");
   const [voz, setVoz] = React.useState(false);
+  const [vozApagada, setVozApagada] = React.useState(false);
+  const [oyendo, setOyendo] = React.useState("");
 
   React.useEffect(() => {
     if (!visible) return;
@@ -27,6 +41,8 @@ export function useEstadoAstraura(
         if (!snapshot || !vivo) return;
 
         setVoz(!!snapshot.supported && !!snapshot.enabled);
+        setVozApagada(!!snapshot.supported && !snapshot.enabled);
+        setOyendo(snapshot.listening ? (snapshot.interim || "").trim() : "");
         setEstado(derivarEstado(snapshot, ultimaMs, Date.now()));
       } catch {
         if (vivo) setEstado("error");
@@ -69,5 +85,13 @@ export function useEstadoAstraura(
     }
   }, []);
 
-  return { estado, voz, escuchar, callar };
+  const encenderVoz = React.useCallback(() => {
+    try {
+      getAuroraBridge()?.setEnabled?.(true);
+    } catch {
+      // sin voz
+    }
+  }, []);
+
+  return { estado, voz, vozApagada, oyendo, escuchar, callar, encenderVoz };
 }

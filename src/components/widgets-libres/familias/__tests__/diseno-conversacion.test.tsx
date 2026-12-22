@@ -61,9 +61,9 @@ describe("DisenoConversacion", () => {
         expect(texto).toContain("En calma");
     });
 
-    it("muestra el hilo con hasta 3 turnos", () => {
+    it("enseña los turnos recientes que caben enteros, de los dos", () => {
         const { container } = render(
-            <DisenoConversacion {...propsBase} />
+            <DisenoConversacion {...propsBase} ancho={300} alto={560} />
         );
         const texto = container.textContent || "";
         expect(texto).toContain("Tú");

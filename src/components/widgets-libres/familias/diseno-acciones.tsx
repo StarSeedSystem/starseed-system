@@ -1,53 +1,52 @@
 "use client";
 /**
- * Diseño «Acciones» del asistente Astraura (ASW1116A): la forma Protomolécula con su estado en
- * texto y una rejilla de atajos para empezar rápido — las sugerencias que pasa la tarea que lo
- * monta (hasta 4, cada una llama a `onSugerencia(texto)`) más el atajo fijo «Abrir el chat» —
- * y debajo el campo para preguntar que inyecta el widget. Rejilla de 2 columnas a partir de
- * 280 px de ancho (consulta de contenedor) y 1 columna por debajo. Colores del tema y acento
- * de `PALETAS.astraura` (marca Trinity Liquid Crystal); sin blanco fijo fuera del vidrio oscuro
- * que ya pinta el widget libre.
+ * Diseño «Acciones» del asistente Astraura (ASW1116A, rehecho en WAS1222A): la Protomolécula
+ * grande y los atajos de la persona (hasta 4, cada uno llama a `onSugerencia(texto)`) más «Abrir
+ * el chat» cuando sobra sitio. `repartirAtajos` decide cuántos caben enteros; en un widget
+ * pequeño quedan como iconos con su nombre accesible.
  */
 import * as React from "react";
 import { CalendarCheck, ClipboardList, MessageCircle, Radar, Sparkles } from "lucide-react";
-import { AstrauraForma } from "./astraura-forma";
+import { EscenaAstraura } from "./escena-astraura";
 import { Accion } from "./inicio-piezas";
-import { textoDeEstado } from "@/lib/widgets/astraura/estado-forma";
+import { repartirAtajos } from "@/lib/widgets/astraura/escena";
+import { acentosDe } from "@/lib/widgets/astraura/apariencia";
 import type { PropsDiseno } from "@/lib/widgets/astraura/disenos";
-import { PALETAS } from "@/lib/protomolecula/orbe4d/coreografia";
 
-/** Icono de lucide para cada sugerencia, por posición (el texto lo pone la tarea que lo monta). */
-const ICONOS = [Sparkles, Radar, ClipboardList, CalendarCheck];
+/** Icono de lucide para cada atajo, por posición (el texto lo elige la persona). */
+const ICONOS = [CalendarCheck, Radar, ClipboardList, Sparkles];
 
 export function DisenoAcciones(props: PropsDiseno) {
-    const acento = PALETAS.astraura.colores[0];
-    const acento2 = PALETAS.astraura.colores[2];
+    const { tactil, paleta = "astraura" } = props;
+    const [acento, acento2] = acentosDe(paleta);
     return (
-        <div className="@container flex h-full w-full flex-col gap-3 text-foreground" data-diseno="acciones">
-            <div className="flex min-w-0 items-center gap-2.5">
-                <AstrauraForma estado={props.estado} tam={props.tam} onClick={() => props.onAbrirChat()} />
-                <span aria-hidden className="size-2 shrink-0 rounded-full" data-acento="true" style={{ background: acento }} />
-                <p className="min-w-0 truncate text-[13px] font-semibold text-foreground" role="status">
-                    {textoDeEstado(props.estado)}
-                </p>
-            </div>
-            <div role="group" aria-label="Atajos para empezar rápido"
-                className="grid min-w-0 grid-cols-1 items-start gap-2 @[280px]:grid-cols-2">
-                {props.sugerencias.slice(0, 4).map((texto, i) => (
-                    <Accion key={`${texto}-${i}`} icono={ICONOS[i % ICONOS.length]} color={i % 2 === 0 ? acento : acento2}
-                        grande={props.tactil} onClick={() => props.onSugerencia(texto)}
-                        className="max-w-full !whitespace-normal text-left leading-tight">
-                        {texto}
-                    </Accion>
-                ))}
-                <Accion icono={MessageCircle} color={acento2} principal grande={props.tactil}
-                    onClick={() => props.onAbrirChat()}
-                    className="max-w-full !whitespace-normal text-left leading-tight">
-                    Abrir el chat
-                </Accion>
-            </div>
-            <div className="min-w-0 text-muted-foreground">{props.preguntar}</div>
-        </div>
+        <EscenaAstraura diseno="acciones" props={props} pie={props.preguntar}
+            cuerpo={({ anchoCuerpo, altoCuerpo }) => {
+                const { columnas, caben, soloIconos, altoAtajo } = repartirAtajos(anchoCuerpo, altoCuerpo, tactil);
+                if (!caben) return null;
+                const atajos = props.sugerencias.slice(0, Math.min(4, caben)).map((texto, i) => ({
+                    texto, icono: ICONOS[i % ICONOS.length]!, color: i % 2 ? acento2 : acento, alPulsar: () => props.onSugerencia(texto),
+                }));
+                if (atajos.length < caben) atajos.push({ texto: "Abrir el chat", icono: MessageCircle, color: acento2, alPulsar: () => props.onAbrirChat() });
+                return (
+                    <div role="group" aria-label="Atajos para empezar rápido"
+                        className={soloIconos ? "flex justify-center gap-1.5" : "grid min-w-0 gap-1.5"}
+                        style={soloIconos ? undefined : { gridTemplateColumns: `repeat(${columnas}, minmax(0, 1fr))` }}>
+                        {atajos.map(({ texto, icono: Icono, color, alPulsar }) => soloIconos ? (
+                            <button key={texto} type="button" aria-label={texto} title={texto} onClick={alPulsar}
+                                className="ss-redondo grid shrink-0 cursor-pointer place-items-center rounded-full text-foreground transition-transform duration-200 hover:scale-105"
+                                style={{ width: altoAtajo, height: altoAtajo, background: `${color}1f`, boxShadow: `inset 0 0 0 1px ${color}59` }}>
+                                <Icono aria-hidden className="size-4" />
+                            </button>
+                        ) : (
+                            <Accion key={texto} icono={Icono} color={color} grande={tactil} onClick={alPulsar} title={texto}
+                                className={`w-full min-w-0 !shrink !justify-start overflow-hidden !px-3 text-left [&>span]:truncate ${tactil ? "h-11" : "h-[30px]"}`}>
+                                {texto}
+                            </Accion>
+                        ))}
+                    </div>
+                );
+            }} />
     );
 }
 

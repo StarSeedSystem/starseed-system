@@ -6,6 +6,7 @@ import type { ClaseDispositivo, ClaseTamano } from "@/lib/widgets/forma/tamanos"
 
 let clase: ClaseTamano = "m";
 let dispositivo: ClaseDispositivo = "escritorio";
+let caja = { ancho: 260, alto: 260 };
 let chat: { role: "user" | "aurora"; text: string; ts: number }[] = [];
 
 vi.mock("next/link", () => ({
@@ -13,7 +14,7 @@ vi.mock("next/link", () => ({
 }));
 vi.mock("@/components/widgets-libres/widget-libre", () => ({
     WidgetLibre: ({ children }: { children: ReactNode | ((c: { clase: string; ancho: number; alto: number }) => ReactNode) }) => (
-        <div data-testid="widget-libre">{typeof children === "function" ? children({ clase: "m", ancho: 260, alto: 260 }) : children}</div>
+        <div data-testid="widget-libre">{typeof children === "function" ? children({ clase: "m", ...caja }) : children}</div>
     ),
 }));
 vi.mock("../inicio-piezas", () => ({
@@ -53,7 +54,7 @@ function crearPuente(extra: Partial<Puente> = {}): Puente {
     return p;
 }
 
-beforeEach(() => { clase = "m"; dispositivo = "escritorio"; chat = []; puente = crearPuente(); (window as unknown as { STARSEED_AURORA?: Puente }).STARSEED_AURORA = puente; });
+beforeEach(() => { clase = "m"; caja = { ancho: 260, alto: 260 }; dispositivo = "escritorio"; chat = []; puente = crearPuente(); (window as unknown as { STARSEED_AURORA?: Puente }).STARSEED_AURORA = puente; });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); (window as unknown as { STARSEED_AURORA?: Puente }).STARSEED_AURORA = undefined; });
 
 import { AstrauraLibreProto } from "../astraura-libre-proto";
@@ -67,14 +68,21 @@ function sinDuplicados() {
 }
 
 describe("Astraura por tamaño y diseño", () => {
-    it.each(["micro", "s"] as ClaseTamano[])("compacto %s: Mínimo, sin hilo ni sugerencias, y avisa del degradado", async (c) => {
-        clase = c; chat = [{ role: "user", text: "¿Qué tal?", ts: 1 }, { role: "aurora", text: "Todo en calma en la malla.", ts: 2 }];
+    it("diminuto: Mínimo, sin hilo ni sugerencias, y avisa de que no cabe el elegido", async () => {
+        clase = "micro"; caja = { ancho: 96, alto: 96 }; chat = [{ role: "user", text: "¿Qué tal?", ts: 1 }, { role: "aurora", text: "Todo en calma en la malla.", ts: 2 }];
         const { container } = await pintar(widgetCon("acciones"));
         expect(marca(container, "minimo")).toBeTruthy();
         expect(screen.queryByRole("group", { name: "Atajos para empezar rápido" })).toBeNull();
         sinDuplicados();
         fireEvent.click(screen.getByRole("button", { name: /Diseño/i }));
         expect(screen.getAllByRole("status").map((n) => n.textContent ?? "").some((t) => /Este tamaño es pequeño/.test(t))).toBe(true);
+    });
+    it("compacto s: se respeta el diseño elegido, con los atajos en iconos", async () => {
+        clase = "s"; caja = { ancho: 190, alto: 195 };
+        const { container } = await pintar(widgetCon("acciones"));
+        expect(marca(container, "acciones")).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Resúmeme mi día" })).toBeTruthy();
+        sinDuplicados();
     });
     it.each(["m", "panoramico"] as ClaseTamano[])("medio %s: Conversación con chat y Acciones sin él", async (c) => {
         clase = c; chat = [{ role: "user", text: "¿Qué tal?", ts: 1 }, { role: "aurora", text: "Todo en calma en la malla.", ts: 2 }];
@@ -99,7 +107,7 @@ describe("Astraura por tamaño y diseño", () => {
         cleanup(); dispositivo = "tablet"; chat = [];
         r = await pintar();
         expect(marca(r.container, "voz")).toBeTruthy();
-        expect(screen.getByRole("button", { name: /^Hablar con Astraura \(/ })).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Hablar con Astraura por voz" })).toBeTruthy();
     });
     it.each(["minimo", "conversacion", "acciones", "voz"])("elección explícita %s en clase grande deja su marca", async (d) => {
         clase = "l"; chat = [{ role: "aurora", text: "Hola.", ts: 2 }];

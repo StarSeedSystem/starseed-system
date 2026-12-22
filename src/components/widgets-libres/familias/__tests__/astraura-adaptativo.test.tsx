@@ -38,6 +38,7 @@ vi.mock("../inicio-piezas", () => ({
 
 vi.mock("lucide-react", () => ({
     Mic: () => <svg data-testid="mic" />, MicOff: () => <svg data-testid="mic-off" />,
+    SlidersHorizontal: () => <svg />, Check: () => <svg />, X: () => <svg />,
     MessageCircle: () => <svg />, Send: () => <svg />, Sparkles: () => <svg />,
     Target: () => <svg />, Radar: () => <svg />, ClipboardList: () => <svg />, CalendarCheck: () => <svg />,
 }));

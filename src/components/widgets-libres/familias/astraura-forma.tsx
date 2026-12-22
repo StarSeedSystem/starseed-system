@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ProtomoleculaLigera } from "@/components/protomolecula/protomolecula-ligera";
+import { ProtomoleculaViva } from "@/components/protomolecula/protomolecula-viva";
+import type { EleccionForma } from "@/lib/widgets/astraura/apariencia";
+import type { Registro } from "@/lib/protomolecula/orbe4d/coreografia";
 import { frasePantallaLectora, type EstadoAsistente } from "@/lib/widgets/astraura/estado-forma";
 import { useNivelRender } from "@/lib/widgets/forma/nivel-dispositivo";
 import { cn } from "@/lib/utils";
@@ -10,13 +12,16 @@ export interface AstrauraFormaProps {
   estado: EstadoAsistente;
   tam: number;
   onClick: () => void;
+  forma?: EleccionForma;
+  paleta?: Registro;
+  visible?: boolean;
 }
 
 export interface AnuncioEstadoProps {
   estado: EstadoAsistente;
 }
 
-export function AstrauraForma({ estado, tam, onClick }: AstrauraFormaProps) {
+export function AstrauraForma({ estado, tam, onClick, forma = "auto", paleta, visible }: AstrauraFormaProps) {
   const nivelRender = useNivelRender();
   const animada = nivelRender !== "ligero";
 
@@ -28,11 +33,13 @@ export function AstrauraForma({ estado, tam, onClick }: AstrauraFormaProps) {
       type="button"
       onClick={onClick}
       aria-label={ariaLabel}
+      title="Abrir el chat de Astraura"
+      data-tal-cual=""
       className={cn(
         "relative inline-flex shrink-0 items-center justify-center rounded-full outline-none",
         "focus-visible:ring-2 focus-visible:ring-violet-300 focus-visible:ring-offset-4",
         "focus-visible:ring-offset-transparent cursor-pointer",
-        animada ? "transition-transform duration-200 hover:scale-105" : "",
+        animada ? "transition-transform duration-200 hover:scale-[1.03]" : "",
       )}
       style={{
         width: tam,
@@ -41,14 +48,13 @@ export function AstrauraForma({ estado, tam, onClick }: AstrauraFormaProps) {
         minHeight: "44px",
       }}
     >
-      <ProtomoleculaLigera
+      <ProtomoleculaViva
         estado={estado}
-        tam={Math.min(tam, 44)}
+        tam={tam}
         animada={animada}
-        className={cn(
-          "relative z-10",
-          tam < 44 && "pointer-events-none",
-        )}
+        forma={forma === "auto" ? undefined : forma}
+        paleta={paleta}
+        visible={visible}
       />
     </button>
   );

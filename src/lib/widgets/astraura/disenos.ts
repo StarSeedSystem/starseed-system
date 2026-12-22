@@ -1,5 +1,7 @@
 import type { ClaseTamano } from "@/lib/widgets/forma/tamanos";
 import type { ReactNode } from "react";
+import type { Registro } from "@/lib/protomolecula/orbe4d/coreografia";
+import type { EleccionForma } from "./apariencia";
 
 export type Diseno = "minimo" | "conversacion" | "acciones" | "voz";
 export type EleccionDiseno = Diseno | "auto";
@@ -7,19 +9,19 @@ export type EleccionDiseno = Diseno | "auto";
 export const DISENOS: Record<Diseno, { nombre: string; sirvePara: string }> = {
     minimo: {
         nombre: "Mínimo",
-        sirvePara: "Solo la forma, el estado y una línea para preguntar: para un panel que no quiere distracciones",
+        sirvePara: "La Protomolécula en grande, su estado y una línea para preguntar",
     },
     conversacion: {
         nombre: "Conversación",
-        sirvePara: "La forma pequeña y el último intercambio con quién habló y cuándo: para retomar una charla",
+        sirvePara: "Lo último que hablasteis, para retomar la charla",
     },
     acciones: {
         nombre: "Acciones",
-        sirvePara: "La forma y atajos: resumir mi día, qué hay nuevo, abrir el chat, ordenar tareas: para empezar rápido",
+        sirvePara: "Tus atajos a un toque, para empezar rápido",
     },
     voz: {
         nombre: "Voz",
-        sirvePara: "La forma grande y un botón enorme de hablar con su estado: para manos ocupadas, tabletas y pantallas lejanas",
+        sirvePara: "Un botón grande para hablar, con las manos ocupadas o desde lejos",
     },
 };
 
@@ -46,6 +48,8 @@ export interface ContextoDiseno {
     tactil: boolean;
     hayVoz: boolean;
     hayConversacion: boolean;
+    /** Tan pequeño que solo cabe la forma (`esDiminuto`): ahí cualquier elección se ve como Mínimo. */
+    diminuto?: boolean;
 }
 
 export interface ResultadoDiseno {
@@ -64,7 +68,7 @@ function autoPara(ctx: ContextoDiseno): Diseno {
 export function resolverDiseno(eleccion: EleccionDiseno, ctx: ContextoDiseno): ResultadoDiseno {
     const valida = disenoValido(eleccion);
     if (valida !== "auto") {
-        if (ctx.tamano === "compacto" && valida !== "minimo") {
+        if (ctx.diminuto && valida !== "minimo") {
             return { diseno: "minimo", degradado: true };
         }
         return { diseno: valida, degradado: false };
@@ -85,6 +89,19 @@ export interface PropsDiseno {
     sugerencias: string[];
     onAbrirChat: () => void;
     onSugerencia: (t: string) => void;
+    /** Medidas reales del widget en px (sin ellas, las de un widget mediano). */
+    ancho?: number;
+    alto?: number;
+    /** Línea corta bajo el estado: última respuesta, lo que va oyendo… */
+    detalle?: string;
+    /** Hay un botón de opciones en la esquina superior derecha: el estado le deja sitio. */
+    conAjustes?: boolean;
+    /** Aviso pasajero (enviado, Astraura dormida…) sobre el pie. */
+    aviso?: ReactNode;
+    /** Forma elegida para la calma; los demás estados tienen la suya. */
+    forma?: EleccionForma;
+    paleta?: Registro;
+    visible?: boolean;
 }
 
 export type EstadoAsistente = "calma" | "escuchando" | "pensando" | "hablando" | "error";

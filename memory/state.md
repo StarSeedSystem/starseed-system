@@ -4660,3 +4660,22 @@ su palabra. Contrato: `architecture/reparto-modelos-malla-1222.md` §7 y §8.
 - (22-12, rama `claude/red-local-abierta-1222`) INT1222-N. La red local entre neuronas deja la conexión abierta en vez de abrir una por trama (`malla_local.rs`); se entiende con apps anteriores. En la prueba con un 4 % de pérdidas la descarga va al doble y no falla ningún envío. Es nativo: entra en la próxima versión.
 - (22-12, rama `claude/internet-ventana-rapida-1222`) INT1222-O. `/internet` responde al primer toque aunque el resto de StarSeed OS no haya cargado. Visto en la web publicada: un trozo de JavaScript se atascó dos minutos y mientras tanto ningún botón hacía nada; quien viene de un nodo no veía ni «Conectarme gratis». Ahora lo atiende un guion dentro del HTML (`ventana-arranque.ts`) hasta que React toma el relevo. Solo web.
 - (22-12, rama `claude/internet-medida-firme-1222`) INT1222-P. Saber si la conexión tiene límite de datos aguanta un sistema lento o que deja de contestar. App (`puerta.cjs`): se insiste una vez y un «no se sabe» caduca a los 5 s; antes la Maggabox cargada estaba un minuto sin ofrecer. Nodo Linux (`portal.mjs`): si NetworkManager callaba, una conexión con límite pasaba a prestarse; ahora vale lo último que dijo. La app pide versión nueva; el nodo, no.
+
+---
+
+## 2026-12-22 — WAS1222A · Widget de Astraura: Protomolécula grande y opciones que funcionan
+**Sesión por:** Claude (nube), rama `claude/widget-astraura-1222`
+**Resumen ejecutivo:** Maggasukha pidió mejorar el diseño predeterminado del widget: la Protomolécula se veía chica, el selector «Diseño» se salía del widget y las demás opciones no funcionaban.
+
+### Hecho
+- Reparto por medidas reales (`src/lib/widgets/astraura/escena.ts`): la Protomolécula se queda con todo el espacio libre (antes, tope fijo de 44 px) y nada pasa del borde en ningún tamaño. Usa el motor 4D si el aparato puede (`protomolecula-viva.tsx`) y la versión ligera si no.
+- Panel «Diseño y opciones» fuera del widget: diseño (Automático + 4), forma, colores y atajos propios. Se aplica al momento.
+- El micrófono y los atajos dicen por qué no responden, «Hablar» ya no abre el chat a la vez y se puede encender la voz desde el widget.
+- `grid-area.tsx` pasa `onUpdateSettings` a TODOS los widgets: antes ninguna elección hecha dentro de un widget se guardaba en el tablero.
+
+### Decisiones tomadas
+- El diseño elegido se respeta también en tamaños pequeños; solo por debajo de 120 px de lado queda la Protomolécula sola, y el panel lo dice.
+- Las cuentas existentes lo reciben sin migración: cambia el componente, no lo guardado.
+
+### Notas / aprendizajes
+- Las opciones nuevas viajan en `settings` del widget (`astrauraDiseno`, `astrauraForma`, `astrauraPaleta`, `astrauraAtajos`), con respaldo en el navegador.
