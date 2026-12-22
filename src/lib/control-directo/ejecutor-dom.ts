@@ -128,6 +128,21 @@ export type PoliticaEnlaces = "abrir" | "pedir" | "nunca";
 /** A qué se abre: ruta de StarSeed, app de StarSeed, enlace web o borrador de correo (`OPEN_KINDS`). */
 export type TipoAbrir = "seccion" | "app" | "url" | "draft";
 
+/** Resultado que devuelve el puerto de tinta al aplicar una orden. */
+export interface ResultadoTinta {
+  ok: boolean;
+  trazo?: { id: string; forma: string; args: unknown; geometria: unknown; color: string; creado: number; ttl: number } | null;
+  quitados?: readonly { id: string }[];
+  codigo?: string;
+  motivo?: string;
+}
+
+/** Puerto opcional de tinta para el modo guía. Si existe, los verbos de tinta lo usan. */
+export interface PuertoTinta {
+  /** Aplica una orden de dibujo (circle, box, arrow, etc.) y devuelve si se dibujó. */
+  aplicar: (o: Orden, rectDe?: (n: number) => { x: number; y: number; w: number; h: number } | null) => Promise<ResultadoTinta> | ResultadoTinta;
+}
+
 export interface PuertosDom {
   /** Elemento bajo un punto del viewport (por defecto, `document.elementFromPoint`). */
   elementoEn?: (x: number, y: number) => Element | null;
@@ -141,6 +156,8 @@ export interface PuertosDom {
   dormir?: (ms: number) => Promise<void>;
   /** Resalta un elemento (por defecto, el marco ámbar de Aurora). */
   resaltar?: (el: HTMLElement) => void;
+  /** Puerto opcional de tinta para el modo guía. Si existe, los verbos de tinta lo usan. */
+  tinta?: PuertoTinta;
 }
 
 export interface ContextoDom {
@@ -481,8 +498,18 @@ export class EjecutorDom {
       case "point":
         return { ok: true, ejecutado: false, via: "noop", motivo: "sin entrada de pantalla: lo atiende la sesión" };
       default:
-        if (VERBOS_TINTA.has(o.verbo) || o.verbo.startsWith("el_")) {
+        if (VERBOS_TINTA.has(o.verbo)) {
+          if (this.puertos.tinta) {
+            const res = await this.puertos.tinta.aplicar(o);
+            if (res.ok && res.trazo) {
+              return { ok: true, ejecutado: true, via: "ink", observado: { trazo: res.trazo.id, forma: res.trazo.forma } };
+            }
+            return { ok: false, ejecutado: false, via: "none", codigo: res.codigo ?? "ink_unavailable", motivo: res.motivo ?? "la tinta no se aplicó" };
+          }
           return { ok: false, ejecutado: false, via: "none", codigo: "ink_unavailable", motivo: "la tinta del modo guía todavía no está en StarSeed (FFS1221-14): nada se dibujó" };
+        }
+        if (o.verbo.startsWith("el_")) {
+          return { ok: false, ejecutado: false, via: "none", codigo: "bad_command", motivo: `bad_command: ${o.verbo} no se ejecuta dentro del OS` };
         }
         return { ok: false, ejecutado: false, via: "none", codigo: "bad_command", motivo: `bad_command: ${o.verbo} no se ejecuta dentro del OS` };
     }
