@@ -137,11 +137,18 @@ def crear(caso_id: str, vinculo: dict, medio: dict, texto: str, fuentes: list[di
         "creado": datetime.now(timezone.utc).isoformat(timespec="seconds")}, home)}
 
 
+NOMBRES = {"email": "correo", "formulario": "formulario web", "asistido": "chat, a mano", "github_discussion": "GitHub"}
+
+
+def _medio(m: dict) -> str:
+    return f"{NOMBRES.get(m['medio'], m['medio'])} · {m.get('valor') or m.get('lugar')}"
+
+
 def tarjeta(b: dict) -> str:
     """Lo que se lee en el canal antes de decidir: qué, a quién, por dónde y de dónde sale cada cosa."""
     corta, medio = b["huella"][:8], b["medio"]
     lineas = [f"Borrador para {b['destinatario']} · espera tu decisión",
-              f"Por: {medio['medio']} · {medio.get('valor') or medio.get('lugar')}",
+              f"Por: {_medio(medio)}",
               f"Lo publica en: {medio['fuente_url']}"]
     if b.get("asunto"):
         lineas.append(f"Asunto: {b['asunto']}")
@@ -151,8 +158,7 @@ def tarjeta(b: dict) -> str:
     lineas.append("De dónde sale lo que decimos:")
     lineas += [f"• {f['afirmacion']} — {f['url']}" for f in b["fuentes"]]
     if b.get("otros_medios"):
-        lineas += ["", "También publica: " + " · ".join(
-            f"{m['medio']} {m.get('valor') or m.get('lugar')}" for m in b["otros_medios"])]
+        lineas += ["", "También publica:", *(f"• {_medio(m)}" for m in b["otros_medios"])]
     if b.get("revision"):
         lineas += ["", f"Revisión del agente: {b['revision']}"]
     lineas += ["", "No se ha enviado nada. Contesta con una de estas:",
