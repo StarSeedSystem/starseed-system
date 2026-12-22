@@ -58,12 +58,12 @@ Medido el 22-12 con `personal-rns` 0.3.7, en un contenedor y **sin ninguna anten
 
 | Id | Qué | Depende |
 |---|---|---|
-| DSM1222A | Instalar el motor Reticulum y cargarlo solo cuando se use | · |
+| DSM1222A | Instalar el motor Reticulum y cargarlo solo cuando se use | hecha |
 | DSM1222B | Ajustes de la red Reticulum, apagada de fábrica | · |
 | DSM1222C | Direcciones Reticulum emparejadas y código QR | · |
-| DSM1222D | Arrancar el conector Reticulum cuando la persona lo encienda | A, B, C |
+| DSM1222D | Arrancar el conector Reticulum cuando la persona lo encienda | B, C |
 | DSM1222E | Tarjeta «Red Reticulum» en Conexiones | D |
-| DSM1222F | Nodo de relevo Reticulum para los servidores propios | A |
+| DSM1222F | Nodo de relevo Reticulum para los servidores propios | · |
 | DSM1222G | Comprobar la compatibilidad con las versiones nuevas de Reticulum | F |
 | DSM1222H | HaLow, onda corta y satélite en los protocolos universales | · |
 | DSM1222I | Permiso de radioaficionado y satélite para un solo envío | H |
@@ -71,8 +71,9 @@ Medido el 22-12 con `personal-rns` 0.3.7, en un contenedor y **sin ninguna anten
 | DSM1222K | Voz por pulsación para enlaces lentos | · |
 | DSM1222L | Avisar antes de compartir internet | · |
 
-DSM1222A va primero y la hace la dirección: cambia `package-lock.json` y necesita `npm install` en la Mac y
-`next build` en la nube. Si no se instala, nada se rompe: el conector no tiene motor y no arranca.
+**DSM1222A está hecha (22-12, la dirección):** `personal-rns` 0.3.7 exacto y `src/lib/malla/reticulum/cargar-motor.ts`, que trae
+el motor a demanda. El cargador propio del paquete no funciona con webpack (calcula la dirección al ejecutarse), así que se
+importa su `.wasm` por la ruta y se le entrega iniciado. Las demás tareas ya no dependen de ella.
 
 ## 6. Límites de esta investigación
 
