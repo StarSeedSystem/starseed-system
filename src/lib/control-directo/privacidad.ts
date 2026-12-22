@@ -16,7 +16,7 @@ import type { AjustesControlDirecto } from "./perfil";
 const LOOPBACK_HOSTNAMES = ["127.0.0.1", "localhost", "[::1]", "::1"] as const;
 
 /** Determina si un hostname es loopback (siempre permitido). */
-function esLoopback(hostname: string): boolean {
+function esLoopback(hostname: "localhost" | "127.0.0.1" | "::1" | "[::1]"): boolean {
   return LOOPBACK_HOSTNAMES.includes(hostname);
 }
 
