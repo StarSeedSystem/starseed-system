@@ -996,6 +996,7 @@ macro_rules! registrar_comandos {
                 permisos_sistema::permisos_sistema_pedir,
                 encendido::encendido_estado,
                 encendido::encendido_fijar,
+                encendido::encendido_abrir,
                 permisos_sistema::permisos_sistema_abrir,
                 recursos_ia::recursos_ia_detectar,
                 energia::energia_estado, // EFI1119B

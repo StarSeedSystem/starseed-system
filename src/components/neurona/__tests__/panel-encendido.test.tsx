@@ -9,7 +9,7 @@ vi.mock("@/lib/nativa/puente", () => ({
 }));
 import { PanelEncendido } from "../panel-encendido";
 
-const base: EstadoEncendido = { clase: "linux", automatico: true, activo: false, placa: "", sesionSola: null, discoCifrado: null, faltaSuperposicion: false };
+const base: EstadoEncendido = { clase: "linux", automatico: true, activo: false, placa: "", sesionSola: null, discoCifrado: null, abre: null, faltaSuperposicion: false };
 
 describe("encendido: lógica", () => {
   it("una app anterior o la web no inventan estado", () => {
@@ -29,8 +29,8 @@ describe("encendido: lógica", () => {
     expect(v.interruptor).toBeNull();
     expect(v.pasos.join()).toContain("FileVault");
   });
-  it("Android pide la superposición solo si está activo", () => {
-    expect(vistaEncendido({ ...base, clase: "android", activo: true, faltaSuperposicion: true }).pasos[0]).toContain("Mostrar sobre otras apps");
+  it("Android pide la superposición solo si se abre sola", () => {
+    expect(vistaEncendido({ ...base, clase: "android", abre: true, faltaSuperposicion: true }).pasos[0]).toContain("Mostrar sobre otras apps");
     expect(vistaEncendido({ ...base, clase: "android", faltaSuperposicion: true }).pasos.join()).not.toContain("Mostrar sobre");
   });
 });
@@ -57,6 +57,17 @@ describe("PanelEncendido", () => {
     fireEvent.click(s);
     await waitFor(() => expect(screen.getByRole("switch").getAttribute("aria-checked")).toBe("true"));
     expect(llamar).toHaveBeenCalledWith("encendido_fijar", { activo: true });
+  });
+  it("abrir a la vista tiene su propio interruptor, también en un portátil", async () => {
+    let abre = true;
+    llamar.mockImplementation(async (orden: string, args?: { abrir: boolean }) => {
+      if (orden === "encendido_abrir") { abre = args?.abrir === true; return { ok: true, valor: null }; }
+      return { ok: true, valor: { clase: "mac-portatil", automatico: false, activo: false, abre } };
+    });
+    render(<PanelEncendido />);
+    fireEvent.click(await screen.findByRole("switch", { name: /a la vista/ }));
+    await waitFor(() => expect(screen.getByRole("switch").getAttribute("aria-checked")).toBe("false"));
+    expect(screen.queryByRole("status")).toBeNull();
   });
   it("si se cierra el diálogo lo dice y sigue apagado", async () => {
     llamar.mockImplementation(async (orden: string) => orden === "encendido_fijar" ? { ok: true, valor: false } : { ok: true, valor: { clase: "linux", activo: false } });

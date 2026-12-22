@@ -26,7 +26,7 @@ const NOMBRE_SISTEMA: Record<string, string> = {
 };
 
 export function textoBoton(d: DefPermiso, a: AccionPermiso): string {
-  return a === "abrir-ajustes" ? "Abrir Ajustes" : d.id === "arranque" ? "Activar" : "Permitir";
+  return a === "abrir-ajustes" ? "Abrir Ajustes" : d.id === "arranque" || d.id === "encendido" ? "Activar" : "Permitir";
 }
 
 function Icono({ a, esperando }: { a: AccionPermiso; esperando: boolean }) {
@@ -162,7 +162,7 @@ export function ListaPermisos({ estado, onEmpezar, onOmitir, onOmitirTodo, onPed
               <PanelPermisosLinux plataforma="linux" />
             </div>
           )}
-          <PanelEncendido />
+          <PanelEncendido key={estado.estados.encendido ?? "sin-dato"} />
         </div>
 
         {esperando && (

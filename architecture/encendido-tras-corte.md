@@ -11,7 +11,16 @@ el **sistema** no se queda esperando (disco, menú) → la **sesión** entra sol
 | Mac de sobremesa | `pmset -a autorestart 1` | FileVault y entrada automática las decide la persona | la placa |
 | Mac portátil | batería; los de chip Apple arrancan al conectarlos | con FileVault pide la contraseña | informa |
 | PC con Windows | BIOS | Opciones de inicio de sesión | informa |
-| Android | batería; ninguna app puede encenderlo | tras el PIN si lo hay | abre StarSeed OS al encender (opcional) |
+| Android | batería; ninguna app puede encenderlo | tras el PIN si lo hay | abre StarSeed OS al encender |
+
+## De fábrica en todos los nodos (Maggasukha, 22-12)
+Público o privado, todo aparato con StarSeed OS es un nodo y esto va **puesto por predeterminado y configurable**:
+- **Abrirse a la vista al encender:** encendido de fábrica en todos los sistemas (`abrir` de `segundo-plano.json`).
+- **Encenderse al volver la corriente:** entra como `encendido` en el registro de permisos (versión 4): el asistente lo
+  pide solo en Linux y en los Mac de sobremesa, también una vez a quien actualiza. Cambia la placa y la entrada en la
+  sesión, así que ningún sistema deja hacerlo sin la contraseña de administrador de esa persona; si dice que no, no se
+  vuelve a preguntar solo.
+- Los dos interruptores están en Permisos de tu neurona. Los servidores en la nube los enciende su proveedor.
 
 ## Reglas
 - **La placa solo se toca en chipsets comprobados** (`8086:1c49`, `8086:1e57`, fabricante Apple) y **solo el bit 0** del
@@ -25,8 +34,8 @@ el **sistema** no se queda esperando (disco, menú) → la **sesión** entra sol
 ## Piezas
 - `native/src-tauri/recursos/encendido-linux.sh` (`--activar | --desactivar | --estado`; estado en
   `/var/lib/starseed-encendido/estado`). Vale suelto con `sudo`, sin la app.
-- `native/src-tauri/src/encendido.rs`; órdenes `encendido_estado` y `encendido_fijar {activo}`, fuera del hilo de la ventana.
-- Android: preferencia `abrir` de `segundo-plano.json` (apagada por defecto) y `ArranqueAlEncender.kt`; necesita
+- `native/src-tauri/src/encendido.rs`; órdenes `encendido_estado`, `encendido_fijar {activo}` y `encendido_abrir {abrir}`, fuera del hilo de la ventana.
+- Android: preferencia `abrir` de `segundo-plano.json` y `ArranqueAlEncender.kt`; necesita
   «Mostrar sobre otras apps».
 - `src/lib/neurons/encendido.ts` + `src/components/neurona/panel-encendido.tsx`, en Permisos de tu neurona.
 - Es **capa nativa**: llega a los aparatos con una compilación, que aprueba Maggasukha.

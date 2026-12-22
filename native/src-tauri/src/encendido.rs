@@ -13,6 +13,11 @@ use serde::Serialize;
 /// El guion de Linux viaja DENTRO de la app.
 pub const GUION_ENCENDIDO_LINUX: &str = include_str!("../recursos/encendido-linux.sh");
 
+/// De fábrica, todo aparato con StarSeed OS es un nodo y se abre a la vista al encender.
+pub fn abrir_de_fabrica() -> bool {
+    true
+}
+
 #[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
 pub struct EstadoEncendido {
     /// «mac-escritorio» | «mac-portatil» | «linux» | «windows» | «android».
@@ -26,6 +31,8 @@ pub struct EstadoEncendido {
     pub sesion_sola: Option<bool>,
     /// macOS: el disco pide contraseña antes de arrancar (None = no se sabe o no aplica).
     pub disco_cifrado: Option<bool>,
+    /// StarSeed OS se abre a la vista al encender (None = todavía no se sabe).
+    pub abre: Option<bool>,
     /// Android: falta «Mostrar sobre otras apps», sin el que no puede abrirse sola.
     pub falta_superposicion: bool,
 }
@@ -119,8 +126,7 @@ fn estado() -> Option<EstadoEncendido> {
         let superposicion = crate::android::leer_servicio(&dir).and_then(|s| s.superposicion);
         return Some(EstadoEncendido {
             clase: "android".into(),
-            automatico: true,
-            activo: crate::android::leer_preferencia(&dir).abrir,
+            abre: Some(crate::android::leer_preferencia(&dir).abrir),
             falta_superposicion: superposicion == Some(false),
             ..Default::default()
         });
@@ -153,25 +159,54 @@ fn fijar(activo: bool) -> Result<bool, String> {
         // -128 = la persona pulsó Cancelar.
         return if error.contains("-128") { Ok(false) } else { Err(format!("macOS no dejó cambiarlo: {}", error.trim())) };
     }
-    #[cfg(target_os = "android")]
-    {
-        let dir = crate::android::dir_datos().ok_or("Este APK no trae el servicio de antenas.")?;
-        let mut p = crate::android::leer_preferencia(&dir);
-        p.abrir = activo;
-        crate::android::guardar_preferencia(&dir, p)?;
-        return Ok(true);
-    }
     #[allow(unreachable_code)]
     {
         let _ = activo;
-        Err("En este sistema se activa en la BIOS del equipo.".into())
+        Err("En este sistema la app no puede cambiarlo.".into())
     }
 }
 
 /// Qué deja hacer este sistema y cómo está. Aparte del resto de permisos: en macOS lanza programas y aquellos se sondean.
 #[tauri::command]
-pub async fn encendido_estado() -> Option<EstadoEncendido> {
-    tauri::async_runtime::spawn_blocking(estado).await.ok().flatten()
+pub async fn encendido_estado(app: tauri::AppHandle) -> Option<EstadoEncendido> {
+    tauri::async_runtime::spawn_blocking(move || {
+        #[allow(unused_mut)]
+        let mut e = estado()?;
+        #[cfg(desktop)]
+        {
+            e.abre = Some(crate::segundo_plano::abre_al_encender(&app));
+        }
+        let _ = &app;
+        Some(e)
+    })
+    .await
+    .ok()
+    .flatten()
+}
+
+/// Abrir StarSeed OS a la vista al encender el equipo, o dejarlo en segundo plano.
+#[tauri::command]
+pub fn encendido_abrir(app: tauri::AppHandle, abrir: bool) -> Result<(), String> {
+    #[cfg(desktop)]
+    {
+        crate::segundo_plano::fijar_abrir(&app, abrir)?;
+        // El guion de Linux quita `--segundo-plano` del arranque (para apps anteriores): reescribirlo lo devuelve.
+        use tauri_plugin_autostart::ManagerExt;
+        let arranque = app.autolaunch();
+        if arranque.is_enabled().unwrap_or(false) {
+            arranque.enable().map_err(|e| format!("El sistema no dejó cambiar el arranque: {e}"))?;
+        }
+    }
+    #[cfg(target_os = "android")]
+    {
+        let _ = &app;
+        let dir = crate::android::dir_datos().ok_or("Este APK no trae el servicio de antenas.")?;
+        let p = crate::android::PreferenciaAndroid { abrir, ..crate::android::leer_preferencia(&dir) };
+        crate::android::guardar_preferencia(&dir, p)?;
+    }
+    #[cfg(not(any(desktop, target_os = "android")))]
+    let _ = (app, abrir);
+    Ok(())
 }
 
 /// Fuera del hilo de la ventana: el diálogo de administrador y el guion pueden tardar minutos.
@@ -209,7 +244,7 @@ mod pruebas {
     #[test]
     fn un_mac_de_sobremesa_dice_si_esta_puesto() {
         let cap = "Capabilities for AC Power:\n sleep\n autorestart\n";
-        let e = mac_de(cap, "AC Power:\n autorestart          1\n", "FileVault is Off.\n", "alex\n");
+        let e = mac_de(cap, "AC Power:\n autorestart          1\n", "FileVault is Off.\n", "persona\n");
         assert_eq!(e.clase, "mac-escritorio");
         assert!(e.automatico && e.activo);
         assert_eq!(e.sesion_sola, Some(true));

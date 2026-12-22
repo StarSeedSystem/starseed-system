@@ -13,6 +13,8 @@ export interface EstadoEncendido {
   placa: string;
   sesionSola: boolean | null;
   discoCifrado: boolean | null;
+  /** StarSeed OS se abre a la vista al encender. `null` = no se sabe. */
+  abre: boolean | null;
   faltaSuperposicion: boolean;
 }
 
@@ -39,6 +41,7 @@ export function normalizarEncendido(r: unknown): EstadoEncendido | null {
     placa: typeof e.placa === "string" ? e.placa : "",
     sesionSola: siNo(e.sesion_sola),
     discoCifrado: siNo(e.disco_cifrado),
+    abre: siNo(e.abre),
     faltaSuperposicion: e.falta_superposicion === true,
   };
 }
@@ -69,7 +72,7 @@ export function vistaEncendido(e: EstadoEncendido): VistaEncendido {
             ? "Puesto: al volver la corriente se enciende, entra en tu sesión y abre StarSeed OS."
             : "Puesto, pero falta algo que la app no puede cambiar:",
         pasos,
-        interruptor: "Encender y abrir StarSeed OS solo",
+        interruptor: "Encenderse al volver la corriente",
       };
     }
     case "mac-escritorio":
@@ -98,13 +101,13 @@ export function vistaEncendido(e: EstadoEncendido): VistaEncendido {
         interruptor: null,
       };
     case "android":
-      if (e.activo && e.faltaSuperposicion) pasos.push("Concede «Mostrar sobre otras apps» en esta misma lista: sin él Android no deja que StarSeed OS se abra solo.");
+      if (e.abre && e.faltaSuperposicion) pasos.push("Concede «Mostrar sobre otras apps» en esta misma lista: sin él Android no deja que StarSeed OS se abra solo.");
       pasos.push("Si el aparato tiene PIN, StarSeed OS se abre después de desbloquearlo la primera vez.");
       return {
         titulo: "Abrir StarSeed OS al encender el aparato",
-        resumen: "La batería cubre los cortes de luz. Si el aparato llega a apagarse del todo, Android no deja que una app lo encienda: hay que pulsar el botón. Al encender, StarSeed OS puede abrirse solo.",
+        resumen: "La batería cubre los cortes de luz. Si el aparato llega a apagarse del todo, Android no deja que una app lo encienda: hay que pulsar el botón. Al encender, StarSeed OS se abre solo.",
         pasos,
-        interruptor: "Abrir StarSeed OS al encender",
+        interruptor: null,
       };
   }
 }

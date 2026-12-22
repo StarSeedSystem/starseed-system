@@ -12,6 +12,7 @@
  */
 
 import type { EstadosSistema, IdPermiso, ResultadoPermiso, SistemaAsistente } from "./permisos-inicio";
+import { normalizarEncendido } from "@/lib/neurons/encendido";
 import { normalizarEstados, type AccionPermiso, type EstadoSistema } from "./permisos-registro";
 
 export interface DepsEjecutor {
@@ -341,6 +342,10 @@ export async function leerEstadosSistema(sistema: SistemaAsistente | null, d: De
       const a = f.ok && f.valor ? f.valor.arranque_con_sistema : null;
       poner("arranque", a === true ? "concedido" : a === false ? "no-concedido" : null);
     }
+    if (sistema === "macos" || sistema === "linux-x11" || sistema === "linux-wayland") {
+      const en = await d.llamar("encendido_estado");
+      poner("encendido", estadoEncendidoPermiso(en.ok ? en.valor : null));
+    }
     if (sistema === "macos" && d.notificacionesConcedidas) {
       const n = await d.notificacionesConcedidas();
       poner("notificaciones", n === true ? "concedido" : n === false ? "no-concedido" : null);
@@ -413,6 +418,20 @@ async function pedirArranque(sistema: SistemaAsistente, d: DepsEjecutor): Promis
   return esperarConcedido("arranque", sistema, d, ESPERA_AVISO);
 }
 
+/** (ENC1222A) Lo que mide `encendido.rs`, como permiso. Una app anterior o un portátil: aquí no hay nada que pedir. Pura. */
+export function estadoEncendidoPermiso(valor: unknown): EstadoSistema {
+  const e = normalizarEncendido(valor);
+  if (!e || !e.automatico) return "no-aplica";
+  return e.activo ? "concedido" : "no-concedido";
+}
+
+/** El diálogo de administrador del sistema es el permiso; cerrarlo cuenta como «ahora no». */
+async function pedirEncendido(d: DepsEjecutor): Promise<ResultadoPermiso> {
+  const r = await d.llamar<boolean>("encendido_fijar", { activo: true });
+  if (!r.ok) return "no-disponible";
+  return r.valor === true ? "concedido" : "omitido";
+}
+
 /**
  * Pide UN permiso al sistema y espera su respuesta. `accion` es la que enseña la lista (del registro): con
  * «abrir-ajustes» se abre la pantalla de Ajustes en vez de preguntar. Nunca lanza.
@@ -426,6 +445,7 @@ export async function pedirPermisoInicio(
   try {
     if (accion === "abrir-ajustes") return await abrirAjustesYEsperar(id, sistema, d);
     if (id === "arranque" && sistema !== "android") return await pedirArranque(sistema, d);
+    if (id === "encendido") return await pedirEncendido(d);
     if (sistema === "macos" && (id === "accesibilidad" || id === "pantalla" || id === "monitor-entrada")) return await pedirAvisoMacos(id, d);
     if (sistema !== "macos" && sistema !== "android") return "no-disponible";
     if (sistema === "android") {

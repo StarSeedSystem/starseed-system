@@ -106,6 +106,7 @@
     "allow-permisos-sistema-pedir",
     "allow-encendido-estado",
     "allow-encendido-fijar",
+    "allow-encendido-abrir",
     "allow-permisos-sistema-abrir",
     "allow-ventana-pantalla-completa",
     "allow-recursos-ia-detectar",

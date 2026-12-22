@@ -53,6 +53,7 @@ const MACOS: Partial<Record<IdPermiso, Enlace>> = {
   "disco-completo": macPane("Acceso total al disco", "Activa el interruptor de StarSeed OS y reabre la app."),
   carpetas: macPane("Archivos y carpetas", "Activa las carpetas que quieras compartir bajo StarSeed OS."),
   arranque: l("Ajustes del Sistema › General › Ítems de inicio", "En «Permitir en segundo plano» activa StarSeed OS."),
+  encendido: av("macOS pide la contraseña de administrador: escríbela y pulsa «OK»."),
   capacidades: nada("Leer las capacidades del aparato no pide nada."),
 };
 
@@ -104,6 +105,7 @@ const LINUX_X11: Partial<Record<IdPermiso, Enlace>> = {
   pantalla: nada("En X11 cualquier app puede ver la pantalla: no hay nada que pedir."),
   accesibilidad: nada("En X11 cualquier app puede mandar teclas y clics: no hay nada que pedir."),
   arranque: sin("Aplicaciones al inicio de tu escritorio", LINUX_COMUN + "StarSeed OS crea su entrada en ~/.config/autostart; para quitarla, bórrala desde el gestor de inicio de tu escritorio."),
+  encendido: av("Linux pide la contraseña de administrador: escríbela y pulsa «Autenticar»."),
   capacidades: nada("Leer las capacidades del aparato no pide nada."),
 };
 const LINUX_WAYLAND: Partial<Record<IdPermiso, Enlace>> = {

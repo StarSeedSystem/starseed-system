@@ -53,6 +53,7 @@ describe("qué se pide en cada sistema (PER1111S)", () => {
       "accesibilidad",
       "monitor-entrada",
       "arranque",
+      "encendido",
       "disco-completo",
     ]);
   });
@@ -79,7 +80,7 @@ describe("qué se pide en cada sistema (PER1111S)", () => {
       for (const d of colaDe(s, GUARDADO_VACIO)) expect(d.fase, `${s}/${d.id}`).toBeLessThanOrEqual(FASE_ACTUAL);
     }
   });
-  it("Windows y Linux: solo «abrir al iniciar sesión»; lo demás o no se pide o lo pregunta el sistema al usarlo", () => {    for (const s of ["windows", "linux-x11", "linux-wayland"] as const) expect(ids(permisosPendientes(s, GUARDADO_VACIO))).toEqual(["arranque"]);
+  it("Windows y Linux: solo «abrir al iniciar sesión» (y, en Linux, encenderse solo); lo demás o no se pide o lo pregunta el sistema al usarlo", () => {    for (const s of ["windows", "linux-x11", "linux-wayland"] as const) expect(ids(permisosPendientes(s, GUARDADO_VACIO))).toEqual(s === "windows" ? ["arranque"] : ["arranque", "encendido"]);
   });
   it("hay lista en los cuatro sistemas; Linux distingue X11 de Wayland", () => {
     expect(sistemaDeAsistente("macos")).toBe("macos");
@@ -104,7 +105,7 @@ describe("qué se pide en cada sistema (PER1111S)", () => {
 describe("estado real: lo concedido no se pide nunca", () => {
   it("si Alex ya activó a mano Accesibilidad y Grabación de pantalla, la actualización no se las pide", () => {
     const estados = { accesibilidad: "concedido", pantalla: "concedido" } as const;
-    expect(ids(permisosPendientes("macos", VISTO_V2_MACOS, estados))).toEqual(["monitor-entrada", "arranque", "disco-completo"]);
+    expect(ids(permisosPendientes("macos", VISTO_V2_MACOS, estados))).toEqual(["monitor-entrada", "arranque", "encendido", "disco-completo"]);
   });
   it("instalación nueva con todo concedido: no se abre sola", () => {
     const todo = Object.fromEntries(catalogoDe("android").map((d) => [d.id, "concedido"]));
@@ -139,10 +140,10 @@ describe("estado real: lo concedido no se pide nunca", () => {
 describe("versión: solo se vuelve a abrir por permisos nuevos", () => {
   it("instalación nueva: se abre sola con todos los que hay que pedir", () => {
     expect(debeAbrirseSolo("macos", GUARDADO_VACIO)).toBe(true);
-    expect(abrirAsistente("macos", GUARDADO_VACIO).cola).toHaveLength(11);
+    expect(abrirAsistente("macos", GUARDADO_VACIO).cola).toHaveLength(12);
   });
   it("tras una actualización que añade permisos, se pregunta SOLO lo nuevo a quien vio la versión anterior", () => {
-    expect(ids(permisosPendientes("macos", VISTO_V2_MACOS))).toEqual(["pantalla", "accesibilidad", "monitor-entrada", "arranque", "disco-completo"]);
+    expect(ids(permisosPendientes("macos", VISTO_V2_MACOS))).toEqual(["pantalla", "accesibilidad", "monitor-entrada", "arranque", "encendido", "disco-completo"]);
     // En Android esta actualización añade los accesos especiales (fase <= 6): se preguntan una sola vez.
     expect(ids(permisosPendientes("android", VISTO_V2_ANDROID))).toEqual([
       "accesibilidad",
@@ -167,7 +168,7 @@ describe("versión: solo se vuelve a abrir por permisos nuevos", () => {
     expect(abrirAsistente("android", g, true, { cercanos: "concedido" }).cola).toHaveLength(11);
   });
   it("desde Ajustes con todo concedido: la lista se enseña igual (resumen), no se oculta", () => {
-    const e = abrirAsistente("linux", GUARDADO_VACIO, true, { arranque: "concedido" });
+    const e = abrirAsistente("linux", GUARDADO_VACIO, true, { arranque: "concedido", encendido: "concedido" });
     expect(e.fase).toBe("resumen");
     expect(e.lista.length).toBeGreaterThan(5);
   });
@@ -177,7 +178,7 @@ describe("lo negado o la omisión no se vuelven a preguntar solos", () => {
   it("lo omitido cuenta como visto", () => {
     const e = aplicar(abrirAsistente("macos", GUARDADO_VACIO), { t: "empezar" }, { t: "omitir" }, { t: "omitir-todo" });
     const g = guardadoTras(GUARDADO_VACIO, e);
-    expect(g.vistos).toHaveLength(11);
+    expect(g.vistos).toHaveLength(12);
     expect(g.resultados.bluetooth).toBe("omitido");
     expect(debeAbrirseSolo("macos", g)).toBe(false);
   });
@@ -243,7 +244,7 @@ describe("máquina de estados: de uno en uno", () => {
     let e = inicio();
     for (const d of e.cola) e = aplicar(e, { t: "pedir" }, { t: "resultado", id: d.id, r: d.id === "camara" ? "denegado" : "concedido" });
     expect(e.fase).toBe("resumen");
-    expect(e.indice).toBe(11);
+    expect(e.indice).toBe(12);
     expect(e.resultados.camara).toBe("denegado");
     expect(aplicar(e, { t: "cerrar" }).fase).toBe("oculto");
   });
