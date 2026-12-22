@@ -190,8 +190,13 @@ modelos fusionados propios, libres pero seguros, se diseñarán más adelante.
   la de otro nodo de la persona. Nunca a un nodo ajeno. El navegador entra por aquí: el puerto 4470 no admite páginas.
 - Se apaga con «Selección automática de herramientas», en los ajustes de inteligencia.
 
+Medido el 22-12: Laya tarda de 1,6 a 2,4 s en la Mac y en el A1 con carga, así que a veces no llega a los 1,5 s y decide la
+lista corta. `starseed/ligero` contesta en 5 a 8 s con el modelo ya cargado en el A1 y en 70 a 90 s la primera vez.
+
 ## 9. Lo que falta
 
+- Que la Maggabox llegue a los demás nodos: no tiene llave SSH hacia ellos, así que hoy no puede usar su Laya ni sus modelos.
+- El BitNet del A1 pide una clave que este servidor no tiene: se lista, pero la solicitud pasa al siguiente modelo.
 - Probar la IA pública entre dos aparatos reales de cuentas y redes distintas.
 - Que un nodo sin pantalla (la Maggabox, el A1) pueda ofrecerse sin tener StarSeed OS abierto.
 - Las dos USB 3.2 de 128 GB, cuando lleguen: sumarlas como almacén de modelos.

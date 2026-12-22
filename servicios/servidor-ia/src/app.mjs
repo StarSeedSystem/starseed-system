@@ -112,14 +112,15 @@ export function tamanoDeNombre(id) {
  * local y después el orden declarado. Con `auto` entran todos, del más capaz al menos, y los de un
  * nodo que acaba de tardar demasiado (`lentos`) quedan para el final. `ligero` es lo mismo al revés: el más
  * pequeño que conversa (desde mil millones) primero. Con `liberados`, una versión liberada cuenta como el doble de
- * capaz: gana a las oficiales parecidas, no a una mucho mayor. PURA.
+ * capaz: gana a las oficiales parecidas, no a una mucho mayor. En `ligero` pesa menos, o una de cuatro mil
+ * millones empataría con BitNet. PURA.
  */
 export function ordenarDestinos(catalogo, pedido, ocupados = {}, lentos = new Set(), liberados = false) {
     const ligero = pedido === MODELO_LIGERO;
     const auto = pedido === MODELO_AUTO || ligero;
     const peso = (m) => {
         const b = tamanoDeNombre(m.id);
-        const bono = liberados && esLiberado(m.id) ? 2 : 1;
+        const bono = liberados && esLiberado(m.id) ? (ligero ? 1.25 : 2) : 1;
         if (!ligero) return b * bono;
         return b >= 1 ? bono / b : 0;
     };
@@ -131,6 +132,15 @@ export function ordenarDestinos(catalogo, pedido, ocupados = {}, lentos = new Se
         .map((m, i) => ({ m, i }))
         .sort((a, b) => (auto ? Number(lentos.has(a.m.owned_by)) - Number(lentos.has(b.m.owned_by)) : 0) || carga(a.m) - carga(b.m) || (auto ? peso(b.m) - peso(a.m) : 0) || Number(Boolean(a.m.par)) - Number(Boolean(b.m.par)) || a.i - b.i)
         .map((x) => x.m);
+}
+
+/**
+ * La capa ligera contesta sin razonar antes, salvo que quien pide diga otra cosa. Ollama lee `reasoning_effort` y
+ * llama.cpp `chat_template_kwargs`; LM Studio puede rechazarlos. PURA.
+ */
+export function sinRazonar(cuerpo, m) {
+    if (cuerpo?.model !== MODELO_LIGERO || /(?:^|\/)lmstudio\//.test(m.id)) return cuerpo;
+    return { reasoning_effort: "none", chat_template_kwargs: { enable_thinking: false }, ...cuerpo };
 }
 
 /** Hasta tres modelos distintos, de familias distintas, repartidos entre motores. PURA. */
@@ -307,7 +317,7 @@ export function crearApp({ token = "", motores = MOTORES, pares = [], fetchImpl 
             const corte = new AbortController();
             const reloj = conPaciencia && hayOtro ? setTimeout(() => corte.abort(), pacienciaMs) : null;
             try {
-                const { r, cuerpo: flujo } = await pedir(m, cuerpo, AbortSignal.any([corte.signal, ...(c.req.raw.signal ? [c.req.raw.signal] : [])]));
+                const { r, cuerpo: flujo } = await pedir(m, sinRazonar(cuerpo, m), AbortSignal.any([corte.signal, ...(c.req.raw.signal ? [c.req.raw.signal] : [])]));
                 clearTimeout(reloj);
                 if (r.status >= 500 || r.status === 429 || r.status === 401 || r.status === 404 || sinHerramientas(r, m)) {
                     await flujo?.cancel();

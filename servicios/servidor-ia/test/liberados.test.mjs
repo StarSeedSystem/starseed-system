@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { crearApp, elegirConjunto, esLiberado, ordenarDestinos } from "../src/app.mjs";
+import { crearApp, elegirConjunto, esLiberado, ordenarDestinos, sinRazonar } from "../src/app.mjs";
 import { crearAppPublica, leerOferta } from "../src/publica.mjs";
 
 const J = (x, status = 200) => new Response(JSON.stringify(x), { status, headers: { "content-type": "application/json" } });
@@ -36,6 +36,18 @@ test("auto prefiere la liberada entre parecidas, no frente a una mucho mayor, y 
 test("ligero empieza por el más pequeño que conversa: BitNet y Bonsai antes que los grandes", () => {
     assert.equal(orden(["qwen3.5:4b", "/m/BitNet-b1.58-2B-4T/ggml-model-i2_s.gguf"], "starseed/ligero", false)[0], "/m/BitNet-b1.58-2B-4T/ggml-model-i2_s.gguf");
     assert.deepEqual(orden(["gpt-oss:20b", "qwen2.5:0.5b", "ternary-bonsai-4b", "bitnet-b1.58-2B-4T"], "starseed/ligero", true), ["bitnet-b1.58-2B-4T", "ternary-bonsai-4b", "gpt-oss:20b", "qwen2.5:0.5b"]);
+    assert.deepEqual(orden([LIB, "bitnet-b1.58-2B-4T"], "starseed/ligero", true), ["bitnet-b1.58-2B-4T", LIB]);
+});
+
+test("ligero contesta sin razonar antes; auto y LM Studio quedan como estaban", async () => {
+    const vistos = [];
+    const m = montar(["qwen3.5:4b"], { contesta: (c) => (vistos.push(c), J({ choices: [] })) });
+    await m.pedir({ model: "starseed/ligero" });
+    await m.pedir({ model: "starseed/ligero", reasoning_effort: "high" });
+    await m.pedir({ model: "starseed/auto" });
+    assert.deepEqual(vistos.map((c) => c.reasoning_effort), ["none", "high", undefined]);
+    assert.equal(vistos[0].chat_template_kwargs.enable_thinking, false);
+    assert.equal(sinRazonar({ model: "starseed/ligero" }, { id: "a1/lmstudio/x-4b" }).reasoning_effort, undefined);
 });
 
 test("el conjunto no junta un modelo con su propia versión liberada", () => {
