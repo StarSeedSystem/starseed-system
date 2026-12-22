@@ -91,7 +91,8 @@ export default function TerminosPage() {
           </h2>
           <p className="text-sm leading-relaxed text-muted-foreground">
             StarSeed OS is a decentralized social operating system, in development and open source, offered as is. Use it to create, learn and
-            organize; do not use it to harm, deceive, harass or impersonate others. Your data is yours and is never sold. Votes are public. Sharing
+            organize; do not use it to harm, deceive, harass or impersonate others. Follow the laws of the place where you are, including its
+            minimum age. The network itself answers for the network, and each person for what they do. Your data is yours and is never sold. Votes are public. Sharing
             internet through the mesh is off until you accept it, and limited mobile data is never shared unless you set an amount. Conflicts are
             resolved through mediation. The Spanish text prevails. The Google app «StarSeed
             actividad» serves <strong className={FUERTE}>only its owner</strong>: agents read the owner&apos;s own activity (sent emails, Drive files,
