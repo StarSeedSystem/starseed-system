@@ -10,13 +10,14 @@
 //
 //   · Oyente TCP en 0.0.0.0:47071 (el puerto del faro + 1), solo en StarSeed OS y en un hilo
 //     propio: sigue con la ventana cerrada mientras la app viva (bandeja / servicio de Android).
-//     Corta las conexiones que no vengan de la red local, atiende como mucho 8 a la vez, limita
-//     cada IP y lee UN mensaje por conexión con tiempo máximo de 3 s.
+//     Corta las conexiones que no vengan de la red local, atiende como mucho 8 mensajes a la vez,
+//     limita cada IP y lee cada mensaje con tiempo máximo de 3 s. La conexión queda abierta 20 s por
+//     si llega otro (INT1222-N); mientras espera no ocupa ninguno de los 8 sitios.
 //   · Lo recibido se guarda en un buzón (anillo de 64, 10 min) y se emite a la webview como
 //     `malla-local://mensaje` { seq, ip, cuerpo, recibido_ms }. Al arrancar, la web pide lo que
 //     llegó antes de escuchar con `malla_local_recibidos(desde)`.
-//   · `malla_local_enviar { ip, puerto?, json }` conecta (2 s), escribe y espera el ACUSE (3 s):
-//     devuelve los ms de ida y vuelta. Sin acuse es un error, nunca un «enviado».
+//   · `malla_local_enviar { ip, puerto?, json }` reutiliza la conexión abierta o conecta (2 s),
+//     escribe y espera el ACUSE (3 s): devuelve los ms de ida y vuelta. Sin acuse es un error, nunca un «enviado».
 //   · `malla_local_estado` dice si escucha, por qué no, y las neuronas oídas por faro con su IP
 //     (las de la cuenta con su id; las demás, solo la IP).
 //
@@ -24,7 +25,7 @@
 // identidad de malla (src/lib/malla/sincronizacion-neuronas*.ts).
 // ═══════════════════════════════════════════════════════════════════════════
 
-use crate::malla_local_trama::{self as trama, Buzon, Limitador, Recibido};
+use crate::malla_local_trama::{self as trama, Buzon, Limitador, Recibido, Reserva};
 use serde::Serialize;
 use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr, SocketAddrV4, SocketAddrV6, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, AtomicU16, AtomicUsize, Ordering};
@@ -35,7 +36,10 @@ use tauri::{AppHandle, Emitter};
 pub const EVENTO_MENSAJE: &str = "malla-local://mensaje";
 const CONECTAR_MS: u64 = 2_000;
 const LEER_ESCRIBIR_MS: u64 = 3_000;
+/// Mensajes que se atienden a la vez.
 const MAX_CONEXIONES: usize = 8;
+/// Conexiones abiertas a la vez, casi todas en espera. Las que no caben se cierran tras su mensaje, como antes.
+const MAX_ABIERTAS: usize = 32;
 const BUZON_CAP: usize = 64;
 const BUZON_EDAD_MS: u64 = 10 * 60_000;
 // Límite por IP: `trama::LIMITE_MENSAJES` cada `trama::LIMITE_VENTANA_MS` (300 / 10 s desde MLT1107A).
@@ -72,6 +76,7 @@ fn con_estado<T>(f: impl FnOnce(&mut Estado) -> T) -> T {
 
 static PUERTO_ACTIVO: AtomicU16 = AtomicU16::new(0);
 static CONEXIONES: AtomicUsize = AtomicUsize::new(0);
+static ABIERTAS: AtomicUsize = AtomicUsize::new(0);
 static ARRANCADO: AtomicBool = AtomicBool::new(false);
 
 /// Puerto que anuncia el faro en `puerto_servicio` (0 = el canal no escucha ahora).
@@ -284,12 +289,19 @@ fn bucle(app: AppHandle) {
     }
 }
 
-/// Plaza ocupada en el tope de conexiones: se devuelve sola al soltarse.
-struct Plaza;
+/// Plaza ocupada en un tope: se devuelve sola al soltarse.
+struct Plaza(&'static AtomicUsize);
+
+impl Plaza {
+    fn tomar(cuenta: &'static AtomicUsize, tope: usize) -> Option<Plaza> {
+        let plaza = Plaza(cuenta); // si no cabe, al soltarla se descuenta
+        (cuenta.fetch_add(1, Ordering::SeqCst) < tope).then_some(plaza)
+    }
+}
 
 impl Drop for Plaza {
     fn drop(&mut self) {
-        CONEXIONES.fetch_sub(1, Ordering::SeqCst);
+        self.0.fetch_sub(1, Ordering::SeqCst);
     }
 }
 
@@ -313,32 +325,49 @@ fn atender(app: &AppHandle, s: TcpStream) {
         }
         _ => return,
     };
-    if CONEXIONES.fetch_add(1, Ordering::SeqCst) >= MAX_CONEXIONES {
-        CONEXIONES.fetch_sub(1, Ordering::SeqCst);
-        return;
-    }
-    let plaza = Plaza;
+    let Some(plaza) = Plaza::tomar(&CONEXIONES, MAX_CONEXIONES) else { return };
     let h = app.clone();
     // Si el hilo no llega a arrancar, el cierre (con la plaza dentro) se suelta y la devuelve.
     let _ = std::thread::Builder::new().name("starseed-malla-local-conexion".into()).spawn(move || {
-        let _plaza = plaza;
-        let mut s = s;
-        let _ = s.set_read_timeout(Some(Duration::from_millis(LEER_ESCRIBIR_MS)));
-        let _ = s.set_write_timeout(Some(Duration::from_millis(LEER_ESCRIBIR_MS)));
+        conversar(s, &ip_texto, plaza, Duration::from_millis(trama::INACTIVA_MS), |recibido| {
+            // (NOT1108A) Un mensaje de neurona que la web no apunte a tiempo (sin WebView o con su JS parado)
+            // lo avisa la app por el sistema (avisos_mensajes.rs).
+            crate::avisos_mensajes::al_recibir_local(&h, &ip_texto, &recibido.cuerpo);
+            // (LLA1108F) El «timbre» de una llamada entrante hace sonar la llamada nativa aunque la web no esté.
+            crate::llamada_entrante::al_recibir_local(&h, &recibido.cuerpo);
+            let _ = h.emit(EVENTO_MENSAJE, MensajeLocal::from(recibido));
+        });
+    });
+}
+
+/// Atiende los mensajes de una conexión, uno tras otro, hasta que la otra neurona la cierra o calla `inactiva`.
+fn conversar(mut s: TcpStream, ip: &str, plaza: Plaza, inactiva: Duration, avisar: impl Fn(Recibido)) {
+    let lectura = Some(Duration::from_millis(LEER_ESCRIBIR_MS));
+    let _ = s.set_nodelay(true);
+    let _ = s.set_write_timeout(lectura);
+    let mut plaza = plaza;
+    let mut abierta: Option<Plaza> = None;
+    loop {
+        let _ = s.set_read_timeout(lectura);
         let ahora = ahora_ms();
-        if !con_estado(|e| e.limitador.permitir(&ip_texto, ahora)) {
+        if !con_estado(|e| e.limitador.permitir(ip, ahora)) {
             return;
         }
         let Ok(cuerpo) = trama::leer_mensaje(&mut s) else { return };
-        let recibido = con_estado(|e| e.buzon.poner(&ip_texto, cuerpo, ahora));
-        let _ = trama::acusar(&mut s);
-        // (NOT1108A) Un mensaje de neurona que la web no apunte a tiempo (sin WebView o con su JS parado)
-        // lo avisa la app por el sistema (avisos_mensajes.rs).
-        crate::avisos_mensajes::al_recibir_local(&h, &ip_texto, &recibido.cuerpo);
-        // (LLA1108F) El «timbre» de una llamada entrante hace sonar la llamada nativa aunque la web no esté.
-        crate::llamada_entrante::al_recibir_local(&h, &recibido.cuerpo);
-        let _ = h.emit(EVENTO_MENSAJE, MensajeLocal::from(recibido));
-    });
+        let recibido = con_estado(|e| e.buzon.poner(ip, cuerpo, ahora));
+        abierta = abierta.or_else(|| Plaza::tomar(&ABIERTAS, MAX_ABIERTAS));
+        let sigue = trama::acusar(&mut s, abierta.is_some()).is_ok() && abierta.is_some();
+        avisar(recibido);
+        drop(plaza); // esperar no ocupa el sitio de quien sí tiene algo que decir
+        let _ = s.set_read_timeout(Some(inactiva));
+        if !sigue || !matches!(s.peek(&mut [0u8; 1]), Ok(1)) {
+            return;
+        }
+        plaza = match Plaza::tomar(&CONEXIONES, MAX_CONEXIONES) {
+            Some(p) => p,
+            None => return,
+        };
+    }
 }
 
 // ─────────────────────────────── Envío ───────────────────────────────
@@ -375,15 +404,43 @@ pub fn enviar(ip: &str, puerto: u16, json: &str) -> Result<u64, String> {
         SocketAddr::V4(SocketAddrV4::new(ip4, puerto))
     };
     trama::validar_cuerpo(json).map_err(|e| format!("No se envía: {e}."))?;
+    enviar_tcp(destino, json)
+}
+
+/// Conexiones con otras neuronas que siguen abiertas para el siguiente mensaje.
+fn con_reserva<T>(f: impl FnOnce(&mut Reserva<TcpStream>) -> T) -> T {
+    static R: OnceLock<Mutex<Reserva<TcpStream>>> = OnceLock::new();
+    let mut g = match R.get_or_init(Default::default).lock() {
+        Ok(g) => g,
+        Err(envenenado) => envenenado.into_inner(),
+    };
+    f(&mut g)
+}
+
+fn enviar_tcp(destino: SocketAddr, json: &str) -> Result<u64, String> {
     let inicio = Instant::now();
-    let mut s = TcpStream::connect_timeout(&destino, Duration::from_millis(CONECTAR_MS)).map_err(|e| {
+    let hablar = |mut s: TcpStream| -> Result<u64, trama::ErrorTrama> {
+        let r = trama::enviar_y_esperar(&mut s, json);
+        match &r {
+            Ok(true) => con_reserva(|x| x.dejar(destino, s, ahora_ms())),
+            Err(trama::ErrorTrama::TiempoAgotado) => con_reserva(|x| x.olvidar(&destino)),
+            _ => {}
+        }
+        r.map(|_| inicio.elapsed().as_millis() as u64)
+    };
+    if let Some(s) = con_reserva(|x| x.tomar(&destino, ahora_ms())) {
+        match hablar(s) {
+            Err(e) if e.conexion_rota() => {} // la cerró mientras no se usaba: con una nueva
+            r => return r.map_err(|e| format!("{destino}: {e}")),
+        }
+    }
+    let s = TcpStream::connect_timeout(&destino, Duration::from_millis(CONECTAR_MS)).map_err(|e| {
         format!("No se pudo conectar con {destino}: {e} (¿tiene la app nativa abierta o en segundo plano?)")
     })?;
     let _ = s.set_nodelay(true);
     let _ = s.set_read_timeout(Some(Duration::from_millis(LEER_ESCRIBIR_MS)));
     let _ = s.set_write_timeout(Some(Duration::from_millis(LEER_ESCRIBIR_MS)));
-    trama::enviar_y_esperar(&mut s, json).map_err(|e| format!("{destino}: {e}"))?;
-    Ok(inicio.elapsed().as_millis() as u64)
+    hablar(s).map_err(|e| format!("{destino}: {e}"))
 }
 
 fn vecinos_locales() -> Vec<VecinoLocal> {
@@ -454,4 +511,71 @@ pub fn malla_local_estado() -> EstadoMallaLocal {
 pub fn malla_local_recibidos(desde: u64) -> Vec<MensajeLocal> {
     let ahora = ahora_ms();
     con_estado(|e| e.buzon.desde(desde, ahora, BUZON_EDAD_MS)).into_iter().map(MensajeLocal::from).collect()
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+    use std::sync::mpsc;
+
+    /// Oyente de una sola dirección que cuenta las conexiones y devuelve lo recibido.
+    fn oyente(inactiva: Duration) -> (SocketAddr, mpsc::Receiver<(usize, String)>) {
+        let o = TcpListener::bind("127.0.0.1:0").unwrap();
+        let dir = o.local_addr().unwrap();
+        let (tx, rx) = mpsc::channel();
+        std::thread::spawn(move || {
+            for (i, s) in o.incoming().enumerate() {
+                let tx = tx.clone();
+                let plaza = Plaza::tomar(&CONEXIONES, MAX_CONEXIONES).unwrap();
+                std::thread::spawn(move || {
+                    conversar(s.unwrap(), &format!("prueba-{}", dir.port()), plaza, inactiva, move |r| {
+                        let _ = tx.send((i, r.cuerpo));
+                    })
+                });
+            }
+        });
+        (dir, rx)
+    }
+
+    #[test]
+    fn varios_mensajes_van_por_la_misma_conexion_y_en_orden() {
+        let (dir, rx) = oyente(Duration::from_secs(5));
+        for i in 0..20 {
+            enviar_tcp(dir, &format!("{{\"i\":{i}}}")).unwrap();
+        }
+        let todo: Vec<_> = rx.iter().take(20).collect();
+        assert!(todo.iter().all(|(c, _)| *c == 0), "una sola conexión");
+        assert_eq!(todo.iter().map(|(_, t)| t.clone()).collect::<Vec<_>>(), (0..20).map(|i| format!("{{\"i\":{i}}}")).collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn si_la_otra_la_cerro_se_abre_otra_sin_perder_ni_repetir() {
+        let (dir, rx) = oyente(Duration::from_millis(60));
+        enviar_tcp(dir, "{\"i\":0}").unwrap();
+        std::thread::sleep(Duration::from_millis(250));
+        enviar_tcp(dir, "{\"i\":1}").unwrap();
+        assert_eq!(rx.recv_timeout(Duration::from_secs(2)).unwrap(), (0, "{\"i\":0}".into()));
+        assert_eq!(rx.recv_timeout(Duration::from_secs(2)).unwrap(), (1, "{\"i\":1}".into()));
+        assert!(rx.recv_timeout(Duration::from_millis(200)).is_err());
+    }
+
+    #[test]
+    fn con_una_app_anterior_va_una_conexion_por_mensaje() {
+        let o = TcpListener::bind("127.0.0.1:0").unwrap();
+        let dir = o.local_addr().unwrap();
+        let antigua = std::thread::spawn(move || {
+            (0..3)
+                .map(|_| {
+                    let (mut s, _) = o.accept().unwrap();
+                    let c = trama::leer_mensaje(&mut s).unwrap();
+                    trama::acusar(&mut s, false).unwrap();
+                    c
+                })
+                .collect::<Vec<_>>()
+        });
+        for i in 0..3 {
+            enviar_tcp(dir, &format!("{{\"i\":{i}}}")).unwrap();
+        }
+        assert_eq!(antigua.join().unwrap(), ["{\"i\":0}", "{\"i\":1}", "{\"i\":2}"]);
+    }
 }
