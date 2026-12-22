@@ -1,6 +1,10 @@
 // Tipos del catálogo comparativo de modelos locales (MOD1110A · 2026-11-10).
 // Contrato: architecture/modelos-recomendados.md. Módulo PURO: sin red, sin disco, sin DOM.
 
+import type { VarianteCapa } from "../capas/catalogo";
+
+export type { AceleradorCapa, CuantizacionBonsai, MotorVariante, VarianteCapa } from "../capas/catalogo";
+
 /** Con qué se ejecuta de verdad un modelo en una neurona. */
 export type RuntimeLocal =
   | "ollama"
@@ -10,6 +14,13 @@ export type RuntimeLocal =
   | "needle-wasm"
   | "webgpu"
   | "colibri";
+
+/** Familias de modelo local de Astraura (BON1201B): Bonsai es la principal; las demás son opciones. */
+export type FamiliaLocalAstraura = "bonsai" | "laya" | "bitnet" | "needle";
+
+export const FAMILIA_LOCAL_PRINCIPAL: FamiliaLocalAstraura = "bonsai";
+
+export const FAMILIAS_LOCALES_OPCIONALES: readonly FamiliaLocalAstraura[] = ["laya", "bitnet", "needle"];
 
 /** Casos de uso en términos de StarSeed. */
 export type CasoUso =
@@ -109,6 +120,21 @@ export interface ModeloLocal {
   publicador?: string;
   /** Solo `abliterated`: id del modelo normal del que deriva; de él sale la puntuación «de la base». */
   baseId?: string;
+  /** El mismo modelo con otras cuantizaciones: tamaño, acelerador y motor de cada una. */
+  variantes?: readonly VarianteCapa[];
+  /** Para ver imágenes necesita además el proyector mmproj, que se descarga aparte. */
+  requiereMmproj?: boolean;
+  /** Día en que el editor volvió a publicar los pesos (YYYY-MM-DD). */
+  renovada?: string;
+}
+
+/** Si una versión instalable debe traer el modelo por defecto, cuánto pesa y por qué (BON1201B). */
+export interface InstalacionPredeterminada {
+  porDefecto: boolean;
+  /** Nunca se descarga un modelo sin el sí de la persona. */
+  requiereConsentimiento: true;
+  descargaGb: number;
+  motivo: string;
 }
 
 /** Un punto de la frontera: el mejor modelo cerrado conocido en esa fecha. */
