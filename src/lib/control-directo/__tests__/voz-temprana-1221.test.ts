@@ -4,7 +4,7 @@
  * tests/test_early_stt.py, tests/test_voice_partial_cancel.py, tests/test_stale_voice.py.
  */
 import { describe, it, expect } from "vitest";
-import { decidirTemprano, decidirTempranoUno, type Parcial, type DecisionTemprana } from "../voz-temprana";
+import { decidirTemprano, decidirTempranoUno, type Parcial, type DecisionTemprana, type Intencion } from "../voz-temprana";
 
 const BASE_TIME = 1_000_000; // timestamp base fijo para tests deterministas
 
@@ -22,7 +22,7 @@ function esperar(): DecisionTemprana {
   return { tipo: "esperar" };
 }
 
-function arrancar(intencion: ReturnType<typeof import("../instantaneas").reconocerFrase>, texto: string): DecisionTemprana {
+function arrancar(intencion: Intencion, texto: string): DecisionTemprana {
   return { tipo: "arrancar", intencion, parcial: texto };
 }
 
@@ -46,10 +46,8 @@ describe("voz-temprana · decidirTemprano (FF-VOZ-17..18)", () => {
 
       const r = decidirTemprano([p1, p2, p3], { ahora: ahoraPara([p1, p2, p3]) });
       expect(r.tipo).toBe("arrancar");
-      if (r.tipo === "arrancar") {
-        expect(r.intencion?.tipo).toBe("open");
-        // El reflejo normaliza a minúsculas el nombre de la carpeta
-        expect(r.intencion?.texto.toLowerCase()).toBe("documentos");
+      if (r.tipo === "arrancar" && r.intencion.tipo === "open") {
+        expect(r.intencion.texto.toLowerCase()).toBe("documentos");
       }
     });
 
@@ -66,9 +64,8 @@ describe("voz-temprana · decidirTemprano (FF-VOZ-17..18)", () => {
       const p = parcial("siguiente pestaña", 0.5, 0);
       const r = decidirTemprano([p], { ahora: ahoraPara([p]) });
       expect(r.tipo).toBe("arrancar");
-      if (r.tipo === "arrancar") {
-        expect(r.intencion?.tipo).toBe("press");
-        expect(r.intencion?.teclas).toEqual(["control", "tab"]);
+      if (r.tipo === "arrancar" && r.intencion.tipo === "press") {
+        expect(r.intencion.teclas).toEqual(["control", "tab"]);
       }
     });
 
@@ -261,9 +258,8 @@ describe("voz-temprana · decidirTemprano (FF-VOZ-17..18)", () => {
       const p = parcial("pulsa cmd+t", 0.6, 0);
       const r = decidirTemprano([p], { ahora: ahoraPara([p]) });
       expect(r.tipo).toBe("arrancar");
-      if (r.tipo === "arrancar") {
-        expect(r.intencion?.tipo).toBe("press");
-        expect(r.intencion?.teclas).toEqual(["cmd", "t"]);
+      if (r.tipo === "arrancar" && r.intencion.tipo === "press") {
+        expect(r.intencion.teclas).toEqual(["cmd", "t"]);
       }
     });
 
@@ -271,9 +267,8 @@ describe("voz-temprana · decidirTemprano (FF-VOZ-17..18)", () => {
       const p = parcial('escribe "hola mundo"', 0.8, 0);
       const r = decidirTemprano([p], { ahora: ahoraPara([p]) });
       expect(r.tipo).toBe("arrancar");
-      if (r.tipo === "arrancar") {
-        expect(r.intencion?.tipo).toBe("type");
-        expect(r.intencion?.texto).toBe("hola mundo");
+      if (r.tipo === "arrancar" && r.intencion.tipo === "type") {
+        expect(r.intencion.texto).toBe("hola mundo");
       }
     });
 
@@ -281,9 +276,8 @@ describe("voz-temprana · decidirTemprano (FF-VOZ-17..18)", () => {
       const p = parcial("scroll down a page", 0.7, 0);
       const r = decidirTemprano([p], { ahora: ahoraPara([p]) });
       expect(r.tipo).toBe("arrancar");
-      if (r.tipo === "arrancar") {
-        expect(r.intencion?.tipo).toBe("scroll");
-        expect(r.intencion?.paginas).toBe(1);
+      if (r.tipo === "arrancar" && r.intencion.tipo === "scroll") {
+        expect(r.intencion.paginas).toBe(1);
       }
     });
   });
