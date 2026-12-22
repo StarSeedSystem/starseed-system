@@ -306,12 +306,12 @@ export function VersionesOs() {
                     <dd className="mt-0.5 flex items-baseline gap-2">
                         <span className="font-headline text-xl font-semibold tabular-nums text-foreground">{OS_VERSION}</span>
                         <span className="text-xs text-muted-foreground">
-                            {CANAL_LEGIBLE[OS_CANAL]} · apps nativas {NATIVE_TAG}
+                            Oficial · {CANAL_LEGIBLE[OS_CANAL]}
                         </span>
                     </dd>
                 </div>
                 <div className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
-                    <dt className="text-sm text-muted-foreground">Última publicada</dt>
+                    <dt className="text-sm text-muted-foreground">Última prueba pública</dt>
                     <dd className="mt-0.5 flex items-baseline gap-2">
                         {estado.fase === "cargando" ? (
                             <span className="my-1 inline-block h-6 w-28 rounded bg-white/10 motion-safe:animate-pulse" aria-hidden />
@@ -349,10 +349,10 @@ export function VersionesOs() {
                 </div>
             )}
 
-            <EstadoEnVivo />
+{ultima && !esNativa && <EstadoActualizacion ultima={ultima} />}
 
             {/* En las apps nativas manda el estado real de arriba (la fecha de la web no dice nada de la app). */}
-            {ultima && !esNativa && <EstadoActualizacion ultima={ultima} />}
+            {ultima && esNativa && <EstadoEnVivo />}
 
             {/* Archivos por sistema: con datos de la API; si falló o vino vacía, los del botón de instalar. */}
             {estado.fase !== "cargando" && (
