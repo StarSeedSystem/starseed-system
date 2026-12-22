@@ -42,6 +42,7 @@ import { DOCK_STORAGE_KEY, normalizeDockSyncValue } from "@/lib/dock/dock-defaul
 import { CLAVE_MAUSBOT, normalizarConfigMausbot } from "@/lib/mausbot/config";
 import { CLAVE_DISENOS } from "@/lib/mausbot/disenos";
 import { CLAVE_AJUSTES_CONTROL, normalizarAjustesControl } from "@/lib/control-directo/perfil";
+import { RUTINAS_STORAGE_KEY } from "@/lib/dock/funciones-basicas";
 
 /** Claves de preferencia que viajan con la cuenta. Aditivo: ampliar sin migración. */
 export const SYNCED_KEYS = [
@@ -330,6 +331,7 @@ export const NEVER_SYNCED_KEYS = [
     "starseed.aurora.greeted.session",  // saludo ya dado en esta sesión
     "starseed.astraura.cooldown.v1",    // cooldown de fuentes de IA (medido en ESTE dispositivo)
     "starseed.control-directo.captura-propia.v1", // (FF1221Nc) captura propia de ESTA neurona: pantalla elegida y apps excluidas son del aparato
+    RUTINAS_STORAGE_KEY,                // (FTA1221G) rutinas del control directo: se guardan en ESTA neurona y un entorno compartido no puede colar una
     "starseed.astraura.usage.v1",       // contadores de uso locales
     "starseed.astraura.routes.v1",      // log de rutas del router (telemetría local)
     "starseed.astraura.huggingbay.cache.v1", // caché de catálogo

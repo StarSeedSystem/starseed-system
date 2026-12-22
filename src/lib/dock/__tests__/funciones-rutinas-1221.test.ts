@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
 // FTA1221G · Rutinas del control directo en las funciones rápidas del dock (FF-TAR-07).
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { aplicar, type EntornoCompleto } from "@/lib/nucleo/entorno-completo";
+import { isNeverSyncedKey } from "@/lib/settings-sync";
 import {
   CATALOGO_FUNCIONES_BASICAS, CONFIG_DEFAULTS, FUNCIONES_DEFAULTS_VERSION, FUNCIONES_STORAGE_KEY, RUTINAS_STORAGE_KEY,
   activarRutina, conRutinas, esAccionRutina, estadoFuncionBasica, guardarRutina, iconoParaDock, loadFuncionesBasicas,
@@ -80,6 +84,21 @@ describe("FTA1221G · el editor las trata como las demás", () => {
     expect(normalizarConfigFunciones(guardado).config).toContainEqual(fila);
     localStorage.setItem(FUNCIONES_STORAGE_KEY, JSON.stringify(guardado));
     expect(loadFuncionesBasicas()).toContainEqual(fila);
+  });
+});
+
+describe("FTA1221G · las rutinas son de esta neurona", () => {
+  it("no viajan con la cuenta y un entorno compartido no puede colar una en el dock", () => {
+    expect(isNeverSyncedKey(RUTINAS_STORAGE_KEY)).toBe(true);
+    const ajena = { ajustes: { [RUTINAS_STORAGE_KEY]: JSON.stringify([ABRIR]) } } as unknown as EntornoCompleto;
+    const escribir = vi.fn();
+    expect(aplicar(ajena, { leer: () => null, escribir }).cambios).toEqual([]);
+    expect(escribir).not.toHaveBeenCalled();
+  });
+
+  it("la copia de la lista que usa la app nativa también la lleva", () => {
+    const fuente = readFileSync(join(process.cwd(), "native/servidor-local/migracion-origen.js"), "utf8");
+    expect(fuente).toContain(`"${RUTINAS_STORAGE_KEY}"`);
   });
 });
 

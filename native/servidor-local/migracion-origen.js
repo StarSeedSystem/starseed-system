@@ -83,6 +83,8 @@
     "starseed.perf.v1", "starseed.display.local.v1", "starseed.malla.protocolos-universales.v1",
     // (FF1221NI) La captura propia del control directo es de ESTA neurona (pantalla elegida, apps excluidas).
     "starseed.control-directo.captura-propia.v1",
+    // (FTA1221G) Las rutinas guardadas del control directo también son de ESTA neurona.
+    "starseed.control-directo.rutinas.v1",
   ];
   var SECRETAS_PREFIJOS = ["starseed.ai.key.", "starseed.connectors.cred", "starseed.integration."];
   /** Nombres que suenan a secreto (con separadores alrededor: «starseed» no es «seed»). */
