@@ -1,0 +1,28 @@
+{
+ "ola": "nube-20261222",
+ "tareas": [
+  {
+   "id": "FTI1221E",
+   "titulo": "El modelo puede ver su propia tinta (opción «ver dibujos»)",
+   "archivos": [
+    "src/lib/control-directo/tinta.ts",
+    "src/lib/control-directo/prompt-control.ts",
+    "src/lib/control-directo/__tests__/tinta-modelo-1221.test.ts"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nLee primero `architecture/control-directo-freefall-1221.md` (lo que dejó el PR #5 y el mapa de su API) y, en `architecture/pruebas/freefall-pruebas-1221.md`, las filas de tus ids (son las pruebas que tu trabajo tiene que poner en verde).\n\n**Tarea FTI1221E · El modelo puede ver su propia tinta (opción «ver dibujos»).**\n**Ids del inventario que cubres:** FF-COM-30, FF-APP-36.\n\n**Lo que ya existe y sobre lo que construyes (no lo reescribas; si encuentras un fallo real, arréglalo y dilo):** `CapaTinta.trazos()` (FTI1221A); el prompt del sistema y el contexto por turno en `prompt-control.ts`; `ajustes.tinta.verDibujos` (FAJ1221B).\n\n**Freefall original que portas** (MIT; léelo en GitHub, https://github.com/walidboulanouar/freefall/blob/main/<ruta>): `src/freefall/brain/prompt.py` (bloque de dibujos visibles), `src/freefall/draw.py`; vectores: `tests/test_drive_draw_and_turns.py`.\n\n**Qué hacer:**\n`resumenTintaParaModelo(trazos, max=12)` produce líneas cortas («circle at 500,300 r80 #3») que entran en el contexto del turno solo si `verDibujos` está activo; nunca incluyen texto de campos seguros; tope de caracteres.\n\n**Adaptación a StarSeed OS:** Sirve a Astraura para no repetir dibujos y para que la Protomolécula sepa qué ya señaló. Contexto común: Astraura es la IA del orbe; la Protomolécula reparte el trabajo entre capas locales instantáneas (BitNet 1.58 en :8790, Cactus Needle en WASM o servidor, Bonsai, Laya :4470, Jev) y neuronas de la malla P2P; lo local va primero y nada sale de la neurona sin consentimiento.\n\n**Pruebas de aceptación (vitest, deterministas, en `src/lib/control-directo/__tests__/tinta-modelo-1221.test.ts`):**\n1. con `verDibujos:false` el contexto no contiene la sección de dibujos;\n2. con `true` y 15 trazos solo entran 12 y el resumen cabe en el tope;\n3. una etiqueta de trazo que parece clave (`pareceClave`) sale como «[oculto]».\n\n**Atribución:** todo archivo que porte lógica o vectores de Freefall lleva en la cabecera «Adaptado de Freefall (github.com/walidboulanouar/freefall, MIT, Walid Boulanouar)». En tu informe: vectores de Freefall portados y omitidos (con motivo), API que exportas y lo que queda.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1221 · Freefall completo en StarSeed OS (después del PR #5)",
+   "depende": [],
+   "revisor_quitadas": [
+    "FTI1221A"
+   ],
+   "dependencias_ya_en_main": [
+    "FAJ1221B"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1222-060008.json": [
+   "FTI1221E"
+  ]
+ }
+}
