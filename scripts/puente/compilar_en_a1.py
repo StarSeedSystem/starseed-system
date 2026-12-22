@@ -16,7 +16,7 @@ Lo que hace (el mismo camino que la Mac, pero compilando fuera):
    navegador al compilar y sin ellas la pantalla llamaría al proyecto viejo.
 3. INSTALAR · `npm ci --ignore-scripts` SOLO si cambió `package-lock.json`.
 4. COMPILAR · `next build` en `.next-build` igual que la Mac (`STARSEED_DIST`),
-   4096 de heap y `nice`, corriendo como starseed via `--rsync-path`/sudo.
+   heap a la medida del A1 (si no cabe, no compila) y `nice`, corriendo como starseed via `--rsync-path`/sudo.
 5. TRAER   · el build vuelve a la Mac sin `cache` ni `standalone`; después se
    borra `.env.production.local` del A1 — ahí las claves nunca hacen falta.
 6. CAMBIAR · `marcar_listo` con la hora del envío, estado `al-dia` con la huella
@@ -178,10 +178,12 @@ def marca_envio(t_envio, huella):
 #: le poníamos, no la RAM del A1 (12 GB, 7 GB disponibles, swap a medias, sin oom-killer sobre la build).
 #: Main creció esa noche (biblioteca nueva, componentes, chat más grande) y 4096 ya no cabía; la de las
 #: 23:00, con 4096, aún pasó. El montón se pide a la medida de lo que el A1 tiene libre AL EMPEZAR:
-#: MemAvailable − margen, nunca menos del piso (lo de siempre) ni más del techo.
-HEAP_PISO_MB = int(os.environ.get("STARSEED_A1_HEAP_PISO_MB", "4096"))
+#: MemAvailable − margen, nunca menos del piso ni más del techo.
+#: (A1C1222A, 22-12) Con 4096 la del 19-12 duró 84 min y murió; y `next build` gasta además 1–2 GB FUERA del
+#: montón (SWC, webpack, PostCSS): con margen de 1 GB el sistema mató la del 20-12 («Killed», montón 4590).
+HEAP_PISO_MB = int(os.environ.get("STARSEED_A1_HEAP_PISO_MB", "5120"))
 HEAP_TECHO_MB = int(os.environ.get("STARSEED_A1_HEAP_TECHO_MB", "6144"))
-HEAP_MARGEN_MB = int(os.environ.get("STARSEED_A1_HEAP_MARGEN_MB", "1024"))
+HEAP_MARGEN_MB = int(os.environ.get("STARSEED_A1_HEAP_MARGEN_MB", "1536"))
 
 
 def heap_para(disponible_mb, piso=HEAP_PISO_MB, techo=HEAP_TECHO_MB, margen=HEAP_MARGEN_MB):
@@ -196,8 +198,10 @@ def heap_para(disponible_mb, piso=HEAP_PISO_MB, techo=HEAP_TECHO_MB, margen=HEAP
 #: (REC1113A, 13-11 00:10, MEDIDO) Mientras esta build esperaba turno, el `next build` del propio medio
 #: del A1 (starseed-medio.service) ocupaba 8,7 GB con el swap lleno: 0,9 GB disponibles. Empezar así,
 #: aun con el piso, es empujar al A1 al oom-killer. Si no hay piso + margen libres, se espera (como mucho
-#: esto) a que los haya; pasado el plazo se compila con el piso, como antes de REC1113A.
+#: esto) a que los haya; pasado el plazo NO se compila (`frag_no_cabe`, A1C1222A).
 ESPERA_MEMORIA_S = int(os.environ.get("STARSEED_A1_ESPERA_MEMORIA_S", "1200"))
+#: (A1C1222A) rc del guion cuando no cabe (EX_UNAVAILABLE): ni 0, ni 1 (`next build` en rojo), ni SIN_TURNO.
+NO_CABE = 69
 
 
 def frag_heap(piso=HEAP_PISO_MB, techo=HEAP_TECHO_MB, margen=HEAP_MARGEN_MB,
@@ -216,6 +220,16 @@ def frag_heap(piso=HEAP_PISO_MB, techo=HEAP_TECHO_MB, margen=HEAP_MARGEN_MB,
                int(margen), int(techo), int(techo), int(piso), int(piso)))
 
 
+def frag_no_cabe(piso=HEAP_PISO_MB, margen=HEAP_MARGEN_MB):
+    """PURA: (A1C1222A) `sh` que va DETRÁS de `frag_heap` y usa su última medida (`$d`): sin piso + margen
+    disponibles lo dice y sale con NO_CABE, antes de tocar el build anterior. Sin `/proc/meminfo` no hay
+    medida y se sigue. Sin comillas simples: viaja en `sh -c '…'`."""
+    falta = int(piso) + int(margen)
+    return ('if [ -r /proc/meminfo ] && [ "${d:-0}" -lt %d ]; then '
+            'echo "no cabe: ${d:-0} MB disponibles, hacen falta %d"; exit %d; fi; ' % (falta, falta, NO_CABE))
+
+
+_NO_CABE = re.compile(r"^no cabe: (\d+) MB disponibles, hacen falta (\d+)", re.M)
 _HEAP_AGOTADO = re.compile(r"heap out of memory|reached heap limit|ineffective mark-compacts", re.I)
 
 
@@ -223,6 +237,9 @@ def motivo_fallo(texto):
     """PURA: la causa legible de una build roja del A1 a partir de su registro (o None). Antes el detalle
     eran los últimos 400 caracteres: media pila de V8 («onst*, v8::OOMDetails…») sin decir qué pasó."""
     t = str(texto or "")
+    no_cabe = _NO_CABE.search(t)  # (A1C1222A) ni siquiera empezó: no es «Killed» ni un montón agotado
+    if no_cabe:
+        return "no cabe en el A1 (%s MB libres, hacen falta %s MB)" % no_cabe.groups()
     heap = re.findall(r"heap=(\d+) MB", t)
     if _HEAP_AGOTADO.search(t):
         return "se agotó el montón de V8 de la build%s (JavaScript heap out of memory)" % (
@@ -239,8 +256,9 @@ def motivo_fallo(texto):
 def guion_compilar(raiz=RAIZ_A1, dist=DIST_BUILD, heap=None, marca=None):
     """PURA: la build como la Mac: dist aparte, nice 10 y STARSEED_BUILD_LIGERO=1 (30-10: OOM).
     (REC1113A) `heap=None`: montón a la medida del A1 (`frag_heap`); un número lo fija.
+    (A1C1222A) Si tras la espera no cabe, sale con NO_CABE sin compilar (`frag_no_cabe`).
     (SUP0111A) Con `marca`, al acabar BIEN deja `dist/.envio-a1`: la próxima pasada puede traerlo sin recompilar."""
-    previo, techo = (frag_heap(), "$h") if heap is None else ("", "%d" % int(heap))
+    previo, techo = (frag_heap() + frag_no_cabe(), "$h") if heap is None else ("", "%d" % int(heap))
     guion = ("%scd %s && rm -rf %s && STARSEED_BUILD_LIGERO=1 STARSEED_DIST=%s "
              "NODE_OPTIONS=--max-old-space-size=%s nice -n 10 npx next build"
              % (previo, shlex.quote(raiz), shlex.quote(dist), shlex.quote(dist), techo))
