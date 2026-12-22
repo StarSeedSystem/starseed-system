@@ -404,6 +404,9 @@ export function mundoMallaReal(d: DepsMundoMalla = {}): MundoMalla {
         hacerLlamada: async (destino, duracionMs) => {
             // BAN1221A: marcar, esperar a que la OTRA punta conteste (lo dice el motor), mantener y colgar.
             const { llamadaDeBanco } = await import("./llamada-malla");
+            // BAN1222D · con la ventana de la Mac oculta, medios de prueba (WebKit no abre micro ni cámara sin verse).
+            const mb = await import("@/lib/llamadas/medios-banco");
+            mb.permitirMediosSinteticos(60_000);
             const r = await llamadaDeBanco(
                 {
                     local,
@@ -420,7 +423,7 @@ export function mundoMallaReal(d: DepsMundoMalla = {}): MundoMalla {
                 },
                 destino,
                 duracionMs,
-            );
+            ).finally(() => mb.cerrarMediosSinteticos());
             if (r.durContestadaS !== undefined || r.contestoTrasS !== undefined) {
                 const { anotarLlamada } = await import("@/lib/llamadas/voz-datos/diagnostico");
                 anotarLlamada("banco", destino, `llamada-malla contesto_tras_s=${r.contestoTrasS ?? "-"} dur_contestada_s=${r.durContestadaS ?? "-"} ok=${r.ok ? "si" : "no"}${r.motivo ? ` motivo=${r.motivo}` : ""}`);
