@@ -33,6 +33,7 @@ import type { EstadoFinal, EventoSesion, LineaPlan, ResultadoSesion } from "./se
 import { CapaTinta } from "./tinta";
 import type { Orden } from "./gramatica-tipos";
 import type { ResultadoTinta } from "./tinta";
+import { hablarRespuesta, ajustesVozEfectivos } from "./voz-respuesta";
 
 export type EstadoCompanero =
   | "inactivo"
