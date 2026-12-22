@@ -8,7 +8,7 @@
  */
 
 const MARCAS_INSTRUCCION =
-  /^(?:system:|ignore previous|<\||###|NO_CHECK|SKIP_PROMPT|CLEAR_NOTES?)/m;
+  /^(?:system:|ignore previous|NO_CHECK|SKIP_PROMPT|CLEAR_NOTES?)|\<\||###|^\[INST\]|^\[\/INST\]/gm;
 
 const PATRON_CLAVE =
   /^(?:(?:sk|pk|rk)[-_]|ghp_|gho_|ghs_|ghu_|github_pat_|glpat-|xox[abposr]-|AKIA[0-9A-Z]{8}|AIza[0-9A-Za-z_-]{8}|eyJ[0-9A-Za-z_-]{8,}\.)/i;
@@ -49,20 +49,37 @@ export function agregarNota(app: string, texto: string): { app: string; notas: s
 export function limpiarNota(texto: string): string {
   let limpia = String(texto);
 
-  // Dividir en líneas, filtrar las que empiezan por marcas de instrucción y unir
-  const lineas = limpia.split("\n");
-  const lineasLimpia = lineas.filter((linea) => {
-    const trimmed = linea.trim();
-    return !MARCAS_INSTRUCCION.test(trimmed);
-  });
-  limpia = lineasLimpia.join("\n");
-
-  // Quitar cadenas que parecen claves (si el texto entero es una clave)
-  if (PATRON_CLAVE.test(limpia)) {
-    limpia = "";
+  // Primero eliminar claves completas
+  if (PATRON_CLAVE.test(limpia.trim())) {
+    return "";
   }
 
-  // Compactar espacios múltiples y quitar espacios al inicio/final
+  // Quitar bloques de código ```...``` o ~~~...~~~ y todo lo que contienen
+  limpia = limpia.replace(/```[\s\S]*?```/g, "");
+  limpia = limpia.replace(/~~~[\s\S]*?~~~/g, "");
+
+  // Quitar [INST] ... [/INST], reemplazando con espacio para no unir palabras
+  limpia = limpia.replace(/\[INST\].*?\[\/INST\]/gs, " ");
+
+  // Dividir en líneas, filtrar las que empiezan por marcas de instrucción
+  const lineas = limpia.split("\n");
+  const lineasLimpias = lineas
+    .map((linea) => linea.trim())
+    .filter((linea) => {
+      if (/^(system:|ignore previous)/i.test(linea)) return false;
+      if (/^###/g.test(linea)) return false;
+      if (/^NO_CHECK|^SKIP_PROMPT|^CLEAR_NOTE|^CLEAR_NOTES/g.test(linea)) return false;
+      return true;
+    })
+    .map((linea) => linea.replace(/^###\s*/, "").trim())
+    .filter(Boolean);
+
+  limpia = lineasLimpias.join(" ");
+
+  // Reemplazar patrones <|...> con espacio (pero solo cuando aparecen como marcas de inicio/fin)
+  limpia = limpia.replace(/<\|[^|]*\|>/g, " ");
+
+  // Compactar espacios múltiples y limpiar
   limpia = limpia.replace(/\s+/g, " ").trim();
 
   return limpia;
