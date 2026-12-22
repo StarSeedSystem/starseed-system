@@ -6,6 +6,8 @@ import {
   candidatosDe,
   usable,
   profundidadNeedle,
+  renovadaTrasVerificar,
+  varianteParaEquipo,
   type EntradaCapa,
 } from "../catalogo";
 
@@ -172,6 +174,61 @@ describe("catálogo JSON · Ternary Bonsai 2 en el banco (1025R)", () => {
     const crudoJson = JSON.parse(crudo) as { capas: { id: string }[] };
     const todos = crudoJson.capas.map((e) => e.id);
     expect(new Set(todos).size).toBe(todos.length);
+  });
+});
+
+describe("Bonsai como modelo local principal (BON1201B)", () => {
+  const catalogo = leerCatalogo(
+    JSON.parse(readFileSync(join(process.cwd(), "config/capas-astraura.json"), "utf8")),
+  );
+  const de = (id: string) => catalogo.capas.find((e) => e.id === id)!;
+
+  it("la Bonsai más nueva encabeza palabra, razón y profunda", () => {
+    expect(candidatosDe(catalogo, "palabra", "nativo")[0].id).toBe("ternary-bonsai2-4b");
+    expect(candidatosDe(catalogo, "razon", "servidor")[0].id).toBe("ternary-bonsai2-9b");
+    expect(candidatosDe(catalogo, "profunda", "servidor")[0].id).toBe("ternary-bonsai2.5-27b");
+    expect(candidatosDe(catalogo, "palabra", "web")[0].id).toBe("ternary-bonsai-1.7b-onnx");
+  });
+
+  it("encabezar no las hace usables: hoy siguen saliendo las verificadas", () => {
+    const usables = (capa: "palabra" | "razon", medio: "nativo" | "servidor") =>
+      candidatosDe(catalogo, capa, medio).filter(usable).map((e) => e.id);
+    expect(usables("palabra", "nativo")[0]).toBe("ternary-bonsai-4b");
+    expect(usables("razon", "servidor")[0]).toBe("ternary-bonsai-8b");
+    expect(usable(de("ternary-bonsai2.5-27b"))).toBe(false);
+  });
+
+  it("la 2.5 27B trae Q2_0, PTQ1_0 y visión con mmproj", () => {
+    const e = de("ternary-bonsai2.5-27b");
+    expect(e.vision).toBe("mmproj");
+    expect(e.variantes?.map((v) => [v.cuantizacion, v.disco_mb, v.motor])).toEqual([
+      ["Q2_0", 7670, "llama-cpp"],
+      ["PTQ1_0", 5990, "llama-cpp-prismml"],
+    ]);
+  });
+
+  it("elige la cuantización por acelerador, motor y RAM libre", () => {
+    const e = de("ternary-bonsai2.5-27b");
+    const elegir = (equipo: Parameters<typeof varianteParaEquipo>[1]) =>
+      varianteParaEquipo(e, equipo)?.cuantizacion ?? null;
+    const ambos = ["llama-cpp", "llama-cpp-prismml"] as const;
+    expect(elegir({ acelerador: "cpu", ramLibreMb: 10240, motores: ambos })).toBe("Q2_0");
+    expect(elegir({ acelerador: "cuda", ramLibreMb: 10240, motores: ambos })).toBe("PTQ1_0");
+    expect(elegir({ acelerador: "metal", ramLibreMb: 10240, motores: ["llama-cpp"] })).toBe("Q2_0");
+    expect(elegir({ acelerador: "cpu", ramLibreMb: 6000, motores: ambos })).toBeNull();
+    const mac = { acelerador: "metal", ramLibreMb: 2500, motores: ["mlx"] } as const;
+    expect(varianteParaEquipo(de("ternary-bonsai2-4b"), mac)?.cuantizacion).toBe("mlx-2bit");
+    expect(varianteParaEquipo(de("bitnet-b1.58-2b-4t"), mac)).toBeNull();
+  });
+
+  it("marca las Bonsai 2 renovadas el 2026-11-04 hasta que se vuelva a medir su SHA", () => {
+    for (const id of ["ternary-bonsai2-2b", "ternary-bonsai2-4b", "ternary-bonsai2-9b"]) {
+      const e = de(id);
+      expect(e.renovada, id).toBe("2026-11-04");
+      expect(renovadaTrasVerificar({ ...e, verificado: "2026-10-25" }), id).toBe(true);
+      expect(renovadaTrasVerificar({ ...e, verificado: "2026-12-01" }), id).toBe(false);
+    }
+    expect(renovadaTrasVerificar(de("ternary-bonsai-4b"))).toBe(false);
   });
 });
 
