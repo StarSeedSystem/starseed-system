@@ -16,6 +16,7 @@ import type { ControlDirecto, OpcionesControlDirecto } from "./crear-control";
 import type { PuertoCanalRemoto, PuertoMausbot, PuertosEjecucion } from "./ejecutor";
 import type { RectViewport } from "./objetivo-linea";
 import { colorDe } from "@/lib/neurons/color-publico";
+import { destinosDeLaCuenta } from "./destinos-cuenta";
 import {
   guardarAjustesControl,
   leerAjustesControl,
@@ -260,6 +261,17 @@ export class ControladorControlUI {
       mostrarCompanero: a.companero.mostrar,
       estado: enCurso ? this.estado.estado : this.estado.estado === "inactivo" ? "escuchando" : this.estado.estado,
     });
+
+    // Carga los destinos de la cuenta en segundo plano y actualiza neuronasCuenta cuando estén listos
+    void (async () => {
+      try {
+        const destinos = await destinosDeLaCuenta();
+        const neuronasCuenta = destinos.map((d) => ({ id: d.id, nombre: d.nombre, color: d.color }));
+        this.poner({ neuronasCuenta });
+      } catch {
+        // Silencioso: si falla, la lista queda vacía y el UI lo maneja
+      }
+    })();
   }
 
   /** Cierra la caja. Si algo corre, lo para antes (nada sigue actuando sin estar a la vista). */
