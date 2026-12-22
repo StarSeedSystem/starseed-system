@@ -128,7 +128,9 @@ const VIGENCIA_ESTADO_MS = 20_000;
  * el anterior (con su `generadoEn`, que dice de cuándo es) y el cálculo sigue. El último estado
  * bueno se guarda en disco para que un reinicio de Genesis no empiece en blanco.
  */
-const ESPERA_ESTADO_MS = 2_000;
+// (2026-12-22, VEL1222A) De 2 s a 0,25: la foto anterior sale ya con su `generadoEn`, y la página
+// vuelve a preguntar a los pocos segundos si es vieja.
+const ESPERA_ESTADO_MS = 250;
 const CACHE_ESTADO = path.join(os.homedir(), ".starseed", "cache-estado-genesis.json");
 /** Un cálculo que pasa de 10 min se da por colgado y se arranca otro (`calculo-compartido.ts`). */
 const MAX_EN_MARCHA_ESTADO_MS = 600_000;
