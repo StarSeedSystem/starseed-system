@@ -1,0 +1,27 @@
+{
+ "ola": "nube-20261222",
+ "tareas": [
+  {
+   "id": "NEN1222J",
+   "ola": "NEN1222",
+   "titulo": "Elegir y ver el servidor de la sesión: ajustes de nodos",
+   "archivos": [
+    "src/components/nodos-encuentro/ajustes-nodos.tsx",
+    "src/components/nodos-encuentro/__tests__/ajustes-nodos.test.tsx",
+    "src/components/connectivity/connections-center.tsx"
+   ],
+   "depende": [],
+   "alta_capacidad": true,
+   "capacidad": "alta",
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto en main, responde NO APLICA y no toques nada.\n\nLee primero `architecture/nodo-encuentro-1222.md` entero (es el contrato). Si aún no está en tu main: `git fetch origin claude/nodo-encuentro-1222 && git show FETCH_HEAD:architecture/nodo-encuentro-1222.md`. Si falta en tu main el código de una tarea de la que dependes, responde PENDIENTE-DE y no lo reescribas.\n\n**Tarea NEN1222J · Elegir y ver el servidor de la sesión: ajustes de nodos.**\n\nUna tarjeta «Servidor de tus llamadas y estaciones» en el Hub de Conexiones, en la pestaña donde mejor encaje, sin crear una ruta nueva. Dos elecciones (llamadas y estaciones) con cuatro opciones en palabras de persona: «Automático», «Servidor global de StarSeed», «Mi nodo, con el global de respaldo», «Solo mi nodo». Debajo, la lista de nodos: nombre, dirección, privado o público, y «Probar», que llama a `/salud` y enseña el resultado medido (responde o no, si tiene TURN, tiempo). Añadir pide nombre, dirección y, si es privado, el token en un campo de contraseña con la nota «se queda en este aparato». Quitar pide confirmación. Las opciones de nodo están deshabilitadas con su motivo si no hay ninguno. Sigue `design-system/starseed-system/MASTER.md`: iconos Lucide, 44 px de zona táctil, sin desborde a 360 px, carga perezosa.\n\nAceptación: 1) añadir y elegir se guarda y sobrevive a remontar; 2) un nodo que no responde no sale como conectado; 3) el token no se vuelve a enseñar; 4) una dirección pública sin https se rechaza con motivo.\n\nReglas: como mucho los archivos declarados y unas 120 líneas nuevas o cambiadas por archivo; edita solo lo necesario en los archivos que ya existen. Ningún módulo de cliente importa `node:*`. Ni claves ni cadenas con forma de clave en código o pruebas: los valores de prueba se generan en tiempo de ejecución. Ni direcciones IP reales de nodos. Las pruebas son deterministas (vitest, sin red real ni esperas largas; relojes y WebSocket inyectados) y cada una falla sin tu cambio. Nunca `next build`. Corre también `src/lib/__tests__/nombre-genesis.test.ts`. Textos de interfaz en español claro, sin jerga; nunca se enseña como conectado algo que no se midió.",
+   "dependencias_ya_en_main": [
+    "NEN1222D"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1222-155644.json": [
+   "NEN1222J"
+  ]
+ }
+}
