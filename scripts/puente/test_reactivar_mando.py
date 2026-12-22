@@ -285,11 +285,15 @@ class DiscoFrena1222(unittest.TestCase):
         import types
         falso = types.SimpleNamespace(revisar=lambda forzar=True: {"responde": True, "hechos": [], "libre_gb": 4.6,
                                                                     "enjambre": {"trabajando": 0, "esperando": 0}})
+        previo = sys.modules.get("autocuracion_mando")
         sys.modules["autocuracion_mando"] = falso
         try:
             r = R.paso_autocuracion()
-        finally:
-            del sys.modules["autocuracion_mando"]
+        finally:  # el de verdad vuelve a su sitio: borrarlo deja a las pruebas siguientes con otra copia
+            if previo is None:
+                del sys.modules["autocuracion_mando"]
+            else:
+                sys.modules["autocuracion_mando"] = previo
         self.assertEqual(r["estado"], "aviso")
         self.assertIn("no arranca tareas nuevas", r["detalle"])
 
