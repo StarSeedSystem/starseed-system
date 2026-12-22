@@ -1,0 +1,25 @@
+{
+ "ola": "nube-20261221",
+ "tareas": [
+  {
+   "id": "FDI1221F",
+   "titulo": "Panel «Revisar control directo» con herramientas de prueba",
+   "archivos": [
+    "src/components/aurora/control-directo/panel-diagnostico.tsx",
+    "src/lib/control-directo/diagnostico-herramientas.ts",
+    "src/components/aurora/control-directo/__tests__/panel-diagnostico-1221.test.tsx"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nLee primero `architecture/control-directo-freefall-1221.md` (lo que dejó el PR #5 y el mapa de su API) y, en `architecture/pruebas/freefall-pruebas-1221.md`, las filas de tus ids (son las pruebas que tu trabajo tiene que poner en verde).\n\n**Tarea FDI1221F · Panel «Revisar control directo» con herramientas de prueba.**\n**Ids del inventario que cubres:** FF-APP-77..79, FF-SIS-32..36, FF-SIS-39..40.\n\n**Lo que ya existe y sobre lo que construyes (no lo reescribas; si encuentras un fallo real, arréglalo y dilo):** `revisarCapas`, `arreglosPara`, `estadoPreparacion`, `informeDiagnostico`; `leerTablaDom` + `lineasTabla` (tabla #N); `crearControlDirecto({ modo: \"ensayo\" })`.\n\n**Freefall original que portas** (MIT; léelo en GitHub, https://github.com/walidboulanouar/freefall/blob/main/<ruta>): `app/Sources/freefall-client/Probe.swift`, `Connect.swift` (connect, act, ax, locate/read/hit, elements); `app/Sources/FreefallApp/SettingsView.swift` (Permissions, About).\n\n**Qué hacer:**\nPanel con: capas y latencias (botón «Volver a revisar»), permisos con su arreglo, «Copiar informe», y herramientas: «Ver tabla de elementos» (las líneas #N de la página actual), «Probar una orden en ensayo» (campo + resultado con veredicto) y «Leer lo que hay bajo un punto» (inspect en DOM). `diagnostico-herramientas.ts` tiene la lógica sin React.\n\n**Adaptación a StarSeed OS:** Se abre desde Ajustes › Control directo y desde el botón «Revisar» de los mensajes de FDI1221D. Contexto común: Astraura es la IA del orbe; la Protomolécula reparte el trabajo entre capas locales instantáneas (BitNet 1.58 en :8790, Cactus Needle en WASM o servidor, Bonsai, Laya :4470, Jev) y neuronas de la malla P2P; lo local va primero y nada sale de la neurona sin consentimiento.\n\n**Pruebas de aceptación (vitest, deterministas, en `src/components/aurora/control-directo/__tests__/panel-diagnostico-1221.test.tsx`):**\n1. con datos falsos se ven las capas y el botón copia el informe;\n2. «Ver tabla de elementos» lista los botones de la página de prueba y no valores de campos seguros;\n3. «Probar una orden en ensayo» con `click 10 10` muestra el veredicto y no hace clic.\n\n**Atribución:** todo archivo que porte lógica o vectores de Freefall lleva en la cabecera «Adaptado de Freefall (github.com/walidboulanouar/freefall, MIT, Walid Boulanouar)». En tu informe: vectores de Freefall portados y omitidos (con motivo), API que exportas y lo que queda.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1221 · Freefall completo en StarSeed OS (después del PR #5)",
+   "depende": [],
+   "dependencias_ya_en_main": [
+    "FDI1221E"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1221-221738.json": [
+   "FDI1221F"
+  ]
+ }
+}
