@@ -1,0 +1,24 @@
+{
+ "ola": "nube-20261222",
+ "tareas": [
+  {
+   "id": "FFP1222A",
+   "ola": "FF1222",
+   "titulo": "Protocolo del control directo: sobres, capacidades y errores",
+   "archivos": [
+    "src/lib/control-directo/protocolo.ts",
+    "architecture/control-directo-protocolo.md",
+    "src/lib/control-directo/__tests__/protocolo-1222.test.ts"
+   ],
+   "depende": [],
+   "alta_capacidad": true,
+   "capacidad": "alta",
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto en main, responde NO APLICA y no toques nada.\n\nLee primero `architecture/control-directo-freefall-1221.md` (mapa de la API y decisiones del dueño: D1 a D5 siguen abiertas, no las decidas) y, en `architecture/pruebas/freefall-pruebas-1221.md`, las filas de tus ids: son las pruebas que tu trabajo tiene que poner en verde. Mira qué hay ya en `src/lib/control-directo/` antes de crear nada. Si falta en tu main el código de una tarea de la que dependes, responde PENDIENTE-DE.\n\n**Tarea FFP1222A · Protocolo del control directo: sobres, capacidades y errores.**\n\nPaquete FFS1221-21, primera parte. **Ids:** FF-CAP-25, FF-WS-01..12, FF-WS-14, FF-WS-18..19, FF-WS-27, FF-WS-29..30, FF-WS-36, FF-APP-93..95, FF-NUC-05..07.\n\nDefine el contrato de mensajes para web, app nativa, otras neuronas y MCP: tipos cerrados, versión, `leerMensaje(v)` que sanea y nunca lanza, `escribirMensaje`, resultados y errores con código. Decisión tomada: no se copia el protocolo v1 de Freefall byte a byte; el canal entre neuronas sigue siendo el control remoto firmado de StarSeed y este contrato viaja dentro. El documento lleva una tabla con CADA mensaje de Freefall v1 y su equivalente, o «no aplica» con el motivo.\n\nAceptación: ida y vuelta de todos los tipos; versión desconocida, campo de más, texto gigante o tipo ajeno se rechazan con código; la tabla cubre todos los ids.\n\n**Contexto:** Astraura es la IA del orbe; lo local va primero y nada sale de la neurona sin consentimiento de ese receptor. Toda acción pasa por la compuerta (`compuerta.ts`) y la sesión de siempre; ningún camino nuevo la rodea.\n\n**Atribución:** todo archivo que porte lógica o vectores de Freefall lleva en la cabecera «Adaptado de Freefall (github.com/walidboulanouar/freefall, MIT, Walid Boulanouar)». El original se lee en https://github.com/walidboulanouar/freefall. En tu informe: vectores portados y omitidos con motivo, API que exportas y lo que queda.\n\nReglas: como mucho los archivos declarados y unas 120 líneas nuevas o cambiadas por archivo; edita solo lo necesario en los archivos que ya existen. Ningún módulo de cliente importa `node:*`. Ni claves ni cadenas con forma de clave en código o pruebas: los valores de prueba se generan en tiempo de ejecución. Ni direcciones IP reales de nodos. Las pruebas son deterministas (vitest, sin red real ni esperas largas; relojes y WebSocket inyectados) y cada una falla sin tu cambio. Nunca `next build`. Corre también `src/lib/__tests__/nombre-genesis.test.ts`. Textos de interfaz en español claro, sin jerga; nunca se enseña como conectado algo que no se midió."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1222-155644.json": [
+   "FFP1222A"
+  ]
+ }
+}
