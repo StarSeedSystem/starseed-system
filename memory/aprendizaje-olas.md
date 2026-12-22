@@ -9761,3 +9761,19 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 **Lo que quedó fuera, una por una:**
 - `PSE1220As` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/PSE1220As conservada)
 - `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-22 10:55 · auto-1222-103111
+
+**Lo que se pidió.** Personalización ilimitada
+
+**Resultado.** 2 de 5 integradas. 3 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 3 tareas se fueron por lo mismo — otra cosa (RIM-diaria-arreglar-el-lector-637b19-v2, PTE1222A, PTE1222C). Es 60 % de la ola.
+- sin modelo anotado no integró ninguna de sus 2 tareas.
+- claude/sonnet integró 2 tareas sin fallar una.
+
+**Lo que quedó fuera, una por una:**
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+- `PTE1222A` — otra cosa
+- `PTE1222C` — otra cosa
