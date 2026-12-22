@@ -4596,3 +4596,10 @@ Pendiente: almacén cifrado del portapapeles (hoy solo memoria de la pestaña) y
 
 ### Pendiente / Próximos pasos
 - Verlo en Genesis de la Mac tras transferir y reconstruir.
+
+## 2026-12-22 · INT1222 · Internet gratuito por la malla (carril Claude, rama `claude/internet-malla-1222`)
+
+- Contrato: `architecture/internet-gratuito-malla-1222.md`. Encargo de Maggasukha: toda neurona y nodo es router de la malla y hay un Wi-Fi abierto común.
+- App: `src/lib/malla/internet-gratuito/` (límite igual para lo propio y lo ofrecido por antena, términos, datos limitados solo con permiso escrito) aplicado a los túneles públicos de la puerta; tarjeta «Internet gratuito» en Conexiones › Internet.
+- Nodo: `deploy/internet-gratuito/` (ventana de bienvenida, cortafuegos, velocidad, una sola red entre nodos). `prueba-red-simulada.sh` lo prueba de extremo a extremo; falta una antena real.
+- Una conexión sin clasificar ya no se da por libre en la capa pública: hay que decir que no tiene límite.

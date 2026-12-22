@@ -338,6 +338,12 @@ export interface EstadoPropio {
   cargando: boolean;
   /** La salida actual es una red medida (datos móviles, tethering). */
   medida: boolean;
+  /**
+   * INT1222 · ¿Se presta la salida a la capa pública ahora? `false` = conexión limitada sin permiso escrito a mano, sin
+   * clasificar o con el tope del día gastado. `true` = libre, o limitada con permiso. Sin el campo rige la regla de
+   * siempre: lo público nunca sale por una red medida.
+   */
+  prestaPublica?: boolean;
 }
 
 export type MotivoDecision =
@@ -377,7 +383,8 @@ export function decidirServir(
   if (amb === "otras" && !s.publico && aj.otrasCuentas === "nunca") return no("apagada");
   if (!est.conInternet) return no("sin-internet");
   if (!est.cargando && est.bateria !== null && est.bateria < t.bateriaMin) return no("bateria");
-  if (est.medida) {
+  if (amb === "publica" && est.prestaPublica === false) return no("red-medida"); // INT1222
+  if (est.medida && !(amb === "publica" && est.prestaPublica === true)) {
     // PTA1110B · «Compartir también por datos móviles»: Nunca / Preguntar / Sí con tope. Lo público jamás sale por datos móviles.
     const modo: ModoMovil = amb === "publica" ? "nunca" : t.permitirRedMedida ? "si" : aj.datosMoviles.modo;
     if (modo === "nunca") return no("red-medida");

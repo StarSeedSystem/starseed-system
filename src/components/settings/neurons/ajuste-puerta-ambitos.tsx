@@ -106,7 +106,7 @@ export function AjusteAmbitosMalla({ a, esMovil }: { a: AjustesPuerta; esMovil?:
           </label>
         )}
         <p className="text-xs text-muted-foreground">
-          {esMovil ? "Un teléfono es la neurona con salida más común: por defecto no gasta tus datos." : "Se aplica solo cuando esta neurona sale por una red medida (datos móviles o punto de acceso del teléfono)."} La capa pública nunca sale por datos móviles.
+          {esMovil ? "Un teléfono es la neurona con salida más común: por defecto no gasta tus datos." : "Se aplica solo cuando esta neurona sale por una red medida (datos móviles o punto de acceso del teléfono)."} La capa pública no sale por datos móviles, salvo el permiso que escribas en Internet gratuito.
         </p>
       </fieldset>
 
@@ -189,7 +189,7 @@ export function AjusteAmbitosMalla({ a, esMovil }: { a: AjustesPuerta; esMovil?:
           <span>
             <span className="font-medium">Ofrecer mi internet a cualquier neurona StarSeed cercana</span>
             <span className="block text-xs text-muted-foreground">
-              Solo web (puertos 80, 443, 8080 y 8443), hasta {mibDe(a.publica.topes.bytesDia)} MiB al día, {a.publica.topes.maxTuneles} túneles a la vez, con batería por encima del {Math.round(a.publica.topes.bateriaMin * 100)} % y nunca por datos móviles. Sin tu red local ni tus servidores.
+              Solo web (puertos 80, 443, 8080 y 8443), hasta {mibDe(a.publica.topes.bytesDia)} MiB al día, {a.publica.topes.maxTuneles} túneles a la vez, con batería por encima del {Math.round(a.publica.topes.bateriaMin * 100)} % y sin datos móviles, salvo el permiso que escribas en Internet gratuito. Sin tu red local ni tus servidores.
             </span>
           </span>
         </label>
