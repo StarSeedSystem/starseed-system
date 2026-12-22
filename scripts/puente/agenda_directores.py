@@ -861,9 +861,10 @@ def _pasada_medidores(ahora: float, correr, avisar, medio: str | None) -> dict[s
     nuevas = {k: p for k, p in piezas.items() if p["ok"] and (p["texto"] != p["avisado"] or p.get("novedades"))}
     if nuevas:
         titulos = {"sesiones": "Sesiones de %s" % medio, "hermes": "Hermes", "notebooklm": "NotebookLM"}
+        frases = ["%s: %s%s" % (titulos[k], p["texto"].removeprefix("Hermes · "), p.get("detalle", ""))
+                  for k, p in nuevas.items()]
         try:
-            avisar(" ".join("Medidores · %s" % " · ".join("%s: %s%s" % (
-                titulos[k], p["texto"].removeprefix("Hermes · "), p.get("detalle", "")) for k, p in nuevas.items()).split()))
+            avisar(" ".join(("Medidores · " + " · ".join(frases)).split()))  # en una línea, sin espacios dobles
         except Exception as e:
             return {"ok": False, "hecho": parte["resumen"] + "; no pude avisar (%s)" % type(e).__name__}
         for p in nuevas.values():
