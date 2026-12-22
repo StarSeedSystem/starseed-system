@@ -467,7 +467,7 @@ export function GridArea({ dashboardId, widgets, setWidgets, isEditMode, onPinWi
                                 }}
                             >
                                 <div className="h-full w-full overflow-auto" style={{ touchAction: "pan-y", WebkitOverflowScrolling: "touch" as any }}>
-                                    <WidgetRegistry widget={widget} />
+                                    <WidgetRegistry widget={widget} onUpdateSettings={(patch) => applyWidgetSettings(widget.id, patch)} />
                                 </div>
 
                                 {isEditMode && (
@@ -705,7 +705,7 @@ export function GridArea({ dashboardId, widgets, setWidgets, isEditMode, onPinWi
                                     `h-full w-full transition-all motion-reduce:transition-none bg-transparent rounded-2xl ${libre ? 'overflow-visible' : 'overflow-hidden'} ${isEditMode ? 'ring-2 ring-primary/20' : libre ? '' : 'hover:shadow-lg'}`
                                 )}
                             >
-                                <WidgetRegistry widget={widget} />
+                                <WidgetRegistry widget={widget} onUpdateSettings={(patch) => applyWidgetSettings(widget.id, patch)} />
 
                                 {isEditMode && (
                                     <>

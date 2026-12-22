@@ -61,6 +61,9 @@ let clima: any = null;
 vi.mock("@/lib/weather-mock", () => ({ fetchWeatherData: async () => clima, MOCK_WEATHER_DATA: { terrestrial: {} } }));
 
 vi.mock("lucide-react", () => ({
+    SlidersHorizontal: () => <svg />,
+    Check: () => <svg />,
+    X: () => <svg />,
     Mic: () => <svg data-testid="mic" />,
     MicOff: () => <svg data-testid="mic-off" />,
     MessageCircle: () => <svg data-testid="message-circle" />,
@@ -247,7 +250,7 @@ describe("Astraura libre proto", () => {
         await act(async () => { await asentar(); });
 
         expect(screen.getByText("Todo en calma en la malla.")).toBeTruthy();
-        expect(screen.getByText("Tú: ¿Qué tal?")).toBeTruthy();
+        expect(screen.getByText("¿Qué tal?")).toBeTruthy();
     });
 
     it("la elección guardada manda", async () => {

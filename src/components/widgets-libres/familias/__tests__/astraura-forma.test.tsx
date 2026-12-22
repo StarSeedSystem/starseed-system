@@ -104,12 +104,11 @@ describe("AstrauraForma", () => {
       }
     });
 
-    it("el SVG tiene el tamaño correcto (mínimo 44px para cumplir diana accesible)", () => {
+    it("el SVG ocupa el tamaño pedido (antes se quedaba en 44 px)", () => {
       render(<AstrauraForma estado="calma" tam={120} onClick={() => {}} />);
       const svg = screen.getByTestId("protomolecula-ligera");
-      // El SVG usa Math.min(tam, 44) para ser accesible
-      expect(svg.getAttribute("width")).toBe("44");
-      expect(svg.getAttribute("height")).toBe("44");
+      expect(svg.getAttribute("width")).toBe("120");
+      expect(svg.getAttribute("height")).toBe("120");
     });
 
     it("el botón tiene al menos 44px de diana (tamaño mínimo)", () => {

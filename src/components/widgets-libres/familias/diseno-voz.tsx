@@ -1,102 +1,30 @@
 "use client";
-
+/**
+ * Diseño «Voz»: la Protomolécula grande y un botón ancho para hablar. El botón SOLO maneja la voz
+ * (el chat se abre tocando la Protomolécula o la última respuesta). Texto de 14 px o más: se mira
+ * de lejos y con las manos ocupadas.
+ */
 import * as React from "react";
-import { AstrauraForma } from "./astraura-forma";
-import { textoDeEstado, type EstadoAsistente } from "@/lib/widgets/astraura/estado-forma";
-import { escalaTipo } from "./inicio-piezas";
-import { useDispositivo } from "./inicio-piezas";
-import type { ClaseDispositivo } from "@/lib/widgets/forma/tamanos";
+import { EscenaAstraura } from "./escena-astraura";
 import type { PropsDiseno } from "@/lib/widgets/astraura/disenos";
-import { PALETAS } from "@/lib/protomolecula/orbe4d/coreografia";
 
-const DisenoVoz = (props: PropsDiseno) => {
-    const dispositivo = useDispositivo();
-    const k = escalaTipo(dispositivo);
-    const tamForma = Math.round(props.tam * k);
-
-    if (!props.voz) {
-        return (
-            <div
-                className="flex flex-col items-center justify-center gap-4 w-full min-h-[200px]"
-                role="status"
-                aria-live="polite"
-                style={{ color: "hsl(var(--foreground))" }}
-            >
-                <AstrauraForma estado={props.estado} tam={tamForma} onClick={() => props.onAbrirChat()} />
-                <p className="text-center text-[16px] leading-snug" style={{ fontSize: `calc(16px * ${k})` }}>
-                    La voz no está disponible en este aparato
-                </p>
-                <div
-                    className="w-full max-w-[400px] cursor-pointer"
-                    onClick={() => props.onAbrirChat()}
-                    role="button"
-                    tabIndex={0}
-                    aria-label="Abrir chat para preguntar"
-                    onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                            e.preventDefault();
-                            props.onAbrirChat();
-                        }
-                    }}
-                >
-                    {props.preguntar}
-                </div>
-            </div>
-        );
-    }
-
+export default function DisenoVoz(props: PropsDiseno) {
+    const { voz, ultima } = props;
     return (
-        <div
-            className="flex flex-col items-center justify-center gap-4 w-full min-h-[240px]"
-            style={{ color: "hsl(var(--foreground))" }}
-        >
-            <AstrauraForma estado={props.estado} tam={tamForma} onClick={() => props.onAbrirChat()} />
-
-            <p
-                className="text-center text-[20px] font-medium leading-snug truncate max-w-[90%]"
-                style={{ fontSize: `calc(20px * ${k})` }}
-                role="status"
-                aria-live="polite"
-            >
-                {textoDeEstado(props.estado)}
-            </p>
-
-            {props.ultima && (
-                <p
-                    className="text-center text-[18px] leading-snug truncate max-w-[90%] text-muted-foreground"
-                    style={{ fontSize: `calc(18px * ${k})` }}
-                    title={props.ultima.texto}
-                >
-                    {props.ultima.texto}
-                </p>
-            )}
-
-            <div
-                className="w-full max-w-[480px] ss-redondo cursor-pointer"
-                style={{
-                    minHeight: `calc(64px * ${k})`,
-                    background: `linear-gradient(135deg, ${PALETAS.astraura.colores[0]}33, ${PALETAS.astraura.colores[1]}33)`,
-                    boxShadow: `inset 0 0 0 1px ${PALETAS.astraura.colores[0]}66`,
-                    borderRadius: "9999px",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                }}
-                onClick={() => props.onAbrirChat()}
-                role="button"
-                tabIndex={0}
-                aria-label={`Hablar con Astraura (${textoDeEstado(props.estado).toLowerCase()})`}
-                onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        props.onAbrirChat();
-                    }
-                }}
-            >
-                {props.botonVoz}
-            </div>
-        </div>
+        <EscenaAstraura diseno="voz" props={{ ...props, detalle: voz ? props.detalle : undefined }}
+            pie={voz
+                ? <div className="flex w-full [&>button]:!h-full [&>button]:w-full [&>button]:!text-[17px] [&_svg]:!size-5">{props.botonVoz}</div>
+                : props.preguntar}
+            cuerpo={({ altoCuerpo }) => {
+                if (!voz) return <p className="text-center text-[14px] leading-snug text-foreground">La voz no está disponible en este aparato</p>;
+                const lineas = Math.min(6, Math.floor(altoCuerpo / 22));
+                if (!ultima || lineas < 1) return null;
+                return (
+                    <button type="button" onClick={() => props.onAbrirChat()} aria-label="Ver la última respuesta en el chat" title={ultima.texto}
+                        className="block w-full cursor-pointer text-center text-[16px] text-muted-foreground transition-colors duration-200 hover:text-foreground">
+                        <span className="overflow-hidden" style={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: lineas, lineHeight: "22px" }}>{ultima.texto}</span>
+                    </button>
+                );
+            }} />
     );
-};
-
-export default DisenoVoz;
+}

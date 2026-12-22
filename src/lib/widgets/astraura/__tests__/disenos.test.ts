@@ -82,11 +82,12 @@ describe("resolverDiseno — auto", () => {
     });
 });
 
-describe("resolverDiseno — elección explícita en compacto degrada", () => {
+describe("resolverDiseno — elección explícita: se respeta salvo que no quepa", () => {
     const compacto = { tamano: "compacto" as TamanoWidget, tactil: false, hayVoz: false, hayConversacion: false };
 
-    it.each(["conversacion", "acciones", "voz"] as const)("%s → minimo con degradado=true", (eleccion) => {
-        expect(resolverDiseno(eleccion, compacto)).toEqual({ diseno: "minimo", degradado: true });
+    it.each(["conversacion", "acciones", "voz"] as const)("%s: se respeta en compacto y solo baja a minimo si es diminuto", (eleccion) => {
+        expect(resolverDiseno(eleccion, compacto)).toEqual({ diseno: eleccion, degradado: false });
+        expect(resolverDiseno(eleccion, { ...compacto, diminuto: true })).toEqual({ diseno: "minimo", degradado: true });
     });
 
     it("minimo se respeta sin degradar", () => {

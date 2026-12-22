@@ -132,7 +132,7 @@ describe("DisenoVoz", () => {
         expect(botonPreguntar).toBeInTheDocument();
     });
 
-    it("botón de voz llama a onAbrirChat", () => {
+    it("hablar no abre el chat a la vez", () => {
         const onAbrirChat = vi.fn();
         const { container } = render(
             <DisenoVoz {...propsBase} onAbrirChat={onAbrirChat} />
@@ -140,10 +140,10 @@ describe("DisenoVoz", () => {
 
         const botonVoz = container.querySelector('[data-testid="boton-voz-btn"]');
         fireEvent.click(botonVoz!);
-        expect(onAbrirChat).toHaveBeenCalled();
+        expect(onAbrirChat).not.toHaveBeenCalled();
     });
 
-    it("botón preguntar llama a onAbrirChat cuando voz es false", () => {
+    it("preguntar no abre el chat a la vez", () => {
         const onAbrirChat = vi.fn();
         const { container } = render(
             <DisenoVoz {...propsBase} voz={false} onAbrirChat={onAbrirChat} />
@@ -151,7 +151,7 @@ describe("DisenoVoz", () => {
 
         const botonPreguntar = container.querySelector('[data-testid="preguntar-btn"]');
         fireEvent.click(botonPreguntar!);
-        expect(onAbrirChat).toHaveBeenCalled();
+        expect(onAbrirChat).not.toHaveBeenCalled();
     });
 
     it("no tiene desbordes a 180 px de ancho", () => {
