@@ -179,9 +179,10 @@ def marca_envio(t_envio, huella):
 #: Main creció esa noche (biblioteca nueva, componentes, chat más grande) y 4096 ya no cabía; la de las
 #: 23:00, con 4096, aún pasó. El montón se pide a la medida de lo que el A1 tiene libre AL EMPEZAR:
 #: MemAvailable − margen, nunca menos del piso (lo de siempre) ni más del techo.
-HEAP_PISO_MB = int(os.environ.get("STARSEED_A1_HEAP_PISO_MB", "4096"))
+#: (A1C1222A) Piso 5120 y margen 1536: next build usa 1–2 GB fuera del montón (SWC, webpack, PostCSS).
+HEAP_PISO_MB = int(os.environ.get("STARSEED_A1_HEAP_PISO_MB", "5120"))
 HEAP_TECHO_MB = int(os.environ.get("STARSEED_A1_HEAP_TECHO_MB", "6144"))
-HEAP_MARGEN_MB = int(os.environ.get("STARSEED_A1_HEAP_MARGEN_MB", "1024"))
+HEAP_MARGEN_MB = int(os.environ.get("STARSEED_A1_HEAP_MARGEN_MB", "1536"))
 
 
 def heap_para(disponible_mb, piso=HEAP_PISO_MB, techo=HEAP_TECHO_MB, margen=HEAP_MARGEN_MB):
@@ -204,16 +205,26 @@ def frag_heap(piso=HEAP_PISO_MB, techo=HEAP_TECHO_MB, margen=HEAP_MARGEN_MB,
               espera_s=ESPERA_MEMORIA_S, paso_s=30):
     """PURA: `sh` que deja en `$h` el montón según MemAvailable (`heap_para`) y lo anota en el registro
     (`heap=N MB`). Con menos de piso + margen disponibles espera hasta `espera_s` a que se liberen.
+    (A1C1222A) Si tras la espera no hay piso + margen, escribe «no cabe: N MB disponibles, hacen falta M»
+    y sale con código 76 (EX_NOINPUT, distinto de 0 y 1) SIN compilar.
     Sin `/proc/meminfo` (o sin awk), el piso y sin esperar. Sin comillas simples: viaja en `sh -c '…'`."""
     medir = 'd=$(awk "/^MemAvailable:/{print int(\\$2/1024)}" /proc/meminfo 2>/dev/null); '
+    necesito = int(piso) + int(margen)
     return (medir +
+            # Si no hay meminfo o awk no devolvió nada, usamos el piso directamente sin esperar
+            '[ -z "${d:-}" ] && { h=%d; echo "heap=$h MB (MemAvailable ? MB)"; exit 0; }; '
             'n=0; while [ -r /proc/meminfo ] && [ "${d:-0}" -lt %d ] && [ "$n" -lt %d ]; do '
             'if [ "$n" -eq 0 ]; then echo "espero memoria: ${d:-?} MB disponibles, hacen falta %d"; fi; '
             'sleep %d; n=$(( n + %d )); %sdone; '
+            # Tras la espera, volvemos a medir por si cambió
+            '%s'
+            'if [ "${d:-0}" -lt %d ]; then '
+            'echo "no cabe: ${d:-?} MB disponibles, hacen falta %d"; exit 76; '
+            'fi; '
             'h=$(( ${d:-0} - %d )); if [ "$h" -gt %d ]; then h=%d; fi; if [ "$h" -lt %d ]; then h=%d; fi; '
             'echo "heap=$h MB (MemAvailable ${d:-?} MB)"; '
-            % (int(piso) + int(margen), int(espera_s), int(piso) + int(margen), int(paso_s), int(paso_s), medir,
-               int(margen), int(techo), int(techo), int(piso), int(piso)))
+            % (int(piso), necesito, int(espera_s), necesito, int(paso_s), int(paso_s), medir, medir,
+               necesito, necesito, int(margen), int(techo), int(techo), int(piso), int(piso)))
 
 
 _HEAP_AGOTADO = re.compile(r"heap out of memory|reached heap limit|ineffective mark-compacts", re.I)
@@ -221,9 +232,17 @@ _HEAP_AGOTADO = re.compile(r"heap out of memory|reached heap limit|ineffective m
 
 def motivo_fallo(texto):
     """PURA: la causa legible de una build roja del A1 a partir de su registro (o None). Antes el detalle
-    eran los últimos 400 caracteres: media pila de V8 («onst*, v8::OOMDetails…») sin decir qué pasó."""
+    eran los últimos 400 caracteres: media pila de V8 («onst*, v8::OOMDetails…») sin decir qué pasó.
+    (A1C1222A) Reconoce «no cabe» y lo distingue de «Killed» y montón agotado."""
     t = str(texto or "")
     heap = re.findall(r"heap=(\d+) MB", t)
+    # (A1C1222A) "no cabe: N MB disponibles, hacen falta M" -> mensaje específico
+    m_no_cabe = re.search(r"no cabe:\s*(\d+)\s*MB disponibles,\s*hacen falta\s*(\d+)", t)
+    if m_no_cabe:
+        return "no cabe en el A1 (%s MB libres, hacen falta %s)" % (m_no_cabe.group(1), m_no_cabe.group(2))
+    # "no cabe" genérico sin números parseables
+    if "no cabe" in t.lower():
+        return "no cabe en el A1 (memoria insuficiente)"
     if _HEAP_AGOTADO.search(t):
         return "se agotó el montón de V8 de la build%s (JavaScript heap out of memory)" % (
             " (%s MB)" % heap[-1] if heap else "")

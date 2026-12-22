@@ -842,42 +842,59 @@ class MontonALaMedida(unittest.TestCase):
         g = C.guion_compilar("/r")
         self.assertIn("--max-old-space-size=$h", g)
         self.assertNotIn("--max-old-space-size=4096", g)
+        self.assertNotIn("--max-old-space-size=5120", g)  # no fijo, usa $h
         self.assertIn("MemAvailable", g)
         self.assertIn("--max-old-space-size=5000", C.guion_compilar("/r", heap=5000))
         self.assertNotIn("MemAvailable", C.guion_compilar("/r", heap=5000))
         self.assertNotIn("'", C.frag_heap())  # viaja dentro de `sh -c '…'` (orden_compilar)
 
-    def _heap_del_guion(self, meminfo, espera_s=0, paso_s=1):
+    def _heap_del_guion(self, meminfo, espera_s=0, paso_s=1, piso=5120, techo=6144, margen=1536):
         """Ejecuta el trozo de verdad con un /proc/meminfo de mentira y devuelve lo que anota."""
         with tempfile.TemporaryDirectory() as d:
             ruta = os.path.join(d, "meminfo")
             if meminfo is not None:
                 with open(ruta, "w", encoding="utf-8") as f:
                     f.write(meminfo)
-            frag = C.frag_heap(4096, 6144, 1024, espera_s=espera_s, paso_s=paso_s).replace(
+            frag = C.frag_heap(piso, techo, margen, espera_s=espera_s, paso_s=paso_s).replace(
                 "/proc/meminfo", shlex.quote(ruta))
             r = subprocess.run(["sh", "-c", frag + 'echo "fin=$h"'], capture_output=True, text=True, timeout=20)
-            self.assertEqual(r.returncode, 0, r.stderr)
-            return r.stdout
+            return r.stdout, r.returncode
 
     def test_con_el_a1_apretado_espera_memoria_con_plazo(self):
         # 00:10 del 13-11: el next build del medio del A1 dejó 0,9 GB disponibles y el swap lleno.
+        # Con nuevos valores (piso=5120, margen=1536), necesito = 6656. 900 MB < 6656 -> "no cabe"
         t0 = time.time()
-        salida = self._heap_del_guion("MemAvailable: 921600 kB\n", espera_s=2, paso_s=1)
-        self.assertIn("espero memoria: 900 MB disponibles, hacen falta 5120", salida)
+        salida, rc = self._heap_del_guion("MemAvailable: 921600 kB\n", espera_s=2, paso_s=1)
+        self.assertIn("espero memoria: 900 MB disponibles, hacen falta 6656", salida)
         self.assertEqual(salida.count("espero memoria"), 1)
-        self.assertIn("fin=4096", salida)  # agotado el plazo, el piso de siempre
+        self.assertIn("no cabe:", salida)  # ya no compila con el piso tras la espera
+        self.assertEqual(rc, 76)  # código propio de "no cabe"
         self.assertLess(time.time() - t0, 10)
-        self.assertNotIn("espero", self._heap_del_guion("MemAvailable: 7168000 kB\n", espera_s=2))
-        self.assertNotIn("espero", self._heap_del_guion(None, espera_s=2))  # sin meminfo no espera
+        # Con memoria suficiente no espera
+        salida2, rc2 = self._heap_del_guion("MemAvailable: 7168000 kB\n", espera_s=2)
+        self.assertNotIn("espero", salida2)
+        self.assertEqual(rc2, 0)
+        # Sin meminfo usa el piso y no espera
+        salida3, rc3 = self._heap_del_guion(None, espera_s=2)
+        self.assertNotIn("espero", salida3)
+        self.assertEqual(rc3, 0)
+        self.assertIn("heap=5120 MB", salida3)
 
     def test_el_trozo_de_sh_hace_la_misma_cuenta_que_heap_para(self):
-        for disp_kb, esperado in ((7168000, C.heap_para(7000, 4096, 6144, 1024)),
-                                  (12211460, 6144), (2097152, 4096)):
-            salida = self._heap_del_guion("MemTotal: 12211460 kB\nMemAvailable: %d kB\n" % disp_kb)
+        # Valores por encima de piso+margen (6656 MB = 6815744 kB)
+        for disp_kb, esperado in ((7168000, C.heap_para(7000, 5120, 6144, 1536)),
+                                  (12211460, 6144), (8000000, 6144)):
+            salida, rc = self._heap_del_guion("MemTotal: 12211460 kB\nMemAvailable: %d kB\n" % disp_kb)
+            self.assertEqual(rc, 0, salida)
             self.assertIn("fin=%d" % esperado, salida)
             self.assertIn("heap=%d MB" % esperado, salida)
-        self.assertIn("fin=4096", self._heap_del_guion(None))  # sin meminfo (la Mac): el piso
+        # Valor por debajo -> "no cabe"
+        salida_bajo, rc_bajo = self._heap_del_guion("MemTotal: 12211460 kB\nMemAvailable: 2097152 kB\n")
+        self.assertEqual(rc_bajo, 76)
+        self.assertIn("no cabe:", salida_bajo)
+        salida_none, rc_none = self._heap_del_guion(None)
+        self.assertEqual(rc_none, 0)
+        self.assertIn("heap=5120 MB", salida_none)  # sin meminfo (la Mac): el piso nuevo
 
     def test_la_build_de_verdad_recibe_el_monton_calculado(self):
         with tempfile.TemporaryDirectory() as d:
@@ -898,6 +915,94 @@ class MontonALaMedida(unittest.TestCase):
         self.assertIn("sistema", C.motivo_fallo("…\nKilled\n"))
         self.assertEqual(C.motivo_fallo("Type error: x no existe\n"), "Type error: x no existe")
         self.assertIsNone(C.motivo_fallo("todo bien"))
+
+    def test_motivo_fallo_reconoce_no_cabe(self):
+        """motivo_fallo distingue 'no cabe', 'Killed' y montón agotado."""
+        # Caso 'no cabe' con valores concretos
+        registro_no_cabe = "no cabe: 1016 MB disponibles, hacen falta 6656"
+        m = C.motivo_fallo(registro_no_cabe)
+        self.assertIn("no cabe en el A1", m)
+        self.assertIn("1016 MB libres", m)
+        self.assertIn("6656", m)
+        
+        # 'Killed' sigue funcionando
+        self.assertIn("sistema del A1 mató", C.motivo_fallo("…\nKilled\n"))
+        
+        # Montón agotado sigue funcionando
+        self.assertIn("montón de V8", C.motivo_fallo(self.REGISTRO_23_33))
+        
+        # Caso genérico sin números parseables
+        m2 = C.motivo_fallo("no cabe: memoria insuficiente")
+        self.assertIn("no cabe en el A1", m2)
+
+    def test_heap_para_con_nuevos_valores(self):
+        """heap_para usa los nuevos valores por defecto: piso 5120, margen 1536."""
+        # Con 7000 MB disponibles: 7000 - 1536 = 5464, clamp entre 5120 y 6144 -> 5464
+        self.assertEqual(C.heap_para(7000, 5120, 6144, 1536), 5464)
+        # Con 9000 MB: 9000 - 1536 = 7464, clamp al techo 6144
+        self.assertEqual(C.heap_para(9000, 5120, 6144, 1536), 6144)
+        # Con 3000 MB: 3000 - 1536 = 1464, clamp al piso 5120
+        self.assertEqual(C.heap_para(3000, 5120, 6144, 1536), 5120)
+        # Con None/inválido -> piso
+        self.assertEqual(C.heap_para(None, 5120, 6144, 1536), 5120)
+        self.assertEqual(C.heap_para("x", 5120, 6144, 1536), 5120)
+
+    def test_frag_heap_genera_no_cabe_y_no_compila_con_piso_tras_espera(self):
+        """El fragmento sh genera 'no cabe' y sale SIN compilar cuando no hay piso+margen tras la espera."""
+        # Simulamos MemAvailable bajo (1016 MB = ~1 GB) que es menos que piso+margen (5120+1536=6656)
+        # Con espera_s=0 (sin espera real), paso_s=1, el bucle no espera y va directo a la comprobación final
+        with tempfile.TemporaryDirectory() as d:
+            ruta = os.path.join(d, "meminfo")
+            with open(ruta, "w", encoding="utf-8") as f:
+                f.write("MemAvailable: 1040384 kB\n")  # ~1016 MB
+            
+            # frag_heap con espera_s=0 para que no espere realmente
+            frag = C.frag_heap(5120, 6144, 1536, espera_s=0, paso_s=1).replace(
+                "/proc/meminfo", shlex.quote(ruta))
+            
+            # Ejecutamos el fragmento y capturamos la salida
+            r = subprocess.run(["sh", "-c", frag + 'echo "exit_code=$?"'], 
+                               capture_output=True, text=True, timeout=10)
+            
+            # Debe salir con código no-cero (no 0, no 1) y mostrar "no cabe"
+            self.assertNotEqual(r.returncode, 0, "Debe fallar con código propio")
+            self.assertNotEqual(r.returncode, 1, "Código 1 reservado para otros errores")
+            self.assertIn("no cabe:", r.stdout, r.stdout)
+            self.assertIn("1016 MB disponibles", r.stdout)
+            self.assertIn("hacen falta 6656", r.stdout)
+            # NO debe haber línea "heap=" porque no compila
+            self.assertNotIn("heap=", r.stdout)
+
+    def test_frag_heap_espera_y_luego_compila_si_hay_memoria(self):
+        """Si tras la espera hay memoria suficiente, compila normalmente."""
+        with tempfile.TemporaryDirectory() as d:
+            ruta = os.path.join(d, "meminfo")
+            with open(ruta, "w", encoding="utf-8") as f:
+                f.write("MemAvailable: 7340032 kB\n")  # ~7168 MB (> 6656)
+            
+            frag = C.frag_heap(5120, 6144, 1536, espera_s=0, paso_s=1).replace(
+                "/proc/meminfo", shlex.quote(ruta))
+            
+            r = subprocess.run(["sh", "-c", frag + 'echo "exit_code=$?"'], 
+                               capture_output=True, text=True, timeout=10)
+            
+            # Debe salir con código 0 y mostrar el heap calculado
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn("heap=", r.stdout)
+            self.assertNotIn("no cabe:", r.stdout)
+
+    def test_frag_heap_sin_meminfo_usa_piso_y_no_espera(self):
+        """Sin /proc/meminfo (p.ej. en Mac), usa el piso y no espera."""
+        frag = C.frag_heap(5120, 6144, 1536, espera_s=0, paso_s=1).replace(
+            "/proc/meminfo", "/no/existe/meminfo")
+        
+        r = subprocess.run(["sh", "-c", frag + 'echo "exit_code=$?"'], 
+                           capture_output=True, text=True, timeout=10)
+        
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("heap=5120 MB", r.stdout)
+        self.assertNotIn("espero memoria", r.stdout)
+        self.assertNotIn("no cabe:", r.stdout)
 
     def test_el_veredicto_dice_la_causa_y_no_solo_la_pila(self):
         with mock.patch.object(C.oracle_nodo, "ssh", return_value=(0, self.REGISTRO_23_33)) as ssh:
