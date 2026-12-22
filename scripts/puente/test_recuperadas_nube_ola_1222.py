@@ -10,6 +10,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import alta_capacidad_nube_logica as L  # noqa: E402
+import revisor_bloqueadas_logica as RBL  # noqa: E402
 import traer_nube as T  # noqa: E402
 
 RAMA = "nube-ola/%s/ola/%s"
@@ -107,6 +108,21 @@ class CandidatasDelCarril(unittest.TestCase):
 
     def test_una_sucesora_pendiente_no_la_cumple(self):
         self.assertEqual(self.ids({"FTI1221A": {"estado": "sustituida"}, "FTI1221Ab": {"estado": "pendiente"}}), [])
+
+    def test_las_bloqueadas_para_el_carril_entran_con_el_modelo_capaz(self):
+        agotada = RBL.cierre_rescate_agotado("GEN1217As")
+        cola = [("c", [{"id": "GEN1217As", "archivos": ["a.ts"]}])]
+        t = L.candidatas(cola, {"GEN1217As": agotada}, {})[0][0]
+        self.assertEqual((t["id"], L.modelo_para(t)), ("GEN1217As", L.MODELO_CAPAZ))
+        self.assertNotIn("alta_capacidad", cola[0][1][0])
+
+    def test_otra_bloqueada_no_entra(self):
+        self.assertEqual(L.candidatas([("c", [{"id": "X1"}])], {"X1": {"estado": "bloqueada", "nota": "pide tu clave"}}, {}), [])
+
+    def test_una_agotada_ya_lanzada_dos_veces_no_vuelve(self):
+        h = [{"tarea": "GEN1217As", "t": 1}, {"tarea": "GEN1217As", "t": 2}]
+        p = {"GEN1217As": RBL.cierre_rescate_agotado("GEN1217As")}
+        self.assertEqual(L.candidatas([("c", [{"id": "GEN1217As"}])], p, {}, h, 9e8), [])
 
 
 if __name__ == "__main__":
