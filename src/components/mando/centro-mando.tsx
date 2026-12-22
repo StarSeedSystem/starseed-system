@@ -82,6 +82,7 @@ import { BannerBloqueosSistema } from "@/components/mando/banner-bloqueos-sistem
 import { PanelTeToca } from "@/components/mando/panel-te-toca";
 import { PanelHiggsfield } from "@/components/mando/panel-higgsfield";
 import { NavegacionPestanasMetaGenesis } from "@/components/mando/navegacion-pestanas-metagenesis";
+import { PotenciaClaude } from "@/components/mando/potencia-claude";
 import { PanelConfiguracionMetaGenesis } from "@/components/mando/panel-configuracion-metagenesis";
 import { EspaciosNodos } from "@/components/mando/EspaciosNodos";
 // Ola 272 · O3B (2026-09-07): la pestaña «Oficina 3D». El componente carga
@@ -2448,6 +2449,11 @@ export function CentroMando() {
                 <TabsContent value="ajustes">
                     <VentanaPestana pestana="ajustes" panel="ajustes" titulo="Configuración unificada de MetaGenesis">
                         <PanelConfiguracionMetaGenesis />
+                    </VentanaPestana>
+                </TabsContent>
+                <TabsContent value="potencia-claude">
+                    <VentanaPestana pestana="potencia-claude" panel="director" titulo="Potencia de Claude">
+                        {pestana === "potencia-claude" ? <PotenciaClaude /> : null}
                     </VentanaPestana>
                 </TabsContent>
                  <TabsContent value="accesos">

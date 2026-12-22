@@ -24,6 +24,9 @@ from datetime import datetime
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(AQUI))
+sys.path.insert(0, AQUI)
+import nivelador_claude  # noqa: E402
+
 CASA = os.environ.get("STARSEED_EQUIPO_CLAUDE") or os.path.expanduser("~/.starseed/produccion/equipo-claude")
 CLAUDE_BIN = os.path.expanduser("~/.local/bin/claude")
 BLENDER = "/Applications/Blender.app/Contents/MacOS/Blender"
@@ -141,7 +144,9 @@ def _hoy(ahora=None):
 
 
 def topes(casa=None):
-    t = dict(TOPE_DIA)
+    """Tope diario por modelo, escalado por el nivelador de potencia; `presupuesto.json` manda sobre los dos."""
+    nivel = nivelador_claude.ajustes()
+    t = {m: nivelador_claude.tope(n, nivel) for m, n in TOPE_DIA.items()}
     try:
         t.update((json.load(open(os.path.join(casa or CASA, "presupuesto.json"))).get("tope") or {}))
     except Exception:
@@ -275,8 +280,8 @@ def anotar_limite(hasta, texto="", modelo=None, casa=None):
 def orden(agente, pedido, con_herramientas=True, mcp=None, modelo=None):
     """La orden `claude -p` de un agente. PURA. Sin herramientas (modo texto) no puede tocar nada."""
     a = POR_ID[agente]
-    cmd = [CLAUDE_BIN, "-p", pedido, "--model", modelo or a["modelo"], "--output-format", "json",
-           "--strict-mcp-config", "--mcp-config", json.dumps({"mcpServers": mcp or {}}),
+    cmd = [CLAUDE_BIN, "-p", pedido, "--model", nivelador_claude.id_modelo(modelo or a["modelo"]), "--output-format", "json",
+           "--strict-mcp-config", "--disable-slash-commands", "--mcp-config", json.dumps({"mcpServers": mcp or {}}),
            "--append-system-prompt", sistema(a)]
     if con_herramientas and a["herramientas"]:
         cmd += ["--max-turns", str(a["turnos"]), "--allowedTools", *a["herramientas"], "--disallowedTools", *VETADAS]

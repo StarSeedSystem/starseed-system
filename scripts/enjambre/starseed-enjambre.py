@@ -4803,6 +4803,10 @@ def revisar(tid, titulo, diff, impacto="", alcance=""):
             % (titulo, diff[:22000])
         )
     )
+    t_claude = time.time()
+    quien, texto = _revisar_con_claude(tid, prompt, len(diff) > 12000)
+    if texto:
+        return quien, texto, {"segundos": int(time.time() - t_claude), "intentos": 1}
     # Solo se intentan revisores vivos, con cupo y atemperados; el último que respondió va
     # primero. El 2026-09-06 xkiro (429) y aihubmix (cuota) se intentaban en cada revisión
     # y cada tarea perdía 5-12 minutos antes de llegar a un revisor que respondiera.
@@ -5193,6 +5197,41 @@ def claude_disponible_ahora():
         return bool(mirar())
     except Exception:  # noqa: BLE001 — sin saber el cupo, Claude no escribe
         return False
+
+
+def _anteponer_especialista(tid, t, base, fallidos):
+    """(NIV1222A) El orden de escritores según el nivelador de Claude. Sin nivel o con cualquier fallo, `base`."""
+    try:
+        nivel = _escritor_claude.nivel_actual()
+        if not nivel:
+            return base
+        niv = _escritor_claude.nivelador()
+        if nivel["activo"] and not claude_disponible_ahora():
+            return base
+        orden = niv.anteponer_claude(base, t, nivel, fallidos)
+        especialista = niv.especialista_para(t)
+        _escritor_claude.fijar_especialista(tid, especialista["id"])
+        if orden and orden[0].startswith("claude/") and orden[:1] != list(base)[:1]:
+            evento("aviso", tid, "potencia de Claude (%s): escribe «%s» con %s"
+                   % (nivel["nombre"].lower(), especialista["nombre"], orden[0].split("/")[-1]))
+        return orden
+    except Exception as e:  # noqa: BLE001 — el nivelador nunca para una tarea
+        print("nivelador de Claude: %s" % str(e)[:160])
+        return base
+
+
+def _revisar_con_claude(tid, prompt, compleja):
+    """(NIV1222A) (modelo, texto) de la revisión con Claude si el nivel la pide; ("", "") si no toca o no puede."""
+    try:
+        nivel = _escritor_claude.nivel_actual()
+        if not (nivel and nivel["activo"] and nivel["revisor"]):
+            return "", ""
+        modelo = "opus" if compleja else "sonnet"
+        texto = _escritor_claude.consultar_claude(prompt, modelo)
+        return ("claude/" + modelo, texto) if texto else ("", "")
+    except Exception as e:  # noqa: BLE001 — sigue la lista de revisores de siempre
+        evento("aviso", tid, "revisor Claude no disponible: %s" % str(e)[:120])
+        return "", ""
 
 
 def escribir_con_claude_func(prompt, modelo, cwd, log, timeout=1500, tid=None):
@@ -9941,6 +9980,8 @@ def ejecutar(t, intento=1):
         # (SIS1205B) Su proveedor volvió: vuelve a ser el primero, una vez.
         t = dict(t, modelo=PROG[tid].get("modelo_siguiente") or t.get("modelo"))
         set_estado(tid, modelo_repuesto=False, modelo_siguiente=None)
+    # (NIV1222A) El nivelador de potencia pone delante al especialista de Claude con su modelo.
+    base = _anteponer_especialista(tid, t, base, fallidos)
     # (SIS1205B) Fijada a un escritor que no está: no espera, va el siguiente capaz.
     # Al fijado de una pasarela se le revalida la salud antes de darlo por ausente.
     base, pedido = orden_si_fijado_no_disponible(

@@ -1132,6 +1132,21 @@ Antigravity/Gemini sigue como co-dirección sincronizada (chat de Antigravity en
 enrutamiento de pasos (`ruta_paso`: Gemini, Codex, Hermes y la flota gratuita). Bitácora común:
 `starseed_memory_root/produccion/relevo-antigravity.md`.
 
+## 🎚️ Potencia de Claude: el nivelador manda (NIV1222A · Maggasukha, 22-12)
+
+Cuánto trabaja Claude se decide a mano en **MetaGenesis › Ajustes › Potencia de Claude** (`?pestana=potencia-claude`) o con
+`python3 scripts/puente/nivelador_claude.py poner <apagado|ahorro|equilibrado|alto|maximo>`. No caduca: vale hasta que
+Maggasukha lo cambie, y mientras haya nivel sustituye a los topes viejos (freno de ritmo, «≤ 25 %/día», «no gastar Claude»).
+Ningún director lo sube ni lo baja por su cuenta. Estado: `~/.starseed/nivelador-claude.json`; sin ese archivo rigen las reglas de antes.
+
+- **Máximo:** Claude escribe primero, revisa y dirige; solo para cuando el plan dice «límite» y sigue solo al reiniciarse.
+- **Especialistas** (por los archivos de la tarea): malla, seguridad, apps nativas y orquestación → Opus; interfaz, IA y general → Sonnet;
+  documentos → Haiku. Lo complejo sube a Opus. Lo elegido a mano en la pantalla manda.
+- **Ids completos siempre** (`id_modelo`): los alias `opus`/`sonnet` del CLI de la Mac dan modelos anteriores.
+- **Toda llamada automática a `claude -p` lleva `banderas_ligeras()`** (`--strict-mcp-config --disable-slash-commands`): sin ellas carga
+  los conectores de la cuenta y falla con «Prompt is too long» (1,3 millones de tokens, medido).
+- El nivelador no compra créditos: usa el plan. Los peldaños de pago por API siguen apagados.
+
 ## 🎬 Arsenal audiovisual 1205 · todos los directores y agentes lo usan (Maggasukha, 05-12)
 
 17 repos instalados en toda MetaGenesis: Lemo-Opuscar, Manim, pixelfx, librosa, Video ShotCraft, MCP for Blender,

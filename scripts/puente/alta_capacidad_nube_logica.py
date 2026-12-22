@@ -18,6 +18,8 @@ import json
 import re
 from datetime import datetime
 
+import nivelador_claude
+
 MEDIO = "claude-nube"
 ESTADO_PRESTADA = "reasignada"
 #: Estados de una dependencia ya cumplida.
@@ -65,10 +67,19 @@ def _vence_epoch(vence):
     return d.timestamp()
 
 
-def cupo_nube(credito, ahora, vivas, max_vivas=3, reserva_usd=10.0, potenciado=False):
+#: Con el plan no hay dólares que repartir: el tope lo ponen las sesiones vivas y los lanzamientos del día.
+PRESUPUESTO_PLAN = 1e9
+
+
+def cupo_nube(credito, ahora, vivas, max_vivas=3, reserva_usd=10.0, potenciado=False, plan=False):
     """(se puede lanzar, motivo, presupuesto de hoy en $).
 
     Presupuesto de hoy = (restante − reserva) / días que faltan hasta `vence` (mínimo 1 día)."""
+    if plan:
+        # (NIV1222A) Sin crédito de nube, la sesión gasta el plan: el nivelador la permite y pone el tope de vivas.
+        if vivas >= max_vivas:
+            return False, "ya hay %d sesiones vivas (tope %d)" % (vivas, max_vivas), PRESUPUESTO_PLAN
+        return True, "con el uso del plan: %d de %d vivas" % (vivas, max_vivas), PRESUPUESTO_PLAN
     credito = credito if isinstance(credito, dict) else {}
     vence = _vence_epoch(credito.get("vence"))
     if vence is None:
@@ -124,7 +135,7 @@ def orden_cli(modelo, descripcion):
         raise ValueError("modelo no válido: %r" % modelo)
     if not str(descripcion or "").strip():
         raise ValueError("la descripción de la sesión no puede ir vacía")
-    return ["claude", "--model", modelo, "--cloud", descripcion]
+    return ["claude", "--model", nivelador_claude.id_modelo(modelo), "--cloud", descripcion]
 
 
 def brief(plantilla, tarea, fecha):

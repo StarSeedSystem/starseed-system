@@ -216,6 +216,12 @@ orquestador (regla rota) con Ollama 7B (no cabe en 8 GB junto al enjambre); lo q
 `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`. El catálogo vivo de modelos gratuitos está en
 `src/ai/astraura/free-catalog.ts`; el orquestador rota claves solo (`clave_activa`/`agotar_clave`).
 
+### Potencia de Claude (22-12-2026)
+
+Maggasukha manda cuánto trabaja Claude con el nivelador de MetaGenesis › Ajustes › Potencia de Claude. Mientras haya un nivel puesto,
+sustituye a los topes de cupo de Claude de este documento. Detalle: `metagenesis.md`, «Potencia de Claude»; código:
+`scripts/puente/nivelador_claude.py`.
+
 ## 1. Regla de conducta del modelo (léela como instrucción)
 
 1. Antes de empezar una ola, estima su coste. Si tu presupuesto de sesión no la cubre,

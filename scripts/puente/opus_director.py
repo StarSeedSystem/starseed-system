@@ -18,7 +18,10 @@ sesión de claude.ai: eso es la suscripción, no créditos de API. Reglas:
   claves valen igual en las dos vías. (2026-10-29: antes el relevo se las saltaba.)
 """
 
-import json, os, re, shutil, subprocess, tempfile, time
+import json, os, re, shutil, subprocess, sys, tempfile, time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import nivelador_claude  # noqa: E402
 
 USO = os.path.expanduser("~/.starseed/opus-director-uso.json")
 MODELO = os.environ.get("STARSEED_OPUS_MODELO", "opus")  # alias: el Opus más nuevo del plan
@@ -85,14 +88,21 @@ def usadas(u, ahora):
     return por_dia.get(dia, 0), semana
 
 
+def topes():
+    """(día, semana) según el nivelador de potencia de Claude."""
+    nivel = nivelador_claude.ajustes()
+    return nivelador_claude.tope(TOPE_DIA, nivel), nivelador_claude.tope(TOPE_SEMANA, nivel)
+
+
 def _rebasado(u, ahora):
     """Topes y pausa: valen por cualquier motor (claude o hermes). Motivo o None."""
     if u.get("pausado_hasta", 0) > ahora:
         return "%s: en pausa %d min" % (u.get("pausa_motivo") or "Claude avisó de límite",
                                         (u["pausado_hasta"] - ahora) // 60)
     hoy, semana = usadas(u, ahora)
-    if hoy >= TOPE_DIA or semana >= TOPE_SEMANA:
-        return "tope alcanzado (%d/%d hoy · %d/%d semana)" % (hoy, TOPE_DIA, semana, TOPE_SEMANA)
+    tope_dia, tope_semana = topes()
+    if hoy >= tope_dia or semana >= tope_semana:
+        return "tope alcanzado (%d/%d hoy · %d/%d semana)" % (hoy, tope_dia, semana, tope_semana)
     return None
 
 
@@ -145,7 +155,8 @@ def _orden(via, prompt):
     if (via or {}).get("motor") == "hermes":
         import motores_director
         return motores_director.orden_hermes(prompt, None, None, (via or {}).get("sesion"))
-    return [ejecutable(), "-p", prompt, "--model", MODELO, "--output-format", "json",
+    return [ejecutable(), "-p", prompt, "--model", nivelador_claude.id_modelo(MODELO), "--output-format", "json",
+            *nivelador_claude.banderas_ligeras(),
             "--max-turns", "1", "--disallowedTools", SIN_HERRAMIENTAS]
 
 
@@ -202,7 +213,7 @@ def resumen_uso(ahora=None):
     u = _leer()
     hoy, semana = usadas(u, ahora)
     return "Opus (directores, suscripción): %d consultas · %d tokens · hoy %d de %d · semana %d de %d" % (
-        u.get("llamadas", 0), u.get("tokens", 0), hoy, TOPE_DIA, semana, TOPE_SEMANA)
+        u.get("llamadas", 0), u.get("tokens", 0), hoy, topes()[0], semana, topes()[1])
 
 
 if __name__ == "__main__":
