@@ -11,18 +11,21 @@
  *   · `IndiceGuia`     — el índice de capítulos, siempre a un botón (y los pasos del capítulo en curso);
  *   · `PuntosPaso`     — las ideas clave del paso en lista corta;
  *   · `TarjetasPaso`   — las tarjetas de «Qué es StarSeed OS»;
+ *   · `DecisionPaso`   — lo que se decide en el paso (internet gratuito, términos), cargado a demanda;
  *   · `RazonesCuenta`  — las tres razones para tener cuenta.
  *
  * Todo con dianas de 44 px, `cursor-pointer`, foco visible, iconos de Lucide y sin animar nada que no sea
  * `transform` u `opacity` (con `prefers-reduced-motion` no se anima).
  */
 
+import dynamic from "next/dynamic";
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { AtSign, BookOpen, KeyRound, LayoutGrid, ListTree, Sparkles, Users, type LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import {
     CAPITULOS_GUIA,
+    PASOS_CON_DECISION,
     PASOS_GUIA,
     RAZONES_CUENTA,
     TOTAL_CAPITULOS,
@@ -30,6 +33,7 @@ import {
     capituloDeIndice,
     pasosDelCapitulo,
     primerPasoDelCapitulo,
+    type PasoConDecision,
     type PasoGuia,
 } from "@/lib/onboarding/guia-completa";
 
@@ -309,6 +313,24 @@ export function TarjetasPaso({ paso, className }: { paso: PasoGuia; className?: 
             })}
         </ul>
     );
+}
+
+const SinDecision = () => (
+    <p role="alert" className="text-xs leading-snug text-white/70">
+        No se pudo cargar esta parte. Puedes leer los términos en{" "}
+        <a href="/terminos" target="_blank" rel="noopener noreferrer" className="cursor-pointer text-cyan-200 underline underline-offset-2">su página</a>{" "}
+        y elegir después en Red mesh.
+    </p>
+);
+const PasoInteractivo = dynamic<{ id: PasoConDecision; className?: string }>(
+    () => import("./paso-interactivo").then((m) => m.PasoInteractivo, () => SinDecision),
+    { ssr: false, loading: () => <p role="status" className="py-3 text-xs text-white/70">Cargando…</p> },
+);
+
+/** Los controles de los pasos donde se decide algo. */
+export function DecisionPaso({ paso, className }: { paso: PasoGuia; className?: string }) {
+    const id = PASOS_CON_DECISION.find((x) => x === paso.id);
+    return id ? <PasoInteractivo id={id} className={className} /> : null;
 }
 
 const ICONO_RAZON: Record<string, LucideIcon> = {

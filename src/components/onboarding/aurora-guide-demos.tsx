@@ -23,6 +23,7 @@ import { DemoGestosHibridos } from "./demo-gestos-hibridos";
 import {
   ProtomoleculaDemo,
   MallaDemo,
+  InternetGratuitoDemo,
   CapasConcienciaDemo,
   NeuronasCerebroDemo,
 } from "./demos-sistema";
@@ -440,14 +441,14 @@ function PerfilDemo({ accent, reduce }: { accent: string; reduce: boolean }) {
  * Las claves que `StepDemo` sabe dibujar. DEBE coincidir con los `case` de abajo (lo comprueba
  * `guia-completa-catalogo.test.ts` y `guia-completa-demos.test.tsx`) y con las demos del catálogo único (`guia-completa.ts`): una demo
  * que ningún paso usa es una demo hecha para nada (le pasó a las diez de GUI1021D/E).
- * Las diez claves de `TODOS_LOS_TEMAS` montan aquí la demostración suya de `demos-sistema.tsx` o `demos-red.tsx`.
+ * Las once claves de `TODOS_LOS_TEMAS` montan aquí la demostración suya de `demos-sistema.tsx` o `demos-red.tsx`.
  * Las claves viejas `cerebros` (paso y tarjeta pasaron a «neuronas-cerebro», `/cerebro`) y `libreria` (su demo
  * suelta se retiró, §6.1 de la SOP) siguen apuntando a las demos nuevas por compatibilidad con el tour viejo.
  */
 export const CLAVES_STEPDEMO = [
   "orbe", "trinity-zenith", "trinity-horizon", "trinity-logic", "trinity-anchor",
   "gestos-hibridos", "escritorio", "dashboard", "astraura", "perfil",
-  "protomolecula", "malla", "capas-conciencia", "neuronas-cerebro",
+  "protomolecula", "malla", "internet-gratuito", "capas-conciencia", "neuronas-cerebro",
   "pilar-politica", "pilar-educacion", "pilar-cultura", "libreria-biblioteca",
   "genesis", "personalizacion-segura", "cerebros", "control-directo",
 ] as const;
@@ -492,6 +493,8 @@ export function StepDemo({ stepKey, accent, reduce }: DemoProps) {
       return <ProtomoleculaDemo accent={accent} reduce={reduce} />;
     case "malla":
       return <MallaDemo accent={accent} reduce={reduce} />;
+    case "internet-gratuito":
+      return <InternetGratuitoDemo accent={accent} reduce={reduce} />;
     case "capas-conciencia":
       return <CapasConcienciaDemo accent={accent} reduce={reduce} />;
     case "pilar-politica":

@@ -247,6 +247,23 @@ if [ "$DISCO_MIN_MB" -gt 0 ]; then
     esac
 fi
 
+# (NIV1222B, 2026-12-22) Sin memoria tampoco. El 21-12 a las 22:40, con la Mac en presión 2 y 13,6 de 14,3 GB de
+# swap, un agente tomó su turno en regla y su tsc (3 GB) dejó Genesis sin contestar (más de 20 s por lectura).
+# Con el núcleo en aviso (2) o crítico (4) no se compila: la puerta del orquestador lo hace en GitHub o en el A1.
+# STARSEED_TSC_PRESION_MAX=0 lo apaga; sin lectura (Linux) se compila.
+PRESION_MAX=${STARSEED_TSC_PRESION_MAX:-1}
+case "$PRESION_MAX" in ''|*[!0-9]*) PRESION_MAX=1 ;; esac
+if [ "$PRESION_MAX" -gt 0 ]; then
+    PRESION=$(sysctl -n kern.memorystatus_vm_pressure_level 2>/dev/null)
+    case "${PRESION:-x}" in
+        ''|*[!0-9]*) ;;
+        *)
+            if [ "$PRESION" -gt "$PRESION_MAX" ]; then
+                _no_compilo "memoria del equipo en aviso (presión $PRESION): un tsc del proyecto entero ocupa 3 GB o más"
+            fi ;;
+    esac
+fi
+
 echo "tsc-turno: turno tomado (pid $$), compilando…" >&2
 NODE_OPTIONS=--max-old-space-size=6144 npx tsc --noEmit --skipLibCheck &
 TSC_PID=$!

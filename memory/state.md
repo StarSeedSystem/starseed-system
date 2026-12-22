@@ -4626,3 +4626,17 @@ Junto a cada modelo descargado se sugiere su última versión liberada compatibl
 la prefieren y la IA pública solo usa oficiales (decisión de Maggasukha). Regla, Needle y Laya señalan la herramienta antes
 del modelo grande, entre el OS, la red, la Librería y MetaGenesis. **Más adelante:** modelos fusionados propios; no empezarlos sin
 su palabra. Contrato: `architecture/reparto-modelos-malla-1222.md` §7 y §8.
+
+## 2026-12-22 · INT1222 · Internet gratuito por la malla (carril Claude, rama `claude/internet-malla-1222`)
+
+- Contrato: `architecture/internet-gratuito-malla-1222.md`. Encargo de Maggasukha: toda neurona y nodo es router de la malla y hay un Wi-Fi abierto común.
+- App: `src/lib/malla/internet-gratuito/` (límite igual para lo propio y lo ofrecido por antena, términos, datos limitados solo con permiso escrito) aplicado a los túneles públicos de la puerta; tarjeta «Internet gratuito» en Conexiones › Internet.
+- Nodo: `deploy/internet-gratuito/` (ventana de bienvenida, cortafuegos, velocidad, una sola red entre nodos). `prueba-red-simulada.sh` lo prueba de extremo a extremo; falta una antena real.
+- Una conexión sin clasificar ya no se da por libre en la capa pública: hay que decir que no tiene límite.
+- Ventana completa en `/internet` (símbolo, fondo, guía que acaba en instalar o crear cuenta); el nodo salta a ella y conserva su copia local. Al terminar cualquier opción el nodo abre internet y la ventana se cierra donde el sistema lo permite.
+- Antenas (INT1222-I): cada nodo detecta las suyas y con `--auto` elige solo (cable y antena, la misma antena, o esperar); tarjeta «Cómo colocar tus nodos», aviso en Notificaciones y, si se marca, en chats de grupos. Astraura ayuda con los modelos de cada persona.
+- Guía de introducción (INT1222-J): la malla explicada con lo nuevo y dos pasos donde se decide. «Internet gratuito para todos»: ajustes automáticos para toda la cuenta o configurar cada aparato. «Los términos de la red»: doce apartados por área, que también pide el registro. Nada viene marcado; los datos limitados siguen siendo permiso aparte.
+- Los términos (`src/lib/legal/terminos-red.ts`) piden respetar las leyes locales y dicen que por la red responde la red misma (decisión de Maggasukha, 22-12), sin fijar entidad, país ni edad. No los ha revisado un profesional del derecho.
+- Arreglado de paso: en `/bienvenida` y `/login` la ventana «Sistemas de Astraura» tapaba la guía a los pocos segundos; ahora espera (`data-ss-primer-plano`).
+- (22-12, rama `claude/internet-malla-1222b`) INT1222-B, C y E hechos. Neuronas de cuentas distintas se unen solas y solo para internet (identidad que cambia en cada arranque, cifrado obligatorio, aduana); la app entra sola en «StarSeed Internet Libre» y Android y Linux lo guardan por detrás de sus redes conocidas; el límite de datos lo dice el sistema. Términos del internet gratuito en versión 2 (dicen la unión automática). C y E piden una versión nueva de la app. Cada aparato deja una línea `internet-gratuito …` en `enlaces.log` cuando algo cambia. Sin probar con antenas reales.
+- (22-12, rama `claude/internet-malla-1222c`) INT1222-H hecho en el nodo Linux: al caminar entre nodos el aparato conserva la dirección y no se cortan llamadas ni descargas. Lo abierto sigue saliendo por el nodo donde empezó; si ese nodo se apaga, las aplicaciones reciben el corte y reabren. Probado solo en red simulada (`prueba-red-simulada.sh caminar`). Contrato §3.

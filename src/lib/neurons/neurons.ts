@@ -155,6 +155,8 @@ export interface NeuronCapabilities {
     perfil: string; motores: string[]; gpu: string[]; hilos: number; ramGB: number; ramLibreGB: number;
     formatos?: { entrada?: string[]; salida?: string[] }; visto: string;
   };
+  /** (INT1222-I) Antenas Wi-Fi y cables de red de la máquina, solo capacidades. Lo lee la app instalada. */
+  antenas?: import("@/lib/malla/internet-gratuito/sugerencias-antenas").AntenasNodo;
   /** (2026-10-09) Pantalla «AxB@dpr» con los lados ordenados: la ven igual todos los medios del aparato. */
   pantalla?: string;
   /** (2026-10-09) Zona horaria IANA del aparato. */
@@ -1064,6 +1066,18 @@ async function refrescarCapacidadesBlender(): Promise<void> {
   } catch { /* sin ruta local o sin red: se conserva lo último leído */ }
 }
 
+/** (INT1222-I) Lo último que dijo el lado de Node de sus antenas. En la web no hay: se pregunta una vez y se deja. */
+let antenasNodo: NeuronCapabilities["antenas"] | null = null;
+let antenasSinLector = false;
+async function refrescarAntenas(): Promise<void> {
+  if (antenasSinLector) return;
+  try {
+    const { leerAntenasDeEsteNodo } = await import("@/lib/malla/internet-gratuito/avisos-antenas");
+    antenasNodo = await leerAntenasDeEsteNodo();
+    antenasSinLector = !antenasNodo;
+  } catch { /* se reintenta con la próxima ficha */ }
+}
+
 /** Construye la ficha local de ESTE dispositivo (sondas locales, sin Supabase). */
 async function construirNeuronaLocal(id: string): Promise<Neuron> {
   const { kind: detectado } = detectPlatform();
@@ -1103,6 +1117,8 @@ async function construirNeuronaLocal(id: string): Promise<Neuron> {
   // latidos). El refresco va sin `await`: nunca frena ni tumba el latido.
   void refrescarCapacidadesBlender();
   if (capacidadesBlender) capabilities.blender = capacidadesBlender;
+  void refrescarAntenas();
+  if (antenasNodo) capabilities.antenas = antenasNodo;
   // (NEU1108A) Identidad del aparato (lo que dice la app nativa + huella): viaja con la ficha, así que
   // se escribe al registrarse y cada `LATIDOS_POR_FICHA` latidos. Nunca frena la ficha si falla.
   try {

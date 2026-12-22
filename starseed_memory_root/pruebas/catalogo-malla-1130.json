@@ -105,9 +105,10 @@
   "F13": "Seguridad y permisos",
   "F14": "Canales de dirección",
   "F15": "Nodos",
-  "F16": "Sin aparato hoy"
+  "F16": "Sin aparato hoy",
+  "F17": "Internet gratuito"
  },
- "total": 767,
+ "total": 790,
  "resumen_por_familia": {
   "F1": {
    "orden": 6,
@@ -171,6 +172,11 @@
   },
   "F16": {
    "falta-aparato": 15
+  },
+  "F17": {
+   "direccion": 8,
+   "persona": 14,
+   "falta-aparato": 1
   }
  },
  "pruebas": [
@@ -15711,6 +15717,420 @@
    "variantes": [],
    "hace_falta": "hace falta un aparato con ese sistema y la app instalada",
    "aprobado": "",
+   "estado": "pendiente",
+   "ultimo": "",
+   "falta_orden_automatica": false
+  },
+  {
+   "id": "F17-MB-limite",
+   "familia": "F17",
+   "titulo": "MaggaBook sabe si su conexión tiene límite de datos",
+   "quien": "direccion",
+   "origen": "mac",
+   "destino": null,
+   "sistemas": [
+    "macos"
+   ],
+   "carril": null,
+   "variantes": [],
+   "hace_falta": "la primera versión de la app con INT1222-C y E",
+   "aprobado": "con-limite= en la línea internet-gratuito coincide con lo que marca su sistema",
+   "estado": "pendiente",
+   "ultimo": "",
+   "falta_orden_automatica": false
+  },
+  {
+   "id": "F17-MB-reparto",
+   "familia": "F17",
+   "titulo": "MaggaBook da a la malla como mucho lo mismo que usa, por cada antena",
+   "quien": "direccion",
+   "origen": "mac",
+   "destino": null,
+   "sistemas": [
+    "macos"
+   ],
+   "carril": null,
+   "variantes": [],
+   "hace_falta": "aceptar los términos del internet gratuito en ese aparato",
+   "aprobado": "kbps= de cada antena no pasa de la mitad de lo medido y lo recibido no lo supera",
+   "estado": "pendiente",
+   "ultimo": "",
+   "falta_orden_automatica": false
+  },
+  {
+   "id": "F17-MX-limite",
+   "familia": "F17",
+   "titulo": "Maggabox sabe si su conexión tiene límite de datos",
+   "quien": "direccion",
+   "origen": "maggabox",
+   "destino": null,
+   "sistemas": [
+    "linux"
+   ],
+   "carril": null,
+   "variantes": [],
+   "hace_falta": "la primera versión de la app con INT1222-C y E",
+   "aprobado": "con-limite= en la línea internet-gratuito coincide con lo que marca su sistema",
+   "estado": "pendiente",
+   "ultimo": "",
+   "falta_orden_automatica": false
+  },
+  {
+   "id": "F17-MX-reparto",
+   "familia": "F17",
+   "titulo": "Maggabox da a la malla como mucho lo mismo que usa, por cada antena",
+   "quien": "direccion",
+   "origen": "maggabox",
+   "destino": null,
+   "sistemas": [
+    "linux"
+   ],
+   "carril": null,
+   "variantes": [],
+   "hace_falta": "aceptar los términos del internet gratuito en ese aparato",
+   "aprobado": "kbps= de cada antena no pasa de la mitad de lo medido y lo recibido no lo supera",
+   "estado": "pendiente",
+   "ultimo": "",
+   "falta_orden_automatica": false
+  },
+  {
+   "id": "F17-TB-limite",
+   "familia": "F17",
+   "titulo": "Maggaboard sabe si su conexión tiene límite de datos",
+   "quien": "direccion",
+   "origen": "tableta",
+   "destino": null,
+   "sistemas": [
+    "android"
+   ],
+   "carril": null,
+   "variantes": [],
+   "hace_falta": "la primera versión de la app con INT1222-C y E",
+   "aprobado": "con-limite= en la línea internet-gratuito coincide con lo que marca su sistema",
+   "estado": "pendiente",
+   "ultimo": "",
+   "falta_orden_automatica": false
+  },
+  {
+   "id": "F17-TB-reparto",
+   "familia": "F17",
+   "titulo": "Maggaboard da a la malla como mucho lo mismo que usa, por cada antena",
+   "quien": "direccion",
+   "origen": "tableta",
+   "destino": null,
+   "sistemas": [
+    "android"
+   ],
+   "carril": null,
+   "variantes": [],
+   "hace_falta": "aceptar los términos del internet gratuito en ese aparato",
+   "aprobado": "kbps= de cada antena no pasa de la mitad de lo medido y lo recibido no lo supera",
+   "estado": "pendiente",
+   "ultimo": "",
+   "falta_orden_automatica": false
+  },
+  {
+   "id": "F17-TF-limite",
+   "familia": "F17",
+   "titulo": "Maggaphone sabe si su conexión tiene límite de datos",
+   "quien": "direccion",
+   "origen": "telefono",
+   "destino": null,
+   "sistemas": [
+    "android"
+   ],
+   "carril": null,
+   "variantes": [],
+   "hace_falta": "la primera versión de la app con INT1222-C y E",
+   "aprobado": "con-limite= en la línea internet-gratuito coincide con lo que marca su sistema",
+   "estado": "pendiente",
+   "ultimo": "",
+   "falta_orden_automatica": false
+  },
+  {
+   "id": "F17-TF-reparto",
+   "familia": "F17",
+   "titulo": "Maggaphone da a la malla como mucho lo mismo que usa, por cada antena",
+   "quien": "direccion",
+   "origen": "telefono",
+   "destino": null,
+   "sistemas": [
+    "android"
+   ],
+   "carril": null,
+   "variantes": [],
+   "hace_falta": "aceptar los términos del internet gratuito en ese aparato",
+   "aprobado": "kbps= de cada antena no pasa de la mitad de lo medido y lo recibido no lo supera",
+   "estado": "pendiente",
+   "ultimo": "",
+   "falta_orden_automatica": false
+  },
+  {
+   "id": "F17-TB-otra-cuenta-wifi",
+   "familia": "F17",
+   "titulo": "Maggaboard y un aparato de otra cuenta se unen solos por la misma wifi",
+   "quien": "persona",
+   "origen": "tableta",
+   "destino": null,
+   "sistemas": [
+    "android"
+   ],
+   "carril": null,
+   "variantes": [],
+   "hace_falta": "un aparato con la app y otra cuenta, con los términos aceptados",
+   "aprobado": "otras-cuentas=1 en los dos en menos de un minuto, sin preguntar nada",
+   "estado": "pendiente",
+   "ultimo": "",
+   "falta_orden_automatica": false
+  },
+  {
+   "id": "F17-TB-otra-cuenta-bluetooth",
+   "familia": "F17",
+   "titulo": "Maggaboard y un aparato de otra cuenta se unen solos por Bluetooth, sin wifi común",
+   "quien": "persona",
+   "origen": "tableta",
+   "destino": null,
+   "sistemas": [
+    "android"
+   ],
+   "carril": null,
+   "variantes": [],
+   "hace_falta": "un aparato con la app y otra cuenta, con los términos aceptados",
+   "aprobado": "otras-cuentas=1 en los dos en menos de un minuto, sin preguntar nada",
+   "estado": "pendiente",
+   "ultimo": "",
+   "falta_orden_automatica": false
+  },
+  {
+   "id": "F17-TF-otra-cuenta-wifi",
+   "familia": "F17",
+   "titulo": "Maggaphone y un aparato de otra cuenta se unen solos por la misma wifi",
+   "quien": "persona",
+   "origen": "telefono",
+   "destino": null,
+   "sistemas": [
+    "android"
+   ],
+   "carril": null,
+   "variantes": [],
+   "hace_falta": "un aparato con la app y otra cuenta, con los términos aceptados",
+   "aprobado": "otras-cuentas=1 en los dos en menos de un minuto, sin preguntar nada",
+   "estado": "pendiente",
+   "ultimo": "",
+   "falta_orden_automatica": false
+  },
+  {
+   "id": "F17-TF-otra-cuenta-bluetooth",
+   "familia": "F17",
+   "titulo": "Maggaphone y un aparato de otra cuenta se unen solos por Bluetooth, sin wifi común",
+   "quien": "persona",
+   "origen": "telefono",
+   "destino": null,
+   "sistemas": [
+    "android"
+   ],
+   "carril": null,
+   "variantes": [],
+   "hace_falta": "un aparato con la app y otra cuenta, con los términos aceptados",
+   "aprobado": "otras-cuentas=1 en los dos en menos de un minuto, sin preguntar nada",
+   "estado": "pendiente",
+   "ultimo": "",
+   "falta_orden_automatica": false
+  },
+  {
+   "id": "F17-MB-otra-cuenta-wifi",
+   "familia": "F17",
+   "titulo": "MaggaBook y un aparato de otra cuenta se unen solos por la misma wifi",
+   "quien": "persona",
+   "origen": "mac",
+   "destino": null,
+   "sistemas": [
+    "macos"
+   ],
+   "carril": null,
+   "variantes": [],
+   "hace_falta": "un aparato con la app y otra cuenta, con los términos aceptados",
+   "aprobado": "otras-cuentas=1 en los dos en menos de un minuto, sin preguntar nada",
+   "estado": "pendiente",
+   "ultimo": "",
+   "falta_orden_automatica": false
+  },
+  {
+   "id": "F17-MB-otra-cuenta-bluetooth",
+   "familia": "F17",
+   "titulo": "MaggaBook y un aparato de otra cuenta se unen solos por Bluetooth, sin wifi común",
+   "quien": "persona",
+   "origen": "mac",
+   "destino": null,
+   "sistemas": [
+    "macos"
+   ],
+   "carril": null,
+   "variantes": [],
+   "hace_falta": "un aparato con la app y otra cuenta, con los términos aceptados",
+   "aprobado": "otras-cuentas=1 en los dos en menos de un minuto, sin preguntar nada",
+   "estado": "pendiente",
+   "ultimo": "",
+   "falta_orden_automatica": false
+  },
+  {
+   "id": "F17-navegar-por-otra-cuenta",
+   "familia": "F17",
+   "titulo": "Un aparato sin internet abre una web por el aparato de otra cuenta",
+   "quien": "persona",
+   "origen": "tableta",
+   "destino": null,
+   "sistemas": [
+    "android"
+   ],
+   "carril": null,
+   "variantes": [],
+   "hace_falta": "un aparato con la app y otra cuenta",
+   "aprobado": "la web carga; no se ven su nombre, sus archivos ni sus otras neuronas",
+   "estado": "pendiente",
+   "ultimo": "",
+   "falta_orden_automatica": false
+  },
+  {
+   "id": "F17-datos-limitados",
+   "familia": "F17",
+   "titulo": "Con datos móviles limitados no se ofrece nada sin un límite escrito a mano",
+   "quien": "persona",
+   "origen": "telefono",
+   "destino": null,
+   "sistemas": [
+    "android"
+   ],
+   "carril": null,
+   "variantes": [],
+   "hace_falta": "quitar la wifi del teléfono un minuto",
+   "aprobado": "con-limite=si y ofrece= dice que está pausado; 0 bytes dados a otros",
+   "estado": "pendiente",
+   "ultimo": "",
+   "falta_orden_automatica": false
+  },
+  {
+   "id": "F17-nodo-emite",
+   "familia": "F17",
+   "titulo": "Wi-Fi gratuito: la Maggabox emite «StarSeed Internet Libre»",
+   "quien": "persona",
+   "origen": "maggabox",
+   "destino": null,
+   "sistemas": [
+    "linux"
+   ],
+   "carril": null,
+   "variantes": [],
+   "hace_falta": "un cable de red o una antena USB en la Maggabox y su contraseña de administrador",
+   "aprobado": "la red aparece en los teléfonos y la Maggabox sigue con internet",
+   "estado": "pendiente",
+   "ultimo": "",
+   "falta_orden_automatica": false
+  },
+  {
+   "id": "F17-nodo-ventana",
+   "familia": "F17",
+   "titulo": "Wi-Fi gratuito: un teléfono sin la app se conecta y ve la bienvenida sola",
+   "quien": "persona",
+   "origen": "maggabox",
+   "destino": null,
+   "sistemas": [
+    "linux"
+   ],
+   "carril": null,
+   "variantes": [],
+   "hace_falta": "un cable de red o una antena USB en la Maggabox y su contraseña de administrador",
+   "aprobado": "se abre sin teclear nada; antes de aceptar no carga ninguna web y después sí",
+   "estado": "pendiente",
+   "ultimo": "",
+   "falta_orden_automatica": false
+  },
+  {
+   "id": "F17-nodo-casa-cerrada",
+   "familia": "F17",
+   "titulo": "Wi-Fi gratuito: un invitado no llega a los aparatos de la casa",
+   "quien": "persona",
+   "origen": "maggabox",
+   "destino": null,
+   "sistemas": [
+    "linux"
+   ],
+   "carril": null,
+   "variantes": [],
+   "hace_falta": "un cable de red o una antena USB en la Maggabox y su contraseña de administrador",
+   "aprobado": "http://192.168.0.1 no carga desde la red gratuita",
+   "estado": "pendiente",
+   "ultimo": "",
+   "falta_orden_automatica": false
+  },
+  {
+   "id": "F17-nodo-limite",
+   "familia": "F17",
+   "titulo": "Wi-Fi gratuito: un invitado no pasa del límite por persona",
+   "quien": "persona",
+   "origen": "maggabox",
+   "destino": null,
+   "sistemas": [
+    "linux"
+   ],
+   "carril": null,
+   "variantes": [],
+   "hace_falta": "un cable de red o una antena USB en la Maggabox y su contraseña de administrador",
+   "aprobado": "la velocidad medida no pasa del límite puesto en el nodo",
+   "estado": "pendiente",
+   "ultimo": "",
+   "falta_orden_automatica": false
+  },
+  {
+   "id": "F17-nodo-vuelve",
+   "familia": "F17",
+   "titulo": "Wi-Fi gratuito: al irse y volver, la bienvenida sale otra vez",
+   "quien": "persona",
+   "origen": "maggabox",
+   "destino": null,
+   "sistemas": [
+    "linux"
+   ],
+   "carril": null,
+   "variantes": [],
+   "hace_falta": "un cable de red o una antena USB en la Maggabox y su contraseña de administrador",
+   "aprobado": "tras dos minutos fuera, la ventana se abre de nuevo",
+   "estado": "pendiente",
+   "ultimo": "",
+   "falta_orden_automatica": false
+  },
+  {
+   "id": "F17-nodo-app-entra-sola",
+   "familia": "F17",
+   "titulo": "Wi-Fi gratuito: un teléfono con la app entra sin ventana",
+   "quien": "persona",
+   "origen": "maggabox",
+   "destino": null,
+   "sistemas": [
+    "linux"
+   ],
+   "carril": null,
+   "variantes": [],
+   "hace_falta": "un cable de red o una antena USB en la Maggabox y su contraseña de administrador",
+   "aprobado": "wifi=dentro y navega, también con los datos móviles encendidos",
+   "estado": "pendiente",
+   "ultimo": "",
+   "falta_orden_automatica": false
+  },
+  {
+   "id": "F17-dos-nodos",
+   "familia": "F17",
+   "titulo": "Caminar de un nodo a otro sin perder la llamada",
+   "quien": "falta-aparato",
+   "origen": "maggabox",
+   "destino": null,
+   "sistemas": [
+    "linux"
+   ],
+   "carril": null,
+   "variantes": [],
+   "hace_falta": "hace falta un segundo nodo; depende de INT1222-H",
+   "aprobado": "ni ventana ni cambio de dirección; la llamada no se corta",
    "estado": "pendiente",
    "ultimo": "",
    "falta_orden_automatica": false

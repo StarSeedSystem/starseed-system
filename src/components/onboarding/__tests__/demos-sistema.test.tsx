@@ -3,7 +3,7 @@ import { render, screen, cleanup } from "@testing-library/react";
 import type { ComponentType } from "react";
 import {
     ProtomoleculaDemo,
-    MallaDemo,
+    InternetGratuitoDemo, MallaDemo,
     CapasConcienciaDemo,
     NeuronasCerebroDemo,
     DEMOS_SISTEMA,
@@ -15,6 +15,7 @@ afterEach(cleanup);
 const CASOS: Array<[string, ComponentType<DemoSistemaProps>, RegExp]> = [
     ["Protomolécula", ProtomoleculaDemo, /^Protomolécula: .*molécula viva.*geometría sagrada/],
     ["Malla", MallaDemo, /^Redes mesh: .*Wi‑Fi.*radio LoRa, sin internet/],
+    ["Internet gratuito", InternetGratuitoDemo, /^Internet gratuito: .*mismo límite.*se ajusta solo/],
     ["Capas de conciencia", CapasConcienciaDemo, /^Capas de conciencia de Astraura: .*colectiva está en camino/],
     ["Neuronas y cerebro", NeuronasCerebroDemo, /^Neuronas y cerebro: .*alimentan tu cerebro/],
 ];
@@ -59,6 +60,6 @@ describe("guía · demostraciones del sistema (GUI1021D)", () => {
     });
 
     it("DEMOS_SISTEMA las ofrece por la clave de su tema de la guía", () => {
-        expect(Object.keys(DEMOS_SISTEMA)).toEqual(["protomolecula", "malla", "capas-conciencia", "neuronas-cerebro"]);
+        expect(Object.keys(DEMOS_SISTEMA)).toEqual(["protomolecula", "malla", "internet-gratuito", "capas-conciencia", "neuronas-cerebro"]);
     });
 });

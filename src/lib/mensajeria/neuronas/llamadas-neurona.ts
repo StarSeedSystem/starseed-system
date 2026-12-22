@@ -382,12 +382,25 @@ export function __olvidarSesionesTimbradas(): void {
 export async function timbreDeNeurona(o: { clave: string; cuerpo: CuerpoNeurona }): Promise<void> {
     const ll = o.cuerpo.ll;
     if (!ll || ll.via !== "sistema-llamadas" || !ll.sesion) return;
+    // BAN1222B · el 21-12 Maggaphone acusó el timbre (la Mac lo dio por entregado en 384 ms) y nunca sonó, sin una sola
+    // línea que dijera por qué. Ahora cada timbre que llega deja su línea en el registro del enlace (el espejo la lleva a
+    // la Mac): qué se hizo con él y si la app estaba a la vista.
+    const anotar = (resultado: string) => {
+        void import("@/lib/llamadas/voz-datos/diagnostico")
+            .then((d) => {
+                const vista = typeof document !== "undefined" ? document.visibilityState : "sin-documento";
+                d.anotarLlamada("senal-recibida", o.cuerpo.de.n ?? null, `timbre-entrante sesion=${ll.sesion!.slice(0, 8)} resultado=${resultado} vista=${vista}`);
+            })
+            .catch(() => undefined);
+    };
     try {
         const store = await import("@/lib/llamadas/store");
         const estadoLl = store.leerLlamadas();
-        if (estadoLl.timbres.some((t) => t.sesionId === ll.sesion)) return;
+        if (estadoLl.timbres.some((t) => t.sesionId === ll.sesion)) return anotar("ya-sonaba");
         // Ya contestada, rechazada o cortada: un reenvío tardío del mismo timbre no suena otra vez.
-        if (SESIONES_TIMBRADAS.has(ll.sesion) || estadoLl.activa?.sesionId === ll.sesion) return;
+        if (SESIONES_TIMBRADAS.has(ll.sesion)) return anotar("ya-timbrado");
+        if (estadoLl.activa?.sesionId === ll.sesion) return anotar("ya-dentro");
+        if (store.sesionColgada(ll.sesion)) return anotar("ya-colgada");
         SESIONES_TIMBRADAS.add(ll.sesion);
         if (SESIONES_TIMBRADAS.size > MAX_SESIONES_TIMBRADAS) SESIONES_TIMBRADAS.delete(SESIONES_TIMBRADAS.values().next().value as string);
         cambiarMensajeMalla(o.clave, o.cuerpo.mid, { registroLlamada: { fase: "sonando" } });
@@ -405,8 +418,10 @@ export async function timbreDeNeurona(o: { clave: string; cuerpo: CuerpoNeurona 
             ...(o.cuerpo.de.n ? { neurona: o.cuerpo.de.n } : {}),
         });
         void vigilarSistema(o.clave, o.cuerpo.mid, ll.sesion);
-    } catch {
+        anotar(`suena timbres=${store.leerLlamadas().timbres.length}`);
+    } catch (e) {
         /* sin sistema de llamadas: la burbuja dice que sonó */
+        anotar(`error:${e instanceof Error ? e.message.replace(/\s+/g, "-").slice(0, 40) : "desconocido"}`);
     }
 }
 

@@ -50,7 +50,7 @@ import { HostVentanasCreacion } from "@/components/creacion/host-ventanas-creaci
 import { OmniDock } from "@/components/layout/omni-dock";
 import { EntornoMontaje } from "@/components/entorno/entorno-montaje";
 import { BloqueoMontaje } from "@/components/bloqueo/bloqueo-montaje";
-import { SoloFueraDeConsola, SoloFueraDeMinima } from "@/components/layout/solo-fuera-de-consola";
+import { SoloFueraDeConsola, SoloFueraDeMinima, SoloFueraDePortada } from "@/components/layout/solo-fuera-de-consola";
 // Línea de carga global (2 px arriba): rutas y peticiones en vuelo, con umbral y
 // animación solo en el compositor; adaptativa a reduced-motion / saveData / poca RAM.
 import { IndicadorCargaGlobal } from "@/components/layout/indicador-carga-global";
@@ -475,16 +475,16 @@ export default function RootLayout({
                         <SoloFueraDeMinima><TrinityEdgeAccess /></SoloFueraDeMinima>
                         {/* ORBE de Aurora: acceso universal a la voz + Menú
                              StarSeed centrado, presente en todas las rutas. */}
-                         <AuroraWidget />
+                         <SoloFueraDePortada><AuroraWidget /></SoloFueraDePortada>
                          {/* FOR1221A: control directo de Astraura (caja + compañero). Lo abren el orbe y el dock. */}
                          <SoloFueraDeMinima><LimiteDeFallo seccion="global/control-directo" variante="invisible"><CompaneroControl /></LimiteDeFallo></SoloFueraDeMinima>
                          {/* ORBE de Protomolécula: función universal de creación y edición */}
-                         <OrbeProtomolecula />
+                         <SoloFueraDePortada><OrbeProtomolecula /></SoloFueraDePortada>
 {/* Guía dinámica de bienvenida/ayuda: tour vivo que
                               presenta y resalta orbe, menús del Menú StarSeed, Escritorio,
                               Dashboard, Astraura, Perfil, Cerebros y Librería.
                               Arranca sola la primera vez; reabrible siempre. */}
-                         <SoloFueraDeMinima><AuroraGuide /></SoloFueraDeMinima>
+                         <SoloFueraDeMinima tambienEnPortada><AuroraGuide /></SoloFueraDeMinima>
                         {/* Iniciación de cuentas nuevas + alta corta de neurona
                             (Adenda 188): global, en CUALQUIER medio/ruta — antes
                             vivía solo en (app) y el escritorio raíz se lo perdía. */}

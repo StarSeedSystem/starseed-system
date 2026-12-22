@@ -44,7 +44,15 @@ export interface ResultadoLlamadaBanco {
     contestoTrasS?: number;
 }
 
-export const TOPE_MARCAR_MS = 25_000;
+/** BAN1222C · marcar espera el enlace (hasta 8 s) y el acuse del timbre (ventana de 30 s, cola-timbre): con 25 s el tope
+ *  tapaba el motivo real («sin acuse») con «sin-marcar». 45 s deja terminar a los dos. */
+export const TOPE_MARCAR_MS = 45_000;
+
+/** Un motivo corto y sin espacios, apto para la línea del registro. */
+function limpiarMotivo(m: unknown): string {
+    const t = String(m ?? "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    return t.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "sin-dato";
+}
 export const ESPERA_CONTESTA_MS = 30_000;
 export const PASO_VIGILA_MS = 1_000;
 
@@ -53,17 +61,22 @@ export async function llamadaDeBanco(io: IoLlamadaBanco, destino: string, duraci
     const colgar = () => io.local("colgar", {}).catch(() => undefined);
     const t0 = io.ahora();
     try {
-        const marcada = await io.conTope(
+        // BAN1222C · el porqué de no marcar viaja en el motivo («sin-marcar:otra-llamada»): el 22-12 dos pruebas salieron
+        // «sin-marcar» en 11 s sin una pista. Y `llamar` puede responder { ok:false, motivo } sin lanzar: eso tampoco es marcar.
+        const marcar = await io.conTope<string>(
             io.local("llamar", { neurona: destino, tipo: "video" }).then(
-                () => true,
-                () => false,
+                (r) => {
+                    const o = r as { ok?: unknown; motivo?: unknown } | null | undefined;
+                    return o && typeof o === "object" && o.ok === false ? `no-marca-${limpiarMotivo(o.motivo)}` : "";
+                },
+                (e: unknown) => limpiarMotivo(e instanceof Error ? e.message : e),
             ),
             TOPE_MARCAR_MS,
-            false,
+            "tope",
         );
-        if (!marcada) {
+        if (marcar) {
             await colgar();
-            return { ok: false, ...nada, motivo: "sin-marcar" };
+            return { ok: false, ...nada, motivo: `sin-marcar:${marcar}` };
         }
         // Esperar a que la otra punta conteste. Si la llamada se acaba antes, nadie contestó (rechazo o caída).
         let e = await io.estado();

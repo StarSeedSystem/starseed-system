@@ -240,13 +240,14 @@ export async function installCapabilitiesOnNeuron(neuronId: string, caps: Hermio
  * Fuente de verdad: astraura_messages con source='hermione-bridge' o
  * meta.hermione=true (distintos chat_id). Devuelve {convId, name}.
  */
-export async function listHermioneConversations(): Promise<Array<{ convId: string; name: string }>> {
+export async function listHermioneConversations(uid: string): Promise<Array<{ convId: string; name: string }>> {
   try {
     const sb = serverWriteClient();
-    // Distintos chat_id donde hubo mensajes de Hermione.
+    // Distintos chat_id donde hubo mensajes de Hermione, filtrados por cuenta.
     const { data: msgs } = await sb
       .from("astraura_messages")
       .select("chat_id")
+      .eq("user_id", uid)
       .or("source.eq.hermione-bridge,meta->>hermione.eq.true")
       .limit(200);
     const ids = Array.from(new Set(((msgs as any[]) || []).map((m) => m.chat_id).filter(Boolean)));
@@ -310,14 +311,16 @@ async function getNeuronHermesChats(neuronId: string): Promise<Record<string, st
   } catch { return {}; }
 }
 
-/** Registra/actualiza un chat de Hermione en TODAS las neuronas con Hermes. */
-export async function registerHermioneChatEverywhere(convId: string, name: string): Promise<number> {
+/** Registra/actualiza un chat de Hermione en TODAS las neuronas con Hermes de la cuenta. */
+export async function registerHermioneChatEverywhere(uid: string, convId: string, name: string): Promise<number> {
   try {
     const sb = serverWriteClient();
-    const { data } = await sb.from("neuron_devices").select("id, capabilities").limit(50);
-    const rows = (data as Array<{ id: string; capabilities?: any }>) || [];
+    const { data } = await sb.from("neuron_devices").select("id, capabilities, owner").limit(50);
+    const rows = (data as Array<{ id: string; capabilities?: any; owner: string }>) || [];
     let updated = 0;
     for (const row of rows) {
+      // Adenda 74: solo neuronas de esta cuenta (owner = uid)
+      if (row.owner !== uid) continue;
       const c = row.capabilities || {};
       const bridge = c.bridge;
       const hasHermes =
@@ -338,15 +341,18 @@ export async function registerHermioneChatEverywhere(convId: string, name: strin
 }
 
 /** BACKFILL: sincroniza TODOS los chats de Hermione de la cuenta a UNA neurona. */
-export async function backfillHermesChatsToNeuron(neuronId: string): Promise<number> {
+export async function backfillHermesChatsToNeuron(uid: string, neuronId: string): Promise<{ added: number; authorized: boolean }> {
   try {
-    const convs = await listHermioneConversations();
-    if (!convs.length) return 0;
+    const convs = await listHermioneConversations(uid);
+    if (!convs.length) return { added: 0, authorized: true };
     const sb = serverWriteClient();
-    const { data } = await sb.from("neuron_devices").select("capabilities").eq("id", neuronId).maybeSingle();
-    const c = (data?.capabilities as any) || {};
+    const { data } = await sb.from("neuron_devices").select("id, capabilities, owner").eq("id", neuronId).maybeSingle();
+    const neuron = data as { id: string; capabilities?: any; owner: string } | null;
+    // Verifica que la neurona pertenezca a esta cuenta (sino es 403)
+    if (!neuron || neuron.owner !== uid) return { added: 0, authorized: false };
+    const c = neuron?.capabilities || {};
     // Adenda 74: si el usuario apagó la sync de Hermione en esta neurona, no backfilleamos.
-    if (c.hermioneSync === false) return 0;
+    if (c.hermioneSync === false) return { added: 0, authorized: true };
     const chats = (c.hermesChats as Record<string, string>) || {};
     let added = 0;
     for (const conv of convs) {
@@ -354,19 +360,21 @@ export async function backfillHermesChatsToNeuron(neuronId: string): Promise<num
     }
     const newCaps = { ...c, hermesChats: chats, hermesInstalled: true };
     const { error } = await sb.from("neuron_devices").update({ capabilities: newCaps }).eq("id", neuronId);
-    return error ? 0 : added;
-  } catch { return 0; }
+    return { added: error ? 0 : added, authorized: true };
+  } catch { return { added: 0, authorized: true }; }
 }
 
-/** BACKFILL: sincroniza TODOS los chats de Hermione a TODAS las neuronas Hermes. */
-export async function backfillAllHermesNeurons(): Promise<number> {
+/** BACKFILL: sincroniza TODOS los chats de Hermione a TODAS las neuronas Hermes de la cuenta. */
+export async function backfillAllHermesNeurons(uid: string): Promise<number> {
   try {
-    const convs = await listHermioneConversations();
+    const convs = await listHermioneConversations(uid);
     const sb = serverWriteClient();
-    const { data } = await sb.from("neuron_devices").select("id, capabilities").limit(50);
-    const rows = (data as Array<{ id: string; capabilities?: any }>) || [];
+    const { data } = await sb.from("neuron_devices").select("id, capabilities, owner").limit(50);
+    const rows = (data as Array<{ id: string; capabilities?: any; owner: string }>) || [];
     let total = 0;
     for (const row of rows) {
+      // Solo neuronas de esta cuenta
+      if (row.owner !== uid) continue;
       const c = row.capabilities || {};
       const bridge = c.bridge;
       const hasHermes =

@@ -1,5 +1,5 @@
 /**
- * GUI1021B · Textos de la red: los del contrato, honestos, y los diez temas en su orden.
+ * GUI1021B · Textos de la red: los del contrato, honestos, y los once temas en su orden.
  *
  * Lee `architecture/guias-introduccion.md` §3 del disco y compara cada campo de los seis temas de
  * la red; un texto retocado solo en el código se pone en rojo.
@@ -49,9 +49,9 @@ const textoEntero = (t: (typeof TODOS_LOS_TEMAS)[number]) =>
 describe("TEMAS_RED y TODOS_LOS_TEMAS (GUI1021B)", () => {
   const contrato = temasDelContrato();
 
-  it("son diez temas, sistema y luego red, en el orden del contrato", () => {
+  it("son once temas, sistema y luego red, en el orden del contrato", () => {
     expect(TODOS_LOS_TEMAS.map((t) => t.key)).toEqual([
-      "protomolecula", "malla", "capas-conciencia", "neuronas-cerebro",
+      "protomolecula", "malla", "internet-gratuito", "capas-conciencia", "neuronas-cerebro",
       "pilar-politica", "pilar-educacion", "pilar-cultura", "libreria-biblioteca", "genesis", "personalizacion-segura",
     ]);
     expect(TODOS_LOS_TEMAS.map((t) => t.key)).toEqual(contrato.map((c) => c.key));
@@ -59,7 +59,7 @@ describe("TEMAS_RED y TODOS_LOS_TEMAS (GUI1021B)", () => {
   });
 
   it("no repite ninguna clave", () => {
-    expect(new Set(TODOS_LOS_TEMAS.map((t) => t.key)).size).toBe(10);
+    expect(new Set(TODOS_LOS_TEMAS.map((t) => t.key)).size).toBe(11);
   });
 
   it("copia tal cual título, cuerpo, voz, pregunta y puntos del §3", () => {

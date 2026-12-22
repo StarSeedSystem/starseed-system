@@ -30,7 +30,10 @@ import { emailSugerido, olvidarEmailSugerido } from '@/lib/entorno/deteccion-ent
 import { haySiguiente, siguienteDeBusqueda } from '@/lib/auth/siguiente-seguro'
 import { destinoTrasEntrar, type DestinoAlEntrar } from '@/lib/auth/destino-al-entrar'
 import { traducirErrorAuth } from '@/lib/auth/traducir-error'
+import { AVISO_TERMINOS_RED, VERSION_TERMINOS_RED } from '@/lib/legal/terminos-red'
+import { marcarAviso, useAviso } from '@/lib/sync/avisos-cuenta'
 import { pedirCodigoCorreo, soloDigitosCodigo, verificarCodigoCorreo } from '@/lib/auth/codigo-correo'
+import { problemasContrasena, vecesFiltrada } from '@/lib/auth/contrasena-segura'
 
 /** Destino del enlace de confirmación por correo, conservando un `?next=` válido. */
 function redireccionCorreo(): string {
@@ -89,6 +92,10 @@ export function AuthForm({ pestanaInicial = 'signin', destinoAlEntrar, onEntrado
     const [pass2, setPass2] = React.useState('')
     const [verPass, setVerPass] = React.useState(false)
     const [externo, setExterno] = React.useState('')
+    // Aceptados en la guía o marcados aquí: sin eso no se crea la cuenta (INT1222).
+    const yaAceptados = useAviso(AVISO_TERMINOS_RED).estado === 'hecho'
+    const [casillaTerminos, setCasillaTerminos] = React.useState<boolean | null>(null)
+    const aceptaTerminos = casillaTerminos ?? yaAceptados
     const passSigninRef = React.useRef<HTMLInputElement>(null)
     const emailRef = React.useRef<HTMLInputElement>(null)
     // Entrar con código por correo: false = botón; true = campo del código.
@@ -175,6 +182,29 @@ export function AuthForm({ pestanaInicial = 'signin', destinoAlEntrar, onEntrado
             setIsLoading(false)
             return
         }
+        const [problema] = problemasContrasena(password)
+        if (problema) {
+            setAuthMsg({ tipo: 'error', txt: problema })
+            setIsLoading(false)
+            return
+        }
+
+        if (!aceptaTerminos) {
+            setAuthMsg({ tipo: 'error', txt: 'Para crear tu cuenta, acepta los términos y las políticas.' })
+            setIsLoading(false)
+            return
+        }
+
+        // Lo último, porque sale a la red. `null` = no se pudo comprobar: es una ayuda, no una puerta.
+        const veces = await vecesFiltrada(password)
+        if (veces !== null && veces > 0) {
+            setAuthMsg({
+                tipo: 'error',
+                txt: `Esta contraseña aparece en filtraciones conocidas de otros sitios (${veces} ${veces === 1 ? 'vez' : 'veces'}). Elige otra que no uses en ningún otro lado.`,
+            })
+            setIsLoading(false)
+            return
+        }
 
         let error: { message: string } | null = null
         let sesionYa = false
@@ -184,6 +214,8 @@ export function AuthForm({ pestanaInicial = 'signin', destinoAlEntrar, onEntrado
                 password,
                 options: {
                     emailRedirectTo: redireccionCorreo(),
+                    // Constancia en la cuenta: qué versión aceptó y cuándo.
+                    data: { terminos_version: VERSION_TERMINOS_RED, terminos_aceptados_en: new Date().toISOString() },
                 },
             }), 12000)
             if (res === 'timeout') {
@@ -208,6 +240,7 @@ export function AuthForm({ pestanaInicial = 'signin', destinoAlEntrar, onEntrado
                 variant: 'destructive',
             })
         } else if (sesionYa) {
+            marcarAviso(AVISO_TERMINOS_RED, 'hecho')
             setAuthMsg({ tipo: 'ok', txt: '¡Cuenta creada! Astraura te guía ahora en tu primera configuración.' })
             toast({
                 title: '¡Cuenta creada!',
@@ -414,7 +447,7 @@ export function AuthForm({ pestanaInicial = 'signin', destinoAlEntrar, onEntrado
                                 name="password"
                                 type={verPass ? 'text' : 'password'}
                                 required
-                                minLength={esSignup ? 6 : undefined}
+                                aria-describedby={esSignup ? `${idBase}-pass-ayuda` : undefined}
                                 value={pass}
                                 onChange={(e) => setPass(e.target.value)}
                                 placeholder="Tu contraseña"
@@ -431,7 +464,11 @@ export function AuthForm({ pestanaInicial = 'signin', destinoAlEntrar, onEntrado
                                 {verPass ? 'Ocultar' : 'Mostrar'}
                             </button>
                         </div>
-                        {esSignup && <p className="mt-1.5 text-[11px] text-white/45">Mínimo 6 caracteres.</p>}
+                        {esSignup && (
+                            <p id={`${idBase}-pass-ayuda`} className="mt-1.5 text-[11px] leading-snug text-white/55">
+                                Mínimo 10 caracteres, con letras y números. Comprobamos que no esté filtrada sin enviarla a ningún sitio.
+                            </p>
+                        )}
                     </div>
 
                     {esSignup && (
@@ -468,6 +505,25 @@ export function AuthForm({ pestanaInicial = 'signin', destinoAlEntrar, onEntrado
                             <p className="mt-1.5 text-[11px] leading-snug text-white/55">
                                 Como tu dirección @star.seed es nueva, puedes enlazar un correo externo desde el inicio
                                 (recuperación y avisos). Podrás vincular más en Ajustes → Correos.
+                            </p>
+                        </div>
+                    )}
+
+                    {esSignup && (
+                        <div className="flex items-start gap-2.5">
+                            <input
+                                id={`${idBase}-terminos`}
+                                type="checkbox"
+                                required
+                                checked={aceptaTerminos}
+                                onChange={(e) => setCasillaTerminos(e.target.checked)}
+                                className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer accent-[#23d5ab] focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-200"
+                            />
+                            <p className="text-[12.5px] leading-snug text-white/80">
+                                <label htmlFor={`${idBase}-terminos`} className="cursor-pointer">He leído y acepto los términos y las políticas de StarSeed OS.</label>{' '}
+                                <a href="/terminos" target="_blank" rel="noopener noreferrer" className="cursor-pointer text-cyan-300 underline underline-offset-2 hover:text-cyan-200">
+                                    Leerlos
+                                </a>
                             </p>
                         </div>
                     )}

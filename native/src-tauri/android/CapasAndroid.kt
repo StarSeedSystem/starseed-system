@@ -2,10 +2,12 @@
 // Contrato: architecture/apps-autonomas-sin-internet.md §10 (capas) y AND1114L.
 package app.starseed.nativa
 
+import android.app.ActivityOptions
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.FileObserver
 import android.os.Process
 import org.json.JSONObject
@@ -131,8 +133,21 @@ object CapasAndroid {
         try {
             val abrir = ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             if (abrir != null) {
-                val pi = PendingIntent.getActivity(ctx, 114, abrir, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_CANCEL_CURRENT)
-                (ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager).set(AlarmManager.RTC, System.currentTimeMillis() + 1500L, pi)
+                // REL1222A · Android 14+ no deja que una PendingIntent abra una pantalla desde segundo plano si quien la creó
+                // no lo declara (y Android 10+ solo lo deja con «aparecer encima» concedido). Sin esto la app se cerraba al
+                // relevar y no volvía (22-12, las dos neuronas «se salían solas» al abrirlas).
+                val opciones = if (Build.VERSION.SDK_INT >= 34) {
+                    ActivityOptions.makeBasic()
+                        .setPendingIntentCreatorBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
+                        .toBundle()
+                } else null
+                val pi = PendingIntent.getActivity(ctx, 114, abrir, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_CANCEL_CURRENT, opciones)
+                val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+                val cuando = System.currentTimeMillis() + 1500L
+                // Una alarma inexacta podía llegar minutos tarde; exacta si se puede, y si no, la más pronta permitida.
+                val exacta = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()
+                if (exacta) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cuando, pi)
+                else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cuando, pi)
             }
         } catch (t: Throwable) {
             // Sin alarma, el sistema vuelve a abrir la última pantalla al morir el proceso; si no, se abre a mano y ya usa la capa.

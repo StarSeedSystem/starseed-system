@@ -13,7 +13,8 @@
  */
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { Download, Lock, MousePointer2, ShieldCheck, Upload } from "lucide-react";
+import { createPortal } from "react-dom";
+import { Download, Lock, MousePointer2, ShieldCheck, Upload, Terminal, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   CAPAS_CONTROL,
@@ -47,6 +48,16 @@ import {
   type ToleranciaEntrada,
   type VelocidadEntrada,
 } from "@/lib/control-directo/perfil";
+import {
+  revisarCapas,
+  arreglosPara,
+  type CapaDiagnostico,
+  type ResultadoDiagnostico,
+  type ArregloDiagnostico,
+} from "@/lib/control-directo/diagnostico";
+import { estadoPreparacion } from "@/lib/control-directo/preparacion";
+import { informeDiagnostico, type DatosInforme } from "@/lib/control-directo/informe";
+import { PanelDiagnostico } from "@/components/aurora/control-directo/panel-diagnostico";
 
 const ETIQUETA_NIVEL: Record<string, string> = {
   ninguno: "Sin acceso",
@@ -105,8 +116,64 @@ export function ControlDirectoSection({ compact, ahora, alExportar, alHablar }: 
   const [nombrePerfil, setNombrePerfil] = useState("Mi perfil de control");
   const [avisoPerfil, setAvisoPerfil] = useState<{ ok: boolean; texto: string } | null>(null);
   const [grabandoAtajo, setGrabandoAtajo] = useState<"hablar" | "abrir" | null>(null);
+  const [diagnosticoAbierto, setDiagnosticoAbierto] = useState(false);
+  const [diagnosticoCargando, setDiagnosticoCargando] = useState(false);
+  const [diagnosticoDatos, setDiagnosticoDatos] = useState<{
+    capas: CapaDiagnostico[];
+    revision: Record<string, ResultadoDiagnostico>;
+    arreglos: ArregloDiagnostico[];
+    permisos: Awaited<ReturnType<typeof estadoPreparacion>>;
+    informe: string;
+  } | null>(null);
   const archivoRef = useRef<HTMLInputElement>(null);
   const fecha = useCallback(() => (ahora ? ahora() : new Date().toISOString()), [ahora]);
+
+  const capasDiagnostico = useMemo<CapaDiagnostico[]>(() => [
+    { nombre: "BitNet", url: "http://127.0.0.1:8790", objetivoMs: 100 },
+    { nombre: "Needle WASM", url: "http://127.0.0.1:4470", objetivoMs: 100 },
+    { nombre: "Laya", url: "http://127.0.0.1:4470", objetivoMs: 200 },
+    { nombre: "Jev", url: "http://127.0.0.1:8080", objetivoMs: 500 },
+    { nombre: "Bonsai", url: "http://127.0.0.1:3001", objetivoMs: 150 },
+  ], []);
+
+  const abrirDiagnostico = useCallback(async () => {
+    setDiagnosticoCargando(true);
+    setDiagnosticoAbierto(true);
+    try {
+      const transporte = { ping: async (url: string, _opts: { timeout: number }) => {
+        try {
+          const control = new AbortController();
+          const timeout = setTimeout(() => control.abort(), 500);
+          await fetch(url.replace(/\/+$/, "") + "/health", { signal: control.signal, method: "HEAD" });
+          clearTimeout(timeout);
+          return true;
+        } catch {
+          return false;
+        }
+      }};
+      const reloj = () => typeof performance !== "undefined" ? performance.now() : Date.now();
+      const revision = await revisarCapas(capasDiagnostico, { transporte, reloj });
+      const arreglos = arreglosPara(revision);
+      const permisos = estadoPreparacion(null);
+      const datosInforme: DatosInforme = {
+        version: "1.2.3",
+        plataforma: "macos",
+        capas: capasDiagnostico.map((c) => ({ nombre: c.nombre, url: c.url, latenciaMs: revision[c.nombre]?.latenciaMs })),
+        permisos: [
+          { tipo: "Accesibilidad", concedido: permisos.permisos.accesibilidad === "si" },
+          { tipo: "Grabación de pantalla", concedido: permisos.permisos.grabacion === "si" },
+          { tipo: "Micrófono", concedido: permisos.permisos.microfono === "si" },
+        ],
+        ajustes: { modo: a.modo, soloLocal: true },
+      };
+      const informe = informeDiagnostico(datosInforme);
+      setDiagnosticoDatos({ capas: capasDiagnostico, revision, arreglos, permisos, informe });
+    } catch (error) {
+      console.error("Error al cargar diagnóstico:", error);
+    } finally {
+      setDiagnosticoCargando(false);
+    }
+  }, [capasDiagnostico, a.modo]);
 
   useEffect(() => {
     const recargar = () => setA(leerAjustesControl());
@@ -212,320 +279,357 @@ export function ControlDirectoSection({ compact, ahora, alExportar, alHablar }: 
     }
   };
 
+  let portal = null;
+  if (diagnosticoAbierto && diagnosticoDatos && typeof document !== "undefined") {
+    portal = createPortal(
+      <div
+        className="ss-capa-modal fixed inset-0 z-[9999] flex justify-center bg-black/50 backdrop-blur-sm"
+        role="dialog"
+        aria-modal="true"
+        onMouseDown={(e) => { if (e.target === e.currentTarget) setDiagnosticoAbierto(false); }}
+      >
+        <PanelDiagnostico
+          capas={diagnosticoDatos.capas}
+          revision={diagnosticoDatos.revision}
+          arreglos={diagnosticoDatos.arreglos}
+          permisos={diagnosticoDatos.permisos}
+          informe={diagnosticoDatos.informe}
+          onRevisar={abrirDiagnostico}
+        />
+      </div>,
+      document.body,
+    );
+  }
+
   return (
-    <div data-testid="ajustes-control-directo" className={cn("space-y-3", compact ? "text-xs" : "text-sm")}>
-      <header className="flex items-start gap-2">
-        <MousePointer2 className="mt-0.5 h-4 w-4 shrink-0 text-cyan-300" aria-hidden="true" />
-        <p className="text-xs opacity-80">
-          Astraura puede actuar en tu pantalla cuando se lo pides. Aquí eliges cómo, con qué modelos, dónde y qué sale de este aparato.
-          {a.primerUso === "pendiente" && " Tu primer uso será un ensayo: verás el plan sin que toque nada."}
-        </p>
-      </header>
-
-      <Seccion titulo="Modo por defecto" nota="El primer uso siempre es un ensayo, elijas lo que elijas.">
-        <div role="radiogroup" aria-label="Modo por defecto" className="grid grid-cols-2 gap-2">
-          {MODOS_CONTROL.map((m) => {
-            const bloqueado = m === "conducir" && !a.conducirPermitido;
-            return (
-              <label key={m} className={cn("flex min-h-11 cursor-pointer items-start gap-2 rounded-lg border p-2", a.modo === m ? "border-cyan-400/60 bg-cyan-400/10" : "border-white/10", bloqueado && "cursor-not-allowed opacity-50")}>
-                <input type="radio" name="modo-control" value={m} checked={a.modo === m} disabled={bloqueado} onChange={() => guardar({ modo: m })} className="mt-1" />
-                <span>
-                  <span className="block font-medium">{ETIQUETA_MODO[m]}</span>
-                  <span className="block text-xs opacity-75">{NOTA_MODO[m]}</span>
-                </span>
-              </label>
-            );
-          })}
-        </div>
-        <label className="flex min-h-11 items-center gap-2">
-          <input type="checkbox" checked={a.conducirPermitido} onChange={(e) => guardar({ conducirPermitido: e.target.checked, ...(e.target.checked ? {} : a.modo === "conducir" ? { modo: "fondo" as const } : {}) })} />
-          Permitir que Astraura conduzca (mueva el puntero y el teclado como tú)
-        </label>
-        {a.primerUso !== "pendiente" && (
-          <button type="button" className={cn(CONTROL, "px-3")} onClick={() => guardar({ primerUso: "pendiente" })}>
-            Volver a empezar con un ensayo
-          </button>
-        )}
-      </Seccion>
-
-      <Seccion titulo="Orbe" nota="Qué hace el orbe de Astraura al tocarlo o al mantenerlo pulsado.">
-        <label className="flex flex-col gap-1">
-          <span>Al tocar el orbe</span>
-          <select className={CONTROL} value={a.orbe.pulsar} onChange={(e) => guardar({ orbe: { pulsar: e.target.value as AjustesControlDirecto["orbe"]["pulsar"] } })}>
-            <option value="control-directo">Abrir el control directo</option>
-            <option value="voz">Hablar con Astraura</option>
-          </select>
-        </label>
-        <label className="flex flex-col gap-1">
-          <span>Al mantenerlo pulsado</span>
-          <select className={CONTROL} value={a.orbe.mantener} onChange={(e) => guardar({ orbe: { mantener: e.target.value as AjustesControlDirecto["orbe"]["mantener"] } })}>
-            <option value="menu-astraura">Menú de Astraura (chat, conversación en vivo, Exocórtex)</option>
-            <option value="menu-starseed">Menú StarSeed (deslizar para abrir)</option>
-            <option value="control-directo">Abrir el control directo</option>
-          </select>
-        </label>
-      </Seccion>
-
-      <Seccion titulo="Confirmaciones" nota="Si una acción tiene riesgo, Astraura pregunta antes. Puedes elegir dónde preguntar siempre.">
-        {TIPOS_DESTINO_CONTROL.map((t) => (
-          <label key={t} className="flex min-h-11 items-center gap-2">
-            <input type="checkbox" checked={a.confirmaciones[t]} onChange={(e) => guardar({ confirmaciones: { [t]: e.target.checked } })} />
-            Preguntar antes de acciones con riesgo en: {ETIQUETA_DESTINO[t]}
-          </label>
-        ))}
-        <p className="flex min-h-11 items-center gap-2 text-xs opacity-85">
-          <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          Cerrar o salir de una app siempre pregunta. No se puede apagar.
-        </p>
-        <p className="flex min-h-11 items-center gap-2 text-xs opacity-85">
-          <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          Pulsar Esc dos veces seguidas siempre para a Astraura. Si tocas el ratón o el teclado mientras actúa, se pausa: tu entrada gana.
-        </p>
-        <label className="flex flex-col gap-1">
-          <span>Tiempo para responder a una confirmación: {a.cuentaAtras} s (si no respondes, es «No»)</span>
-          <input type="range" min={1} max={10} step={1} value={a.cuentaAtras} aria-label="Segundos para responder a una confirmación" onChange={(e) => guardar({ cuentaAtras: Number(e.target.value) })} className="min-h-11" />
-        </label>
-      </Seccion>
-
-      <Seccion titulo="Atajos" nota="Graba combinaciones de teclas. No se pueden repetir.">
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <span>Hablar</span>
-            <span className="flex-1">{a.atajos.hablar}</span>
-            <button
-              type="button"
-              className={cn(CONTROL, "px-2 text-xs", { "bg-cyan-100 text-cyan-600": grabandoAtajo === "hablar" })}
-              onClick={() => setGrabandoAtajo("hablar")}
-              aria-label="Grabar nuevo atajo para hablar"
-            >
-              Grabar
-            </button>
-          </div>
-          <div className="flex items-center gap-2">
-            <span>Abri r</span>
-            <span className="flex-1">{a.atajos.abrir}</span>
-            <button
-              type="button"
-              className={cn(CONTROL, "px-2 text-xs", { "bg-cyan-100 text-cyan-600": grabandoAtajo === "abrir" })}
-              onClick={() => setGrabandoAtajo("abrir")}
-              aria-label="Grabar nuevo atajo para abrir"
-            >
-              Grabar
-            </button>
-          </div>
-          {grabandoAtajo && (
-            <p className="text-xs opacity-80">Presiona la combinación de teclas...</p>
-          )}
+    <>
+      <div data-testid="ajustes-control-directo" className={cn("space-y-3", compact ? "text-xs" : "text-sm")}>
+        <header className="flex items-start gap-2">
+          <MousePointer2 className="mt-0.5 h-4 w-4 shrink-0 text-cyan-300" aria-hidden="true" />
           <p className="text-xs opacity-80">
-            Esc dos veces lo para todo (no se puede cambiar)
+            Astraura puede actuar en tu pantalla cuando se lo pides. Aquí eliges cómo, con qué modelos, dónde y qué sale de este aparato.
+            {a.primerUso === "pendiente" && " Tu primer uso será un ensayo: verás el plan sin que toque nada."}
           </p>
-        </div>
-      </Seccion>
+        </header>
 
-      <Seccion titulo="Modelos por capa" nota="Hasta dónde puede salir cada capa. Las IAs locales instantáneas (BitNet, Bonsai, Needle) van siempre primero.">
-        {CAPAS_CONTROL.map((c) => (
-          <label key={c} className="flex flex-col gap-1">
-            <span>{ETIQUETA_CAPA[c]}</span>
-            <select
-              className={CONTROL}
-              value={a.capas[c]}
-              disabled={c === "reflejo"}
-              aria-describedby={c === "reflejo" ? "nota-reflejo" : undefined}
-              onChange={(e) => cambiarCapa(c, e.target.value as PoliticaCapa)}
-            >
-              {POLITICAS_CAPA.map((p) => <option key={p} value={p}>{ETIQUETA_POLITICA[p]}</option>)}
-            </select>
-            {c === "reflejo" && <span id="nota-reflejo" className="text-xs opacity-70">El reflejo no usa modelo: siempre se resuelve en este aparato.</span>}
-          </label>
-        ))}
-        {pendienteSalida && (
-          <div role="alertdialog" aria-label="Qué sale de este aparato" className="rounded-lg border border-amber-400/50 bg-amber-400/10 p-2">
-            <p className="text-xs font-medium">Con este cambio, estos datos saldrían de este aparato:</p>
-            <ul className="mt-1 list-disc pl-4 text-xs">
-              {receptoresPendientes.map((r) => <li key={r.id}><strong>{r.quien}</strong>: {r.que}</li>)}
-            </ul>
-            <div className="mt-2 flex gap-2">
-              <button type="button" className={cn(CONTROL, "px-3")} onClick={aceptarSalida}>Aceptar y aplicar</button>
-              <button type="button" className={cn(CONTROL, "px-3")} onClick={() => setPendienteSalida(null)}>Cancelar</button>
-            </div>
+        <Seccion titulo="Modo por defecto" nota="El primer uso siempre es un ensayo, elijas lo que elijas.">
+          <div role="radiogroup" aria-label="Modo por defecto" className="grid grid-cols-2 gap-2">
+            {MODOS_CONTROL.map((m) => {
+              const bloqueado = m === "conducir" && !a.conducirPermitido;
+              return (
+                <label key={m} className={cn("flex min-h-11 cursor-pointer items-start gap-2 rounded-lg border p-2", a.modo === m ? "border-cyan-400/60 bg-cyan-400/10" : "border-white/10", bloqueado && "cursor-not-allowed opacity-50")}>
+                  <input type="radio" name="modo-control" value={m} checked={a.modo === m} disabled={bloqueado} onChange={() => guardar({ modo: m })} className="mt-1" />
+                  <span>
+                    <span className="block font-medium">{ETIQUETA_MODO[m]}</span>
+                    <span className="block text-xs opacity-75">{NOTA_MODO[m]}</span>
+                  </span>
+                </label>
+              );
+            })}
           </div>
-        )}
-        <label className="flex flex-col gap-1">
-          <span>Umbral de riesgo del decisor: {a.umbralDecisor.toFixed(2)} (más bajo pregunta más)</span>
-          <input type="range" min={0.2} max={0.95} step={0.05} value={a.umbralDecisor} aria-label="Umbral de riesgo del decisor" onChange={(e) => guardar({ umbralDecisor: Number(e.target.value) })} className="min-h-11" />
-        </label>
-      </Seccion>
+          <label className="flex min-h-11 items-center gap-2">
+            <input type="checkbox" checked={a.conducirPermitido} onChange={(e) => guardar({ conducirPermitido: e.target.checked, ...(e.target.checked ? {} : a.modo === "conducir" ? { modo: "fondo" as const } : {}) })} />
+            Permitir que Astraura conduzca (mueva el puntero y el teclado como tú)
+          </label>
+          {a.primerUso !== "pendiente" && (
+            <button type="button" className={cn(CONTROL, "px-3")} onClick={() => guardar({ primerUso: "pendiente" })}>
+              Volver a empezar con un ensayo
+            </button>
+          )}
+        </Seccion>
 
-      <Seccion titulo="Qué sale de este aparato" nota="Quién recibe qué con los ajustes de ahora. Nunca se envían claves.">
-        <ul className="space-y-1 text-xs" aria-label="Receptores de datos">
-          {receptores.map((r) => (
-            <li key={r.id} className="flex items-start gap-2">
-              <ShieldCheck className={cn("mt-0.5 h-3.5 w-3.5 shrink-0", r.externo ? "text-amber-300" : "text-emerald-300")} aria-hidden="true" />
-              <span><strong>{r.quien}</strong>{r.externo && (a.consentimiento.receptores.includes(r.id) ? " (aceptado)" : " (sin aceptar)")}: {r.que}</span>
-            </li>
+        <Seccion titulo="Orbe" nota="Qué hace el orbe de Astraura al tocarlo o al mantenerlo pulsado.">
+          <label className="flex flex-col gap-1">
+            <span>Al tocar el orbe</span>
+            <select className={CONTROL} value={a.orbe.pulsar} onChange={(e) => guardar({ orbe: { pulsar: e.target.value as AjustesControlDirecto["orbe"]["pulsar"] } })}>
+              <option value="control-directo">Abrir el control directo</option>
+              <option value="voz">Hablar con Astraura</option>
+            </select>
+          </label>
+          <label className="flex flex-col gap-1">
+            <span>Al mantenerlo pulsado</span>
+            <select className={CONTROL} value={a.orbe.mantener} onChange={(e) => guardar({ orbe: { mantener: e.target.value as AjustesControlDirecto["orbe"]["mantener"] } })}>
+              <option value="menu-astraura">Menú de Astraura (chat, conversación en vivo, Exocórtex)</option>
+              <option value="menu-starseed">Menú StarSeed (deslizar para abrir)</option>
+              <option value="control-directo">Abrir el control directo</option>
+            </select>
+          </label>
+        </Seccion>
+
+        <Seccion titulo="Confirmaciones" nota="Si una acción tiene riesgo, Astraura pregunta antes. Puedes elegir dónde preguntar siempre.">
+          {TIPOS_DESTINO_CONTROL.map((t) => (
+            <label key={t} className="flex min-h-11 items-center gap-2">
+              <input type="checkbox" checked={a.confirmaciones[t]} onChange={(e) => guardar({ confirmaciones: { [t]: e.target.checked } })} />
+              Preguntar antes de acciones con riesgo en: {ETIQUETA_DESTINO[t]}
+            </label>
           ))}
-        </ul>
-      </Seccion>
-
-      <Seccion titulo="Límites" nota="Astraura se detiene al llegar a cualquiera de los dos.">
-        <div className="grid grid-cols-2 gap-2">
+          <p className="flex min-h-11 items-center gap-2 text-xs opacity-85">
+            <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            Cerrar o salir de una app siempre pregunta. No se puede apagar.
+          </p>
+          <p className="flex min-h-11 items-center gap-2 text-xs opacity-85">
+            <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            Pulsar Esc dos veces seguidas siempre para a Astraura. Si tocas el ratón o el teclado mientras actúa, se pausa: tu entrada gana.
+          </p>
           <label className="flex flex-col gap-1">
-            <span>Turnos por petición</span>
-            <input type="number" min={1} max={30} className={CONTROL} value={a.limites.turnos} onChange={(e) => guardar({ limites: { turnos: Number(e.target.value) } })} />
+            <span>Tiempo para responder a una confirmación: {a.cuentaAtras} s (si no respondes, es «No»)</span>
+            <input type="range" min={1} max={10} step={1} value={a.cuentaAtras} aria-label="Segundos para responder a una confirmación" onChange={(e) => guardar({ cuentaAtras: Number(e.target.value) })} className="min-h-11" />
           </label>
-          <label className="flex flex-col gap-1">
-            <span>Segundos por petición</span>
-            <input type="number" min={10} max={900} className={CONTROL} value={a.limites.segundos} onChange={(e) => guardar({ limites: { segundos: Number(e.target.value) } })} />
-          </label>
-        </div>
-      </Seccion>
+        </Seccion>
 
-      <Seccion titulo="Destinos y permisos" nota="Dónde puede actuar Astraura y con cuánto permiso.">
-        {TIPOS_DESTINO_CONTROL.map((t) => (
-          <label key={t} className="flex flex-col gap-1">
-            <span>{ETIQUETA_DESTINO[t]}</span>
-            <select className={CONTROL} value={a.destinos[t]} onChange={(e) => guardar({ destinos: { [t]: e.target.value as AjustesControlDirecto["destinos"][typeof t] } })}>
-              {NIVELES_DESTINO_AJUSTE.map((n) => <option key={n} value={n}>{ETIQUETA_NIVEL[n]}</option>)}
+        <Seccion titulo="Atajos" nota="Graba combinaciones de teclas. No se pueden repetir.">
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <span>Hablar</span>
+              <span className="flex-1">{a.atajos.hablar}</span>
+              <button
+                type="button"
+                className={cn(CONTROL, "px-2 text-xs", { "bg-cyan-100 text-cyan-600": grabandoAtajo === "hablar" })}
+                onClick={() => setGrabandoAtajo("hablar")}
+                aria-label="Grabar nuevo atajo para hablar"
+              >
+                Grabar
+              </button>
+            </div>
+            <div className="flex items-center gap-2">
+              <span>Abri r</span>
+              <span className="flex-1">{a.atajos.abrir}</span>
+              <button
+                type="button"
+                className={cn(CONTROL, "px-2 text-xs", { "bg-cyan-100 text-cyan-600": grabandoAtajo === "abrir" })}
+                onClick={() => setGrabandoAtajo("abrir")}
+                aria-label="Grabar nuevo atajo para abrir"
+              >
+                Grabar
+              </button>
+            </div>
+            {grabandoAtajo && (
+              <p className="text-xs opacity-80">Presiona la combinación de teclas...</p>
+            )}
+            <p className="text-xs opacity-80">
+              Esc dos veces lo para todo (no se puede cambiar)
+            </p>
+          </div>
+        </Seccion>
+
+        <Seccion titulo="Modelos por capa" nota="Hasta dónde puede salir cada capa. Las IAs locales instantáneas (BitNet, Bonsai, Needle) van siempre primero.">
+          {CAPAS_CONTROL.map((c) => (
+            <label key={c} className="flex flex-col gap-1">
+              <span>{ETIQUETA_CAPA[c]}</span>
+              <select
+                className={CONTROL}
+                value={a.capas[c]}
+                disabled={c === "reflejo"}
+                aria-describedby={c === "reflejo" ? "nota-reflejo" : undefined}
+                onChange={(e) => cambiarCapa(c, e.target.value as PoliticaCapa)}
+              >
+                {POLITICAS_CAPA.map((p) => <option key={p} value={p}>{ETIQUETA_POLITICA[p]}</option>)}
+              </select>
+              {c === "reflejo" && <span id="nota-reflejo" className="text-xs opacity-70">El reflejo no usa modelo: siempre se resuelve en este aparato.</span>}
+            </label>
+          ))}
+          {pendienteSalida && (
+            <div role="alertdialog" aria-label="Qué sale de este aparato" className="rounded-lg border border-amber-400/50 bg-amber-400/10 p-2">
+              <p className="text-xs font-medium">Con este cambio, estos datos saldrían de este aparato:</p>
+              <ul className="mt-1 list-disc pl-4 text-xs">
+                {receptoresPendientes.map((r) => <li key={r.id}><strong>{r.quien}</strong>: {r.que}</li>)}
+              </ul>
+              <div className="mt-2 flex gap-2">
+                <button type="button" className={cn(CONTROL, "px-3")} onClick={aceptarSalida}>Aceptar y aplicar</button>
+                <button type="button" className={cn(CONTROL, "px-3")} onClick={() => setPendienteSalida(null)}>Cancelar</button>
+              </div>
+            </div>
+          )}
+          <label className="flex flex-col gap-1">
+            <span>Umbral de riesgo del decisor: {a.umbralDecisor.toFixed(2)} (más bajo pregunta más)</span>
+            <input type="range" min={0.2} max={0.95} step={0.05} value={a.umbralDecisor} aria-label="Umbral de riesgo del decisor" onChange={(e) => guardar({ umbralDecisor: Number(e.target.value) })} className="min-h-11" />
+          </label>
+        </Seccion>
+
+        <Seccion titulo="Qué sale de este aparato" nota="Quién recibe qué con los ajustes de ahora. Nunca se envían claves.">
+          <ul className="space-y-1 text-xs" aria-label="Receptores de datos">
+            {receptores.map((r) => (
+              <li key={r.id} className="flex items-start gap-2">
+                <ShieldCheck className={cn("mt-0.5 h-3.5 w-3.5 shrink-0", r.externo ? "text-amber-300" : "text-emerald-300")} aria-hidden="true" />
+                <span><strong>{r.quien}</strong>{r.externo && (a.consentimiento.receptores.includes(r.id) ? " (aceptado)" : " (sin aceptar)")}: {r.que}</span>
+              </li>
+            ))}
+          </ul>
+        </Seccion>
+
+        <Seccion titulo="Límites" nota="Astraura se detiene al llegar a cualquiera de los dos.">
+          <div className="grid grid-cols-2 gap-2">
+            <label className="flex flex-col gap-1">
+              <span>Turnos por petición</span>
+              <input type="number" min={1} max={30} className={CONTROL} value={a.limites.turnos} onChange={(e) => guardar({ limites: { turnos: Number(e.target.value) } })} />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span>Segundos por petición</span>
+              <input type="number" min={10} max={900} className={CONTROL} value={a.limites.segundos} onChange={(e) => guardar({ limites: { segundos: Number(e.target.value) } })} />
+            </label>
+          </div>
+        </Seccion>
+
+        <Seccion titulo="Destinos y permisos" nota="Dónde puede actuar Astraura y con cuánto permiso.">
+          {TIPOS_DESTINO_CONTROL.map((t) => (
+            <label key={t} className="flex flex-col gap-1">
+              <span>{ETIQUETA_DESTINO[t]}</span>
+              <select className={CONTROL} value={a.destinos[t]} onChange={(e) => guardar({ destinos: { [t]: e.target.value as AjustesControlDirecto["destinos"][typeof t] } })}>
+                {NIVELES_DESTINO_AJUSTE.map((n) => <option key={n} value={n}>{ETIQUETA_NIVEL[n]}</option>)}
+              </select>
+            </label>
+          ))}
+          <label className="flex flex-col gap-1">
+            <span>Cómo llegar a otras neuronas</span>
+            <select className={CONTROL} value={a.transporte} onChange={(e) => guardar({ transporte: e.target.value as AjustesControlDirecto["transporte"] })}>
+              {TRANSPORTES_CONTROL.map((t) => <option key={t} value={t}>{ETIQUETA_TRANSPORTE[t]}</option>)}
             </select>
           </label>
-        ))}
-        <label className="flex flex-col gap-1">
-          <span>Cómo llegar a otras neuronas</span>
-          <select className={CONTROL} value={a.transporte} onChange={(e) => guardar({ transporte: e.target.value as AjustesControlDirecto["transporte"] })}>
-            {TRANSPORTES_CONTROL.map((t) => <option key={t} value={t}>{ETIQUETA_TRANSPORTE[t]}</option>)}
-          </select>
-        </label>
-      </Seccion>
+        </Seccion>
 
-      <Seccion titulo="Entrada" nota="Sensibilidad y velocidad del puntero">
-        <div className="grid grid-cols-2 gap-2">
-          <label className="flex flex-col gap-1">
-            <span>Tolerancia</span>
-            <select className={CONTROL} aria-label="Tolerancia de entrada" value={a.entrada.tolerancia} onChange={(e) => guardar({ entrada: { tolerancia: e.target.value as ToleranciaEntrada, velocidad: a.entrada.velocidad } })} >
-              <option value="sensible">Sensible: pequeños movimientos activan la acción rápidamente</option>
-              <option value="estandar">Estándar: comportamiento normal</option>
-              <option value="asistida">Asistida: el modelo ayuda a completar la intención</option>
-            </select>
+        <Seccion titulo="Entrada" nota="Sensibilidad y velocidad del puntero">
+          <div className="grid grid-cols-2 gap-2">
+            <label className="flex flex-col gap-1">
+              <span>Tolerancia</span>
+              <select className={CONTROL} aria-label="Tolerancia de entrada" value={a.entrada.tolerancia} onChange={(e) => guardar({ entrada: { tolerancia: e.target.value as ToleranciaEntrada, velocidad: a.entrada.velocidad } })} >
+                <option value="sensible">Sensible: pequeños movimientos activan la acción rápidamente</option>
+                <option value="estandar">Estándar: comportamiento normal</option>
+                <option value="asistida">Asistida: el modelo ayuda a completar la intención</option>
+              </select>
+            </label>
+            <label className="flex flex-col gap-1">
+              <span>Velocidad</span>
+              <select className={CONTROL} aria-label="Velocidad de entrada" value={a.entrada.velocidad} onChange={(e) => guardar({ entrada: { tolerancia: a.entrada.tolerancia, velocidad: e.target.value as VelocidadEntrada } })} >
+                <option value="lenta">Lenta</option>
+                <option value="normal">Normal</option>
+                <option value="rapida">Rápida</option>
+              </select>
+            </label>
+          </div>
+        </Seccion>
+
+        <Seccion titulo="Compañero en pantalla">
+          <label className="flex min-h-11 items-center gap-2">
+            <input type="checkbox" checked={a.companero.mostrar} onChange={(e) => guardar({ companero: { mostrar: e.target.checked } })} />
+            Mostrar el compañero que vuela hasta donde va a actuar
           </label>
           <label className="flex flex-col gap-1">
-            <span>Velocidad</span>
-            <select className={CONTROL} aria-label="Velocidad de entrada" value={a.entrada.velocidad} onChange={(e) => guardar({ entrada: { tolerancia: a.entrada.tolerancia, velocidad: e.target.value as VelocidadEntrada } })} >
+            <span>Velocidad del vuelo (con «reducir movimiento» no vuela: aparece)</span>
+            <select className={CONTROL} value={a.companero.velocidad} onChange={(e) => guardar({ companero: { velocidad: e.target.value as AjustesControlDirecto["companero"]["velocidad"] } })}>
               <option value="lenta">Lenta</option>
               <option value="normal">Normal</option>
               <option value="rapida">Rápida</option>
             </select>
           </label>
-        </div>
-      </Seccion>
+        </Seccion>
 
-      <Seccion titulo="Compañero en pantalla">
-        <label className="flex min-h-11 items-center gap-2">
-          <input type="checkbox" checked={a.companero.mostrar} onChange={(e) => guardar({ companero: { mostrar: e.target.checked } })} />
-          Mostrar el compañero que vuela hasta donde va a actuar
-        </label>
-        <label className="flex flex-col gap-1">
-          <span>Velocidad del vuelo (con «reducir movimiento» no vuela: aparece)</span>
-          <select className={CONTROL} value={a.companero.velocidad} onChange={(e) => guardar({ companero: { velocidad: e.target.value as AjustesControlDirecto["companero"]["velocidad"] } })}>
-            <option value="lenta">Lenta</option>
-            <option value="normal">Normal</option>
-            <option value="rapida">Rápida</option>
-          </select>
-        </label>
-      </Seccion>
-
-      <Seccion titulo="Voz" nota="Configuración del motor de oído y salida de voz">
-        <div className="grid grid-cols-2 gap-2">
+        <Seccion titulo="Voz" nota="Configuración del motor de oído y salida de voz">
+          <div className="grid grid-cols-2 gap-2">
+            <label className="flex flex-col gap-1">
+              <span>La voz no sale de esta neurona</span>
+              <input
+                type="checkbox"
+                checked={a.voz.soloLocal}
+                onChange={(e) => guardar({ voz: { ...a.voz, soloLocal: e.target.checked } })} />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span>Idioma</span>
+              <select className={CONTROL} aria-label="Idioma de voz" value={a.voz.idioma} onChange={(e) => guardar({ voz: { ...a.voz, idioma: e.target.value as AjustesVozControl["idioma"] } })} >
+                <option value="auto">Auto</option>
+                <option value="es">Español</option>
+                <option value="en">Inglés</option>
+              </select>
+            </label>
+          </div>
           <label className="flex flex-col gap-1">
-            <span>La voz no sale de esta neurona</span>
+            <span>Hablar respuestas</span>
             <input
               type="checkbox"
-              checked={a.voz.soloLocal}
-              onChange={(e) => guardar({ voz: { ...a.voz, soloLocal: e.target.checked } })} />
+              checked={a.voz.hablarRespuestas}
+              onChange={(e) => guardar({ voz: { ...a.voz, hablarRespuestas: e.target.checked } })} />
           </label>
           <label className="flex flex-col gap-1">
-            <span>Idioma</span>
-            <select className={CONTROL} aria-label="Idioma de voz" value={a.voz.idioma} onChange={(e) => guardar({ voz: { ...a.voz, idioma: e.target.value as AjustesVozControl["idioma"] } })} >
-              <option value="auto">Auto</option>
-              <option value="es">Español</option>
-              <option value="en">Inglés</option>
+            <span>Motor de voz</span>
+            <select className={CONTROL} aria-label="Motor de voz" disabled>
+              <option value="">Ningún motor fijado (usará el por defecto)</option>
+              <option value="parakeet-v3">parakeet-v3 (local)</option>
+              <option value="vibeasr-158">vibeasr-158 (local)</option>
+              <option value="moonshine">moonshine (local)</option>
+              <option value="navegador">navegador (navegador)</option>
+            </select>
+            <span className="text-xs opacity-75">(solo muestra el motor actual; la selección viene de los ajustes de cuenta)</span>
+          </label>
+          <label className="flex flex-col gap-1">
+            <span>Velocidad de voz</span>
+            <select className={CONTROL} aria-label="Velocidad de voz" value={a.voz.velocidadVoz} onChange={(e) => guardar({ voz: { ...a.voz, velocidadVoz: Number(e.target.value) } })} >
+              <option value={0.5}>0.5 (lenta)</option>
+              <option value={1.0} selected>1.0 (normal)</option>
+              <option value={1.5}>1.5 (rápida)</option>
+              <option value={2.0}>2.0 (muy rápida)</option>
             </select>
           </label>
-        </div>
-        <label className="flex flex-col gap-1">
-          <span>Hablar respuestas</span>
-          <input
-            type="checkbox"
-            checked={a.voz.hablarRespuestas}
-            onChange={(e) => guardar({ voz: { ...a.voz, hablarRespuestas: e.target.checked } })} />
-        </label>
-        <label className="flex flex-col gap-1">
-          <span>Motor de voz</span>
-          <select className={CONTROL} aria-label="Motor de voz" disabled>
-            <option value="">Ningún motor fijado (usará el por defecto)</option>
-            <option value="parakeet-v3">parakeet-v3 (local)</option>
-            <option value="vibeasr-158">vibeasr-158 (local)</option>
-            <option value="moonshine">moonshine (local)</option>
-            <option value="navegador">navegador (navegador)</option>
-          </select>
-          <span className="text-xs opacity-75">(solo muestra el motor actual; la selección viene de los ajustes de cuenta)</span>
-        </label>
-        <label className="flex flex-col gap-1">
-          <span>Velocidad de voz</span>
-          <select className={CONTROL} aria-label="Velocidad de voz" value={a.voz.velocidadVoz} onChange={(e) => guardar({ voz: { ...a.voz, velocidadVoz: Number(e.target.value) } })} >
-            <option value={0.5}>0.5 (lenta)</option>
-            <option value={1.0} selected>1.0 (normal)</option>
-            <option value={1.5}>1.5 (rápida)</option>
-            <option value={2.0}>2.0 (muy rápida)</option>
-          </select>
-        </label>
-        <div className="mt-4 pt-4 border-t border-amber-500/20">
-          <p className="text-xs opacity-80">Motores disponibles:</p>
-          <p className="text-xs opacity-75" id="oido-disponible">
-            {a.voz.soloLocal
-              ? "• Ningún motor cumple los criterios (solo local)"
-              : "• Motores disponibles: parakeet-v3, vibeasr-158, moonshine, navegador, malla"}
+          <div className="mt-4 pt-4 border-t border-amber-500/20">
+            <p className="text-xs opacity-80">Motores disponibles:</p>
+            <p className="text-xs opacity-75" id="oido-disponible">
+              {a.voz.soloLocal
+                ? "• Ningún motor cumple los criterios (solo local)"
+                : "• Motores disponibles: parakeet-v3, vibeasr-158, moonshine, navegador, malla"}
+            </p>
+          </div>
+          {a.voz.soloLocal && (
+            <>
+              <p className="mt-2 text-xs text-amber-300" id="falta-oido-local">Falta un oído local</p>
+              <button
+                type="button"
+                className={cn(CONTROL, "mt-2 px-3 text-xs", { "bg-cyan-100 text-cyan-600": true })} onClick={() => window.open("https://example.com/library", "_blank")}
+                aria-label="Instalar motor de oído desde la Librería">
+                Instalar desde la Librería
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            className={cn(CONTROL, "mt-2 px-3 text-xs", { "bg-cyan-100 text-cyan-600": true })} onClick={() => alHablar?.()} aria-label="Probar voz">
+            Probar voz
+          </button>
+          <p className="mt-2 text-xs opacity-75">
+            {a.voz.soloLocal ? " (solo motores locales disponibles)" : ""}
           </p>
-        </div>
-        {a.voz.soloLocal && (
-          <>
-            <p className="mt-2 text-xs text-amber-300" id="falta-oido-local">Falta un oído local</p>
-            <button
-              type="button"
-              className={cn(CONTROL, "mt-2 px-3 text-xs", { "bg-cyan-100 text-cyan-600": true })} onClick={() => window.open("https://example.com/library", "_blank")}
-              aria-label="Instalar motor de oído desde la Librería">
-              Instalar desde la Librería
-            </button>
-          </>
-        )}
-        <button
-          type="button"
-          className={cn(CONTROL, "mt-2 px-3 text-xs", { "bg-cyan-100 text-cyan-600": true })} onClick={() => alHablar?.()} aria-label="Probar voz">
-          Probar voz
-        </button>
-        <p className="mt-2 text-xs opacity-75">
-          {a.voz.soloLocal ? " (solo motores locales disponibles)" : ""}
-        </p>
-      </Seccion>
+        </Seccion>
 
-      <Seccion titulo="Perfiles de control" nota="Guarda estos ajustes en un archivo o importa los de otra persona. Importar nunca baja la seguridad que ya tienes.">
-        <label className="flex flex-col gap-1">
-          <span>Nombre del perfil</span>
-          <input className={CONTROL} value={nombrePerfil} onChange={(e) => setNombrePerfil(e.target.value)} maxLength={80} />
-        </label>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className={cn(CONTROL, "inline-flex items-center gap-1 px-3")} onClick={exportar}>
-            <Download className="h-4 w-4" aria-hidden="true" /> Exportar perfil
+        <Seccion titulo="Perfiles de control" nota="Guarda estos ajustes en un archivo o importa los de otra persona. Importar nunca baja la seguridad que ya tienes.">
+          <label className="flex flex-col gap-1">
+            <span>Nombre del perfil</span>
+            <input className={CONTROL} value={nombrePerfil} onChange={(e) => setNombrePerfil(e.target.value)} maxLength={80} />
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={cn(CONTROL, "inline-flex items-center gap-1 px-3")} onClick={exportar}>
+              <Download className="h-4 w-4" aria-hidden="true" /> Exportar perfil
+            </button>
+            <button type="button" className={cn(CONTROL, "inline-flex items-center gap-1 px-3")} onClick={() => archivoRef.current?.click()}>
+              <Upload className="h-4 w-4" aria-hidden="true" /> Importar perfil
+            </button>
+            <input ref={archivoRef} type="file" accept="application/json,.json" className="sr-only" aria-label="Archivo de perfil de control" onChange={alElegirArchivo} />
+          </div>
+          {avisoPerfil && (
+            <p role="status" className={cn("text-xs", avisoPerfil.ok ? "text-emerald-300" : "text-amber-300")}>{avisoPerfil.texto}</p>
+          )}
+        </Seccion>
+
+        <Seccion titulo="Diagnóstico" nota="Revisa capas, permisos y prueba el control directo con herramientas de ensayo.">
+          <button
+            type="button"
+            onClick={abrirDiagnostico}
+            disabled={diagnosticoCargando}
+            className={cn(CONTROL, "inline-flex items-center gap-1.5 px-3", diagnosticoCargando && "opacity-45 cursor-not-allowed")}
+          >
+            {diagnosticoCargando ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Terminal className="h-4 w-4" />}
+            {diagnosticoCargando ? "Cargando…" : "Revisar control directo"}
           </button>
-          <button type="button" className={cn(CONTROL, "inline-flex items-center gap-1 px-3")} onClick={() => archivoRef.current?.click()}>
-            <Upload className="h-4 w-4" aria-hidden="true" /> Importar perfil
-          </button>
-          <input ref={archivoRef} type="file" accept="application/json,.json" className="sr-only" aria-label="Archivo de perfil de control" onChange={alElegirArchivo} />
-        </div>
-        {avisoPerfil && (
-          <p role="status" className={cn("text-xs", avisoPerfil.ok ? "text-emerald-300" : "text-amber-300")}>{avisoPerfil.texto}</p>
-        )}
-      </Seccion>
-    </div>
+        </Seccion>
+      </div>
+      {portal}
+    </>
   );
 }
 

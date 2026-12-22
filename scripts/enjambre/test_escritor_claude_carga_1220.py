@@ -57,8 +57,8 @@ class TestCargaEscritorClaudeCorrecto(unittest.TestCase):
         self.assertIn("workspace-write", orden)
         self.assertIn("-C", orden)
 
-    def test_copia_buena_permite_tsc_y_vitest(self):
-        """La copia buena tiene --allowedTools con npx tsc y npx vitest."""
+    def test_copia_buena_permite_vitest_y_tsc_solo_por_turno(self):
+        """La copia buena tiene --allowedTools con vitest y con tsc solo por su turno (NIV1222B)."""
         ruta_buena = os.path.join(AQUÍ, "..", "enjambre", "escritor_claude_plan.py")
 
         # Cargar la buena usando importlib
@@ -69,7 +69,8 @@ class TestCargaEscritorClaudeCorrecto(unittest.TestCase):
 
         orden = mod.orden_claude_escribir("test", "/tmp")
         orden_str = " ".join(orden)
-        self.assertIn("Bash(npx tsc:", orden_str)
+        self.assertNotIn("Bash(npx tsc:", orden_str)
+        self.assertIn("scripts/enjambre/tsc-turno.sh", orden_str)
         self.assertIn("Bash(npx vitest:", orden_str)
 
 

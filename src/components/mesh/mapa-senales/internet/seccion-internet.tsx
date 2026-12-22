@@ -6,12 +6,15 @@ import { useAjustesInternet } from "@/lib/malla/internet/use-ajustes-internet";
 import { TextosInternet } from "@/lib/malla/internet/tipos";
 import { TEXTOS_INTERNET, TEXTOS_EXTRA_INTERNET } from "@/lib/malla/internet/textos-internet";
 import type { Audiencia, EstadoConexion, FuenteLimitada } from "@/lib/malla/internet/tipos";
+import { TarjetaInternetGratuito } from "./tarjeta-internet-gratuito";
+import { SugerenciasAntenas } from "./sugerencias-antenas";
 import { InterruptorModoBanco } from "./interruptor-modo-banco";
 import { RacionBanco } from "./racion-banco";
 import { InterruptorModoMesh } from "./interruptor-modo-mesh";
 import { SugerenciaModoBanco } from "./sugerencia-modo-banco";
 import { leerConexion, suscribirConexion } from "@/lib/malla/internet/lector-conexion";
 import { clasificarConexion } from "@/lib/malla/internet/conexion-limitada";
+import { estadoPuerta, suscribirPuerta } from "@/lib/malla/puerta/servicio";
 import { debeSugerir, registrarNegativa } from "@/lib/malla/internet/sugerencia-banco";
 
 type Props = {
@@ -104,7 +107,8 @@ export function SeccionInternet({ textos, extra, clasificacion: clasificacionPro
     if (!usaCalculoInterno) return;
     const actualizar = () => {
       const declarada = leerDeclarada();
-      const conexion = leerConexion({ navigator: { connection: (window.navigator as any).connection } });
+      // INT1222-E: en la app, lo que dice el sistema de esta conexión.
+      const conexion = leerConexion({ navigator: { connection: (window.navigator as any).connection }, nativa: { medida: () => estadoPuerta().conexionMedida } });
       const resultado = clasificarConexion({
         declarada,
         nativaMedida: conexion.nativaMedida,
@@ -112,12 +116,12 @@ export function SeccionInternet({ textos, extra, clasificacion: clasificacionPro
         saveData: conexion.saveData,
         effectiveType: conexion.effectiveType,
       });
-      setClasificacionInterna({ estado: resultado.estado, fuente: resultado.fuente });
+      setClasificacionInterna((a) => (a.estado === resultado.estado && a.fuente === resultado.fuente ? a : { estado: resultado.estado, fuente: resultado.fuente }));
     };
 
     actualizar();
-    const desuscribir = suscribirConexion({ navigator: { connection: (window.navigator as any).connection } }, actualizar);
-    return desuscribir;
+    const bajas = [suscribirConexion({ navigator: { connection: (window.navigator as any).connection } }, actualizar), suscribirPuerta(actualizar)];
+    return () => bajas.forEach((b) => b());
   }, [usaCalculoInterno]);
 
   const clasificacion = clasificacionProp ?? clasificacionInterna;
@@ -167,6 +171,8 @@ export function SeccionInternet({ textos, extra, clasificacion: clasificacionPro
 
   return (
     <section aria-label="Internet compartido" className="space-y-3">
+      <TarjetaInternetGratuito />
+      <SugerenciasAntenas />
       <p role="status" aria-live="polite" className="text-[11px] text-white/80">
         <span>{textoEstado}</span>
         {textoFuente !== null && (

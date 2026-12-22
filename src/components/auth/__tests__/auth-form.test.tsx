@@ -19,6 +19,7 @@ const sim = vi.hoisted(() => ({
     iniciarRito: vi.fn(),
     navegarSuave: vi.fn(),
     olvidar: vi.fn(),
+    vecesFiltrada: vi.fn(),
     sugerido: null as string | null,
 }));
 
@@ -34,8 +35,18 @@ vi.mock("@/lib/entorno/deteccion-entorno", () => ({
     olvidarEmailSugerido: sim.olvidar,
 }));
 vi.mock("@/lib/aurora/voz-starseed/motor", () => ({ precalentar: async () => undefined }));
+// Reglas reales; solo se simula la consulta de filtradas: ninguna prueba sale a la red.
+vi.mock("@/lib/auth/contrasena-segura", async (original) => ({
+    ...(await original<typeof import("@/lib/auth/contrasena-segura")>()),
+    vecesFiltrada: sim.vecesFiltrada,
+}));
 
 import { AuthForm } from "../auth-form";
+import { AVISO_TERMINOS_RED, VERSION_TERMINOS_RED } from "@/lib/legal/terminos-red";
+import { _reiniciarCacheAvisosParaPruebas, estadoAviso, marcarAviso } from "@/lib/sync/avisos-cuenta";
+
+/** Contraseña de ejemplo que cumple las reglas del registro (≥ 10, letras y números). */
+const ejemplo = "luna verde 42";
 
 const respuesta = (cuerpo: unknown, ok = true) => ({ ok, json: async () => cuerpo }) as unknown as Response;
 
@@ -43,12 +54,18 @@ function escribir(etiqueta: string | RegExp, valor: string) {
     fireEvent.change(screen.getByLabelText(etiqueta), { target: { value: valor } });
 }
 
+const casillaTerminos = () => screen.getByRole("checkbox", { name: /acepto los términos y las políticas/ }) as HTMLInputElement;
+const aceptarTerminos = () => fireEvent.click(casillaTerminos());
+
 beforeEach(() => {
     vi.clearAllMocks();
+    window.localStorage.clear();
+    _reiniciarCacheAvisosParaPruebas();
     sim.sugerido = null;
     sim.signIn.mockResolvedValue({ error: null });
     sim.signUp.mockResolvedValue({ error: null, data: { session: { access_token: "a" } } });
     sim.setSession.mockResolvedValue({ error: null });
+    sim.vecesFiltrada.mockResolvedValue(0);
     window.history.pushState({}, "", "/login");
 });
 
@@ -171,11 +188,12 @@ describe("AuthForm · crear cuenta", () => {
         const alEntrar = vi.fn();
         render(<AuthForm pestanaInicial="signup" onEntrado={alEntrar} />);
         escribir("Correo", "ana@star.seed");
-        escribir("Contraseña", "secreto1");
-        escribir("Confirmar contraseña", "secreto1");
+        escribir("Contraseña", ejemplo);
+        escribir("Confirmar contraseña", ejemplo);
+        aceptarTerminos();
         fireEvent.click(screen.getByRole("button", { name: "Crear mi cuenta" }));
         await waitFor(() => expect(sim.navegarSuave).toHaveBeenCalledWith(expect.anything(), "/bienvenida"));
-        expect(sim.signUp).toHaveBeenCalledWith(expect.objectContaining({ email: "ana@star.seed", password: "secreto1" }));
+        expect(sim.signUp).toHaveBeenCalledWith(expect.objectContaining({ email: "ana@star.seed", password: ejemplo }));
         expect(sim.iniciarRito).toHaveBeenCalled();
         expect(alEntrar).toHaveBeenCalledWith("registro");
     });
@@ -184,8 +202,9 @@ describe("AuthForm · crear cuenta", () => {
         sim.signUp.mockResolvedValue({ error: null, data: { session: null } });
         render(<AuthForm pestanaInicial="signup" />);
         escribir("Correo", "ana@correo.com");
-        escribir("Contraseña", "secreto1");
-        escribir("Confirmar contraseña", "secreto1");
+        escribir("Contraseña", ejemplo);
+        escribir("Confirmar contraseña", ejemplo);
+        aceptarTerminos();
         fireEvent.click(screen.getByRole("button", { name: "Crear mi cuenta" }));
         const aviso = await screen.findByRole("status");
         expect(aviso.textContent).toContain("No se abrió sesión automática");
@@ -196,11 +215,85 @@ describe("AuthForm · crear cuenta", () => {
         sim.signUp.mockResolvedValue({ error: { message: "User already registered" }, data: { session: null } });
         render(<AuthForm pestanaInicial="signup" />);
         escribir("Correo", "ana@correo.com");
-        escribir("Contraseña", "secreto1");
-        escribir("Confirmar contraseña", "secreto1");
+        escribir("Contraseña", ejemplo);
+        escribir("Confirmar contraseña", ejemplo);
+        aceptarTerminos();
         fireEvent.click(screen.getByRole("button", { name: "Crear mi cuenta" }));
         const alerta = await screen.findByRole("alert");
         expect(alerta.textContent).toContain("Ese correo ya tiene cuenta. Inicia sesión.");
+    });
+
+    /** Rellena «Crear cuenta» con esa contraseña (dos veces), acepta los términos y pulsa el botón. */
+    function crearCon(clave: string) {
+        render(<AuthForm pestanaInicial="signup" />);
+        escribir("Correo", "ana@star.seed");
+        escribir("Contraseña", clave);
+        escribir("Confirmar contraseña", clave);
+        aceptarTerminos();
+        fireEvent.click(screen.getByRole("button", { name: "Crear mi cuenta" }));
+    }
+
+    it("una contraseña corta se explica y no llega a crear la cuenta", async () => {
+        crearCon("luna42");
+        expect((await screen.findByRole("alert")).textContent).toBe("Usa al menos 10 caracteres.");
+        expect(sim.vecesFiltrada).not.toHaveBeenCalled();
+        expect(sim.signUp).not.toHaveBeenCalled();
+        expect(screen.getByRole("button", { name: "Crear mi cuenta" })).toBeEnabled();
+    });
+
+    it("una contraseña filtrada avisa y no llega a crear la cuenta", async () => {
+        sim.vecesFiltrada.mockResolvedValue(3);
+        crearCon(ejemplo);
+        expect((await screen.findByRole("alert")).textContent).toBe(
+            "Esta contraseña aparece en filtraciones conocidas de otros sitios (3 veces). Elige otra que no uses en ningún otro lado.",
+        );
+        expect(sim.signUp).not.toHaveBeenCalled();
+        expect(screen.getByRole("button", { name: "Crear mi cuenta" })).toBeEnabled();
+    });
+
+    it("si no se puede comprobar (sin red), la cuenta se crea igual", async () => {
+        sim.vecesFiltrada.mockResolvedValue(null);
+        crearCon(ejemplo);
+        await waitFor(() => expect(sim.signUp).toHaveBeenCalledTimes(1));
+    });
+});
+
+describe("AuthForm · términos", () => {
+    const rellenar = () => {
+        escribir("Correo", "ana@star.seed");
+        escribir("Contraseña", ejemplo);
+        escribir("Confirmar contraseña", ejemplo);
+    };
+
+    it("sin aceptarlos no se crea la cuenta, y se dice por qué", async () => {
+        const { container } = render(<AuthForm pestanaInicial="signup" />);
+        rellenar();
+        expect(casillaTerminos().checked).toBe(false);
+        expect(casillaTerminos().required).toBe(true);
+        // Aunque el envío se salte la validación del navegador.
+        fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+        expect((await screen.findByRole("alert")).textContent).toContain("acepta los términos");
+        expect(sim.signUp).not.toHaveBeenCalled();
+    });
+
+    it("la cuenta guarda qué versión se aceptó y cuándo", async () => {
+        render(<AuthForm pestanaInicial="signup" />);
+        rellenar();
+        aceptarTerminos();
+        fireEvent.click(screen.getByRole("button", { name: "Crear mi cuenta" }));
+        await waitFor(() => expect(sim.navegarSuave).toHaveBeenCalled());
+        const { data } = sim.signUp.mock.calls[0][0].options;
+        expect(data.terminos_version).toBe(VERSION_TERMINOS_RED);
+        expect(Number.isNaN(Date.parse(data.terminos_aceptados_en))).toBe(false);
+        expect(estadoAviso(AVISO_TERMINOS_RED).estado).toBe("hecho");
+    });
+
+    it("si ya se aceptaron en la guía, la casilla llega marcada; «Entrar» no la enseña", () => {
+        marcarAviso(AVISO_TERMINOS_RED, "hecho");
+        render(<AuthForm pestanaInicial="signup" />);
+        expect(casillaTerminos().checked).toBe(true);
+        fireEvent.click(screen.getByRole("tab", { name: "Entrar" }));
+        expect(screen.queryByRole("checkbox")).toBeNull();
     });
 });
 

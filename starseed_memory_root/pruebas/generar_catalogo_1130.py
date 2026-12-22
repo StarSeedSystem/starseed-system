@@ -227,9 +227,37 @@ for p in itertools.combinations_with_replacement(PLATAFORMAS, 2):
     if frozenset(p) not in CUBIERTAS:
         pon("F16", f"F16-{p[0]}-{p[1]}", f"Pareja de sistemas sin aparato: {p[0]} con {p[1]}", "falta-aparato", falta="hace falta un aparato con ese sistema y la app instalada")
 
+# F17 · Internet gratuito por la malla (INT1222). Guion en architecture/internet-gratuito-malla-1222.md §9.
+# Se lee en enlaces.log: «internet-gratuito activo=… con-limite=… wifi=… ofrece=… otras-cuentas=… kbps=…».
+VERSION_17 = "la primera versión de la app con INT1222-C y E"
+for a in APARATOS:
+    pon("F17", f"F17-{cod(a)}-limite", f"{nom(a)} sabe si su conexión tiene límite de datos", "direccion", a=a, falta=VERSION_17,
+        aprobado="con-limite= en la línea internet-gratuito coincide con lo que marca su sistema")
+    pon("F17", f"F17-{cod(a)}-reparto", f"{nom(a)} da a la malla como mucho lo mismo que usa, por cada antena", "direccion", a=a,
+        falta="aceptar los términos del internet gratuito en ese aparato", aprobado="kbps= de cada antena no pasa de la mitad de lo medido y lo recibido no lo supera")
+for a in ("tableta", "telefono", "mac"):
+    for clave, medio in (("wifi", "la misma wifi"), ("bluetooth", "Bluetooth, sin wifi común")):
+        pon("F17", f"F17-{cod(a)}-otra-cuenta-{clave}", f"{nom(a)} y un aparato de otra cuenta se unen solos por {medio}", "persona", a=a,
+            falta="un aparato con la app y otra cuenta, con los términos aceptados", aprobado="otras-cuentas=1 en los dos en menos de un minuto, sin preguntar nada")
+pon("F17", "F17-navegar-por-otra-cuenta", "Un aparato sin internet abre una web por el aparato de otra cuenta", "persona", a="tableta", carril=None,
+    falta="un aparato con la app y otra cuenta", aprobado="la web carga; no se ven su nombre, sus archivos ni sus otras neuronas")
+pon("F17", "F17-datos-limitados", "Con datos móviles limitados no se ofrece nada sin un límite escrito a mano", "persona", a="telefono",
+    falta="quitar la wifi del teléfono un minuto", aprobado="con-limite=si y ofrece= dice que está pausado; 0 bytes dados a otros")
+NODO = "un cable de red o una antena USB en la Maggabox y su contraseña de administrador"
+for clave, texto, bien in (
+        ("emite", "la Maggabox emite «StarSeed Internet Libre»", "la red aparece en los teléfonos y la Maggabox sigue con internet"),
+        ("ventana", "un teléfono sin la app se conecta y ve la bienvenida sola", "se abre sin teclear nada; antes de aceptar no carga ninguna web y después sí"),
+        ("casa-cerrada", "un invitado no llega a los aparatos de la casa", "http://192.168.0.1 no carga desde la red gratuita"),
+        ("limite", "un invitado no pasa del límite por persona", "la velocidad medida no pasa del límite puesto en el nodo"),
+        ("vuelve", "al irse y volver, la bienvenida sale otra vez", "tras dos minutos fuera, la ventana se abre de nuevo"),
+        ("app-entra-sola", "un teléfono con la app entra sin ventana", "wifi=dentro y navega, también con los datos móviles encendidos")):
+    pon("F17", f"F17-nodo-{clave}", f"Wi-Fi gratuito: {texto}", "persona", a="maggabox", falta=NODO, aprobado=bien)
+pon("F17", "F17-dos-nodos", "Caminar de un nodo a otro sin perder la llamada", "falta-aparato", a="maggabox",
+    falta="hace falta un segundo nodo; depende de INT1222-H", aprobado="ni ventana ni cambio de dirección; la llamada no se corta")
+
 FAMILIAS = {"F1": "Verse y vincularse", "F2": "Mensajes", "F3": "Archivos y carpetas", "F4": "Control remoto", "F5": "Llamadas", "F6": "Internet compartido",
             "F7": "Capas de conciencia y capacidades", "F8": "Almacenamientos de cerebros", "F9": "Sesiones en vivo y transmisiones", "F10": "Actualizaciones",
-            "F11": "Versiones y medios", "F12": "Robustez", "F13": "Seguridad y permisos", "F14": "Canales de dirección", "F15": "Nodos", "F16": "Sin aparato hoy"}
+            "F11": "Versiones y medios", "F12": "Robustez", "F13": "Seguridad y permisos", "F14": "Canales de dirección", "F15": "Nodos", "F16": "Sin aparato hoy", "F17": "Internet gratuito"}
 assert len({p["id"] for p in PRUEBAS}) == len(PRUEBAS), "ids repetidos"
 resumen = {f: dict(collections.Counter(p["quien"] for p in PRUEBAS if p["familia"] == f)) for f in FAMILIAS}
 salida = {"catalogo": "malla-1130", "version_app": "0.5.1-prueba.73", "aparatos": {k: dict(zip(("nombre", "sistema", "tipo", "codigo"), v)) for k, v in APARATOS.items()},

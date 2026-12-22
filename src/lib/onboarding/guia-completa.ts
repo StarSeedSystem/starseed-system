@@ -47,7 +47,7 @@ export const CLAVES_DEMO_PASO = [
   "gestos-hibridos", "escritorio", "dashboard", "astraura", "perfil", "cerebros", "control-directo",
 ] as const;
 /** Demostraciones del sistema (`demos-sistema.tsx` → `DEMOS_SISTEMA`). */
-export const CLAVES_DEMO_SISTEMA = ["protomolecula", "malla", "capas-conciencia", "neuronas-cerebro"] as const;
+export const CLAVES_DEMO_SISTEMA = ["protomolecula", "malla", "internet-gratuito", "capas-conciencia", "neuronas-cerebro"] as const;
 /** Demostraciones de la red (`demos-red.tsx` → `DEMOS_RED`). */
 export const CLAVES_DEMO_RED = [
   "pilar-politica", "pilar-educacion", "pilar-cultura", "libreria-biblioteca", "genesis", "personalizacion-segura",
@@ -83,13 +83,13 @@ export interface CapituloGuia {
 export const CAPITULOS_GUIA: readonly CapituloGuia[] = [
   { id: "bienvenida", titulo: "Bienvenida", resumen: "Qué es StarSeed OS." },
   { id: "trinity", titulo: "Menú StarSeed y gestos", resumen: "El orbe, los cuatro menús del Menú StarSeed y cómo se abren." },
-  { id: "sistema", titulo: "El sistema", resumen: "Protomolécula, malla, capas de conciencia, neuronas y cerebro." },
+  { id: "sistema", titulo: "El sistema", resumen: "Protomolécula, malla, internet gratuito, capas de conciencia, neuronas y cerebro." },
   { id: "red", titulo: "La red", resumen: "Los tres pilares: política, educación y cultura." },
   { id: "libreria", titulo: "Librería y Biblioteca", resumen: "El catálogo de la red y lo que tú guardas." },
   { id: "genesis", titulo: "Genesis y PoliGenesis", resumen: "Pedir cambios del sistema, tú o tu grupo." },
   { id: "personalizacion", titulo: "Personalización segura", resumen: "Cambiarlo todo, con un núcleo que nada quita." },
   { id: "espacio", titulo: "Tu espacio", resumen: "Escritorio, dashboard, Astraura, perfil y cerebro." },
-  { id: "cuenta", titulo: "Tu cuenta", resumen: "Crear una cuenta, entrar o explorar sin ella." },
+  { id: "cuenta", titulo: "Tu cuenta", resumen: "Los términos, crear una cuenta, entrar o explorar sin ella." },
 ];
 
 /* ─────────────────────────────────── Pasos ─────────────────────────────────── */
@@ -286,6 +286,7 @@ export const PASOS_GUIA: readonly PasoGuia[] = [
   /* ── El sistema ── */
   deTema(temaPorClave("protomolecula")!, "sistema", "protomolecula", "horizon", "Abrir la Protomolécula"),
   deTema(temaPorClave("malla")!, "sistema", "malla", "zenith", "Abrir la red mesh"),
+  deTema(temaPorClave("internet-gratuito")!, "sistema", "internet-gratuito", "horizon", "Abrir el internet gratuito"),
   deTema(temaPorClave("capas-conciencia")!, "sistema", "capas-conciencia", "aurora", "Ver mis capas de conciencia"),
   deTema(temaPorClave("neuronas-cerebro")!, "sistema", "neuronas-cerebro", "anchor", "Abrir mi cerebro"),
 
@@ -446,6 +447,16 @@ export const PASOS_GUIA: readonly PasoGuia[] = [
   },
   /* ── Tu cuenta ── */
   {
+    // El texto entero sale de `lib/legal/terminos-red.ts`; aquí se lee y se acepta (`paso-interactivo.tsx`).
+    id: "terminos",
+    capitulo: "cuenta",
+    titulo: "Los términos de la red",
+    texto: "Antes de crear tu cuenta, lee cómo se usa StarSeed OS y qué política sigue cada área: Política, Educación, Cultura, grupos y páginas, Librería, Astraura y la malla. Abre la parte que quieras. Explorar sin cuenta no te pide aceptarlos.",
+    voz: "Estos son los términos de la red, área por área. Léelos y acéptalos para crear tu cuenta.",
+    demo: null,
+    acento: "logic",
+  },
+  {
     id: "cuenta",
     capitulo: "cuenta",
     titulo: "Crea tu cuenta o entra",
@@ -462,6 +473,10 @@ export const PASOS_GUIA: readonly PasoGuia[] = [
 ];
 
 /* ─────────────────────────────── Navegación y progreso ─────────────────────────────── */
+
+/** Pasos donde la persona decide algo además de leer: sus controles están en `onboarding/paso-interactivo.tsx`. */
+export const PASOS_CON_DECISION = ["internet-gratuito", "terminos"] as const;
+export type PasoConDecision = (typeof PASOS_CON_DECISION)[number];
 
 export const TOTAL_PASOS = PASOS_GUIA.length;
 export const ULTIMO_PASO = TOTAL_PASOS - 1;

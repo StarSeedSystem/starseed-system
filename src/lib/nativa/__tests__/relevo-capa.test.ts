@@ -61,3 +61,23 @@ describe("ACT1114H · relevo de capa en la misma sesión", () => {
     expect(identidadWeb(null)).toBeNull();
   });
 });
+
+describe("REL1222A · Android: el relevo nunca con la app a la vista", () => {
+  it("a la vista (o sin dato): espera, con su motivo", () => {
+    const r = decidirRelevoNativo(estado(), ctx({ android: true, visible: true }));
+    expect(r.accion).toBe("esperar");
+    expect(r.motivo).toMatch(/^android-a-la-vista/);
+    expect(decidirRelevoNativo(estado(), ctx({ android: true })).accion).toBe("esperar");
+  });
+  it("en segundo plano y momento seguro: aplicar", () => {
+    expect(decidirRelevoNativo(estado(), ctx({ android: true, visible: false })).accion).toBe("aplicar");
+  });
+  it("en segundo plano pero en llamada: sigue esperando por la llamada", () => {
+    const r = decidirRelevoNativo(estado(), ctx({ android: true, visible: false, enLlamada: true }));
+    expect(r.accion).toBe("esperar");
+    expect(r.motivo).not.toMatch(/android/);
+  });
+  it("escritorio: como siempre, aunque esté a la vista", () => {
+    expect(decidirRelevoNativo(estado(), ctx({ android: false, visible: true })).accion).toBe("aplicar");
+  });
+});

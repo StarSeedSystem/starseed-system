@@ -29,6 +29,10 @@ export interface ContextoRelevo {
   enLinea: boolean;
   /** Capas que ya se pidieron en esta página: no se repite (sin bucles si una no se puede aplicar). */
   yaPedidas: ReadonlySet<string>;
+  /** REL1222A · la app es la de Android (el relevo mata el proceso; no hay recarga en el mismo proceso). */
+  android?: boolean;
+  /** REL1222A · la página está a la vista (document.visibilityState === "visible"). Sin dato: a la vista. */
+  visible?: boolean;
 }
 
 /**
@@ -64,6 +68,11 @@ export function decidirRelevoNativo(e: EstadoServidorLocal | null, ctx: Contexto
     topeRecargas: 1,
   });
   if (d === "al-dia") return { accion: "nada", motivo: "la capa lista trae la misma web que corre", clave, decision: d };
+  // REL1222A · En Android el relevo cierra la app (proceso nuevo) y Android 10+ puede no dejar reabrirla: el 22-12 las dos
+  // neuronas «se salieron solas» justo al abrirlas (relevo a los 5 s de cargar). A la vista, nunca: se hace al dejarla atrás.
+  if (d === "aplicar" && ctx.android && ctx.visible !== false) {
+    return { accion: "esperar", motivo: "android-a-la-vista: el relevo cierra la app; se hará al dejarla en segundo plano", clave, decision: d };
+  }
   if (d === "aplicar") return { accion: "aplicar", motivo: "capa lista y momento seguro", clave, decision: d };
   if (d === "tope") return { accion: "nada", motivo: "tope", clave, decision: d };
   return { accion: "esperar", motivo: d, clave, decision: d };

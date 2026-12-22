@@ -923,6 +923,19 @@ async function recibirNeurona(cuerpo: unknown, via: ViaMensaje | Promise<ViaMens
     // AUD1117·F7: se ENTREGÓ por la malla (no por el servidor): UNA línea por mensaje, sin el texto.
     if (viaEntra.medio !== "servidor") emisorMalla().mensaje("entregado", c.mid, viaEntra.medio);
     if (nuevo) void aplicarPendientesDe(c.mid);
+    // BAN1222B · toda llamada que llega deja su línea (el espejo la lleva a la Mac), también la que no va a sonar.
+    if (c.ll) {
+        const ll = c.ll;
+        void import("@/lib/llamadas/voz-datos/diagnostico")
+            .then((d) =>
+                d.anotarLlamada(
+                    "senal-recibida",
+                    c.de.n ?? null,
+                    `llamada-llega sesion=${(ll.sesion ?? "-").slice(0, 8)} via=${ll.via} nuevo=${nuevo ? "si" : "no"} medio=${viaEntra.medio}`,
+                ),
+            )
+            .catch(() => undefined);
+    }
     // (NEU1107A) Una llamada por internet suena aquí (una sola vez, aunque llegue por dos caminos).
     if (nuevo && c.ll?.via === "sistema-llamadas" && c.ll.sesion) {
         void import("./llamadas-neurona")

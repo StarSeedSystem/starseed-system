@@ -15,6 +15,7 @@
 
 import { avisoResuelto, estadoAviso, marcarAviso } from "@/lib/sync/avisos-cuenta";
 import { safeGet, safeSet } from "@/lib/safe-storage";
+import { PASOS_GUIA } from "./guia-completa";
 
 /** Marca local histórica («1» = vista). Se conserva por compatibilidad hacia atrás. */
 export const CLAVE_GUIA_VISTA_LOCAL = "starseed.guide.seen.v1";
@@ -23,7 +24,7 @@ export const CLAVE_GUIA_VISTA_LOCAL = "starseed.guide.seen.v1";
 export const AVISO_GUIA_BIENVENIDA = "guia.bienvenida";
 
 /** Versión actual de la guía: súbela al añadir temas nuevos (§2 de `architecture/guias-introduccion.md`). */
-export const GUIA_VERSION = 2;
+export const GUIA_VERSION = 3;
 
 /** Los diez temas que entraron en la versión 2, en el orden del catálogo único. */
 export const TEMAS_NUEVOS_V2 = [
@@ -39,6 +40,9 @@ export const TEMAS_NUEVOS_V2 = [
   "personalizacion-segura",
 ] as const;
 
+/** Lo que cambió en la versión 3 (INT1222): la malla reescrita, el internet gratuito y los términos completos. */
+export const TEMAS_NUEVOS_V3 = ["malla", "internet-gratuito", "terminos"] as const;
+
 /** Id de la marca de la cuenta para una versión concreta: `guia.bienvenida.v2`, `…v3`… */
 function avisoVersion(version: number): string {
   return `${AVISO_GUIA_BIENVENIDA}.v${version}`;
@@ -47,12 +51,13 @@ function avisoVersion(version: number): string {
 /**
  * Temas que le faltan a una cuenta que vio la guía en `versionVista`. Puro: sin almacén.
  * `null`/`undefined` = nunca la vio (entonces la guía entera la espera; esto no son «novedades»).
- * Una cuenta de la versión 1 tiene pendientes los diez temas de §3.
+ * Una cuenta de la versión 1 tiene pendientes también los de la 2. Salen en el orden del catálogo.
  */
 export function temasNuevosPara(versionVista: number | null | undefined): readonly string[] {
   if (versionVista === null || versionVista === undefined) return [];
   if (!Number.isFinite(versionVista) || versionVista >= GUIA_VERSION) return [];
-  return TEMAS_NUEVOS_V2;
+  const pendientes = new Set<string>([...(versionVista < 2 ? TEMAS_NUEVOS_V2 : []), ...TEMAS_NUEVOS_V3]);
+  return PASOS_GUIA.map((p) => p.id).filter((id) => pendientes.has(id));
 }
 
 function vistaEnEsteMedio(): boolean {

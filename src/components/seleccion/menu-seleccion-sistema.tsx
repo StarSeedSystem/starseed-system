@@ -15,7 +15,7 @@
  * La lógica pura (qué acciones salen) vive en `lib/seleccion/acciones-seleccion.ts`.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
   BookmarkPlus,
@@ -45,6 +45,7 @@ import { capturarSeleccionEditable, type ObjetivoEditable } from "@/components/t
 import {
   accionesDisponibles,
   citarParaAstraura,
+  colorResaltadoSiguiente,
   debeElegirPersonalidad,
   opcionesLectura,
   posicionarMenu,
@@ -64,7 +65,9 @@ import {
   seleccionarTodoEn,
   type SeleccionViva,
 } from "@/lib/seleccion/dom-seleccion";
+import { borrarResaltados, pintarResaltados } from "@/lib/seleccion/pintar-resaltados";
 import { conversarConAstraura } from "@/lib/seleccion/puente-astraura";
+import { agregarResaltado, leerResaltados } from "@/lib/seleccion/resaltados";
 import { MarcaSeleccionVisible } from "@/components/seleccion/marca-seleccion-visible";
 
 /** Entradas del registro del clic derecho que también aparecen en «Más». */
@@ -130,12 +133,67 @@ function campoEditableVacio(objetivo: EventTarget | null): HTMLElement | null {
   return !sel || sel.isCollapsed ? campo : null;
 }
 
+const CONTEXTO_RESALTADO = 40;
+
+/**
+ * Texto que se resalta y hasta 40 caracteres a cada lado. El contexto sale del MISMO nodo de texto
+ * porque `pintarResaltados` lo compara dentro de un nodo; los espacios de los bordes de la
+ * selección pasan al contexto porque el texto se guarda recortado.
+ */
+function fragmentoResaltado(texto: string, rango: Range | null): { texto: string; antes: string; despues: string } {
+  const crudo = rango?.toString() ?? "";
+  if (!rango || !crudo.trim()) return { texto: texto.trim(), antes: "", despues: "" };
+  const { startContainer: inicio, endContainer: fin } = rango;
+  const previo = inicio.nodeType === Node.TEXT_NODE ? (inicio.textContent ?? "").slice(0, rango.startOffset) : "";
+  const posterior = fin.nodeType === Node.TEXT_NODE ? (fin.textContent ?? "").slice(rango.endOffset) : "";
+  const margenInicio = crudo.slice(0, crudo.length - crudo.trimStart().length);
+  const margenFin = crudo.slice(crudo.trimEnd().length);
+  return {
+    texto: crudo.trim(),
+    antes: (previo + margenInicio).slice(-CONTEXTO_RESALTADO),
+    despues: (margenFin + posterior).slice(0, CONTEXTO_RESALTADO),
+  };
+}
+
+/** Repinta los resaltados de la ruta actual; borra antes para no acumular ni dejar los de otra ruta. */
+function repintarResaltados(): void {
+  try {
+    borrarResaltados(document);
+    pintarResaltados(document, leerResaltados(window.localStorage, window.location.pathname));
+  } catch {
+    /* almacén bloqueado por el navegador: no hay nada que pintar */
+  }
+}
+
+/** Guarda el resaltado en la ruta actual y dice qué pasó de verdad (el almacén puede estar lleno). */
+function guardarResaltado(s: Instantanea): "guardado" | "repetido" | "fallo" {
+  try {
+    const almacen = window.localStorage;
+    const ruta = window.location.pathname;
+    const previos = leerResaltados(almacen, ruta);
+    const color = colorResaltadoSiguiente(previos.map((r) => r.color));
+    const ahora = Date.now();
+    const datos = { ...fragmentoResaltado(s.texto, s.rango), color, editable: s.editable };
+    if (!agregarResaltado(almacen, ruta, datos, ahora)) return "repetido";
+    // `agregarResaltado` calla si el almacén no deja escribir: se comprueba releyendo.
+    return leerResaltados(almacen, ruta).some((r) => r.t === ahora) ? "guardado" : "fallo";
+  } catch {
+    return "fallo";
+  }
+}
+
+/** Dentro de un campo (también de solo lectura) no se puede pintar: ahí no se ofrece «Resaltar». */
+function esCampo(el: HTMLElement | null): boolean {
+  return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement;
+}
+
 const botonClase =
   "inline-flex h-10 min-w-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-2.5 text-xs font-medium text-white/90 " +
   "transition-colors duration-150 hover:bg-white/15 focus-visible:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300/70";
 
 export function MenuSeleccionSistema() {
   const router = useRouter();
+  const rutaActual = usePathname();
   const aurora = useAurora();
   const [sel, setSel] = useState<Instantanea | null>(null);
   const [caja, setCaja] = useState<SeleccionViva["caja"] | null>(null);
@@ -313,6 +371,11 @@ export function MenuSeleccionSistema() {
     };
   }, [cerrar, programar]);
 
+  // ── Resaltados guardados: al montar y en cada cambio de ruta ───────────────
+  useEffect(() => {
+    repintarResaltados();
+  }, [rutaActual]);
+
   // ── Ejecución (compartida con el clic derecho) ─────────────────────────────
   const ejecutar = useCallback(async (id: IdAccionSeleccion, s: Instantanea) => {
     const restaurar = () => {
@@ -387,6 +450,15 @@ export function MenuSeleccionSistema() {
       case "investigar":
         refRouter.current.push(rutaInvestigar(s.texto));
         break;
+      case "resaltar": {
+        const resultado = guardarResaltado(s);
+        if (resultado === "guardado") {
+          repintarResaltados();
+          toast.success("Resaltado guardado");
+        } else if (resultado === "repetido") toast.message("Ese texto ya estaba resaltado");
+        else toast.error("No se pudo guardar el resaltado en este navegador.");
+        break;
+      }
       case "leer": {
         const motor = refAurora.current;
         if (!motor?.speak) break;
@@ -465,7 +537,7 @@ export function MenuSeleccionSistema() {
         soloLectura: sel.soloLectura,
         puedeCompartir: puedeCompartirAhora(),
         puedeLeer: typeof aurora?.speak === "function",
-      })
+      }).filter((a) => a.id !== "resaltar" || !esCampo(sel.anfitrion))
     : [];
   const principales = acciones.filter((a) => a.grupo === "principal");
   const masAcciones = acciones.filter((a) => a.grupo === "mas");
