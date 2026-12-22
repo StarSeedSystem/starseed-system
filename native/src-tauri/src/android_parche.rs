@@ -29,13 +29,15 @@ const COMPONENTES_FIN: &str = "<!-- STARSEED-SEGUNDO-PLANO:COMPONENTES:FIN -->";
 /// (PRM1221A) MANAGE_EXTERNAL_STORAGE y ACCESS_NOTIFICATION_POLICY: sin declararlos, Android
 /// no lista la app en «Acceso a todos los archivos» ni en «Acceso a No molestar», así que la
 /// lista de permisos de StarSeed nunca podía verlos concedidos (APK 0.6.1-prueba.88 sin ellos).
-pub const PERMISOS: [&str; 11] = [
+/// (INT1222-C) CHANGE_WIFI_STATE: sugerir a Android el Wi-Fi gratuito de StarSeed para que se conecte solo.
+pub const PERMISOS: [&str; 12] = [
     "android.permission.FOREGROUND_SERVICE",
     "android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE",
     "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
     "android.permission.CHANGE_WIFI_MULTICAST_STATE",
     "android.permission.ACCESS_NETWORK_STATE",
     "android.permission.ACCESS_WIFI_STATE",
+    "android.permission.CHANGE_WIFI_STATE",
     "android.permission.POST_NOTIFICATIONS",
     "android.permission.RECEIVE_BOOT_COMPLETED",
     "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
@@ -586,6 +588,18 @@ mod pruebas {
         let puerta = include_str!("../../servidor-local/puerta.cjs");
         for t in [arranque, puerta] {
             assert!(t.contains("\"red.json\"") && t.contains("medida"));
+        }
+    }
+
+    /// (INT1222-C) La app Android y la puerta local entran en el mismo Wi-Fi, con la misma prueba y los mismos archivos.
+    #[test]
+    fn kotlin_entra_sola_en_el_wifi_gratuito() {
+        let arranque = KOTLIN.iter().find(|(n, _)| *n == "ArranqueStarSeed.kt").unwrap().1;
+        assert!(arranque.contains("WifiGratuito.vigilar(app)") && arranque.contains("WifiGratuito.PERMISO ->"));
+        assert!(PERMISOS.contains(&"android.permission.CHANGE_WIFI_STATE"));
+        let puerta = include_str!("../../servidor-local/puerta.cjs");
+        for t in ["\"gratuito.json\"", "\"wifi-gratuito.json\"", "\"StarSeed Internet Libre\"", "\"10.83.0.1\"", "starseed-internet-gratuito|", "/instalado/reto"] {
+            assert!(arranque.contains(t) && puerta.contains(t), "falta {t}");
         }
     }
 }

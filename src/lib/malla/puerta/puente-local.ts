@@ -73,6 +73,21 @@ export async function leerConexionMedida(post: PostLocal): Promise<boolean | nul
   }
 }
 
+/** INT1222-C · «dentro»: en el Wi-Fi gratuito de StarSeed, con paso. «no»: en él, pero el nodo no deja pasar ahora. */
+export type EstadoWifiGratuito = "fuera" | "dentro" | "no";
+
+/** INT1222-C · Permite (o no) que la app entre sola en el Wi-Fi gratuito y dice cómo va. `null` = no se sabe (o la app es anterior). */
+export async function wifiGratuito(post: PostLocal, activo: boolean): Promise<EstadoWifiGratuito | null> {
+  try {
+    const r = await post("portal", JSON.stringify({ activo }), { "content-type": "application/json" });
+    if (!r.ok) return null;
+    const e = ((await r.json()) as { estado?: unknown }).estado;
+    return e === "fuera" || e === "dentro" || e === "no" ? e : null;
+  } catch {
+    return null;
+  }
+}
+
 /** PTA1110A · ¿Hay salida PROPIA? La mide Node con un TCP directo. `null` = Node no contestó. */
 export async function sondaPropiaNode(post: PostLocal, host: string, port: number): Promise<{ ok: boolean; ms: number | null } | null> {
   try {

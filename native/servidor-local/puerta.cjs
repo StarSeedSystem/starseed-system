@@ -17,6 +17,7 @@
 "use strict";
 
 const { execFile } = require("node:child_process");
+const crypto = require("node:crypto");
 const dns = require("node:dns");
 const fs = require("node:fs");
 const http = require("node:http");
@@ -182,6 +183,54 @@ async function conexionMedida(so = process.platform, ejecutar = correr, leer = (
     return !dhcp ? null : /ANDROID_METERED/.test(dhcp) || /41 4e 44 52 4f 49 44 5f 4d 45 54 45 52 45 44/i.test(dhcp.replace(/\s+/g, " ")) ? true : false;
   }
   return null;
+}
+
+// INT1222-C · Lo mismo que emite cualquier nodo (deploy/internet-gratuito/nodo-linux.sh): por eso basta con mirar la dirección propia.
+const WIFI_GRATUITO = { nombre: "StarSeed Internet Libre", puerta: "10.83.0.1", red: /^10\.83\./ };
+
+/** Una petición al portal del nodo: solo a su dirección fija, sin seguir desvíos y con tope de tamaño. `null` si no contesta bien. */
+function pedirPortal(metodo, ruta, cuerpo = "", { host = WIFI_GRATUITO.puerta, port = 80 } = {}) {
+  return new Promise((res) => {
+    const pet = http.request({ host, port, path: ruta, method: metodo, agent: false, timeout: 5000, headers: { host: WIFI_GRATUITO.puerta, "content-type": "application/json", "content-length": Buffer.byteLength(cuerpo) } }, (r) => {
+      let t = "";
+      r.setEncoding("utf8");
+      r.on("data", (x) => { t += x; if (t.length > 8192) pet.destroy(); });
+      r.on("end", () => { try { res(JSON.parse(t)); } catch { res(null); } });
+      r.on("error", () => res(null));
+    });
+    pet.on("timeout", () => pet.destroy());
+    pet.on("error", () => res(null));
+    pet.on("close", () => res(null));
+    pet.end(cuerpo);
+  });
+}
+
+/**
+ * INT1222-C · Si este aparato está en el Wi-Fi gratuito de StarSeed, demuestra que tiene la app y entra sin ventana.
+ * «fuera» = no es esa red · «dentro» = con paso · «no» = el nodo no lo deja ahora. La clave es nueva en cada entrada:
+ * los nodos comprueban que hay una app, no pueden seguir a nadie de un sitio a otro.
+ */
+async function entrarWifiGratuito(interfaces = os.networkInterfaces, pedir = pedirPortal) {
+  const mias = Object.values(interfaces()).flat().map((i) => String((i && i.address) || ""));
+  if (!mias.some((ip) => WIFI_GRATUITO.red.test(ip)) || mias.includes(WIFI_GRATUITO.puerta)) return "fuera";
+  const c = await pedir("GET", "/api/captivo");
+  if (!c || typeof c.captive !== "boolean") return "fuera"; // otra red con las mismas direcciones
+  if (!c.captive) return "dentro";
+  const r = await pedir("GET", "/instalado/reto");
+  if (!r || !/^[\w-]{20,64}$/.test(r.reto) || !/^[0-9a-f]{2}(:[0-9a-f]{2}){5}$/i.test(r.mac)) return "no";
+  const { publicKey, privateKey } = crypto.generateKeyPairSync("ed25519");
+  const firma = crypto.sign(null, Buffer.from(`starseed-internet-gratuito|${r.reto}|${r.mac}`), privateKey).toString("base64");
+  const f = await pedir("POST", "/instalado", JSON.stringify({ reto: r.reto, clave: publicKey.export({ format: "der", type: "spki" }).toString("base64"), firma }));
+  return f && f.ok === true ? "dentro" : "no";
+}
+
+/** INT1222-C · Linux: guarda (o quita) el Wi-Fi gratuito para que se conecte solo, siempre por detrás de cualquier otro. */
+async function recordarWifiGratuito(activo, ejecutar = correr) {
+  const n = WIFI_GRATUITO.nombre;
+  const guardadas = (await ejecutar("nmcli", ["-g", "NAME", "connection", "show"])).split("\n").map((l) => l.trim());
+  const esta = guardadas.includes(n);
+  if (activo && !esta && guardadas.some(Boolean)) await ejecutar("nmcli", ["connection", "add", "type", "wifi", "ifname", "*", "con-name", n, "ssid", n, "connection.autoconnect", "yes", "connection.autoconnect-priority", "-100"]);
+  if (!activo && esta) await ejecutar("nmcli", ["connection", "delete", "id", n]);
 }
 
 /** «valid interface combinations» de `iw`: ¿una misma antena puede ser cliente y punto de acceso a la vez? */
@@ -638,6 +687,40 @@ function crearPuertaLocal(opts) {
     return medida.valor;
   };
 
+  // INT1222-C · Encendido por la página solo con los términos aceptados. En Android lo hace la app nativa: con datos
+  // móviles puestos, lo que sale de Node no va por el Wi-Fi. La página solo deja dicho si está permitido.
+  const gratuito = { activo: null, estado: null, reloj: null, enCurso: false };
+  async function vueltaGratuito() {
+    if (gratuito.enCurso) return;
+    gratuito.enCurso = true;
+    try {
+      const antes = gratuito.estado;
+      gratuito.estado = await (o.entrarWifiGratuito || entrarWifiGratuito)();
+      // Que el sistema se entere ya de que hay paso y cierre su propia ventana.
+      if (process.platform === "linux" && gratuito.estado === "dentro" && antes !== "dentro") await correr("nmcli", ["networking", "connectivity", "check"]);
+    } catch { gratuito.estado = null; } finally { gratuito.enCurso = false; }
+  }
+  function ponerGratuito(activo) {
+    const cambia = gratuito.activo !== activo;
+    gratuito.activo = activo;
+    if (process.platform === "android") {
+      const dir = path.join(os.homedir(), "starseed");
+      try {
+        if (cambia) { fs.writeFileSync(path.join(dir, "gratuito.json.tmp"), JSON.stringify({ activo })); fs.renameSync(path.join(dir, "gratuito.json.tmp"), path.join(dir, "gratuito.json")); }
+        gratuito.estado = JSON.parse(fs.readFileSync(path.join(dir, "wifi-gratuito.json"), "utf8")).estado || null;
+      } catch { gratuito.estado = null; }
+      return;
+    }
+    if (!cambia) return;
+    if (process.platform === "linux" && !o.entrarWifiGratuito) void recordarWifiGratuito(activo).catch(() => undefined);
+    clearInterval(gratuito.reloj);
+    gratuito.estado = null;
+    if (!activo) return;
+    gratuito.reloj = setInterval(vueltaGratuito, 10_000);
+    gratuito.reloj.unref();
+    void vueltaGratuito();
+  }
+
   async function manejar(req, resp) {
     const u = new URL(req.url, "http://x");
     const accion = u.pathname.slice(PREFIJO.length);
@@ -657,6 +740,11 @@ function crearPuertaLocal(opts) {
       if (accion === "estado") return json(resp, 200, { activo, proxy: puertoProxy || null, tuberias: tuberias.size, pagina: hayPaginaViva(), subredes: subredesLocales(o.interfaces).slice(0, 8) /* PTA1108C */, ia: await puertosIaVivos() /* PTA1110A */ });
       if (accion === "antenas") return json(resp, 200, await antenasDelNodo()); // INT1222-I
       if (accion === "conexion") return json(resp, 200, { medida: await medidaReciente() }); // INT1222-E
+      if (accion === "portal") {
+        // INT1222-C
+        ponerGratuito(JSON.parse((await leerCuerpo(req, 1024)).toString("utf8") || "{}").activo === true);
+        return json(resp, 200, { estado: gratuito.activo ? gratuito.estado : null });
+      }
       if (accion === "sonda") {
         // PTA1110A · Solo hosts PÚBLICOS (`resolverSeguro` rechaza lo interno) y solo 443/80: es una prueba de salida, no un conector.
         const c = JSON.parse((await leerCuerpo(req, 1024)).toString("utf8") || "{}");
@@ -872,6 +960,7 @@ function crearPuertaLocal(opts) {
     manejar,
     parar() {
       clearInterval(barrido);
+      clearInterval(gratuito.reloj);
       activo = false;
       pararProxy();
       for (const t of tuberias.values()) cerrarTuberia(t, "parada");
@@ -887,4 +976,4 @@ function habilitada(env) {
   return !(env && String(env.STARSEED_PUERTA) === "0");
 }
 
-module.exports = { PREFIJO, antenasDelNodo, conexionMedida, recibeYEmite, ipInterna, resolverSeguro, dentroDeConcesion, subredesLocales, concesionLimpia, crearPuertaLocal, habilitada };
+module.exports = { PREFIJO, antenasDelNodo, conexionMedida, entrarWifiGratuito, pedirPortal, recordarWifiGratuito, recibeYEmite, ipInterna, resolverSeguro, dentroDeConcesion, subredesLocales, concesionLimpia, crearPuertaLocal, habilitada };

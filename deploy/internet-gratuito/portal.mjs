@@ -321,14 +321,17 @@ const enviar = (res, codigo, texto, tipo = "text/html; charset=utf-8", extra = {
 };
 const json = (res, codigo, o, tipo = "application/json") => enviar(res, codigo, JSON.stringify(o), tipo);
 
-/** El aparato firma `starseed-internet-gratuito|reto|mac` con su clave Ed25519 (SPKI en base64). Un reto, un uso. */
+/** El aparato firma `starseed-internet-gratuito|reto|mac` con su clave (SPKI en base64). Un reto, un uso.
+ * Ed25519 en escritorio; P-256 en Android, que no trae Ed25519 hasta la versión 13. */
 function pruebaInstalado(o, mac) {
   const reto = retos.get(mac);
   retos.delete(mac);
   if (!reto || Date.now() - reto.t > 60_000 || o?.reto !== reto.v) return false;
   try {
     const k = createPublicKey({ key: Buffer.from(String(o.clave), "base64"), format: "der", type: "spki" });
-    return k.asymmetricKeyType === "ed25519" && verify(null, Buffer.from(`starseed-internet-gratuito|${reto.v}|${mac}`), k, Buffer.from(String(o.firma), "base64"));
+    const curva = k.asymmetricKeyType === "ec" && k.asymmetricKeyDetails?.namedCurve === "prime256v1";
+    if (!curva && k.asymmetricKeyType !== "ed25519") return false;
+    return verify(curva ? "sha256" : null, Buffer.from(`starseed-internet-gratuito|${reto.v}|${mac}`), k, Buffer.from(String(o.firma), "base64"));
   } catch {
     return false;
   }

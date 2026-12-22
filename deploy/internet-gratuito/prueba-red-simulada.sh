@@ -110,16 +110,28 @@ v="$(kbps c1)"; if [ "$v" -gt 2000 ] && [ "$v" -lt 5600 ]; then bien "invitado c
 echo "— aparato con StarSeed OS: firma y entra sin ventana, con prioridad"
 cat >"$T/firma.mjs" <<'J'
 import { generateKeyPairSync, sign } from "node:crypto";
-const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+const android = process.argv[2] === "android"; // P-256: Android no trae Ed25519 hasta la versión 13
+const { publicKey, privateKey } = android ? generateKeyPairSync("ec", { namedCurve: "prime256v1" }) : generateKeyPairSync("ed25519");
 const r = await (await fetch("http://10.83.0.1/instalado/reto")).json();
 const msg = process.argv[2] === "mal" ? "otra cosa" : `starseed-internet-gratuito|${r.reto}|${r.mac}`;
-const cuerpo = JSON.stringify({ reto: r.reto, clave: publicKey.export({ type: "spki", format: "der" }).toString("base64"), firma: sign(null, Buffer.from(msg), privateKey).toString("base64") });
+const cuerpo = JSON.stringify({ reto: r.reto, clave: publicKey.export({ type: "spki", format: "der" }).toString("base64"), firma: sign(android ? "sha256" : null, Buffer.from(msg), privateKey).toString("base64") });
 const uno = await fetch("http://10.83.0.1/instalado", { method: "POST", body: cuerpo });
 const dos = await fetch("http://10.83.0.1/instalado", { method: "POST", body: cuerpo });
 console.log(uno.status, dos.status);
 J
 es "firma falsa rechazada" "403 403" "$(en c2 node "$T/firma.mjs" mal)"
 es "firma buena aceptada, y el mismo reto no vale dos veces" "200 403" "$(en c2 node "$T/firma.mjs")"
+es "también con la clave que usa Android" "200 403" "$(en c2 node "$T/firma.mjs" android)"
+en c2 curl -s -o /dev/null -X POST http://10.83.0.1/salir
+es "al salir se queda sin paso" 302 "$(codigo c2 http://ejemplo.prueba/)"
+APP="$AQUI/../../native/servidor-local/puerta.cjs"
+if [ -f "$APP" ]; then
+  es "la app de verdad entra sola" "dentro" "$(en c2 node -e 'require(process.argv[1]).entrarWifiGratuito().then(console.log)' "$APP")"
+  es "y desde ahí navega" 200 "$(codigo c2 http://ejemplo.prueba/)"
+  es "fuera de ese Wi-Fi no pregunta a nadie" "fuera" "$(en casa node -e 'require(process.argv[1]).entrarWifiGratuito().then(console.log)' "$APP")"
+else
+  en c2 node "$T/firma.mjs" >/dev/null
+fi
 v="$(kbps c2 http://ejemplo.prueba:8080/enorme)"; if [ "$v" -gt 5600 ] && [ "$v" -lt 9600 ]; then bien "instalado con tope de 8.000 kb/s: $v kb/s"; else mal "instalado con tope de 8.000 kb/s: $v kb/s"; fi
 
 echo "— cambia de nodo sin enterarse"

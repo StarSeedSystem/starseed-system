@@ -42,7 +42,7 @@ import type { NecesidadVinculo, VinculoVivo } from "@/lib/malla/internet-gratuit
 import { esAppNativa } from "@/lib/nativa/puente";
 import type { LimiteAntena, OfertaInternet } from "@/lib/malla/internet-gratuito/limites-antena";
 import { tocaSondarWeb } from "@/lib/malla/puerta/sonda-economica"; // DIR1129G
-import { activarModoLocal, atenderEntradas, crearAbrirTcpLocal, leerIaLocal, leerSubredesLocales, postLocalPorDefecto, puertaLocalDisponible, respaldoFetchLocal, leerConexionMedida, sondaPropiaNode, type HandleAtencion, type PostLocal } from "@/lib/malla/puerta/puente-local";
+import { activarModoLocal, atenderEntradas, crearAbrirTcpLocal, leerIaLocal, leerSubredesLocales, postLocalPorDefecto, puertaLocalDisponible, respaldoFetchLocal, leerConexionMedida, sondaPropiaNode, wifiGratuito, type EstadoWifiGratuito, type HandleAtencion, type PostLocal } from "@/lib/malla/puerta/puente-local";
 // PTA1108B: el webview, el navegador de la app y las descargas de Rust salen por el proxy local de la puerta.
 import { crearSincroProxy, puenteProxyPorDefecto, textoVia, type PuenteProxy, type SincroProxy } from "@/lib/malla/puerta/proxy-nativo";
 
@@ -89,6 +89,8 @@ export interface EstadoServicioPuerta {
   gratuitoVivo: { oferta: OfertaInternet; limites: LimiteAntena[]; /** Neuronas de otras cuentas unidas ahora, solo para internet público. */ vecinos: number } | null;
   /** INT1222-E · ¿Tiene límite de datos esta conexión, según el sistema? `null` = no lo dice. */
   conexionMedida: boolean | null;
+  /** INT1222-C · Si este aparato está en el Wi-Fi gratuito de StarSeed y si la app ya entró sola. */
+  wifiGratuito: EstadoWifiGratuito | null;
   /** Puerto del proxy HTTP local cuando el modo «salir por la malla» está encendido (para el navegador de la app). */
   proxyLocal: number | null;
   /** PTA1108C · Capas que ESTA neurona alcanza y podría ofrecer (se anuncian solo las que el dueño comparte). */
@@ -117,7 +119,7 @@ export interface EstadoServicioPuerta {
 
 const VACIO: EstadoServicioPuerta = {
   activo: false, nativo: false, conInternet: true, puertas: [], internetPor: null, compartiendo: [], auditoria: [],
-  bytesHoy: { mias: 0, otras: 0 }, preguntas: [], ajustes: AJUSTES_PUERTA_POR_DEFECTO, gratuito: null, gratuitoVivo: null, conexionMedida: null, proxyLocal: null, capasPropias: [],
+  bytesHoy: { mias: 0, otras: 0 }, preguntas: [], ajustes: AJUSTES_PUERTA_POR_DEFECTO, gratuito: null, gratuitoVivo: null, conexionMedida: null, wifiGratuito: null, proxyLocal: null, capasPropias: [],
   actividad: [], carriles: [], bytesPorSegundo: null, avisos: [], preguntaUso: null, preguntaGrande: null, iaPorMalla: [],
   rol: null, movil: { medida: false, bytesHoy: 0 }, ambitoUso: null,
 };
@@ -565,6 +567,8 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
         }
         const sistema = nativo ? await leerConexionMedida(post) : null;
         if (sistema !== estado.conexionMedida) publicar({ conexionMedida: sistema });
+        const wifi = nativo ? await wifiGratuito(post, gratuitoActivo(estado.gratuito ?? leerGratuito())) : null;
+        if (wifi !== estado.wifiGratuito) publicar({ wifiGratuito: wifi });
         fisico = await leerEstadoFisico(sistema);
         // PTA1108C: capas que esta neurona alcanza (servidores propios, LAN, routers).
         try {
