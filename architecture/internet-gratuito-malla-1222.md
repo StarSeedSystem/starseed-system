@@ -75,6 +75,23 @@ Límites que no se pueden quitar: a quien no tiene la app, si se apaga el ancla 
 nuevas salen por otro nodo); la IP pública es la de quien presta internet; y los iPhone cambian de dirección física cada
 dos semanas en redes abiertas, así que estrenan dirección y vuelven a ver la ventana.
 
+### Cómo se coloca cada nodo: antenas detectadas y sugerencias (INT1222-I)
+
+Decisión de Maggasukha (22-12): el cable no es obligatorio. Cable y antenas son dos opciones configurables y el sistema
+se gestiona solo.
+
+- **Cada nodo mira lo que tiene** (`deploy/internet-gratuito/antenas.mjs`; en las neuronas, la acción `antenas` de
+  `puerta.cjs`): qué antenas hay, si pueden emitir, si pueden recibir y emitir a la vez, y por dónde le llega internet.
+- **`nodo-linux.sh --auto` elige y cambia solo:** `libre` (internet por cable u otra antena, y una antena emite),
+  `misma` (una sola antena hace las dos cosas, si su controlador lo permite, a la mitad de velocidad) o `esperar`. Un
+  plan distinto tiene que repetirse tres veces antes de cambiar, para que un parpadeo no tire la red.
+- **Sugerencias** (`sugerencias-antenas.ts`): con las antenas de todas las neuronas de la cuenta dice qué conviene en
+  cada una (cable, antena USB, la misma antena, o nada). Son reglas, no IA: funcionan sin internet.
+- **Astraura** ayuda a aplicarlas con los modelos que la persona tenga puestos, locales o externos. Recibe las antenas y
+  la pregunta; nunca el nombre de la red ni claves.
+- **Avisos:** un aviso por situación y solo del propio aparato, en Notificaciones. Se apaga en la tarjeta. Los chats de
+  grupos y páginas no reciben nada hasta que la persona marca cuáles; se publica en su nombre y sin el nombre del nodo.
+
 ## 4. La ventana de bienvenida
 
 `deploy/internet-gratuito/portal.mjs` · sin dependencias, Node ≥ 18.
@@ -172,9 +189,12 @@ Por eso **el Wi-Fi abierto lo levantan nodos y routers**, y los teléfonos y ord
 | Portal y nodo Linux | Hecho; probado en red simulada con dos nodos y dos aparatos (`prueba-red-simulada.sh`), **sin probar con una antena real** |
 | Router doméstico como antena (`--cable`) | Hecho; mismo camino que la prueba simulada, **sin probar con un router** |
 | Botón «abrir StarSeed OS» de la ventana | Abre la app si el sistema lo permite; la app aún no lleva a esta sección |
+| Antenas detectadas, modo automático y sugerencias (INT1222-I) | Hecho; el modo automático se probó con antenas simuladas. Leer las antenas en una neurona pide una versión nueva de la app |
 
-Maggabox (mirada el 2026-12-22, sin cambiar nada): su Wi-Fi admite emitir, pero es su única conexión a internet. Hace
-falta un cable de red hasta el router de casa, o una antena USB, e instalar `hostapd` y `dnsmasq-base`.
+Maggabox (mirada el 2026-12-22, sin cambiar nada): su Wi-Fi (BCM4331, controlador `b43`) puede emitir, pero no a la vez
+que recibe, y es su única conexión. Tal como está sirve de relevo y de salida para aparatos con StarSeed OS. Para que
+ella misma emita el Wi-Fi abierto le hace falta un cable hasta el router o una antena USB; con `--activar --auto` lo
+detecta y empieza sola.
 
 En el nodo Linux el límite de lo ofrecido se aplica al Wi-Fi gratuito; lo que el propio nodo usa no se frena.
 El primer segundo de cada descarga va sin freno por aparato (sí con el total del nodo): así cuenta nftables.

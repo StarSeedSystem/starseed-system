@@ -4604,3 +4604,4 @@ Pendiente: almacén cifrado del portapapeles (hoy solo memoria de la pestaña) y
 - Nodo: `deploy/internet-gratuito/` (ventana de bienvenida, cortafuegos, velocidad, una sola red entre nodos). `prueba-red-simulada.sh` lo prueba de extremo a extremo; falta una antena real.
 - Una conexión sin clasificar ya no se da por libre en la capa pública: hay que decir que no tiene límite.
 - Ventana completa en `/internet` (símbolo, fondo, guía que acaba en instalar o crear cuenta); el nodo salta a ella y conserva su copia local. Al terminar cualquier opción el nodo abre internet y la ventana se cierra donde el sistema lo permite.
+- Antenas (INT1222-I): cada nodo detecta las suyas y con `--auto` elige solo (cable y antena, la misma antena, o esperar); tarjeta «Cómo colocar tus nodos», aviso en Notificaciones y, si se marca, en chats de grupos. Astraura ayuda con los modelos de cada persona.

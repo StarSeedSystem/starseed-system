@@ -7,6 +7,7 @@ import { TextosInternet } from "@/lib/malla/internet/tipos";
 import { TEXTOS_INTERNET, TEXTOS_EXTRA_INTERNET } from "@/lib/malla/internet/textos-internet";
 import type { Audiencia, EstadoConexion, FuenteLimitada } from "@/lib/malla/internet/tipos";
 import { TarjetaInternetGratuito } from "./tarjeta-internet-gratuito";
+import { SugerenciasAntenas } from "./sugerencias-antenas";
 import { InterruptorModoBanco } from "./interruptor-modo-banco";
 import { RacionBanco } from "./racion-banco";
 import { InterruptorModoMesh } from "./interruptor-modo-mesh";
@@ -169,6 +170,7 @@ export function SeccionInternet({ textos, extra, clasificacion: clasificacionPro
   return (
     <section aria-label="Internet compartido" className="space-y-3">
       <TarjetaInternetGratuito />
+      <SugerenciasAntenas />
       <p role="status" aria-live="polite" className="text-[11px] text-white/80">
         <span>{textoEstado}</span>
         {textoFuente !== null && (

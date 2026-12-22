@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Wi-Fi gratuito de la malla en un nodo Linux (INT1222) · contrato: architecture/internet-gratuito-malla-1222.md
 #   nodo-linux.sh --estado                      mira y no cambia nada
+#   sudo nodo-linux.sh --activar --auto [...]   elige la antena, y la cambia sola si conectas un cable u otra antena
 #   sudo nodo-linux.sh --activar --radio wlan1 [--capacidad KBPS] [--malla IFAZ] [--limitada KBPS:MB_DIA] [--canal N] [--pais ES]
 #   sudo nodo-linux.sh --activar --cable eth1 [...]   la antena es un router cualquiera en modo punto de acceso, sin clave
 #   sudo nodo-linux.sh --desactivar             lo deja como estaba
@@ -25,26 +26,25 @@ leer() { node -e 'const c=JSON.parse(require("fs").readFileSync(process.argv[1],
 faltan() { local f=() x; for x in ip nft tc dnsmasq node iw hostapd; do tiene "$x" || f+=("$x"); done; echo "${f[*]:-}"; }
 salida_actual() { ip -4 route show default 2>/dev/null | sed -n '1s/.* dev \([^ ]*\).*/\1/p'; }
 
+# El servicio y sudo no ven el Node instalado en la carpeta de una persona.
+con_node() {
+  [ ! -x "$AQUI/node" ] || PATH="$AQUI:$PATH"
+  tiene node && return
+  local casa n; casa="$(getent passwd "${SUDO_USER:-$(id -un)}" | cut -d: -f6)"
+  for n in "$casa"/.local/*/bin/node "$casa"/.local/bin/node "$casa"/.nvm/versions/node/*/bin/node; do
+    [ ! -x "$n" ] || { PATH="$PATH:$(dirname "$n")"; return; }
+  done
+}
+
 estado() {
-  decir "Salida a internet: $(salida_actual || true)"
   local f; f="$(faltan)"
   decir "Programas que faltan: ${f:-ninguno}"
-  local d hay=0
-  for d in /sys/class/net/*/wireless; do
-    [ -e "$d" ] || continue
-    hay=1; d="$(basename "$(dirname "$d")")"
-    local phy ap=no
-    phy="phy$(iw dev "$d" info 2>/dev/null | sed -n 's/.*wiphy \([0-9]*\)/\1/p')"
-    iw phy "$phy" info 2>/dev/null | grep -Eq '^\s+\* AP$' && ap=sí
-    if [ "$d" = "$(salida_actual)" ]; then
-      decir "Antena $d: puede emitir=$ap, pero es la que da internet a este nodo: conecta un cable o añade otra antena."
-    else
-      decir "Antena $d: puede emitir=$ap, libre."
-    fi
-  done
-  [ "$hay" = 1 ] || decir "No hay ninguna antena Wi-Fi."
+  ! tiene node || node "$AQUI/antenas.mjs" --estado
   if tiene systemctl && systemctl is-active --quiet "$SERVICIO" 2>/dev/null; then decir "Wi-Fi gratuito: ENCENDIDO"; else decir "Wi-Fi gratuito: apagado"; fi
 }
+
+plan() { node "$AQUI/antenas.mjs" --plan; }
+soltar_antena() { ! tiene nmcli || nmcli device set "$1" managed "$2" >/dev/null 2>&1 || true; }
 
 reglas() { # interfaz malla puerto kbpsInvitado kbpsInstalado
   local g="$1" m="$2" p="$3" bi=$(( $4 * 1000 / 8 )) bs=$(( $5 * 1000 / 8 ))
@@ -137,6 +137,16 @@ servir() {
   radio="$(leer "$c" radio)"; malla="$(leer "$c" malla.interfaz)"; ipmalla="$(leer "$c" malla.ip)"
   puerto="$(leer "$c" puerto)"; puerto="${puerto:-8380}"
   ki="$(leer "$c" kbpsInvitado)"; ki="${ki:-4000}"; ks="$(leer "$c" kbpsInstalado)"; ks="${ks:-$((ki * 2))}"
+  local auto modo="" propia="" elegido=""; auto="$(leer "$c" auto)"
+  if [ "$auto" = true ]; then
+    local antes="" motivo canal_plan
+    while :; do
+      elegido="$(plan)"; IFS='|' read -r modo radio canal_plan motivo <<<"$elegido"
+      [ "$motivo" = "$antes" ] || { decir "$motivo"; antes="$motivo"; }
+      [ "$modo" = esperar ] || break
+      sleep 20
+    done
+  fi
   [ -n "$radio" ] || morir "falta «radio» en $c"
   tmp="$(mktemp -d /run/starseed-gratis.XXXXXX)"
   adelante="$(cat /proc/sys/net/ipv4/ip_forward)"
@@ -155,11 +165,22 @@ servir() {
     ip route flush table 1083 2>/dev/null || true
     ip route del default metric 9000 2>/dev/null || true
     ip link del "$g" 2>/dev/null || true
+    [ -z "$propia" ] || iw dev "$propia" del 2>/dev/null || true
+    # En automático la antena vuelve al sistema: si se fue el cable, recupera el Wi-Fi de siempre.
+    [ "$modo" != libre ] || soltar_antena "$radio" yes
     echo "$adelante" >/proc/sys/net/ipv4/ip_forward
     rm -rf "$tmp"
   }
   trap limpiar EXIT
   trap 'exit 0' INT TERM
+
+  if [ "$modo" = libre ]; then
+    soltar_antena "$radio" no
+  elif [ "$modo" = misma ]; then # una segunda interfaz sobre la misma antena, en el canal del router
+    iw dev ssg0 del 2>/dev/null || true
+    iw dev "$radio" interface add ssg0 type __ap addr "$(sed 's/^../06/' "/sys/class/net/$radio/address")"
+    propia=ssg0; radio=ssg0; soltar_antena ssg0 no
+  fi
 
   ip link del "$g" 2>/dev/null || true
   ip link add "$g" address "$MAC_PUERTA" type bridge
@@ -192,7 +213,7 @@ servir() {
   if [ "$(leer "$c" sinRadio)" = true ]; then
     ip link set "$radio" master "$g"; ip link set "$radio" type bridge_slave isolated on; ip link set "$radio" up
   else
-    local canal pais; canal="$(leer "$c" canal)"; pais="$(leer "$c" pais)"
+    local canal pais; canal="${canal_plan:-$(leer "$c" canal)}"; pais="$(leer "$c" pais)"
     cat >"$tmp/hostapd.conf" <<HOST
 interface=$radio
 bridge=$g
@@ -215,6 +236,14 @@ HOST
   node "$AQUI/portal.mjs" "$c" &
   pids+=($!)
   decir "Wi-Fi gratuito en marcha por $radio${ipmalla:+ · malla $malla $ipmalla}"
+  if [ "$auto" = true ]; then
+    ( distintos=0 # tres miradas seguidas distintas: un parpadeo no apaga la red
+      while sleep 20; do
+        if [ "$(plan)" = "$elegido" ]; then distintos=0; else distintos=$((distintos + 1)); fi
+        [ "$distintos" -lt 3 ] || { decir "cambió la conexión o la antena: se elige otra vez"; exit 0; }
+      done ) &
+    pids+=($!)
+  fi
   # Si cae una pieza se quita todo: systemd lo vuelve a levantar entero.
   wait -n "${pids[@]}" || true
   decir "una pieza se paró: se quita todo"
@@ -222,8 +251,9 @@ HOST
 }
 
 activar() {
-  local radio="" cable="" cap=20000 malla="" limitada="" canal=6 pais=""
+  local radio="" cable="" auto="" cap=20000 malla="" limitada="" canal=6 pais=""
   while [ $# -gt 0 ]; do
+    [ "$1" != --auto ] || { auto=1; shift; continue; }
     [ $# -ge 2 ] || morir "falta el valor de $1"
     case "$1" in
       --radio) radio="$2" ;; --cable) cable="$2" ;; --capacidad) cap="$2" ;; --malla) malla="$2" ;; --limitada) limitada="$2" ;; --canal) canal="$2" ;; --pais) pais="$2" ;;
@@ -243,17 +273,23 @@ activar() {
     [ "$cable" != "$malla" ] || morir "el mismo cable no puede ser la malla y la antena"
     radio="$cable"
   fi
-  [ -n "$cable" ] || [ -e "/sys/class/net/$radio/wireless" ] || morir "indica la antena con --radio (mira --estado)"
-  [ "$radio" != "$(salida_actual)" ] || morir "$radio es la conexión a internet de este nodo: si emite, se queda sin internet. Conecta un cable u otra antena."
+  if [ -n "$auto" ]; then
+    [ -z "$radio" ] || morir "--auto elige la antena: no la indiques"
+  else
+    [ -n "$cable" ] || [ -e "/sys/class/net/$radio/wireless" ] || morir "indica la antena con --radio, o usa --auto (mira --estado)"
+    [ "$radio" != "$(salida_actual)" ] || morir "$radio es la conexión a internet de este nodo. Usa --auto: emite con ella solo si puede hacer las dos cosas."
+  fi
   local ipm=""
   [ -z "$malla" ] || { ipm="$(ip -4 -o addr show dev "$malla" 2>/dev/null | sed -n '1s/.*inet \([0-9.]*\).*/\1/p')"; [ -n "$ipm" ] || morir "$malla no tiene dirección IPv4"; }
   mkdir -p "$DESTINO" /etc/starseed /var/lib/starseed
-  install -m 755 "$AQUI/nodo-linux.sh" "$DESTINO/"; install -m 644 "$AQUI"/{portal,sesiones,pagina,simbolo}.mjs "$DESTINO/"
+  install -m 755 "$AQUI/nodo-linux.sh" "$DESTINO/"; install -m 644 "$AQUI"/{portal,sesiones,pagina,simbolo,antenas}.mjs "$DESTINO/"
+  # El servicio es de root: su Node no puede ser uno que una persona sin permisos pueda cambiar.
+  case "$(readlink -f "$(command -v node)")" in /usr/*) ;; *) install -m 755 "$(readlink -f "$(command -v node)")" "$DESTINO/node" ;; esac
   # Mitad para el nodo y mitad para la malla, sobre el 60 % de la capacidad (contrato §2).
-  RADIO="$radio" CABLE="$cable" TOTAL=$(( cap * 6 / 10 / 2 )) MALLA="$malla" IPM="$ipm" LIM="$limitada" CANAL="$canal" PAIS="$pais" node -e '
+  RADIO="$radio" CABLE="$cable" AUTO="$auto" TOTAL=$(( cap * 6 / 10 / 2 )) MALLA="$malla" IPM="$ipm" LIM="$limitada" CANAL="$canal" PAIS="$pais" node -e '
     const e=process.env,[k,m]=e.LIM.split(":").map(Number),t=+e.TOTAL;
-    process.stdout.write(JSON.stringify({radio:e.RADIO,sinRadio:!!e.CABLE,canal:+e.CANAL,pais:e.PAIS||null,totalKbps:t,kbpsInvitado:Math.min(4000,t),kbpsInstalado:Math.min(8000,t),malla:e.MALLA?{interfaz:e.MALLA,ip:e.IPM}:null,limitada:e.LIM?{kbps:k,mbDia:m}:null},null,2)+"\n")' >"$CONF"
-  if tiene nmcli; then nmcli device set "$radio" managed no || true; fi
+    process.stdout.write(JSON.stringify({auto:!!e.AUTO,radio:e.RADIO,sinRadio:!!e.CABLE,canal:+e.CANAL,pais:e.PAIS||null,totalKbps:t,kbpsInvitado:Math.min(4000,t),kbpsInstalado:Math.min(8000,t),malla:e.MALLA?{interfaz:e.MALLA,ip:e.IPM}:null,limitada:e.LIM?{kbps:k,mbDia:m}:null},null,2)+"\n")' >"$CONF"
+  [ -n "$auto" ] || soltar_antena "$radio" no
   cat >"/etc/systemd/system/$SERVICIO.service" <<UNIT
 [Unit]
 Description=Wi-Fi gratuito de la malla StarSeed
@@ -271,7 +307,7 @@ UNIT
   systemctl restart "$SERVICIO"
   sleep 4
   systemctl is-active --quiet "$SERVICIO" || morir "no arrancó: journalctl -u $SERVICIO -n 40"
-  decir "Encendido. Busca «$SSID» en cualquier aparato."
+  if [ -z "$auto" ]; then decir "Encendido. Busca «$SSID» en cualquier aparato."; else decir "Encendido en automático. $(plan | cut -d'|' -f4)"; fi
 }
 
 desactivar() {
@@ -280,14 +316,15 @@ desactivar() {
   systemctl disable --now "$SERVICIO" 2>/dev/null || true
   rm -f "/etc/systemd/system/$SERVICIO.service" "$CONF"
   systemctl daemon-reload
-  if [ -n "$radio" ] && tiene nmcli; then nmcli device set "$radio" managed yes || true; fi
+  [ -z "$radio" ] || soltar_antena "$radio" yes
   decir "Apagado. Todo queda como estaba."
 }
 
+con_node
 case "${1:---estado}" in
   --estado) estado ;;
   --activar) shift; activar "$@" ;;
   --desactivar) desactivar ;;
   --servir) servir "${2:-$CONF}" ;;
-  *) sed -n '2,8p' "$0"; exit 2 ;;
+  *) sed -n '2,9p' "$0"; exit 2 ;;
 esac

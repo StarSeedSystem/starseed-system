@@ -16,7 +16,9 @@
  */
 "use strict";
 
+const { execFile } = require("node:child_process");
 const dns = require("node:dns");
+const fs = require("node:fs");
 const http = require("node:http");
 const https = require("node:https");
 const net = require("node:net");
@@ -95,6 +97,60 @@ function subredesLocales(interfaces) {
     }
   }
   return out;
+}
+
+const correr = (programa, args) =>
+  new Promise((res) => {
+    const env = { ...process.env, PATH: `${process.env.PATH || ""}:/usr/sbin:/sbin` };
+    execFile(programa, args, { timeout: 4000, windowsHide: true, env }, (e, salida) => res(e ? "" : String(salida)));
+  });
+
+/**
+ * INT1222-I · Antenas y cables de esta máquina, para sugerir cómo colocarla en la malla. Solo capacidades: ni nombres de
+ * red, ni direcciones. `emite`/`aLaVez` = null cuando el sistema no lo dice. En Linux es la misma lectura que
+ * `deploy/internet-gratuito/antenas.mjs`.
+ */
+async function antenasDelNodo(so = process.platform, ejecutar = correr) {
+  if (so === "linux") {
+    const base = "/sys/class/net/";
+    const leer = (r) => { try { return fs.readFileSync(r, "utf8").trim(); } catch { return ""; } };
+    let salida = "";
+    for (const l of (await ejecutar("ip", ["-4", "route", "show", "default"])).split("\n")) if (!salida && !/metric 9000/.test(l)) salida = (l.match(/ dev (\S+)/) || [])[1] || "";
+    const antenas = [];
+    const cables = [];
+    let nombres = [];
+    try { nombres = fs.readdirSync(base).filter((n) => fs.existsSync(`${base}${n}/device`)); } catch { /* sin /sys */ }
+    for (const n of nombres) {
+      if (!fs.existsSync(`${base}${n}/wireless`)) {
+        if (leer(`${base}${n}/type`) === "1") cables.push({ conectado: leer(`${base}${n}/carrier`) === "1", daInternet: n === salida });
+        continue;
+      }
+      const phy = ((await ejecutar("iw", ["dev", n, "info"])).match(/wiphy (\d+)/) || [])[1];
+      const info = phy === undefined ? "" : await ejecutar("iw", ["phy", `phy${phy}`, "info"]);
+      antenas.push({ daInternet: n === salida, emite: info ? /^\s*\* AP$/m.test(info) : null, aLaVez: info ? recibeYEmite(info) : null });
+    }
+    return { so, antenas, cables };
+  }
+  if (so === "darwin") {
+    const puertos = (await ejecutar("networksetup", ["-listallhardwareports"])).split(/\n\s*\n/).map((b) => ({ tipo: (b.match(/Hardware Port: (.+)/) || [])[1] || "", dev: (b.match(/Device: (\S+)/) || [])[1] })).filter((p) => p.dev);
+    const salida = ((await ejecutar("route", ["-n", "get", "default"])).match(/interface: (\S+)/) || [])[1];
+    const conIp = os.networkInterfaces();
+    return {
+      so,
+      antenas: puertos.filter((p) => /Wi-?Fi|AirPort/i.test(p.tipo)).map((p) => ({ daInternet: p.dev === salida, emite: null, aLaVez: null })),
+      cables: puertos.filter((p) => /Ethernet|LAN/i.test(p.tipo) && !/Adapter \(en/i.test(p.tipo)).map((p) => ({ conectado: !!conIp[p.dev], daInternet: p.dev === salida })),
+    };
+  }
+  return { so, antenas: [], cables: [] };
+}
+
+/** «valid interface combinations» de `iw`: ¿una misma antena puede ser cliente y punto de acceso a la vez? */
+function recibeYEmite(info) {
+  return (info.split("valid interface combinations:")[1] || "").split(/\n\s*\* (?=#\{)/).slice(1).some((c) => {
+    if (Number((c.match(/total <= (\d+)/) || [])[1] || 1) < 2) return false;
+    const grupos = [...c.matchAll(/#\{([^}]*)\} <= (\d+)/g)].map((m) => ({ tipos: m[1].split(",").map((x) => x.trim()), max: Number(m[2]) }));
+    return grupos.some((r) => r.tipos.includes("managed") && grupos.some((e) => e.tipos.includes("AP") && (r !== e || r.max >= 2)));
+  });
 }
 
 /** ¿Esta dirección interna está dentro de la concesión? Solo IPv4 y solo rangos concedibles. */
@@ -552,6 +608,7 @@ function crearPuertaLocal(opts) {
         return json(resp, 200, { activo, proxy: puertoProxy || null });
       }
       if (accion === "estado") return json(resp, 200, { activo, proxy: puertoProxy || null, tuberias: tuberias.size, pagina: hayPaginaViva(), subredes: subredesLocales(o.interfaces).slice(0, 8) /* PTA1108C */, ia: await puertosIaVivos() /* PTA1110A */ });
+      if (accion === "antenas") return json(resp, 200, await antenasDelNodo()); // INT1222-I
       if (accion === "sonda") {
         // PTA1110A · Solo hosts PÚBLICOS (`resolverSeguro` rechaza lo interno) y solo 443/80: es una prueba de salida, no un conector.
         const c = JSON.parse((await leerCuerpo(req, 1024)).toString("utf8") || "{}");
@@ -782,4 +839,4 @@ function habilitada(env) {
   return !(env && String(env.STARSEED_PUERTA) === "0");
 }
 
-module.exports = { PREFIJO, ipInterna, resolverSeguro, dentroDeConcesion, subredesLocales, concesionLimpia, crearPuertaLocal, habilitada };
+module.exports = { PREFIJO, antenasDelNodo, recibeYEmite, ipInterna, resolverSeguro, dentroDeConcesion, subredesLocales, concesionLimpia, crearPuertaLocal, habilitada };
