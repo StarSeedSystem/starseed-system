@@ -1,6 +1,6 @@
 {
   "name": "starseed-servidor-ia",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Servidor propio de IA de una neurona (Hono): une los motores locales (BitNet 1.58, Ollama, TurboFieldfare, LM Studio, Laya) tras una sola API compatible con OpenAI para las demás neuronas de la cuenta (architecture/recursos-ia-neurona.md §7)",
   "private": true,
   "type": "module",
