@@ -151,6 +151,48 @@ class NoInsistir(unittest.TestCase):
                 self.assertEqual(R._leer_relanzos(), {"a": [99_990.0]})  # solo lo reciente
 
 
+class KickstartLento(unittest.TestCase):
+    """auto-80dc9c19b: un `kickstart` que no responde no tumba el paso de servicios."""
+    PLISTS = {"com.starseed.mando": {"KeepAlive": True}, "com.starseed.vigilante": {"KeepAlive": True}}
+
+    def correr(self, ordenes, arranca=()):
+        def _c(orden, tope_s=30):
+            ordenes.append((orden, tope_s))
+            if orden[1] == "list":
+                pedidos = [o[-1].rsplit("/", 1)[-1] for o, _ in ordenes if o[1] == "kickstart"]
+                return Hecho(out="".join("%s\t0\t%s\n" % ("99" if e in arranca and e in pedidos else "-", e)
+                                         for e in self.PLISTS))
+            if orden[-1].endswith("com.starseed.mando"):
+                raise subprocess.TimeoutExpired(orden, tope_s)
+            return Hecho()
+        return _c
+
+    def test_sigue_con_los_demas_y_apunta_el_intento(self):
+        ordenes, historial = [], {}
+        r = R.paso_servicios(correr=self.correr(ordenes), plists_fn=lambda: self.PLISTS,
+                             historial=historial, ahora=1000.0)
+        self.assertEqual(r["estado"], "fallo")
+        self.assertIn("relanzados: vigilante", r["detalle"])
+        self.assertIn("mando (launchd no respondió en 60 s", r["detalle"])
+        self.assertEqual(historial["com.starseed.mando"], [1000.0])
+        kicks = [(o, t) for o, t in ordenes if o[1] == "kickstart"]
+        self.assertEqual([t for _, t in kicks], [R.TOPE_KICKSTART_S] * 2)
+        self.assertNotIn("-k", [x for o, _ in kicks for x in o])  # no corta lo que launchd ya levantó
+
+    def test_si_arranco_pese_al_tope_cuenta_como_relanzado(self):
+        r = R.paso_servicios(correr=self.correr([], arranca=("com.starseed.mando",)),
+                             plists_fn=lambda: self.PLISTS, historial={}, ahora=1000.0)
+        self.assertEqual(r["estado"], "reparado")
+        self.assertIn("relanzados: mando, vigilante", r["detalle"])
+
+    def test_con_matar_no_da_por_bueno_el_proceso_visto(self):
+        ordenes = []
+        r = R._kickstart(self.correr(ordenes), "com.starseed.mando", 501, matar=True)
+        self.assertEqual(r.returncode, 124)
+        self.assertEqual(ordenes[0][0], ["launchctl", "kickstart", "-k", "gui/501/com.starseed.mando"])
+        self.assertEqual(len(ordenes), 1)
+
+
 class Reactivar(unittest.TestCase):
     def test_un_paso_que_lanza_no_para_a_los_demas_y_se_publica(self):
         guardados, publicados = [], []
