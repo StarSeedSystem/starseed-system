@@ -7,6 +7,7 @@ aplicar, comprueba que cada archivo sigue igual en HEAD que cuando se apartó.
 Si un commit posterior lo cambió, NO se reaplica: se anota «sustituido por un
 commit posterior <sha>» y se avisa en el canal. Nunca se aplica al revés.
 """
+import fnmatch
 import json
 import os
 import shutil
@@ -14,6 +15,12 @@ import subprocess
 import sys
 import time
 from typing import Dict, List, Optional, Tuple
+
+
+def _es_artefacto_render(ruta: str) -> bool:
+    """True si la ruta coincide con el patrón de artefactos de prueba render_assets_*.tar.gz."""
+    nombre = os.path.basename(ruta)
+    return fnmatch.fnmatch(nombre, "render_assets_*.tar.gz")
 
 # Raíz del repo (tres carpetas arriba de scripts/puente/)
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -158,15 +165,20 @@ def _verificar(manifiesto: Dict, texto_parche: str,
 
 
 def _resultado(ok: bool, aplicado: bool, archivos_ok: List[str],
-               cambiados: List[Dict], mensaje: str) -> Dict:
+               cambiados: List[Dict], mensaje: str,
+               no_aplica: bool = False, motivo_no_aplica: str = "") -> Dict:
     """Forma única del resultado de una reaplicación."""
-    return {
+    resultado = {
         "ok": ok,
         "aplicado": aplicado,
         "archivos_ok": archivos_ok,
         "archivos_cambiados": cambiados,
         "mensaje": mensaje,
     }
+    if no_aplica:
+        resultado["no_aplica"] = True
+        resultado["motivo_no_aplica"] = motivo_no_aplica
+    return resultado
 
 
 def _copiar_nuevos(carpeta: str, nuevos: List[str], archivos_ok: List[str],
@@ -216,6 +228,30 @@ def reaplicar_cuarentena(carpeta: str) -> Dict:
                           "Parche vacío y sin archivos nuevos, nada que reaplicar")
 
     archivos_ok, cambiados = _verificar(manifiesto, texto_parche, nuevos)
+
+    # BLQ1220F: Detectar si todos los archivos son artefactos render_assets_*.tar.gz
+    todos_los_archivos = archivos_ok + [c["archivo"] for c in cambiados]
+    if todos_los_archivos and all(_es_artefacto_render(r) for r in todos_los_archivos):
+        mensaje = "REAPLICAR CUARENTENA NO APLICA: todos los archivos son artefactos de prueba (render_assets_*.tar.gz)"
+        _avisar(mensaje, "aviso")
+        return _resultado(True, False, archivos_ok, cambiados, mensaje,
+                          no_aplica=True, motivo_no_aplica="artefacto de prueba render_assets")
+
+    # BLQ1220F: Si TODOS los archivos cambiaron por commit posterior, cerrar como no_aplica
+    if cambiados and not archivos_ok:
+        # Verificar que todos los cambios son "sustituido por un commit posterior"
+        todos_sustituidos = all(
+            c.get("motivo") == "contenido_cambiado" and "sustituido por un commit posterior" in c.get("nota", "")
+            for c in cambiados
+        )
+        if todos_sustituidos:
+            detalles = "; ".join(f"{c['archivo']}: {c['nota']}" for c in cambiados)
+            mensaje = (f"REAPLICAR CUARENTENA NO APLICA: {len(cambiados)} archivo(s) "
+                       f"fueron sustituidos por commits posteriores. {detalles}")
+            _avisar(mensaje, "aviso")
+            return _resultado(True, False, archivos_ok, cambiados, mensaje,
+                              no_aplica=True, motivo_no_aplica="sustituido por un commit posterior")
+
     if cambiados:
         detalles = "; ".join(f"{c['archivo']}: {c['nota']}" for c in cambiados)
         mensaje = (f"REAPLICAR CUARENTENA BLOQUEADO: {len(cambiados)} archivo(s) "
