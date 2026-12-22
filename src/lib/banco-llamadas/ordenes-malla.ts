@@ -36,7 +36,7 @@ export type ViaMalla = ViaPrueba;
 export type { PlanPrueba, TramoVia };
 
 
-export type TipoOrdenMalla = "prueba-mensaje" | "prueba-archivo" | "prueba-llamada" | "prueba-internet";
+export type TipoOrdenMalla = "prueba-mensaje" | "prueba-archivo" | "prueba-llamada" | "prueba-internet" | "prueba-estacion";
 
 interface BaseMalla {
     v: 1;
@@ -75,6 +75,15 @@ export interface OrdenLlamada extends BaseMalla {
     grupo?: string[];
 }
 /**
+ * EST1222A · estación EN VIVO de prueba: esta neurona emite una estación privada y `destino` (y `grupo`) la sintonizan
+ * por el control entre neuronas. Sin carril, relevo ni testigo: la estación usa a la vez todos los canales que tenga.
+ */
+export interface OrdenEstacion extends BaseMalla {
+    tipo: "prueba-estacion";
+    duracion_ms?: number;
+    grupo?: string[];
+}
+/**
  * LAB1220D · Esta neurona (sin internet, o como si no lo tuviera) pide una URL de prueba de la lista cerrada por la
  * puerta de otra neurona de la cuenta, directa o en cadena (`relevo`). `destino` es la puerta.
  */
@@ -87,7 +96,7 @@ export interface OrdenInternet extends BaseMalla {
     /** Tamaño conocido del recurso elegido (ausente si es de tamaño variable). */
     bytes?: number;
 }
-export type OrdenMalla = OrdenMensaje | OrdenArchivo | OrdenLlamada | OrdenInternet;
+export type OrdenMalla = OrdenMensaje | OrdenArchivo | OrdenLlamada | OrdenInternet | OrdenEstacion;
 
 export const BYTES_DEFECTO = 1_048_576;
 export const BYTES_MAX = 104_857_600;
@@ -127,6 +136,9 @@ export interface ResultadoMalla {
     esperados?: number;
     presentes?: number;
     faltan?: string[];
+    /** EST1222A · estación: canales abiertos por tipo en las neuronas («internet:2,local:0,rele:0») y oyentes que vio el anfitrión. */
+    canales?: string;
+    oyentes?: number | null;
 }
 
 /** GRP1222A · máximo de neuronas en una orden de grupo además de quien llama (la malla sin servidor admite 6 aparatos). */
@@ -224,6 +236,8 @@ export interface MundoMalla {
     hacerLlamada(destino: string, duracionMs: number): Promise<{ ok: boolean; medio: MedioLlamadaMalla; audio: boolean; video: boolean; reanudacionMs: number; motivo?: string }>;
     /** GRP1222A · llamada de grupo con todas esas neuronas a la vez. Sin esto, «grupo-sin-soporte». */
     hacerLlamadaGrupo?(destinos: string[], duracionMs: number, plan: PlanPrueba): Promise<ResultadoGrupoMundo>;
+    /** EST1222A · estación en vivo de prueba con esas neuronas como oyentes. Sin esto, «estacion-sin-soporte». */
+    hacerEstacion?(destinos: string[], duracionMs: number): Promise<{ ok: boolean; motivo?: string; oyeron: number; oyentes: number | null; canales: string; faltan: string[] }>;
     /** LAB1220A · reloj para la caducidad de la orden. Sin él (mundos de prueba antiguos) no se comprueba aquí. */
     ahora?(): number;
     /** LAB1220A · ¿Esta neurona es de MI cuenta? Destino y relevo deben serlo. Sin él no se comprueba aquí. */
@@ -245,7 +259,7 @@ const RE_NOMBRE = /^[^\s/]{1,64}$/;
 const RE_HUELLA = /^[0-9a-f]{64}$/;
 const RE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const RE_PREFIJO = /^[0-9a-f]{8}$/i;
-const TIPOS: readonly TipoOrdenMalla[] = ["prueba-mensaje", "prueba-archivo", "prueba-llamada", "prueba-internet"];
+const TIPOS: readonly TipoOrdenMalla[] = ["prueba-mensaje", "prueba-archivo", "prueba-llamada", "prueba-internet", "prueba-estacion"];
 /** LAB1220D · Carriles de un túnel de puerta: el relé del servidor y la cuenta no llevan túneles. */
 const VIAS_INTERNET: readonly ViaMalla[] = ["auto", "lan-tcp", "ble-gatt", "ble-l2cap", "wifi-direct", "wifi-aware"];
 const esNeurona = (x: unknown): x is string => typeof x === "string" && (RE_HUELLA.test(x) || RE_UUID.test(x));
@@ -362,7 +376,16 @@ export function leerOrdenMalla(x: unknown): OrdenMalla | null {
         if (typeof bytes !== "number" || !Number.isInteger(bytes) || bytes < 1 || bytes > BYTES_MAX) return null;
         return { ...base, tipo: "prueba-archivo", bytes };
     }
-    if (o.grupo !== undefined && base.tipo !== "prueba-llamada") return null; // GRP1222A: solo las llamadas van en grupo
+    if (o.grupo !== undefined && base.tipo !== "prueba-llamada" && base.tipo !== "prueba-estacion") return null; // GRP1222A
+    if (base.tipo === "prueba-estacion") {
+        // EST1222A · sin carril, relevo ni testigo; duración 10 s..15 min; oyentes extra como en el grupo.
+        if (o.via !== undefined || base.testigo) return null;
+        const dur = o.duracion_ms;
+        if (dur !== undefined && (typeof dur !== "number" || !Number.isInteger(dur) || dur < 10_000 || dur > 900_000)) return null;
+        const grupo = o.grupo === undefined ? null : leerGrupo(o.grupo, base.destino);
+        if (o.grupo !== undefined && !grupo) return null;
+        return { ...base, tipo: "prueba-estacion", ...(typeof dur === "number" ? { duracion_ms: dur } : {}), ...(grupo ? { grupo } : {}) };
+    }
     if (base.tipo === "prueba-llamada") {
         const dur = o.duracion_ms;
         if (dur !== undefined && (typeof dur !== "number" || !Number.isInteger(dur) || dur < 1000 || dur > 900_000)) return null;
@@ -502,7 +525,7 @@ async function ejecutarCarga(o: OrdenMalla, m: MundoMalla, opc: { topeLlamadaExt
     if (esMia) {
         // LAB1220C + LAB1221-R6 · cada relevo de la cadena (uuid u 8 hex) también debe ser de mi cuenta.
         const relevos = Array.from(new Set([...(o.relevo ? [o.relevo] : []), ...(o.tipo !== "prueba-internet" ? (o.relevos ?? []) : [])]));
-        const grupo = o.tipo === "prueba-llamada" ? (o.grupo ?? []) : []; // GRP1222A: todo el grupo, de mi cuenta
+        const grupo = o.tipo === "prueba-llamada" || o.tipo === "prueba-estacion" ? (o.grupo ?? []) : []; // GRP1222A: todo el grupo, de mi cuenta
         const propias = await Promise.all([esMia(o.destino), ...relevos.map((r) => esMia(r)), ...grupo.map((g) => esMia(g))]);
         if (!propias.every(Boolean)) return { ok: false, motivo: "otra-cuenta", durS: 0, via: plan.via };
     }
@@ -558,6 +581,15 @@ async function ejecutarCarga(o: OrdenMalla, m: MundoMalla, opc: { topeLlamadaExt
         );
     }
     const durMs = o.duracion_ms ?? 60_000;
+    if (o.tipo === "prueba-estacion") {
+        // EST1222A · verde solo si todas las neuronas oyeron al anfitrión.
+        const destinos = [o.destino, ...(o.grupo ?? [])];
+        const base = { durS: durMs / 1000, esperados: destinos.length };
+        if (!m.hacerEstacion) return { ok: false, motivo: "estacion-sin-soporte", ...base, presentes: 0, faltan: destinos };
+        const e = await conTope(m.hacerEstacion(destinos, durMs), durMs + (opc.topeLlamadaExtraMs ?? TOPE_LLAMADA_EXTRA_MS), null);
+        if (e === null) return { ok: false, motivo: "tiempo-agotado", ...base, presentes: 0, faltan: destinos };
+        return { ok: e.ok && e.faltan.length === 0, motivo: e.ok && !e.faltan.length ? "ok" : e.motivo ?? `faltan-${e.faltan.length}`, ...base, presentes: e.oyeron, faltan: e.faltan, canales: e.canales, oyentes: e.oyentes };
+    }
     if (o.grupo) {
         // GRP1222A · llamada de grupo: verde solo si TODAS las neuronas pedidas llegaron a estar dentro.
         const destinos = [o.destino, ...o.grupo];
@@ -613,6 +645,11 @@ export function lineaFinMalla(o: OrdenMalla, r: ResultadoMalla): string {
             datos.push(`grupo=${o.grupo.length + 2}`, `presentes=${r.presentes ?? 0}/${r.esperados ?? o.grupo.length + 1}`);
             if (r.faltan?.length) datos.push(`faltan=${r.faltan.map((f) => f.slice(0, 8)).join(",")}`);
         }
+    }
+    if (o.tipo === "prueba-estacion") {
+        // EST1222A · cuántas oyeron al anfitrión, oyentes que vio y por qué canales (nunca el enlace: lleva la clave).
+        datos.push(`oyeron=${r.presentes ?? 0}/${r.esperados ?? (o.grupo?.length ?? 0) + 1}`, `oyentes=${typeof r.oyentes === "number" ? r.oyentes : HUELLA_SIN_MEDIR}`, `canales=${r.canales ?? HUELLA_SIN_MEDIR}`);
+        if (r.faltan?.length) datos.push(`faltan=${r.faltan.map((f) => f.slice(0, 8)).join(",")}`);
     }
     if (o.tipo === "prueba-internet") {
         // LAB1220D · lo que no se midió se dice «sin-medir», nunca un 0 inventado.

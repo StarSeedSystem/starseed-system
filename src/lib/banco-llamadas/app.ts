@@ -485,6 +485,47 @@ export function mundoMallaReal(d: DepsMundoMalla = {}): MundoMalla {
                 mb.cerrarMediosSinteticos();
             }
         },
+        hacerEstacion: async (destinos, duracionMs) => {
+            // EST1222A · estación PRIVADA de prueba emitida desde esta Mac; las neuronas la sintonizan por orden de control.
+            const { estacionDeBanco } = await import("./estacion-banco");
+            const eg = async () => (await import("@/lib/estaciones/estacion-global")).estacionGlobal();
+            return estacionDeBanco(
+                {
+                    crear: async () => {
+                        const { crearSesionEnVivo } = await import("@/lib/estaciones/crear-sesion");
+                        const r = await crearSesionEnVivo({
+                            fuente: "omnifrecuencias",
+                            titulo: "Prueba de estación del banco",
+                            enlace: "/estaciones",
+                            params: { tipo: "omnifrecuencias", entonacion: { osciladores: [{ id: "banco", f: 432, onda: "sine", vol: 0.05, x: 0, y: 0, z: 0 }], volumen: 0.1 } },
+                            privada: true,
+                        });
+                        if (!r.ok) return { ok: false, motivo: r.error };
+                        const s = await (await eg()).sintonizar(r.enlaceControl);
+                        return s.ok ? { ok: true, enlace: r.enlace } : { ok: false, motivo: s.motivo ?? "no-sintoniza-anfitrion" };
+                    },
+                    orden: async (neurona, nombre, args) => {
+                        let s = sesiones.get(neurona);
+                        if (!s) {
+                            s = new SesionHacia(neurona);
+                            sesiones.set(neurona, s);
+                        }
+                        const r = await conTope(s.orden(nombre, args as Args), 15_000, null);
+                        return r ? { ok: r.ok, motivo: r.motivo, resultado: r.resultado } : { ok: false, motivo: "orden-sin-respuesta" };
+                    },
+                    miFoto: async () => {
+                        const f = (await eg()).sesionActual()?.foto();
+                        return f ? { oyentes: f.oyentes, canales: f.canales.map((c) => ({ tipo: c.tipo, abierto: c.abierto })) } : null;
+                    },
+                    salir: async () => (await eg()).salir(),
+                    ahora: () => Date.now(),
+                    dormir,
+                    anotar: (detalle) => marcarBanco(detalle, destinos[0] ?? null),
+                },
+                destinos,
+                duracionMs,
+            );
+        },
     };
 }
 
