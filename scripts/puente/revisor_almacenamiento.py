@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 import shutil
+import re
 import subprocess
 import sys
 import time
@@ -150,6 +151,8 @@ def aprobacion_valida(candidato_id, aprobadas, candidatos, home, raiz_repo, raiz
     for candidato in candidatos:
         if candidato.get("id") == candidato_id:
             ruta = str(candidato.get("ruta") or "")
+            if str(candidato.get("accion") or "").startswith("trasladar:") and en_catalogo(ruta, home):
+                return candidato
             return candidato if ruta_permitida(ruta, home, raiz_repo, raiz_memoria) else None
     return None
 
@@ -160,7 +163,7 @@ def borrado_seguro(candidato) -> bool:
 # ═══ Director de almacenamiento (ALM1201G) ══════════════════════════════════
 # Política: caché regenerable se borra; dato pesado se traslada con huella comprobada
 # antes de borrar; lo que está en uso se queda; los datos de la app de Claude, de
-# Google/Chrome, las copias de Drive y los proyectos de Maggasukha solo se informan.
+# Google/Chrome, las copias de Drive y los proyectos de Maggasukha solo se proponen o se informan.
 
 UMBRAL_DISCO_BAJO_GB = 10.0
 UMBRAL_CRECIMIENTO_GB_DIA = 2.0
@@ -329,13 +332,281 @@ def propuesta_compactar_state_db(tamano_gb, umbral_gb: float = 1.0) -> Dict[str,
                     if grande else "state.db es pequeño: no hace falta compactar."),
     }
 
+# ═══ Aviso ANTES del límite y a dónde trasladar cada cosa (ALM1222A) ═════════
+# Maggasukha, 22-12: «cuando el almacenamiento se acerque al límite debes recordarme antes y los
+# directores deben sugerir qué trasladar a la Maggabox, las USB o cualquier nodo disponible según el
+# tipo de carpeta y archivo y su uso, para no mover lo importante en local». El enjambre deja de
+# arrancar tareas por debajo de 6 GB: el primer aviso llega mucho antes, a los 15.
+
+NIVELES: Tuple[Tuple[float, str], ...] = ((6.5, "parado"), (10.0, "bajo"), (15.0, "cerca"))
+GRAVEDAD = {"bien": 0, "cerca": 1, "bajo": 2, "parado": 3}
+REPETIR_AVISO_S = {"cerca": 24 * 3600, "bajo": 8 * 3600, "parado": 3 * 3600}
+MARGEN_DESTINO_GB = 5.0  # lo que debe quedar libre en el destino después de trasladar
+GB_MINIMO_TRASLADO = 0.1
+DIA_S = 86400
+
+#: (patrón bajo ~ , tipo, días sin tocarse, cuántos de los más nuevos se quedan, por qué)
+CATALOGO_TRASLADO: Tuple[Tuple[str, str, int, int, str], ...] = (
+    ("Documents/starseed-os-main/starseed_memory_root/archivo/ramas-nube-*.bundle", "copia", 2, 1,
+     "copia vieja de las ramas de la nube; la más nueva se queda"),
+    ("Documents/StarSeed-respaldos", "copia", 14, 0, "respaldos que nadie abre desde hace semanas"),
+    ("Documents/copias-antiguas-*", "copia", 14, 0, "copias antiguas"),
+    (".starseed/cuarentena", "copia", 14, 0, "trabajo apartado hace semanas"),
+    (".codex/sessions/*/*", "registro", 30, 0, "conversaciones viejas de Codex"),
+    (".gui-cloudroom/logs", "registro", 7, 0, "registros de Cloudroom"),
+    ("Documents/Videos y Presentaciones*", "medios", 21, 0, "vídeos y presentaciones sin abrir hace semanas"),
+    ("Documents/carteles y presentaciones*", "medios", 21, 0, "carteles y presentaciones sin abrir hace semanas"),
+    ("Documents/Invitación de Evento*", "medios", 21, 0, "material de un evento pasado"),
+    ("Documents/hand-tracking-cursor", "proyecto", 30, 0, "proyecto parado"),
+    ("Documents/Audiomorphic FULL", "proyecto", 30, 0, "proyecto parado"),
+    ("Documents/StarSeed-Nexus", "proyecto", 30, 0, "proyecto parado"),
+    ("Downloads/*.dmg", "instalador", 14, 0, "instalador ya usado"),
+    ("Downloads/*.zip", "instalador", 14, 0, "descarga comprimida vieja"),
+)
+#: Dónde va cada tipo, por orden. La USB se desenchufa: solo recibe lo que ningún programa necesita.
+DESTINOS_POR_TIPO: Dict[str, Tuple[str, ...]] = {
+    "copia": ("maggabox", "usb"),
+    "registro": ("maggabox", "usb"),
+    "proyecto": ("maggabox", "usb"),
+    "medios": ("usb", "maggabox"),
+    "instalador": ("usb", "maggabox"),
+}
+SE_QUEDA = ("StarSeed OS y sus tareas abiertas, Astraura local (IA 1.58 bit y su voz), Hermes, Claude, "
+            "Antigravity, Chrome y las herramientas que compilan las apps")
+
+
+def nivel_disco(libre_gb) -> str:
+    """PURA: «bien», «cerca» (< 15 GB), «bajo» (< 10) o «parado» (< 6,5: el enjambre no arranca tareas)."""
+    if libre_gb is None:
+        return "bien"
+    for tope, nombre in NIVELES:
+        if float(libre_gb) < tope:
+            return nombre
+    return "bien"
+
+
+def toca_avisar_nivel(nivel: str, previo: str, ahora: float, ultimo: float) -> bool:
+    """PURA: avisa al empeorar, y repite si sigue igual (más seguido cuanto más grave). Mejorar no avisa.
+
+    Al bajar de gravedad se espera el plazo del nivel nuevo: el disco sube y baja 1–2 GB con el
+    intercambio y sin esto cada cruce del umbral sería un aviso."""
+    if GRAVEDAD.get(nivel, 0) == 0:
+        return False
+    if not ultimo:
+        return True
+    pasado = ahora - ultimo
+    if GRAVEDAD[nivel] > GRAVEDAD.get(previo, 0):
+        return pasado >= 3600 or GRAVEDAD.get(previo, 0) == 0 and pasado >= 6 * 3600
+    return pasado >= REPETIR_AVISO_S[nivel]
+
+
+def horas_hasta_parar(libre_gb, crecimiento_gb_dia, tope: float = NIVELES[0][0]) -> Optional[float]:
+    """PURA: a este ritmo, cuántas horas quedan hasta que el enjambre se pare. None si no crece."""
+    if libre_gb is None or float(crecimiento_gb_dia or 0) <= 0.2:
+        return None
+    return round(max(float(libre_gb) - tope, 0.0) / float(crecimiento_gb_dia) * 24, 1)
+
+
+def elegir_destino(tipo: str, gb: float, destinos) -> Optional[Dict[str, object]]:
+    """PURA: el primer destino conectado, en el orden que pide ese tipo, donde cabe y sobra margen."""
+    for clase in DESTINOS_POR_TIPO.get(tipo, ()):
+        validos = [d for d in destinos or [] if d.get("clase") == clase
+                   and float(str(d.get("libre_gb") or 0)) - gb >= MARGEN_DESTINO_GB]
+        if validos:
+            return max(validos, key=lambda d: float(str(d.get("libre_gb") or 0)))
+    return None
+
+
+def quitar_los_nuevos(rutas, mtime_fn, conservar: int) -> List[str]:
+    """PURA con la fecha inyectada: todas menos las `conservar` más recientes. Sin fecha, no se propone."""
+    con_fecha = []
+    for r in rutas:
+        try:
+            con_fecha.append((float(mtime_fn(r)), r))
+        except OSError:
+            continue
+    con_fecha.sort(reverse=True)
+    return [r for _, r in con_fecha[conservar:]]
+
+
+def proponer_traslados(home, ahora, destinos, glob_fn, tamano_fn, mtime_fn, es_enlace_fn) -> List[Candidato]:
+    """PURA con el disco inyectado: qué trasladar, a dónde y por qué. Lo reciente y los enlaces no salen."""
+    libres = [dict(d) for d in destinos or []]
+    fichas: List[Candidato] = []
+    for patron, tipo, dias, conservar, porque in CATALOGO_TRASLADO:
+        rutas = [r for r in glob_fn(os.path.join(home, patron)) if not es_enlace_fn(r)]
+        for ruta in quitar_los_nuevos(rutas, mtime_fn, conservar):
+            if ahora - float(mtime_fn(ruta)) < dias * DIA_S:
+                continue
+            gb = tamano_fn(ruta) / (1024 ** 3)
+            if gb < GB_MINIMO_TRASLADO:
+                continue
+            destino = elegir_destino(tipo, gb, libres)
+            if destino is None:
+                continue
+            destino["libre_gb"] = float(str(destino["libre_gb"])) - gb  # lo siguiente cuenta con menos sitio
+            ficha = _ficha(ruta, gb, porque, False, str(destino["clase"]), "trasladar:%s" % destino["clase"])
+            ficha.update(tipo=tipo, destino=destino["nombre"], destino_ruta=destino.get("ruta") or "")
+            fichas.append(ficha)
+    return sorted(fichas, key=lambda f: -float(str(f["gb"])))
+
+
+def en_catalogo(ruta: str, home: str) -> bool:
+    """PURA: ¿la ruta es exactamente una de las que el catálogo permite trasladar?"""
+    if ".." in str(ruta).split("/"):
+        return False
+    for patron, *_ in CATALOGO_TRASLADO:
+        expresion = "[^/]*".join(re.escape(t) for t in os.path.join(home, patron).split("*"))
+        if re.fullmatch(expresion, str(ruta)):
+            return True
+    return False
+
+
+def nombre_claro(ruta) -> str:
+    """PURA: el nombre de la carpeta o el archivo; si es solo un número (2026/09), con las de encima."""
+    partes = str(ruta).rstrip("/").split("/")
+    n = 1
+    while n < len(partes) and partes[-n].isdigit():
+        n += 1
+    if n > 1:  # «sessions/2026/09» tampoco dice de quién: una más
+        n += 1
+    return "/".join(partes[-n:])
+
+
+def texto_aviso(nivel, libre_gb, crecimiento_gb_dia, borrables, traslados, destinos) -> str:
+    """PURA: el aviso, en palabras de todos los días."""
+    cabeza = {
+        "cerca": "La Mac se acerca al límite: quedan %.1f GB libres. Los agentes se paran por debajo de 6.",
+        "bajo": "A la Mac le queda poco disco: %.1f GB libres. Los agentes se paran por debajo de 6.",
+        "parado": "La Mac está casi llena: %.1f GB libres. Los agentes no arrancan tareas hasta tener más de 6,5.",
+    }[nivel] % float(libre_gb)
+    lineas = ["Almacenamiento · " + cabeza]
+    horas = horas_hasta_parar(libre_gb, crecimiento_gb_dia)
+    if horas is not None and nivel != "parado":
+        lineas.append("Crece %.1f GB al día: a este ritmo se paran en unas %d horas." % (crecimiento_gb_dia, round(horas)))
+    if traslados:
+        lineas.append("Propongo trasladar:")
+        lineas += ["· %.1f GB · %s → %s (%s)" % (t["gb"], nombre_claro(t["ruta"]), t["destino"], t["porque"])
+                   for t in traslados[:8]]
+    if borrables:
+        lineas.append("Se puede borrar porque se rehace solo:")
+        lineas += ["· %.1f GB · %s" % (c["gb"], nombre_claro(c["ruta"])) for c in borrables[:5]]
+    if not traslados and not borrables:
+        lineas.append("No encuentro nada que se pueda mover sin riesgo; hay que mirarlo a mano.")
+    lineas.append("Sitio libre: %s." % (", ".join("%s %.0f GB" % (d["nombre"], float(str(d["libre_gb"])))
+                                                  for d in destinos) or "ningún otro almacenamiento a la vista"))
+    lineas.append("Se quedan en la Mac: %s." % SE_QUEDA)
+    lineas.append("Nada se mueve ni se borra sin la aprobación de Maggasukha.")
+    return "\n".join(lineas)
+
+
+def destinos_disponibles(capacidades, volumenes_fn=None, libre_fn=None) -> List[Dict[str, object]]:
+    """USB conectadas (volúmenes en los que se puede escribir) y la Maggabox, con lo que tienen libre."""
+    volumenes_fn = volumenes_fn or (lambda: [os.path.join("/Volumes", n) for n in os.listdir("/Volumes")])
+    libre_fn = libre_fn or _libre_volumen
+    destinos: List[Dict[str, object]] = []
+    try:
+        volumenes = sorted(volumenes_fn())
+    except OSError:
+        volumenes = []
+    for ruta in volumenes:
+        libre = libre_fn(ruta)
+        if libre is not None:
+            destinos.append({"clase": "usb", "nombre": "USB %s" % os.path.basename(ruta), "ruta": ruta,
+                             "libre_gb": libre})
+    nodos = capacidades.get("nodos") if isinstance(capacidades, dict) else []
+    for n in nodos if isinstance(nodos, list) else []:
+        if isinstance(n, dict) and n.get("nodoId") == "maggabox" and float(n.get("discoLibreGb") or 0) > 0:
+            destinos.append({"clase": "maggabox", "nombre": "Maggabox", "ruta": "", "libre_gb": float(n["discoLibreGb"])})
+    return destinos
+
+
+def _libre_volumen(ruta: str) -> Optional[float]:
+    """GB libres de un volumen externo; None si es un enlace, el disco de la Mac, Google Drive o de solo lectura."""
+    try:
+        if (os.path.islink(ruta) or not os.path.ismount(ruta) or not os.access(ruta, os.W_OK)
+                or "GoogleDrive" in ruta or os.stat(ruta).st_dev == os.stat(os.path.expanduser("~")).st_dev):
+            return None
+        return medir_disco(ruta)[0]
+    except OSError:
+        return None
+
+
+def _mtime_arbol(ruta: str, tope: int = 20000) -> float:
+    """La fecha más reciente de cualquier archivo de dentro: una carpeta en uso no parece vieja.
+    Si hay demasiados archivos para mirarlos, cuenta como recién tocada (ante la duda, se queda)."""
+    if not os.path.isdir(ruta):
+        return os.path.getmtime(ruta)
+    ultimo, vistos = 0.0, 0
+    for base, carpetas, archivos in os.walk(ruta):
+        carpetas[:] = [c for c in carpetas if c not in ("node_modules", ".git")]
+        for nombre in archivos:
+            if nombre == ".DS_Store":
+                continue
+            vistos += 1
+            if vistos > tope:
+                return time.time()
+            try:
+                ultimo = max(ultimo, os.lstat(os.path.join(base, nombre)).st_mtime)
+            except OSError:
+                continue
+    return ultimo or os.path.getmtime(ruta)
+
+
+def _huellas(raiz: str) -> Dict[str, str]:
+    """{ruta relativa: sha256, o destino si es un enlace} de un archivo o de todo un árbol."""
+    def de(ruta: str) -> str:
+        if os.path.islink(ruta):
+            return "-> " + os.readlink(ruta)
+        h = hashlib.sha256()
+        with open(ruta, "rb") as f:
+            for trozo in iter(lambda: f.read(1 << 20), b""):
+                h.update(trozo)
+        return h.hexdigest()
+
+    if not os.path.isdir(raiz) or os.path.islink(raiz):
+        return {"": de(raiz)}
+    salida: Dict[str, str] = {}
+    for base, carpetas, archivos in os.walk(raiz):
+        for nombre in archivos + [c for c in carpetas if os.path.islink(os.path.join(base, c))]:
+            ruta = os.path.join(base, nombre)
+            salida[os.path.relpath(ruta, raiz)] = de(ruta)
+    return salida
+
+
+def mover_a_usb(origen: str, volumen: str, home: str) -> Dict[str, object]:
+    """Copia a la USB, compara la huella de CADA archivo y solo entonces quita el original."""
+    destino = os.path.join(volumen, "desde-mac", os.path.relpath(origen, home))
+    if not os.path.ismount(volumen):
+        return {"estado": "la USB no está conectada", "verificado": False}
+    if os.path.lexists(destino):
+        return {"estado": "ya existe en la USB: %s" % destino, "verificado": False}
+    try:
+        os.makedirs(os.path.dirname(destino), exist_ok=True)
+        if os.path.isdir(origen):
+            shutil.copytree(origen, destino, symlinks=True)
+        else:
+            shutil.copy2(origen, destino)
+        if _huellas(origen) != _huellas(destino):
+            return {"estado": "la copia no coincide", "verificado": False}
+        shutil.rmtree(origen) if os.path.isdir(origen) else os.remove(origen)
+    except (OSError, shutil.Error) as error:
+        return {"estado": "error: %s" % str(error)[:200], "verificado": False}
+    return {"estado": "movido a %s" % destino, "verificado": True}
+
+
 def proponer(ahora, home, raiz_repo, raiz_memoria, existe_fn, tamano_fn, mtime_fn, listar_fn,
-             leer_fn, escribir_fn, publicar_fn) -> Dict[str, object]:
+             leer_fn, escribir_fn, publicar_fn, disco=None, traslados_fn=None) -> Dict[str, object]:
+    """Escribe la propuesta y avisa si toca. Con `disco` = {libre_gb, crecimiento_gb} (lo normal en la
+    Mac) manda el nivel del disco (ALM1222A); sin él queda la regla antigua, una vez al día."""
     candidatos = proponer_candidatos(home, raiz_repo, raiz_memoria, ahora, existe_fn, tamano_fn, mtime_fn, listar_fn)
     total_gb = round(sum(float(str(c["gb"])) for c in candidatos), 2)
     previa, capacidades = leer_fn(RUTA_PROPUESTA) or {}, leer_fn(RUTA_CAPACIDADES) or {}
     medios = capacidades.get("nodos") if isinstance(capacidades, dict) else []
     ultimo = float(str(previa.get("avisado_en") or 0)) if isinstance(previa, dict) else 0.0
+    if disco is not None:
+        return _proponer_por_nivel(ahora, disco, candidatos, total_gb, previa, capacidades, traslados_fn,
+                                   ultimo, escribir_fn, publicar_fn)
     avisar = debe_avisar(total_gb, medios if isinstance(medios, list) else [], ahora, ultimo)
     escribir_fn(RUTA_PROPUESTA, {"generado_en": ahora, "total_gb": total_gb, "candidatos": candidatos,
                                  "avisado_en": ahora if avisar else ultimo})
@@ -345,7 +616,28 @@ def proponer(ahora, home, raiz_repo, raiz_memoria, existe_fn, tamano_fn, mtime_f
         publicar_fn("\n".join(lineas + ["Nada se ejecuta sin la aprobación de Alex."]))
     return {"total_gb": total_gb, "candidatos": len(candidatos), "avisado": avisar}
 
-def aplicar(candidato_id, ahora, home, raiz_repo, raiz_memoria, leer_fn, anotar_fn, borrar_fn, trasladar_fn) -> Dict[str, object]:
+
+def _proponer_por_nivel(ahora, disco, candidatos, total_gb, previa, capacidades, traslados_fn, ultimo,
+                        escribir_fn, publicar_fn) -> Dict[str, object]:
+    libre, crecimiento = disco.get("libre_gb"), float(disco.get("crecimiento_gb") or 0)
+    nivel = nivel_disco(libre)
+    destinos = destinos_disponibles(capacidades) if traslados_fn is None else traslados_fn("destinos")
+    traslados = [] if nivel == "bien" or traslados_fn is None else traslados_fn(destinos)
+    previo = str(previa.get("nivel") or "bien") if isinstance(previa, dict) else "bien"
+    avisar = toca_avisar_nivel(nivel, previo, ahora, ultimo)
+    escribir_fn(RUTA_PROPUESTA, {
+        "generado_en": ahora, "nivel": nivel if avisar or GRAVEDAD[nivel] <= GRAVEDAD.get(previo, 0) else previo,
+        "libre_gb": libre, "crecimiento_gb": crecimiento, "total_gb": total_gb,
+        "candidatos": candidatos + traslados, "destinos": destinos, "avisado_en": ahora if avisar else ultimo})
+    if avisar:
+        publicar_fn(texto_aviso(nivel, libre, crecimiento, [c for c in candidatos if c["accion"] == "borrar"],
+                                traslados, destinos))
+    return {"nivel": nivel, "libre_gb": libre, "total_gb": total_gb, "candidatos": len(candidatos),
+            "traslados": len(traslados), "avisado": avisar}
+
+
+def aplicar(candidato_id, ahora, home, raiz_repo, raiz_memoria, leer_fn, anotar_fn, borrar_fn, trasladar_fn,
+            usb_fn=None) -> Dict[str, object]:
     propuesta = leer_fn(RUTA_PROPUESTA) or {}
     datos = leer_fn(RUTA_APROBADAS)
     if isinstance(datos, dict):
@@ -357,7 +649,10 @@ def aplicar(candidato_id, ahora, home, raiz_repo, raiz_memoria, leer_fn, anotar_
     if candidato.get("accion") == "trasladar:maggabox":
         resultado = trasladar_fn(str(candidato.get("ruta")))
         hecho, detalle = bool(resultado.get("verificado")), str(resultado.get("estado"))
-    elif borrado_seguro(candidato):
+    elif candidato.get("accion") == "trasladar:usb":
+        resultado = (usb_fn or mover_a_usb)(str(candidato.get("ruta")), str(candidato.get("destino_ruta") or ""), home)
+        hecho, detalle = bool(resultado.get("verificado")), str(resultado.get("estado"))
+    elif candidato.get("accion") == "borrar" and borrado_seguro(candidato):
         borrar_fn(str(candidato.get("ruta")))
         hecho, detalle = True, "borrado"
     else:
@@ -399,8 +694,18 @@ def main(argv: Optional[List[str]] = None) -> int:
     home, raiz_repo = os.path.expanduser("~"), os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     raiz_memoria = os.path.join(raiz_repo, "starseed_memory_root")
     if argv[0] == "proponer":
-        res = proponer(time.time(), home, raiz_repo, raiz_memoria, os.path.exists, _tamano,
-                       os.path.getmtime, os.listdir, _leer_json, _escribir_json, _publicar)
+        ahora, (libre_gb, usado_gb) = time.time(), medir_disco(home)
+        medida = director_almacenamiento(ahora, libre_gb, usado_gb, leer_historial())
+
+        def traslados(que):
+            if que == "destinos":
+                return destinos_disponibles(_leer_json(RUTA_CAPACIDADES) or {})
+            return proponer_traslados(home, ahora, que, glob.glob, _tamano, _mtime_arbol, os.path.islink)
+
+        res = proponer(ahora, home, raiz_repo, raiz_memoria, os.path.exists, _tamano,
+                       os.path.getmtime, os.listdir, _leer_json, _escribir_json, _publicar,
+                       disco={"libre_gb": libre_gb, "crecimiento_gb": medida["crecimiento_gb"]},
+                       traslados_fn=traslados)
     elif argv[0] == "director":
         libre_gb, usado_gb = medir_disco("/")
         res = director_almacenamiento(time.time(), libre_gb, usado_gb, leer_historial())

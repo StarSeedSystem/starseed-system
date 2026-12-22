@@ -195,7 +195,7 @@ TIPOS_DIRECTOR: dict[str, dict[str, Any]] = {
     },
     "almacenamiento": {
         "ritmo_s": 24 * 60 * 60,  # revisión diaria; los hechos lo adelantan
-        "disparadores": ["disco_bajo", "crecimiento_rapido", "cargo_target_detectado"],
+        "disparadores": ["disco_bajo", "disco_cerca_del_limite", "crecimiento_rapido", "cargo_target_detectado"],
         "enfriamiento_s": 60 * 60,
         "descripcion": "Director de almacenamiento: mide qué crece, traslada con huella y avisa",
     },
@@ -426,6 +426,12 @@ def _eval_disparador(nombre: str, estado: dict[str, Any], cfg: dict[str, Any]) -
         libre = estado.get("disco_libre_gb")
         if isinstance(libre, (int, float)) and libre < 10:
             return True, f"disco bajo: {float(libre):.1f} GB libres"
+        return False, "disco con espacio"
+
+    if nombre == "disco_cerca_del_limite":  # (ALM1222A) avisar antes: el enjambre se para por debajo de 6 GB
+        libre = estado.get("disco_libre_gb")
+        if isinstance(libre, (int, float)) and libre < 15:
+            return True, f"disco cerca del límite: {float(libre):.1f} GB libres"
         return False, "disco con espacio"
 
     if nombre == "crecimiento_rapido":
