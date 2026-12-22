@@ -14,7 +14,7 @@
  * Superficie propia (`data-control-directo`): el ejecutor nunca actúa sobre ella.
  */
 
-import { Check, ChevronDown, Mic, MousePointer2, Play, Send, Settings2, Square, X } from "lucide-react";
+import { Check, ChevronDown, Mic, MousePointer2, Play, Send, Settings2, ShieldAlert, ShieldCheck, Square, X } from "lucide-react";
 import { useEffect, useRef, useState, FormEvent, MouseEvent } from "react";
 import { cn } from "@/lib/utils";
 import { PALABRA_ESTADO, type ControladorControlUI, type EstadoControlUI, type LineaPlanUI } from "@/lib/control-directo/control-ui";
@@ -26,6 +26,7 @@ import {
   type AjustesControlDirecto,
   tipoDestinoDe,
 } from "@/lib/control-directo/perfil";
+import { NADA_SALE, queSeEnvia, type CapaUsada } from "@/lib/control-directo/privacidad";
 import type { ModoCompuerta } from "@/lib/control-directo/compuerta";
 import { colorDe } from "@/lib/neurons/color-publico";
 
@@ -50,7 +51,12 @@ export function esEntradaReal(e: { isTrusted?: boolean } | null | undefined, con
   return confiarSinteticos || !!e?.isTrusted;
 }
 
-const MODOS_ELEGIBLES: Array<Exclude<ModoCompuerta, "ensayo">> = ["guia", "fondo", "conducir"];
+/** Las capas que usa hoy una sesión de la caja (el anclaje visual todavía no entra). */
+const CAPAS_SESION: readonly CapaUsada[] = [{ rol: "reflejo" }, { rol: "decisor" }, { rol: "planificador" }];
+/** El micrófono de la caja usa el dictado del navegador, que puede mandar el audio a su proveedor. */
+const DICTADO: CapaUsada = { rol: "oido", motor: "navegador" };
+
+const MODOS_ELEGIBLES:Array<Exclude<ModoCompuerta, "ensayo">> = ["guia", "fondo", "conducir"];
 const BOTON = "inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-xl px-3 text-[12px] font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 disabled:cursor-not-allowed disabled:opacity-45";
 
 type Reconocedor = {
@@ -85,6 +91,8 @@ export interface CompaneroCajaProps {
 export function CompaneroCaja({ estado: s, controlador: c, confiarSinteticos = false }: CompaneroCajaProps) {
   const [texto, setTexto] = useState("");
   const [escuchando, setEscuchando] = useState(false);
+  /** La petición en curso entró por voz: su audio cuenta en «qué se envía». */
+  const [dictada, setDictada] = useState(false);
   const [ajustes, setAjustes] = useState<AjustesControlDirecto | null>(null);
   const reconocedor = useRef<Reconocedor | null>(null);
   const entrada = useRef<HTMLInputElement | null>(null);
@@ -97,7 +105,7 @@ export function CompaneroCaja({ estado: s, controlador: c, confiarSinteticos = f
   useEffect(() => {
     setAjustes(leerAjustesControl());
     setPuedeDictar(crearReconocedor() !== null);
-  }, [s.avisoSalida, s.eligiendoModo, s.abierta]);
+  }, [s.avisoSalida, s.eligiendoModo, s.abierta, s.corriendo]);
 
   useEffect(() => {
     if (s.abierta) entrada.current?.focus();
@@ -109,6 +117,7 @@ export function CompaneroCaja({ estado: s, controlador: c, confiarSinteticos = f
     e?.preventDefault();
     const t = texto.trim();
     if (!t || s.corriendo) return;
+    setDictada(false);
     void c.pedir(t, { neuronaDestino: neuronaDestino ?? undefined });
   };
 
@@ -134,6 +143,7 @@ export function CompaneroCaja({ estado: s, controlador: c, confiarSinteticos = f
     try {
       r.start();
       setEscuchando(true);
+      setDictada(true);
     } catch {
       setEscuchando(false);
     }
@@ -142,6 +152,9 @@ export function CompaneroCaja({ estado: s, controlador: c, confiarSinteticos = f
   const activa = s.corriendo || s.pendiente !== null;
   const conducirPermitido = ajustes?.conducirPermitido ?? false;
   const receptores = ajustes ? receptoresSinConsentimiento(ajustes) : [];
+  const capasEnUso = [...(escuchando || dictada ? [DICTADO] : []), ...(activa ? CAPAS_SESION : [])];
+  const fraseSalida = ajustes && capasEnUso.length > 0 ? queSeEnvia(ajustes, capasEnUso).frase : null;
+  const nadaSale = fraseSalida === NADA_SALE;
 
   return (
     <section
@@ -333,6 +346,14 @@ export function CompaneroCaja({ estado: s, controlador: c, confiarSinteticos = f
             <Send className="h-4 w-4" />
           </button>
         </form>
+
+        {/* Qué se envía y a quién, mientras escucha o corre la sesión. */}
+        {(activa || escuchando) && fraseSalida && (
+          <p className={cn("flex items-start gap-1.5 text-[11.5px] leading-snug", nadaSale ? "text-emerald-100" : "text-amber-100")}>
+            {nadaSale ? <ShieldCheck aria-hidden className="mt-px h-3.5 w-3.5 shrink-0" /> : <ShieldAlert aria-hidden className="mt-px h-3.5 w-3.5 shrink-0" />}
+            <span data-testid="que-se-envia" className="min-w-0 break-words">{fraseSalida}</span>
+          </p>
+        )}
 
         {/* Qué sale de este aparato, antes del primer uso de un modelo externo. */}
         {s.avisoSalida && (
