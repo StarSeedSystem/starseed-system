@@ -7,9 +7,15 @@
  * zonas. Lo usan el editor del dock y la capa de persistencia/sync.
  */
 
+import type { repetirRutina, Rutina } from "@/lib/control-directo/rutinas";
+
 export type ZonaDock = "izquierda" | "centro" | "derecha";
 
+/** Una rutina guardada del control directo (FTA1221G): `rutina:<nombre>`. */
+export type AccionRutina = `rutina:${string}`;
+
 export type AccionBasica =
+  | AccionRutina
   | "atras"
   | "adelante"
   | "deshacer"
@@ -68,7 +74,10 @@ const ICONOS_V1: Partial<Record<AccionBasica, string>> = {
   editor: "PenLine",
 };
 
-/** Catálogo canónico de funciones básicas (fuente única de verdad). */
+/**
+ * Catálogo canónico de funciones básicas (fuente única de verdad). Tras las de fábrica lleva una
+ * entrada por rutina guardada, que `loadFuncionesBasicas` pone al día (FTA1221G).
+ */
 export const CATALOGO_FUNCIONES_BASICAS: FuncionBasica[] = [
   { id: "atras", etiqueta: "Atrás", icono: "ArrowLeft", accion: "atras" },
   { id: "adelante", etiqueta: "Adelante", icono: "ArrowRight", accion: "adelante" },
@@ -177,6 +186,9 @@ export function normalizarConfigFunciones(input: unknown): {
     }
   }
 
+  // (FTA1221G) Las rutinas no están en los defaults: se conserva lo que eligió la cuenta.
+  fusionados.push(...config.filter((c) => esAccionRutina(c.id)));
+
   // (DCK1220B) Quien seguía con el orden de fábrica de la v2 en la izquierda pasa al nuevo.
   if (version < 3) {
     const izquierda = fusionados
@@ -199,7 +211,76 @@ export function toFuncionesPayload(config: ConfigFuncionBasica[], version = FUNC
   return { version, funciones: config };
 }
 
+// ── Rutinas guardadas (FTA1221G) ─────────────────────────────────────────────
+// Viven aquí y no en `control-directo/rutinas.ts` porque el dock las lee al montarse y ese
+// módulo arrastra el motor entero, que solo se carga al activar una.
+
+export const RUTINAS_STORAGE_KEY = "starseed.control-directo.rutinas.v1";
+
+export function esAccionRutina(id: string): id is AccionRutina {
+  return id.startsWith("rutina:");
+}
+
+function esRutina(r: unknown): r is Rutina {
+  if (!r || typeof r !== "object") return false;
+  const { nombre, pasos } = r as Record<string, unknown>;
+  return typeof nombre === "string" && nombre !== "" && Array.isArray(pasos) && pasos.every((p) => typeof p === "string");
+}
+
+function leerRutinas(): Rutina[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const guardadas: unknown = JSON.parse(window.localStorage.getItem(RUTINAS_STORAGE_KEY) ?? "[]");
+    return Array.isArray(guardadas) ? guardadas.filter(esRutina) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Guarda una rutina en esta neurona (el mismo nombre la sustituye) y avisa al dock. `false` si no se pudo. */
+export function guardarRutina(rutina: Rutina): boolean {
+  if (typeof window === "undefined" || !esRutina(rutina)) return false;
+  try {
+    const otras = leerRutinas().filter((r) => r.nombre !== rutina.nombre);
+    window.localStorage.setItem(RUTINAS_STORAGE_KEY, JSON.stringify([...otras, rutina]));
+  } catch {
+    return false;
+  }
+  window.dispatchEvent(new Event("starseed:dock"));
+  return true;
+}
+
+/** Pone al día las entradas del catálogo y añade, ocultas, las rutinas que la configuración aún no tiene. */
+export function conRutinas(config: ConfigFuncionBasica[]): ConfigFuncionBasica[] {
+  const entradas = leerRutinas().map(({ nombre }): FuncionBasica => {
+    const id: AccionRutina = `rutina:${nombre}`;
+    return { id, etiqueta: `Rutina: ${nombre}`, icono: "RotateCw", accion: id };
+  });
+  const deFabrica = CATALOGO_FUNCIONES_BASICAS.filter((f) => !esAccionRutina(f.id));
+  CATALOGO_FUNCIONES_BASICAS.splice(0, CATALOGO_FUNCIONES_BASICAS.length, ...deFabrica, ...entradas);
+  const enCentro = config.filter((c) => c.zona === "centro").length;
+  const nuevas = entradas.filter((e) => !config.some((c) => c.id === e.id));
+  return [...config, ...nuevas.map((e, i): ConfigFuncionBasica => ({ id: e.id, visible: false, zona: "centro", orden: enCentro + i }))];
+}
+
+/** Abre la caja del control directo y ensaya la rutina (no toca nada). Devuelve qué pasó, para decirlo. */
+export async function activarRutina(
+  id: AccionRutina,
+  abrirCaja: () => void,
+  repetir: typeof repetirRutina = async (r, o) => (await import("@/lib/control-directo/rutinas")).repetirRutina(r, o),
+): Promise<string> {
+  const rutina = leerRutinas().find((r) => `rutina:${r.nombre}` === id);
+  if (!rutina) return "Esa rutina ya no está guardada en esta neurona.";
+  abrirCaja();
+  const { final, mensaje } = await repetir(rutina, { modo: "ensayo" });
+  return `Ensayo de «${rutina.nombre}», sin tocar nada: ${final === "done" ? "recorrí todos los pasos." : mensaje}`;
+}
+
 export function loadFuncionesBasicas(): ConfigFuncionBasica[] {
+  return conRutinas(leerConfigGuardada());
+}
+
+function leerConfigGuardada(): ConfigFuncionBasica[] {
   if (typeof window === "undefined") return CONFIG_DEFAULTS.map((c) => ({ ...c }));
   try {
     const raw = window.localStorage.getItem(FUNCIONES_STORAGE_KEY);
@@ -358,6 +439,9 @@ export const RUTAS_FUNCIONES: Partial<Record<AccionBasica, string>> = {
 };
 
 export function estadoFuncionBasica(id: AccionBasica, ctx: ContextoFunciones): EstadoFuncion {
+  if (esAccionRutina(id)) {
+    return { habilitada: true, titulo: `Rutina: ${id.slice("rutina:".length)} (la ensaya sin tocar nada y abre el control directo)` };
+  }
   switch (id) {
     case "atras":
       return ctx.puedeAtras

@@ -12,6 +12,7 @@ import { ControladorControlUI } from "@/lib/control-directo/control-ui";
 import type { ControlDirecto } from "@/lib/control-directo/crear-control";
 import { ajustesPorDefecto, aplicarParcheControl, type AjustesControlDirecto, type ParcheAjustesControl } from "@/lib/control-directo/perfil";
 import { crearPlanificadorFalso, type CompuertaFn, type DecisorFn, type Planificador, type ResultadoSesion } from "@/lib/control-directo/sesion";
+import { CATALOGO_FUNCIONES_BASICAS, loadFuncionesBasicas, RUTINAS_STORAGE_KEY } from "@/lib/dock/funciones-basicas";
 import { CompaneroControl } from "../companero-control";
 
 const decisorTranquilo: DecisorFn = async () => ({ esParaMi: true, yaHecho: false, esRiesgoso: false, planViejo: false, riesgo: 0 });
@@ -244,5 +245,44 @@ describe("parada y «tu entrada gana» con el motor real", () => {
     fireEvent.click(reanudar);
     await waitFor(() => expect(c.getSnapshot().estado).toBe("hecho"));
     expect(ejecutor).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("FTA1221G · guardar la sesión como rutina", () => {
+  function pedirEn(modo: AjustesControlDirecto["modo"]) {
+    const a = almacen(ajustesElegidos(modo));
+    const c = new ControladorControlUI({
+      leerAjustes: a.leer,
+      guardarAjustes: a.guardar,
+      objetivo: () => null,
+      extra: {
+        planificador: crearPlanificadorFalso([["click 10 10", "done"]]),
+        decisor: decisorTranquilo,
+        compuerta: async (_acc, ctx) => ({ ejecutar: true, modo: ctx.modo, requiereConfirmacion: false, veredicto: "permitir" }),
+        ejecutor: async () => ({ ok: true }),
+        bloqueos: crearRegistroBloqueos(),
+      },
+    });
+    render(<CompaneroControl controlador={c} confiarSinteticos />);
+    act(() => c.abrir("orbe"));
+    pedirPorLaCaja("ordena las notas de esta semana");
+    return c;
+  }
+
+  it("el botón guarda lo que se hizo y la rutina sale en el catálogo del dock", async () => {
+    pedirEn("fondo");
+    fireEvent.click(await screen.findByRole("button", { name: "Guardar como rutina" }));
+    await waitFor(() => expect(window.localStorage.getItem(RUTINAS_STORAGE_KEY)).not.toBeNull());
+    const [rutina] = JSON.parse(window.localStorage.getItem(RUTINAS_STORAGE_KEY)!);
+    expect(rutina.nombre).toBe("ordena las notas de esta semana");
+    expect(rutina.pasos[0]).toMatch(/^click 10 10/);
+    loadFuncionesBasicas();
+    expect(CATALOGO_FUNCIONES_BASICAS.map((f) => f.etiqueta)).toContain("Rutina: ordena las notas de esta semana");
+  });
+
+  it("un ensayo no hizo nada: no ofrece guardarlo", async () => {
+    const c = pedirEn("ensayo");
+    await waitFor(() => expect(c.getSnapshot().final).toBe("done"));
+    expect(screen.queryByRole("button", { name: "Guardar como rutina" })).toBeNull();
   });
 });

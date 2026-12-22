@@ -14,10 +14,12 @@
  * Superficie propia (`data-control-directo`): el ejecutor nunca actúa sobre ella.
  */
 
-import { Check, ChevronDown, Mic, MousePointer2, Play, Send, Settings2, ShieldAlert, ShieldCheck, Square, X } from "lucide-react";
+import { Check, ChevronDown, Mic, MousePointer2, Play, Repeat, Send, Settings2, ShieldAlert, ShieldCheck, Square, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, FormEvent, MouseEvent } from "react";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { guardarRutina } from "@/lib/dock/funciones-basicas";
 import { PALABRA_ESTADO, type ControladorControlUI, type EstadoControlUI, type LineaPlanUI } from "@/lib/control-directo/control-ui";
 import {
   ETIQUETA_MODO,
@@ -203,7 +205,23 @@ export function CompaneroCaja({ estado: s, controlador: c, confiarSinteticos = f
     }
   };
 
+  /** Graba lo que hizo esta sesión con el nombre de la petición; aparece en el editor del dock (FTA1221G). */
+  const guardarComoRutina = async () => {
+    try {
+      // Arrastra el motor: se carga solo al pulsar.
+      const { rutinaDeSesion } = await import("@/lib/control-directo/rutinas");
+      const rutina = rutinaDeSesion(s, s.peticion);
+      if (rutina.pasos.length === 0 || !guardarRutina(rutina)) throw new Error("sin guardar");
+      const fuera = s.plan.filter((l) => l.ejecutada).length - rutina.pasos.length;
+      const aviso = fuera > 0 ? ` Pasos que no se guardaron: ${fuera} (llevan una clave o pasan de 40).` : "";
+      toast.success(`Rutina «${rutina.nombre}» guardada en esta neurona. Fíjala desde el editor del dock.${aviso}`);
+    } catch {
+      toast.error("No se pudo guardar la rutina.");
+    }
+  };
+
   const activa = s.corriendo || s.pendiente !== null;
+  const sePuedeGrabar = !activa && (s.final === "done" || s.final === "unverified") && s.plan.some((l) => l.ejecutada);
   const conducirPermitido = ajustes?.conducirPermitido ?? false;
   const receptores = ajustes ? receptoresSinConsentimiento(ajustes) : [];
   const capasEnUso = [...(escuchando || dictada ? [DICTADO] : []), ...(activa ? CAPAS_SESION : [])];
@@ -537,6 +555,11 @@ export function CompaneroCaja({ estado: s, controlador: c, confiarSinteticos = f
           {s.final === "paused" && !s.corriendo && s.estado === "pausado" && (
             <button type="button" onClick={() => void c.reanudar()} className={cn(BOTON, "flex-1 border border-emerald-400/40 bg-emerald-500/15 text-emerald-50 hover:bg-emerald-500/25")}>
               <Play className="h-3.5 w-3.5" /> Reanudar
+            </button>
+          )}
+          {sePuedeGrabar && (
+            <button type="button" onClick={() => void guardarComoRutina()} className={cn(BOTON, "flex-1 cursor-pointer border border-white/15 text-white/85 hover:bg-white/10")}>
+              <Repeat className="h-3.5 w-3.5" /> Guardar como rutina
             </button>
           )}
         </div>

@@ -42,8 +42,10 @@ import { irOAbrirMetaGenesis } from "@/lib/metagenesis/abrir-ventana";
 import { useHistorial } from "@/components/navegacion/historial-context";
 import {
     loadFuncionesBasicas, saveFuncionesBasicas, getFuncionesZona,
+    activarRutina, conRutinas, esAccionRutina,
     RUTAS_FUNCIONES, type AccionBasica, type ConfigFuncionBasica,
 } from "@/lib/dock/funciones-basicas";
+import { toast } from "sonner";
 import { EditorFuncionesRapidas } from "./dock/editor-funciones-rapidas";
 // Funciones rápidas (DCK1220A): glifos sueltos sin círculo, separador y estado honesto de cada una.
 import { GrupoFuncionesRapidas, SeparadorDock, useCapturaPortapapeles, useContextoFunciones } from "./dock/funciones-rapidas-dock";
@@ -94,6 +96,13 @@ export function OmniDock() {
     // hacía nada. Ahora cada una hace lo que dice; si no puede, el botón está desactivado
     // y su título dice por qué (`estadoFuncionBasica`), así que aquí nunca llega en vano.
     const ejecutarFuncion = useCallback((id: AccionBasica) => {
+        if (esAccionRutina(id)) {
+            // FTA1221G: ensaya la rutina y abre la misma caja que el orbe.
+            activarRutina(id, () => abrirControlDirecto("dock"))
+                .then((mensaje) => toast.info(mensaje))
+                .catch(() => toast.error("No se pudo ensayar la rutina."));
+            return;
+        }
         switch (id) {
             case "atras":
                 irAtras();
@@ -162,7 +171,8 @@ export function OmniDock() {
         };
     }, []);
     const guardarFunciones = useCallback((next: ConfigFuncionBasica[]) => {
-        setFuncionesBasicas(next);
+        // «Restaurar» trae solo las de fábrica: las rutinas guardadas siguen en el editor (FTA1221G).
+        setFuncionesBasicas(conRutinas(next));
         saveFuncionesBasicas(next);
     }, []);
     const contextoFunciones = useContextoFunciones(pathname);
