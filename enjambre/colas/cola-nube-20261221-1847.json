@@ -1,0 +1,20 @@
+{
+ "ola": "nube-20261221",
+ "tareas": [
+  {
+   "id": "FVO1221H",
+   "titulo": "Ajustes de voz del control directo en el panel",
+   "archivos": [
+    "src/components/astraura/control-directo-section.tsx",
+    "src/components/astraura/__tests__/control-directo-voz-1221.test.tsx"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nLee primero `architecture/control-directo-freefall-1221.md` (lo que dejó el PR #5 y el mapa de su API) y, en `architecture/pruebas/freefall-pruebas-1221.md`, las filas de tus ids (son las pruebas que tu trabajo tiene que poner en verde).\n\n**Tarea FVO1221H · Ajustes de voz del control directo en el panel.**\n**Ids del inventario que cubres:** FF-CFG-22, FF-APP-60..64, FF-APP-70, FF-CLI-29 (enlace para instalar modelos de oído).\n\n**Lo que ya existe y sobre lo que construyes (no lo reescribas; si encuentras un fallo real, arréglalo y dilo):** `ajustes.voz` (FAJ1221A); `motorOidoControl` (FVO1221C); el panel `control-directo-section.tsx`; los ajustes de voz de Aurora (`src/lib/aurora/voice-config.ts`) como referencia.\n\n**Freefall original que portas** (MIT; léelo en GitHub, https://github.com/walidboulanouar/freefall/blob/main/<ruta>): `app/Sources/FreefallApp/SettingsView.swift` (sección Voice), `app/Sources/FreefallApp/SpeechModel.swift`; vectores: `app/Tests/FreefallAppTests/SpeechModelsTests.swift`.\n\n**Qué hacer:**\nSección «Voz»: pulsar para hablar, idioma, «la voz no sale de esta neurona», hablar respuestas, motor y velocidad de voz, botón «Probar voz», y el motor de oído que se usará con su motivo; si falta un modelo local, botón «Instalar desde la Librería».\n\n**Adaptación a StarSeed OS:** Reutiliza los textos y motores de Aurora; no duplica ajustes globales de voz. Contexto común: Astraura es la IA del orbe; la Protomolécula reparte el trabajo entre capas locales instantáneas (BitNet 1.58 en :8790, Cactus Needle en WASM o servidor, Bonsai, Laya :4470, Jev) y neuronas de la malla P2P; lo local va primero y nada sale de la neurona sin consentimiento.\n\n**Pruebas de aceptación (vitest, deterministas, en `src/components/astraura/__tests__/control-directo-voz-1221.test.tsx`):**\n1. activar «la voz no sale de esta neurona» guarda `voz.soloLocal=true`;\n2. con solo motores remotos disponibles se ve «Falta un oído local» y el botón de la Librería;\n3. «Probar voz» llama a la función de hablar inyectada una vez.\n\n**Atribución:** todo archivo que porte lógica o vectores de Freefall lleva en la cabecera «Adaptado de Freefall (github.com/walidboulanouar/freefall, MIT, Walid Boulanouar)». En tu informe: vectores de Freefall portados y omitidos (con motivo), API que exportas y lo que queda.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1221 · Freefall completo en StarSeed OS (después del PR #5)",
+   "depende": [],
+   "dependencias_ya_en_main": [
+    "FVO1221C",
+    "FAJ1221C"
+   ]
+  }
+ ]
+}
