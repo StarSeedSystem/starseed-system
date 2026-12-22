@@ -600,34 +600,6 @@ class Nodo:
         return round(100.0 * (total - libre) / total, 1) if total and libre is not None else None
 
 
-#: Montón del build del guardián (5120 MB) + margen de seguridad (1536 MB) = 6656 MB.
-#: Si MemAvailable < 6656, el build no se lanza y se registra aviso amarillo.
-UMBRAL_BUILD_MB = 5120 + 1536
-
-
-def _memoria_libre_mb():
-    """Memoria disponible (MemAvailable) en MB enteros, o None si no se puede leer."""
-    try:
-        with open("/proc/meminfo") as f:
-            for l in f:
-                if l.startswith("MemAvailable:"):
-                    kb = float(l.split()[1])
-                    return int(kb // 1024)
-    except OSError:
-        return None
-    return None
-
-
-def _build_cabe_en_memoria():
-    """(cabe: bool, aviso: str). True si hay memoria para el build; False con mensaje si no."""
-    libre = _memoria_libre_mb()
-    if libre is None:
-        return False, "no se pudo leer MemAvailable de /proc/meminfo"
-    if libre >= UMBRAL_BUILD_MB:
-        return True, ""
-    return False, "no cabe: %d MB libres, la build la hace la CI (umbral %d MB)" % (libre, UMBRAL_BUILD_MB)
-
-
     @staticmethod
     def _memoria_servicio_mb(unidad):
         """Memoria actual del cgroup de un servicio systemd en MB, o None si no se puede leer."""
@@ -1283,3 +1255,80 @@ def main(argv):
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv))
+#: Montón del build del guardián (5120 MB) + margen de seguridad (1536 MB) = 6656 MB.
+#: Si MemAvailable < 6656, el build no se lanza y se registra aviso amarillo.
+
+#: Montón del build del guardián (5120 MB) + margen de seguridad (1536 MB) = 6656 MB.
+#: Si MemAvailable < 6656, el build no se lanza y se registra aviso amarillo.
+UMBRAL_BUILD_MB = 5120 + 1536
+
+def _memoria_libre_mb():
+    """Memoria disponible (MemAvailable) en MB enteros, o None si no se puede leer."""
+    try:
+        with open("/proc/meminfo") as f:
+            for l in f:
+                if l.startswith("MemAvailable:"):
+                    kb = float(l.split()[1])
+                    return int(kb // 1024)
+    except OSError:
+        return None
+    return None
+
+
+def _build_cabe_en_memoria():
+    """(cabe: bool, aviso: str). True si hay memoria para el build; False con mensaje si no."""
+    libre = _memoria_libre_mb()
+    if libre is None:
+        return False, "no se pudo leer MemAvailable de /proc/meminfo"
+    if libre >= UMBRAL_BUILD_MB:
+        return True, ""
+    return False, "no cabe: %d MB libres, la build la hace la CI (umbral %d MB)" % (libre, UMBRAL_BUILD_MB)
+
+
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""El A1 de Oracle como nodo SIEMPRE ENCENDIDO de MetaGenesis — el lado del A1 (OPO1011, 2026-10-10).
+
+Alex (2026-10-10), con el medidor de Oracle delante: «starseed-a1 lleva 2,3 días ocioso (CPU p95
+0,52 %, memoria 5,26 %, red 0 %; umbral 20 %). Si sigue así, Oracle puede reclamarlo desde el 14
+oct … solucionala». La regla de Oracle: una máquina Always Free se reclama si en 7 días la CPU
+(p95), la red y, en A1, la memoria quedan TODAS por debajo del 20 %. Este servicio le da trabajo
+ÚTIL y sostenido — nada de bucles vacíos que solo calienten la CPU:
+
+1. **Medio del enjambre.** Cada 2 min mira (HTTPS, solo lectura, repo público) las ramas
+   `colas/oracle-*` que una neurona dejó con `oracle_nodo.py lanzar` (el mismo commit suelto que
+   usa la nube de GitHub: el código de la Mac + la cola + su estado de modelos). Con una cola
+   nueva: `main` = ese commit, corre el orquestador del enjambre (`~/bin/starseed-enjambre.py`,
+   el mismo archivo que la Mac y la nube) y deja lo hecho en ramas `nube/a1-<fecha>` (lo que
+   pasó sus puertas aquí) y `nube/a1-<fecha>-<id>` (el trabajo de cada tarea, haya pasado o no).
+   Nadie empuja desde aquí: una neurona con la llave SSH las sube a GitHub (`oracle_nodo.py
+   traer`) y main las pasa por SUS puertas (`traer_nube.py`, que ya lee `nube/*`). No se usa
+   `nube-ola/…`: `traer_nube` no lo lee y ese trabajo se perdería.
+2. **Guardián de main.** Sin cola, cada `GUARDIAN_CADA_H` horas (o antes si el main de la Mac
+   cambió) comprueba ese main como el CI: `tsc --noEmit`, `vitest run` y el núcleo mesh. El
+   veredicto queda para Genesis y los directores («main estaba en verde/rojo a las HH:MM»). Es el
+   CI continuo que faltaba: las bloqueadas se juzgaban sin saber si el rojo era de main.
+3. **Estado** cada minuto en `/var/lib/starseed/nodo/estado.json`, sin IPs, claves ni ids:
+   servicios (BitNet, Caddy, MetaGeminis…), orquestador, guardián, colas, entregas y la carga
+   medida aquí (CPU y memoria por hora), que es lo que Oracle mira.
+4. **Bandeja del nodo de MetaGenesis** (OPA1011). Cuando el líder de MetaGenesis manda una cola
+   a este medio (relevo si la Mac calla), la deja en `~/.starseed/nodo-metagenesis/entrantes/
+   cola-*.json`. Se trabaja igual que una `colas/oracle-*`, sobre el main más reciente que se
+   conoce, y se entrega por las mismas ramas `nube/a1-*`. La bandeja nunca adelanta a una cola
+   que trae su propio código: va después de las `colas/oracle-*` y antes que el guardián.
+5. **Main VIVO de la Mac** (OPO1011, tarde del 10-10). En cada ciclo la neurona deja en
+   `~/entrada/main-mac.bundle` un paquete git con lo que su `main` lleva por delante de
+   `origin/main` (`oracle_nodo.py enviar-main`, por SSH; nada pasa por GitHub). El guardián lo
+   importa a `refs/mac/main` y lo cuenta como candidato: así comprueba el main que de verdad se
+   está escribiendo (cada 45 min si cambió) y no el mismo sha publicado cada 2 h. Medido antes:
+   sin colas para la nube, el guardián solo veía `origin/main` y el A1 bajaba al 0,5 % de CPU.
+
+Cuando su propio archivo cambia (una neurona reinstaló el nodo), se reinicia solo al quedar libre:
+con una cola en marcha la instalación no lo corta, y el código nuevo entra en cuanto termina.
+
+Decisiones PURAS con sus pruebas en `test_oracle_a1.py`. Solo biblioteca estándar (el A1 no tiene
+el venv de la Mac). Uso (lo arranca systemd: `starseed-medio.service`):
+  python3 oracle_a1.py servir            bucle del nodo
+  python3 oracle_a1.py estado            una foto del estado (JSON)
+  python3 oracle_a1.py guardian [--ya]   una pasada del guardián
+"""

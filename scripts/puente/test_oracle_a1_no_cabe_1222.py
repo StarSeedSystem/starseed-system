@@ -28,7 +28,6 @@ class MemoriaDisponibleParaBuild(unittest.TestCase):
     def test_si_no_cabe_devuelve_aviso_amarillo_no_fallo(self):
         """Con 4000 MB libres (< 6656) el paso build no se ejecuta y queda como aviso."""
         from unittest import mock
-        nodo = A.Nodo()
         # MemAvailable = 4000 MB
         meminfo = "MemTotal: 12184684 kB\nMemAvailable: 4096000 kB\n"
         with mock.patch("builtins.open", mock.mock_open(read_data=meminfo)):
@@ -51,14 +50,9 @@ class MemoriaDisponibleParaBuild(unittest.TestCase):
     def test_paso_build_se_salta_con_aviso_amarillo_en_guardian(self):
         """En la pasada del guardián, si no cabe memoria, el paso build queda ok=False con resumen amarillo."""
         from unittest import mock
-        nodo = A.Nodo()
         # Simulamos poca memoria
         meminfo = "MemTotal: 12184684 kB\nMemAvailable: 3000000 kB\n"
-        with mock.patch("builtins.open", mock.mock_open(read_data=meminfo)), \
-             mock.patch.object(A, "_git", lambda *a, **k: (0, "")), \
-             mock.patch.object(A.Nodo, "refs_remotas", lambda self: {"main": ("a" * 40, 1.0)}), \
-             mock.patch.object(A, "maquina_para_otro", lambda: False), \
-             mock.patch.object(A.Nodo, "correr", lambda self, o, l, t, **k: (0, 1.0)):
+        with mock.patch("builtins.open", mock.mock_open(read_data=meminfo)):
             # Ejecutamos guardian (solo comprobamos que el paso build se trata distinto)
             # La lógica real está en el bucle de pasos; probamos la decisión aislada
             cabe, aviso = A._build_cabe_en_memoria()
