@@ -35,7 +35,10 @@ PERFILES = {
     "audiovisual": {
         "letra": "a", "nombre": "diseño", "titulo": "Síntesis de diseño", "hora": "07:50",
         "mision": "diseño de todo tipo para StarSeed: gráfico, interfaz del sistema operativo, 3D, movimiento, vídeo, "
-                  "sonido, tipografía, espacios y objetos. No incluyas contactos, mensajes a personas ni difusión: eso va en otra síntesis.",
+                  "sonido, tipografía, espacios y objetos. No incluyas contactos, mensajes a personas ni difusión: eso va en otra síntesis. "
+                  "En «Ideas de piezas», «Guiones y storyboard» y «Sistema de diseño e interfaz» propones tú: dos o tres propuestas "
+                  "originales y concretas (qué se ve, con qué técnica y para qué le sirve a StarSeed), inspiradas en las referencias "
+                  "del día y en las piezas en curso. Nombra las piezas por su título, no por su número.",
         "secciones": {
             "esencial": "Lo esencial", "avances": "Avances de producción", "referencias": "Referencias de diseño",
             "ideas": "Ideas de piezas", "guiones": "Guiones y storyboard", "sistema": "Sistema de diseño e interfaz",

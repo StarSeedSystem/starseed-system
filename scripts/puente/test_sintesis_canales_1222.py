@@ -291,6 +291,16 @@ def test_redes_descarta_medios_masivos_y_cuentas_ajenas():
     assert [c["titulo"] for c in F.redes("participatory democracy open source", abrir)] == ["a.io"]
 
 
+def test_revistas_solo_lo_reciente_y_una_caida_no_estorba():
+    def abrir(url):
+        if "caida" in url:
+            raise OSError("no")
+        return (b"<rss><channel><item><title>Nueva</title><link>https://r.org/1</link><pubDate>Tue, 22 Dec 2026 09:00:00 +0000</pubDate></item>"
+                b"<item><title>Vieja</title><link>https://r.org/2</link><pubDate>Tue, 01 Dec 2026 09:00:00 +0000</pubDate></item></channel></rss>")
+    ahora = datetime(2026, 12, 22, 14, tzinfo=timezone.utc)
+    assert [r["titulo"] for r in F.revistas(ahora, abrir, (("A", "https://caida"), ("B", "https://b")))] == ["Nueva"]
+
+
 def test_reunir_dice_que_falto_y_no_se_cae(base):
     def abrir(url):
         if "news.google" in url:

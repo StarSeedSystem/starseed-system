@@ -24,13 +24,21 @@ TOPE_WEB = 6
 
 #: Rotación de temas (uno por día de la semana, de lunes a domingo). Categorías, nunca nombres de personas.
 TEMAS_DISENO = (
-    ("tipografía e identidad visual", "typography brand identity design"),
-    ("interfaces de sistemas operativos y diseño espacial", "spatial interface design system"),
+    ("tipografía e identidad visual", "typography"),
+    ("interfaces de sistemas operativos y diseño espacial", "spatial ui"),
     ("3D en tiempo real y sombreadores", "webgl shader three.js"),
-    ("animación y movimiento", "motion design animation"),
-    ("vídeo, cine y narración visual", "cinematography short film visual storytelling"),
-    ("diseño generativo y arte de datos", "generative art data visualization"),
-    ("espacios, objetos y biomímesis", "biomimicry architecture product design"),
+    ("animación y movimiento", "motion design"),
+    ("vídeo, cine y narración visual", "filmmaking"),
+    ("diseño generativo y arte de datos", "generative art"),
+    ("espacios, objetos y biomímesis", "parametric design"),
+)
+#: Revistas de diseño con canal público. Cubren todo el diseño, no solo el tema del día.
+REVISTAS_DISENO = (
+    ("Codrops", "https://tympanus.net/codrops/feed/"), ("Smashing Magazine", "https://www.smashingmagazine.com/feed/"),
+    ("Dezeen", "https://www.dezeen.com/feed/"), ("Colossal", "https://www.thisiscolossal.com/feed/"),
+    ("Motionographer", "https://motionographer.com/feed/"), ("No Film School", "https://nofilmschool.com/rss.xml"),
+    ("Gràffica", "https://graffica.info/feed/"), ("Creative Bloq", "https://www.creativebloq.com/feeds.xml"),
+    ("UX Collective", "https://uxdesign.cc/feed"),
 )
 TEMAS_CONTACTOS = (
     ("redes mesh y comunicaciones libres", "mesh network community"),
@@ -60,6 +68,26 @@ def noticias(consulta, abrir=None, idioma="es-419", tope=TOPE_WEB, dias=7):
     crudo = (abrir or _abrir)("https://news.google.com/rss/search?q=%s&hl=%s&gl=MX&ceid=MX:es-419" % (q, idioma))
     return [{"titulo": _texto(i.findtext("title"), 200), "enlace": (i.findtext("link") or "").strip(),
              "fecha": _texto(i.findtext("pubDate"), 40)} for i in ET.fromstring(crudo).iter("item")][:tope]
+
+
+def revistas(ahora, abrir=None, fuentes=REVISTAS_DISENO, dias=6, por_revista=3):
+    """Lo último de cada revista de diseño. Una que no conteste no afecta a las demás."""
+    from email.utils import parsedate_to_datetime
+    salida = []
+    for nombre, url in fuentes:
+        try:
+            propias = []
+            for i in ET.fromstring((abrir or _abrir)(url)).iter("item"):
+                cuando = parsedate_to_datetime(i.findtext("pubDate"))
+                if ahora - cuando <= timedelta(days=dias) and len(propias) < por_revista:
+                    propias.append({"revista": nombre, "titulo": _texto(i.findtext("title"), 160), "enlace": (i.findtext("link") or "").strip(),
+                                    "resumen": _texto(i.findtext("description"), 260), "fecha": cuando.date().isoformat()})
+            salida += propias
+        except Exception:  # noqa: BLE001
+            continue
+    if not salida:
+        raise OSError("ninguna revista respondió")
+    return salida
 
 
 def repositorios(consulta, desde, abrir=None, tope=TOPE_WEB):
@@ -184,7 +212,7 @@ def reunir(canal, ahora, base=None, abrir=None, drive=None, raiz=RAIZ, correr=No
         tema, consulta = TEMAS_DISENO[hoy.weekday()]
         ctx["tema_de_hoy"] = tema
         traer("casos_de_produccion", lambda: _casos_diseno())
-        traer("noticias_de_diseno", lambda: noticias("diseño " + tema, abrir) + noticias(consulta, abrir, "en-US"))
+        traer("noticias_de_diseno", lambda: revistas(ahora, abrir))
         traer("herramientas_abiertas", lambda: repositorios(consulta, desde, abrir))
         traer("debates", lambda: debates(consulta, abrir))
     elif canal == "contactos":
@@ -216,7 +244,10 @@ def reunir(canal, ahora, base=None, abrir=None, drive=None, raiz=RAIZ, correr=No
 
 def _casos_diseno(home=None):
     d = SC.leer_json(os.path.join(home or os.path.expanduser("~"), ".starseed", "canal", "expedientes.json"), {})
-    return [{"numero": c.get("id"), "titulo": _texto(c.get("titulo"), 90), "estado": c.get("estado"),
+    estados = {"decides": "espera tu decisión", "trabajo": "en trabajo", "espera": "en espera"}
+    return [{"numero": c.get("id"), "titulo": _texto(c.get("nombre"), 90), "tipo": _texto(c.get("tipo"), 60),
+             "estado": estados.get(c.get("estado"), c.get("estado")), "hay": _texto(c.get("hay")), "falta": _texto(c.get("falta")),
+             "enlace": c.get("enlace") or c.get("drive"),
              "ultimo": _texto((c.get("historial") or [{}])[-1].get("que"), 200),
              "fecha": str((c.get("historial") or [{}])[-1].get("fecha", ""))[:10]}
             for c in d.get("casos", []) if c.get("estado") != "descartado"][:20]
