@@ -324,6 +324,7 @@ Por eso **el Wi-Fi abierto lo levantan nodos y routers**, y los teléfonos y ord
 | Términos por áreas en la guía, el registro, `/terminos` y `/privacidad` | Hechos; sin revisión de un profesional del derecho (§10) |
 | Unión sola entre cuentas distintas, solo para internet (INT1222-B, §2.5) | Hecha; probada con enlaces simulados de red local y Bluetooth, **sin probar entre dos aparatos** |
 | Límite de datos leído del sistema (INT1222-E) | Hecho; comprobado con lo que contestan la Mac y la Maggabox. Pide una versión nueva de la app |
+| Si el sistema tarda o deja de decir si hay límite (INT1222-P) | Hecho. La app pregunta otra vez en segundos; el nodo Linux no presta mientras lo último que supo sea «con límite». La parte de la app pide una versión nueva |
 | La app entra sola en el Wi-Fi gratuito (INT1222-C) | Hecho; la app de escritorio entra en el nodo de verdad en la red simulada. En Android compila y el nodo admite su firma, **sin probar en un teléfono**. Pide una versión nueva |
 | Antenas detectadas, modo automático y sugerencias (INT1222-I) | Hecho; el modo automático se probó con antenas simuladas. Leer las antenas en una neurona pide una versión nueva de la app |
 
@@ -393,6 +394,18 @@ Medido el 2026-12-22 por el Wi-Fi de casa entre la Mac y la Maggabox (enlace en 
 
 Las dos rondas flojas salen de la Maggabox hacia la Mac, donde el Wi-Fi se quedaba parado a ratos (tramas de más de 3 s).
 Cada trama abría su propia conexión TCP, y con pérdidas eso cuesta más que tener una abierta (INT1222-N, §4).
+
+Con la conexión abierta (INT1222-N), dos puertas en la Maggabox y un cliente en la Mac, mismo día y mismo Wi-Fi:
+
+| Ronda | Empieza en | Cuatro páginas | 5 MB | Envíos fallidos |
+|---|---|---|---|---|
+| Antes, una conexión por trama | 8,3 s | tres bien, 11,7 s | 1.508 kb/s | 3 |
+| Conexión abierta, Maggabox con la memoria llena | 69 s | cuatro bien, 6,4 s | 1.402 kb/s | 2 |
+| Lo mismo con INT1222-P | 8,3 s | cuatro bien, 4,5 s | 2.606 kb/s | 0 |
+
+El arranque de 69 s era `nmcli`: no contestaba en los 4 s que se le esperaban y, sin saber si su conexión tenía límite, la
+Maggabox no ofrecía internet. Las rondas son pocas y el Wi-Fi varía de una a otra (en bruto, de 4,8 a 6,6 Mb/s): valen para
+ver que funciona, no para comparar velocidades al detalle.
 
 ## 10. Términos de la red
 

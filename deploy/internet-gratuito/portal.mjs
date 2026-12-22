@@ -184,6 +184,7 @@ async function heredar(mac, ip) {
 }
 
 /* ── Conexión propia: si es limitada no se presta, salvo permiso escrito a mano ── */
+const teniaLimite = new Map();
 async function salidaPropia() {
   let dev;
   try {
@@ -196,9 +197,12 @@ async function salidaPropia() {
   let limitada = /^(wwan|ppp|rmnet|usb)/.test(dev) || (cfg.limitadas ?? []).includes(dev);
   try {
     const { stdout } = await orden("nmcli", ["-g", "GENERAL.METERED", "device", "show", dev]);
-    if (/^yes/.test(stdout.trim())) limitada = true;
+    const conLimite = /^yes/.test(stdout.trim());
+    teniaLimite.set(dev, conLimite);
+    if (conLimite) limitada = true;
   } catch {
-    /* sin NetworkManager: vale el nombre de la interfaz */
+    /* Sin NetworkManager vale el nombre de la interfaz. Si solo ha dejado de contestar, sigue valiendo lo último que dijo. */
+    if (teniaLimite.get(dev)) limitada = true;
   }
   if (!limitada) return { presta: true, kbps: cfg.totalKbps, limitada };
   if (!cfg.limitada) return { presta: false, motivo: "El nodo está usando datos móviles limitados, que no se comparten." };

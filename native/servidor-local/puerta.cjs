@@ -154,7 +154,10 @@ async function antenasDelNodo(so = process.platform, ejecutar = correr) {
  * mira lo mismo que mira NetworkManager, si quien da la red es un teléfono (la marca de Android en el DHCP o la red fija
  * de los iPhone). Un router de casa con una SIM limitada no lo delata nadie: eso lo declara la persona.
  */
-async function conexionMedida(so = process.platform, ejecutar = correr, leer = (r) => fs.readFileSync(r, "utf8")) {
+async function conexionMedida(so = process.platform, correrUna = correr, leer = (r) => fs.readFileSync(r, "utf8")) {
+  // INT1222-P · Con la memoria llena, un programa puede tardar en abrirse más de lo que se le espera. A la segunda ya está
+  // cargado. Sin insistir, la neurona se quedaba un minuto sin ofrecer internet por no saber si su conexión tenía límite.
+  const ejecutar = async (programa, args) => (await correrUna(programa, args)) || correrUna(programa, args);
   if (so === "android") {
     try {
       const m = JSON.parse(leer(path.join(os.homedir(), "starseed", "red.json"))).medida;
@@ -684,9 +687,18 @@ function crearPuertaLocal(opts) {
   }
 
   // INT1222-E · La página pregunta cada pocos segundos; en Windows cada lectura abre un PowerShell.
-  let medida = { en: -Infinity, valor: Promise.resolve(null) };
+  // INT1222-P · Un «no se sabe» caduca antes: mientras dura, esta neurona no ofrece internet.
+  const enWindows = process.platform === "win32";
+  let medida = { en: -Infinity, dura: 0, valor: Promise.resolve(null) };
   const medidaReciente = () => {
-    if (Date.now() - medida.en > (process.platform === "win32" ? 60_000 : 15_000)) medida = { en: Date.now(), valor: conexionMedida().catch(() => null) };
+    if (Date.now() - medida.en > medida.dura) {
+      const esta = { en: Date.now(), dura: enWindows ? 60_000 : 15_000, valor: null };
+      esta.valor = (o.conexionMedida || conexionMedida)().catch(() => null).then((v) => {
+        if (v === null) esta.dura = enWindows ? 20_000 : 5_000;
+        return v;
+      });
+      medida = esta;
+    }
     return medida.valor;
   };
 
