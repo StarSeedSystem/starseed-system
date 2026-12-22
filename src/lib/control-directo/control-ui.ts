@@ -28,7 +28,7 @@ import {
   type ParcheAjustesControl,
 } from "./perfil";
 import { leerRegistro, registroDeEventos } from "./registro";
-import { AlmacenRegistro, type BackendRegistro } from "./registro-almacen";
+import { AlmacenRegistro, type BackendRegistro, type OpcionesAlmacen } from "./registro-almacen";
 import type { EstadoFinal, EventoSesion, LineaPlan, ResultadoSesion } from "./sesion";
 import { CapaTinta } from "./tinta";
 import type { Orden } from "./gramatica-tipos";
@@ -119,6 +119,8 @@ export interface DependenciasControlUI {
   reloj?: () => number;
   /** Dónde se guarda el registro cifrado (por defecto, IndexedDB). */
   backendRegistro?: BackendRegistro;
+  /** Almacén del registro ya configurado (para pruebas y para compartir la clave entre instancias). */
+  almacenRegistro?: AlmacenRegistro;
   /** Intervalo mínimo entre anuncios (ms). Freefall: 1,5 s; StarSeed: 1 s. */
   intervaloAnuncioMs?: number;
 }
@@ -441,10 +443,10 @@ export class ControladorControlUI {
   private guardarSesion(historial: AjustesHistorialControl): void {
     const sesion = leerRegistro(this.registro.lineas[this.registro.lineas.length - 1] ?? "")[0]?.sesion;
     const lineas = this.registro.lineas.filter((l) => leerRegistro(l)[0]?.sesion === sesion);
-    const almacen = new AlmacenRegistro({ historial, backend: this.deps.backendRegistro });
+    const almacen = this.deps.almacenRegistro ?? new AlmacenRegistro({ historial, backend: this.deps.backendRegistro });
     this.guardado = this.guardado.then(async () => {
       const r = await almacen.guardar(lineas);
-      return r.ok ? null : r.motivo;
+      return r.ok ? null : (r as { ok: false; motivo: string }).motivo;
     });
   }
 
