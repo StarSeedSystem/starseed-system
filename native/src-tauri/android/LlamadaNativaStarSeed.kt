@@ -163,10 +163,10 @@ object LlamadaNativa : Application.ActivityLifecycleCallbacks {
     fun iniciar(ctx: Context) {
         if (iniciado) return
         iniciado = true
-        ctxApp = ctx
+        ctxApp = ctx.applicationContext
         (ctx as? Application)?.registerActivityLifecycleCallbacks(this)
-        // Una vida nueva del proceso: lo que quedara de otra no vale.
-        dir(ctx).listFiles()?.forEach { if (it.name.startsWith(PREFIJO_PETICION) || it.name == ESTADO) it.delete() }
+        // Una vida nueva del proceso: limpiamos peticiones viejas; el estado se reescribe atómicamente abajo.
+        dir(ctx).listFiles()?.forEach { if (it.name.startsWith(PREFIJO_PETICION)) it.delete() }
         crearCanales(ctx)
         telecomListo = registrarCuenta(ctx)
         escribirEstado()
@@ -542,7 +542,7 @@ object LlamadaNativa : Application.ActivityLifecycleCallbacks {
 
     @Synchronized
     private fun escribirEstado() {
-        val ctx = ctxApp ?: return
+        val ctx = ctxApp ?: actual?.get()?.applicationContext ?: return
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
         val e = JSONObject()
             .put("version", 1)
@@ -558,6 +558,10 @@ object LlamadaNativa : Application.ActivityLifecycleCallbacks {
             .put("notificaciones", nm?.areNotificationsEnabled() ?: false)
             .put("pantalla_completa", estadoPantallaCompleta(ctx))
             .put("sensor_proximidad", sensorProximidad(ctx))
+            .put("no_molestar", if (Build.VERSION.SDK_INT >= 23) nm?.isNotificationPolicyAccessGranted == true else false)
+            .put("todos_archivos", if (Build.VERSION.SDK_INT >= 30) android.os.Environment.isExternalStorageManager() else false)
+            .put("superposicion", if (Build.VERSION.SDK_INT >= 23) android.provider.Settings.canDrawOverlays(ctx) else false)
+            .put("escribir_ajustes", if (Build.VERSION.SDK_INT >= 23) android.provider.Settings.System.canWrite(ctx) else false)
             .put("eventos", JSONArray(eventos))
         try {
             val d = dir(ctx)
