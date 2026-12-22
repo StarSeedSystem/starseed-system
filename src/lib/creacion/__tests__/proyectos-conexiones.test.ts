@@ -10,28 +10,37 @@ import {
   type NeuronaNodoConexion,
   type ProyectoConexionesEstado,
 } from "../proyectos-conexiones";
-import type { Proyecto, Participante } from "../proyectos";
+import type { Proyecto, ParticipanteProyecto } from "../proyectos-puro";
 
 const proyectoBase: Proyecto = {
   id: "p1",
-  duenoId: "u1",
+  ownerRef: { kind: "user", id: "u1" },
   nombre: "Proyecto Test",
-  visibilidad: "privado",
-  esCompartido: false,
-  tipo: "general",
-  fechaCreacion: "2026-12-20",
+  descripcion: "Test",
+  tipo: "personal",
+  visibilidad: "privada",
+  slug: "test",
+  version: 1,
+  creadoEn: "2026-12-20",
+  actualizadoEn: "2026-12-20",
+  archivado: false,
+  permisos: { lectura: [], escritura: [], admin: ["u1"] },
+  participantes: [],
+  areasTrabajo: [],
+  hitos: [],
+  ajustes: { notificaciones: true, calendario: true },
+  disenoVinculado: null,
 };
 
 const proyectoPublico: Proyecto = {
   ...proyectoBase,
   id: "p2",
-  visibilidad: "público",
+  visibilidad: "publica",
 };
 
-const participantesBase: Participante[] = [
-  { userId: "u2", rol: "editar" },
-  { userId: "u3", rol: "comentar" },
-  { userId: "u4", rol: "ver" },
+const participantesBase: ParticipanteProyecto[] = [
+  { userId: "u2", rol: "editor", agregadoEn: "2026-12-20" },
+  { userId: "u3", rol: "viewer", agregadoEn: "2026-12-20" },
 ];
 
 const estadoInicial: ProyectoConexionesEstado = {
@@ -63,7 +72,7 @@ describe("conectarCanalProyecto", () => {
     expect(resultado.canales).toContain("canal-1");
   });
 
-  it("no permite a un comentarista conectar un canal", () => {
+  it("no permite a un viewer conectar un canal", () => {
     const resultado = conectarCanalProyecto(proyectoBase, participantesBase, "u3", canal, estadoInicial);
     expect(resultado.canales).not.toContain("canal-1");
   });
@@ -99,7 +108,7 @@ describe("desconectarCanalProyecto", () => {
     expect(resultado.canales).not.toContain("canal-1");
   });
 
-  it("no permite a un comentarista desconectar un canal", () => {
+  it("no permite a un viewer desconectar un canal", () => {
     const estadoConCanal = { ...estadoInicial, canales: ["canal-1"] };
     const resultado = desconectarCanalProyecto(proyectoBase, participantesBase, "u3", "canal-1", estadoConCanal);
     expect(resultado.canales).toContain("canal-1");
@@ -202,14 +211,8 @@ describe("evaluarAccesoConexion", () => {
     expect(resultado.nivelPermiso).toBe("editar");
   });
 
-  it("un comentarista tiene acceso con su nivel de permiso", () => {
+  it("un viewer tiene acceso con su nivel de permiso", () => {
     const resultado = evaluarAccesoConexion(proyectoBase, participantesBase, "u3", estadoInicial);
-    expect(resultado.puedeAcceder).toBe(true);
-    expect(resultado.nivelPermiso).toBe("comentar");
-  });
-
-  it("un usuario con rol 'ver' tiene acceso con nivel 'ver'", () => {
-    const resultado = evaluarAccesoConexion(proyectoBase, participantesBase, "u4", estadoInicial);
     expect(resultado.puedeAcceder).toBe(true);
     expect(resultado.nivelPermiso).toBe("ver");
   });

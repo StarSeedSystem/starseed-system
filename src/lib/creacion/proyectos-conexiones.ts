@@ -3,9 +3,17 @@
  * Funciones puras para conectar proyectos a canales, estaciones, cerebros, nodos y neuronas.
  */
 
-import { Proyecto, Participante, tienePermiso } from "./proyectos";
+import {
+  Proyecto,
+  ParticipanteProyecto,
+  puedeLeer,
+  puedeEscribir,
+  puedeAdministrar,
+  type VisibilidadProyecto,
+  type RolParticipante,
+} from "./proyectos-puro";
 
-export type { Proyecto, Participante } from "./proyectos";
+export type { Proyecto, ParticipanteProyecto, VisibilidadProyecto, RolParticipante } from "./proyectos-puro";
 
 export interface EstacionConexion {
   id: string;
@@ -37,6 +45,63 @@ export interface ProyectoConexionesEstado {
   capaCompartida: "local" | "starseed" | "external";
 }
 
+function rolANivel(rol: RolParticipante): number {
+  const niveles: Record<RolParticipante, number> = {
+    viewer: 1,
+    editor: 3,
+    admin: 4,
+    owner: 4,
+  };
+  return niveles[rol];
+}
+
+function permisoANivel(permiso: "ver" | "comentar" | "editar" | "administrar"): number {
+  const niveles: Record<"ver" | "comentar" | "editar" | "administrar", number> = {
+    ver: 1,
+    comentar: 2,
+    editar: 3,
+    administrar: 4,
+  };
+  return niveles[permiso];
+}
+
+function tienePermisoConexion(
+  proyecto: Proyecto,
+  userId: string,
+  participantes: ParticipanteProyecto[],
+  permisoRequerido: "ver" | "comentar" | "editar" | "administrar"
+): boolean {
+  if (proyecto.ownerRef.id === userId) return true;
+
+  const participante = participantes.find((p) => p.userId === userId);
+  if (!participante) {
+    return proyecto.visibilidad === "publica" && permisoRequerido === "ver";
+  }
+
+  return rolANivel(participante.rol) >= permisoANivel(permisoRequerido);
+}
+
+function obtenerRolUsuario(
+  proyecto: Proyecto,
+  userId: string,
+  participantes: ParticipanteProyecto[]
+): "ver" | "comentar" | "editar" | "administrar" {
+  if (proyecto.ownerRef.id === userId) return "administrar";
+
+  const participante = participantes.find((p) => p.userId === userId);
+  if (!participante) {
+    return proyecto.visibilidad === "publica" ? "ver" : "administrar";
+  }
+
+  const rolMap: Record<RolParticipante, "ver" | "comentar" | "editar" | "administrar"> = {
+    viewer: "ver",
+    editor: "editar",
+    admin: "administrar",
+    owner: "administrar",
+  };
+  return rolMap[participante.rol];
+}
+
 /**
  * Conecta un proyecto a un canal si el usuario tiene permisos suficientes.
  * - Canal público + proyecto público: permite permiso "ver" (cualquiera en proyecto público).
@@ -44,13 +109,15 @@ export interface ProyectoConexionesEstado {
  */
 export function conectarCanalProyecto(
   proyecto: Proyecto,
-  participantes: Participante[],
+  participantes: ParticipanteProyecto[],
   userId: string,
   canal: CanalConexion,
   estadoActual: ProyectoConexionesEstado
 ): ProyectoConexionesEstado {
-  const permisoRequerido = canal.tipo === "publica" && proyecto.visibilidad === "público" ? "ver" : "editar";
-  if (!tienePermiso(proyecto, userId, participantes, permisoRequerido)) {
+  const esPublicoPublico = canal.tipo === "publica" && proyecto.visibilidad === "publica";
+  const permisoRequerido = esPublicoPublico ? "ver" : "editar";
+
+  if (!tienePermisoConexion(proyecto, userId, participantes, permisoRequerido)) {
     return estadoActual;
   }
   if (estadoActual.canales.includes(canal.id)) {
@@ -67,12 +134,12 @@ export function conectarCanalProyecto(
  */
 export function desconectarCanalProyecto(
   proyecto: Proyecto,
-  participantes: Participante[],
+  participantes: ParticipanteProyecto[],
   userId: string,
   canalId: string,
   estadoActual: ProyectoConexionesEstado
 ): ProyectoConexionesEstado {
-  if (!tienePermiso(proyecto, userId, participantes, "editar")) {
+  if (!tienePermisoConexion(proyecto, userId, participantes, "editar")) {
     return estadoActual;
   }
   return {
@@ -90,20 +157,20 @@ export function desconectarCanalProyecto(
  */
 export function conectarEstacionProyecto(
   proyecto: Proyecto,
-  participantes: Participante[],
+  participantes: ParticipanteProyecto[],
   userId: string,
   estacion: EstacionConexion,
   estadoActual: ProyectoConexionesEstado
 ): ProyectoConexionesEstado {
-  const esPublicoPublico = estacion.tipo === "publica" && proyecto.visibilidad === "público";
+  const esPublicoPublico = estacion.tipo === "publica" && proyecto.visibilidad === "publica";
   const permisoRequerido = esPublicoPublico ? "ver" : "editar";
 
-  if (!tienePermiso(proyecto, userId, participantes, permisoRequerido)) {
+  if (!tienePermisoConexion(proyecto, userId, participantes, permisoRequerido)) {
     return estadoActual;
   }
 
   // Estación privada: solo el dueño puede conectar (sea proyecto público o privado)
-  if (estacion.tipo === "privada" && proyecto.duenoId !== userId) {
+  if (estacion.tipo === "privada" && proyecto.ownerRef.id !== userId) {
     return estadoActual;
   }
 
@@ -121,12 +188,12 @@ export function conectarEstacionProyecto(
  */
 export function vincularCerebroNodoProyecto(
   proyecto: Proyecto,
-  participantes: Participante[],
+  participantes: ParticipanteProyecto[],
   userId: string,
   elemento: NeuronaNodoConexion,
   estadoActual: ProyectoConexionesEstado
 ): ProyectoConexionesEstado {
-  if (!tienePermiso(proyecto, userId, participantes, "editar")) {
+  if (!tienePermisoConexion(proyecto, userId, participantes, "editar")) {
     return estadoActual;
   }
   const claveLista = elemento.tipo === "cerebro" ? "cerebros" : "nodosNeuronas";
@@ -145,18 +212,18 @@ export function vincularCerebroNodoProyecto(
  */
 export function evaluarAccesoConexion(
   proyecto: Proyecto,
-  participantes: Participante[],
+  participantes: ParticipanteProyecto[],
   userId: string,
   estado: ProyectoConexionesEstado
 ): { puedeAcceder: boolean; nivelPermiso: string; capa: string } {
-  const tieneAcceso = tienePermiso(proyecto, userId, participantes, "ver");
+  const tieneAcceso = tienePermisoConexion(proyecto, userId, participantes, "ver");
   if (!tieneAcceso) {
     return { puedeAcceder: false, nivelPermiso: "ninguno", capa: estado.capaCompartida };
   }
-  const rol = participantes.find((p) => p.userId === userId)?.rol || (proyecto.visibilidad === "público" ? "ver" : "administrar");
+  const rol = obtenerRolUsuario(proyecto, userId, participantes);
   return {
     puedeAcceder: true,
-    nivelPermiso: proyecto.duenoId === userId ? "administrar" : rol,
+    nivelPermiso: proyecto.ownerRef.id === userId ? "administrar" : rol,
     capa: estado.capaCompartida,
   };
 }

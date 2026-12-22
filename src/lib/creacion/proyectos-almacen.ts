@@ -20,6 +20,17 @@ import {
     type Proyecto,
     type ProyectoUpdate,
 } from "./proyectos-puro";
+import {
+    conectarCanalProyecto,
+    desconectarCanalProyecto,
+    conectarEstacionProyecto,
+    vincularCerebroNodoProyecto,
+    evaluarAccesoConexion,
+    type EstacionConexion,
+    type CanalConexion,
+    type NeuronaNodoConexion,
+    type ProyectoConexionesEstado,
+} from "./proyectos-conexiones";
 import { agendar, desagendarConEvento } from "@/lib/calendario/agendar";
 import {
     planearCalendarioProyecto,
@@ -36,13 +47,40 @@ export {
     type PermisoProyecto, type ParticipanteProyecto, type HitoProyecto,
     type AreaTrabajoProyecto, type ProyectoInput, type Proyecto, type ProyectoUpdate, type EntityRef,
     puedeLeer, puedeEscribir, puedeAdministrar,
+    type EstacionConexion, type CanalConexion, type NeuronaNodoConexion, type ProyectoConexionesEstado,
+    conectarCanalProyecto, desconectarCanalProyecto, conectarEstacionProyecto, vincularCerebroNodoProyecto, evaluarAccesoConexion,
 };
 
 const K_PROYECTOS = "proyectos";
 const K_PROYECTO = "proyecto:";
+const K_CONEXIONES = "proyecto-conexiones:";
 
 const keyProyectos = (r: EntityRef) => `${K_PROYECTOS}:${r.kind}:${r.id}`;
 const keyProyecto = (r: EntityRef, id: string) => `${K_PROYECTO}${id}:${r.kind}:${r.id}`;
+const keyConexiones = (r: EntityRef, id: string) => `${K_CONEXIONES}${id}:${r.kind}:${r.id}`;
+
+function estadoConexionesInicial(proyectoId: string): ProyectoConexionesEstado {
+    return {
+        proyectoId,
+        canales: [],
+        estaciones: [],
+        cerebros: [],
+        nodosNeuronas: [],
+        permisoCompartir: "ver",
+        capaCompartida: "starseed",
+    };
+}
+
+async function readConexiones(ref: EntityRef, id: string): Promise<ProyectoConexionesEstado> {
+    const row = await getEntityState<ProyectoConexionesEstado>(ref, keyConexiones(ref, id));
+    return row?.value ?? estadoConexionesInicial(id);
+}
+
+async function writeConexiones(ref: EntityRef, id: string, value: ProyectoConexionesEstado): Promise<ProyectoConexionesEstado> {
+    const res = await setEntityStateChecked(ref, keyConexiones(ref, id), value);
+    if (res.error) throw new Error(res.error);
+    return value;
+}
 
 async function getOwnerRef(input?: EntityRef): Promise<EntityRef | null> {
     if (input) return input;
@@ -157,3 +195,82 @@ export const agregarParticipante = (id: string, pt: Omit<ParticipanteProyecto, "
 
 export const quitarParticipante = (id: string, uid: string, r?: EntityRef) =>
     modify(id, r, (p) => quitarParticipantePuro(p, uid));
+
+export async function obtenerConexionesProyecto(id: string, ownerRef?: EntityRef): Promise<ProyectoConexionesEstado> {
+    const ref = await getOwnerRef(ownerRef);
+    if (!ref) return estadoConexionesInicial(id);
+    return readConexiones(ref, id);
+}
+
+export async function conectarCanal(
+    proyectoId: string,
+    userId: string,
+    canal: CanalConexion,
+    ownerRef?: EntityRef
+): Promise<ProyectoConexionesEstado> {
+    const ref = await getOwnerRef(ownerRef);
+    if (!ref) throw new Error("Sin sesión");
+    const proyecto = await readProyecto(ref, proyectoId);
+    if (!proyecto) throw new Error("Proyecto no encontrado");
+    const estado = await readConexiones(ref, proyectoId);
+    const nuevoEstado = conectarCanalProyecto(proyecto, proyecto.participantes ?? [], userId, canal, estado);
+    return writeConexiones(ref, proyectoId, nuevoEstado);
+}
+
+export async function desconectarCanal(
+    proyectoId: string,
+    userId: string,
+    canalId: string,
+    ownerRef?: EntityRef
+): Promise<ProyectoConexionesEstado> {
+    const ref = await getOwnerRef(ownerRef);
+    if (!ref) throw new Error("Sin sesión");
+    const proyecto = await readProyecto(ref, proyectoId);
+    if (!proyecto) throw new Error("Proyecto no encontrado");
+    const estado = await readConexiones(ref, proyectoId);
+    const nuevoEstado = desconectarCanalProyecto(proyecto, proyecto.participantes ?? [], userId, canalId, estado);
+    return writeConexiones(ref, proyectoId, nuevoEstado);
+}
+
+export async function conectarEstacion(
+    proyectoId: string,
+    userId: string,
+    estacion: EstacionConexion,
+    ownerRef?: EntityRef
+): Promise<ProyectoConexionesEstado> {
+    const ref = await getOwnerRef(ownerRef);
+    if (!ref) throw new Error("Sin sesión");
+    const proyecto = await readProyecto(ref, proyectoId);
+    if (!proyecto) throw new Error("Proyecto no encontrado");
+    const estado = await readConexiones(ref, proyectoId);
+    const nuevoEstado = conectarEstacionProyecto(proyecto, proyecto.participantes ?? [], userId, estacion, estado);
+    return writeConexiones(ref, proyectoId, nuevoEstado);
+}
+
+export async function vincularCerebroNodo(
+    proyectoId: string,
+    userId: string,
+    elemento: NeuronaNodoConexion,
+    ownerRef?: EntityRef
+): Promise<ProyectoConexionesEstado> {
+    const ref = await getOwnerRef(ownerRef);
+    if (!ref) throw new Error("Sin sesión");
+    const proyecto = await readProyecto(ref, proyectoId);
+    if (!proyecto) throw new Error("Proyecto no encontrado");
+    const estado = await readConexiones(ref, proyectoId);
+    const nuevoEstado = vincularCerebroNodoProyecto(proyecto, proyecto.participantes ?? [], userId, elemento, estado);
+    return writeConexiones(ref, proyectoId, nuevoEstado);
+}
+
+export async function evaluarAcceso(
+    proyectoId: string,
+    userId: string,
+    ownerRef?: EntityRef
+): Promise<{ puedeAcceder: boolean; nivelPermiso: string; capa: string }> {
+    const ref = await getOwnerRef(ownerRef);
+    if (!ref) return { puedeAcceder: false, nivelPermiso: "ninguno", capa: "starseed" };
+    const proyecto = await readProyecto(ref, proyectoId);
+    if (!proyecto) return { puedeAcceder: false, nivelPermiso: "ninguno", capa: "starseed" };
+    const estado = await readConexiones(ref, proyectoId);
+    return evaluarAccesoConexion(proyecto, proyecto.participantes ?? [], userId, estado);
+}
