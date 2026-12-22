@@ -825,6 +825,7 @@ function wasJustAppliedRemote(key: string): boolean {
 
 async function pushChanges(userId: string, keys: string[]): Promise<void> {
     if (keys.length === 0) return;
+    let sinSubir: string[] = keys.filter(isSyncedKey); // si algo lanza, no se pierde ninguna
     try {
         // Almacenes fusionables (avisos vistos): la subida REEMPLAZA la clave entera en la cuenta,
         // así que antes hay que haber fusionado con lo que la cuenta ya tenía. Si el primer pull no
@@ -841,6 +842,7 @@ async function pushChanges(userId: string, keys: string[]): Promise<void> {
         const now = Date.now();
         let touchedAurora = false;
 
+        sinSubir = [];
         for (const key of keys) {
             if (!isSyncedKey(key)) continue; // secretos y estado de dispositivo: fuera (defensa en profundidad)
             // Gating (SOP §10 + Adenda 68): `shouldSyncKey` decide por sí solo —
@@ -849,7 +851,7 @@ async function pushChanges(userId: string, keys: string[]): Promise<void> {
             // y respeta el override por dispositivo de la sección 'aurora'.
             if (!shouldSyncKey(key, activeProfileId())) continue;
             const fusionable = esClaveFusionable(key);
-            if (fusionable && !fusionablesSeguras) continue;
+            if (fusionable && !fusionablesSeguras) { sinSubir.push(key); continue; }
             const v = readLocal(key);
             if (v === undefined) continue;
 
@@ -868,6 +870,7 @@ async function pushChanges(userId: string, keys: string[]): Promise<void> {
             changeMeta[key] = ts;
             if (isAuroraKey(key)) touchedAurora = true;
         }
+        if (sinSubir.length > 0) programarReintento(sinSubir);
         if (Object.keys(changes).length === 0) return;
 
         // ── ESCRITURA NO DESTRUCTIVA (Adenda 69 · A) ────────────────────────
@@ -881,7 +884,11 @@ async function pushChanges(userId: string, keys: string[]): Promise<void> {
             { ...changes, [CLOUD_META_FIELD]: changeMeta },
             { userId },
         );
-        if (!res.ok) return;
+        if (!res.ok) {
+            if (!res.missingTable) programarReintento(Object.keys(changes));
+            return;
+        }
+        for (const key of Object.keys(changes)) porReintentar.delete(key);
         if (res.sinCambios) return; // la cuenta ya tenía esos valores: nada que avisar
 
         // Sella localmente lo que acabamos de subir (para futuras comparaciones).
@@ -917,8 +924,46 @@ async function pushChanges(userId: string, keys: string[]): Promise<void> {
             } catch { /* best-effort: el broadcast de arriba ya ha entregado el cambio */ }
         }
     } catch {
-        /* best-effort: nunca romper la app por la nube */
+        programarReintento(sinSubir); // best-effort: nunca romper la app por la nube
     }
+}
+
+/**
+ * (2026-12-22 · ACT1222B) Un cambio que no pudo subir se queda esperando y se reintenta. Antes se descartaba: si la
+ * primera lectura de la cuenta agotaba su plazo (Mac cargada, red lenta), lo que la persona marcaba después —aceptar o
+ * RETIRAR los términos del internet gratuito— no llegaba a sus otros aparatos hasta recargar la página.
+ * Solo hay temporizador mientras quede algo sin subir, cada vez más espaciado y con un tope de intentos.
+ */
+const REINTENTOS_MS = [5_000, 15_000, 60_000, 300_000, 300_000, 300_000] as const;
+const porReintentar = new Set<string>();
+let reintentoTimer: ReturnType<typeof setTimeout> | null = null;
+let reintentos = 0;
+
+function programarReintento(keys: string[]): void {
+    for (const key of keys) porReintentar.add(key);
+    if (reintentoTimer || porReintentar.size === 0 || reintentos >= REINTENTOS_MS.length) return;
+    reintentoTimer = setTimeout(() => {
+        void (async () => {
+            try {
+                const userId = await getUserId();
+                // Primero saber qué tiene la cuenta (esa lectura ya sube lo local más nuevo); luego, lo que siga pendiente.
+                if (userId && !nubeBloqueada() && !esFiable(estadoCuenta)) await pullAndApplyNow();
+                if (userId && !nubeBloqueada() && esFiable(estadoCuenta)) await pushChanges(userId, Array.from(porReintentar));
+            } catch { /* queda pendiente para el siguiente intento */ }
+            reintentoTimer = null;
+            reintentos++;
+            if (porReintentar.size === 0) reintentos = 0;
+            else programarReintento([]);
+        })();
+    }, REINTENTOS_MS[reintentos]);
+}
+
+/** Lo pendiente es de UNA cuenta: al salir o cambiar de cuenta no se sube a la siguiente. */
+function olvidarReintentos(): void {
+    if (reintentoTimer) clearTimeout(reintentoTimer);
+    reintentoTimer = null;
+    reintentos = 0;
+    porReintentar.clear();
 }
 
 function scheduleLocalPush(key: string, desdeOtraPestana = false): void {
@@ -927,6 +972,7 @@ function scheduleLocalPush(key: string, desdeOtraPestana = false): void {
     // re-sellarla aquí la haría «más nueva» y forzaría una segunda subida idéntica.
     if (!desdeOtraPestana) touchLocalMeta(key); // sella el instante REAL de la escritura (no el del push)
     pendingKeys.add(key);
+    if (!reintentoTimer) reintentos = 0; // un cambio nuevo vuelve a dar todos los intentos
     if (pushTimer) clearTimeout(pushTimer);
     pushTimer = setTimeout(() => {
         const keys = Array.from(pendingKeys);
@@ -1390,13 +1436,14 @@ function ensureAuthSubscription(): void {
             const uid = session?.user?.id ?? null;
             if (uid) {
                 // Otra cuenta: las huellas de lo que tenía la anterior ya no valen.
-                if (currentUserId && uid !== currentUserId) olvidarHuellasPrefs();
+                if (currentUserId && uid !== currentUserId) { olvidarHuellasPrefs(); olvidarReintentos(); }
                 // Sesión disponible: conecta si aún no lo estábamos, o si cambió la cuenta.
                 if (uid !== currentUserId || !(postgresChannel || broadcastChannel)) {
                     void connectForUser(uid);
                 }
             } else {
                 olvidarHuellasPrefs();
+                olvidarReintentos();
                 teardownChannels();
                 currentUserId = null;
                 desarmarRepullSinConexion();
@@ -1450,6 +1497,7 @@ function teardownChannels(): void {
 export function stopRealtimeSync(): void {
     if (pushTimer) { clearTimeout(pushTimer); pushTimer = null; }
     pendingKeys = new Set();
+    olvidarReintentos();
     teardownChannels();
     if (authSub) { try { authSub.unsubscribe(); } catch { /* noop */ } authSub = null; }
     currentUserId = null;

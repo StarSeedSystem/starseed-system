@@ -29,6 +29,8 @@ const ctl = vi.hoisted(() => ({
     oyentesGuardian: new Set<() => void>(),
     authCb: null as null | ((evento: string, sesion: { user: { id: string } } | null) => void),
     parches: [] as Record<string, unknown>[],
+    /** ACT1222B · Fallos de subida que quedan por devolver. */
+    fallosSubida: 0,
 }));
 
 vi.mock("@/utils/supabase/client", () => {
@@ -68,6 +70,10 @@ vi.mock("@/lib/sync/user-prefs", () => ({
     recordarPrefsServidor: () => {},
     olvidarHuellasPrefs: () => {},
     mergeUserPrefs: async (patch: Record<string, unknown>) => {
+        if (ctl.fallosSubida > 0) {
+            ctl.fallosSubida--;
+            return { ok: false, atomic: false, error: "Failed to fetch" };
+        }
         ctl.parches.push(patch);
         return { ok: true, atomic: true };
     },
@@ -113,6 +119,7 @@ beforeEach(() => {
     ctl.oyentesGuardian.clear();
     ctl.authCb = null;
     ctl.parches = [];
+    ctl.fallosSubida = 0;
 });
 
 afterEach(() => {
@@ -258,6 +265,50 @@ describe("avisos vistos: fusión con lo local", () => {
         await rs.esperarPullInicial(2000);
         await sleep(2400);
         expect(ctl.parches.find((p) => AVISOS in p)).toBeUndefined();
+    });
+});
+
+describe("ACT1222B · lo que no pudo subir se reintenta", () => {
+    const aceptado = { v: 1, ids: { "internet-gratuito.auto.v2": { estado: "hecho", ts: 9 } }, porNeurona: {} };
+    const subidas = () => ctl.parches.filter((p) => AVISOS in p);
+
+    it("la primera lectura agotó su plazo: lo que se acepta después llega a la cuenta sin recargar", { timeout: 20_000 }, async () => {
+        ctl.lectura = async () => ({ data: null, error: { message: "signal timed out" } });
+        await rs.startRealtimeSync();
+        expect((await rs.esperarPullInicial(2000)).fiable).toBe(false);
+        localStorage.setItem(AVISOS, JSON.stringify(aceptado));
+        await sleep(2600);
+        expect(subidas()).toEqual([]); // sin saber qué tenía la cuenta no se pisa
+        ctl.lectura = async () => ({ data: { prefs: { [AVISOS]: { v: 1, ids: { guia: { estado: "visto", ts: 6 } }, porNeurona: {} }, __meta: { [AVISOS]: 1 } } }, error: null });
+        await sleep(6000);
+        expect(subidas().length).toBeGreaterThan(0);
+        expect(Object.keys((subidas().at(-1)![AVISOS] as { ids: object }).ids).sort()).toEqual(["guia", "internet-gratuito.auto.v2"]);
+    });
+
+    it("una subida que falla se repite una vez y no se queda en bucle", { timeout: 20_000 }, async () => {
+        await rs.startRealtimeSync();
+        await rs.esperarPullInicial(2000);
+        ctl.fallosSubida = 1;
+        localStorage.setItem(CURSOR, JSON.stringify({ v: "nuevo" }));
+        await sleep(2600);
+        expect(ctl.parches).toEqual([]);
+        await sleep(5500);
+        expect(ctl.parches.filter((p) => CURSOR in p)).toHaveLength(1);
+        const lecturas = ctl.lecturas;
+        await sleep(6000);
+        expect(ctl.lecturas).toBe(lecturas);
+    });
+
+    it("al cerrar sesión se olvida: no sube a la cuenta siguiente", { timeout: 20_000 }, async () => {
+        await rs.startRealtimeSync();
+        await rs.esperarPullInicial(2000);
+        ctl.fallosSubida = 1;
+        localStorage.setItem(CURSOR, JSON.stringify({ v: "de-u1" }));
+        await sleep(2600);
+        ctl.uid = null;
+        ctl.authCb?.("SIGNED_OUT", null);
+        await sleep(6000);
+        expect(ctl.parches).toEqual([]);
     });
 });
 
