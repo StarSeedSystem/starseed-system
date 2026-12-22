@@ -68,6 +68,8 @@ def canal_publicado(ficha):
         return {"medio": "foro", "valor": valor, "fuente_url": fuente} if R._https(valor) else None
     if medio in ("discord", "zulip", "matrix", "chat"):
         return {"medio": "asistido", "lugar": valor, "fuente_url": fuente}
+    if medio in ("formulario", "contact_form"):
+        return {"medio": "formulario", "valor": valor, "fuente_url": fuente} if R._https(valor) else None
     return None
 
 
