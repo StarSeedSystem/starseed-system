@@ -1859,6 +1859,10 @@ export function useAuroraEngine(): AuroraEngine {
       let toolsSection = "";
       if (autoToolsOn) {
         try { toolsSection = await auroraToolsActionPromptSection(brainIdRef.current); } catch { toolsSection = ""; }
+        // REP1222G: las capas pequeñas (regla, Needle, Laya) señalan la herramienta que pide la frase.
+        const { pistaHerramientas } = await import("@/lib/astraura/herramientas/pista");
+        const pista = await pistaHerramientas(text);
+        if (pista) toolsSection += (toolsSection ? "\n\n" : "") + pista;
       }
       // Conocimiento del ecosistema (áreas, tríada, enlaces canónicos) para que
       // Aurora entienda cada contexto/sección y responda/actúe interconectando.

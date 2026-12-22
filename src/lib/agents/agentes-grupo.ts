@@ -127,6 +127,7 @@ export const FUENTES_SIN_CLAVE_PERSONAL: readonly string[] = [
   "astraura-bonsai-local",
   "ollama-local",
   "lmstudio-local",
+  "servidor-ia-local",
   "local-openllm",
   "omniroute-local",
 ];

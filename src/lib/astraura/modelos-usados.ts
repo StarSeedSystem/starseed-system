@@ -23,6 +23,7 @@ function sourceIdsForAccessClass(cls: ModelAccessClass): readonly string[] {
       return [
         "ollama-local",
         "lmstudio-local",
+        "servidor-ia-local",
         "smollm3-webgpu",
         "smolvlm2-webgpu",
         "webllm",

@@ -20,7 +20,7 @@ for arg in "$@"; do
 done
 
 SERVICIO="starseed-servidor-ia.service"
-RAIZ="$(cd "$(dirname "$0")/../.." && pwd)"
+RAIZ="$(cd "$(dirname "$0")/../../.." && pwd)"
 ORIGEN="$RAIZ/servicios/servidor-ia/systemd/$SERVICIO"
 ENTRADA="$RAIZ/servicios/servidor-ia/bin/servidor-ia.mjs"
 UNID="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/$SERVICIO"

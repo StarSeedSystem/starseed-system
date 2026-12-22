@@ -299,6 +299,8 @@ export async function composeAuroraSystem(opts: {
   includePersona?: boolean;
   /** Conversación (para resolver la personalidad POR CHAT si `includePersona`). */
   convId?: string | null;
+  /** Lo que acaba de pedir la persona: Needle y Laya eligen la herramienta (REP1222G). */
+  pedido?: string;
 }): Promise<string> {
   const routeLabel = opts.route
     || (typeof window !== "undefined" ? window.location.pathname : "/");
@@ -345,6 +347,11 @@ export async function composeAuroraSystem(opts: {
       const tools = await auroraToolsActionPromptSection(opts.brainId);
       if (tools) pieces.push(tools);
     } catch { /* sin herramientas: prompt idéntico */ }
+    if (opts.pedido) {
+      const { pistaHerramientas } = await import("@/lib/astraura/herramientas/pista");
+      const pista = await pistaHerramientas(opts.pedido);
+      if (pista) pieces.push(pista);
+    }
   }
 
   // 3) Conocimiento del ecosistema (áreas, tríada, enlaces canónicos).
@@ -450,7 +457,7 @@ export async function sendAuroraTurn(opts: SendAuroraTurnOptions): Promise<Auror
 
   // 3) System prompt: extras del orbe + contexto de adjuntos + lo propio del llamador.
   const persona = resolveTurnPersona({ convId, brainId: opts.brainId, route: opts.route });
-  const extras = await composeAuroraSystem({ brainId: opts.brainId, route: opts.route });
+  const extras = await composeAuroraSystem({ brainId: opts.brainId, route: opts.route, pedido: text });
   let attachContext = "";
   if (attachments) {
     try { attachContext = await buildAttachmentsContext(attachments); } catch { /* sin contexto: sigue igual */ }

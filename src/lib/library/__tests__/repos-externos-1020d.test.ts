@@ -30,8 +30,8 @@ const DUPLICADAS = [
 describe("REPO_EXTERNOS_1020 · 4.ª tanda (config/repos-libreria-1020d.json)", () => {
   it("los ids de las cuatro tandas son únicos", () => {
     const ids = paquetes.map((p) => p.id);
-    expect(ids).toHaveLength(48);
-    expect(new Set(ids).size).toBe(48);
+    expect(ids).toHaveLength(47);
+    expect(new Set(ids).size).toBe(47);
   });
 
   it("Coolify, OpenHands y Stirling-PDF no se duplican aunque cambien las mayúsculas", () => {

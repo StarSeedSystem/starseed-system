@@ -524,6 +524,9 @@ export const SERVIDORES_IA = [
     // Sin clave a propósito: un 401 ya dice que está vivo, y así no se manda ninguna.
     { id: "freellmapi", base: "http://127.0.0.1:3001/v1", ruta: "/models", forma: "openai", vivoCon401: true },
     { id: "lmstudio", base: "http://127.0.0.1:1234/v1", ruta: "/models", forma: "openai" },
+    // (REP1222A) Magnitude y el llama-server de StarSeed (entero o repartido entre nodos propios).
+    { id: "magnitude", base: "http://127.0.0.1:10100/inference/v1", ruta: "/models", forma: "openai" },
+    { id: "llama-cpp", base: "http://127.0.0.1:8796/v1", ruta: "/models", forma: "openai" },
 ] as const;
 
 type DefServidor = (typeof SERVIDORES_IA)[number];
@@ -561,12 +564,14 @@ export function runtimesDe(e: { ejecutables: string[]; carpetas: string[]; servi
     const ej = new Set(e.ejecutables);
     if (ej.has("ollama")) r.add("ollama");
     if (ej.has("llama-server") || ej.has("llama-cli")) r.add("llama-cpp");
+    if (ej.has("ggml-rpc-server") || ej.has("rpc-server")) r.add("llama-cpp-rpc");
+    if (ej.has("magnitude")) r.add("magnitude");
     if (ej.has("mlx_lm.generate")) r.add("mlx");
     for (const c of e.carpetas) {
         if (/IA 1\.58 bit/i.test(c)) r.add("bitnet-cpp");
         if (/turbo-fieldfare/i.test(c)) r.add("turbo-fieldfare");
     }
-    const vivos: Record<string, string> = { bitnet: "bitnet-cpp", ollama: "ollama", "turbo-fieldfare": "turbo-fieldfare", lmstudio: "lmstudio" };
+    const vivos: Record<string, string> = { bitnet: "bitnet-cpp", ollama: "ollama", "turbo-fieldfare": "turbo-fieldfare", lmstudio: "lmstudio", magnitude: "magnitude", "llama-cpp": "llama-cpp" };
     for (const s of e.servidores) if (s.ok && vivos[s.id]) r.add(vivos[s.id]);
     return [...r].sort();
 }
@@ -596,7 +601,7 @@ export interface DependenciasDeteccion {
     ahora?: () => Date;
 }
 
-const EJECUTABLES = ["ollama", "llama-server", "llama-cli", "mlx_lm.generate"] as const;
+const EJECUTABLES = ["ollama", "llama-server", "llama-cli", "ggml-rpc-server", "magnitude", "mlx_lm.generate"] as const;
 const CARPETAS_CONOCIDAS = ["Documents/IA 1.58 bit", "turbo-fieldfare", "Documents/turbo-fieldfare"] as const;
 
 /** Lo que se va llenando mientras corren las sondas (si el plazo corta, se usa lo que haya). */

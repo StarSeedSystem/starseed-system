@@ -94,6 +94,8 @@ function MallaNeuronasEngine() {
   // (namespace `ia.*`, disjunto de `astraura.*`) sobre el MISMO mesh
   // compartido — coexisten sin pisarse.
   useMotorPerezoso(() => import("@/lib/network/ia-por-malla").then((m) => m.iniciarServidorIaPorMalla));
+  // (REP1222B) Este nodo ofrece su IA a otras personas con cuenta. Apagado de fábrica: sin el interruptor no hace nada.
+  useMotorPerezoso(() => import("@/lib/network/ia-publica").then((m) => () => m.iniciarOfertaIaPublica()));
   // (Ola 1018H · I) Rol SERVIDOR del relé `capacidad.video.render`: atiende
   // `capacidad.pedir` tipo `render` sobre el MISMO mesh compartido — el relé
   // de `video-por-malla-relay.ts` aplica las puertas puras de `video-por-malla.ts`,

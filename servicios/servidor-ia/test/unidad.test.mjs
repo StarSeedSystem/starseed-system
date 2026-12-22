@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
@@ -46,4 +46,9 @@ test("instalar.sh: rechaza argumentos distintos a --encender", () => {
 
 test("instalar.sh: el ejemplo del archivo de entorno solo enseña nombres", () => {
     assert.doesNotMatch(instalar, /STARSEED_SERVIDOR_IA_(TOKEN|ORIGENES)=[ \t]*\S/);
+});
+
+test("instalar.sh encuentra el repositorio desde su propia carpeta", () => {
+    const subida = /RAIZ="\$\(cd "\$\(dirname "\$0"\)\/([./]+)"/.exec(instalar)?.[1];
+    assert.ok(existsSync(resolve(CARPETA, subida, "servicios/servidor-ia/package.json")));
 });

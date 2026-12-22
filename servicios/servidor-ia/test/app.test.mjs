@@ -40,7 +40,9 @@ test("salud sin token; el resto pide Bearer cuando hay token", async () => {
     assert.equal((await app.request("/v1/models")).status, 401);
     const r = await app.request("/v1/models", { headers: { Authorization: "Bearer t0k" } });
     assert.equal(r.status, 200);
-    assert.equal((await r.json()).data.length, 3);
+    const ids = (await r.json()).data.map((m) => m.id);
+    assert.equal(ids.filter((i) => !i.startsWith("starseed/")).length, 3);
+    assert.ok(ids.includes("starseed/auto"));
 });
 
 test("la conversación va al motor del modelo, con su nombre real", async () => {
@@ -87,4 +89,18 @@ test("powerinfer lista SmallThinker y sale como powerinfer/<modelo>", async () =
     assert.equal(r.status, 200);
     const ids = (await r.json()).data.map((m) => m.id);
     assert.ok(ids.includes("powerinfer/smallthinker-4b-a06b"));
+});
+
+test("la app de StarSeed puede llamarlo desde el navegador y ninguna otra página puede gastar el modelo", async () => {
+    let gastadas = 0;
+    const app = crearApp({ motores: [{ id: "ollama", nombre: "Ollama", base: "http://o/v1" }], fetchImpl: async (u) => (u.endsWith("/models") ? Response.json({ data: [{ id: "x" }] }) : (gastadas++, Response.json({}))) });
+    const pedir = (origin) => app.request("/v1/chat/completions", { method: "POST", headers: origin ? { origin } : {}, body: JSON.stringify({ model: "starseed/auto" }) });
+    for (const o of ["http://localhost:9002", "https://starseed-os.vercel.app", "tauri://localhost", "http://tauri.localhost"]) {
+        const r = await pedir(o);
+        assert.equal(r.status, 200);
+        assert.equal(r.headers.get("access-control-allow-origin"), o);
+    }
+    for (const o of ["https://mala.example", "http://localhost.mala.example", "https://starseed-os.vercel.app.mala.example", "null"]) assert.equal((await pedir(o)).status, 403);
+    assert.equal(gastadas, 4);
+    assert.equal((await pedir()).status, 200, "de máquina a máquina no hay origen");
 });

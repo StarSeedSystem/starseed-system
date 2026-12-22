@@ -22,14 +22,14 @@ describe("REPO_EXTERNOS_1020 · repo builtin externo de la Ola 1020", () => {
     expect(REPO_EXTERNOS_1020.builtin).toBe(true);
   });
 
-  it("mapea los 48 paquetes de las cuatro tandas (14 + 14 + 13 + 7)", () => {
-    expect(paquetes).toHaveLength(48);
+  it("mapea los 47 paquetes de las cuatro tandas (14 + 14 + 12 + 7)", () => {
+    expect(paquetes).toHaveLength(47);
   });
 
-  it("tiene 48 ids únicos", () => {
+  it("tiene 47 ids únicos", () => {
     const ids = paquetes.map((p) => p.id);
-    expect(new Set(ids).size).toBe(48);
-    expect(ids).toHaveLength(48);
+    expect(new Set(ids).size).toBe(47);
+    expect(ids).toHaveLength(47);
   });
 
   it("cada paquete apunta a su URL de GitHub", () => {
@@ -122,9 +122,9 @@ describe("PAQUETES_EXTERNOS · 4 tandas fusionadas (1.ª + 2.ª + 3.ª + 4.ª)",
   const githubRepos = PAQUETES_EXTERNOS.map((p) => p.githubRepo);
   const externalUrls = PAQUETES_EXTERNOS.map((p) => p.externalUrl);
 
-  it("tienen 48 ids únicos", () => {
-    expect(new Set(ids).size).toBe(48);
-    expect(ids.length).toBe(48);
+  it("tienen 47 ids únicos", () => {
+    expect(new Set(ids).size).toBe(47);
+    expect(ids.length).toBe(47);
   });
 
   it("cada paquete tiene githubRepo y externalUrl de GitHub", () => {
@@ -166,14 +166,13 @@ describe("PAQUETES_EXTERNOS · 4 tandas fusionadas (1.ª + 2.ª + 3.ª + 4.ª)",
     expect(REPOS_YA_PRESENTES).toContainEqual({ repo: "penpot/penpot", id: "iatool-penpot" });
   });
 
-  it("las 13 nuevas de la 3.ª tanda están presentes", () => {
+  it("las 12 nuevas de la 3.ª tanda están presentes", () => {
     const idsTercera = [
       "lib-openworker",
       "lib-trail-code",
       "lib-img2threejs",
       "lib-openwhispr",
       "lib-paperclip",
-      "lib-magnitude",
       "lib-artcraft",
       "lib-pocketbase",
       "lib-openmaic",

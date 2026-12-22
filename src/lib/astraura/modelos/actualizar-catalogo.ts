@@ -5,6 +5,7 @@
 
 import { queAplicar, type DecisionAutoActualizar } from "@/lib/astraura/auto-actualizar-modelos";
 import { PUBLICADORES_HF_NORMALES, PUBLICADORES_SIN_FILTROS, PUBLICADORES_SIN_FILTROS_HF } from "./catalogo";
+import { urlLiberadaPermitida } from "./liberados";
 import { recomendarTodos, type EntornoRuta, type Recomendacion } from "./recomendar";
 import type { PerfilNeurona } from "./perfil-neurona";
 import { CASOS, ETIQUETA_CASO, type CasoUso, type CatalogoModelos, type ModeloLocal, type PuntoFrontera } from "./tipos";
@@ -41,6 +42,7 @@ export function urlPermitida(url: string): boolean {
   if (u.hostname === "epoch.ai") return u.pathname === "/data/eci_scores.csv" && u.search === "";
   if (u.hostname === "huggingface.co") {
     if (u.pathname === "/api/models" && u.search === "?filter=gguf&sort=trendingScore&limit=20") return true;
+    if (urlLiberadaPermitida(url)) return true;
     const hf = /^\/api\/models\/([\w.-]+)\/([\w.-]+)$/.exec(u.pathname);
     if (!hf) return false;
     if (u.search !== "" && u.search !== "?blobs=true") return false;
