@@ -123,16 +123,27 @@ describe("pases.mjs", () => {
 
     it("cada URL produce un servidor ICE separado", () => {
       const resultado = credencialTurn({ secreto, urls, ahora, segundos: 3600, aleatorio });
-      const urlsResult = resultado.iceServers.map(s => Array.isArray(s.urls) ? s.urls[0] : s.urls);
+      const urlsResult = resultado.iceServers.map((s: { urls: string | string[] }) => Array.isArray(s.urls) ? s.urls[0] : s.urls);
       expect(new Set(urlsResult).size).toBe(urls.length);
     });
   });
 });
 
+interface SalasLlamada {
+  entrar: (sala: string, conexion: object) => { ok: boolean; motivo?: string };
+  salir: (conexion: object) => void;
+  difundir: (conexion: object, texto: string) => object[];
+  presencia: (sala: string) => number;
+  miembros: (sala: string) => object[];
+  salaDe: (conexion: object) => string | undefined;
+}
+
 describe("salas-llamada.mjs", () => {
-  let salas;
-  let ahoraMock;
-  let conexion1, conexion2, conexion3;
+  let salas: SalasLlamada;
+  let ahoraMock: number;
+  let conexion1: object;
+  let conexion2: object;
+  let conexion3: object;
 
   beforeEach(() => {
     ahoraMock = 1_700_000_000_000;
