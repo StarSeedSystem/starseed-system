@@ -1,0 +1,40 @@
+{
+ "ola": "nube-20261222",
+ "tareas": [
+  {
+   "id": "GEN1217As",
+   "titulo": "Genesis desde cualquier cuenta: opciones Genesis, PoliGenesis y MetaGenesis (esta solo para desarrolladores) · lo que faltó: src/components/chats-genesis/pestana-genesis.tsx, src/components/mando/metagenesis-accesos.tsx",
+   "archivos": [
+    "src/components/chats-genesis/pestana-genesis.tsx",
+    "src/components/mando/metagenesis-accesos.tsx"
+   ],
+   "prompt": "SEGUIMIENTO de GEN1217A, que ya está integrada (sha 5f2152cd65b4). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: src/components/chats-genesis/pestana-genesis.tsx, src/components/mando/metagenesis-accesos.tsx.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Genesis desde cualquier cuenta: opciones Genesis, PoliGenesis y MetaGenesis (esta solo para desarrolladores)\n\n--- encargo original, como contexto ---\nComprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nMaggasukha (17-12): «al abrir Genesis desde mi cuenta (o cualquiera excepto para MetaGenesis) deben aparecer todas las opciones de Genesis,\nPoliGenesis y MetaGenesis (MetaGenesis incluida para los desarrolladores)». Al abrir Genesis se ven las tres entradas con su nombre y para\nqué sirve cada una; MetaGenesis solo para cuentas con rol de desarrollo (usa el permiso que ya exista en metagenesis-accesos), y abre en\nventana nueva como ya hace el resto. Pruebas: cuenta normal ve Genesis y PoliGenesis; cuenta de desarrollo ve además MetaGenesis.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1217 · Peticiones de Maggasukha: voz BLE, malla por capas, clic, Genesis, MetaGenesis, IDE",
+   "depende": [],
+   "depende_de": [],
+   "origen": "seguimiento de alcance parcial"
+  },
+  {
+   "id": "FTI1221D",
+   "titulo": "El ejecutor dibuja de verdad en modo guía (adiós a ink_unavailable dentro del OS)",
+   "archivos": [
+    "src/lib/control-directo/ejecutor-dom.ts",
+    "src/lib/control-directo/control-ui.ts",
+    "src/lib/control-directo/__tests__/ejecutor-tinta-1221.test.ts"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nLee primero `architecture/control-directo-freefall-1221.md` (lo que dejó el PR #5 y el mapa de su API) y, en `architecture/pruebas/freefall-pruebas-1221.md`, las filas de tus ids (son las pruebas que tu trabajo tiene que poner en verde).\n\n**Tarea FTI1221D · El ejecutor dibuja de verdad en modo guía (adiós a ink_unavailable dentro del OS).**\n**Ids del inventario que cubres:** FF-EJE-02, FF-SEG-44, FF-WS-25 (eventos de dibujo), FF-COM-27.\n\n**Lo que ya existe y sobre lo que construyes (no lo reescribas; si encuentras un fallo real, arréglalo y dilo):** `EjecutorDom` y `PuertosDom` en `ejecutor-dom.ts` (rama de `VERBOS_TINTA`, hoy `ink_unavailable`); `puertosConCompanero` en `control-ui.ts`; `CapaTinta` y `anclarTinta`.\n\n**Freefall original que portas** (MIT; léelo en GitHub, https://github.com/walidboulanouar/freefall/blob/main/<ruta>): `src/freefall/safety/gate.py` (modo guía: solo señala y dibuja), `app/Sources/FreefallClient/Executor.swift` (despacho de tinta); vectores: `tests/test_guide.py`, `app/Tests/FreefallClientTests/GuideEndToEndTests.swift`, `app/Tests/FreefallClientTests/GuideTests.swift`.\n\n**Qué hacer:**\nAñade a `PuertosDom` un puerto opcional `tinta?: { aplicar(o: Orden): ResultadoTinta }`. Si existe, los verbos de tinta lo usan y devuelven `via: \"ink\"` con `ejecutado: true` solo si se dibujó; sin puerto sigue el `ink_unavailable` honesto. En `puertosConCompanero` conecta el puerto a la instancia única de `CapaTinta` que pinta `capa-tinta.tsx`. En modo guía cualquier verbo que actúa sigue devolviendo el rechazo de Freefall («Guide never acts; point, circle or say instead»).\n\n**Adaptación a StarSeed OS:** Dentro de StarSeed OS el modo guía explica sobre la propia interfaz; fuera del OS (otra neurona) la tinta sigue sin soporte hasta FFS1221-13/09. Contexto común: Astraura es la IA del orbe; la Protomolécula reparte el trabajo entre capas locales instantáneas (BitNet 1.58 en :8790, Cactus Needle en WASM o servidor, Bonsai, Laya :4470, Jev) y neuronas de la malla P2P; lo local va primero y nada sale de la neurona sin consentimiento.\n\n**Pruebas de aceptación (vitest, deterministas, en `src/lib/control-directo/__tests__/ejecutor-tinta-1221.test.ts`):**\n1. con puerto de tinta falso, `circle 10 10 5` en modo guía devuelve `ok:true, ejecutado:true, via:\"ink\"`;\n2. sin puerto devuelve `ink_unavailable` (no cambia el contrato);\n3. en guía `click 10 10` sigue rechazado con el texto de Freefall;\n4. `ejecutor-1221.test.ts` sigue en verde.\n\n**Atribución:** todo archivo que porte lógica o vectores de Freefall lleva en la cabecera «Adaptado de Freefall (github.com/walidboulanouar/freefall, MIT, Walid Boulanouar)». En tu informe: vectores de Freefall portados y omitidos (con motivo), API que exportas y lo que queda.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.",
+   "ola": "1221 · Freefall completo en StarSeed OS (después del PR #5)",
+   "depende": [],
+   "dependencias_ya_en_main": [
+    "FTI1221C",
+    "FDE1221C"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1222-060008.json": [
+   "FTI1221D",
+   "GEN1217As"
+  ]
+ }
+}
