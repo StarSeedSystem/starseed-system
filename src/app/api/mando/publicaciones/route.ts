@@ -3,6 +3,7 @@
  * ─────────────────────────────────────────────────────────────────────────────
  * GET  → commits sin publicar del OS y de Astraura (agrupados por ola, con
  *        diffstat, base remota y si el remoto se movió) + bitácora reciente.
+ *        `?rapido=1` → la última lectura si la nueva tarda (cabecera); sin él, siempre al día.
  *        `?trabajo=<id>` → estado de una publicación en curso/terminada.
  * POST `{ accion: "publicar", repo, modo, hasta?, confirmacion, quien? }`
  *      → lanza la publicación desacoplada (solo en la Mac, con confirmación
@@ -12,12 +13,16 @@
  * (las rutas se enmascaran con `~` en `leerPendientes`).
  */
 
+import { compartirCalculo } from "@/lib/mando/calculo-compartido";
 import { guardianMando } from "@/lib/mando/guardian";
 import { leerTodo, leerTrabajo, publicar, reconstruirLocal, leerReconstruccion } from "@/lib/mando/publicaciones";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
+
+/** (2026-12-22, medido: 11 s) La cabecera solo quiere la cuenta: no espera a git si ya hay una. */
+const todoCompartido = compartirCalculo(() => leerTodo(), 30_000, undefined, 250, 3 * 60_000);
 
 export async function GET(peticion: Request): Promise<Response> {
     const veto = await guardianMando(peticion);
@@ -36,7 +41,7 @@ export async function GET(peticion: Request): Promise<Response> {
         if (!r) return Response.json({ error: "Reconstrucción no encontrada." }, { status: 404 });
         return Response.json(r, { headers: { "Cache-Control": "no-store" } });
     }
-    const todo = await leerTodo();
+    const todo = await (url.searchParams.get("rapido") === "1" ? todoCompartido() : leerTodo());
     return Response.json(todo, { headers: { "Cache-Control": "no-store" } });
 }
 

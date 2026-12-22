@@ -1763,6 +1763,18 @@ timeouts en el registro): se reinició en suave por la API de Oracle con la pala
 estado` con «timed out» y `vivos_oracle` 0 durante horas.
 
 
+### 24. «MetaGenesis tarda en cargar desde cualquier medio»: el servidor leía 19.457 archivos para enseñar títulos (2026-12-22 · VEL1222A)
+
+Medido en la Mac: `estado` 23,5 s, `lanzamientos` 30 s, `medidores` 11,7 s, y un bloqueo del servidor de 267 s; el proceso
+ocupaba 1,4 GB, casi todo comprimido o en swap. `memorias-canal` (se pide al abrir el chat) leía entero el memory root
+(348 MB) y además lo retenía: **en V8 un `slice` o una línea de `split` mantiene vivo el texto completo**.
+- **Reglas:** una ruta de `/api/mando/*` no lee el contenido de lo que no va a enseñar (índice con `stat` y cabecera de 8 KB);
+  lo que sale de un archivo se recuerda por fecha y tamaño con `crearCacheArchivos`, y un trozo de texto que se guarda pasa
+  por `suelto()` (`src/lib/mando/cache-archivos.ts`).
+- Con un cálculo anterior nadie espera más de 0,25 s; la página dice «Datos de hace…» y vuelve a preguntar a los 4 s.
+- Cada aparato guarda la última foto (`src/lib/mando/ultima-foto.ts`) y abre con ella; se borra al cerrar sesión.
+- La conexión no espera a los motores muertos (`sondearMultiples`) y pide acceso, página y lista de motores a la vez.
+
 ## Espacios dedicados y reparto de recursos (ESP1205 · LIM1206)
 Los directores piden un espacio dedicado para cada trabajo pesado y el gobernador reparte los nodos (mac, maggabox, a1): mide, hace ceder al enjambre sin matar nada, lanza y reanuda. El equipo Claude descansa solo cuando el plan llega a su límite de uso. Detalle: `architecture/espacios-dedicados-1205.md`.
 

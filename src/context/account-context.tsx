@@ -30,6 +30,7 @@ import type { Session, User } from "@supabase/supabase-js";
 import { createClient } from "@/utils/supabase/client";
 import { onTableChange, type RealtimePayload } from "@/lib/realtime/realtime";
 import { ensureDefaultBrain } from "@/lib/brains/brains";
+import { borrarFotos } from "@/lib/mando/ultima-foto";
 
 // ── Perfil unificado (subconjunto tolerante de cafe_profiles/profiles) ──
 export interface AccountProfile {
@@ -456,6 +457,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
             if (typeof window !== "undefined") {
                 window.localStorage.removeItem(PROFILE_CACHE_KEY);
                 window.localStorage.removeItem("starseed.profile.active.v1");
+                borrarFotos();
             }
         } catch {
             /* best-effort */

@@ -17,7 +17,7 @@
  * ⚠️ Seguridad: no devuelve claves ni rutas absolutas; solo identificadores de trabajo.
  */
 
-import { readFile, readdir } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 
 import {
@@ -32,6 +32,7 @@ import { idEnAsuntos } from "@/lib/mando/medidores";
 import { clasificar } from "@/lib/mando/reintento-inteligente";
 import type { FotoEnjambre, LatidoTarea, TareaOla } from "@/lib/mando/tipos";
 import { raizDelProyecto } from "@/lib/mando/raiz";
+import { crearCacheArchivos, leerTextoRecordado, porTandas } from "@/lib/mando/cache-archivos";
 import { filasRecientes } from "@/lib/mando/bus-remoto";
 
 /**
@@ -306,11 +307,8 @@ export function motivoDe(datos: unknown): string | null {
 async function leerRevisionesMd(): Promise<string> {
     for (const rel of [path.join("starseed_memory_root", "olas", "revisiones.md"),
                        path.join("olas", "revisiones.md")]) {
-        try {
-            return await readFile(path.join(RAÍZ, rel), "utf-8");
-        } catch {
-            // Sigue con la siguiente ubicación.
-        }
+        const md = await leerTextoRecordado(path.join(RAÍZ, rel));
+        if (md !== null) return md;
     }
     return "";
 }
@@ -325,36 +323,37 @@ export function necesitaVeredicto(estado: string, bloqueadaPor: string | null): 
     return ESTADOS_CON_VEREDICTO.has(e) || e.startsWith("fallo") || Boolean(bloqueadaPor);
 }
 
-async function leerPasosLocales(): Promise<Map<string, PasoRama[]>> {
+const leerPasosDeArchivo = crearCacheArchivos(async (ruta): Promise<PasoRama[]> => {
+    const pasos: PasoRama[] = [];
+    for (const linea of (await readFile(ruta, "utf-8")).split("\n")) {
+        if (!linea.trim()) continue;
+        try {
+            const d = objeto(JSON.parse(linea));
+            const { t, tarea: _tarea, paso, ...resto } = d;
+            void _tarea;
+            pasos.push({ t: texto(t), paso: texto(paso), donde: "mac", datos: plano(resto) });
+        } catch {
+            // línea corrupta: se salta
+        }
+    }
+    return pasos;
+}, 3_000);
+
+/**
+ * (2026-12-22, medido) Solo los pasos de las tareas que se van a enseñar: antes se leían los 5.632
+ * archivos de la carpeta (23 MB) cada 10 s para usar unas decenas. Se recuerdan mientras no cambien.
+ */
+async function leerPasosLocales(ids: readonly string[]): Promise<Map<string, PasoRama[]>> {
     const salida = new Map<string, PasoRama[]>();
     for (const dir of ["starseed_memory_root/olas/pasos", "olas/pasos"]) {
-        let nombres: string[] = [];
-        try {
-            nombres = (await readdir(path.join(RAÍZ, dir))).filter((n) => n.endsWith(".jsonl"));
-        } catch {
-            continue;
-        }
-        for (const nombre of nombres) {
-            const id = nombre.replace(/\.jsonl$/, "");
-            try {
-                const contenido = await readFile(path.join(RAÍZ, dir, nombre), "utf-8");
-                const pasos: PasoRama[] = [];
-                for (const linea of contenido.split("\n")) {
-                    if (!linea.trim()) continue;
-                    try {
-                        const d = objeto(JSON.parse(linea));
-                        const { t, tarea: _tarea, paso, ...resto } = d;
-                        void _tarea;
-                        pasos.push({ t: texto(t), paso: texto(paso), donde: "mac", datos: plano(resto) });
-                    } catch {
-                        // línea corrupta: se salta
-                    }
-                }
-                if (pasos.length) salida.set(id, pasos);
-            } catch {
-                // sin archivo
-            }
-        }
+        const abs = path.join(RAÍZ, dir);
+        if (!(await stat(abs).catch(() => null))?.isDirectory()) continue;
+        // Un id con «/» no es un archivo de esta carpeta (llega también del bus).
+        const seguros = [...new Set(ids)].filter((id) => id && !/[/\\]/.test(id));
+        await porTandas(seguros, 16, async (id) => {
+            const pasos = await leerPasosDeArchivo(path.join(abs, `${id}.jsonl`));
+            if (pasos?.length) salida.set(id, pasos);
+        });
         break;
     }
     return salida;
@@ -408,10 +407,9 @@ function niveles(tareas: TareaOla[]): Map<string, number> {
  * bus y latidos. `horasBus` acota cuánto historial del bus se cruza (por defecto 72 h).
  */
 export async function construirRamificacion(cuantas = 4, horasBus = 24 * 30): Promise<Ramificacion> {
-    const [tareas, progreso, pasosLocales, bus, latidosMac, delBus, commitsGit, asuntosDeMain, revisionesMd] = await Promise.all([
+    const [tareas, progreso, bus, latidosMac, delBus, commitsGit, asuntosDeMain, revisionesMd] = await Promise.all([
         leerColas(),
         leerProgreso(),
-        leerPasosLocales(),
         leerBus(horasBus),
         leerLatidos(),
         leerLatidosDelBus(),
@@ -525,6 +523,8 @@ export async function construirRamificacion(cuantas = 4, horasBus = 24 * 30): Pr
     const recientes = etiquetas.slice(-Math.max(1, cuantas));
     const elegidas = [...new Set([...recientes, ...conLatido])]
         .sort((a, b) => numeroOla(a) - numeroOla(b) || a.localeCompare(b));
+
+    const pasosLocales = await leerPasosLocales(elegidas.flatMap((e) => (porOla.get(e) ?? []).map((t) => t.id)));
 
     const olas: RamaOla[] = [];
     for (const etiqueta of elegidas) {
