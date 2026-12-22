@@ -228,7 +228,8 @@ for p in itertools.combinations_with_replacement(PLATAFORMAS, 2):
         pon("F16", f"F16-{p[0]}-{p[1]}", f"Pareja de sistemas sin aparato: {p[0]} con {p[1]}", "falta-aparato", falta="hace falta un aparato con ese sistema y la app instalada")
 
 # F17 · Internet gratuito por la malla (INT1222). Guion en architecture/internet-gratuito-malla-1222.md §9.
-# Se lee en enlaces.log: «internet-gratuito activo=… con-limite=… wifi=… ofrece=… otras-cuentas=… kbps=…».
+# Se lee en enlaces.log: «internet-gratuito activo=… con-limite=… wifi=… ofrece=… otras-cuentas=…
+# usadas-a-la-vez=… atendidas-a-la-vez=… kbps=…».
 VERSION_17 = "la primera versión de la app con INT1222-C y E"
 for a in APARATOS:
     pon("F17", f"F17-{cod(a)}-limite", f"{nom(a)} sabe si su conexión tiene límite de datos", "direccion", a=a, falta=VERSION_17,
@@ -243,6 +244,10 @@ pon("F17", "F17-navegar-por-otra-cuenta", "Un aparato sin internet abre una web 
     falta="un aparato con la app y otra cuenta", aprobado="la web carga; no se ven su nombre, sus archivos ni sus otras neuronas")
 pon("F17", "F17-datos-limitados", "Con datos móviles limitados no se ofrece nada sin un límite escrito a mano", "persona", a="telefono",
     falta="quitar la wifi del teléfono un minuto", aprobado="con-limite=si y ofrece= dice que está pausado; 0 bytes dados a otros")
+pon("F17", "F17-varias-neuronas", "Un aparato sin internet navega por dos neuronas a la vez", "persona", a="tableta", carril=None,
+    falta="dos aparatos con la app, internet y los términos aceptados, y un tercero sin internet", aprobado="usadas-a-la-vez=2 mientras carga varias webs; al apagar una de las dos, sigue navegando por la otra")
+pon("F17", "F17-reparto-justo", "Dos aparatos que usan el internet de una misma neurona reciben lo mismo", "persona", a="mac", carril=None,
+    falta="dos aparatos sin internet con la app y los términos aceptados", aprobado="atendidas-a-la-vez=2 en la neurona que da y los dos bajan el mismo archivo con menos de un 20 % de diferencia")
 NODO = "un cable de red o una antena USB en la Maggabox y su contraseña de administrador"
 for clave, texto, bien in (
         ("emite", "la Maggabox emite «StarSeed Internet Libre»", "la red aparece en los teléfonos y la Maggabox sigue con internet"),
@@ -253,7 +258,7 @@ for clave, texto, bien in (
         ("app-entra-sola", "un teléfono con la app entra sin ventana", "wifi=dentro y navega, también con los datos móviles encendidos")):
     pon("F17", f"F17-nodo-{clave}", f"Wi-Fi gratuito: {texto}", "persona", a="maggabox", falta=NODO, aprobado=bien)
 pon("F17", "F17-dos-nodos", "Caminar de un nodo a otro sin perder la llamada", "falta-aparato", a="maggabox",
-    falta="hace falta un segundo nodo; depende de INT1222-H", aprobado="ni ventana ni cambio de dirección; la llamada no se corta")
+    falta="hace falta un segundo nodo", aprobado="ni ventana ni cambio de dirección; la llamada no se corta")
 
 FAMILIAS = {"F1": "Verse y vincularse", "F2": "Mensajes", "F3": "Archivos y carpetas", "F4": "Control remoto", "F5": "Llamadas", "F6": "Internet compartido",
             "F7": "Capas de conciencia y capacidades", "F8": "Almacenamientos de cerebros", "F9": "Sesiones en vivo y transmisiones", "F10": "Actualizaciones",

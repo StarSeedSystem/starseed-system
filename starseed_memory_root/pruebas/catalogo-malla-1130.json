@@ -108,7 +108,7 @@
   "F16": "Sin aparato hoy",
   "F17": "Internet gratuito"
  },
- "total": 790,
+ "total": 792,
  "resumen_por_familia": {
   "F1": {
    "orden": 6,
@@ -175,7 +175,7 @@
   },
   "F17": {
    "direccion": 8,
-   "persona": 14,
+   "persona": 16,
    "falta-aparato": 1
   }
  },
@@ -16010,6 +16010,42 @@
    "falta_orden_automatica": false
   },
   {
+   "id": "F17-varias-neuronas",
+   "familia": "F17",
+   "titulo": "Un aparato sin internet navega por dos neuronas a la vez",
+   "quien": "persona",
+   "origen": "tableta",
+   "destino": null,
+   "sistemas": [
+    "android"
+   ],
+   "carril": null,
+   "variantes": [],
+   "hace_falta": "dos aparatos con la app, internet y los términos aceptados, y un tercero sin internet",
+   "aprobado": "usadas-a-la-vez=2 mientras carga varias webs; al apagar una de las dos, sigue navegando por la otra",
+   "estado": "pendiente",
+   "ultimo": "",
+   "falta_orden_automatica": false
+  },
+  {
+   "id": "F17-reparto-justo",
+   "familia": "F17",
+   "titulo": "Dos aparatos que usan el internet de una misma neurona reciben lo mismo",
+   "quien": "persona",
+   "origen": "mac",
+   "destino": null,
+   "sistemas": [
+    "macos"
+   ],
+   "carril": null,
+   "variantes": [],
+   "hace_falta": "dos aparatos sin internet con la app y los términos aceptados",
+   "aprobado": "atendidas-a-la-vez=2 en la neurona que da y los dos bajan el mismo archivo con menos de un 20 % de diferencia",
+   "estado": "pendiente",
+   "ultimo": "",
+   "falta_orden_automatica": false
+  },
+  {
    "id": "F17-nodo-emite",
    "familia": "F17",
    "titulo": "Wi-Fi gratuito: la Maggabox emite «StarSeed Internet Libre»",
@@ -16129,7 +16165,7 @@
    ],
    "carril": null,
    "variantes": [],
-   "hace_falta": "hace falta un segundo nodo; depende de INT1222-H",
+   "hace_falta": "hace falta un segundo nodo",
    "aprobado": "ni ventana ni cambio de dirección; la llamada no se corta",
    "estado": "pendiente",
    "ultimo": "",
