@@ -1,0 +1,34 @@
+{
+ "ola": "nube-20261221",
+ "tareas": [
+  {
+   "titulo": "Redactor común de secretos para registros, errores e informes",
+   "archivos": [
+    "src/lib/control-directo/redactar.ts",
+    "src/lib/control-directo/__tests__/redactar-1221.test.ts"
+   ],
+   "ola": "1221 · Freefall completo en StarSeed OS (después del PR #5)",
+   "depende": [],
+   "medio": null,
+   "t_reasignada": 1797852132.6571982,
+   "t": "2026-12-21 14:55:01",
+   "segundos": 1041,
+   "rama": "ola/FPR1221A",
+   "sha": null,
+   "trabajo_en_rama": true,
+   "fallo_lineas": [
+    "tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo"
+   ],
+   "intentos_auto": 10,
+   "reintentos_medio": 6,
+   "id": "FPR1221Ab",
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nLee primero `architecture/control-directo-freefall-1221.md` (lo que dejó el PR #5 y el mapa de su API) y, en `architecture/pruebas/freefall-pruebas-1221.md`, las filas de tus ids (son las pruebas que tu trabajo tiene que poner en verde).\n\n**Tarea FPR1221A · Redactor común de secretos para registros, errores e informes.**\n**Ids del inventario que cubres:** FF-CFG-39..40, FF-PRV-06 (función).\n\n**Lo que ya existe y sobre lo que construyes (no lo reescribas; si encuentras un fallo real, arréglalo y dilo):** `pareceClave`, `nombraSecreto` en `campo-seguro.ts`; `pareceSecreto` en `src/lib/portapapeles/historial-portapapeles.ts`.\n\n**Freefall original que portas** (MIT; léelo en GitHub, https://github.com/walidboulanouar/freefall/blob/main/<ruta>): `src/freefall/redact.py`; vectores: `tests/test_redact.py`.\n\n**Qué hacer:**\n`redactar(texto)`: sustituye por «[oculto]» claves de API (prefijos conocidos), tokens largos (≥ 32 caracteres alfanuméricos sin espacios), JWT, cabeceras `Authorization: Bearer …`, parámetros `key=`/`token=` de URLs y lo que `pareceClave`/`pareceSecreto` marcan; idempotente; no toca texto normal ni rutas cortas.\n\n**Adaptación a StarSeed OS:** Una sola regla para todo el control directo (registro, errores de proveedores, informe de diagnóstico). Contexto común: Astraura es la IA del orbe; la Protomolécula reparte el trabajo entre capas locales instantáneas (BitNet 1.58 en :8790, Cactus Needle en WASM o servidor, Bonsai, Laya :4470, Jev) y neuronas de la malla P2P; lo local va primero y nada sale de la neurona sin consentimiento.\n\n**Pruebas de aceptación (vitest, deterministas, en `src/lib/control-directo/__tests__/redactar-1221.test.ts`):**\n1. los vectores de `tests/test_redact.py` traducidos pasan (usa cadenas falsas inventadas en la prueba, nunca claves reales);\n2. `redactar(redactar(x)) === redactar(x)`;\n3. «abre Documentos y baja» no cambia.\n\n**Atribución:** todo archivo que porte lógica o vectores de Freefall lleva en la cabecera «Adaptado de Freefall (github.com/walidboulanouar/freefall, MIT, Walid Boulanouar)». En tu informe: vectores de Freefall portados y omitidos (con motivo), API que exportas y lo que queda.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. Textos de interfaz en español claro; nada simulado presentado como real.\n\n## REPARACIÓN\nCorrige todos los errores de TypeScript de los archivos declarados:\n{\"t\": \"2026-12-21 10:58:02\", \"tarea\": \"FPR1221A\", \"paso\": \"tsc\", \"errores_antes\": 1, \"errores_despues\": 1, \"reparado\": false}\n{\"t\": \"2026-12-21 11:18:56\", \"tarea\": \"FPR1221A\", \"paso\": \"tsc\", \"errores_antes\": 1, \"errores_despues\": 1, \"reparado\": false}\n{\"t\": \"2026-12-21 11:38:38\", \"tarea\": \"FPR1221A\", \"paso\": \"tsc\", \"errores_antes\": 1, \"errores_despues\": 1, \"reparado\": false}\n{\"t\": \"2026-12-21 12:02:45\", \"tarea\": \"FPR1221A\", \"paso\": \"tsc\", \"errores_antes\": 1, \"errores_despues\": 1, \"reparado\": false}\n{\"t\": \"2026-12-21 12:26:27\", \"tarea\": \"FPR1221A\", \"paso\": \"tsc\", \"errores_antes\": 1, \"errores_despues\": 1, \"reparado\": false}\n{\"t\": \"2026-12-21 12:44:25\", \"tarea\": \"FPR1221A\", \"paso\": \"tsc\", \"errores_antes\": 1, \"errores_despues\": 1, \"reparado\": false}\n{\"t\": \"2026-12-21 13:01:58\", \"tarea\": \"FPR1221A\", \"paso\": \"tsc\", \"errores_antes\": 1, \"errores_despues\": 1, \"reparado\": false}\n{\"t\": \"2026-12-21 13:22:54\", \"tarea\": \"FPR1221A\", \"paso\": \"tsc\", \"errores_antes\": 1, \"errores_despues\": 1, \"reparado\": false}\n{\"t\": \"2026-12-21 13:53:38\", \"tarea\": \"FPR1221A\", \"paso\": \"tsc\", \"errores_antes\": 1, \"errores_despues\": 1, \"reparado\": false}\n{\"t\": \"2026-12-21 14:12:43\", \"tarea\": \"FPR1221A\", \"paso\": \"tsc\", \"errores_antes\": 1, \"errores_despues\": 1, \"reparado\": false}\n{\"t\": \"2026-12-21 14:33:02\", \"tarea\": \"FPR1221A\", \"paso\": \"tsc\", \"errores_antes\": 1, \"errores_despues\": 1, \"reparado\": false}\n{\"t\": \"2026-12-21 14:55:01\", \"tarea\": \"FPR1221A\", \"paso\": \"tsc\", \"errores_antes\": 1, \"errores_despues\": 1, \"reparado\": false}\n$ npx tsc --noEmit --skipLibCheck\n$ npx tsc --noEmit --skipLibCheck\n$ npx tsc --noEmit --skipLibCheck\n$ npx tsc --noEmit --skipLibCheck\n$ npx tsc --noEmit --skipLibCheck\n$ npx tsc --noEmit --skipLibCheck\n$ npx tsc --noEmit --skipLibCheck\n$ npx tsc --noEmit --skipLibCheck\n$ npx tsc --noEmit --skipLibCheck\n$ npx tsc --noEmit --skipLibCheck\n$ npx tsc --noEmit --skipLibCheck\n$ npx tsc --noEmit --skipLibCheck\n$ npx tsc --noEmit --skipLibCheck\n$ npx tsc --noEmit --skipLibCheck\n$ npx tsc --noEmit --skipLibCheck\n$ npx tsc --noEmit --skipLibCheck\n$ npx tsc --noEmit --skipLibCheck\n$ npx tsc --noEmit --skipLibCheck\n$ npx tsc --noEmit --skipLibCheck\n$ npx tsc --noEmit --skipLibCheck\n$ npx tsc --noEmit --skipLibCheck\n$ npx tsc --noEmit --skipLibCheck\n$ npx tsc --noEmit --skipLibCheck\n$ npx tsc --noEmit --skipLibCheck\n$ npx tsc --noEmit --skipLibCheck\n$ npx tsc --noEmit --skipLibCheck\n$ npx tsc --noEmit --skipLibCheck\n$ npx tsc --noEmit --skipLibCheck\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1221-033336.json": [
+   "FPR1221Ab"
+  ]
+ }
+}
