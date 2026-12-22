@@ -12,8 +12,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/use-toast";
-import { Plus, Filter, X, ChevronRight, Users, Globe, Lock, FolderKanban, LayoutDashboard, Send, Sparkles } from "lucide-react";
+import { Plus, Filter, X, ChevronRight, Users, Globe, Lock, FolderKanban, LayoutDashboard, Send, Sparkles, Eye } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { VistaProyecto } from "./vista-proyecto";
 
 export interface ProyectoConEstado extends Proyecto {
     compartido: boolean;
@@ -121,6 +122,7 @@ export function PestanaProyectos() {
         presentacion: "pagina",
     });
     const { toast } = useToast();
+    const [proyectoSeleccionado, setProyectoSeleccionado] = useState<string | null>(null);
 
     const cargarProyectos = useCallback(async () => {
         setCargando(true);
@@ -470,7 +472,11 @@ export function PestanaProyectos() {
                     ) : (
                         <ul className="space-y-2">
                             {filtrados.map((p) => (
-                                <li key={p.id} className="border border-white/10 rounded-lg p-3 hover:bg-white/[0.03] transition-colors cursor-pointer">
+                                <li
+                                    key={p.id}
+                                    className="border border-white/10 rounded-lg p-3 hover:bg-white/[0.03] transition-colors cursor-pointer"
+                                    onClick={() => setProyectoSeleccionado(p.id)}
+                                >
                                     <div className="flex items-center justify-between">
                                         <div className="flex items-center gap-2">
                                             <span className="font-medium">{p.nombre}</span>
@@ -489,6 +495,14 @@ export function PestanaProyectos() {
                         </ul>
                     )}
                 </>
+            )}
+
+            {proyectoSeleccionado && (
+                <Dialog open={!!proyectoSeleccionado} onOpenChange={(open) => !open && setProyectoSeleccionado(null)}>
+                    <DialogContent className="max-w-4xl max-h-[85vh] overflow-auto">
+                        <VistaProyecto proyectoId={proyectoSeleccionado} />
+                    </DialogContent>
+                </Dialog>
             )}
         </div>
     );
