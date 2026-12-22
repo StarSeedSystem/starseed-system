@@ -57,6 +57,7 @@ import {
   AVISO_TRUNCADA,
   DetectorRepeticion,
   FINALES_REANUDABLES,
+  FaltaClave,
   RespuestaTruncada,
   MENSAJES_FINAL,
   MENSAJES_LIMITE,
@@ -65,6 +66,7 @@ import {
   limitesEfectivos,
   lineaParaRegistro,
   marcasVacias,
+  mensajeFaltaClave,
   pistaRecuperacion,
   relojes,
   type EstadoFinal,
@@ -557,6 +559,8 @@ class ErrorPlanificador extends Error {
   constructor(
     mensaje: string,
     readonly lineas: number,
+    /** El proveedor cuya clave falta, si el fallo es ese. */
+    readonly sinClaveDe?: string,
   ) {
     super(mensaje);
   }
@@ -1263,6 +1267,12 @@ export class SesionControl {
         return await this.unTurno(numero);
       } catch (e) {
         if (!(e instanceof ErrorPlanificador)) throw e;
+        if (e.sinClaveDe) {
+          // Repetir el turno no pone la clave: se termina ya, con el aviso.
+          const aviso = mensajeFaltaClave(e.sinClaveDe);
+          this.terminar("error", aviso.es, { codigo: "missing_key", error: `${aviso.es} (${aviso.en})` });
+          return this.nuevoEstadoTurno(numero);
+        }
         if (e.lineas === 0 && intentos < reintentos && !this.parado() && !this.final) {
           intentos += 1;
           // El intento fallido se llevó los avisos del turno anterior: el mismo turno los recibe otra vez.
@@ -1356,7 +1366,7 @@ export class SesionControl {
     const limites = limitesEfectivos(this.config.limites);
     const fallo = (e: unknown, lineas: number): ErrorPlanificador => {
       if (lineas === 0) this.avisos = [...avisosUsados, ...this.avisos];
-      return new ErrorPlanificador(e instanceof Error ? e.message : String(e), lineas);
+      return new ErrorPlanificador(e instanceof Error ? e.message : String(e), lineas, e instanceof FaltaClave ? e.proveedor : undefined);
     };
     // Parar, Esc dos veces y tu entrada cortan el flujo del modelo (MEDIA-4): la señal aborta su
     // petición y la espera del siguiente trozo compite con la parada.
@@ -1860,10 +1870,12 @@ export class SesionControl {
 
   private construirResultado(): ResultadoSesion {
     const final = this.final ?? "done";
+    // Falta una clave: el aviso dice de quién y dónde se pone, en vez del error genérico.
+    const aviso = this.codigo === "missing_key" ? this.motivoDetencion : undefined;
     return {
       estado: this.estado,
       final,
-      mensaje: this.limite ? MENSAJES_LIMITE[this.limite].es : MENSAJES_FINAL[final].es,
+      mensaje: aviso ?? (this.limite ? MENSAJES_LIMITE[this.limite].es : MENSAJES_FINAL[final].es),
       ...(this.limite ? { limite: this.limite } : {}),
       ...(this.codigo ? { codigo: this.codigo } : {}),
       ...(this.resumen !== undefined ? { resumen: this.resumen } : {}),

@@ -62,6 +62,24 @@ export class RespuestaTruncada extends Error {
 export const AVISO_TRUNCADA = "Your reply was cut off at the model's length limit; its last line did not run. Write shorter replies.";
 export const AVISO_CORTADA = "Your reply was cut off; its last line did not run.";
 
+// ── Falta la clave de un proveedor (`MissingKey`) ─────────────────────────────
+
+/** Aviso corto con el nombre del proveedor: nunca lleva la clave ni el nombre de su variable. */
+export function mensajeFaltaClave(proveedor: string): { es: string; en: string } {
+  return {
+    es: `Falta la clave de ${proveedor}: ponla en Ajustes › IA o usa un modelo local`,
+    en: `The ${proveedor} key is missing: add it in Settings › AI or use a local model`,
+  };
+}
+
+/** El único eslabón que quedaba necesita una clave que no está. Repetir el turno no lo arregla. */
+export class FaltaClave extends Error {
+  constructor(readonly proveedor: string) {
+    super(mensajeFaltaClave(proveedor).es);
+    this.name = "FaltaClave";
+  }
+}
+
 /** Mensaje del límite agotado. */
 export const MENSAJES_LIMITE: Readonly<Record<LimiteAgotado, { es: string; en: string }>> = {
   turnos: { es: "Paré tras el máximo de turnos sin terminar.", en: "Stopped after the most turns without finishing." },

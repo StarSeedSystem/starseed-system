@@ -86,7 +86,7 @@ describe("vendedores externos opcionales", () => {
     for (const caso of casos) {
       const r = await correr(caso, () => sse());
       expect(r.vistos).toEqual([]);
-      expect(r.intentos.map((i) => i.estado)).toEqual(["saltado"]);
+      expect(r.intentos.map((i) => i.estado)).toEqual([caso.clave ? "saltado" : "sin_clave"]);
     }
   });
 

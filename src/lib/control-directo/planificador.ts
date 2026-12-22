@@ -21,7 +21,7 @@ import { ParserLineas, type OpcionesParser, type Parseado } from "./gramatica";
 import { promptSistema } from "./prompt-control";
 import { redactar } from "./redactar";
 import type { Planificador } from "./sesion";
-import { RespuestaTruncada } from "./sesion-turnos";
+import { FaltaClave, RespuestaTruncada } from "./sesion-turnos";
 
 // ── Cadenas vendor:modelo ─────────────────────────────────────────────────────────────────────
 
@@ -68,6 +68,9 @@ export const VENDEDORES: Readonly<Record<string, DestinoVendor>> = {
   laya: { tipo: "no-planifica", motivo: "Laya decide (opción, puntuación); no escribe órdenes: úsala en el decisor" },
   jev: { tipo: "no-planifica", motivo: "Jev decide (opción, puntuación); no escribe órdenes: úsalo en el decisor" },
 };
+
+/** Cómo se llama ante la persona cada vendor directo (el enrutador ya da el nombre de los suyos). */
+const NOMBRE_DIRECTO: Readonly<Record<string, string>> = { vercel: "Vercel AI Gateway", "openai-responses": "OpenAI" };
 
 /** Solo https o una dirección de esta máquina: una URL propia no puede sacar el cuadro a un http ajeno. */
 export function urlBaseValida(url: string): boolean {
@@ -293,7 +296,7 @@ export interface RespuestaEnrutador {
   text: string;
   /** El modelo paró por su límite de tokens (`finish_reason: "length"`): la última línea quedó a medias. */
   truncado?: boolean;
-  route?: { sourceId: string; model: string; free: boolean; local?: boolean; ok?: boolean };
+  route?: { sourceId: string; model: string; free: boolean; local?: boolean; ok?: boolean; failovers?: ReadonlyArray<{ sourceId: string; error: string }> };
 }
 
 export type EnrutadorFn = (p: PeticionEnrutador) => Promise<RespuestaEnrutador>;
@@ -328,7 +331,7 @@ export const CADENA_PLAN_POR_DEFECTO: readonly EslabonPlan[] = [
   { fuente: "externo-pago" },
 ];
 
-export type EstadoIntentoPlan = "ok" | "caido" | "sin_modelo" | "cortado" | "truncado" | "abortado" | "saltado";
+export type EstadoIntentoPlan = "ok" | "caido" | "sin_modelo" | "sin_clave" | "cortado" | "truncado" | "abortado" | "saltado";
 
 export interface IntentoPlan {
   fuente: FuentePlan;
@@ -340,6 +343,8 @@ export interface IntentoPlan {
   /** Primera línea completa (ms desde el arranque del turno): objetivo < 1000. */
   primeraLineaMs?: number;
   motivo?: string;
+  /** Con `sin_clave`: el proveedor cuya clave falta. */
+  proveedor?: string;
   /** Fuente real que contestó por el enrutador (puede no ser la pedida si cedió). */
   fuenteReal?: string;
 }
@@ -386,6 +391,20 @@ class FalloAntesDeEscribir extends Error {
   constructor(readonly estado: "caido" | "sin_modelo", motivo: string) {
     super(motivo);
   }
+}
+
+/** El enrutador dice «Groq (gratis): falta la clave (…)»: de ahí sale el nombre, sin el paréntesis. */
+function proveedorSinClave(texto: string): string | null {
+  return /^(.+?)(?: \([^)]*\))?: falta la clave/.exec(texto)?.[1] ?? null;
+}
+
+/** El enrutador solo dio su plantilla sin red: por una clave que falta, o porque nadie contestó. */
+function falloSinFuente(ruta: NonNullable<RespuestaEnrutador["route"]>): Error {
+  for (const f of ruta.failovers ?? []) {
+    const proveedor = proveedorSinClave(f.error);
+    if (proveedor) return new FaltaClave(proveedor);
+  }
+  return new FalloAntesDeEscribir("sin_modelo", "ninguna fuente real contestó");
 }
 
 const relojPorDefecto = (): number => (typeof performance !== "undefined" ? performance.now() : Date.now());
@@ -527,7 +546,7 @@ export function crearPlanificador(opciones: OpcionesPlanificador = {}): Planific
               { messages: [{ role: "system", content: e.sistema }, { role: "user", content: e.contexto }], soloGratis: spec === "gratis", soloAgente: true, maxTokens, temperature: 0.2, signal: senal },
               (ruta) => {
                 fuenteReal = ruta ? `${ruta.sourceId}:${ruta.model}` : undefined;
-                if (ruta?.local) throw new FalloAntesDeEscribir("sin_modelo", "ninguna fuente real contestó");
+                if (ruta?.local) throw falloSinFuente(ruta);
                 if (spec === "gratis" && ruta && !ruta.free) throw new FalloAntesDeEscribir("sin_modelo", "el enrutador cedió a una fuente de pago");
               },
             );
@@ -539,7 +558,8 @@ export function crearPlanificador(opciones: OpcionesPlanificador = {}): Planific
               const permitido = eslabon.fuente === "externo-pago" && opciones.permitirPago;
               const clave = permitido ? await opciones.clave?.(r.vendor) : null;
               if (!clave) {
-                anotar({ fuente: eslabon.fuente, spec, estado: "saltado", ms: 0, motivo: permitido ? "sin clave" : "solo en el eslabón de pago permitido" });
+                if (permitido) anotar({ fuente: eslabon.fuente, spec, estado: "sin_clave", ms: 0, motivo: "sin clave", proveedor: NOMBRE_DIRECTO[r.vendor] ?? r.vendor });
+                else anotar({ fuente: eslabon.fuente, spec, estado: "saltado", ms: 0, motivo: "solo en el eslabón de pago permitido" });
                 continue;
               }
               flujo = porHttp(r, e, senal, clave);
@@ -564,7 +584,7 @@ export function crearPlanificador(opciones: OpcionesPlanificador = {}): Planific
                 },
                 (ruta) => {
                   fuenteReal = ruta ? `${ruta.sourceId}:${ruta.model}` : undefined;
-                  if (ruta?.local) throw new FalloAntesDeEscribir("sin_modelo", "ninguna fuente real contestó");
+                  if (ruta?.local) throw falloSinFuente(ruta);
                 },
               );
             } else continue;
@@ -606,10 +626,15 @@ export function crearPlanificador(opciones: OpcionesPlanificador = {}): Planific
             anotar({ fuente: eslabon.fuente, spec, estado: "cortado", ms: reloj() - ti, primerTrozoMs, primeraLineaMs, motivo, fuenteReal });
             throw new Error(motivo);
           }
-          anotar({ fuente: eslabon.fuente, spec, estado: err instanceof FalloAntesDeEscribir ? err.estado : "caido", ms: reloj() - ti, motivo, fuenteReal });
+          const proveedor = err instanceof FaltaClave ? err.proveedor : proveedorSinClave(motivo);
+          if (proveedor) anotar({ fuente: eslabon.fuente, spec, estado: "sin_clave", ms: reloj() - ti, motivo, proveedor });
+          else anotar({ fuente: eslabon.fuente, spec, estado: err instanceof FalloAntesDeEscribir ? err.estado : "caido", ms: reloj() - ti, motivo, fuenteReal });
         }
       }
     }
+    // Nadie escribió. Si lo último que quedaba por probar era un proveedor sin clave, esa es la causa.
+    const ultimo = intentos.filter((i) => i.estado !== "saltado").pop();
+    if (ultimo?.proveedor) throw new FaltaClave(ultimo.proveedor);
   }
 
   return {
