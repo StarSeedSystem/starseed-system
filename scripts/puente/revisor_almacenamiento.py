@@ -3,14 +3,18 @@
 
 from __future__ import annotations
 
+import fnmatch
 import glob
 import hashlib
+import inspect
 import json
 import os
+import shlex
 import shutil
 import re
 import subprocess
 import sys
+import tempfile
 import time
 from typing import Callable, Dict, List, Optional, Tuple, Union
 
@@ -595,6 +599,71 @@ def mover_a_usb(origen: str, volumen: str, home: str) -> Dict[str, object]:
     return {"estado": "movido a %s" % destino, "verificado": True}
 
 
+def _es_secreto(relativa: str) -> bool:
+    """Claves y secretos no salen de la Mac: basta con que una parte de la ruta lo parezca."""
+    import respaldo_maggabox as RM
+    patrones = [p for p in RM.excluir_secretos() if "/" not in p]
+    return any(fnmatch.fnmatch(parte.lower(), p) for parte in relativa.split(os.sep) for p in patrones)
+
+
+def mover_a_maggabox(origen: str, home: str, remoto: Optional[List[str]] = None, base: str = "") -> Dict[str, object]:
+    """Copia a la Maggabox, compara la huella de CADA archivo y quita solo lo comprobado.
+
+    Los archivos con pinta de secreto ni se copian ni se borran: se quedan en su sitio. (El traslado de
+    respaldo_maggabox compara `du` de APFS con el de ext4, que no coinciden, y por eso nunca daba por buena la copia.)
+    """
+    import respaldo_maggabox as RM
+    remoto, base = remoto or RM.SSH_BASE, base or RM.DEST_BASE
+    padre, nombre = os.path.split(origen.rstrip("/"))
+    rel_padre = os.path.relpath(padre, home)
+    if rel_padre.startswith(".."):
+        return {"estado": "fuera de la carpeta personal", "verificado": False}
+    carpeta = os.path.join(base, "pesados", "desde-mac", rel_padre)
+    comillas = "~/" + shlex.quote(carpeta[2:]) if carpeta.startswith("~/") else shlex.quote(carpeta)
+    destino = os.path.join(carpeta, nombre)
+
+    def ordenar(orden: str, entrada: bytes = b"") -> "subprocess.CompletedProcess[bytes]":
+        return subprocess.run(remoto + [orden], input=entrada, capture_output=True, timeout=900)
+
+    entradas = [nombre]
+    if os.path.isdir(origen) and not os.path.islink(origen):
+        for raiz, carpetas, archivos in os.walk(origen):
+            entradas += [os.path.relpath(os.path.join(raiz, n), padre) for n in carpetas + archivos]
+    dentro = [e for e in entradas if not _es_secreto(os.path.relpath(e, nombre))]
+    try:
+        if ordenar("mkdir -p %s && test ! -e %s/%s" % (comillas, comillas, shlex.quote(nombre))).returncode != 0:
+            return {"estado": "no responde la Maggabox o ya existe %s" % destino, "verificado": False}
+        with tempfile.NamedTemporaryFile() as lista:
+            lista.write(b"".join(os.fsencode(e) + b"\0" for e in dentro))
+            lista.flush()
+            empaquetar = subprocess.Popen(["tar", "-C", padre, "--no-recursion", "--null", "-cf", "-", "-T", lista.name],
+                                          stdout=subprocess.PIPE, env=dict(os.environ, COPYFILE_DISABLE="1"))
+            recibir = subprocess.run(remoto + ["tar -C %s -xf -" % comillas], stdin=empaquetar.stdout,
+                                     capture_output=True, timeout=1800)
+            empaquetar.stdout.close()
+            if empaquetar.wait() != 0 or recibir.returncode != 0:
+                return {"estado": "error al copiar: %s" % recibir.stderr.decode("utf-8", "replace")[:200],
+                        "verificado": False}
+        programa = "import hashlib, json, os\nfrom typing import Dict\n%s\nprint(json.dumps(_huellas(os.path.expanduser(%r))))\n" % (
+            inspect.getsource(_huellas), destino)
+        copia = json.loads(ordenar("python3 -", programa.encode("utf-8")).stdout or b"null")
+        locales = {r: h for r, h in _huellas(origen).items() if not _es_secreto(r)}
+        if not locales or copia != locales:
+            return {"estado": "la copia no coincide", "verificado": False}
+        for relativa in locales:
+            os.remove(os.path.join(origen, relativa) if relativa else origen)
+        quedan = 0
+        if os.path.isdir(origen):
+            for raiz, _carpetas, archivos in os.walk(origen, topdown=False):
+                quedan += len(archivos)
+                if not os.listdir(raiz):
+                    os.rmdir(raiz)
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        return {"estado": "error: %s" % str(error)[:200], "verificado": False}
+    resto = " (se quedan en la Mac %d con pinta de clave)" % quedan if quedan else ""
+    return {"estado": "movido a la Maggabox: %s%s" % (destino, resto), "verificado": True}
+
+
 def proponer(ahora, home, raiz_repo, raiz_memoria, existe_fn, tamano_fn, mtime_fn, listar_fn,
              leer_fn, escribir_fn, publicar_fn, disco=None, traslados_fn=None) -> Dict[str, object]:
     """Escribe la propuesta y avisa si toca. Con `disco` = {libre_gb, crecimiento_gb} (lo normal en la
@@ -718,10 +787,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         res = rotar_respaldos_hermes(
             home, lambda r: RM._mover_a_pesados(r, RM.DEST_BASE, subprocess.run, False))
     else:
-        import respaldo_maggabox as RM
         borrar = lambda r: shutil.rmtree(r) if os.path.isdir(r) else os.remove(r)
         res = aplicar(argv[1], time.time(), home, raiz_repo, raiz_memoria, _leer_json, _anotar_jsonl,
-                      borrar, lambda r: RM._mover_a_pesados(r, RM.DEST_BASE, subprocess.run, False))
+                      borrar, lambda r: mover_a_maggabox(r, home))
     print(json.dumps(res, ensure_ascii=False))
     return 0 if res.get("aplicado", True) else 1
 if __name__ == "__main__":
