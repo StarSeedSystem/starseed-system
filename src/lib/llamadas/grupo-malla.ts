@@ -36,13 +36,18 @@ export const FRESCURA_INVITACION_MS = 120_000;
 const ADELANTO_MAX_MS = 30_000;
 const MAX_MIEMBROS_INVITACION = 64;
 
-/** Lo mínimo de un enlace local vivo para decidir (sin funciones: se prueba sin navegador). */
+/** Lo mínimo de un enlace vivo para decidir (sin funciones: se prueba sin navegador).
+ *  Puede ser un enlace WebRTC local (id "local:…") o un enlace por transporte de neurona (id "neurona:…"). */
 export interface EnlaceGrupo {
     id: string;
     nombre: string;
     abierto: boolean;
     /** Cuenta que DICE tener el otro aparato. */
     uid?: string;
+    /** Neurona del otro aparato (para enlaces por transporte de neurona: Bluetooth, red local nativa…). */
+    neurona?: string;
+    /** true si este enlace es por Bluetooth (solo voz, máx. 3 aparatos). */
+    esBluetooth?: boolean;
     /** Capacidad de salida medida (kbps); null/undefined = sin medir. */
     capacidadKbps?: number | null;
     rttMs?: number | null;
@@ -52,6 +57,10 @@ export interface InvitadoGrupo {
     enlaceId: string;
     uid: string;
     nombre: string;
+    /** Neurona del invitado (para enlaces por transporte de neurona). */
+    neurona?: string;
+    /** true si el enlace con este invitado es por Bluetooth. */
+    esBluetooth?: boolean;
 }
 
 export interface FueraGrupo {
@@ -89,18 +98,31 @@ function medida(n: number | null | undefined): number | null {
 /**
  * Con vídeo o solo voz. `aparatos` cuenta el mío. `enlaces`: los de la llamada con su capacidad
  * medida (los sin medir no bajan a voz, pero se dice que no se midieron). Pura.
+ * Bluetooth: solo voz y como mucho 3 aparatos (se avisa).
  */
 export function decidirMediosGrupo(
     pedido: "audio" | "video",
     aparatos: number,
-    enlaces: Array<Pick<EnlaceGrupo, "nombre" | "capacidadKbps">>,
+    enlaces: Array<Pick<EnlaceGrupo, "nombre" | "capacidadKbps" | "esBluetooth">>,
 ): DecisionMediosGrupo {
     const avisos: string[] = [];
+    const bluetoothCount = enlaces.filter((e) => e.esBluetooth).length;
+    let motivoBluetooth: string | undefined;
+    if (bluetoothCount > 0) {
+        if (pedido === "video") {
+            motivoBluetooth = "Hay enlaces por Bluetooth: la llamada va solo con voz (Bluetooth no lleva vídeo).";
+            avisos.push(motivoBluetooth);
+        }
+        if (bluetoothCount >= 3) {
+            avisos.push(`Bluetooth admite como mucho 3 aparatos a la vez; sois ${bluetoothCount + 1} con Bluetooth: algunos no podrán entrar.`);
+        }
+    }
     for (const e of enlaces) {
         const c = medida(e.capacidadKbps);
         if (c !== null && c < KBPS_VOZ_POR_PAR) avisos.push(`El enlace con ${e.nombre} mide ${Math.round(c)} kbps: la voz puede cortarse.`);
     }
-    if (pedido === "audio") return { video: false, avisos };
+    if (pedido === "audio") return { video: false, avisos, ...(motivoBluetooth ? { motivo: motivoBluetooth } : {}) };
+    if (bluetoothCount > 0) return { video: false, avisos, motivo: motivoBluetooth };
     if (aparatos > MAX_VIDEO_GRUPO_MALLA) {
         return {
             video: false,
@@ -142,6 +164,8 @@ function compararEnlace(a: EnlaceGrupo, b: EnlaceGrupo): number {
  * planGrupoMalla — a quién suena una llamada de grupo sin servidor. Pura y determinista.
  * Suena en cada enlace ABIERTO con un aparato que dice ser de un miembro del chat (también los
  * otros aparatos de mi cuenta, como un teléfono que suena en todos). Hasta `MAX_GRUPO_MALLA − 1`.
+ * Acepta enlaces WebRTC locales (id "local:…") y enlaces por transporte de neurona (id "neurona:…",
+ * Bluetooth, red local nativa). Si un miembro tiene ambos, solo suena UNA vez (prefiere el local).
  */
 export function planGrupoMalla(e: {
     miembros: string[];
@@ -154,6 +178,8 @@ export function planGrupoMalla(e: {
     const fuera: FueraGrupo[] = [];
     const candidatos: EnlaceGrupo[] = [];
     const vistos = new Set<string>();
+    // Para deduplicar por uid: guardamos el mejor enlace por uid (prefiere local sobre neurona)
+    const mejorPorUid = new Map<string, EnlaceGrupo>();
     for (const l of e.enlaces) {
         if (vistos.has(l.id)) continue;
         vistos.add(l.id);
@@ -169,8 +195,16 @@ export function planGrupoMalla(e: {
             fuera.push({ enlaceId: l.id, nombre: l.nombre, uid: l.uid, motivo: "ese aparato es de alguien que no está en este chat" });
             continue;
         }
-        candidatos.push(l);
+        // Deduplicar por uid: prefiere enlace local (id empieza por "local:") sobre neurona
+        const actual = mejorPorUid.get(l.uid);
+        const esLocal = l.id.startsWith("local:");
+        const actualEsLocal = actual?.id.startsWith("local:") ?? false;
+        if (!actual || (esLocal && !actualEsLocal)) {
+            mejorPorUid.set(l.uid, l);
+        }
     }
+    // Convertir el mapa a array y ordenar
+    candidatos.push(...mejorPorUid.values());
     candidatos.sort(compararEnlace);
     const cupo = MAX_GRUPO_MALLA - 1;
     const elegidos = candidatos.slice(0, cupo);
@@ -183,7 +217,13 @@ export function planGrupoMalla(e: {
     for (const u of otros) {
         if (!conEnlace.has(u)) fuera.push({ uid: u, motivo: "no hay enlace sin internet con su aparato (vinculadlos con «Vincular sin internet»)" });
     }
-    const invitados: InvitadoGrupo[] = elegidos.map((l) => ({ enlaceId: l.id, uid: l.uid as string, nombre: l.nombre }));
+    const invitados: InvitadoGrupo[] = elegidos.map((l) => ({
+        enlaceId: l.id,
+        uid: l.uid as string,
+        nombre: l.nombre,
+        ...(l.neurona ? { neurona: l.neurona } : {}),
+        ...(l.esBluetooth ? { esBluetooth: l.esBluetooth } : {}),
+    }));
     const aparatos = invitados.length + 1;
     const medios = decidirMediosGrupo(e.pedido, aparatos, elegidos);
     if (!invitados.length) {
@@ -347,15 +387,20 @@ export function admitirInvitacion(inv: InvitacionGrupo, ctx: { miUid: string | n
  * Parejas de participantes que NO tienen enlace entre sí (no se verán ni oirán entre ellas).
  * `alcanza` de cada uno: miembros con los que tiene enlace abierto (de su `llg.res`, o los míos).
  * Una pareja cuenta como enlazada si cualquiera de los dos dice alcanzar al otro. Pura.
+ * Si un participante aparece dos veces (p. ej. enlace local + neurona), se deduplica por uid.
  */
 export function paresSinEnlace(participantes: Array<{ uid: string; nombre: string; alcanza: string[] }>): Array<[string, string]> {
     const out: Array<[string, string]> = [];
-    const lista = [...participantes].sort((a, b) => (a.uid < b.uid ? -1 : a.uid > b.uid ? 1 : 0));
+    // Deduplicar por uid: mantener la primera ocurrencia
+    const porUid = new Map<string, { uid: string; nombre: string; alcanza: string[] }>();
+    for (const p of participantes) {
+        if (!porUid.has(p.uid)) porUid.set(p.uid, p);
+    }
+    const lista = Array.from(porUid.values()).sort((a, b) => (a.uid < b.uid ? -1 : a.uid > b.uid ? 1 : 0));
     for (let i = 0; i < lista.length; i += 1) {
         for (let j = i + 1; j < lista.length; j += 1) {
             const a = lista[i];
             const b = lista[j];
-            if (a.uid === b.uid) continue;
             if (!a.alcanza.includes(b.uid) && !b.alcanza.includes(a.uid)) out.push([a.nombre, b.nombre]);
         }
     }
