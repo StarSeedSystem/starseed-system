@@ -3,8 +3,9 @@
  * acción REAL según el destino, o dice con honestidad por qué no pudo.
  *   (a) dentro de StarSeed OS → DOM con las acciones reales de Aurora (`ejecutor-dom.ts`), tabla
  *       numerada `#N`, Mausbot volando al rectángulo real;
- *   (b) esta neurona → la puerta nativa de entrada propia (aún no existe: `ejecutado: false` y la
- *       llamada tipada preparada para FFS1221-09/10/11);
+ *   (b) esta neurona → la puerta nativa de entrada propia (`control_entrada_propia`, FF1221N1: Rust
+ *       decide con `decidir` y solo entonces actúa; sin app nativa o con la puerta apagada,
+ *       `native_gate_missing` y nada se finge);
  *   (c) otra neurona → el canal de control remoto con coordenadas y teclas reales (nunca un centro fijo).
  * Cada resultado lleva `via` y, si falla, un código de Freefall (o una extensión de StarSeed).
  * Repite la compuerta (defensa en profundidad), deduplica órdenes por id y suelta lo mantenido al fallar.
@@ -23,6 +24,7 @@ import type { ElementoTabla, Orden } from "./gramatica-tipos";
 import { EjecutorDom, type CodigoEjecucion, type PoliticaEnlaces, type PuertosDom, type ResultadoAccion, type TablaPublicada, type Via } from "./ejecutor-dom";
 import { EstadoSostenido, Mapeo, OrdenesVistas, SinMapeo, mapeoRejilla, mapeoViewport, planificarEventos, type EventoSO, type GeometriaPantalla } from "./mapeo";
 import { focoDom, type OpcionesTablaDom } from "./tabla-elementos";
+import { codigoDeMotivoNativo } from "./puerta-propia";
 
 export type { CodigoEjecucion, CodigoFreefall, CodigoStarSeed, Via, PoliticaEnlaces, TablaPublicada, ResultadoAccion } from "./ejecutor-dom";
 export { viaFreefall, publicarTablaDom, ALMACEN_DOM, tipoDeAbrir } from "./ejecutor-dom";
@@ -100,7 +102,7 @@ export interface PuertoMausbot {
   anunciarAccion: (accion: Omit<AccionAgente, "ts">) => void;
 }
 
-/** Nombre del comando nativo de entrada PROPIA que llegará con FFS1221-09/10/11 (aún no está en `nativo-comandos.ts`). */
+/** Nombre del comando nativo de entrada PROPIA (su tabla de comandos es `COMANDOS_PUERTA_PROPIA` de `puerta-propia.ts`). */
 export const COMANDO_ENTRADA_PROPIA = "control_entrada_propia";
 
 /** Lo que recibirá el comando nativo propio: los eventos ya mapeados a puntos de la pantalla, o el elemento. */
@@ -125,7 +127,7 @@ export interface LlamadaEntradaPropia {
 }
 
 export interface PuertoNativo {
-  /** ¿Existe y está concedida la puerta de entrada propia? Hoy no existe (architecture/control-directo-nativo-1217.md). */
+  /** ¿Existe y está concedida la puerta de entrada propia en esta neurona? (`crearPuertoNativo` la pregunta a Rust). */
   puertaPropia: () => boolean | Promise<boolean>;
   invocar: (llamada: LlamadaEntradaPropia) => Promise<{ ok: boolean; motivo?: string; observado?: Record<string, string> }>;
 }
@@ -154,10 +156,11 @@ export function __resetPuertos(): void {
 }
 
 /**
- * Puertos reales, cargados al usarse. Sin puerto nativo a propósito: la puerta de entrada propia no
- * existe (NAT1217B) y el ejecutor lo dice; no se finge.
+ * Puertos reales, cargados al usarse. Sin puerto nativo aquí: lo añade `crearControlDirecto` solo dentro
+ * de la app nativa y con destino «neurona-propia» (`crearPuertoNativo`, FF1221N1); sin él, el ejecutor
+ * dice `native_gate_missing` y no finge nada.
  */
-function puertosReales(): PuertosEjecucion {
+export function puertosReales(): PuertosEjecucion {
   return {
     mausbot: {
       puedeActuar: async (p) => (await import("@/lib/mausbot/cursor-agente")).puedeActuar(p),
@@ -591,7 +594,7 @@ export class EjecutorControl {
         via: "none",
         codigo: "native_gate_missing",
         motivo:
-          "No disponible: falta la puerta nativa de entrada propia en esta neurona (la entrada nativa solo acepta sesiones remotas; llega con FFS1221-09/10/11). Nada se ejecutó.",
+          "No disponible: la puerta nativa de entrada propia está apagada o no existe en esta neurona (se enciende en Ajustes → Astraura → Control directo, dentro de la app nativa). Nada se ejecutó.",
         ...("comando" in llamada ? { llamadaNativa: llamada, eventos: llamada.args.sobre.eventos } : { observado: { plan: llamada.motivo } }),
       };
     }
@@ -599,7 +602,12 @@ export class EjecutorControl {
     if (ensayo) return { ...base, ok: true, ejecutado: false, via: "dry-run", llamadaNativa: llamada, eventos: llamada.args.sobre.eventos };
     try {
       const r = await nativo.invocar(llamada);
-      if (!r.ok) return { ...base, ok: false, ejecutado: false, via: "none", codigo: "no_target_app", motivo: r.motivo ?? "el sistema no aceptó la entrada", llamadaNativa: llamada };
+      if (!r.ok) {
+        // FF1221N1: el rechazo nativo (`Rechazo::codigo()`, delante de los dos puntos) se traduce a su código propio:
+        // contraseña → secure_field, elemento cambiado → stale_target, tu entrada → input_nack, Esc×2 → stopped…
+        const codigo = codigoDeMotivoNativo(String(r.motivo ?? "").split(":")[0].trim());
+        return { ...base, ok: false, ejecutado: false, via: "none", codigo, motivo: r.motivo ?? "el sistema no aceptó la entrada", llamadaNativa: llamada };
+      }
       this.sostenidoNativo.teclas = copia.teclas;
       this.sostenidoNativo.boton = copia.boton;
       return { ...base, ok: true, ejecutado: true, via: "nativo-propio", llamadaNativa: llamada, eventos: llamada.args.sobre.eventos, ...(r.observado ? { observado: r.observado } : {}) };
