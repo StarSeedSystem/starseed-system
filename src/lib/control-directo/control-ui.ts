@@ -30,6 +30,9 @@ import {
 import { leerRegistro, registroDeEventos } from "./registro";
 import { AlmacenRegistro, type BackendRegistro } from "./registro-almacen";
 import type { EstadoFinal, EventoSesion, LineaPlan, ResultadoSesion } from "./sesion";
+import { CapaTinta } from "./tinta";
+import type { Orden } from "./gramatica-tipos";
+import type { ResultadoTinta } from "./tinta";
 
 export type EstadoCompanero =
   | "inactivo"
@@ -679,6 +682,7 @@ export async function opcionesDeAjustes(a: AjustesControlDirecto, destino: Opcio
  * Los puertos reales del ejecutor (Mausbot y canal remoto, cargados al usarse) más el aviso al compañero:
  * justo antes de actuar sobre un rectángulo, el compañero vuela ahí y el Mausbot sigue avisado.
  * Lo inyectado (pruebas) manda sobre lo real.
+ * Incluye el puerto de tinta para el modo guía (conectado a CapaTinta).
  */
 export function puertosConCompanero(
   inyectados: PuertosEjecucion | undefined,
@@ -691,6 +695,10 @@ export function puertosConCompanero(
   };
   const canalRemoto: PuertoCanalRemoto = inyectados?.canalRemoto ?? canalRemotoReal();
   const nivel = modo === "conducir" ? "aplicar" : modo === "fondo" ? "aplicar-bajo" : "proponer";
+
+  // Capa de tinta para el modo guía: una instancia por sesión
+  const capaTinta = new CapaTinta();
+
   return {
     ...(inyectados ?? {}),
     mausbot,
@@ -713,6 +721,9 @@ export function puertosConCompanero(
         } catch {
           /* noop */
         }
+      },
+      tinta: {
+        aplicar: (orden: Orden): ResultadoTinta => capaTinta.aplicar(orden),
       },
     },
   };

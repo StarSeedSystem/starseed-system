@@ -605,7 +605,7 @@ export class EjecutorControl {
         return { ...base, ok: true, ejecutado: false, via: "none", codigo: "needs_confirmation", requiereConfirmacion: true, motivo: puede.motivo ?? "Requiere confirmación", eventos };
       }
     }
-    const r = await this.dom.ejecutar(orden, { cuadro, ensayo, moverCursor: ctx.modo !== "fondo", politicaEnlaces: ctx.politicaEnlaces, confirmado });
+    const r = await this.dom.ejecutar(orden, { cuadro, ensayo, modo: ctx.modo, moverCursor: ctx.modo !== "fondo", politicaEnlaces: ctx.politicaEnlaces, confirmado });
     return { ...base, ...r, ...(eventos ? { eventos } : {}) };
   }
 
