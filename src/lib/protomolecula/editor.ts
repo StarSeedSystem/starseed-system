@@ -3,8 +3,9 @@
  * Convierte URLs de imágenes en moléculas editables.
  */
 import type { Molecula } from "./tipos";
-import { almacenNavegador, guardarMolecula } from "./almacen-moleculas";
+import { almacenNavegador, cargarMolecula, guardarMolecula } from "./almacen-moleculas";
 import { PROTO_ORB_ABRIR_EVENT } from "./orbe-bus";
+import { ID_EDITOR_IMAGENES, esUrlDeImagen } from "./atomos/editor-imagenes";
 
 /**
  * Crea una molécula para editar una imagen.
@@ -13,8 +14,7 @@ import { PROTO_ORB_ABRIR_EVENT } from "./orbe-bus";
  * @returns La molécula creada.
  */
 export function moleculaDesdeImagen(url: string, ahora: number): Molecula {
-  const esValida = url.startsWith("https:") || url.startsWith("blob:") || url.startsWith("data:image/");
-  if (!esValida) throw new Error("URL inválida");
+  if (!esUrlDeImagen(url)) throw new Error("URL inválida");
 
   const hash = Array.from(new TextEncoder().encode(url)).reduce((h, b) => ((h << 5) - h + b) | 0, 0);
   const id = `img-${hash.toString(16)}`;
@@ -38,7 +38,7 @@ export function moleculaDesdeImagen(url: string, ahora: number): Molecula {
     atomos: [
       {
         id: `${id}-atomo`,
-        herramientaId: "editor-imagenes",
+        herramientaId: ID_EDITOR_IMAGENES,
         capaId: `${id}-capa`,
         titulo: "Editor de imágenes",
         estado: "activo",
@@ -51,22 +51,30 @@ export function moleculaDesdeImagen(url: string, ahora: number): Molecula {
   };
 }
 
+export type AperturaEditor = { ok: true } | { ok: false; motivo: string };
+
 export const abrirEnProtomolecula = {
-  abrirProtomoleculaEditor: async (url: string): Promise<void> => {
+  /**
+   * Abre la imagen como molécula: la orbe si está encendida (lo atiende con `preventDefault`) y, si no, la
+   * página `/protomolecula` en otra pestaña (así no se pierde el chat). La misma imagen conserva sus ajustes.
+   */
+  abrirProtomoleculaEditor: async (url: string): Promise<AperturaEditor> => {
     try {
-      const ahora = Date.now();
-      const molecula = moleculaDesdeImagen(url, ahora);
+      if (typeof window === "undefined") return { ok: false, motivo: "La Protomolécula se abre desde el navegador." };
+      const molecula = moleculaDesdeImagen(url, Date.now());
       const almacen = almacenNavegador();
-      if (almacen) {
-        guardarMolecula(almacen, molecula);
+      if (almacen && !cargarMolecula(almacen, molecula.id) && !guardarMolecula(almacen, molecula)) {
+        return { ok: false, motivo: "La imagen es demasiado grande para guardarla dentro de una molécula, o este aparato no tiene sitio: descárgala y ábrela desde un enlace." };
       }
-      if (typeof window !== "undefined") {
-        window.dispatchEvent(
-          new CustomEvent(PROTO_ORB_ABRIR_EVENT, { detail: { molecula: molecula.id } })
-        );
-      }
+      const atendido = !window.dispatchEvent(
+        new CustomEvent(PROTO_ORB_ABRIR_EVENT, { detail: { molecula: molecula.id }, cancelable: true })
+      );
+      if (atendido) return { ok: true };
+      return window.open(`/protomolecula?molecula=${encodeURIComponent(molecula.id)}`, "_blank")
+        ? { ok: true }
+        : { ok: false, motivo: "El navegador bloqueó la pestaña de la Protomolécula: permite las ventanas emergentes o enciende su orbe." };
     } catch (e) {
-      console.error("Error al abrir en Protomolécula:", e);
+      return { ok: false, motivo: `No pude abrir la Protomolécula: ${e instanceof Error ? e.message : "error"}` };
     }
   },
 };

@@ -1,9 +1,7 @@
 /**
- * Placeholder function for using an image as a 3D reference.
- * In a real implementation, this would open the G3D1011E dialog.
+ * Comprueba que una imagen sirve como referencia para el diálogo 3D (G3D1011E). Quien monta el diálogo
+ * (`Generar3D`, prop `imagenInicial`) la abre; aquí no se envía nada a ningún sitio.
  */
-export function usarComoReferencia3D(modeloId: string): Promise<void> {
-  // For now, we just return a resolved promise.
-  // In the future, this should open the 3D reference dialog.
-  return Promise.resolve();
+export async function usarComoReferencia3D(url: string): Promise<void> {
+  if (!/^(https?:|blob:|data:image\/)/i.test(url)) throw new Error("Esa imagen no tiene un archivo que el taller 3D pueda leer.");
 }
