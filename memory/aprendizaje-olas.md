@@ -9751,3 +9751,13 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `DR1222-1` — otra cosa: NO APLICA: el código que pide el informe ya existe, y la prueba real del kernel necesita una neurona con GPU NVIDIA que no consta en lo que 
 - `DR1222-2` — otra cosa: NO APLICA: los «tres motores» que nombra el informe no existen hoy
 - `PSE1220As` — otra cosa: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance
+
+## 2026-12-22 05:55 · auto-1222-053021
+
+**Lo que se pidió.** NO APLICA: <por qué>
+
+**Resultado.** 0 de 2 integradas. 2 tareas se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `PSE1220As` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/PSE1220As conservada)
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
