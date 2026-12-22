@@ -9736,3 +9736,18 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `IRD12203` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-3.json (ya estaba)
 - `SIN12203` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-referencias.json
 - `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-22 05:30 · auto-1222-052135
+
+**Lo que se pidió.** ideas nuevas
+
+**Resultado.** 0 de 3 integradas. 3 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 3 tareas se fueron por lo mismo — otra cosa (DR1222-1, DR1222-2, PSE1220As). Es 100 % de la ola.
+- claude/sonnet no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `DR1222-1` — otra cosa: NO APLICA: el código que pide el informe ya existe, y la prueba real del kernel necesita una neurona con GPU NVIDIA que no consta en lo que 
+- `DR1222-2` — otra cosa: NO APLICA: los «tres motores» que nombra el informe no existen hoy
+- `PSE1220As` — otra cosa: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance
