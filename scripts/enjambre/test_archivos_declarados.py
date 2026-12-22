@@ -65,5 +65,44 @@ class ArchivosDeclarados(unittest.TestCase):
                          f(["src/lib/malla"], ["src/lib/mallas.ts", "src/lib/malla-vieja/x.ts"]))
 
 
+class SoloSeDeclaroLaPrueba(unittest.TestCase):
+    """22-12: A717E2E26b y AF3015D14b declaraban solo `test_senal_termino_1217.py`. El fallo estaba
+    en `starseed-enjambre.py`, que esa prueba lanza. Arreglarlo ahí es hacer la tarea."""
+
+    PRUEBA = "scripts/enjambre/test_senal_termino_1217.py"
+    MOTOR = "scripts/enjambre/starseed-enjambre.py"
+
+    def _leer(self, textos):
+        return lambda ruta: textos.get(ruta, "")
+
+    def test_arreglar_el_codigo_que_la_prueba_lanza_cumple(self):
+        leer = self._leer({self.PRUEBA: 'orq = Path(__file__).parent / "starseed-enjambre.py"'})
+        self.assertEqual([], f([self.PRUEBA], [self.MOTOR], leer))
+
+    def test_prueba_ts_que_importa_el_modulo_tocado(self):
+        prueba = "src/lib/mando/__tests__/neuronas.test.ts"
+        leer = self._leer({prueba: 'import { x } from "../neuronas";'})
+        self.assertEqual([], f([prueba], ["src/lib/mando/neuronas.ts"], leer))
+
+    def test_prueba_py_que_importa_el_modulo_tocado(self):
+        prueba = "scripts/puente/test_medios.py"
+        leer = self._leer({prueba: "import os\nimport medios\n"})
+        self.assertEqual([], f([prueba], ["scripts/puente/medios.py"], leer))
+
+    def test_tocar_algo_que_la_prueba_no_usa_sigue_faltando(self):
+        leer = self._leer({self.PRUEBA: 'orq = "starseed-enjambre.py"'})
+        for otro in ("scripts/enjambre/enjambre.py", "scripts/enjambre/medios.py", "README.md"):
+            self.assertEqual([self.PRUEBA], f([self.PRUEBA], [otro], leer), otro)
+
+    def test_con_un_declarado_que_no_es_prueba_no_hay_excepcion(self):
+        # Caso NE1b: se pide código concreto. Que la prueba lo nombre no basta.
+        declarados = [self.PRUEBA, "scripts/enjambre/nuevo.py"]
+        leer = self._leer({self.PRUEBA: '"starseed-enjambre.py"'})
+        self.assertEqual(declarados, f(declarados, [self.MOTOR], leer))
+
+    def test_prueba_que_no_se_puede_leer_sigue_faltando(self):
+        self.assertEqual([self.PRUEBA], f([self.PRUEBA], [self.MOTOR], self._leer({})))
+
+
 if __name__ == "__main__":
     unittest.main()

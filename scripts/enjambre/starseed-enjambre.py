@@ -5871,7 +5871,33 @@ def _puerta_cableado(tid, t, wt, log, modelo_ok):
         evento("aviso", tid, "no pude comprobar el cableado: %s" % type(e).__name__)
 
 
-def archivos_declarados_sin_tocar(declarados, tocados):
+def _es_archivo_de_prueba(ruta):
+    """PURA. ¿Es una prueba de TypeScript o de Python?"""
+    nombre = ruta.rsplit("/", 1)[-1]
+    if nombre.endswith((".test.ts", ".test.tsx")):
+        return True
+    return nombre.endswith(".py") and (nombre.startswith("test_") or nombre.endswith("_test.py"))
+
+
+def _la_prueba_usa(texto, ruta):
+    """PURA. ¿El texto de una prueba nombra o importa el archivo `ruta`?"""
+    nombre = ruta.rsplit("/", 1)[-1]
+    tronco, punto, extension = nombre.rpartition(".")
+    if not punto:
+        return False
+    # Nombre entero: `enjambre.py` no casa dentro de `starseed-enjambre.py`.
+    if re.search(r"(?<![\w.-])%s(?![\w-])" % re.escape(nombre), texto):
+        return True
+    if extension == "py":
+        patron = r"(?m)^\s*(?:import|from)\s+%s\b" % re.escape(tronco)
+    elif extension in ("ts", "tsx"):
+        patron = r"""(?:from\s+|import\(\s*)["'][^"']*/%s["']""" % re.escape(tronco)
+    else:
+        return False
+    return re.search(patron, texto) is not None
+
+
+def archivos_declarados_sin_tocar(declarados, tocados, leer=None):
     """Los archivos que la tarea PROMETIO tocar y no aparecen en su trabajo.
 
     (2026-09-20) NE1b decia en su encargo, con todas las letras, «esta tarea NO reescribe
@@ -5888,6 +5914,10 @@ def archivos_declarados_sin_tocar(declarados, tocados):
     exacta, y la puerta tumbaba con «no toco NINGUNO» trabajo hecho dentro de la carpeta
     (MNT1128A toco siete archivos de scripts/puente); el revisor la reabria y volvia a caer,
     con Claude Opus y Sonnet entre los intentos.
+
+    (22-12) Si TODO lo declarado son pruebas y ninguna se tocó, también cumple arreglar el código
+    que esas pruebas usan: «esta prueba falla» se arregla casi siempre en el código, no en la
+    prueba (A717E2E26b y AF3015D14b). `leer(ruta) -> texto` lo pone quien llama; sin él no hay excepción.
     """
     if not declarados:
         return []
@@ -5899,11 +5929,28 @@ def archivos_declarados_sin_tocar(declarados, tocados):
         carpeta = d.rstrip("/") + "/"
         return any(t.startswith(carpeta) for t in limpios)
 
-    return [
-        d
-        for d in (str(x).strip().lstrip("./") for x in declarados)
-        if d and not _tocado(d)
-    ]
+    pedidos = [d for d in (str(x).strip().lstrip("./") for x in declarados) if d]
+    faltan = [d for d in pedidos if not _tocado(d)]
+    solo_pruebas_sin_tocar = faltan == pedidos and all(map(_es_archivo_de_prueba, pedidos))
+    if leer and faltan and solo_pruebas_sin_tocar:
+        codigo = [t for t in limpios if not _es_archivo_de_prueba(t)]
+        textos = [leer(d) for d in pedidos]
+        if any(_la_prueba_usa(texto, t) for texto in textos for t in codigo):
+            return []
+    return faltan
+
+
+def _leer_del_worktree(wt):
+    """Devuelve `leer(ruta) -> texto` sobre el worktree; "" si no se puede leer."""
+
+    def leer(ruta):
+        try:
+            with open(os.path.join(wt, ruta), "r", encoding="utf-8", errors="replace") as f:
+                return f.read()
+        except OSError:
+            return ""
+
+    return leer
 
 
 def _tocados_por_la_tarea(cwd, log=None):
@@ -10874,7 +10921,9 @@ def ejecutar(t, intento=1):
         return
     # ¿Hizo la tarea que se le pidio, o hizo otra? (2026-09-20)
     declarados = t.get("archivos") or []
-    faltan = archivos_declarados_sin_tocar(declarados, _tocados_por_la_tarea(wt, log))
+    faltan = archivos_declarados_sin_tocar(
+        declarados, _tocados_por_la_tarea(wt, log), _leer_del_worktree(wt)
+    )
     if declarados and len(faltan) == len(declarados):
         set_estado(
             tid,
