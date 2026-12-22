@@ -39,6 +39,7 @@ import {
   receptoresSinConsentimiento,
   type AjustesControlDirecto,
   type AjustesEntradaControl,
+  type AjustesVozControl,
   type AjustesAtajosControl,
   type CapaControl,
   type ParcheAjustesControl,
@@ -94,9 +95,11 @@ export interface ControlDirectoSectionProps {
   ahora?: () => string;
   /** Para pruebas: qué hacer con el perfil exportado (por defecto, descargarlo). */
   alExportar?: (nombreArchivo: string, texto: string) => void;
+  /** Para pruebas: qué hacer al hacer clic en "Probar voz" (por defecto, no-op). */
+  alHablar?: () => void;
 }
 
-export function ControlDirectoSection({ compact, ahora, alExportar }: ControlDirectoSectionProps) {
+export function ControlDirectoSection({ compact, ahora, alExportar, alHablar }: ControlDirectoSectionProps) {
   const [a, setA] = useState<AjustesControlDirecto>(() => leerAjustesControl());
   const [pendienteSalida, setPendienteSalida] = useState<{ capa: CapaControl; politica: PoliticaCapa } | null>(null);
   const [nombrePerfil, setNombrePerfil] = useState("Mi perfil de control");
@@ -428,6 +431,80 @@ export function ControlDirectoSection({ compact, ahora, alExportar }: ControlDir
             <option value="rapida">Rápida</option>
           </select>
         </label>
+      </Seccion>
+
+      <Seccion titulo="Voz" nota="Configuración del motor de oído y salida de voz">
+        <div className="grid grid-cols-2 gap-2">
+          <label className="flex flex-col gap-1">
+            <span>La voz no sale de esta neurona</span>
+            <input
+              type="checkbox"
+              checked={a.voz.soloLocal}
+              onChange={(e) => guardar({ voz: { ...a.voz, soloLocal: e.target.checked } })} />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span>Idioma</span>
+            <select className={CONTROL} aria-label="Idioma de voz" value={a.voz.idioma} onChange={(e) => guardar({ voz: { ...a.voz, idioma: e.target.value as AjustesVozControl["idioma"] } })} >
+              <option value="auto">Auto</option>
+              <option value="es">Español</option>
+              <option value="en">Inglés</option>
+            </select>
+          </label>
+        </div>
+        <label className="flex flex-col gap-1">
+          <span>Hablar respuestas</span>
+          <input
+            type="checkbox"
+            checked={a.voz.hablarRespuestas}
+            onChange={(e) => guardar({ voz: { ...a.voz, hablarRespuestas: e.target.checked } })} />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span>Motor de voz</span>
+          <select className={CONTROL} aria-label="Motor de voz" disabled>
+            <option value={null}>Ningún motor fijado (usará el por defecto)</option>
+            <option value="parakeet-v3">parakeet-v3 (local)</option>
+            <option value="vibeasr-158">vibeasr-158 (local)</option>
+            <option value="moonshine">moonshine (local)</option>
+            <option value="navegador">navegador (navegador)</option>
+          </select>
+          <span className="text-xs opacity-75">(solo muestra el motor actual; la selección viene de los ajustes de cuenta)</span>
+        </label>
+        <label className="flex flex-col gap-1">
+          <span>Velocidad de voz</span>
+          <select className={CONTROL} aria-label="Velocidad de voz" value={a.voz.velocidadVoz} onChange={(e) => guardar({ voz: { ...a.voz, velocidadVoz: Number(e.target.value) } })} >
+            <option value={0.5}>0.5 (lenta)</option>
+            <option value={1.0} selected>1.0 (normal)</option>
+            <option value={1.5}>1.5 (rápida)</option>
+            <option value={2.0}>2.0 (muy rápida)</option>
+          </select>
+        </label>
+        <div className="mt-4 pt-4 border-t border-amber-500/20">
+          <p className="text-xs opacity-80">Motores disponibles:</p>
+          <p className="text-xs opacity-75" id="oido-disponible">
+            {a.voz.soloLocal
+              ? "• Ningún motor cumple los criterios (solo local)"
+              : "• Motores disponibles: parakeet-v3, vibeasr-158, moonshine, navegador, malla"}
+          </p>
+        </div>
+        {a.voz.soloLocal && (
+          <>
+            <p className="mt-2 text-xs text-amber-300" id="falta-oido-local">Falta un oído local</p>
+            <button
+              type="button"
+              className={cn(CONTROL, "mt-2 px-3 text-xs", { "bg-cyan-100 text-cyan-600": true })} onClick={() => window.open("https://example.com/library", "_blank")}
+              aria-label="Instalar motor de oído desde la Librería">
+              Instalar desde la Librería
+            </button>
+          </>
+        )}
+        <button
+          type="button"
+          className={cn(CONTROL, "mt-2 px-3 text-xs", { "bg-cyan-100 text-cyan-600": true })} onClick={() => alHablar?.()} aria-label="Probar voz">
+          Probar voz
+        </button>
+        <p className="mt-2 text-xs opacity-75">
+          {a.voz.soloLocal ? " (solo motores locales disponibles)" : ""}
+        </p>
       </Seccion>
 
       <Seccion titulo="Perfiles de control" nota="Guarda estos ajustes en un archivo o importa los de otra persona. Importar nunca baja la seguridad que ya tienes.">
