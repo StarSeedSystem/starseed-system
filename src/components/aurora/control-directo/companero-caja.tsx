@@ -66,8 +66,9 @@ const BOTON = "inline-flex min-h-[44px] min-w-[44px] items-center justify-center
 
 type Reconocedor = {
   lang: string;
+  continuous: boolean;
   interimResults: boolean;
-  onresult: ((ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onresult: ((ev: { results: ArrayLike<ArrayLike<{ transcript: string; isFinal: boolean }>> }) => void) | null;
   onend: (() => void) | null;
   onerror: (() => void) | null;
   start: () => void;
@@ -134,6 +135,10 @@ export function CompaneroCaja({ estado: s, controlador: c, confiarSinteticos = f
   const [dictada, setDictada] = useState(false);
   const [ajustes, setAjustes] = useState<AjustesControlDirecto | null>(null);
   const reconocedor = useRef<Reconocedor | null>(null);
+  /** Reconocedor continuo durante la sesión corriendo (para parada por voz y confirmación por voz). */
+  const reconocedorContinuo = useRef<Reconocedor | null>(null);
+  /** Montaje de barge-in activo (interrupción por voz mientras Astraura habla). */
+  const bargeInMontaje = useRef<{ soltar: () => void } | null>(null);
   const entrada = useRef<HTMLInputElement | null>(null);
   const [puedeDictar, setPuedeDictar] = useState(false);
   const [mostrandoSelector, setMostrandoSelector] = useState(false);
@@ -150,7 +155,71 @@ export function CompaneroCaja({ estado: s, controlador: c, confiarSinteticos = f
     if (s.abierta) entrada.current?.focus();
   }, [s.abierta]);
 
-  useEffect(() => () => reconocedor.current?.stop(), []);
+  useEffect(() => () => {
+    reconocedor.current?.stop();
+    reconocedorContinuo.current?.stop();
+    bargeInMontaje.current?.soltar();
+  }, []);
+
+  // ── Escucha continua durante la sesión corriendo (parada por voz + confirmación por voz) ──
+  useEffect(() => {
+    if (!s.corriendo) {
+      reconocedorContinuo.current?.stop();
+      reconocedorContinuo.current = null;
+      return;
+    }
+    const r = crearReconocedor();
+    if (!r) return;
+    reconocedorContinuo.current = r;
+    r.lang = typeof navigator !== "undefined" && navigator.language ? navigator.language : "es-ES";
+    r.continuous = true;
+    r.interimResults = true;
+    r.onresult = (ev) => {
+      const finalText = Array.from(ev.results)
+        .filter((x) => x[0]?.isFinal)
+        .map((x) => x[0]?.transcript ?? "")
+        .join(" ")
+        .trim();
+      if (finalText) {
+        const manejada = c.procesarTranscripcionVoz(finalText);
+        if (!manejada) {
+          // Si no fue parada ni confirmación, podríamos añadirla al campo de texto
+          // pero en una sesión corriendo no se edita la petición inicial.
+        }
+      }
+    };
+    r.onend = () => {
+      if (s.corriendo && reconocedorContinuo.current === r) {
+        try { r.start(); } catch { /* se paró, no se reinicia */ }
+      }
+    };
+    r.onerror = () => { /* error silencioso, el watchdog lo maneja */ };
+    try {
+      r.start();
+    } catch {
+      reconocedorContinuo.current = null;
+    }
+    return () => {
+      reconocedorContinuo.current?.stop();
+      reconocedorContinuo.current = null;
+    };
+  }, [s.corriendo, c]);
+
+  // ── Barge-in: interrumpe la voz de Astraura si la persona habla encima ──
+  useEffect(() => {
+    if (s.dicho && s.corriendo && !bargeInMontaje.current) {
+      // Astraura acaba de decir algo durante una sesión: monta barge-in (solo si no hay uno activo)
+      void c.montarBargeIn({
+        alInterrumpir: () => c.detener("Interrumpido por voz"),
+      }).then((montaje) => {
+        bargeInMontaje.current = montaje;
+      });
+    } else if ((!s.dicho || !s.corriendo) && bargeInMontaje.current) {
+      // Astraura calló o la sesión terminó: suelta el barge-in
+      bargeInMontaje.current.soltar();
+      bargeInMontaje.current = null;
+    }
+  }, [s.dicho, s.corriendo, c]);
 
   // Sin planificador real se dice siempre. Se revisa al abrir, al acabar, al volver y al cambiar ajustes o red.
   useEffect(() => {

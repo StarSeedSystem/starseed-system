@@ -17,6 +17,8 @@ import { canalRemotoReal, type PuertoCanalRemoto, type PuertoMausbot, type Puert
 import type { RectViewport } from "./objetivo-linea";
 import { colorDe } from "@/lib/neurons/color-publico";
 import { destinosDeLaCuenta } from "./destinos-cuenta";
+import { procesarTranscripcionVoz, montarBargeIn } from "./voz";
+import type { MontajeInterrupcion } from "@/lib/aurora/interrumpir-por-voz";
 import {
   guardarAjustesControl,
   leerAjustesControl,
@@ -611,6 +613,21 @@ export class ControladorControlUI {
     this.entradaEn = t;
     c.registrarEntradaUsuario(t);
     if (!this.estado.corriendo) this.esperarQuieto();
+  }
+
+  /** Procesa una transcripción de voz durante una sesión corriendo.
+   *  - Si hay pastilla de confirmación visible → responde con `respuestaSiNo` y llama a `confirmar()`.
+   *  - Si es palabra de parada y la sesión corre → llama a `detener("Parada por voz")`.
+   *  Devuelve `true` si la transcripción fue manejada (parada o confirmación), `false` si no. */
+  procesarTranscripcionVoz(transcripcion: string): boolean {
+    return procesarTranscripcionVoz(transcripcion, this);
+  }
+
+  /** Monta la interrupción por voz (barge-in) para cortar la voz de Astraura
+   *  si la persona habla encima mientras hay una sesión activa.
+   *  Devuelve `{ soltar }` para limpiar al finalizar la sesión o al callar. */
+  async montarBargeIn(opciones: { alInterrumpir: () => void; movil?: boolean; inicioHabla?: number }): Promise<MontajeInterrupcion | null> {
+    return montarBargeIn(opciones);
   }
 
   /** Para pruebas y desmontaje. */
