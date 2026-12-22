@@ -71,7 +71,7 @@ import { ipDeEnlaceNativo } from "@/lib/malla/red-local-nativa";
 import { recibirArchivo } from "@/lib/malla/recepcion-sellada"; // MPT1108B
 import type { CanalSellado } from "@/lib/malla/canal-sellado"; // MPT1108B
 import type { ViaCandidata } from "@/lib/malla/archivo-seguro"; // MPT1108B
-import { leerAjustesVias, type AjustesViasArchivo } from "@/lib/malla/ajustes-vias-archivo"; // MPT1108B
+import { leerAjustesVias, normalizarAjustesVias, type AjustesViasArchivo } from "@/lib/malla/ajustes-vias-archivo"; // MPT1108B
 import { enlaceEnEspera } from "@/lib/malla/fallos-enlaces"; // MTZ1109A
 import { enlaceFueraDeMatriz } from "@/lib/malla/lanas-propias"; // MTZ1109A
 import { planificarVias } from "@/lib/malla/conectores/planificador-vias"; // MPT1108B
@@ -893,6 +893,7 @@ export interface OpcionesCanalArchivo {
 
 /** Elige el canal para un archivo hacia `destino` (todas las vías permitidas, sellado si el par lo entiende). */
 export async function canalParaArchivo(destino: DestinoTransporte, bytes = 0, opciones: OpcionesCanalArchivo = {}): Promise<CanalArchivoElegido> {
+  const ajustes = normalizarAjustesVias({ ...leerAjustesVias(), ...opciones.ajustes });
   if (opciones.relevoForzado) {
     // LAB1220A: ninguna vía directa ni relé del servidor; si el relevo pedido no alcanza, se dice y no se elige otro.
     try {
