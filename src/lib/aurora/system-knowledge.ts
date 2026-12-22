@@ -74,7 +74,7 @@ export const OS_AREAS: KnowledgeArea[] = [
       "Trinity (guía contextual). Gestiona agentes, canales (Telegram/VPS), modelos y memoria. Leal solo a ti.",
   },
   {
-    name: "Menús Trinity",
+    name: "Menú StarSeed (multimenú general principal)",
     what:
       "cuatro nodos cardinales de la interfaz: Zenith (norte, azul) = guía IA/sabiduría; " +
       "Horizon (oeste, verde) = lienzo de creación/génesis; Logic (este, ámbar) = control del sistema/orden; " +
