@@ -656,7 +656,39 @@ export function modelosInstaladosDe(neuronaId: string, m: DeteccionMaquina): Non
     if (vivo("turbo-fieldfare")) {
         fuera.push({ modeloId: "turbo-fieldfare-gemma4-26b-a4b", procesadorId: `${neuronaId}:gpu` });
     }
+    // (REP1222A) Lo que Ollama, LM Studio, Magnitude o llama-server dicen que ya tienen.
+    for (const s of m.servidoresIA) {
+        if (!s.ok || !SERVIDORES_CON_NOMBRES.includes(s.id)) continue;
+        for (const nombre of s.modelos ?? []) {
+            const modeloId = modeloDeNombre(nombre);
+            if (modeloId && !fuera.some((f2) => f2.modeloId === modeloId)) fuera.push({ modeloId, procesadorId: `${neuronaId}:cpu`, almacenId: interno });
+        }
+    }
     return fuera;
+}
+
+const SERVIDORES_CON_NOMBRES: readonly string[] = ["ollama", "lmstudio", "magnitude", "llama-cpp"];
+
+/** Nombre que da cada servidor («hf.co/prism-ml/Ternary-Bonsai-8B-gguf:Q2_0») → id del catálogo. */
+const NOMBRES_DE_MODELO: readonly [RegExp, string][] = [
+    [/ternary-bonsai-2\.5-27b/, "ternary-bonsai2.5-27b"],
+    [/ternary-bonsai-2-9b/, "ternary-bonsai2-9b"],
+    [/ternary-bonsai-2-4b/, "ternary-bonsai2-4b"],
+    [/ternary-bonsai-2-2b/, "ternary-bonsai2-2b"],
+    [/ternary-bonsai-8b/, "ternary-bonsai-8b"],
+    [/ternary-bonsai-4b/, "ternary-bonsai-4b"],
+    [/ternary-bonsai-1\.7b/, "ternary-bonsai-1.7b"],
+    [/(^|\/)bonsai-27b/, "bonsai-1bit-27b"],
+    [/(^|\/)bonsai-1\.7b/, "bonsai-1bit-1.7b"],
+    [/qwen-?3\.5[-:]4b/, "qwen3.5-4b-q4"],
+    [/gemma-?4[-:]12b/, "gemma-4-12b-qat-q4"],
+    [/qwen-?3\.6[-:]35b/, "qwen3.6-35b-a3b-q4"],
+];
+
+/** Id del catálogo para el nombre que da un servidor, o `null` si no se reconoce. PURA. */
+export function modeloDeNombre(nombre: string): string | null {
+    const n = nombre.toLowerCase();
+    return NOMBRES_DE_MODELO.find(([re]) => re.test(n))?.[1] ?? null;
 }
 
 export function inventarioDesde(f: FuentesInventario): InventarioRecursos {

@@ -112,3 +112,8 @@ corre en Node, Bun, Deno y Workers (Mac, A1, Raspberry, borde). Sin token solo e
 | RIA1023H | lanzar y vigilar TurboFieldfare como servidor local cuando esté instalado |
 | RIA1023I | discos y NPU desde la app nativa (`native/src-tauri`) en la detección |
 | RIA1023J | Jev por `/v1/decisions` (GPT-6 Luna, gratis hasta el 14-nov) solo si su forma está documentada |
+
+## 8. Reparto entre procesadores, almacenes y nodos (22-12)
+
+Magnitude, llama.cpp con RPC, solicitudes repartidas y varios modelos a la vez:
+`architecture/reparto-modelos-malla-1222.md`.

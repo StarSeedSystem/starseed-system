@@ -16,7 +16,6 @@ const IDS_TERCERA_TANDA = [
   "lib-img2threejs",
   "lib-openwhispr",
   "lib-paperclip",
-  "lib-magnitude",
   "lib-artcraft",
   "lib-pocketbase",
   "lib-openmaic",
@@ -29,8 +28,8 @@ const IDS_TERCERA_TANDA = [
 describe("REPO_EXTERNOS_1020 · 3.ª tanda (config/repos-libreria-1020c.json)", () => {
   it("los ids de las cuatro tandas son únicos", () => {
     const ids = paquetes.map((p) => p.id);
-    expect(ids).toHaveLength(48);
-    expect(new Set(ids).size).toBe(48);
+    expect(ids).toHaveLength(47);
+    expect(new Set(ids).size).toBe(47);
   });
 
   it("no queda ningún repo excluido de la 3.ª tanda", () => {
@@ -55,8 +54,8 @@ describe("REPO_EXTERNOS_1020 · 3.ª tanda (config/repos-libreria-1020c.json)", 
     expect(penpot[0]?.id).toBe("iatool-penpot");
   });
 
-  it("las 13 restantes de la 3.ª tanda están en el repo builtin", () => {
-    expect(IDS_TERCERA_TANDA).toHaveLength(13);
+  it("las 12 restantes de la 3.ª tanda están en el repo builtin", () => {
+    expect(IDS_TERCERA_TANDA).toHaveLength(12);
     for (const id of IDS_TERCERA_TANDA) {
       const pkg = paquetes.find((p) => p.id === id);
       expect(pkg, `falta ${id}`).toBeDefined();
@@ -66,17 +65,17 @@ describe("REPO_EXTERNOS_1020 · 3.ª tanda (config/repos-libreria-1020c.json)", 
     }
   });
 
-  it("las 13 restantes también están en la vista plana PAQUETES_EXTERNOS", () => {
+  it("las 12 restantes también están en la vista plana PAQUETES_EXTERNOS", () => {
     const ids = PAQUETES_EXTERNOS.map((p) => p.id);
     for (const id of IDS_TERCERA_TANDA) {
       expect(ids, `falta ${id}`).toContain(id);
     }
   });
 
-  it("la 3.ª tanda aporta 13 fichas: sus 14 menos penpot, que ya estaba", () => {
+  it("la 3.ª tanda aporta 12 fichas: sus 14 menos penpot y Magnitude, que tienen otra ficha", () => {
     const idsTercera = new Set([...IDS_TERCERA_TANDA, "lib-penpot"]);
     const cargadas = paquetes.filter((p) => idsTercera.has(p.id));
-    expect(cargadas).toHaveLength(13);
+    expect(cargadas).toHaveLength(12);
     expect(cargadas.some((p) => p.id === "lib-penpot")).toBe(false);
   });
 });

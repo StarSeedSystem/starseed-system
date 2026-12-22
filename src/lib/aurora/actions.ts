@@ -648,6 +648,24 @@ export const AURORA_ACTIONS: AuroraActionDef[] = [
     },
   },
   {
+    name: "controlar_neurona",
+    describe: "Abre el control remoto de OTRO aparato de la persona (ver su pantalla o manejarlo). {nombre} es el nombre del aparato. El otro aparato pide permiso o aplica el que ya tenga; el camino (directo, router o relevo) lo elige la malla.",
+    example: '[[ACCION: controlar_neurona {"nombre":"Maggabox"}]]',
+    handler: async (args, ctx) => {
+      const { neuronaParaControlar } = await import("@/lib/astraura/herramientas/control-por-nombre");
+      const r = await neuronaParaControlar(str(args, "nombre", "neurona", "aparato"));
+      if (!r.ok) {
+        try { ctx.router.push("/senales"); } catch { /* noop */ }
+        return { ok: false, message: r.motivo };
+      }
+      const { abrirVentanaControl } = await import("@/components/control-remoto/anfitrion-control");
+      // «automatico»: si la persona terminó ese control, solo su pulsación lo vuelve a abrir (CTL1124F).
+      return abrirVentanaControl(r.id, r.nombre, "automatico")
+        ? { ok: true, message: `Abriendo el control de ${r.nombre}.`, status: `Abriendo el control de ${r.nombre}…` }
+        : { ok: false, message: `Terminaste el control de ${r.nombre}. Vuelve a abrirlo tú desde Señales, en «Control entre mis neuronas».` };
+    },
+  },
+  {
     name: "abrir_enlace",
     describe: "Abre un enlace (interno o externo). {url} y opcional {nueva_ventana} (true/false).",
     example: '[[ACCION: abrir_enlace {"url":"https://example.com","nueva_ventana":true}]]',

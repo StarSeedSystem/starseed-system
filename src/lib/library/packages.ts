@@ -104,6 +104,8 @@ import { FICHAS_REPOS_1101 } from "./repos-1101";
 import { FICHAS_REPOS_1221 } from "./repos-1221";
 // Tanda del 2026-12-22 (DSM1222): programas de DataSlayerMedia para la malla (Reticulum, HaLow, onda corta, portal).
 import { FICHAS_REPOS_1222 } from "./repos-1222";
+// (REP1222A) Magnitude: motor de IA local que reparte un modelo entre procesadores y almacenes.
+import { FICHAS_REPOS_1222B } from "./repos-1222b";
   // Tanda del 2026-12-13 (Ola LIB1213): 354 repos de la colección «programación» de Instagram.
   // Contrato en architecture. Carga perezosa: NO entra estático aquí
   // (el JSON pesa ~500 KB y no cuelga del layout raíz). Se cablea en LIB1213B:
@@ -1133,6 +1135,8 @@ const LABS_PACKAGES: LibraryPackage[] = [
     ...FICHAS_REPOS_1221,
     /* ── Tanda del 2026-12-22 (DSM1222): programas de DataSlayerMedia para la malla universal, ninguno preinstalado ── */
     ...FICHAS_REPOS_1222,
+    /* ── REP1222A · Magnitude ── */
+    ...FICHAS_REPOS_1222B,
     /* ── Tanda del 2026-12-13 (Ola LIB1213): 354 repos de la colección «programación» de Instagram ── */
     /* Carga perezosa en LIB1213B: no entra estático en packages.ts (JSON ~500 KB).
        La ruta de actualizaciones y la Librería la piden con await import() dinámico. */

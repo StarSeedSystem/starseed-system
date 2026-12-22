@@ -48,7 +48,7 @@ describe("Biblioteca · Freefall original", () => {
   it("la siembra v30 la ofrece a quien ya tenía la v29", () => {
     expect(IDS_SIEMBRA_1221).toEqual([ID]);
     expect(RECOMMENDED_PACKAGE_IDS).toContain(ID);
-    expect(SEED_VERSION).toBe(30);
+    expect(SEED_VERSION).toBe(31); // v31: Magnitude (REP1222A)
     const plan = selectSeedIds({
       currentVersion: 29,
       seedVersion: SEED_VERSION,
@@ -63,6 +63,6 @@ describe("Biblioteca · Freefall original", () => {
   it("la ruta de actualizaciones la sigue por su upstream", () => {
     const ruta = readFileSync("src/app/api/library/actualizaciones/route.ts", "utf8");
     expect(ruta).toMatch(/import \{ FICHAS_REPOS_1221 \} from "@\/lib\/library\/repos-1221"/);
-    expect(ruta).toMatch(/\.\.\.fichas1213, \.\.\.FICHAS_REPOS_1221\]/);
+    expect(ruta).toMatch(/\.\.\.fichas1213, \.\.\.FICHAS_REPOS_1221[,\]]/);
   });
 });

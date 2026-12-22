@@ -204,7 +204,7 @@ describe("tanda 1213 · cableado en la Librería, las actualizaciones y la siemb
 
     it("la siembra ofrece las 63 «siempre» (SEED_VERSION 30) sin repetir ids", async () => {
         const { RECOMMENDED_PACKAGE_IDS, SEED_VERSION } = await import("../defaults-seed");
-        expect(SEED_VERSION).toBe(30); // v30: Freefall original (FOR1221A)
+        expect(SEED_VERSION).toBe(31); // v31: Magnitude (REP1222A)
         for (const id of IDS_SIEMBRA_1213) {
             expect(RECOMMENDED_PACKAGE_IDS, id).toContain(id);
         }

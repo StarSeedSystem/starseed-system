@@ -13,6 +13,8 @@ After=network.target
 [Service]
 Type=simple
 WorkingDirectory=%h/starseed-system/servicios/servidor-ia
+# systemd no lee el perfil de la sesión: aquí van las carpetas donde puede estar node.
+Environment=PATH=%h/.local/node22/bin:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
 EnvironmentFile=-%h/.starseed/servidor-ia.env
 ExecStart=/usr/bin/env node %h/starseed-system/servicios/servidor-ia/bin/servidor-ia.mjs
 Restart=on-failure

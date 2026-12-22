@@ -4601,6 +4601,32 @@ Pendiente: almacén cifrado del portapapeles (hoy solo memoria de la pestaña) y
 **Sesión por:** Claude (nube), rama `claude/dataslayer-1222`.
 **Resumen ejecutivo:** conector Reticulum con motor inyectado (apagado de fábrica), probado con `personal-rns` 0.3.7 en Chrome a través de un nodo, sin antenas. Fichas y reglas de HaLow, onda corta y satélite. Ocho programas en la Biblioteca.
 **Pendiente:** colas DSM1222 (`architecture/dataslayer-internet-multicapa-1222.md`) y CON1222, el canal de contactos de punta a punta, que van directas a `starseed_memory_root/olas/` (`cola-direccion-1222-*.json`). Sin confirmar: Reticulum oficial 1.6.2.
+
+---
+
+## 2026-12-22 — REP1222B · El reparto de IA se hace solo
+
+El servidor-ia encuentra a los demás nodos propios (los `starseed-*` de SSH), sirve los `.gguf` de cada uno bajo demanda y se
+enciende, se apaga y se ve desde «Reparto entre nodos». Capa pública para personas con cuenta (decisión de Maggasukha): la
+pregunta va directa y cifrada entre los dos aparatos y la base solo los presenta. Ofrecer está apagado de fábrica.
+Migración `20261224010000_ia_publica.sql` aplicada en producción con su sí. **Pendiente:** probarla entre dos redes reales. Contrato: `architecture/reparto-modelos-malla-1222.md`.
+
+## 2026-12-22 — REP1222A · Modelos de IA repartidos entre procesadores, almacenes y nodos
+**Sesión por:** Claude (Opus 5.6), a petición de Maggasukha.
+**Resumen:** Recursos de IA sabe ahora si un modelo cabe entero en un nodo, si Magnitude puede llevarlo entre memoria y
+SSD o si hay que partirlo entre nodos propios, y sugiere uno para Astraura, cada bot y cada agente sin contar dos veces
+la misma memoria. `servidor-ia` 1.1 reparte solicitudes enteras entre nodos con relevo (`starseed/auto`) y combina varios
+modelos (`starseed/conjunto`). `repartir.mjs` parte un GGUF entre nodos por SSH midiendo su memoria. Magnitude 0.3.48 en
+la Biblioteca. Contrato y mediciones: `architecture/reparto-modelos-malla-1222.md`.
+**Regla:** los trozos de un modelo solo van a nodos propios y por túnel; a la capa pública, solicitudes enteras y públicas.
+**Pendiente:** guion para Windows (lo demás, en REP1222B).
+
+## 2026-12-22 — REP1222F y REP1222G · Versiones liberadas y decisiones por capas
+Junto a cada modelo descargado se sugiere su última versión liberada compatible, comprobada en Hugging Face; los nodos propios
+la prefieren y la IA pública solo usa oficiales (decisión de Maggasukha). Regla, Needle y Laya señalan la herramienta antes
+del modelo grande, entre el OS, la red, la Librería y MetaGenesis. **Más adelante:** modelos fusionados propios; no empezarlos sin
+su palabra. Contrato: `architecture/reparto-modelos-malla-1222.md` §7 y §8.
+
 ## 2026-12-22 · INT1222 · Internet gratuito por la malla (carril Claude, rama `claude/internet-malla-1222`)
 
 - Contrato: `architecture/internet-gratuito-malla-1222.md`. Encargo de Maggasukha: toda neurona y nodo es router de la malla y hay un Wi-Fi abierto común.
