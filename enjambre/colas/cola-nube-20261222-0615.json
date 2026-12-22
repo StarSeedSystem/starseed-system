@@ -1,0 +1,65 @@
+{
+ "ola": "nube-20261222",
+ "tareas": [
+  {
+   "id": "PRY1218Fb",
+   "titulo": "Proyectos conectados a canales, estaciones, cerebros, nodos y neuronas",
+   "archivos": [
+    "src/lib/creacion/proyectos-conexiones.ts",
+    "src/lib/creacion/__tests__/proyectos-conexiones.test.ts"
+   ],
+   "prompt": "Lee primero `architecture/centro-creacion-biblioteca-calendarios-1218.md` (sección indicada). Comprueba si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nContrato §4.5. Funciones para conectar un proyecto a canales y estaciones públicos o privados (lo que ya exista en\n`src/lib/salas`, estaciones y `mando/canales`), y vincularlo con cerebros, nodos y neuronas (`src/lib/library/brain-links.ts`):\nqué se comparte, con qué permiso y por qué capa. Pruebas.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build` ni servidor de desarrollo; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu cambio. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. El menú de 4 bordes se llama «Menú StarSeed» (nunca «Trinity»/«Trinidad» en textos nuevos). Textos de interfaz en español claro; nada simulado presentado como real; sin datos de demostración. Ningún agente marca nada como aprobado por el dueño.\n\n## CONTINÚA DESDE LA NUBE (rama `nube-ola/50605718306/ola/PRY1218F`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube-ola/50605718306/ola/PRY1218F:refs/remotes/origin/nube-ola/50605718306/ola/PRY1218F\"` y `git cherry-pick --no-commit 97b5e36986a4`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/creacion/proyectos-conexiones.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "ola": "1218d · Centro de Creación: Diseños, Proyectos y colaboración en vivo",
+   "depende": [],
+   "revisor_quitadas": [
+    "PRY1218A-d2"
+   ],
+   "_cola_origen": "cola-311-puente-verificable.json",
+   "origen": "nube-reparar",
+   "rama_nube": "nube-ola/50605718306/ola/PRY1218F"
+  },
+  {
+   "id": "CRE1218Jb",
+   "titulo": "Montar el clic derecho de creación en el OS",
+   "archivos": [
+    "src/app/(app)/app-globals.tsx",
+    "src/app/__tests__/clic-derecho-creacion-montado-1218.test.ts"
+   ],
+   "prompt": "Lee primero `architecture/centro-creacion-biblioteca-calendarios-1218.md` (sección indicada). Comprueba si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nContrato §4.3. Monta `ClicDerechoCreacion` una vez en `app-globals.tsx`, con `next/dynamic` sin SSR, igual que\n`ClicDerechoGlobal`. Prueba sobre el código.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build` ni servidor de desarrollo; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu cambio. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. El menú de 4 bordes se llama «Menú StarSeed» (nunca «Trinity»/«Trinidad» en textos nuevos). Textos de interfaz en español claro; nada simulado presentado como real; sin datos de demostración. Ningún agente marca nada como aprobado por el dueño.\n\n## CONTINÚA DESDE LA NUBE (rama `nube-ola/50561252354/ola/CRE1218J`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube-ola/50561252354/ola/CRE1218J:refs/remotes/origin/nube-ola/50561252354/ola/CRE1218J\"` y `git cherry-pick --no-commit 958574050cc1 86c4078c00ce`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/app/(app)/app-globals.tsx, src/app/__tests__/clic-derecho-creacion-montado-1218.test.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "ola": "1218c · Centro de Creación único: registro, pestañas, ventanas, control y migración",
+   "depende": [],
+   "origen": "nube-reparar",
+   "rama_nube": "nube-ola/50561252354/ola/CRE1218J",
+   "dependencias_ya_en_main": [
+    "CRE1218I-d3"
+   ]
+  },
+  {
+   "id": "PRY1218Cc",
+   "titulo": "Pestaña «Proyectos»: lista, asistente de creación y vista de proyecto",
+   "archivos": [
+    "src/components/creacion/pestana-proyectos.tsx",
+    "src/components/creacion/vista-proyecto.tsx",
+    "src/components/creacion/__tests__/pestana-proyectos.test.tsx"
+   ],
+   "prompt": "Lee primero `architecture/centro-creacion-biblioteca-calendarios-1218.md` (sección indicada). Comprueba si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nContrato §4.5. Lista con filtros (míos, compartidos conmigo, públicos, por área y por dueño). Asistente: tipo → dueño →\nvisibilidad → participantes → vínculos → diseño → presentación. Vista del proyecto: áreas con sus pizarras, vínculos, participantes,\nfechas e hitos, diseño, «Abrir como página/app». Pruebas.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build` ni servidor de desarrollo; solo las pruebas (vitest) de lo que tocas, con `NODE_ENV=test`; no toques `vitest.setup-dom.ts` ni otra preparación global. Pruebas deterministas: sin red; una prueba nueva tiene que fallar sin tu cambio. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama. En textos y comentarios de src/ no escribas el nombre viejo del producto con mayúscula (la guardia `src/lib/__tests__/nombre-genesis.test.ts` lo rechaza); córrela también. El menú de 4 bordes se llama «Menú StarSeed» (nunca «Trinity»/«Trinidad» en textos nuevos). Textos de interfaz en español claro; nada simulado presentado como real; sin datos de demostración. Ningún agente marca nada como aprobado por el dueño.\n\n## CONTINÚA DESDE LA NUBE (rama `nube-ola/50599762945/ola/PRY1218Cb`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube-ola/50599762945/ola/PRY1218Cb:refs/remotes/origin/nube-ola/50599762945/ola/PRY1218Cb\"` y `git cherry-pick --no-commit 9c9ab13b0f52`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/app/(app)/crear/page.tsx, src/components/creacion/__tests__/pestana-proyectos.test.tsx, src/components/creacion/pestana-proyectos.tsx, src/components/creacion/vista-proyecto.tsx, src/components/creation/creation-center.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "ola": "1218d · Centro de Creación: Diseños, Proyectos y colaboración en vivo",
+   "depende": [],
+   "revisor_quitadas": [
+    "PRY1218A-d2"
+   ],
+   "origen": "nube-reparar",
+   "rama_nube": "nube-ola/50599762945/ola/PRY1218Cb",
+   "dependencias_ya_en_main": [
+    "PRY1218B"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1222-060008.json": [
+   "CRE1218Jb",
+   "PRY1218Fb",
+   "PRY1218Cc"
+  ]
+ }
+}
