@@ -32,6 +32,7 @@ function vetoEnPuntos(g: Geometria, vista: { w: number; h: number }): Codigo | n
   const hijos = SELECTOR_SUPERFICIES_PROPIAS.split(",").map((s) => `${s.trim()} *`).join(", ");
   const selector = `input, textarea, [data-secreto], [data-campo-seguro], ${SELECTOR_SUPERFICIES_PROPIAS}, ${hijos}`;
   for (const el of Array.from(document.querySelectorAll(selector))) {
+    if (el.closest("[data-tinta]")) continue; // la propia tinta ya dibujada no veta la siguiente
     const r = rectDeElemento(el);
     // Una capa que cubre toda la vista no es un sitio: si contara, no se podría dibujar nada.
     if (!r || (r.w >= vista.w && r.h >= vista.h)) continue;
