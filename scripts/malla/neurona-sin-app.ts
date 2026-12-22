@@ -57,7 +57,7 @@ const leerTrama = (s: net.Socket, tope: number): Promise<string> =>
     let b = Buffer.alloc(0);
     const reloj = setTimeout(() => (s.destroy(), mal(new Error("tiempo"))), tope);
     s.on("data", (d) => {
-      b = Buffer.concat([b, d]);
+      b = Buffer.concat([b, typeof d === "string" ? Buffer.from(d) : d]);
       if (b.length >= 10 && b.length >= 10 + b.readUInt32BE(6)) {
         clearTimeout(reloj);
         ok(b.subarray(10, 10 + b.readUInt32BE(6)).toString("utf8"));
