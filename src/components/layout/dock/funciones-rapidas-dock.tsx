@@ -163,7 +163,9 @@ export function GrupoFuncionesRapidas({
   return (
     <div role="group" aria-label="Funciones rápidas" data-dock-funciones="" className="flex shrink-0 items-start justify-center gap-1 lg:gap-1.5">
       {funciones.map((fn) => {
-        if (!CATALOGO_FUNCIONES_BASICAS.some((c) => c.id === fn.id)) return null;
+        const esRutina = fn.id.startsWith("rutina:");
+        const enCatalogo = CATALOGO_FUNCIONES_BASICAS.some((c) => c.id === fn.id);
+        if (!enCatalogo && !esRutina) return null;
         const { habilitada, titulo } = estadoFuncionBasica(fn.id, contexto);
         const clave = iconoParaDock(fn, ICONOS_VALIDOS) as keyof typeof DOCK_ICON_MAP;
         const Icono = DOCK_ICON_MAP[clave] ?? DOCK_FALLBACK_ICON;

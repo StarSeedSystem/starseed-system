@@ -42,8 +42,11 @@ import { irOAbrirMetaGenesis } from "@/lib/metagenesis/abrir-ventana";
 import { useHistorial } from "@/components/navegacion/historial-context";
 import {
     loadFuncionesBasicas, saveFuncionesBasicas, getFuncionesZona, moverFuncion, toggleVisible,
-    CATALOGO_FUNCIONES_BASICAS, RUTAS_FUNCIONES, type AccionBasica, type ConfigFuncionBasica, type ZonaDock,
+    CATALOGO_FUNCIONES_BASICAS, RUTAS_FUNCIONES, getCatalogoCompleto, iconoParaDock,
+    getRutinaGuardada, type RutinaGuardada,
+    type AccionBasica, type ConfigFuncionBasica, type ZonaDock,
 } from "@/lib/dock/funciones-basicas";
+import { repetirRutina } from "@/lib/control-directo/rutinas";
 // Funciones rápidas (DCK1220A): glifos sueltos sin círculo, separador y estado honesto de cada una.
 import { GrupoFuncionesRapidas, SeparadorDock, useCapturaPortapapeles, useContextoFunciones } from "./dock/funciones-rapidas-dock";
 import { deshacerGlobal, rehacerGlobal } from "@/lib/navegacion/deshacer-activo";
@@ -94,6 +97,15 @@ export function OmniDock() {
     // hacía nada. Ahora cada una hace lo que dice; si no puede, el botón está desactivado
     // y su título dice por qué (`estadoFuncionBasica`), así que aquí nunca llega en vano.
     const ejecutarFuncion = useCallback((id: AccionBasica) => {
+        if (id.startsWith("rutina:")) {
+            const nombre = id.slice("rutina:".length);
+            const rutina = getRutinaGuardada(nombre);
+            if (rutina) {
+                void repetirRutina(rutina, { modo: "ensayo" });
+                abrirControlDirecto("dock");
+            }
+            return;
+        }
         switch (id) {
             case "atras":
                 irAtras();
@@ -125,10 +137,8 @@ export function OmniDock() {
                 if (ruta) router.push(ruta);
                 return;
             }
-            default: {
-                const nunca: never = id;
-                return nunca;
-            }
+            default:
+                return id as never;
         }
     }, [irAtras, router]);
 
@@ -1241,6 +1251,7 @@ function EditorFuncionesRapidas({ funciones, onCambiar }: { funciones: ConfigFun
     const ordenadas = [...funciones].sort((a, b) =>
         ZONAS_FUNCIONES.findIndex((z) => z.zona === a.zona) - ZONAS_FUNCIONES.findIndex((z) => z.zona === b.zona) || a.orden - b.orden,
     );
+    const catalogoCompleto = getCatalogoCompleto(funciones);
     return (
         <div className="mb-3 rounded-2xl border border-foreground/10 bg-foreground/[0.02] p-2.5" data-editor-funciones="">
             <span className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-foreground/70">Funciones rápidas</span>
@@ -1249,9 +1260,11 @@ function EditorFuncionesRapidas({ funciones, onCambiar }: { funciones: ConfigFun
             </p>
             <div className="grid gap-1.5 sm:grid-cols-2">
                 {ordenadas.map((fn) => {
-                    const cat = CATALOGO_FUNCIONES_BASICAS.find((c) => c.id === fn.id);
+                    const cat = catalogoCompleto.find((c) => c.id === fn.id);
                     if (!cat) return null;
-                    const Icon = ICON_MAP[cat.icono as DockIconKey] ?? FALLBACK_ICON;
+                    const esRutina = fn.id.startsWith("rutina:");
+                    const iconName = esRutina ? (fn.iconoPersonalizado ?? "Repeat") : cat.icono;
+                    const Icon = ICON_MAP[iconName as DockIconKey] ?? FALLBACK_ICON;
                     const mismaZona = ordenadas.filter((c) => c.zona === fn.zona);
                     const pos = mismaZona.findIndex((c) => c.id === fn.id);
                     return (

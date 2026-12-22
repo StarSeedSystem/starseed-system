@@ -359,6 +359,53 @@ export function getCatalogoCompleto(config: ConfigFuncionBasica[]): FuncionBasic
   return [...CATALOGO_FUNCIONES_BASICAS, ...rutinas];
 }
 
+export interface RutinaGuardada {
+  nombre: string;
+  pasos: string[];
+}
+
+const RUTINAS_STORAGE_KEY = "starseed.dock.rutinas.v1";
+
+function loadRutinasGuardadas(): Record<string, RutinaGuardada> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = window.localStorage.getItem(RUTINAS_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === "object") return parsed as Record<string, RutinaGuardada>;
+  } catch {
+    // ignorar errores de parsing
+  }
+  return {};
+}
+
+export function getRutinaGuardada(nombre: string): RutinaGuardada | null {
+  const rutinas = loadRutinasGuardadas();
+  return rutinas[nombre] ?? null;
+}
+
+export function saveRutinaGuardada(rutina: RutinaGuardada) {
+  if (typeof window === "undefined") return;
+  try {
+    const rutinas = loadRutinasGuardadas();
+    rutinas[rutina.nombre] = rutina;
+    window.localStorage.setItem(RUTINAS_STORAGE_KEY, JSON.stringify(rutinas));
+  } catch {
+    // cuota llena o storage bloqueado
+  }
+}
+
+export function deleteRutinaGuardada(nombre: string) {
+  if (typeof window === "undefined") return;
+  try {
+    const rutinas = loadRutinasGuardadas();
+    delete rutinas[nombre];
+    window.localStorage.setItem(RUTINAS_STORAGE_KEY, JSON.stringify(rutinas));
+  } catch {
+    // cuota llena o storage bloqueado
+  }
+}
+
 // ── Estado honesto de cada función (DCK1220A) ────────────────────────────────
 // Una función que no puede hacer nada aquí se DESACTIVA con un título que dice por qué;
 // nunca se queda un botón que no hace nada en silencio.
