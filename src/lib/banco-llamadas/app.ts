@@ -309,8 +309,9 @@ export function mundoMallaReal(d: DepsMundoMalla = {}): MundoMalla {
                 for (let i = 0; i < n; i += 65_536) crypto.getRandomValues(datos.subarray(i, Math.min(n, i + 65_536)));
                 const archivo = new File([datos], "prueba-malla.bin");
                 const huellaOrigen = (await calcularSha256(datos)) ?? HUELLA_SIN_MEDIR;
-                // LAB1220B: se espera el «ok» del destino con su huella; el tope crece con el tamaño (≥ 100 kB/s), 20 min como mucho.
-                const topeMs = Math.min(90_000 + Math.ceil(n / 100), 20 * 60_000);
+                // LAB1220B: se espera el «ok» del destino con su huella; el tope crece con el tamaño, 20 min como mucho.
+                // BAN1222A: por Bluetooth o por relevo el archivo va a ~3 kB/s (21-12): el tope cuenta 2 kB/s, no 100 kB/s.
+                const topeMs = Math.min(90_000 + Math.ceil(n / 2), 20 * 60_000);
                 // LAB1220A + LAB1220B: el plan de la orden llega al transporte Y se espera el acuse medido del destino.
                 const r = await enviar({ clave: destino, destino: { neuronDeviceId: destino }, archivos: [archivo], plan, esperarAcuseMs: topeMs });
                 const r0 = r[0];

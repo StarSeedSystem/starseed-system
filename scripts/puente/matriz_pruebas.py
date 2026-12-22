@@ -25,6 +25,10 @@ from pathlib import Path
 from typing import Any
 
 BYTES_ARCHIVO = 1_048_576
+# BAN1222A · por Bluetooth o por relevo el archivo va a ~3 kB/s (21-12: 1 de 6 por relevo, el resto se quedó sin
+# tiempo): en esas rutas se manda un archivo más pequeño y se espera según su tamaño.
+BYTES_ARCHIVO_LENTO = 131_072
+VELOCIDAD_LENTA_BPS = 2_000
 DURACION_LLAMADA_S = 10
 CARGAS = ("mensaje", "archivo", "llamada", "internet")
 CARRILES = ("lan-tcp", "ble-gatt", "ble-l2cap", "wifi-direct", "wifi-aware", "cuenta")
@@ -143,7 +147,7 @@ def generar(
             return
         candidatas[k] = {
             "clave": k, "origen": origen, "destino": destino, "carril": carril, "relevo": relevo, "vetar_directo": vetar,
-            "carga": carga, "bytes": BYTES_ARCHIVO if carga == "archivo" else 0,
+            "carga": carga, "bytes": bytes_archivo(carril, relevo) if carga == "archivo" else 0,
             "duracion_s": DURACION_LLAMADA_S if carga == "llamada" else 0, "porque": _porque(ultimo.get(k)),
         }
 
@@ -195,6 +199,21 @@ def generar(
     return {"entradas": entradas, "omitidas": omitidas, "bytes_totales": total, "avisos": avisos}
 
 
+def bytes_archivo(carril: str, relevo: str | None) -> int:
+    """BAN1222A · tamaño del archivo de prueba: pequeño por Bluetooth o por relevo, 1 MB por las demás rutas."""
+    return BYTES_ARCHIVO_LENTO if relevo or carril.startswith("ble") else BYTES_ARCHIVO
+
+
+def espera_de(e: dict[str, Any], espera_s: float) -> float:
+    """BAN1222A · segundos que se espera el resultado: la base, la duración de la llamada o lo que tarda el archivo
+    a la velocidad lenta (la app espera su acuse con el mismo margen: 90 s + bytes / 2 kB/s)."""
+    if e["carga"] == "llamada":
+        return espera_s + e["duracion_s"]
+    if e["carga"] == "archivo":
+        return max(espera_s, 90.0 + e["bytes"] / VELOCIDAD_LENTA_BPS) + 15.0
+    return espera_s
+
+
 def orden_banco(e: dict[str, Any], ident: str, *, ahora_ms: int, vida_s: float) -> dict[str, Any]:
     """La orden del banco de siempre para una entrada (misma forma que valida `leerOrdenMalla` en la app)."""
     base: dict[str, Any] = {"v": 1, "id": ident, "origen": e["origen"], "caduca_ms": int(ahora_ms + vida_s * 1000)}
@@ -244,7 +263,7 @@ def lanzar(
         libre, _ = buzon.esperar_buzon_libre(espera_buzon_s if espera_buzon_s is not None else buzon.ESPERA_BUZON_S)
         if not libre:
             break
-        espera = espera_s + (e["duracion_s"] if e["carga"] == "llamada" else 0)
+        espera = espera_de(e, espera_s)
         orden = orden_banco(e, f"LAB-G-{sello}-{i}", ahora_ms=int(time.time() * 1000), vida_s=espera + margen_s)
         resultado = buzon._dejar_en_buzon(orden)
         datos = buzon._esperar_resultado(resultado, espera, buzon._mtime_o_ahora(buzon.BANCO_DIR / "orden.json"))

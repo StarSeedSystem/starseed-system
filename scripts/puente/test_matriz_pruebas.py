@@ -112,7 +112,9 @@ class Generar(unittest.TestCase):
             elif e["carril"] != "auto":
                 self.assertEqual(o["via"], e["carril"])
             if e["carga"] == "archivo":
-                self.assertEqual(o["bytes"], 1_048_576)
+                # BAN1222A: pequeño por Bluetooth o por relevo; 1 MB por las demás rutas.
+                lento = bool(e["relevo"]) or e["carril"].startswith("ble")
+                self.assertEqual(o["bytes"], 131_072 if lento else 1_048_576)
             if e["carga"] == "llamada":
                 self.assertNotIn("via", o)
                 self.assertEqual(o["duracion_ms"], 10_000)
@@ -201,3 +203,21 @@ class Subcomando(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ArchivosLentosBan1222a(unittest.TestCase):
+    """BAN1222A · por Bluetooth o por relevo el archivo es pequeño y la espera crece con su tamaño."""
+
+    def test_tamano_segun_la_ruta(self):
+        self.assertEqual(MP.bytes_archivo("lan-tcp", None), MP.BYTES_ARCHIVO)
+        self.assertEqual(MP.bytes_archivo("ble-gatt", None), MP.BYTES_ARCHIVO_LENTO)
+        self.assertEqual(MP.bytes_archivo("auto", BOX), MP.BYTES_ARCHIVO_LENTO)
+
+    def test_la_espera_no_corta_antes_que_la_app(self):
+        archivo = {"carga": "archivo", "bytes": MP.BYTES_ARCHIVO_LENTO, "duracion_s": 0}
+        # La app espera el acuse 90 s + bytes / 2 kB/s: Python espera más que eso.
+        self.assertGreater(MP.espera_de(archivo, 90), 90 + MP.BYTES_ARCHIVO_LENTO / 2000)
+        grande = {"carga": "archivo", "bytes": MP.BYTES_ARCHIVO, "duracion_s": 0}
+        self.assertGreater(MP.espera_de(grande, 90), 90 + MP.BYTES_ARCHIVO / 2000)
+        self.assertEqual(MP.espera_de({"carga": "mensaje", "bytes": 0, "duracion_s": 0}, 90), 90)
+        self.assertEqual(MP.espera_de({"carga": "llamada", "bytes": 0, "duracion_s": 10}, 90), 100)
