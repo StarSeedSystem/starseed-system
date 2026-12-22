@@ -9,7 +9,7 @@
 
 import { COMANDO_ABRIR_BLE, COMANDO_CERRAR_BLE, COMANDO_ENVIAR_BLE, COMANDO_ESTADO_BLE, EVENTO_CAMBIO_BLE, LIMITES_BLE_DEFECTO, leerEstadoBle, limitesPropiosBle, type EstadoBleNativo } from "@/lib/malla/bluetooth-directo";
 import { LIMITES_CANAL_ANTERIOR, PUERTO_CANAL_NATIVO, VIDA_LIGADURA_MS, ipLocal, leerLimites, type LimitesCanal, type VecinoMinimo } from "@/lib/malla/red-local-nativa";
-import type { Resultado } from "@/lib/nativa/puente";
+import type { Resultado } from "@/lib/nativa/tipos";
 import { blePublico, planBlePublico, type RegistroBlePublico } from "./bluetooth-publico";
 import { crearIdentidadEfimera } from "./identidad-efimera";
 import { crearVinculoPublico, type CarrilPublico, type TipoCarril, type VinculoPublico } from "./vinculo-publico";

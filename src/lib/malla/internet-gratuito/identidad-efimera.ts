@@ -25,7 +25,7 @@ export interface IdentidadEfimera {
 const FORMA = /^pub-[A-Za-z0-9_-]{20}$/;
 
 /** ¿Tiene forma de nombre público (propio, de un vecino o un alias)? */
-export function esIdPublico(x: unknown): x is string {
+export function esIdPublico(x: unknown): x is `pub-${string}` {
   return typeof x === "string" && FORMA.test(x);
 }
 
