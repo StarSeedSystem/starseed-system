@@ -283,7 +283,7 @@ export function ControlDirectoSection({ compact, ahora, alExportar, alHablar }: 
   if (diagnosticoAbierto && diagnosticoDatos && typeof document !== "undefined") {
     portal = createPortal(
       <div
-        className="fixed inset-0 z-[9999] flex items-end justify-center bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-4 pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)]"
+        className="ss-capa-modal fixed inset-0 z-[9999] flex justify-center bg-black/50 backdrop-blur-sm"
         role="dialog"
         aria-modal="true"
         onMouseDown={(e) => { if (e.target === e.currentTarget) setDiagnosticoAbierto(false); }}
