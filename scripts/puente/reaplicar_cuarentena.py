@@ -157,12 +157,14 @@ def _verificar(manifiesto: Dict, texto_parche: str,
     return archivos_ok, cambiados
 
 
-def _resultado(ok: bool, aplicado: bool, archivos_ok: List[str],
-               cambiados: List[Dict], mensaje: str) -> Dict:
+def _resultado(ok: bool, aplicado: bool, no_aplica: bool,
+               archivos_ok: List[str], cambiados: List[Dict],
+               mensaje: str) -> Dict:
     """Forma única del resultado de una reaplicación."""
     return {
         "ok": ok,
         "aplicado": aplicado,
+        "no_aplica": no_aplica,
         "archivos_ok": archivos_ok,
         "archivos_cambiados": cambiados,
         "mensaje": mensaje,
@@ -197,51 +199,61 @@ def reaplicar_cuarentena(carpeta: str) -> Dict:
     Nunca aplica en sentido inverso ni fuerza por encima de un commit posterior.
     """
     if not os.path.isdir(carpeta):
-        return _resultado(False, False, [], [],
+        return _resultado(False, False, False, [], [],
                           f"Carpeta de cuarentena no existe: {carpeta}")
     manifiesto = _leer_json(os.path.join(carpeta, "MANIFIESTO.json"))
     if manifiesto is None:
-        return _resultado(False, False, [], [],
+        return _resultado(False, False, False, [], [],
                           "MANIFIESTO.json no encontrado o inválido")
     parche_path = os.path.join(carpeta, "parche.patch")
     nuevos = _leer_nuevos(carpeta)
     if not os.path.exists(parche_path) and not nuevos:
-        return _resultado(False, False, [], [], "parche.patch no encontrado")
+        return _resultado(False, False, False, [], [], "parche.patch no encontrado")
     texto_parche = ""
     if os.path.exists(parche_path):
         with open(parche_path, encoding="utf-8") as f:
             texto_parche = f.read()
     if not texto_parche.strip() and not nuevos:
-        return _resultado(True, False, [], [],
+        return _resultado(True, False, False, [], [],
                           "Parche vacío y sin archivos nuevos, nada que reaplicar")
 
     archivos_ok, cambiados = _verificar(manifiesto, texto_parche, nuevos)
     if cambiados:
+        todos_sustituidos = len(cambiados) > 1 and all(
+            c["motivo"] == "contenido_cambiado" and "sustituido por un commit posterior" in c.get("nota", "")
+            for c in cambiados
+        )
+        if todos_sustituidos:
+            mensaje = (f"REAPLICAR CUARENTENA NO APLICA: todos los {len(cambiados)} "
+                       f"archivo(s) fueron sustituidos por commit posterior. "
+                       f"{'; '.join(c['archivo'] + ': ' + c['nota'] for c in cambiados)}")
+            _avisar(mensaje)
+            return _resultado(True, False, True, [], [], mensaje)
         detalles = "; ".join(f"{c['archivo']}: {c['nota']}" for c in cambiados)
         mensaje = (f"REAPLICAR CUARENTENA BLOQUEADO: {len(cambiados)} archivo(s) "
                    f"cambiaron después de la cuarentena. {detalles}")
         _avisar(mensaje)
-        return _resultado(True, False, archivos_ok, cambiados, mensaje)
+        return _resultado(True, False, False, archivos_ok, cambiados, mensaje)
 
     if texto_parche.strip():
         ok, salida = _git_try("apply", "--check", parche_path)
         if not ok:
             mensaje = f"Error comprobando parche de cuarentena: {salida}"
             _avisar(mensaje, "error")
-            return _resultado(False, False, archivos_ok, cambiados, mensaje)
+            return _resultado(False, False, False, archivos_ok, cambiados, mensaje)
         # Solo en sentido directo: nunca «git apply -R».
         ok, salida = _git_try("apply", parche_path)
         if not ok:
             mensaje = f"Error aplicando parche de cuarentena: {salida}"
             _avisar(mensaje, "error")
-            return _resultado(False, False, archivos_ok, cambiados, mensaje)
+            return _resultado(False, False, False, archivos_ok, cambiados, mensaje)
 
     _copiar_nuevos(carpeta, nuevos, archivos_ok, cambiados)
     mensaje = f"REAPLICAR CUARENTENA OK: parche aplicado ({len(archivos_ok)} archivos)"
     if cambiados:
         mensaje += f" con {len(cambiados)} archivo(s) sin copiar"
     _avisar(mensaje, "hecho")
-    return _resultado(True, True, archivos_ok, cambiados, mensaje)
+    return _resultado(True, True, False, archivos_ok, cambiados, mensaje)
 
 
 def main() -> None:
