@@ -24,6 +24,7 @@ Nunca guarda ni imprime claves, tokens ni ids secretos. Solo biblioteca estánda
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import os
 import re
@@ -38,6 +39,7 @@ import uuid
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
+import canal_mensajes
 from canal_mensajes import _es_tecnico
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -77,6 +79,11 @@ _ENV_TELEGRAM_POR_CANAL: Dict[str, Tuple[Tuple[str, str], ...]] = {
     "general": (("TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"),),
     "audiovisual": (("TELEGRAM_SINTESIS_BOT_TOKEN", "TELEGRAM_SINTESIS_CHAT_ID"),),
     "contactos": (("TELEGRAM_CONTACTOS_BOT_TOKEN", "TELEGRAM_CONTACTOS_CHAT_ID"),),
+    # Lo técnico (canal-diseno-1130 §3.7) sale por el bot del canal general, nunca por el de diseño.
+    "mando": (
+        ("TELEGRAM_BOT_TOKEN", "TELEGRAM_MANDO_CHAT_ID"),
+        ("TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"),
+    ),
 }
 
 _PREFIJOS_ECO_INTERNO = (
@@ -601,6 +608,128 @@ def atender_orden_director(
         return "No pude ejecutar «%s»: %s" % (plan.get("orden"), e)
 
 
+# ─── CAN1130A · el canal de diseño sale por el mensajero único (`canal_mensajes`) ─────────
+
+#: Iconos de las plantillas (§4): un texto que ya trae el suyo no lleva además el 💬.
+_ICONOS_PLANTILLA = ("🎬", "🔄", "❓", "📝", "✅", "⚠", "☀", "💬", "📦")
+_CASO_AL_INICIO = re.compile(r"^\W{0,6}#\s*(\d{1,3})\b")
+
+
+def _voz_diseno(texto: str, quitar_jerga: bool = False) -> str:
+    """PURA. Nombre correcto y, si se pide, sin jerga interna. Conserva los saltos de línea."""
+    t = canal_estilo.filtrar_nombre(texto)
+    if quitar_jerga:
+        # Mismos límites de palabra que `_es_tecnico` (solo letras): lo que él ve, aquí se quita.
+        for palabra in sorted(canal_mensajes.PALABRAS_PROHIBIDAS, key=len, reverse=True):
+            borde = r"a-záéíóúñ" + (r"0-9" if any(c.isdigit() for c in palabra) else "")
+            t = re.sub(rf"(?<![{borde}]){re.escape(palabra)}(?![{borde}])", "", t, flags=re.IGNORECASE)
+        t = re.sub(r"[ \t]{2,}", " ", t)
+        t = re.sub(r"[ \t]+([,.;:!?])", r"\1", t)
+    return t.strip()
+
+
+def _html_con_tope(texto: str, tope: int) -> str:
+    """PURA. HTML escapado de `tope` caracteres como mucho; recorta el texto, nunca una etiqueta."""
+    corte = len(texto)
+    base = texto
+    while True:
+        salida = canal_mensajes._para_html(base).replace("**", "")
+        if len(salida) <= tope or corte <= 0:
+            return salida
+        corte = max(0, min(corte, len(base)) - (len(salida) - tope) - 1)
+        # Por palabras enteras: «colaboración» partida en «cola» pasaría por jerga técnica.
+        trozo = texto[:corte]
+        base = (trozo.rsplit(None, 1)[0] if len(trozo.split()) > 1 else trozo).rstrip() + "…"
+
+
+def _hilo_del_caso(texto: str) -> Optional[int]:
+    """Mensaje raíz del caso si el texto empieza por «#n»; None si no hay caso o hilo."""
+    m = _CASO_AL_INICIO.match(texto)
+    if not m:
+        return None
+    try:
+        import canal_casos
+        raiz_hilo = (canal_casos.buscar(int(m.group(1))) or {}).get("mensaje_raiz")
+        return int(raiz_hilo) if raiz_hilo else None
+    except Exception:  # noqa: BLE001 — sin registro de casos se envía suelto
+        return None
+
+
+def tarjeta_diseno(texto: str, prefijo: str = "", quitar_jerga: bool = False) -> canal_mensajes.Tarjeta:
+    """Tarjeta del canal de diseño: cabecera con el nombre del canal y cuerpo dentro del límite."""
+    cuerpo = _voz_diseno(texto, quitar_jerga)
+    nombre = html.escape(prefijo or nombre_de_canal("audiovisual"))
+    cabecera = f"<b>{nombre}</b>\n" if cuerpo.startswith(_ICONOS_PLANTILLA) else f"💬 {nombre}\n"
+    return canal_mensajes.Tarjeta(
+        texto=cabecera + _html_con_tope(cuerpo, canal_mensajes.LIMITE_TEXTO - len(cabecera)),
+        reply_to_message_id=_hilo_del_caso(cuerpo),
+    )
+
+
+def _es_tarjeta_propia(texto: str) -> bool:
+    """True si el texto es una tarjeta que envió este módulo: ya está en el historial del canal."""
+    primera = html.unescape(str(texto or "").split("\n", 1)[0])
+    nombres = {NOMBRES_CANALES_POR_DEFECTO["audiovisual"], nombre_de_canal("audiovisual", cargar_canales_direccion())}
+    return any(
+        primera in (f"💬 {n}", f"<b>{n}</b>") or primera.startswith((f"💬 {n} · ", f"<b>{n} · "))
+        for n in nombres
+    )
+
+
+def _entregar_por_mensajero(tarjeta: canal_mensajes.Tarjeta, tok: str, cid: str) -> Tuple[bool, str]:
+    """Envía por `canal_mensajes.enviar` y dice qué pasó: enviado, repetido, techo del día o fallo."""
+    canal_mensajes.TOKEN = tok
+    estado = canal_mensajes._leer_estado()
+    # Se guarda la limpieza: sin esto el techo del día y la ventana de 24 h no caducarían nunca.
+    canal_mensajes._limpiar_antiguos(estado)
+    canal_mensajes._guardar_estado(estado)
+    huella = canal_mensajes._hash_texto(tarjeta.texto)
+    if huella in estado.hash_enviados:
+        return True, "deduplicado: ya se envió en las últimas 24 h"
+    suelto = canal_mensajes._es_no_solicitado(tarjeta)
+    en_techo = suelto and estado.no_solicitados_hoy >= canal_mensajes.MAX_NO_SOLICITADOS_DIA
+    if canal_mensajes.enviar(tarjeta, chat_id=cid) is not None:
+        return True, "ok"
+    if en_techo:
+        return False, "techo diario de mensajes: queda para el resumen"
+    # Telegram no lo aceptó: se borra la huella para que un reintento no pase por repetido.
+    estado = canal_mensajes._leer_estado()
+    if estado.hash_enviados.pop(huella, None) is not None and suelto:
+        estado.no_solicitados_hoy = max(0, estado.no_solicitados_hoy - 1)
+    canal_mensajes._guardar_estado(estado)
+    return False, "Telegram no confirmó el envío"
+
+
+def _enviar_diseno(
+    texto: str,
+    prefijo: str,
+    token: Optional[str],
+    chat_id: Optional[str],
+    enviar_fn: Optional[Callable[[str, str, str], Tuple[bool, str]]],
+    archivos: Iterable[str],
+    es_respuesta: bool,
+) -> Tuple[bool, str]:
+    """Única salida hacia el chat de diseño. Lo técnico va a Genesis, salvo que él lo preguntara."""
+    # Se clasifica el texto ORIGINAL: al quitar la jerga, lo técnico dejaría de parecerlo.
+    if not es_respuesta and _es_tecnico(texto):
+        ok, detalle = enviar_telegram_canal("mando", texto, prefijo=prefijo, enviar_fn=enviar_fn, archivos=archivos)
+        if not ok and enviar_fn is None and not director_chat.en_pruebas():
+            canal_mensajes._registrar_tecnico(texto)
+        return ok, detalle
+    if not _voz_diseno(texto, es_respuesta):
+        return False, "mensaje vacío"
+    tarjeta = tarjeta_diseno(texto, prefijo, quitar_jerga=es_respuesta)
+    if enviar_fn is not None:
+        return enviar_fn(token or "test-token-audiovisual", chat_id or "test-chat-audiovisual", tarjeta.texto)
+    if director_chat.en_pruebas():
+        return False, "bloqueado en pruebas sin inyección"
+    tok_cfg, cid_cfg = leer_telegram_canal("audiovisual", archivos=archivos)
+    tok, cid = (token or tok_cfg).strip(), str(chat_id or cid_cfg).strip()
+    if not tok or not cid:
+        return False, "faltan credenciales Telegram para canal 'audiovisual'"
+    return _entregar_por_mensajero(tarjeta, tok, cid)
+
+
 def enviar_telegram_canal(
     canal_clave: str,
     texto: str,
@@ -609,9 +738,14 @@ def enviar_telegram_canal(
     chat_id: Optional[str] = None,
     enviar_fn: Optional[Callable[[str, str, str], Tuple[bool, str]]] = None,
     archivos: Iterable[str] = ARCHIVOS_ENV_DEFECTO,
+    es_respuesta: bool = False,
 ) -> Tuple[bool, str]:
     """Envía texto limpio (`sendMessage`, jamás `getUpdates`) al bot de `canal_clave`.
-    
+
+    El canal de diseño (`audiovisual`) sale siempre por el mensajero único `canal_mensajes`;
+    `es_respuesta` marca lo que contesta a una orden suya, que no se desvía a Genesis.
+    «mando» es Genesis: texto técnico íntegro, sin filtro de jerga.
+
     Aplica los filtros del canal de diseño (CAN1130E §8):
     1. Corrección de nombre (Alex → Maggasukha)
     2. Filtrado de jerga prohibida
@@ -620,9 +754,15 @@ def enviar_telegram_canal(
     limpio = director_chat.tachar(str(texto or "").strip())
     if not limpio:
         return False, "mensaje vacío"
-    # Filtros de voz del canal de diseño (CAN1130E §8)
-    limpio = canal_estilo.para_telegram(limpio)
-    limpio = canal_estilo.largo_o_resumir(limpio)
+    if canal_clave == "audiovisual":
+        return _enviar_diseno(limpio, prefijo, token, chat_id, enviar_fn, archivos, es_respuesta)
+    if canal_clave == "mando":
+        prefijo = html.escape(prefijo.strip("[]"))
+        limpio = html.escape(limpio, quote=False)
+    else:
+        # Filtros de voz del canal de diseño (CAN1130E §8)
+        limpio = canal_estilo.para_telegram(limpio)
+        limpio = canal_estilo.largo_o_resumir(limpio)
     encabezado = f"[{prefijo}] " if prefijo else ""
     if enviar_fn is None:
         if director_chat.en_pruebas():
@@ -1117,7 +1257,9 @@ def sincronizar_canal_secundario_hermes(
             respuesta = atender(contenido, canal=canal_clave, medio="telegram")
             if respuesta:
                 pref = f"{nombre_de_canal(canal_clave, cargar_canales_direccion())} · Director"
-                enviar_telegram_canal(canal_clave, respuesta, prefijo=pref, enviar_fn=enviar_fn)
+                enviar_telegram_canal(
+                    canal_clave, respuesta, prefijo=pref, enviar_fn=enviar_fn, es_respuesta=True
+                )
 
         if enviar_tg and not es_user and sync_cfg.get("telegram", True):
             pref = f"{nombre_de_canal(canal_clave, cargar_canales_direccion())} · Hermes"
@@ -1200,7 +1342,8 @@ def sincronizar_desde_a1_audiovisual(
             continue
 
         texto = str(reg.get("texto") or "").strip()
-        if not texto or _es_tecnico(texto):
+        # Las tarjetas que salieron de aquí ya están en el historial: importarlas sería un eco.
+        if not texto or _es_tecnico(texto) or (reg.get("direccion") == "saliente" and _es_tarjeta_propia(texto)):
             vistos.add(msg_id)
             nuevos_vistos.append(msg_id)
             continue
