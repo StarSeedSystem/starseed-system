@@ -41,9 +41,6 @@ export function archivoJsonlDeCanal(
     return `${raizMemoria}/${entrada.archivo.join("/")}`;
 }
 
-<<<<<<< HEAD
-export const MAX_VISTOS_CANAL = 600;
-=======
 export const MAX_VISTOS_CANAL = 600;
 
 /** Fuente del espejo que se lee para un canal (su copia en el A1). */
@@ -136,4 +133,3 @@ export function espejoDisponible(): boolean {
 export function espejoMacCaida(macRespondio: boolean | null = true): boolean {
     return macRespondio === false;
 }
->>>>>>> 48086a18eb (1220 · Reparar bloqueadas: el sistema que fabrica atascos y el trabajo que sigue haciendo falta · BLQ1220Q: Chats de MetaGenesis por el espejo del A1 cuando la Mac no responde, con las pruebas de «Mac caída»)

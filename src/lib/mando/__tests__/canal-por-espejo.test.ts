@@ -10,6 +10,8 @@ import {
     espejoAMensajes,
     avisoEspejo,
     avisoDosMedios,
+    espejoDisponible,
+    espejoMacCaida,
 } from "../canal-por-espejo";
 import type { IdCanalEspecializado } from "../canales-especializados";
 import type { RegistroEspejo } from "@/lib/chats-genesis/tipos";
@@ -70,10 +72,10 @@ describe("canal-por-espejo - mapeo de canal a fuente del espejo", () => {
         expect(() => archivoJsonlDeCanal("desconocido" as IdCanalEspecializado, "/tmp")).toThrow("Canal de espejo desconocido");
     });
 
-<<<<<<< HEAD
     it("MAX_VISTOS_CANAL es 600", () => {
         expect(MAX_VISTOS_CANAL).toBe(600);
-=======
+    });
+
     it("identifica correctamente los estados de conexión del espejo", () => {
         expect(espejoDisponible()).toBe(true);
         expect(espejoMacCaida()).toBe(false);
@@ -116,6 +118,5 @@ describe("canal-por-espejo - mapeo de canal a fuente del espejo", () => {
         expect(dos).toContain("Ni la Mac ni el A1 responden");
         expect(dos).toContain("Mac");
         expect(dos).toContain("A1");
->>>>>>> 48086a18eb (1220 · Reparar bloqueadas: el sistema que fabrica atascos y el trabajo que sigue haciendo falta · BLQ1220Q: Chats de MetaGenesis por el espejo del A1 cuando la Mac no responde, con las pruebas de «Mac caída»)
     });
 });

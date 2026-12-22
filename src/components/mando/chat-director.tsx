@@ -30,8 +30,6 @@ import {
     type EstadoEntrega,
     type MensajeDirector,
 } from "@/lib/mando/chat-director-tipos";
-<<<<<<< HEAD
-=======
 import {
     MAX_VISTOS_CANAL,
     avisoDosMedios,
@@ -42,7 +40,6 @@ import {
     fuenteEspejoParaLectura,
 } from "@/lib/mando/canal-por-espejo";
 import { crearClienteChatsGenesis, TEXTOS_SIN_RED, type ClienteChatsGenesis } from "@/lib/chats-genesis/puerta-chats";
->>>>>>> 48086a18eb (1220 · Reparar bloqueadas: el sistema que fabrica atascos y el trabajo que sigue haciendo falta · BLQ1220Q: Chats de MetaGenesis por el espejo del A1 cuando la Mac no responde, con las pruebas de «Mac caída»)
 import { MensajeDelDirector } from "@/components/mando/chat-director-mensaje";
 import { CompositorDirector, migrarAPresidente, type ModeloOpcion } from "@/components/mando/chat-director-compositor";
 import { BarraEstadoPresidente } from "@/components/mando/barra-estado-presidente";
@@ -529,14 +526,11 @@ export function ChatDirector({ onAbrirAjustes }: ChatDirectorProps = {}) {
                     : <ChevronDown className="h-4 w-4 text-violet-300" aria-hidden />}
                 <MessagesSquare className="h-4 w-4 text-violet-200" aria-hidden />
                 <h2 className="text-sm font-semibold text-white/80">Dirección · chat del director</h2>
-<<<<<<< HEAD
-=======
                 {espejoMacCaida(macRespondio) && espejoDisponible() && (
                     <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-200">
                         ESPEJO A1
                     </span>
                 )}
->>>>>>> 48086a18eb (1220 · Reparar bloqueadas: el sistema que fabrica atascos y el trabajo que sigue haciendo falta · BLQ1220Q: Chats de MetaGenesis por el espejo del A1 cuando la Mac no responde, con las pruebas de «Mac caída»)
             </button>
             {plegado ? null : (
                 <div className="mt-3 flex flex-col gap-2.5">
