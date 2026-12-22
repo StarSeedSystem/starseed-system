@@ -8,7 +8,7 @@ medios como el contenedor de Claude de los créditos disponibles?». Las sesione
 nube (`claude --model <m> --cloud <descripción>`) gastan SOLO el crédito de sesiones en la nube
 (`~/.starseed/credito-claude-nube.json`), no la semana del plan: son un medio más del enjambre.
 
-  alta-capacidad-nube.py lanzar --ids A,B [--modelo claude-opus-5-5] [--seco]
+  alta-capacidad-nube.py lanzar --ids A,B [--modelo claude-opus-5-6] [--seco]
   alta-capacidad-nube.py lanzar --auto [--max N] [--seco]
   alta-capacidad-nube.py seguir [--aplicar]
   alta-capacidad-nube.py ciclo                 # seguir --aplicar + lanzar --auto (lo corre launchd)
@@ -301,6 +301,11 @@ def fuera_por_otros_medios(lista_colas, progreso):
         colas_mac = RN.colas_de_la_tanda_viva(procesos, traer_nube.OLAS)
         tanda = {str(i) for _n, ids_ in colas_mac for i in ids_}
         ajenas = {str(x) for x in (RN.leer_prestadas() or ())}
+        # (22-12) Lo que acaba de irse a GitHub ya viaja, aunque la foto de la Mac lo deje «pendiente» un rato:
+        # MNU1217P salió en un job a las 21:36 y este carril la lanzó otra vez a las 21:44.
+        ahora_ts = time.time()
+        ajenas |= set(RN.en_vuelo(RN.leer_colas_nube(os.path.join(traer_nube.RAIZ, "enjambre", "colas"), ahora_ts), ahora_ts,
+                                  progreso=progreso))
         cedibles = set()
         if tanda:
             cedibles, _lote = RN.cedibles_y_lote(tanda, asignar_huecos.reunir(), lista_colas, progreso, ajenas)
