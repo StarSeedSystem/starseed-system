@@ -188,7 +188,8 @@ def redactar(canal, ctx, aj, aprendido, previas=(), llamar=None):
         base = (os.environ.get("STARSEED_FLOTA_BASE_URL") or "http://127.0.0.1:3001/v1").rstrip("/")
 
         def llamar(modelo, texto):
-            return AS._redactar_con_modelo(texto, clave, base, modelo, None)
+            # Lo normal es un minuto; uno que no contesta en cuatro deja paso al siguiente.
+            return AS._redactar_con_modelo(texto, clave, base, modelo, lambda p, timeout=0: urllib.request.urlopen(p, timeout=240))
         llamar.modelos = modelos_disponibles(base, clave)
     encargo, permitidos, fallos = prompt(canal, ctx, aj, aprendido, previas), F.enlaces(ctx), []
     larga = None  # correcta pero desbordada: se entrega solo si ningún otro modelo se ciñe
