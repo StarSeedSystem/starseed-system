@@ -850,6 +850,124 @@ def aplicar_colab(ahora=None, decidir=None, lanzar=None, decir=None):
         return {"lanzado": False, "motivo": "error %s" % type(e).__name__}
 
 
+# ── Trabajos de GPU para Colab (AUD1217B-C1): solo propone ───────────────────
+COLAB_PROPUESTAS_DIA = 3
+COLAB_REINTENTO_S = 30 * 60
+COLAB_MEDIR_TOPE_S = 60
+
+
+def ruta_propuestas_colab(raiz=None):
+    return os.path.join(raiz or RAIZ, "starseed_memory_root", "salud", "colab-propuestas.json")
+
+
+def _medir_colab():
+    """Estado de Colab en un proceso aparte con tope: su HTTP puede tardar minutos y no debe frenar el ciclo."""
+    r = _correr_real([sys.executable, os.path.join(DIRECTORIO, "medio_colab.py"), "estado"],
+                     segundos=COLAB_MEDIR_TOPE_S)
+    return json.loads(r.stdout)
+
+
+def _colas_en_disco(olas):
+    """[(nombre, tareas)] de `cola-*.json`; una cola ilegible se salta y no frena a las demás."""
+    salida = []
+    for nombre in sorted(os.listdir(olas)):
+        if nombre.startswith("cola-") and nombre.endswith(".json"):
+            d = _leer_json(os.path.join(olas, nombre), None)
+            tareas = d.get("tareas") if isinstance(d, dict) else d
+            if isinstance(tareas, list):
+                salida.append((nombre, tareas))
+    return salida
+
+
+def _propuestas_de_hoy(ruta, ahora):
+    """Lo ya propuesto hoy; vacío si es de otro día. None si el archivo de hoy no se entiende: sin saber
+    cuánto cupo queda, no se propone más hasta mañana."""
+    hoy = time.strftime("%Y-%m-%d", time.localtime(ahora))
+    vacio = {"dia": hoy, "propuestas": [], "descartados": [], "medio": {}}
+    if not os.path.exists(ruta):
+        return vacio
+    d = _leer_json(ruta, None)
+    if isinstance(d, dict) and d.get("dia") != hoy:
+        return vacio
+    if isinstance(d, dict) and isinstance(d.get("propuestas"), list) and isinstance(d.get("descartados"), list):
+        return d
+    modificado = time.strftime("%Y-%m-%d", time.localtime(os.path.getmtime(ruta)))
+    return None if modificado == hoy else vacio
+
+
+def _proponer_colab_con_candado(ahora, raiz, ruta, medir, decir):
+    import colab_usos as CU
+    import guardia_progreso
+
+    nada = {"propuestas": [], "descartados": []}
+    olas = os.path.join(raiz, "starseed_memory_root", "olas")
+    # Un progreso ilegible NO es «todo pendiente»: `leer_para_escribir` falla en vez de dar {}.
+    leido = guardia_progreso.leer_para_escribir(os.path.join(olas, "progreso.json"), intentos=2)
+    progreso = leido["tareas"] if isinstance(leido.get("tareas"), dict) else leido
+    trabajos = CU.trabajos_gpu_pendientes(_colas_en_disco(olas), progreso)
+    if not trabajos:
+        return dict(nada, motivo="no hay trabajos de GPU pendientes")
+    estado = _propuestas_de_hoy(ruta, ahora)
+    if estado is None:
+        return dict(nada, motivo="no se pudo leer lo propuesto hoy")
+    usados = len(estado["propuestas"])
+    if usados >= COLAB_PROPUESTAS_DIA:
+        return dict(nada, motivo="ya se propusieron %d hoy" % usados)
+    vistos = {x.get("id") for x in estado["propuestas"] + estado["descartados"]}
+    nuevos = [t for t in trabajos if t["id"] not in vistos]
+    if not nuevos:
+        return dict(nada, motivo="sin trabajos de GPU nuevos hoy")
+    previo = estado.get("medio") or {}
+    if previo.get("motivo") and ahora - float(previo.get("t") or 0) < COLAB_REINTENTO_S:
+        return dict(nada, motivo=previo["motivo"])
+
+    try:
+        medio = medir()
+        if not isinstance(medio, dict):
+            raise ValueError("estado de Colab sin forma")
+    except (OSError, ValueError, subprocess.SubprocessError) as e:
+        # Fallo del medio, no de los trabajos: no gasta cupo y se anota para no insistir cada 5 min.
+        medio = {"estado": "no_disponible: %s" % type(e).__name__}
+    elegido = CU.elegir_trabajos_colab(nuevos, medio, usados, tope_dia=COLAB_PROPUESTAS_DIA, ahora=ahora)
+    estado["medio"] = {"estado": medio.get("estado"), "motivo": elegido["motivo_global"], "t": ahora}
+    por_id = {t["id"]: t for t in nuevos}
+    propuestas = []
+    for tid in elegido["mandar"]:
+        codigo = CU.codigo_ejecutable(por_id[tid]["archivos"], lambda r: os.path.isfile(os.path.join(raiz, r)))
+        propuestas.append({"id": tid, "tipo": por_id[tid]["tipo"], "codigo": codigo,
+                           "comando": CU.comando_colab(codigo), "t": ahora})
+    estado["propuestas"] += propuestas
+    estado["descartados"] += elegido["descartados"]
+    # Primero se guarda y luego se avisa: si el disco falla, no se repite el aviso cada 5 min.
+    guardia_progreso.escribir(ruta, estado)
+    if propuestas or elegido["descartados"]:
+        decir("director-flujo: %s" % CU.texto_propuesta(propuestas, elegido["descartados"]),
+              quien="director-flujo", tipo="informe")
+    return {"propuestas": propuestas, "descartados": elegido["descartados"], "motivo": elegido["motivo_global"]}
+
+
+def proponer_colab(ahora=None, raiz=None, medir=None, decir=None):
+    """Propone hasta 3 trabajos de GPU al día para Colab y dice por qué los demás no. Nunca lanza ni sube nada.
+
+    Va aparte de `aplicar_colab` (el verificador de main): ni comparte su candado ni gasta su turno.
+    El candado es `flock`: el sistema lo suelta solo si este proceso muere.
+    """
+    try:
+        import fcntl
+
+        ruta = ruta_propuestas_colab(raiz)
+        os.makedirs(os.path.dirname(ruta), exist_ok=True)
+        with open(ruta + ".lock", "a", encoding="utf-8") as candado:
+            try:
+                fcntl.flock(candado, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                return {"propuestas": [], "descartados": [], "motivo": "otra pasada ya lo está mirando"}
+            return _proponer_colab_con_candado(_ahora(ahora), raiz or RAIZ, ruta, medir or _medir_colab,
+                                               decir or _decir_real)
+    except Exception as e:  # noqa: BLE001 — un fallo de Colab o del disco nunca frena el ciclo
+        return {"propuestas": [], "descartados": [], "motivo": "error %s" % type(e).__name__}
+
+
 def aplicar_reabrir_fantasma(foto, ahora, ruta=None):
     """Reabre los fantasmas: marca como pendiente SOLO las tareas en curso sin latido vivo.
 
@@ -1120,6 +1238,7 @@ def main(argv=None):
     res = turno(aplicar=aplicar)
     if aplicar:
         res["colab"] = aplicar_colab()
+        res["colab_propuestas"] = proponer_colab()
     if ver:
         import json as _json
         print(_json.dumps(res, ensure_ascii=False, default=str, indent=1))
