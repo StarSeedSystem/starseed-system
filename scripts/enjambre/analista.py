@@ -1489,8 +1489,10 @@ class Llamador(object):
             self._dormir(min(50.0, queda))
 
     def _lista(self, rol):
+        # (BLQ1220H) La flota llega como función (la viva) o como dict (la ya filtrada). Llamar al
+        # dict lanzaba TypeError, se tragaba aquí y se usaba la flota fija ENTERA: el filtro no valía.
         try:
-            d = self._flota() or {}
+            d = (self._flota() if callable(self._flota) else self._flota) or {}
         except Exception:
             d = {}
         lista = list(d.get(rol) or []) if isinstance(d, dict) else []
@@ -1524,6 +1526,13 @@ class Llamador(object):
                 libre = True
             (con_cupo if libre else llenos).append(par)
         return con_cupo + llenos
+
+    def _candidatos_json(self, lista, excluir, tokens_prompt, ahora):
+        """Los candidatos sanos que aceptan JSON mode; vacío si `llamar_llm` no sabe pedirlo."""
+        if not self._con_json:
+            return []
+        return self._candidatos([par for par in lista if par[0] in PROVEEDORES_JSON_MODE],
+                                excluir, tokens_prompt, ahora)
 
     def _ruta_jev(self, fase, rol, cands, tokens_prompt):
         """Si hay dónde elegir de verdad (≥ 2 proveedores sanos CON cupo entre los primeros),
@@ -1577,7 +1586,8 @@ class Llamador(object):
         kw = {"timeout": timeout}
         if self._con_max:
             kw["max_tokens"] = tope
-        if self._con_json and json_mode:
+        # A quien consta que no lo acepta no se le pide; de una pasarela sin clasificar decide `llamar_llm`.
+        if self._con_json and json_mode and p not in PROVEEDORES_SIN_JSON_MODE:
             kw["json_mode"] = True
         return self._llamar(p, m, prompt, **kw)
 
@@ -1588,7 +1598,9 @@ class Llamador(object):
         hasta que un modelo devuelva algo que `validar(texto)` acepte. Sin nadie sano, espera en
         tramos cortos releyendo la flota cada ~3 min; si ya no queda nadie que pueda volver
         (todo muerto o sin clave), SinProveedor al momento. Con `max_malas_formas`, tras ese
-        número de respuestas sin el JSON pedido, SinFormato: reintento acotado, fallo honesto."""
+        número de respuestas sin el JSON pedido, SinFormato: reintento acotado, fallo honesto.
+        Con `json_mode` solo se prueban los que aceptan JSON mode; si ninguno está disponible
+        ahora, la flota entera (sin pedírselo a quien no lo acepta) antes que esperar."""
         tokens_prompt = estimar_tokens(prompt)
         plazo = self.espera_proveedor_s if espera_max is None else min(self.espera_proveedor_s, espera_max)
         excluir = set(excluir or ())
@@ -1596,6 +1608,7 @@ class Llamador(object):
         ultimo_refresco = self._reloj()
         refrescado_al_vacio = False
         consultado = False
+        avisado_sin_json = False
         malas_formas = 0
         apuesta = None             # (experiencia, par) de Jev, para cerrar el ciclo con lo que pase
         while True:
@@ -1609,7 +1622,12 @@ class Llamador(object):
                     lista = []
             else:
                 lista = self._lista(rol)
-            cands = self._candidatos(lista, excluir, tokens_prompt, ahora)
+            cands = self._candidatos_json(lista, excluir, tokens_prompt, ahora) if json_mode else []
+            if not cands:
+                cands = self._candidatos(lista, excluir, tokens_prompt, ahora)
+                if cands and json_mode and self._con_json and not avisado_sin_json:
+                    avisado_sin_json = True
+                    self._log("%s: nadie con JSON mode disponible; uso la flota entera" % fase)
             if not cands:
                 if not self._recuperables(lista, excluir, tokens_prompt, ahora):
                     if self._refrescar and not refrescado_al_vacio:
@@ -1714,6 +1732,9 @@ CARPETA_AGENTES = os.path.join("starseed_memory_root", "imaginacion", "agentes")
 # Proveedores que soportan JSON mode (respuesta en formato JSON nativo via API).
 # Debe coincidir con MODO_JSON en starseed-enjambre.py para que json_mode=True funcione.
 PROVEEDORES_JSON_MODE = {"nim", "groq", "openrouter", "gemini"}
+# Los conocidos que NO lo aceptan: nunca se les pide.
+PROVEEDORES_SIN_JSON_MODE = {"xkiro", "tokenrouter", "aihubmix", "llm7", "antigravity", "freetheai", "codex",
+                             "opencode", "freellmapi", "apinex", "abliteration", "privado"}
 _NOMBRE_SALIDA = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,159}\.json$")
 TIPOS_PROPUESTA = ("codigo", "diseno", "contenido", "investigacion", "otro")
 IMPORTANCIAS = {"baja": "baja", "low": "baja", "media": "media", "medium": "media", "normal": "media",
