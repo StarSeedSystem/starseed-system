@@ -232,6 +232,7 @@ describe("pausar / reanudar / estaPausado", () => {
 describe("cargarPortapapeles / guardarPortapapeles", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubGlobal("window", {});
   });
 
   it("guarda y carga el estado correctamente", () => {
@@ -290,10 +291,7 @@ describe("cargarPortapapeles / guardarPortapapeles", () => {
   });
 
   it("no hace nada si window no está definido (SSR)", () => {
-    // Simular entorno sin window
-    const originalWindow = global.window;
-    // @ts-ignore
-    delete global.window;
+    vi.stubGlobal("window", undefined);
 
     const estado: EstadoPortapapeles = {
       historial: [{ id: "1", texto: "prueba", timestamp: Date.now(), fijada: false }],
@@ -307,7 +305,6 @@ describe("cargarPortapapeles / guardarPortapapeles", () => {
     expect(cargado.historial).toEqual([]);
     expect(cargado.pausado).toBe(false);
 
-    // Restaurar window
-    global.window = originalWindow;
+    vi.unstubAllGlobals();
   });
 });
