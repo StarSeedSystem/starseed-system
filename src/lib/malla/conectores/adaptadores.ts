@@ -19,7 +19,10 @@ export interface DepsAdaptador {
   fuente?: () => Promise<EnlaceDisponible[]>;
 }
 
-const ETIQUETAS: Record<TipoEnlace, string> = {
+/** Los siete medios de siempre. Reticulum no es uno de ellos: lo enchufa `conector-reticulum.ts` con su motor. */
+type TipoBase = Exclude<TipoEnlace, "reticulum">;
+
+const ETIQUETAS: Record<TipoBase, string> = {
   local: "WebRTC local (sin internet)",
   nativo: "Red local de la app nativa (TCP 47071 · Wi‑Fi directo)",
   ble: "Bluetooth directo",
@@ -29,7 +32,7 @@ const ETIQUETAS: Record<TipoEnlace, string> = {
   lora: "Radio LoRa (Meshtastic)",
 };
 
-export const TIPOS_BASE: TipoEnlace[] = ["local", "nativo", "ble", "cuenta", "par", "rele", "lora"];
+export const TIPOS_BASE: TipoBase[] = ["local", "nativo", "ble", "cuenta", "par", "rele", "lora"];
 
 let memo: { t: number; p: Promise<EnlaceDisponible[]> } | null = null;
 
@@ -47,7 +50,7 @@ async function fuenteGlobal(): Promise<EnlaceDisponible[]> {
   }
 }
 
-export function crearConectorBase(tipo: TipoEnlace, deps: DepsAdaptador = {}): ConectorMedio {
+export function crearConectorBase(tipo: TipoBase, deps: DepsAdaptador = {}): ConectorMedio {
   const fuente = deps.fuente ?? fuenteGlobal;
   return {
     id: tipo,
