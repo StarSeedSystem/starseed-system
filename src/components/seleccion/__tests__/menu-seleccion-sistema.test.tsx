@@ -4,7 +4,8 @@ import "@testing-library/jest-dom/vitest";
 
 const push = vi.fn();
 const speak = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+const ruta = vi.hoisted(() => ({ actual: "/" }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }), usePathname: () => ruta.actual }));
 vi.mock("@/components/aurora/aurora-provider", () => ({
   useAurora: () => ({ speak, activePersonality: undefined }),
 }));
@@ -14,12 +15,19 @@ import { MenuSeleccionSistema } from "../menu-seleccion-sistema";
 import { MenuTexto } from "@/components/traduccion/menu-texto";
 import { getSaved } from "@/lib/library-store";
 import { tomarTextoPendiente } from "@/lib/seleccion/puente-astraura";
+import { agregarResaltado, leerResaltados } from "@/lib/seleccion/resaltados";
+import { toast } from "sonner";
 
 const RECT = { top: 120, bottom: 140, left: 40, right: 240, width: 200, height: 20, x: 40, y: 120, toJSON: () => ({}) };
 
 beforeEach(() => {
   push.mockReset();
   speak.mockReset();
+  vi.mocked(toast.success).mockClear();
+  vi.mocked(toast.error).mockClear();
+  vi.mocked(toast.message).mockClear();
+  ruta.actual = "/";
+  window.history.replaceState(null, "", "/");
   localStorage.clear();
   tomarTextoPendiente();
   // jsdom no calcula cajas: se fija una para que el menú sepa dónde ponerse.
@@ -213,5 +221,102 @@ describe("MenuSeleccionSistema", () => {
     expect(menu).toHaveTextContent("Investigar en el navegador");
     // el menú flotante cede el sitio: no hay dos a la vez
     expect(screen.queryByRole("menu", { name: "Acciones del texto seleccionado" })).toBeNull();
+  });
+
+  /** Selecciona el tramo [inicio, fin) de un párrafo nuevo y pulsa «Más» › «Resaltar». */
+  async function resaltarTramo(texto: string, inicio: number, fin: number) {
+    const p = document.createElement("p");
+    p.textContent = texto;
+    document.body.append(p);
+    const rango = document.createRange();
+    rango.setStart(p.firstChild!, inicio);
+    rango.setEnd(p.firstChild!, fin);
+    const sel = document.getSelection()!;
+    sel.removeAllRanges();
+    sel.addRange(rango);
+    act(() => {
+      document.dispatchEvent(new Event("selectionchange"));
+    });
+    const menu = await menuAbierto();
+    fireEvent.click(menu.querySelector('[aria-label="Más acciones"]') as HTMLElement);
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Resaltar" }));
+  }
+
+  it("Resaltar guarda el texto y su contexto en la ruta actual, y avisa", async () => {
+    window.history.replaceState(null, "", "/biblioteca");
+    render(<MenuSeleccionSistema />);
+    // «malla » con el espacio final: se guarda recortado y el espacio pasa al contexto.
+    await resaltarTramo("La malla cristalina", 3, 9);
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Resaltado guardado"));
+    expect(leerResaltados(localStorage, "/biblioteca")).toEqual([
+      expect.objectContaining({ texto: "malla", antes: "La ", despues: " cristalina", color: "amarillo" }),
+    ]);
+    expect(leerResaltados(localStorage, "/")).toEqual([]);
+  });
+
+  it("el segundo resaltado de la ruta usa otro color y repetir uno no lo duplica", async () => {
+    render(<MenuSeleccionSistema />);
+    await resaltarTramo("Primera idea", 0, 7);
+    await resaltarTramo("Segunda idea", 0, 7);
+    await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(2));
+    await resaltarTramo("Segunda idea", 0, 7);
+    await waitFor(() => expect(toast.message).toHaveBeenCalledWith("Ese texto ya estaba resaltado"));
+    expect(leerResaltados(localStorage, "/").map((r) => r.color)).toEqual(["amarillo", "verde"]);
+  });
+
+  it("si el almacén está lleno no dice que guardó", async () => {
+    render(<MenuSeleccionSistema />);
+    const espia = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("lleno", "QuotaExceededError");
+    });
+    try {
+      await resaltarTramo("Sin sitio", 0, 3);
+      await waitFor(() => expect(toast.error).toHaveBeenCalled());
+      expect(toast.success).not.toHaveBeenCalled();
+    } finally {
+      espia.mockRestore();
+    }
+  });
+
+  it.each([false, true])("dentro de un textarea (solo lectura: %s) no sale Resaltar", async (soloLectura) => {
+    render(<MenuSeleccionSistema />);
+    const campo = document.createElement("textarea");
+    campo.value = "texto del campo";
+    campo.readOnly = soloLectura;
+    document.body.append(campo);
+    campo.focus();
+    campo.setSelectionRange(0, 5);
+    act(() => {
+      document.dispatchEvent(new Event("selectionchange"));
+    });
+    const menu = await menuAbierto();
+    fireEvent.click(menu.querySelector('[aria-label="Más acciones"]') as HTMLElement);
+    expect(await screen.findByRole("menuitem", { name: "Seleccionar todo" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Resaltar" })).toBeNull();
+  });
+
+  it("pinta los resaltados al montar y, al cambiar de ruta, solo los de la nueva", () => {
+    class ResaltadoFalso extends Set<Range> {}
+    const highlights = new Map<string, ResaltadoFalso>();
+    vi.stubGlobal("CSS", { highlights, Highlight: ResaltadoFalso });
+    try {
+      const p = document.createElement("p");
+      p.textContent = "uno dos";
+      document.body.append(p);
+      const datos = { antes: "", despues: "", color: "amarillo" } as const;
+      agregarResaltado(localStorage, "/", { ...datos, texto: "uno" }, 1);
+      agregarResaltado(localStorage, "/otra", { ...datos, texto: "dos" }, 2);
+      const pintados = () => [...(highlights.get("starseed-resaltado-amarillo") ?? [])].map((r) => r.toString());
+
+      const { rerender } = render(<MenuSeleccionSistema />);
+      expect(pintados()).toEqual(["uno"]);
+
+      window.history.replaceState(null, "", "/otra");
+      ruta.actual = "/otra";
+      rerender(<MenuSeleccionSistema />);
+      expect(pintados()).toEqual(["dos"]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
