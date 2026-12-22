@@ -1574,6 +1574,9 @@ def _revisar_y_procesar_sintesis_diaria() -> None:
             
         if ya_procesado(fecha):
             return
+        import sintesis_canales
+        if sintesis_canales.motor_manda() and not sintesis_canales.ajustes("audiovisual")["audio"]:
+            return  # SIN1222: apagó los formatos de la síntesis de diseño
         log(f"Nueva síntesis diaria detectada: {fecha} ({nombre})")
         decir(f"🔄 Nueva síntesis diaria detectada: {fecha}. Iniciando procesamiento multiformato...")
         indice = _procesar_multiformato_con_degradacion(fecha)
@@ -1632,6 +1635,10 @@ def _ejecutar_respaldo_si_es_hora() -> None:
         from datetime import datetime, timezone
         dt = datetime.fromtimestamp(time.time(), timezone.utc)
         hora_decimal = dt.hour + dt.minute / 60.0
+
+    import sintesis_canales
+    if sintesis_canales.motor_manda():
+        return  # SIN1222: la entrega el motor por canales; dos respaldos serían dos síntesis
 
     HORA_RESPALDO = 8.5  # 08:30
     VENTANA_MIN = 0.25   # ±15 min
@@ -2124,6 +2131,15 @@ def _enviar_tarjeta_entendido(texto: str, update_id: int) -> None:
         actualizar(update_id, message_id=msg_id)
 
 
+def _atender_sintesis(upd: dict[str, Any]) -> bool:
+    """SIN1222: botones y órdenes de la síntesis de diseño (pausar, modificar, elegir). `/sintesis contexto` sigue donde estaba."""
+    import sintesis_canales as SC
+    texto = str((upd.get("message") or {}).get("text") or "")
+    if re.match(r"/s[ií]ntesis\s+contexto", texto) or (texto.startswith("/") and not SC.motor_manda()):
+        return False  # sin motor, `/sintesis` sigue lanzando el respaldo de siempre
+    return SC.atender("audiovisual", upd, tg, datetime.datetime.now(datetime.timezone.utc))
+
+
 def recibir(upd: dict[str, Any]) -> None:
     cb = upd.get("callback_query")
     if cb:
@@ -2131,12 +2147,16 @@ def recibir(upd: dict[str, Any]) -> None:
         if chat_cb and chat_cb != CHAT:
             log("ignoro un callback de otro chat")
             return
+        if chat_cb and _atender_sintesis(upd):
+            return
         CC.atender_callback(upd, responder_fn=_caso_responder, pedir_fn=_caso_pedir_cambios,
                             editar_fn=lambda mid, tarjeta: editar(mid, tarjeta))
         return
     m = upd.get("message") or {}
     if str((m.get("chat") or {}).get("id")) != CHAT:
         log("ignoro un mensaje de otro chat")
+        return
+    if _atender_sintesis(upd):
         return
     texto = (m.get("text") or m.get("caption") or "").strip()
     if not texto:

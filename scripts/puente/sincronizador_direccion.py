@@ -48,6 +48,8 @@ if AQUI not in sys.path:
 
 import director_chat
 import director_presidente
+import sintesis_canales
+import sintesis_canales_enlace
 try:
     import canal_direccion
 except ImportError:
@@ -832,6 +834,7 @@ def recoger_maggacortex_telegram(
     archivos: Iterable[str] = ARCHIVOS_ENV_DEFECTO,
     orden_fn: Optional[Callable[..., Optional[str]]] = None,
     responder_fn: Optional[Callable[[str], Any]] = None,
+    aviso_sintesis_fn: Optional[Callable[[str, Dict[str, Any]], Any]] = None,
 ) -> int:
     """Recoge mensajes entrantes del bot del canal `principal` (`@starseed_neurocortex_bot`).
 
@@ -911,6 +914,11 @@ def recoger_maggacortex_telegram(
     for upd in sorted(updates, key=lambda u: int(u.get("update_id") or 0)):
         uid = int(upd.get("update_id") or 0)
         estado["maggacortex_tg_offset"] = max(int(estado.get("maggacortex_tg_offset") or 0), uid + 1)
+        if sintesis_canales.es_propio(upd):  # SIN1222: botones y órdenes de la síntesis, los atiende su motor
+            origen_sin = (upd.get("callback_query") or {}).get("message") or upd.get("message") or {}
+            if cid_aut and str((origen_sin.get("chat") or {}).get("id") or "") == cid_aut:
+                (aviso_sintesis_fn or sintesis_canales_enlace.dejar_aviso)("principal", upd)
+            continue
         msg = upd.get("message") or upd.get("edited_message")
         if not isinstance(msg, dict):
             continue
