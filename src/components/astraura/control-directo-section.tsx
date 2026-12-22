@@ -58,6 +58,8 @@ import {
 import { estadoPreparacion } from "@/lib/control-directo/preparacion";
 import { informeDiagnostico, type DatosInforme } from "@/lib/control-directo/informe";
 import { PanelDiagnostico } from "@/components/aurora/control-directo/panel-diagnostico";
+import type { Invocar } from "@/lib/control-directo/puerta-propia";
+import { PuertaNativaPropia } from "./puerta-nativa-propia";
 
 const ETIQUETA_NIVEL: Record<string, string> = {
   ninguno: "Sin acceso",
@@ -108,9 +110,11 @@ export interface ControlDirectoSectionProps {
   alExportar?: (nombreArchivo: string, texto: string) => void;
   /** Para pruebas: qué hacer al hacer clic en "Probar voz" (por defecto, no-op). */
   alHablar?: () => void;
+  /** Para pruebas: el `invoke` de Tauri de la puerta nativa propia (por defecto, el de la app; `null` = navegador). */
+  invocarNativo?: Invocar | null;
 }
 
-export function ControlDirectoSection({ compact, ahora, alExportar, alHablar }: ControlDirectoSectionProps) {
+export function ControlDirectoSection({ compact, ahora, alExportar, alHablar, invocarNativo }: ControlDirectoSectionProps) {
   const [a, setA] = useState<AjustesControlDirecto>(() => leerAjustesControl());
   const [pendienteSalida, setPendienteSalida] = useState<{ capa: CapaControl; politica: PoliticaCapa } | null>(null);
   const [nombrePerfil, setNombrePerfil] = useState("Mi perfil de control");
@@ -506,6 +510,10 @@ export function ControlDirectoSection({ compact, ahora, alExportar, alHablar }: 
               </select>
             </label>
           </div>
+        </Seccion>
+
+        <Seccion titulo="Este aparato" nota="Actuar fuera de StarSeed OS, en este aparato. Es un ajuste local: no viaja con tu cuenta ni con los perfiles.">
+          <PuertaNativaPropia invocar={invocarNativo} />
         </Seccion>
 
         <Seccion titulo="Compañero en pantalla">
