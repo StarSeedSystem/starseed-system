@@ -33,6 +33,9 @@ import type { EstadoFinal, EventoSesion, LineaPlan, ResultadoSesion } from "./se
 import { CapaTinta } from "./tinta";
 import type { Orden } from "./gramatica-tipos";
 import type { ResultadoTinta } from "./tinta";
+import { esPalabraDeParada } from "./voz-texto";
+import { respuestaSiNo } from "./confirmacion-voz";
+import { crearControlBargeIn, type ControlBargeIn } from "./voz";
 
 export type EstadoCompanero =
   | "inactivo"
@@ -177,6 +180,8 @@ export class ControladorControlUI {
   private temporizadorQuieto: ReturnType<typeof setTimeout> | null = null;
   /** Motivo por el que no se pudo guardar el registro (`null`: guardado o nada que guardar). */
   private guardado: Promise<string | null> = Promise.resolve(null);
+  /** Control de interrupción por voz (barge-in) mientras Astraura habla. */
+  private bargeIn: ControlBargeIn | null = null;
   /** Registro local de las sesiones del orbe y del dock: nunca se envía; al cerrar se guarda cifrado. */
   readonly registro = registroDeEventos({ tokens: () => this.control?.resultado?.tokens ?? NaN });
 
@@ -374,6 +379,7 @@ export class ControladorControlUI {
     const modo = primerEnsayo ? "ensayo" : modoEfectivo(a, { pedido: this.estado.modo });
     const gen = ++this.generacion;
     this.olvidarEspera();
+    this.desactivarBargeIn();
     this.poner({
       abierta: true,
       peticion,
