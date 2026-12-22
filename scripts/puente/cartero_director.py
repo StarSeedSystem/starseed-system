@@ -29,6 +29,7 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import contactos_canal  # noqa: E402
+import sintesis_canales_enlace  # noqa: E402
 import director_chat
 import director_presidente  # DIR1111G
 import fichas_canales  # DIR1121: la ficha única de cada canal
@@ -1080,6 +1081,10 @@ def pasada(estado, raiz=None, despachador=None):
                 contactos_canal.latido(estado)  # CON1222I: Telegram del canal y su director
             except Exception as e:  # noqa: BLE001 — un fallo de este canal no para al cartero
                 print("[cartero] contactos: %s" % type(e).__name__, flush=True)
+            try:
+                sintesis_canales_enlace.lanzar_si_toca()  # SIN1222: datos al motor del A1 y recados de vuelta
+            except Exception as e:  # noqa: BLE001
+                print("[cartero] síntesis: %s" % type(e).__name__, flush=True)
         registros = registros_de_la_pasada(raiz=raiz)  # DIR1212 AG3: persona 24 h siempre a la vista
         if sincronizado_local:
             sincronizador_direccion.espejar_a_telegram_direccion(registros, estado, cfg_pres)

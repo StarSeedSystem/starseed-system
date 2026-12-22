@@ -29,7 +29,7 @@ CTX_KEYS = {
     "referencias": ("imaginacion", "informes"),
     "actividad": ("resumen_actividad", "informes"),
     "ideas": ("imaginacion", "informes", "rotacion_categorias"),
-    "guiones": ("rotacion_videos", "rotacion_contactos", "imaginacion"),
+    "guiones": ("rotacion_videos", "imaginacion"),
     "youtube": ("rotacion_videos", "rotacion_categorias", "imaginacion", "fichas_youtube"),
 }
 

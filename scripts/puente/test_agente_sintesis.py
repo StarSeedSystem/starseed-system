@@ -828,14 +828,14 @@ class TestSeccionesAlcance1113(unittest.TestCase):
         self.assertIn("Rotación diaria: **nostr**", manana)
         self.assertNotEqual(hoy, manana)
 
-    def test_prompt_respaldo_pide_las_tres_secciones_y_la_aprobacion(self):
-        prompt = A._prompt_respaldo(ctx_base(), FECHA)
-        for seccion in ("GitHub y comunidad técnica",
-                        "Alcance: contactos y mensajes para aprobar",
-                        "Promoción y canales"):
-            self.assertIn(seccion, prompt)
-        self.assertIn("/alcance", prompt)
-        self.assertIn("nada se publica", prompt)
+    def test_prompt_respaldo_es_solo_de_diseno(self):
+        """SIN1222: contactos y difusión tienen su propia síntesis."""
+        ctx = {**ctx_base(), "rotacion": {"videos": ["v1"], "contactos": ["Contacto de prueba"]}}
+        prompt = A._prompt_respaldo(ctx, FECHA)
+        self.assertIn("SOLO de diseño", prompt)
+        for ajeno in ("Alcance: contactos", "Promoción y canales", "/alcance", "Contacto de prueba"):
+            self.assertNotIn(ajeno, prompt)
+        self.assertIn("v1", prompt)
         self.assertLessEqual(len(prompt), A.TOPE_PROMPT)
 
 

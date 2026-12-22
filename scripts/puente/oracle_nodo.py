@@ -148,6 +148,9 @@ CLAVES_A1 = (
     # (IND1029G) El gateway de Hermes del A1 enciende Telegram SOLO cuando es líder; el token
     # y el chat del dueño viajan como nombres, nunca como valores en el repo.
     "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID",
+    # (SIN1222) El motor de las síntesis por canal vive en el A1: entrega en Contactos y en el Principal.
+    "TELEGRAM_CONTACTOS_BOT_TOKEN", "TELEGRAM_CONTACTOS_CHAT_ID",
+    "TELEGRAM_MAGGACORTEX_BOT_TOKEN", "TELEGRAM_MAGGACORTEX_CHAT_ID",
     # (PDA1011) La puerta de datos que vive en este mismo A1: su URL pública (el nodo de MetaGenesis
     # entra con su llave, sin ficha) y la ficha `bus` del enjambre para publicar el bus por ella.
     "PUERTA_DATOS_URL", "PUERTA_DATOS_FICHA_ENJAMBRE",
@@ -758,7 +761,7 @@ def plan_direccion(activo=False, raiz=RAIZ_DIRECCION_A1):
 UNIDADES_AJENAS_DIRECCION = (
     "starseed-bitnet", "starseed-colibri", "a1-freellmapi", "starseed-puerta-datos",
     "starseed-metagenesis", "starseed-medio", "starseed-genesis", "starseed-metageminis",
-    "starseed-automejora", "starseed-vigia-modelos",
+    "starseed-automejora", "starseed-vigia-modelos", "starseed-sintesis-canales", "starseed-sintesis-contactos",
 )
 UNIDAD_DIRECCION_SERVICIO = "starseed-direccion.service"
 

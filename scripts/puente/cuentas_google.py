@@ -21,7 +21,7 @@ Uso: python3 scripts/puente/cuentas_google.py importar [ruta] | alta alex|fundac
 """
 import json, os, re, secrets, socket, sys, time, webbrowser
 
-from cuentas_google_env import (ALIAS, DESCARGAS, DIR_CUENTAS, RUTAS_ENV, TOKEN_URL, cliente_id_secret,
+from cuentas_google_env import (ALIAS, DESCARGAS, DIR_CUENTAS, RUTAS_ENV, TOKEN_URL, cliente_id_secret, leer_ficha,
                                 correo_de, escribir_json, huella, localizar_cliente, poner_en_env,
                                 url_autorizacion)
 
@@ -151,10 +151,8 @@ def token(alias, pedir, dir_cuentas=DIR_CUENTAS, rutas=RUTAS_ENV, forzar=False):
     import urllib.error
 
     destino = os.path.join(dir_cuentas, alias + ".json")
-    if not os.path.exists(destino):
-        return None
-    ficha = json.load(open(destino, encoding="utf-8"))
-    if not ficha.get("refresh_token"):
+    ficha = leer_ficha(destino)
+    if not ficha or not ficha.get("refresh_token"):
         return None
     if not forzar and ficha.get("caduca", 0) > time.time() + 60:
         return ficha.get("access_token")
@@ -194,7 +192,7 @@ def estado(dir_cuentas=DIR_CUENTAS, rutas=RUTAS_ENV):
     filas = []
     for alias in aliases:
         destino = os.path.join(dir_cuentas, alias + ".json")
-        ficha = json.load(open(destino, encoding="utf-8")) if os.path.exists(destino) else None
+        ficha = leer_ficha(destino)
         cid, _ = cliente_id_secret(rutas)
         err_ren = str((ficha or {}).get("error_renovacion") or "").strip()
         vivo = bool(ficha and ficha.get("refresh_token") and (ficha.get("client_id") or cid) and not err_ren)
