@@ -74,7 +74,17 @@ jobs:
         # (2026-10-08) NO `npm run build`: el script de package.json fija NODE_OPTIONS=4096 en la
         # propia orden y pisaba el 8192 de aquí abajo, así que el build seguía muriendo por memoria
         # (runs 37709017023 y anteriores). Mismo prebuild (version.json) y el mismo next build.
-        run: npm run prebuild && npx next build
+        # (A1C1222D) `time -v` anota el pico de memoria del proceso MAYOR del build (no la suma de sus hijos). Va dentro de
+        # `.next` para no cambiar la raíz del artefacto, y lo lee build_de_ci.py. Medir nunca tumba el build.
+        run: |
+          MEDIR=(); INFORME="$RUNNER_TEMP/next-build-memoria.txt"
+          if [ -x /usr/bin/time ]; then MEDIR=(/usr/bin/time -v -o "$INFORME"); fi
+          npm run prebuild
+          "${MEDIR[@]}" npx next build
+          PICO_KB=$(sed -n 's/.*Maximum resident set size (kbytes): \([0-9][0-9]*\).*/\1/p' "$INFORME" 2>/dev/null || true)
+          if [ -n "$PICO_KB" ]; then
+            echo "{\"pico_mb\": $((PICO_KB / 1024)), \"heap_mb\": ${NODE_OPTIONS##*=}}" | tee .next/pico-memoria.json || true
+          fi
         env:
           # (2026-10-07) Con 4096 el build moría por memoria («JavaScript heap out of memory»,
           # exit 134) desde hace días: CI en rojo en todos los push a main. La máquina de
