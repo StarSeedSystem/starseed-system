@@ -111,7 +111,7 @@ class CicloDeLanzamiento(Entorno):
         filas = cli.lanzar(ids=["T1"], ahora=AHORA, lanzador=lz, decir=lambda *_: None)
         self.assertEqual(len(filas), 1)
         orden = lz.llamadas[0]
-        self.assertEqual(orden[:4], ["claude", "--model", "sonnet", "--cloud"])
+        self.assertEqual(orden[:4], ["claude", "--model", "claude-sonnet-5-6", "--cloud"])
         self.assertIn("Haz {uno}.", orden[4])
         self.assertEqual(self._progreso()["T1"]["estado"], "reasignada")
         self.assertEqual(self._progreso()["T1"]["medio"], "claude-nube")
@@ -124,7 +124,7 @@ class CicloDeLanzamiento(Entorno):
     def test_modelo_forzado_por_opcion(self):
         lz = Lanzador()
         cli.lanzar(ids=["T1"], modelo="claude-opus-5-5", ahora=AHORA, lanzador=lz, decir=lambda *_: None)
-        self.assertEqual(lz.llamadas[0][2], "claude-opus-5-5")
+        self.assertEqual(lz.llamadas[0][2], "claude-opus-5-6")
         self.assertEqual(self._registro()[0]["coste_usd"], 3.0)
 
     def test_salida_sin_sesion_devuelve_a_pendiente(self):
@@ -147,7 +147,7 @@ class Auto(Entorno):
         lz = Lanzador()
         filas = cli.lanzar(auto=True, ahora=AHORA, lanzador=lz, decir=lambda *_: None, fuera_de_otros=set)
         self.assertEqual([f["tarea"] for f in filas], ["T2", "T1"])
-        self.assertEqual([f["modelo"] for f in filas], ["claude-opus-5-5", "sonnet"])
+        self.assertEqual([f["modelo"] for f in filas], ["claude-opus-5-6", "sonnet"])
 
     def test_auto_respeta_el_maximo(self):
         self._pon_env("STARSEED_ALTA_NUBE_MAX", "1")
@@ -255,6 +255,18 @@ class Ciclo(Entorno):
         self.assertEqual((v["lanzadas_hoy"], v["gastado_hoy_usd"]), (1, 1.0))
         self.assertGreater(v["presupuesto_hoy_usd"], 0)
         self.assertTrue(v["sesiones"][0]["url"].startswith("https://claude.ai/code/session_"))
+
+
+class YaViajaEnGitHub(unittest.TestCase):
+    def test_lo_que_acaba_de_irse_a_github_no_se_lanza_otra_vez(self):
+        """22-12: MNU1217P salió en un job de GitHub y ocho minutos después también en una sesión de Claude."""
+        import repartir_nube as RN
+        from unittest import mock
+        reciente = "cola-nube-%s.json" % time.strftime("%Y%m%d-%H%M", time.localtime(time.time() - 480))
+        with mock.patch.object(RN, "leer_colas_nube", return_value=[(reciente, ["T1"])]), \
+                mock.patch.object(RN, "leer_prestadas", return_value=["T2"]), \
+                mock.patch.object(RN, "colas_de_la_tanda_viva", return_value=[]):
+            self.assertEqual(cli.fuera_por_otros_medios([], {}), {"T1", "T2"})
 
 
 class LanzarAutoSinSesionDelCli(Entorno):
@@ -383,7 +395,7 @@ class Logica(unittest.TestCase):
 
     def test_orden_cli_y_rechazos(self):
         self.assertEqual(L.orden_cli("claude-opus-5-5", "carril"),
-                         ["claude", "--model", "claude-opus-5-5", "--cloud", "carril"])
+                         ["claude", "--model", "claude-opus-5-6", "--cloud", "carril"])
         for modelo, descripcion in (("-cloud", "algo"), ("m", ""), ("m", "   ")):
             with self.assertRaises(ValueError):
                 L.orden_cli(modelo, descripcion)

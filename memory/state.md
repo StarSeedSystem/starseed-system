@@ -4608,3 +4608,10 @@ FileVault, Android apagado) se explica. Contrato: `architecture/encendido-tras-c
 
 ### Pendiente / Próximos pasos
 - Prueba física en la Maggabox (desenchufar 30 s). Es capa nativa: llega a los aparatos con una compilación aprobada por Maggasukha.
+
+---
+
+## 2026-12-22 — DSM1222 · Reticulum, reglas de radio y programas de DataSlayerMedia
+**Sesión por:** Claude (nube), rama `claude/dataslayer-1222`.
+**Resumen ejecutivo:** conector Reticulum con motor inyectado (apagado de fábrica), probado con `personal-rns` 0.3.7 en Chrome a través de un nodo, sin antenas. Fichas y reglas de HaLow, onda corta y satélite. Ocho programas en la Biblioteca.
+**Pendiente:** colas DSM1222 (`architecture/dataslayer-internet-multicapa-1222.md`) y CON1222, el canal de contactos de punta a punta, que van directas a `starseed_memory_root/olas/` (`cola-direccion-1222-*.json`). Sin confirmar: Reticulum oficial 1.6.2.

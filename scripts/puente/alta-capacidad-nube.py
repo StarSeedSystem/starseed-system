@@ -8,7 +8,7 @@ medios como el contenedor de Claude de los créditos disponibles?». Las sesione
 nube (`claude --model <m> --cloud <descripción>`) gastan SOLO el crédito de sesiones en la nube
 (`~/.starseed/credito-claude-nube.json`), no la semana del plan: son un medio más del enjambre.
 
-  alta-capacidad-nube.py lanzar --ids A,B [--modelo claude-opus-5-5] [--seco]
+  alta-capacidad-nube.py lanzar --ids A,B [--modelo claude-opus-5-6] [--seco]
   alta-capacidad-nube.py lanzar --auto [--max N] [--seco]
   alta-capacidad-nube.py seguir [--aplicar]
   alta-capacidad-nube.py ciclo                 # seguir --aplicar + lanzar --auto (lo corre launchd)
@@ -301,6 +301,11 @@ def fuera_por_otros_medios(lista_colas, progreso):
         colas_mac = RN.colas_de_la_tanda_viva(procesos, traer_nube.OLAS)
         tanda = {str(i) for _n, ids_ in colas_mac for i in ids_}
         ajenas = {str(x) for x in (RN.leer_prestadas() or ())}
+        # (22-12) Lo que acaba de irse a GitHub ya viaja, aunque la foto de la Mac lo deje «pendiente» un rato:
+        # MNU1217P salió en un job a las 21:36 y este carril la lanzó otra vez a las 21:44.
+        ahora_ts = time.time()
+        ajenas |= set(RN.en_vuelo(RN.leer_colas_nube(os.path.join(traer_nube.RAIZ, "enjambre", "colas"), ahora_ts), ahora_ts,
+                                  progreso=progreso))
         cedibles = set()
         if tanda:
             cedibles, _lote = RN.cedibles_y_lote(tanda, asignar_huecos.reunir(), lista_colas, progreso, ajenas)
@@ -320,6 +325,22 @@ def _potenciado():
         return PC.activo("claude-nube")
     except Exception:  # noqa: BLE001 — sin el módulo, el ritmo de siempre
         return False
+
+
+def _plan(credito, ahora):
+    """(NIV1222A) (nivel, motivo del freno) si, sin crédito de nube, el nivelador deja lanzar con el uso del plan."""
+    if L.cupo_nube(credito, ahora, 0)[0]:
+        return None, ""
+    try:
+        import nivelador_claude
+
+        nivel = nivelador_claude.ajustes()
+        if not (nivel and nivel["activo"] and nivel["nube_vivas"]):
+            return None, ""
+        puede, motivo = nivelador_claude.claude_puede()
+        return (nivel, "") if puede else (None, motivo)
+    except Exception:  # noqa: BLE001 — sin nivelador, solo con crédito
+        return None, ""
 
 
 def _preguntar(detalle, gasto):
@@ -349,9 +370,12 @@ def lanzar(ids=None, modelo=None, seco=False, auto=False, maximo=None, ahora=Non
     historial = leer_historial()
     credito = dict(_leer_json(CREDITO, {}) or {})
     credito["restante_usd"] = L.restante_estimado(credito, historial)
-    ok, motivo, hoy = L.cupo_nube(credito, ahora, vivas, max_vivas=tope, potenciado=pot)
+    nivel, freno = _plan(credito, ahora)
+    if nivel:
+        tope, dia_tope = nivel["nube_vivas"], nivel["nube_dia"]
+    ok, motivo, hoy = L.cupo_nube(credito, ahora, vivas, max_vivas=tope, potenciado=pot, plan=bool(nivel))
     if not ok:
-        decir("sin cupo: %s" % motivo)
+        decir("sin cupo: %s" % (freno or motivo))
         return []
     inicio = inicio_del_dia(ahora)
     lanzadas_hoy = L.lanzadas_desde(historial, inicio)
@@ -386,7 +410,7 @@ def lanzar(ids=None, modelo=None, seco=False, auto=False, maximo=None, ahora=Non
         if not plan:
             decir("nada que lanzar: %d candidatas, %d/%d vivas, %.2f de %.2f $ gastados hoy, %d de %d lanzamientos hoy"
                   % (len(cands), vivas, tope, gastado, hoy, lanzadas_hoy, dia_tope))
-            if not pot:
+            if not pot and not nivel:
                 pregunta = L.pregunta_ritmo(len(cands), vivas, tope, hoy, gastado, lanzadas_hoy, dia_tope,
                                             L.cupo_nube(credito, ahora, 0, max_vivas=99, potenciado=True)[2])
                 if pregunta:
@@ -409,7 +433,7 @@ def lanzar(ids=None, modelo=None, seco=False, auto=False, maximo=None, ahora=Non
             plan.append((t, cola, m, L.coste_estimado(m)))
     hechas = []
     for t, cola, m, _ in plan:
-        ok, motivo, _ = L.cupo_nube(credito, ahora, vivas, max_vivas=tope, potenciado=pot)
+        ok, motivo, _ = L.cupo_nube(credito, ahora, vivas, max_vivas=tope, potenciado=pot, plan=bool(nivel))
         if not ok:
             decir("paro: %s" % motivo)
             break
@@ -497,7 +521,10 @@ def ver(ahora=None):
     declarado = credito.get("restante_usd")
     credito["restante_usd"] = L.restante_estimado(credito, historial)
     vivas = L.sesiones_vivas(reg, progreso)
-    ok, motivo, hoy = L.cupo_nube(credito, ahora, vivas, max_vivas=max_vivas())
+    nivel, _freno = _plan(credito, ahora)
+    tope = nivel["nube_vivas"] if nivel else max_vivas()
+    ok, motivo, hoy = L.cupo_nube(credito, ahora, vivas, max_vivas=tope, plan=bool(nivel))
+    hoy = None if nivel else hoy
     sesiones = []
     for s in L.abiertas(reg):
         tid = str(s["tarea"])
@@ -509,10 +536,10 @@ def ver(ahora=None):
                          "estado": "%s · %s" % (estado or "pendiente", medio or "-")})
     inicio = inicio_del_dia(ahora)
     return {"restante_usd": credito.get("restante_usd"), "restante_declarado_usd": declarado,
-            "lanzadas_hoy": L.lanzadas_desde(historial, inicio), "max_dia": max_dia(),
+            "lanzadas_hoy": L.lanzadas_desde(historial, inicio), "max_dia": nivel["nube_dia"] if nivel else max_dia(),
             "gastado_hoy_usd": L.gastado_desde(historial, inicio), "vence": credito.get("vence"),
             "presupuesto_hoy_usd": hoy, "puede_lanzar": ok, "motivo": motivo, "vivas": vivas,
-            "max_vivas": max_vivas(), "pausa": pausada(), "sesiones": sesiones}
+            "max_vivas": tope, "pausa": pausada(), "sesiones": sesiones}
 
 
 def _valor(argv, nombre):
@@ -562,9 +589,10 @@ def main(argv: list[str]):
         if a.json:
             print(json.dumps(v, ensure_ascii=False, indent=1))
             return 0
-        print("Crédito: ~%s $ estimado (declarado %s $, vence %s) · hoy %.2f de %.2f $ · %d de %d lanzamientos · %d/%d vivas · %s"
+        print("Crédito: ~%s $ estimado (declarado %s $, vence %s) · hoy %.2f de %s · %d de %d lanzamientos · %d/%d vivas · %s"
               % (v["restante_usd"], v["restante_declarado_usd"], v["vence"], v["gastado_hoy_usd"],
-                 v["presupuesto_hoy_usd"], v["lanzadas_hoy"], v["max_dia"], v["vivas"], v["max_vivas"], v["motivo"]))
+                 "uso del plan" if v["presupuesto_hoy_usd"] is None else "%.2f $" % v["presupuesto_hoy_usd"],
+                 v["lanzadas_hoy"], v["max_dia"], v["vivas"], v["max_vivas"], v["motivo"]))
         if v["pausa"]:
             print("En pausa: %s" % v["pausa"])
         for s in v["sesiones"]:

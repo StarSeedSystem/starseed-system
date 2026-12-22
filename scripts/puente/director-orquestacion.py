@@ -565,7 +565,13 @@ def continuar_estancadas(tope=20):
         # escribir ahora (binario + sesión de Google).
         agy_ok = agy_puede_escribir()
         codex_ok = codex_puede_escribir()
-        niveles = niveles_de(cfg, codex_ok, agy_ok)
+        try:  # (NIV1222A) peldaños de Claude por suscripción, según el nivelador
+            import nivelador_claude
+
+            claude_n = nivelador_claude.peldanos_claude()
+        except Exception:
+            claude_n = 0
+        niveles = niveles_de(cfg, codex_ok, agy_ok, claude_n)
         candidatas = [
             tid
             for tid, entrada in p.items()
@@ -582,7 +588,7 @@ def continuar_estancadas(tope=20):
         gasto_nuevo = dict(gasto)
         tocadas = []
         bloqueantes_motivos = {}
-        cuenta_por_tipo = {"libre": [], "agy": [], "codex": [], "haiku": [], "sonnet": [], "bloqueante": []}
+        cuenta_por_tipo = {"libre": [], "agy": [], "claude": [], "codex": [], "haiku": [], "sonnet": [], "bloqueante": []}
 
         for tid in ordenadas:
             entrada = p.get(tid)
@@ -592,7 +598,8 @@ def continuar_estancadas(tope=20):
                 break
 
             paso = siguiente_paso(
-                entrada, gasto_nuevo, cfg, hoy, modelos_anthropic, ahora, codex_ok=codex_ok, agy_ok=agy_ok
+                entrada, gasto_nuevo, cfg, hoy, modelos_anthropic, ahora, codex_ok=codex_ok, agy_ok=agy_ok,
+                claude_n=claude_n
             )
             if paso is None:
                 continue
@@ -632,6 +639,8 @@ def continuar_estancadas(tope=20):
                 partes.append("libre: %s" % ", ".join(cuenta_por_tipo["libre"][:3]))
             if cuenta_por_tipo["agy"]:
                 partes.append("agy: %s" % ", ".join(cuenta_por_tipo["agy"][:3]))
+            if cuenta_por_tipo["claude"]:
+                partes.append("claude: %s" % ", ".join(cuenta_por_tipo["claude"][:3]))
             if cuenta_por_tipo["codex"]:
                 partes.append("codex: %s" % ", ".join(cuenta_por_tipo["codex"][:3]))
             if cuenta_por_tipo["haiku"]:

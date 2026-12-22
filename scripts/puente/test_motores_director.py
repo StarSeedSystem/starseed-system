@@ -44,7 +44,7 @@ class TestOrdenClaude(unittest.TestCase):
         self.assertIn("-p", orden)
         self.assertIn("hola", orden)
         self.assertIn("--model", orden)
-        self.assertIn("claude-opus-5-5", orden)
+        self.assertIn("claude-opus-5-6", orden)
         self.assertIn("--output-format", orden)
         self.assertIn("json", orden)
         self.assertIn("--max-turns", orden)

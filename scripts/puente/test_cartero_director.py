@@ -232,7 +232,7 @@ class TestClaudeCoworkAlMomento(unittest.TestCase):
             C.atender(self.msg, "claude-cowork", self.estado)
         orden = correr.call_args[0][0]
         self.assertEqual("claude", orden[0])
-        self.assertIn("claude-opus-5-5", orden)
+        self.assertIn("claude-opus-5-6", orden)
         (texto,), k = self.publicados[-1]
         self.assertEqual("ok", texto)
         self.assertEqual("claude-cowork", k["de"])

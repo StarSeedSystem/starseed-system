@@ -48,6 +48,7 @@ ARCHIVOS_DE_ALIAS = {
     "scripts/puente/sintesis_produccion.py": {"Síntesis de producción"},
     "src/lib/chats-genesis/alias-gen1113.ts": {"GENESIS · StarSeed OS"},
     "src/lib/dock/dock-defaults.ts": {"Puente de Mando"},
+    "src/components/mando/chat-director.tsx": {"Dirección principal"},
 }
 
 # Deuda viva de otras tareas. La guardia impide que se sume un archivo nuevo.

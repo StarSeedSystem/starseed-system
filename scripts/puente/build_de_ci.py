@@ -32,6 +32,8 @@ LIBRE_MIN_GB = 3.0
 #: Lo que tiene que traer un `.next` entero.
 PIEZAS = ("BUILD_ID", "build-manifest.json", "routes-manifest.json", "prerender-manifest.json",
           "required-server-files.json", "server", "static")
+#: (A1C1222D) Lo que pidió de memoria el `next build` de la CI: {"pico_mb": N, "heap_mb": 8192}. Puede no venir.
+PICO = "pico-memoria.json"
 
 
 def momentos_de_main(reflog):
@@ -75,6 +77,16 @@ def en_marcha(run, ahora):
 def faltan_piezas(carpeta):
     """Las piezas que le faltan a un `.next` bajado (lista vacía = entero)."""
     return [p for p in PIEZAS if not os.path.exists(os.path.join(carpeta, p))]
+
+
+def pico_del_build(carpeta):
+    """MB que llegó a ocupar el proceso mayor de `next build` en la CI, o None si no viene o no se entiende."""
+    try:
+        with open(os.path.join(carpeta, PICO), encoding="utf-8") as f:
+            pico = json.load(f)["pico_mb"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return pico if type(pico) is int and pico > 0 else None
 
 
 class Medios(object):
@@ -171,7 +183,9 @@ def _poner(rm, m, t, run, sha):
     build_id = rm.id_del_build(dist=rm.DIST_BUILD) or "?"
     # Sin `huella_construida`: la huella lleva las fechas de los archivos de aquí y este build no salió de ellos. Manda
     # la fecha del build (`cuantas_mas_nuevas`).
+    pico = pico_del_build(destino)
+    medido = {} if pico is None else {"pico_build_mb": pico}  # sin medida nueva se conserva la última
     rm._guardar(dict(rm._leer_estado(), estado="al-dia", ok=True, t=time.time(), error=None, por_memoria=False,
-                     huella_construida=None, visto=time.strftime("%Y-%m-%d %H:%M:%S"), de_la_ci=sha))
+                     huella_construida=None, visto=time.strftime("%Y-%m-%d %H:%M:%S"), de_la_ci=sha, **medido))
     rm.reiniciar_mando()
     return "puesto", "build %s de la CI (commit %s)" % (build_id[:12], sha[:10]), (sha, build_id)

@@ -15,6 +15,7 @@ import hashlib, importlib.util, json, os, subprocess, sys, time, urllib.request
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
+import nivelador_claude  # noqa: E402
 import opus_director  # noqa: E402
 
 RAIZ = os.environ.get("STARSEED_ROOT") or os.path.abspath(os.path.join(AQUI, "..", ".."))
@@ -89,11 +90,17 @@ def _decir(texto):
     p.decir("REVISIÓN DE DIRECCIÓN (Opus)\n" + texto[:1500], "director-opus", "mensaje")
 
 
+def cada_s():
+    """Cada cuánto se revisa: lo que diga el nivelador de potencia y, sin él, CADA_S."""
+    nivel = nivelador_claude.ajustes()
+    return nivel["revision_h"] * 3600 if nivel else CADA_S
+
+
 def revisar(ahora=None, leer=medidor, consultar=None, decir=_decir, latir=_latir):
     """El texto de Opus, o None si no tocaba, no había Opus o no contestó."""
     ahora = ahora or time.time()
     previo = _leer(ESTADO)
-    if ahora - previo.get("corriendo", 0) < 900 or ahora - previo.get("t", 0) < CADA_S:
+    if ahora - previo.get("corriendo", 0) < 900 or ahora - previo.get("t", 0) < cada_s():
         return None
     if not opus_director.disponible(ahora)[0] and consultar is None:
         return None

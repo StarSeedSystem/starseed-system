@@ -38,9 +38,14 @@ import {
   receptoresDe,
   receptoresSinConsentimiento,
   type AjustesControlDirecto,
+  type AjustesEntradaControl,
+  type AjustesVozControl,
+  type AjustesAtajosControl,
   type CapaControl,
   type ParcheAjustesControl,
   type PoliticaCapa,
+  type ToleranciaEntrada,
+  type VelocidadEntrada,
 } from "@/lib/control-directo/perfil";
 
 const ETIQUETA_NIVEL: Record<string, string> = {
@@ -90,13 +95,16 @@ export interface ControlDirectoSectionProps {
   ahora?: () => string;
   /** Para pruebas: qué hacer con el perfil exportado (por defecto, descargarlo). */
   alExportar?: (nombreArchivo: string, texto: string) => void;
+  /** Para pruebas: qué hacer al hacer clic en "Probar voz" (por defecto, no-op). */
+  alHablar?: () => void;
 }
 
-export function ControlDirectoSection({ compact, ahora, alExportar }: ControlDirectoSectionProps) {
+export function ControlDirectoSection({ compact, ahora, alExportar, alHablar }: ControlDirectoSectionProps) {
   const [a, setA] = useState<AjustesControlDirecto>(() => leerAjustesControl());
   const [pendienteSalida, setPendienteSalida] = useState<{ capa: CapaControl; politica: PoliticaCapa } | null>(null);
   const [nombrePerfil, setNombrePerfil] = useState("Mi perfil de control");
   const [avisoPerfil, setAvisoPerfil] = useState<{ ok: boolean; texto: string } | null>(null);
+  const [grabandoAtajo, setGrabandoAtajo] = useState<"hablar" | "abrir" | null>(null);
   const archivoRef = useRef<HTMLInputElement>(null);
   const fecha = useCallback(() => (ahora ? ahora() : new Date().toISOString()), [ahora]);
 
@@ -110,6 +118,28 @@ export function ControlDirectoSection({ compact, ahora, alExportar }: ControlDir
       window.removeEventListener("storage", alStorage);
     };
   }, []);
+
+  useEffect(() => {
+    if (!grabandoAtajo) return;
+    const manejarTeclado = (e: KeyboardEvent) => {
+      const modificadores: string[] = [];
+      if (e.ctrlKey) modificadores.push("ctrl");
+      if (e.shiftKey) modificadores.push("shift");
+      if (e.metaKey) modificadores.push("cmd");
+      if (e.altKey) modificadores.push("option");
+      const tecla = e.key.toLowerCase();
+      let combo = modificadores.length > 0 ? modificadores.join("+") + "+" + tecla : tecla;
+      const otro = grabandoAtajo === "hablar" ? a.atajos.abrir : a.atajos.hablar;
+      if (combo === otro) {
+        setAvisoPerfil({ ok: false, texto: "Este atajo choca con el de " + (grabandoAtajo === "hablar" ? "abrir" : "hablar") });
+      } else {
+        guardar({ atajos: { ...a.atajos, [grabandoAtajo]: combo } });
+      }
+      setGrabandoAtajo(null);
+    };
+    window.addEventListener("keydown", manejarTeclado);
+    return () => window.removeEventListener("keydown", manejarTeclado);
+  }, [grabandoAtajo, a.atajos.hablar, a.atajos.abrir]);
 
   const guardar = useCallback((parche: ParcheAjustesControl) => setA(guardarAjustesControl(parche)), []);
 
@@ -257,6 +287,41 @@ export function ControlDirectoSection({ compact, ahora, alExportar }: ControlDir
         </label>
       </Seccion>
 
+      <Seccion titulo="Atajos" nota="Graba combinaciones de teclas. No se pueden repetir.">
+        <div className="space-y-2">
+          <div className="flex items-center gap-2">
+            <span>Hablar</span>
+            <span className="flex-1">{a.atajos.hablar}</span>
+            <button
+              type="button"
+              className={cn(CONTROL, "px-2 text-xs", { "bg-cyan-100 text-cyan-600": grabandoAtajo === "hablar" })}
+              onClick={() => setGrabandoAtajo("hablar")}
+              aria-label="Grabar nuevo atajo para hablar"
+            >
+              Grabar
+            </button>
+          </div>
+          <div className="flex items-center gap-2">
+            <span>Abri r</span>
+            <span className="flex-1">{a.atajos.abrir}</span>
+            <button
+              type="button"
+              className={cn(CONTROL, "px-2 text-xs", { "bg-cyan-100 text-cyan-600": grabandoAtajo === "abrir" })}
+              onClick={() => setGrabandoAtajo("abrir")}
+              aria-label="Grabar nuevo atajo para abrir"
+            >
+              Grabar
+            </button>
+          </div>
+          {grabandoAtajo && (
+            <p className="text-xs opacity-80">Presiona la combinación de teclas...</p>
+          )}
+          <p className="text-xs opacity-80">
+            Esc dos veces lo para todo (no se puede cambiar)
+          </p>
+        </div>
+      </Seccion>
+
       <Seccion titulo="Modelos por capa" nota="Hasta dónde puede salir cada capa. Las IAs locales instantáneas (BitNet, Bonsai, Needle) van siempre primero.">
         {CAPAS_CONTROL.map((c) => (
           <label key={c} className="flex flex-col gap-1">
@@ -332,6 +397,27 @@ export function ControlDirectoSection({ compact, ahora, alExportar }: ControlDir
         </label>
       </Seccion>
 
+      <Seccion titulo="Entrada" nota="Sensibilidad y velocidad del puntero">
+        <div className="grid grid-cols-2 gap-2">
+          <label className="flex flex-col gap-1">
+            <span>Tolerancia</span>
+            <select className={CONTROL} aria-label="Tolerancia de entrada" value={a.entrada.tolerancia} onChange={(e) => guardar({ entrada: { tolerancia: e.target.value as ToleranciaEntrada, velocidad: a.entrada.velocidad } })} >
+              <option value="sensible">Sensible: pequeños movimientos activan la acción rápidamente</option>
+              <option value="estandar">Estándar: comportamiento normal</option>
+              <option value="asistida">Asistida: el modelo ayuda a completar la intención</option>
+            </select>
+          </label>
+          <label className="flex flex-col gap-1">
+            <span>Velocidad</span>
+            <select className={CONTROL} aria-label="Velocidad de entrada" value={a.entrada.velocidad} onChange={(e) => guardar({ entrada: { tolerancia: a.entrada.tolerancia, velocidad: e.target.value as VelocidadEntrada } })} >
+              <option value="lenta">Lenta</option>
+              <option value="normal">Normal</option>
+              <option value="rapida">Rápida</option>
+            </select>
+          </label>
+        </div>
+      </Seccion>
+
       <Seccion titulo="Compañero en pantalla">
         <label className="flex min-h-11 items-center gap-2">
           <input type="checkbox" checked={a.companero.mostrar} onChange={(e) => guardar({ companero: { mostrar: e.target.checked } })} />
@@ -345,6 +431,80 @@ export function ControlDirectoSection({ compact, ahora, alExportar }: ControlDir
             <option value="rapida">Rápida</option>
           </select>
         </label>
+      </Seccion>
+
+      <Seccion titulo="Voz" nota="Configuración del motor de oído y salida de voz">
+        <div className="grid grid-cols-2 gap-2">
+          <label className="flex flex-col gap-1">
+            <span>La voz no sale de esta neurona</span>
+            <input
+              type="checkbox"
+              checked={a.voz.soloLocal}
+              onChange={(e) => guardar({ voz: { ...a.voz, soloLocal: e.target.checked } })} />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span>Idioma</span>
+            <select className={CONTROL} aria-label="Idioma de voz" value={a.voz.idioma} onChange={(e) => guardar({ voz: { ...a.voz, idioma: e.target.value as AjustesVozControl["idioma"] } })} >
+              <option value="auto">Auto</option>
+              <option value="es">Español</option>
+              <option value="en">Inglés</option>
+            </select>
+          </label>
+        </div>
+        <label className="flex flex-col gap-1">
+          <span>Hablar respuestas</span>
+          <input
+            type="checkbox"
+            checked={a.voz.hablarRespuestas}
+            onChange={(e) => guardar({ voz: { ...a.voz, hablarRespuestas: e.target.checked } })} />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span>Motor de voz</span>
+          <select className={CONTROL} aria-label="Motor de voz" disabled>
+            <option value="">Ningún motor fijado (usará el por defecto)</option>
+            <option value="parakeet-v3">parakeet-v3 (local)</option>
+            <option value="vibeasr-158">vibeasr-158 (local)</option>
+            <option value="moonshine">moonshine (local)</option>
+            <option value="navegador">navegador (navegador)</option>
+          </select>
+          <span className="text-xs opacity-75">(solo muestra el motor actual; la selección viene de los ajustes de cuenta)</span>
+        </label>
+        <label className="flex flex-col gap-1">
+          <span>Velocidad de voz</span>
+          <select className={CONTROL} aria-label="Velocidad de voz" value={a.voz.velocidadVoz} onChange={(e) => guardar({ voz: { ...a.voz, velocidadVoz: Number(e.target.value) } })} >
+            <option value={0.5}>0.5 (lenta)</option>
+            <option value={1.0} selected>1.0 (normal)</option>
+            <option value={1.5}>1.5 (rápida)</option>
+            <option value={2.0}>2.0 (muy rápida)</option>
+          </select>
+        </label>
+        <div className="mt-4 pt-4 border-t border-amber-500/20">
+          <p className="text-xs opacity-80">Motores disponibles:</p>
+          <p className="text-xs opacity-75" id="oido-disponible">
+            {a.voz.soloLocal
+              ? "• Ningún motor cumple los criterios (solo local)"
+              : "• Motores disponibles: parakeet-v3, vibeasr-158, moonshine, navegador, malla"}
+          </p>
+        </div>
+        {a.voz.soloLocal && (
+          <>
+            <p className="mt-2 text-xs text-amber-300" id="falta-oido-local">Falta un oído local</p>
+            <button
+              type="button"
+              className={cn(CONTROL, "mt-2 px-3 text-xs", { "bg-cyan-100 text-cyan-600": true })} onClick={() => window.open("https://example.com/library", "_blank")}
+              aria-label="Instalar motor de oído desde la Librería">
+              Instalar desde la Librería
+            </button>
+          </>
+        )}
+        <button
+          type="button"
+          className={cn(CONTROL, "mt-2 px-3 text-xs", { "bg-cyan-100 text-cyan-600": true })} onClick={() => alHablar?.()} aria-label="Probar voz">
+          Probar voz
+        </button>
+        <p className="mt-2 text-xs opacity-75">
+          {a.voz.soloLocal ? " (solo motores locales disponibles)" : ""}
+        </p>
       </Seccion>
 
       <Seccion titulo="Perfiles de control" nota="Guarda estos ajustes en un archivo o importa los de otra persona. Importar nunca baja la seguridad que ya tienes.">

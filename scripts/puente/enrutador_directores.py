@@ -17,6 +17,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+import nivelador_claude
+
 UMBRAL_PREVENTIVO_PCT = 90.0
 UMBRAL_AGOTADO_PCT = 99.0
 
@@ -84,6 +86,11 @@ def _evaluar_claude(med: dict, lim: dict, nube: dict, cli_ok: bool, ahora: float
         return {"disponible": False, "estado": "apagado", "usado_pct": None,
                 "reinicia": None, "ventana": None, "motivo": "CLI claude no instalada"}
 
+    nivel = nivelador_claude.ajustes()
+    if nivel and not nivel["activo"]:
+        return {"disponible": False, "estado": "apagado", "usado_pct": None,
+                "reinicia": None, "ventana": None, "motivo": "Claude apagado en el nivelador de potencia"}
+    preventivo = nivel["preventivo"] if nivel else UMBRAL_PREVENTIVO_PCT
     candidatos_v: list[tuple[str, float, float | None, bool]] = []
     for w in med.get("ventanas") or []:
         if not isinstance(w, dict) or not isinstance(w.get("usado_pct"), (int, float)):
@@ -134,10 +141,10 @@ def _evaluar_claude(med: dict, lim: dict, nube: dict, cli_ok: bool, ahora: float
                 "reinicia": _iso(nube_rts), "ventana": "semana-fable",
                 "motivo": "Crédito nube $0 y cupo semanal agotado"}
 
-    if peor and peor[3] and peor[1] >= UMBRAL_PREVENTIVO_PCT:
+    if peor and peor[3] and peor[1] >= preventivo:
         return {"disponible": False, "estado": "preventivo", "usado_pct": round(peor[1], 1),
                 "reinicia": reinicia_iso, "ventana": peor[0],
-                "motivo": f"Autoenrutamiento preventivo ({peor[0]} al {peor[1]:.0f} % ≥ 90 %)"}
+                "motivo": f"Autoenrutamiento preventivo ({peor[0]} al {peor[1]:.0f} % ≥ {preventivo:.0f} %)"}
 
     if med_invalido and not fresca_lim:
         pct_cong = peor[1] if peor else 100.0

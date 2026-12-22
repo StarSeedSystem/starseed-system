@@ -36,7 +36,8 @@ import {
 } from "@/lib/malla/eleccion-enlace";
 import { vetoPorPolitica } from "@/lib/malla/cristal/adaptador-elegidores";
 import type { Medio } from "@/lib/malla/cristal/tipos";
-import type { FichaCapacidades, PrivacidadDato, TipoDato, Urgencia, ViaViva } from "./tipos";
+import { motivoNorma } from "./norma-medio";
+import type { FichaCapacidades, NormaMedio, PrivacidadDato, TipoDato, Urgencia, ViaViva } from "./tipos";
 
 // ───────────────────────────── Núcleo: la regla de `elegirEnlaces` ─────────────────────────────
 
@@ -186,6 +187,8 @@ export interface AjustesVias {
   exigirCifrado?: boolean;
   /** Ids de enlace o tipos de medio que la persona prohibió para este dato. */
   prohibidos?: string[];
+  /** (DSM1222) Medios con norma propia (radioafición, satélite) que la persona autorizó para este dato. */
+  normasAutorizadas?: NormaMedio[];
 }
 
 export interface ContextoVias {
@@ -256,6 +259,9 @@ function rechazoPorContexto(v: ViaViva, dato: DatoVia, ctx: ContextoVias): strin
   if (a?.prohibidos?.some((p) => p === v.enlace.id || p === v.enlace.tipo || p === v.conectorId)) {
     return "la persona lo prohibió para este dato";
   }
+  // (DSM1222) Radioafición y satélite: norma y coste propios, nunca solos ni por descarte.
+  const porNorma = motivoNorma(f.norma, dato.privacidad, v.enlace.cifrado, a?.normasAutorizadas);
+  if (porNorma) return porNorma;
   if (a?.exigirCifrado && v.enlace.cifrado === "sin-cifrar") {
     return "«Exigir cifrado» está activo y el otro lado todavía no cifra (app anterior)";
   }

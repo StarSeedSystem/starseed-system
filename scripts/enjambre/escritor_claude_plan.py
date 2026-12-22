@@ -27,12 +27,14 @@ Contrato: devuelve (rc, salida) como los otros escritores.
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from datetime import datetime, timedelta, timezone
 from typing import Optional
@@ -189,17 +191,64 @@ def tope_semana_por_ritmo(reinicio: Optional[datetime], ahora: datetime) -> floa
     return RITMO_BASE_PCT + (UMBRAL_SEMANA_PCT - RITMO_BASE_PCT) * avance
 
 
-def veredicto_cupo(datos, ahora: datetime, anulacion=None) -> tuple:
+_NIVELADOR = {"mod": None, "mirado": False}
+#: (NIV1222A) tid → especialista de Claude que escribe esa tarea (lo fija el orquestador).
+_ESPECIALISTA = {}
+
+
+def nivelador():
+    """(NIV1222A) El módulo `scripts/puente/nivelador_claude.py`, o None si esta copia no lo encuentra."""
+    if not _NIVELADOR["mirado"]:
+        _NIVELADOR["mirado"] = True
+        ruta = _ruta_puente("nivelador_claude.py")
+        if ruta:
+            try:
+                spec = importlib.util.spec_from_file_location("nivelador_claude_escritor", ruta)
+                mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(mod)
+                _NIVELADOR["mod"] = mod
+            except Exception:  # noqa: BLE001 — sin nivelador, las reglas de siempre
+                _NIVELADOR["mod"] = None
+    return _NIVELADOR["mod"]
+
+
+def nivel_actual():
+    """Los ajustes del nivelador en este momento, o None (reglas de siempre)."""
+    mod = nivelador()
+    try:
+        return mod.ajustes() if mod else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def veredicto_por_nivel(semana, sesion, ritmo: float, nivel: dict) -> tuple:
+    """PURA. (puede, motivo) con el nivelador puesto: mandan los umbrales del nivel."""
+    nombre = "nivel %s" % str(nivel.get("nombre") or "").lower()
+    if not nivel.get("activo"):
+        return False, "Claude está apagado en el nivelador"
+    tope = min(nivel["semana"], ritmo) if nivel["ritmo"] else nivel["semana"]
+    if semana is not None and semana >= tope:
+        return False, "semana al %g %% (%s: hasta el %.0f %%)" % (semana, nombre, tope)
+    if sesion is not None and sesion >= nivel["sesion"]:
+        return False, "sesión de 5 h al %g %% (%s: hasta el %g %%)" % (sesion, nombre, nivel["sesion"])
+    return True, "%s · semana %s · sesión %s" % (
+        nombre, "sin lectura" if semana is None else "al %g %%" % semana,
+        "sin lectura" if sesion is None else "al %g %%" % sesion)
+
+
+def veredicto_cupo(datos, ahora: datetime, anulacion=None, nivel=None) -> tuple:
     """PURA. (puede, motivo) según la lectura declarada.
 
     No con la semana ≥ 85 % ni por encima del ritmo de la semana (`tope_semana_por_ritmo`), salvo la
     anulación vigente del dueño («gastar hasta el reinicio», que levanta las dos); ni con la sesión de
     5 h ≥ 90 % (deja margen al dueño y vuelve sola al renovarse la ventana; la anulación no la
-    levanta). Sin lectura, sí: no se frena a ciegas."""
+    levanta). Sin lectura, sí: no se frena a ciegas. Con `nivel` (NIV1222A) mandan los umbrales del nivelador."""
     semana = pct_declarado(datos, "semana", ahora)
     sesion = pct_declarado(datos, "sesion", ahora)
     reinicio = _fecha(_ultima_lectura(datos).get("semana_reinicio"))
     ritmo = tope_semana_por_ritmo(reinicio, ahora)
+    if nivel:
+        return veredicto_por_nivel(semana, sesion, ritmo, nivel)
     if semana is not None and semana >= min(UMBRAL_SEMANA_PCT, ritmo):
         if anulacion_vigente(anulacion, ahora, reinicio):
             semana_txt = "semana al %g %%, límite levantado por el dueño hasta %s" % (semana, anulacion.get("hasta"))
@@ -220,18 +269,21 @@ def veredicto_cupo(datos, ahora: datetime, anulacion=None) -> tuple:
 _ULTIMA_RENOVACION = {"t": 0.0}
 
 
-def _ruta_lector() -> Optional[str]:
-    """`scripts/puente/lector_limites_claude.py`: el de STARSEED_ROOT, el de al lado (repo) o el main de la Mac."""
+def _ruta_puente(nombre: str) -> Optional[str]:
+    """`scripts/puente/<nombre>`: el de STARSEED_ROOT, el de al lado (repo) o el main de la Mac."""
     candidatos = []
     if os.environ.get("STARSEED_ROOT"):
-        candidatos.append(os.path.join(os.environ["STARSEED_ROOT"], "scripts", "puente", "lector_limites_claude.py"))
-    candidatos.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "puente",
-                                   "lector_limites_claude.py"))
-    candidatos.append(os.path.expanduser("~/Documents/starseed-os-main/scripts/puente/lector_limites_claude.py"))
+        candidatos.append(os.path.join(os.environ["STARSEED_ROOT"], "scripts", "puente", nombre))
+    candidatos.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "puente", nombre))
+    candidatos.append(os.path.expanduser("~/Documents/starseed-os-main/scripts/puente/%s" % nombre))
     for ruta in candidatos:
         if os.path.isfile(ruta):
             return os.path.abspath(ruta)
     return None
+
+
+def _ruta_lector() -> Optional[str]:
+    return _ruta_puente("lector_limites_claude.py")
 
 
 def _lanzar_lector() -> bool:
@@ -324,7 +376,7 @@ def claude_esta_disponible() -> bool:
     if not limite.get("valido", False):
         return False
     # (SUP1128F) …y el cupo declarado: `claude auth status` no trae el semanal.
-    puede, _ = veredicto_cupo(leer_lecturas(), datetime.now(timezone.utc), leer_anulacion())
+    puede, _ = veredicto_cupo(leer_lecturas(), datetime.now(timezone.utc), leer_anulacion(), nivel_actual())
     return puede
 
 
@@ -351,17 +403,56 @@ def orden_claude_plan(
         clave_bin,
         "-p",
         prompt,
-        "--model", modelo,
+        "--model", _id_modelo(modelo),
         "--output-format", "text",
         "--permission-mode", "plan",
+        *_banderas(modelo),
     ]
+
+
+def _id_modelo(modelo: str) -> str:
+    mod = nivelador()
+    return mod.id_modelo(modelo) if mod else modelo
+
+
+def _banderas(modelo: str, especialista: Optional[str] = None) -> list:
+    """(NIV1222A) Sin los conectores de la cuenta (pesaban 1,3 M de tokens: «Prompt is too long»), con el
+    esfuerzo del modelo y la ficha del especialista."""
+    mod = nivelador()
+    if mod is None:
+        return ["--strict-mcp-config", "--disable-slash-commands"]
+    orden = mod.banderas_ligeras() + ["--effort", mod.ESFUERZO[mod.familia(modelo)]]
+    ficha = (mod.POR_ID.get(especialista or "") or {}).get("ficha")
+    return orden + (["--append-system-prompt", ficha] if ficha else [])
+
+
+def fijar_especialista(tid: str, especialista: str) -> None:
+    _ESPECIALISTA[tid] = especialista
+
+
+def consultar_claude(prompt: str, modelo: str = "sonnet", timeout: int = 420) -> str:
+    """(NIV1222A) Una respuesta de texto sin herramientas (revisión de un diff). "" si no puede o falla."""
+    if not claude_disponible_ahora():
+        return ""
+    clave_bin = shutil.which("claude") or os.path.expanduser("~/.local/bin/claude")
+    orden = [clave_bin, "-p", "--model", _id_modelo(modelo), "--output-format", "text", "--max-turns", "1",
+             "--tools", "", *_banderas(modelo)]
+    r = subprocess.run(orden, input=prompt, capture_output=True, text=True, errors="replace", timeout=timeout,
+                       cwd=tempfile.gettempdir(), env=entorno_claude())
+    ahora = datetime.now(timezone.utc)
+    limite = limite_en_salida((r.stdout or "") + (r.stderr or ""), ahora)
+    if limite:
+        anotar_limite_alcanzado(limite, ahora)
+        return ""
+    return (r.stdout or "").strip() if r.returncode == 0 else ""
 
 
 def orden_claude_escribir(
     prompt: str,
     worktree: str,
     timeout_s: int = SEGUNDOS_ESCRITURA_CLAUDE,
-    modelo: str = "sonnet"
+    modelo: str = "sonnet",
+    especialista: Optional[str] = None
 ) -> list[str]:
     """Construye la orden de Claude Code para escribir en el worktree.
 
@@ -376,9 +467,10 @@ def orden_claude_escribir(
     return [
         clave_bin,
         "-p",
-        "--model", modelo,
+        "--model", _id_modelo(modelo),
         "--output-format", "text",
         "--permission-mode", "acceptEdits",
+        *_banderas(modelo, especialista),
         "--allowedTools",
         "Read,Edit,MultiEdit,Write,Glob,Grep,LS,"
         "Bash(npx tsc:*),Bash(npx vitest:*),Bash(bash scripts/enjambre/tsc-turno.sh:*),"
@@ -480,7 +572,7 @@ def claude_disponible_ahora(reloj=time.time) -> bool:
                 ahora = datetime.now(timezone.utc)
                 datos = leer_lecturas()
                 renovar_lectura_si_vieja(datos, ahora, reloj=reloj)
-                puede, motivo = veredicto_cupo(datos, ahora, leer_anulacion())
+                puede, motivo = veredicto_cupo(datos, ahora, leer_anulacion(), nivel_actual())
     except Exception as e:  # noqa: BLE001
         puede, motivo = False, "no pude mirar el cupo de Claude: %s" % e
     _CACHE_CUPO.update(t=t, puede=puede, motivo=motivo)
@@ -603,7 +695,7 @@ def escribir_con_claude(
 
     modelo_limpio = claude_sin_prefijo(modelo)
     try:
-        orden = orden_claude_escribir(prompt, cwd, timeout, modelo_limpio)
+        orden = orden_claude_escribir(prompt, cwd, timeout, modelo_limpio, _ESPECIALISTA.get(tid))
     except Exception:
         return CODIGO_FALLO, "error construyendo orden de Claude"
 

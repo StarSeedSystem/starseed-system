@@ -76,6 +76,10 @@ MODELO_CODEX = "codex/gpt-5.6-sol"
 MODELO_AGY = "agy/gemini-4-neon-medium"
 
 
+#: (NIV1222A) El escritor de la suscripción de Claude; cuántos peldaños suma lo dice el nivelador de potencia.
+MODELO_CLAUDE = "claude/opus"
+
+
 def _insertar_tras_libres(base, bloque):
     """PURA: coloca `bloque` tras el último peldaño «libre» (o al principio si no hay ninguno)."""
     pos = 0
@@ -85,7 +89,7 @@ def _insertar_tras_libres(base, bloque):
     return tuple(base[:pos]) + tuple(bloque) + tuple(base[pos:])
 
 
-def niveles_de(config, codex_ok=False, agy_ok=False):
+def niveles_de(config, codex_ok=False, agy_ok=False, claude_n=0):
     """Escalera efectiva. Manda config['escalada']['niveles']; si no, NIVELES.
 
     Regla del area (memoria): el trabajo lo hace la flota gratuita. Los
@@ -102,6 +106,8 @@ def niveles_de(config, codex_ok=False, agy_ok=False):
     (ESC1201E) Igual con Antigravity (`agy`): suma `escalada.agy` peldaños (2 por defecto;
     0 los quita) DESPUÉS de los gratuitos y ANTES de codex, cuando `agy_ok`. Si la
     configuración ya nombra «agy», manda la configuración; si `agy_ok` es False se quitan.
+
+    (NIV1222A) `claude_n` peldaños de Claude por suscripción, tras los gratuitos y Antigravity.
     """
     escalada = (config or {}).get("escalada", {}) or {}
     niveles = escalada.get("niveles")
@@ -119,6 +125,10 @@ def niveles_de(config, codex_ok=False, agy_ok=False):
             ladder = _insertar_tras_libres(base, ("agy",) * n_agy)
         else:
             ladder = base
+
+    if claude_n > 0:
+        pos = max([i for i, x in enumerate(ladder) if x in ("libre", "agy")], default=-1) + 1
+        ladder = tuple(ladder[:pos]) + ("claude",) * int(claude_n) + tuple(ladder[pos:])
 
     if "codex" in ladder:
         return ladder if codex_ok else tuple(x for x in ladder if x != "codex")
@@ -147,7 +157,8 @@ def reabrible(entrada, niveles):
     )
 
 
-def siguiente_paso(entrada, gasto, config, hoy, modelos_anthropic, ahora=None, codex_ok=False, agy_ok=False):
+def siguiente_paso(entrada, gasto, config, hoy, modelos_anthropic, ahora=None, codex_ok=False, agy_ok=False,
+                   claude_n=0):
     """Calcula el siguiente paso para reintentar una tarea estancada.
 
     Args:
@@ -159,6 +170,7 @@ def siguiente_paso(entrada, gasto, config, hoy, modelos_anthropic, ahora=None, c
         ahora: str 'YYYY-MM-DD HH:MM:SS' (por defecto: se ignora y se genera si es None)
         codex_ok: bool, ¿puede Codex escribir ahora? (suscripción de ChatGPT)
         agy_ok: bool, ¿puede Antigravity (`agy`) escribir ahora? (cuota de Google)
+        claude_n: int, peldaños de Claude por suscripción que permite el nivelador ahora
 
     Devuelve:
         dict con campos {estado, modelo, cuenta, motivo} — y `alta_capacidad: True`
@@ -168,7 +180,7 @@ def siguiente_paso(entrada, gasto, config, hoy, modelos_anthropic, ahora=None, c
     El estado devuelto puede ser 'pendiente' (seguir reintentando) o
     'bloqueante' (requiere una persona).
     """
-    niveles = niveles_de(config, codex_ok, agy_ok)
+    niveles = niveles_de(config, codex_ok, agy_ok, claude_n)
     if not reabrible(entrada, niveles):
         return None
 
@@ -229,6 +241,15 @@ def siguiente_paso(entrada, gasto, config, hoy, modelos_anthropic, ahora=None, c
             "cuenta": "agy",
             "motivo": "escalada a Antigravity %d/%d tras %d intentos gratuitos"
             % (k, niveles.count("agy"), niveles.count("libre")),
+        }
+
+    if nivel == "claude":
+        k = niveles[: n + 1].count("claude")
+        return {
+            "estado": "pendiente",
+            "modelo": MODELO_CLAUDE,
+            "cuenta": "claude",
+            "motivo": "escalada a Claude Opus (suscripción) %d/%d" % (k, niveles.count("claude")),
         }
 
     # Nivel "codex": escritor capaz por suscripción (sin créditos de API).

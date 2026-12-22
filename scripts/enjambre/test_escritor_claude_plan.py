@@ -73,11 +73,11 @@ class TestOrdenClaudePlan(unittest.TestCase):
 
     def test_orden_incluye_modelo(self):
         orden = escritor_claude.orden_claude_plan("planificar", "/tmp/wt", modelo="opus")
-        self.assertIn("opus", orden)
+        self.assertIn("claude-opus-5-6", orden)
 
     def test_modelo_por_defecto_sonnet(self):
         orden = escritor_claude.orden_claude_plan("planificar", "/tmp/wt")
-        self.assertIn("sonnet", orden)
+        self.assertIn("claude-sonnet-5-6", orden)
 
 
 class TestOrdenClaudeEscribir(unittest.TestCase):
@@ -86,7 +86,7 @@ class TestOrdenClaudeEscribir(unittest.TestCase):
         orden = escritor_claude.orden_claude_escribir("escribe este código", "/tmp/wt")
         self.assertIn("-p", orden)
         self.assertIn("--model", orden)
-        self.assertIn("sonnet", orden)
+        self.assertIn("claude-sonnet-5-6", orden)
         self.assertIn("--permission-mode", orden)
         self.assertIn("acceptEdits", orden)
         for prohibido in ("exec", "-s", "workspace-write", "-C", "--dangerously-skip-permissions"):

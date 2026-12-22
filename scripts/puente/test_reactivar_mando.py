@@ -176,6 +176,56 @@ class Reactivar(unittest.TestCase):
         self.assertIn("Reactivador de directores (boton)", publicados[0])
 
 
+
+class Topes1221(unittest.TestCase):
+    """(SUP1221C) Un paso colgado no deja el reactivador cogido para siempre."""
+
+    def test_paso_colgado_se_corta_y_siguen_los_demas(self):
+        import time as _t
+        hechos = []
+
+        def colgado():
+            while True:
+                try:
+                    _t.sleep(0.05)
+                except Exception:  # un paso que se traga Exception no se traga el corte
+                    pass
+
+        def siguiente():
+            hechos.append(1)
+            return {"paso": "siguiente", "estado": "ok", "detalle": ""}
+
+        partes = []
+        inf = R.reactivar("prueba", pasos=(colgado, siguiente), guardar=lambda i: partes.append(dict(i)),
+                          publicar=lambda _t: None, correr_paso=lambda p: R._con_tope(p, 0.2))
+        self.assertFalse(inf["enMarcha"])
+        self.assertEqual(inf["pasos"][0]["estado"], "fallo")
+        self.assertIn("se cortó", inf["pasos"][0]["detalle"])
+        self.assertEqual(hechos, [1])
+
+    def test_con_tope_no_deja_alarma_puesta(self):
+        import signal
+        self.assertEqual(R._con_tope(lambda: 7, 5), 7)
+        self.assertEqual(signal.getitimer(signal.ITIMER_REAL), (0.0, 0.0))
+
+    def test_cerrojo_ocupado_por_un_parte_viejo_se_ve_en_genesis(self):
+        import time as _t
+        ahora = _t.time()
+        viejo = {"t": _t.strftime("%Y-%m-%d %H:%M:%S", _t.localtime(ahora - 3 * 3600)), "enMarcha": True,
+                 "pasos": [], "resumen": "en marcha…"}
+        nuevo = R.parte_del_cerrojo_ocupado(viejo, "12928", ahora)
+        self.assertFalse(nuevo["enMarcha"])
+        self.assertTrue(nuevo["colgado"])
+        self.assertIn("12928", nuevo["resumen"])
+        self.assertIn("180 min", nuevo["resumen"])
+
+    def test_cerrojo_ocupado_por_uno_reciente_no_toca_el_parte(self):
+        import time as _t
+        ahora = _t.time()
+        reciente = {"t": _t.strftime("%Y-%m-%d %H:%M:%S", _t.localtime(ahora - 60)), "enMarcha": True}
+        self.assertIsNone(R.parte_del_cerrojo_ocupado(reciente, "1", ahora))
+        self.assertIsNone(R.parte_del_cerrojo_ocupado({"t": "x", "enMarcha": False}, "1", ahora))
+
 if __name__ == "__main__":
     unittest.main()
 

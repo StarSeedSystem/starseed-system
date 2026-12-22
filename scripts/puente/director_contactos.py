@@ -24,9 +24,11 @@ REPO = os.path.dirname(os.path.dirname(AQUI))
 if AQUI not in sys.path:
     sys.path.insert(0, AQUI)
 
+import contactos_recogida as CR  # noqa: E402
 import director_contactos_logica as DCL  # noqa: E402
 import director_chat as DC  # noqa: E402
 import suenos as S  # noqa: E402
+from alcance_objetivos import ruta_almacen  # noqa: E402
 
 # ── Rutas ──
 HiloContactos = os.path.join(REPO, "starseed_memory_root", "mando", "director", "contactos.jsonl")
@@ -105,10 +107,27 @@ def _encargar_por_flota(tareas: list[dict]) -> dict:
     }
 
 
-def _crear_tarea_especialista(caso: dict, especialista: dict, ahora: datetime) -> dict:
+def _crear_tarea_especialista(caso: dict, especialista: dict, ahora: datetime, home: str | None = None) -> dict:
     """Crea una tarea para la flota a partir de un especialista."""
     caso_id = caso["id"]
     rol = especialista["rol"]
+    almacen_dir = ruta_almacen(home)
+    salida_path = os.path.join(almacen_dir, "casos", caso_id, f"{rol}.json")
+    os.makedirs(os.path.dirname(salida_path), mode=0o700, exist_ok=True)
+    os.chmod(os.path.dirname(salida_path), 0o700)
+    with open(salida_path, "w", encoding="utf-8") as f:
+        json.dump({
+            "caso_id": caso_id,
+            "rol": rol,
+            "prompt": especialista["prompt"],
+            "contexto": {
+                "caso_id": caso_id,
+                "rol": rol,
+                "estado": caso.get("estado"),
+                "reglas_seccion_5": especialista.get("reglas_seccion_5", []),
+            },
+        }, f, ensure_ascii=False, indent=1)
+    os.chmod(salida_path, 0o600)
     return {
         "id": f"contactos:{caso_id}:{rol}:{int(ahora.timestamp() * 1000)}",
         "agente": f"contactos-{rol}",
@@ -117,7 +136,7 @@ def _crear_tarea_especialista(caso: dict, especialista: dict, ahora: datetime) -
         "rol": "diseno",  # Usa rol diseño como el director audiovisual
         "capacidad": "alta",
         "prompt": especialista["prompt"],
-        "salida": f"starseed_memory_root/imaginacion/agentes/contactos/{caso_id}/{rol}.json",
+        "salida": salida_path,
         "contexto": {
             "caso_id": caso_id,
             "rol": rol,
@@ -146,13 +165,15 @@ def _publicar_parte(caso: dict, accion: str, raiz: str | None = None) -> dict:
 def pasada(seco: bool = False, raiz: str | None = None) -> dict[str, Any]:
     """Una pasada del director: lee hilo, procesa mensajes, encarga trabajo, publica partes."""
     ahora = datetime.now()
+    # Primero lo que ya entregaron los especialistas: el caso se encarga con su estado al día (CON1222B)
+    recogida = [] if seco else CR.recoger_todos(CASA)
     estado = _cargar_estado()
     ultimo = estado.get("ultimo_procesado", 0)
 
     # Leer mensajes nuevos
     nuevos = _leer_hilo_nuevos(ultimo)
     if not nuevos:
-        return {"ok": True, "mensaje": "Sin mensajes nuevos", "procesados": 0}
+        return {"ok": True, "mensaje": "Sin mensajes nuevos", "procesados": 0, "recogida": recogida}
 
     resultados = []
     max_id = ultimo
@@ -216,7 +237,7 @@ def pasada(seco: bool = False, raiz: str | None = None) -> dict[str, Any]:
                 estado["casos_procesados"][r["caso"]] = ahora.isoformat()
         _guardar_estado(estado)
 
-    return {"ok": True, "procesados": len(nuevos), "resultados": resultados}
+    return {"ok": True, "procesados": len(nuevos), "resultados": resultados, "recogida": recogida}
 
 
 def _rol_relevante_para_accion(rol: str, accion: str, estado: str) -> bool:
