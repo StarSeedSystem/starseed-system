@@ -1054,6 +1054,8 @@ ACCIONES_DIRECTOR_EN_FONDO: dict[str, list[tuple[str, list[str]]]] = {
     "supervisores": [("sanador_sesiones.py", ["comprobar"])],
     "vigia_mando": [("vigia_mando.py", ["revisar", "--aplicar"])],
     "salud_medios": [("salud_medios.py", ["--una-vez"])],
+    # (AUD1217B-O1) sesiones_medios, hermes_capacidades y NotebookLM, uno tras otro con su tope de 8 min.
+    "medidores_sueltos": [("agenda_directores.py", ["--medidores"])],
 }
 
 #: De dónde se lee el pulso (y sus claves preferidas) de la pasada anterior.
@@ -1073,6 +1075,7 @@ PULSOS_DIRECTOR: dict[str, tuple[str, tuple[str, ...]]] = {
     "salud_medios": (os.path.expanduser("~/.starseed/salud-medios.json"),
                      ("hecho", "t")),
     "vigia_mando": ("~/.starseed/vigia-mando.json", ("resultado", "t")),
+    "medidores_sueltos": ("~/.starseed/medidores-sueltos.json", ("resumen", "t")),
 }
 
 
