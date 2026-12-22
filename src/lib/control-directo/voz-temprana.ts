@@ -13,6 +13,8 @@ import { reconocerFrase } from "./instantaneas";
 import { limpiarTranscripcion } from "./voz-texto";
 import type { Intencion } from "./instantaneas-base";
 
+export type { Intencion };
+
 /** Resultado de la decisión temprana. */
 export type DecisionTemprana =
   | { tipo: "esperar" }
@@ -168,12 +170,12 @@ export function decidirTemprano(parciales: Parcial[], opciones: OpcionesTemprana
   // 1. Intención instantánea (scroll, click, press, dock, repeat) → arrancar ya
   const intencion = reconocerFrase(limpiarTranscripcion(ultimo.texto), opcionesReflejo);
   if (esInstantanea(intencion)) {
-    return { tipo: "arrancar", intencion, parcial: ultimo.texto };
+    return { tipo: "arrancar", intencion: intencion!, parcial: ultimo.texto };
   }
 
   // 2. Comando directo open/type (verbo + nombre conocido, ≤3 palabras) → arrancar ya
   if (esComandoDirectoOpenType(ultimo.texto, intencion)) {
-    return { tipo: "arrancar", intencion, parcial: ultimo.texto };
+    return { tipo: "arrancar", intencion: intencion!, parcial: ultimo.texto };
   }
 
   // 3. ≥ 4 palabras estables Y confianza ≥ 0.7 → arrancar (si el reflejo lo reconoce)

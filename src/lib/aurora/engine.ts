@@ -95,6 +95,8 @@ import { montarInterrupcionPorVoz, type MontajeInterrupcion } from "@/lib/aurora
 import { MOTORES_OIDO, elegirOido } from "@/lib/aurora/stt-oss";
 import { debeReiniciarNavegador, oidoParaReconocer } from "@/lib/aurora/stt-oss/oido-movil";
 import { isOssSttEnabled } from "@/lib/aurora/stt-oss/opt-in";
+// Voz incremental: decidir temprano con parciales (FVO1221E).
+import { decidirTemprano, type Parcial, type DecisionTemprana } from "@/lib/control-directo/voz-temprana";
 // (VZF1015G) OÍDO FUSIONADO por tramos con elector (voz-fusionada-astraura.md §3)
 // y su glosario de nombres propios («Stars Seed» → StarSeed) como hotwords.
 import { escucharFusionado, tramoAWav, type FragmentoOido, type SesionEscuchaFusionada } from "@/lib/aurora/stt-oss/escucha-fusionada";
@@ -860,6 +862,8 @@ export function useAuroraEngine(): AuroraEngine {
   // cuenta, NIEGA la reconexión dentro de esta sesión — el elector cae a tramos
   // (sin Phonon) hasta un arranque limpio de página. Nunca automática.
   const phononCaidoRef = useRef<boolean>(false);
+  // Parciales de voz para decisión temprana (FVO1221E).
+  const parcialesRef = useRef<Parcial[]>([]);
   // ── COLA DE HABLA (voz en vivo por cláusulas) ──────────────────────────
   // A diferencia de `speak()` (que CANCELA todo lo anterior — correcto para
   // "lee esto YA": alertas de la malla, "leer este mensaje", cambiar de
@@ -2240,6 +2244,8 @@ export function useAuroraEngine(): AuroraEngine {
       if (gen !== recGenRef.current) { try { rec.abort?.(); } catch { /* */ } return; }
       startedAt = Date.now();
       setListening(true); setInterim("");
+      // Reiniciar parciales para nueva sesión de reconocimiento (FVO1221E).
+      parcialesRef.current = [];
     };
     rec.onerror = (e: any) => {
       if (gen !== recGenRef.current) return; // reconocimiento obsoleto: ignora
@@ -2366,6 +2372,8 @@ export function useAuroraEngine(): AuroraEngine {
       if (finalText) oidoMedido.final();
       if (interimText) oidoMedido.oyendo();
 
+      const ahora = Date.now();
+
       // ── MODO PASIVO (fondo): NO procesamos nada como comando ni mostramos el
       //    interim; solo esperamos oír "aurora". Al oírla, ACTIVAMOS (engaged) y,
       //    si la frase trae algo más ("aurora, abre el café"), lo ejecutamos. ──
@@ -2386,11 +2394,39 @@ export function useAuroraEngine(): AuroraEngine {
 
       // ── MODO ACTIVO (engaged): conversación normal ──
       touchEngagedRef.current(); // reinicia el temporizador de inactividad
+
+      // Voz incremental: decidir temprano con parciales (FVO1221E).
+      // El navegador no da confianza; usamos 0.8 para interinos y 0.95 para finales.
       if (interimText) {
+        parcialesRef.current.push({ texto: interimText, confianza: 0.8, timestamp: ahora });
+        const decision = decidirTemprano(parcialesRef.current, { ahora });
+        if (decision.tipo === "arrancar") {
+          // Arranque temprano: ejecutar la intención del reflejo ya.
+          setInterim("");
+          try { rec.stop(); } catch { /* */ }
+          void runCommandRef.current(decision.parcial);
+          parcialesRef.current = [];
+          return;
+        }
+        if (decision.tipo === "cancelar") {
+          // El final contradice lo arrancado: cancelar acción pendiente.
+          parcialesRef.current = [];
+          // No hay acción pendiente en este nivel; la cancelación se maneja
+          // cuando llega el final contradictorio abajo.
+        }
+        // Partial viejo se ignora automáticamente por decidirTemprano.
         sigueHablando();
         setInterim(turnoVozRef.current.vacio() ? interimText : `${turnoVozRef.current.texto()} ${interimText}`);
       }
       if (finalText) {
+        // Añadir el final como parcial con esFinal=true para detectar contradicciones.
+        parcialesRef.current.push({ texto: finalText, confianza: 0.95, timestamp: ahora, esFinal: true });
+        const decision = decidirTemprano(parcialesRef.current, { ahora });
+        parcialesRef.current = [];
+        if (decision.tipo === "cancelar") {
+          // El final contradice lo que se habría arrancado: no ejecutar.
+          return;
+        }
         setInterim("");
         // ANTI-ECO TARDÍO (2026-09-27): la cola de su propia voz puede llegar
         // después de la ventana del guard (altavoz de tablet, Bluetooth). Si lo
@@ -2508,6 +2544,9 @@ export function useAuroraEngine(): AuroraEngine {
       if (finalText || interimText) { sawResult = true; sttRestartsRef.current = 0; }
       if (finalText) oidoMedido.final();
       if (interimText) oidoMedido.oyendo();
+
+      const ahora = Date.now();
+
       if (!engagedRef.current) {
         // PASIVO: solo "aurora" enciende el modo activo (y hasta ejecuta lo que traiga la frase).
         const heard = finalText || interimText;
@@ -2525,11 +2564,31 @@ export function useAuroraEngine(): AuroraEngine {
       }
       // ACTIVO: conversación normal.
       touchEngagedRef.current();
+
+      // Voz incremental: decidir temprano con parciales (FVO1221E).
       if (interimText) {
+        parcialesRef.current.push({ texto: interimText, confianza: 0.8, timestamp: ahora });
+        const decision = decidirTemprano(parcialesRef.current, { ahora });
+        if (decision.tipo === "arrancar") {
+          setInterim("");
+          try { rec.stop(); } catch { /* */ }
+          void runCommandRef.current(decision.parcial);
+          parcialesRef.current = [];
+          return;
+        }
+        if (decision.tipo === "cancelar") {
+          parcialesRef.current = [];
+        }
         sigueHablando(); // (1105 · VOZ) hay voz: el turno pendiente espera
         setInterim(turnoVozRef.current.vacio() ? interimText : `${turnoVozRef.current.texto()} ${interimText}`);
       }
       if (finalText) {
+        parcialesRef.current.push({ texto: finalText, confianza: 0.95, timestamp: ahora, esFinal: true });
+        const decision = decidirTemprano(parcialesRef.current, { ahora });
+        parcialesRef.current = [];
+        if (decision.tipo === "cancelar") {
+          return;
+        }
         setInterim("");
         if (esEcoPropio(finalText, Date.now())) return; // ANTI-ECO TARDÍO
         turnoVozPendiente = {
@@ -2608,6 +2667,8 @@ export function useAuroraEngine(): AuroraEngine {
         startedAt = Date.now();
         setListening(true);
         setInterim("");
+        // Reiniciar parciales para nueva sesión de reconocimiento (FVO1221E).
+        parcialesRef.current = [];
         const md = typeof navigator !== "undefined" ? navigator.mediaDevices : null;
         if (!md?.getUserMedia) {
           lastErr = "audio-capture";
@@ -2774,7 +2835,23 @@ export function useAuroraEngine(): AuroraEngine {
     const entregar = (textoFinal: string, pista: string) => {
       if (gen !== recGenRef.current || ttsGuardActive()) return; // ANTI-ECO GLOBAL
       if (textoFinal) { sawResult = true; sttRestartsRef.current = 0; oidoMedido.final(); }
+
+      const ahora = Date.now();
+
       if (pista) {
+        // Voz incremental: decidir temprano con parciales (FVO1221E).
+        parcialesRef.current.push({ texto: pista, confianza: 0.8, timestamp: ahora });
+        const decision = decidirTemprano(parcialesRef.current, { ahora });
+        if (decision.tipo === "arrancar") {
+          setInterim("");
+          try { rec.stop(); } catch { /* */ }
+          void runCommandRef.current(decision.parcial);
+          parcialesRef.current = [];
+          return;
+        }
+        if (decision.tipo === "cancelar") {
+          parcialesRef.current = [];
+        }
         oidoMedido.oyendo();
         sigueHablando(); // (1105 · VOZ) hay voz: el turno pendiente espera
         if (engagedRef.current) setInterim(turnoVozRef.current.vacio() ? pista : `${turnoVozRef.current.texto()} ${pista}`);
@@ -2787,6 +2864,15 @@ export function useAuroraEngine(): AuroraEngine {
           if (resto && resto.trim().length > 1) { setInterim(""); void runCommandRef.current(resto); }
         }
         return;
+      }
+      // Final text: check for contradiction with earlier partials.
+      if (textoFinal) {
+        parcialesRef.current.push({ texto: textoFinal, confianza: 0.95, timestamp: ahora, esFinal: true });
+        const decision = decidirTemprano(parcialesRef.current, { ahora });
+        parcialesRef.current = [];
+        if (decision.tipo === "cancelar") {
+          return;
+        }
       }
       touchEngagedRef.current();
       if (esEcoPropio(textoFinal, Date.now())) return; // ANTI-ECO TARDÍO (no se toca)
@@ -2823,6 +2909,8 @@ export function useAuroraEngine(): AuroraEngine {
         startedAt = Date.now();
         setListening(true);
         setInterim("");
+        // Reiniciar parciales para nueva sesión de reconocimiento (FVO1221E).
+        parcialesRef.current = [];
         const md = typeof navigator !== "undefined" ? navigator.mediaDevices : null;
         if (!md?.getUserMedia) {
           lastErr = "audio-capture";
