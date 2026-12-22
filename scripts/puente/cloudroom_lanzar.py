@@ -1360,7 +1360,8 @@ def _reanudar(run, cli, fila, plan, mensaje):
 
 def proyecto_del_repo(proyectos, raiz):
     """PURA: id del proyecto de Cloudroom cuya fuente local es `raiz` («--project» es obligatorio en
-    `thread spawn`; sin él cada lanzamiento fallaba: medido el 2026-10-24). "" si no hay ninguno."""
+    `thread spawn`; sin él cada lanzamiento fallaba: medido el 2026-10-24). "" si no hay ninguno.
+    Vale para las máquinas PROPIAS; `--machine cloud` pide `proyecto_de_nube` (CLR1201N)."""
     lista = proyectos if isinstance(proyectos, list) else (proyectos or {}).get("projects", []) if isinstance(proyectos, dict) else []
     destino = os.path.realpath(raiz)
     for p in lista:
@@ -1370,6 +1371,89 @@ def proyecto_del_repo(proyectos, raiz):
             if isinstance(fuente, dict) and fuente.get("path") and os.path.realpath(str(fuente["path"])) == destino:
                 return str(p.get("id") or "")
     return ""
+
+
+#: (CLR1201N) La nube solo abre hilos en un proyecto cuya fuente es una carpeta en la nube. Medido el 01-12 (room-cli
+#: v180): con el proyecto local de la Mac cada `thread spawn` moría con «HTTP 400: Cloud supports new … threads in a
+#: cloud folder. Forks, scheduling and native machine targets are not supported.»
+FALTA_PROYECTO_NUBE = "falta un proyecto de nube: créalo en Cloudroom desde el repo %s"
+RECHAZO_PROYECTO = re.compile(r"threads in a cloud folder|native machine targets", re.I)
+#: Campos (sin «_» ni «-», en minúsculas) con los que un proyecto o su fuente dicen dónde viven.
+_CAMPOS_SITIO = frozenset({"type", "kind", "sourcetype", "location", "machine", "host", "hostid", "environmenthostid",
+                           "environmentproviderid", "provider", "providerid", "target", "cloud", "iscloud"})
+
+
+def _en_la_nube(d):
+    """PURA: True/False si los campos de `d` dicen que vive (o no) en la nube; None si no lo dicen."""
+    dicho = None
+    for k, v in d.items():
+        if re.sub(r"[_-]", "", str(k)).lower() not in _CAMPOS_SITIO or v in (None, ""):
+            continue
+        if v is True or (isinstance(v, str) and re.search(r"cloud(?!room)", v, re.I)):
+            return True
+        if v is False or (isinstance(v, str) and re.search(r"local|native|ssh|^host_|project-checkout", v, re.I)):
+            dicho = False
+    return dicho
+
+
+def _fuentes(p):
+    datos = p.get("data") if isinstance(p.get("data"), dict) else {}
+    fuentes = p.get("sources") or datos.get("sources") or []
+    return [f if isinstance(f, dict) else {"path": f} for f in fuentes if isinstance(f, (dict, str))] if isinstance(fuentes, list) else []
+
+
+def es_proyecto_de_nube(p):
+    """PURA (CLR1201N): ¿el proyecto tiene por fuente una carpeta en la nube? Mandan los campos que lo dicen (de la fuente
+    y, si calla, del proyecto); sin ellos, solo una dirección remota (`https://`, `s3://`, `git@…`). Una ruta de disco
+    sin más es la carpeta local de una máquina: ante la duda, no es de nube."""
+    if not isinstance(p, dict):
+        return False
+    del_proyecto = _en_la_nube(p)
+    fuentes = _fuentes(p)
+    for f in fuentes:
+        dicho = _en_la_nube(f)
+        dicho = del_proyecto if dicho is None else dicho
+        if dicho is None:
+            sitio = str(f.get("path") or f.get("url") or f.get("repo") or "").strip()
+            dicho = bool(re.match(r"(?!file:)[a-z][a-z0-9+.-]*://|git@", sitio, re.I))
+        if dicho:
+            return True
+    return bool(del_proyecto) and not fuentes
+
+
+def proyecto_de_nube(proyectos, repo=None):
+    """PURA (CLR1201N): id del proyecto de NUBE para `--machine cloud`. Primero el que nombra nuestro repo; si ninguno lo
+    nombra, el único de nube que haya (con varios no se adivina: el encargo iría a otro código). "" si la lista no
+    trae ninguno que sirva; None si `proyectos` no es una lista de proyectos (no se sabe)."""
+    lista = proyectos.get("projects") if isinstance(proyectos, dict) else proyectos
+    if not isinstance(lista, list):
+        return None
+    completo = _norma_repo(repo or repo_nube())
+    corto = completo.rsplit("/", 1)[-1]
+    sin_decirlo = []
+    for p in lista:
+        if not es_proyecto_de_nube(p) or not p.get("id"):
+            continue
+        dichos = repos_de(p)[0] + [_norma_repo(f.get("path")) for f in _fuentes(p)]
+        if any(d.rsplit("/", 1)[-1] == corto for d in dichos):
+            return str(p["id"])
+        if not any(re.match(r"[\w.-]+/[\w.-]+$", d) for d in dichos):  # «dueño/otro-repo»: es de otro código
+            sin_decirlo.append(str(p["id"]))
+    return sin_decirlo[0] if len(sin_decirlo) == 1 else ""
+
+
+def proyectos_para(run, cli):
+    """(CLR1201N) (proyecto local, proyecto de nube, motivo) de esta pasada. `STARSEED_CLOUDROOM_PROYECTO` manda en los
+    dos. Con motivo no se abren hilos nuevos de nube: la lista no trae ninguno de nube o el CLI falló al darla (su
+    mensaje, entero). Una respuesta vacía o con otra forma es una duda y, como en `repo_de_la_nube_ok`, no bloquea."""
+    fijado = os.environ.get("STARSEED_CLOUDROOM_PROYECTO", "").strip()
+    if fijado:
+        return fijado, fijado, ""
+    lista, err = _json_cli(run, [cli, "project", "list", "--json"], maximo=0)
+    if err:
+        return "", "", "no pude leer los proyectos de Cloudroom (%s)" % err
+    nube = proyecto_de_nube(lista)
+    return proyecto_del_repo(lista, traer_nube.RAIZ), nube or "", FALTA_PROYECTO_NUBE % repo_nube() if nube == "" else ""
 
 
 def _git(run, args, timeout=120, **kw):
@@ -1524,7 +1608,13 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
     repo_ok, repo_motivo = True, ""
     if r["hoy"] > 0 and not tope_mes and not nube_bloqueada and not (maquina and maquina != "cloud"):
         repo_ok, repo_motivo = repo_de_la_nube_ok(run, cli, estado, uso, ahora, persistir=real and not seco)
-    sin_nube_nueva = r["hoy"] <= 0 or bool(tope_mes) or not repo_ok or nube_bloqueada
+    # (CLR1201N) Sin un proyecto de NUBE no se abre ningún hilo nuevo allí (HTTP 400 seguro); lo demás sigue.
+    proyecto, proyecto_nube, falta_proyecto = proyectos_para(run, cli)
+    if r["hoy"] <= 0 or tope_mes or nube_bloqueada or (maquina and maquina != "cloud"):
+        falta_proyecto = ""  # de todos modos no se iba a abrir un hilo nuevo de nube: manda ese otro motivo
+    if falta_proyecto:
+        res["proyecto_nube"] = falta_proyecto
+    sin_nube_nueva = r["hoy"] <= 0 or bool(tope_mes) or not repo_ok or nube_bloqueada or bool(falta_proyecto)
     if tope_mes:
         res["tope_mensual_hasta"] = tope_mes
     if repo_motivo:
@@ -1553,6 +1643,9 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
                 res["hilos_reutilizables"] = len(hilos_libres)
         if not propias and not hilos_libres and descansan:
             res["motivo"] = "; ".join(descansan.values())
+            return res
+        if not propias and not hilos_libres and falta_proyecto:
+            res["motivo"] = "; ".join(x for x in (falta_proyecto, repo_motivo) if x)
             return res
         if not propias and not hilos_libres:
             res["motivo"] = (("sin hilos nuevos de nube (%s) y ni hilos ociosos ni máquinas propias conectadas"
@@ -1613,15 +1706,11 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
     except (OSError, subprocess.SubprocessError, RuntimeError):
         base = ""
     fecha = time.strftime("%Y%m%d", time.localtime(ahora))
-    proyecto = os.environ.get("STARSEED_CLOUDROOM_PROYECTO", "")
-    if not proyecto:
-        lista, _err = _json_cli(run, [cli, "project", "list", "--json"])
-        proyecto = proyecto_del_repo(lista, traer_nube.RAIZ)
     rechazados = set()
 
     res["lanzadas"] = []
     res["modelos"] = {}
-    res["errores"] = []
+    res["errores"] = [falta_proyecto] if falta_proyecto else []  # sale en la línea del medio aunque se use otra máquina
 
     destino = {}  # tid -> "nube" | "local" | "reuso": por dónde salió cada tarea lanzada
 
@@ -1713,7 +1802,8 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
                 datos = {}
             for k, (h, m, _por) in enumerate(probar):
                 peticion = id_peticion(tid, n, k)
-                datos, err = _json_cli(run, orden_spawn(cli, t, texto, h, m, peticion, proyecto, maquina=maquina_grupo),
+                datos, err = _json_cli(run, orden_spawn(cli, t, texto, h, m, peticion,
+                                                        proyecto if es_local_grupo else proyecto_nube, maquina=maquina_grupo),
                                        timeout=180, maximo=0)
                 hilo = id_hilo(datos)
                 if hilo:
@@ -1729,7 +1819,7 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
                         u["tope_mensual_hasta"] = fecha_reset
                         MCR.guardar_uso(u)
                     break
-                if not CM.fallo_de_modelo(err):
+                if RECHAZO_PROYECTO.search(err or "") or not CM.fallo_de_modelo(err):  # el proyecto no lo arregla otro modelo
                     break
                 rechazados.add((h, m))
                 fallidos.append("%s/%s" % (h, m))
