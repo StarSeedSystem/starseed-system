@@ -3,13 +3,14 @@
  * useTarjetaImagenes (IMG1011Cc-d3): pruebas del hook y de sus funciones puras exportadas.
  * Todo se sustituye por dobles en memoria: ni red, ni disco, ni GPU.
  */
-import { act, cleanup, renderHook } from "@testing-library/react";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OpcionImagen } from "../../plan";
 import { MODELOS_IMAGEN } from "../../modelos";
 import {
   PETICION_DEFECTO,
   atribucionDe,
+  conProcedenciaReal,
   opcionesConPrompt,
   semillasNuevas,
   urlDeResultado,
@@ -25,8 +26,14 @@ const dobles = vi.hoisted(() => ({
   abrirProtomoleculaEditor: vi.fn(),
   borradorPublicacion: vi.fn(),
   useMallaNeuronasEstado: vi.fn(),
+  ejecutarOpcionReal: vi.fn(),
+  recolectarNeuronasImagen: vi.fn(),
 }));
 
+vi.mock("@/ai/astraura/media/proveedor-neuronas", () => ({
+  ejecutarOpcionReal: dobles.ejecutarOpcionReal,
+  recolectarNeuronasImagen: dobles.recolectarNeuronasImagen,
+}));
 vi.mock("../../plan", () => ({ planImagen: dobles.planImagen }));
 vi.mock("@/lib/aurora/generate/service-generation", () => ({ generarImagen: dobles.generarImagen }));
 vi.mock("@/lib/library", () => ({ guardarEnBiblioteca: dobles.guardarEnBiblioteca }));
@@ -116,6 +123,8 @@ describe("hook useTarjetaImagenes", () => {
     dobles.borradorPublicacion.mockReset();
     dobles.useMallaNeuronasEstado.mockReset();
     dobles.useMallaNeuronasEstado.mockReturnValue({ misDispositivos: [] });
+    dobles.ejecutarOpcionReal.mockReset().mockResolvedValue(null);
+    dobles.recolectarNeuronasImagen.mockReset().mockResolvedValue([]);
   });
   afterEach(cleanup);
 
@@ -365,5 +374,95 @@ describe("hook useTarjetaImagenes", () => {
     await act(async () => { await result.current.borradorPublicacion(conUrl()); });
 
     expect(result.current.error).toBe("borrador bloqueado");
+  });
+
+  // ── IMG1011Cd: honestidad de la procedencia y nada que se pierda ──
+  const web: OpcionImagen = { ...opcionPlan, capa: "web-gratis", modelo: null, motor: "pollinations", semilla: 7 };
+  const conPlan = async (opciones: OpcionImagen[], extra: Record<string, unknown> = {}) => {
+    dobles.planImagen.mockReturnValueOnce({ opciones, descartes: ["SDXL: no cabe."] });
+    const r = renderHook(() => useTarjetaImagenes());
+    await act(async () => { await r.result.current.generarOpciones({ prompt, ...extra }); });
+    return r;
+  };
+
+  it("elegir ejecuta ESA opción (modelo y semilla) y no llama al servicio de respaldo si responde", async () => {
+    const { result } = await conPlan([opcionPlan]);
+    dobles.ejecutarOpcionReal.mockResolvedValueOnce({ url: "https://neurona.test/a.png", segundos: 3 });
+    dobles.guardarEnBiblioteca.mockResolvedValueOnce({ id: "x" });
+    await act(async () => { await result.current.elegirOpcion(result.current.opciones[0]!); });
+    expect(dobles.ejecutarOpcionReal.mock.calls[0]?.[0]).toMatchObject({ modelo: sd15, semilla: 41 });
+    expect(dobles.generarImagen).not.toHaveBeenCalled();
+    expect(result.current.opciones[0]).toMatchObject({ modelo: sd15, url: "https://neurona.test/a.png", elegida: true });
+  });
+
+  it("si la imagen la hizo la web gratis, no se atribuye al modelo del plan", async () => {
+    const { result } = await conPlan([opcionPlan]);
+    dobles.generarImagen.mockResolvedValueOnce({ ok: true, data: { url: "https://p.test/i.png", serviceId: "pollinations" } });
+    dobles.guardarEnBiblioteca.mockResolvedValueOnce({ id: "x" });
+    await act(async () => { await result.current.elegirOpcion(result.current.opciones[0]!); });
+    const o = result.current.opciones[0]!;
+    expect(o).toMatchObject({ modelo: null, capa: "web-gratis", elegida: true });
+    expect(o.motivo).toContain(`${sd15.nombre} no respondió`);
+    expect(dobles.guardarEnBiblioteca.mock.calls[0]?.[0].origin).not.toContain(sd15.nombre);
+    expect(conProcedenciaReal(opcionPlan, { data: { serviceId: "automatic1111" } })).toMatchObject({ modelo: null, procedencia: "automatic1111" });
+  });
+
+  it("con imagen de referencia y sin permiso, si la neurona falla la petición no sale", async () => {
+    const { result } = await conPlan([opcionPlan], { conReferencia: true });
+    await act(async () => { await result.current.elegirOpcion(result.current.opciones[0]!); });
+    expect(dobles.generarImagen).not.toHaveBeenCalled();
+    expect(result.current.error).toContain("sin tu permiso");
+  });
+
+  it("elegir una opción que ya tiene imagen no la vuelve a generar, y solo hay una elegida", async () => {
+    const { result } = renderHook(() => useTarjetaImagenes([conUrl({ elegida: true }), conUrl({ semilla: 42 })]));
+    await waitFor(() => expect(result.current.opciones).toHaveLength(2));
+    await act(async () => { await result.current.elegirOpcion(result.current.opciones[1]!); });
+    expect(dobles.ejecutarOpcionReal).not.toHaveBeenCalled();
+    expect(dobles.generarImagen).not.toHaveBeenCalled();
+    expect(result.current.opciones.map((o) => o.elegida)).toEqual([false, true]);
+  });
+
+  it("si la Biblioteca falla, la imagen generada no se pierde y se dice", async () => {
+    const { result } = await conPlan([opcionPlan]);
+    dobles.ejecutarOpcionReal.mockResolvedValueOnce({ url: "https://n.test/a.png", segundos: 1 });
+    dobles.guardarEnBiblioteca.mockRejectedValueOnce(new Error("sin espacio"));
+    let url: string | null = null;
+    await act(async () => { url = await result.current.elegirOpcion(result.current.opciones[0]!); });
+    expect(url).toBe("https://n.test/a.png");
+    expect(result.current.error).toContain("sin espacio");
+  });
+
+  it("variar: la web gratis da semillas nuevas; un modelo no se rellena con la web gratis", async () => {
+    const { result } = await conPlan([web, opcionPlan]);
+    let nuevas: OpcionTarjeta[] = [];
+    act(() => { nuevas = result.current.variarOpcion({ ...result.current.opciones[0]!, url: "https://p.test/i.png" }); });
+    expect(nuevas).toHaveLength(2);
+    expect(new Set([7, ...nuevas.map((o) => o.semilla)]).size).toBe(3);
+    expect(nuevas.every((o) => !o.url && o.prompt === prompt)).toBe(true);
+    dobles.planImagen.mockReturnValueOnce({ opciones: [{ ...web, semilla: 99 }], descartes: [] });
+    act(() => { nuevas = result.current.variarOpcion(result.current.opciones[1]!); });
+    expect(nuevas).toEqual([]);
+    expect(result.current.error).toContain("No hay más semillas");
+  });
+
+  it("un latido de la malla no cambia generarOpciones (la tarjeta no replanifica) y los descartes se cuentan", async () => {
+    const r = await conPlan([opcionPlan]);
+    const antes = r.result.current.generarOpciones;
+    dobles.useMallaNeuronasEstado.mockReturnValue({ misDispositivos: [{ neuronId: "otra", esEsteDispositivo: false }] });
+    r.rerender();
+    expect(r.result.current.generarOpciones).toBe(antes);
+    expect(r.result.current.descartes.join(" ")).toContain("SDXL: no cabe.");
+    expect(r.result.current.descartes[0]).toContain("servicio de imágenes");
+  });
+
+  it("si la Protomolécula no se pudo abrir, el motivo queda a la vista; y la referencia 3D lleva la imagen", async () => {
+    dobles.abrirProtomoleculaEditor.mockResolvedValueOnce({ ok: false, motivo: "pestaña bloqueada" });
+    const { result } = renderHook(() => useTarjetaImagenes());
+    await act(async () => { await result.current.abrirEnProtomolecula.abrirProtomoleculaEditor(conUrl()); });
+    expect(result.current.error).toBe("pestaña bloqueada");
+    await act(async () => { await result.current.usarComoReferencia3D(conUrl()); });
+    expect(result.current.referencia3D?.url).toBe("data:image/png;base64,Zm90bw==");
+    expect(result.current.error).toBeNull();
   });
 });

@@ -19,9 +19,11 @@ const h = vi.hoisted(() => ({
   referencia3d: { usarComoReferencia3D: vi.fn() },
   protomolecula: { abrirEnProtomolecula: { abrirProtomoleculaEditor: vi.fn() } },
   borrador: { borradorPublicacion: vi.fn() },
+  proveedor: { ejecutarOpcionReal: vi.fn(async () => null), recolectarNeuronasImagen: vi.fn(async () => []) },
   malla: { useMallaNeuronasEstado: vi.fn(() => ({ misDispositivos: [] })) },
 }));
 
+vi.mock("@/ai/astraura/media/proveedor-neuronas", () => h.proveedor);
 vi.mock("../../plan", () => h.planImagen);
 vi.mock("@/lib/aurora/generate/service-generation", () => h.generarImagen);
 vi.mock("@/lib/library", () => h.guardarEnBiblioteca);

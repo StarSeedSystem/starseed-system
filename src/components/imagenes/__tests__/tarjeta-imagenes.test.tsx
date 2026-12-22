@@ -69,4 +69,36 @@ describe("TarjetaImagenes · camino de planificación propia", () => {
     rerender(<TarjetaImagenes peticion={peticion} />);
     expect(await screen.findByRole("region", { name: "Opciones de imagen" })).toBeTruthy();
   });
+
+  it("sin callbacks las acciones funcionan: un error se ve y la rejilla no desaparece; Variar añade", () => {
+    render(<TarjetaImagenes opciones={[OPCION_A, OPCION_B]} />);
+    fireEvent.click(screen.getByRole("button", { name: /Editar la opción 1/ }));
+    expect(screen.getByRole("alert").textContent).toContain("Primero elige la opción");
+    expect(screen.getAllByRole("article")).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: /Variar la opción 2/ }));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getAllByRole("article")).toHaveLength(4);
+  });
+
+  it("la web gratis no enlaza a un repositorio inexistente y Escape cierra la ampliación devolviendo el foco", () => {
+    const { baseElement } = render(<TarjetaImagenes opciones={[OPCION_B]} />);
+    expect(baseElement.innerHTML).not.toContain("undefined");
+    const boton = screen.getByRole("button", { name: /Ampliar la opción 1/ });
+    boton.focus();
+    fireEvent.click(boton);
+    const cerrar = screen.getByRole("button", { name: "Cerrar la ampliación" });
+    expect(document.activeElement).toBe(cerrar);
+    fireEvent.keyDown(cerrar, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(boton);
+  });
+
+  it("«3D» abre el diálogo del taller con esa imagen", async () => {
+    const pedir = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(new Blob(["x"]), { status: 200 }));
+    render(<TarjetaImagenes opciones={[OPCION_B]} />);
+    fireEvent.click(screen.getByRole("button", { name: /Llevar la opción 1 al taller 3D/ }));
+    expect(await screen.findByText(/^Elegida: Imagen/)).toBeTruthy();
+    expect(pedir).toHaveBeenCalledWith(OPCION_B.url);
+    pedir.mockRestore();
+  });
 });

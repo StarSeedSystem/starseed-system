@@ -58,9 +58,11 @@ export interface Generar3DProps {
   etiqueta?: string;
   /** Las neuronas del registro de MetaGenesis; por defecto se leen de verdad al abrir el diálogo. */
   leerNeuronas?: () => Promise<readonly NeuronaTaller[] | null>;
+  /** Imagen con la que abrir el diálogo (tarjeta de opciones, IMG1011C). Un objeto nuevo lo vuelve a abrir. */
+  imagenInicial?: { url: string; nombre: string };
 }
 
-export function Generar3D({ destino, contexto, dependencias, etiqueta = "Crear en 3D desde una imagen", leerNeuronas }: Generar3DProps) {
+export function Generar3D({ destino, contexto, dependencias, etiqueta = "Crear en 3D desde una imagen", leerNeuronas, imagenInicial }: Generar3DProps) {
   const id = useId();
   const [abierto, setAbierto] = useState(false);
   const [img, setImg] = useState<{ blob: Blob; nombre: string } | null>(null);
@@ -105,8 +107,15 @@ export function Generar3D({ destino, contexto, dependencias, etiqueta = "Crear e
   const deBiblioteca = async (url: string, nombre: string) => {
     setAviso(null);
     try { const r = await fetch(url); if (!r.ok) throw new Error(String(r.status)); setImg({ blob: await r.blob(), nombre }); }
-    catch (e) { setAviso(`No se pudo leer esa imagen de la Biblioteca (${e instanceof Error ? e.message : "error"}).`); }
+    catch (e) { setAviso(`No se pudo leer esa imagen (${e instanceof Error ? e.message : "error"}).`); }
   };
+  useEffect(() => {
+    if (!imagenInicial) return;
+    setAbierto(true);
+    setImg(null);
+    void deBiblioteca(imagenInicial.url, imagenInicial.nombre);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al pedir otra imagen
+  }, [imagenInicial]);
   if (!abierto) return <button type="button" className="cursor-pointer rounded-xl border px-3 py-2 text-sm" onClick={() => setAbierto(true)}>{etiqueta}</button>;
   return (
     <div role="dialog" aria-labelledby={`${id}-t`} className="rounded-2xl border p-4 text-sm" onKeyDown={(e) => { if (e.key === "Escape" && !ocupado) setAbierto(false); }}>

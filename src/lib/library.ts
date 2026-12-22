@@ -1,9 +1,8 @@
-import { saveResource } from "./library-store";
+import { getSaved, saveResource } from "./library-store";
 
 /**
- * Guarda un recurso en la Biblioteca.
- * @param resource El recurso a guardar.
- * @returns Una promesa que se resuelve cuando el recurso se ha guardado.
+ * Guarda un recurso en la Biblioteca y devuelve el id con el que quedó (el que ya tenía, si estaba).
+ * Falla si no quedó guardado (sin espacio o sin almacén en este aparato).
  */
 export async function guardarEnBiblioteca(resource: {
   kind: string;
@@ -11,9 +10,9 @@ export async function guardarEnBiblioteca(resource: {
   url?: string;
   origin?: string;
 }): Promise<{ id: string }> {
-  // We don't have an id in the resource, but the test expects an object with an id.
-  // We'll generate an id or use a placeholder.
   saveResource(resource);
-  // Return a mock id for the test.
-  return { id: "1" };
+  const igual = (a?: string, b?: string) => (a ?? "").trim().toLowerCase() === (b ?? "").trim().toLowerCase();
+  const guardado = getSaved().find((x) => igual(x.url, resource.url) && igual(x.title, resource.title));
+  if (!guardado) throw new Error("la Biblioteca de este aparato no pudo guardarlo (puede que no quede espacio)");
+  return { id: guardado.id };
 }
