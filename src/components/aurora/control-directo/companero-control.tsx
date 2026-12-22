@@ -15,7 +15,7 @@
  */
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import { controlDirectoUI, type ControladorControlUI } from "@/lib/control-directo/control-ui";
+import { admiteEntrada, controlDirectoUI, type ControladorControlUI } from "@/lib/control-directo/control-ui";
 import { accionDeTecla, conflictos } from "@/lib/control-directo/atajos";
 import { CLAVE_AJUSTES_CONTROL, EVENTO_AJUSTES_CONTROL, leerAjustesControl } from "@/lib/control-directo/perfil";
 import { esSuperficiePropia } from "@/lib/control-directo/tabla-elementos";
@@ -131,7 +131,7 @@ export function CompaneroControl({ controlador, confiarSinteticos = false }: Com
   const tolerancia = leerAjustesControl().entrada.tolerancia;
 
   const alMover = (e: MouseEvent) => {
-    if (!real(e) || propia(e) || !c.getSnapshot().corriendo) return;
+    if (!real(e) || propia(e) || !admiteEntrada(c.getSnapshot())) return;
     const t = typeof performance !== "undefined" ? performance.now() : Date.now();
     movimientos.current = [
       ...movimientos.current.filter((m) => t - m.t <= VENTANA_MOVIMIENTO_MS),

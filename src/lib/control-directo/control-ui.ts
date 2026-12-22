@@ -11,7 +11,7 @@
  * (`crearControlDirecto`) se carga al primer uso; nada pesado al importar. Nunca lanza.
  */
 
-import type { ModoCompuerta } from "./compuerta";
+import { EntradaUsuario, type ModoCompuerta } from "./compuerta";
 import type { ControlDirecto, OpcionesControlDirecto } from "./crear-control";
 import { canalRemotoReal, type PuertoCanalRemoto, type PuertoMausbot, type PuertosEjecucion } from "./ejecutor";
 import type { RectViewport } from "./objetivo-linea";
@@ -131,6 +131,13 @@ const ESTADO_DE_FINAL: Readonly<Record<EstadoFinal, EstadoCompanero>> = {
   error: "error",
 };
 
+const AVISO_QUIETO = "En pausa: sigues tú. Continúo cuando dejes el ratón 1,5 s";
+
+/** La entrada de la persona cuenta mientras corre y en pausa (ahí reinicia la espera). */
+export function admiteEntrada(s: Pick<EstadoControlUI, "corriendo" | "final">): boolean {
+  return s.corriendo || s.final === "paused";
+}
+
 function relojPorDefecto(): number {
   return typeof performance !== "undefined" ? performance.now() : Date.now();
 }
@@ -162,6 +169,9 @@ export class ControladorControlUI {
   private resolverObjetivo: ((linea: string) => RectViewport | null) | null = null;
   /** Número de la sesión actual: los resultados de una sesión vieja no pisan la nueva. */
   private generacion = 0;
+  /** Última entrada de la persona aún sin reanudación automática, y la espera en marcha. */
+  private entradaEn: number | null = null;
+  private temporizadorQuieto: ReturnType<typeof setTimeout> | null = null;
   /** Motivo por el que no se pudo guardar el registro (`null`: guardado o nada que guardar). */
   private guardado: Promise<string | null> = Promise.resolve(null);
   /** Registro local de las sesiones del orbe y del dock: nunca se envía; al cerrar se guarda cifrado. */
@@ -285,7 +295,8 @@ export class ControladorControlUI {
 
   /** Cierra la caja. Si algo corre, lo para antes (nada sigue actuando sin estar a la vista). */
   cerrar(): void {
-    if (this.estado.corriendo || this.estado.pendiente) this.detener("Cerrada la caja del control directo");
+    this.olvidarEspera();
+    if (admiteEntrada(this.estado) || this.estado.pendiente) this.detener("Cerrada la caja del control directo");
     this.poner({ abierta: false, origen: null, objetivo: null, estado: "inactivo", avisoSalida: false });
   }
 
@@ -359,6 +370,7 @@ export class ControladorControlUI {
     const primerEnsayo = a.primerUso === "pendiente";
     const modo = primerEnsayo ? "ensayo" : modoEfectivo(a, { pedido: this.estado.modo });
     const gen = ++this.generacion;
+    this.olvidarEspera();
     this.poner({
       abierta: true,
       peticion,
@@ -482,11 +494,17 @@ export class ControladorControlUI {
       guardar({ primerUso: "ensayado" });
       parche.eligiendoModo = true;
     }
+    // Pausa por entrada de la persona: se sigue sola al quedarse quieta.
+    let mensaje = r.mensaje;
+    if (r.final === "paused" && this.entradaEn !== null) {
+      mensaje = parche.mensaje = AVISO_QUIETO;
+      this.esperarQuieto();
+    } else this.olvidarEspera();
     this.poner(parche);
-    this.anunciar(`${PALABRA_ESTADO[estado]}. ${r.mensaje}`);
+    this.anunciar(`${PALABRA_ESTADO[estado]}. ${mensaje}`);
     const gen = this.generacion;
     void this.guardado.then((motivo) => {
-      if (motivo && gen === this.generacion) this.poner({ mensaje: `${r.mensaje} ${motivo}`.trim() });
+      if (motivo && gen === this.generacion) this.poner({ mensaje: `${mensaje} ${motivo}`.trim() });
     });
   }
 
@@ -526,9 +544,30 @@ export class ControladorControlUI {
     }
   }
 
+  private olvidarEspera(): void {
+    if (this.temporizadorQuieto) clearTimeout(this.temporizadorQuieto);
+    this.temporizadorQuieto = null;
+    this.entradaEn = null;
+  }
+
+  /** (Re)programa la comprobación para cuando se cumplan 1,5 s desde la última entrada. */
+  private esperarQuieto(): void {
+    if (this.temporizadorQuieto) clearTimeout(this.temporizadorQuieto);
+    const falta = EntradaUsuario.QUIETO_MS - (this.ahora() - (this.entradaEn ?? 0));
+    this.temporizadorQuieto = setTimeout(() => {
+      this.temporizadorQuieto = null;
+      const { abierta, corriendo, final } = this.estado;
+      if (this.entradaEn === null || !abierta || corriendo || final !== "paused" || this.control?.parada?.activa) return;
+      if (this.ahora() - this.entradaEn < EntradaUsuario.QUIETO_MS) return this.esperarQuieto();
+      this.entradaEn = null; // una sola vez por pausa
+      void this.reanudar();
+    }, Math.max(0, falta));
+  }
+
   /** Botón Parar: la línea en curso termina y no sale ninguna más. */
   detener(motivo = "Parada pedida por la persona"): void {
     const c = this.control;
+    this.olvidarEspera();
     if (c) c.detener(motivo);
     if (!this.estado.corriendo) {
       // Sin bucle en marcha (pendiente o en pausa): la sesión queda parada aquí mismo.
@@ -544,8 +583,15 @@ export class ControladorControlUI {
   registrarEsc(ahoraMs?: number): boolean {
     const c = this.control;
     if (!c) return false;
-    const paro = c.registrarEsc(ahoraMs ?? this.ahora());
+    const t = ahoraMs ?? this.ahora();
+    const paro = c.registrarEsc(t);
+    if (!paro && this.temporizadorQuieto) {
+      // Un Esc suelto también es entrada: reinicia la espera.
+      this.entradaEn = t;
+      this.esperarQuieto();
+    }
     if (paro) {
+      this.olvidarEspera();
       if (!this.estado.corriendo) {
         this.generacion += 1;
         this.poner({ estado: "parado", pendiente: null, final: "stopped", mensaje: "Parado con Esc dos veces." });
@@ -560,12 +606,16 @@ export class ControladorControlUI {
   /** Tecla o ratón de la persona (no del agente): pausa la sesión hasta 1,5 s quieta. */
   registrarEntradaUsuario(ahoraMs?: number): void {
     const c = this.control;
-    if (!c || !this.estado.corriendo) return;
-    c.registrarEntradaUsuario(ahoraMs ?? this.ahora());
+    if (!c || !admiteEntrada(this.estado)) return;
+    const t = ahoraMs ?? this.ahora();
+    this.entradaEn = t;
+    c.registrarEntradaUsuario(t);
+    if (!this.estado.corriendo) this.esperarQuieto();
   }
 
   /** Para pruebas y desmontaje. */
   destruir(): void {
+    this.olvidarEspera();
     if (this.temporizadorAnuncio) clearTimeout(this.temporizadorAnuncio);
     this.temporizadorAnuncio = null;
     this.oyentes.clear();
