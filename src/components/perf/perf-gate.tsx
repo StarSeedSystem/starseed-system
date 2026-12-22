@@ -24,6 +24,7 @@ import {
   type PerfApplied,
 } from "@/lib/perf/device-tier";
 import { topeFpsSinPantalla } from "@/lib/perf/modo-rendimiento";
+import { leerVisita } from "@/lib/malla/internet-gratuito/ventana-web";
 import { arrancarCensoSiNativa } from "@/lib/perf/censo-arranque";
 
 // DIR1125H: en la app nativa el censo de tiempo se pone al cargar este módulo, antes de montar nada. En la web no hace nada.
@@ -71,13 +72,14 @@ const RUTAS_CONSOLA = ["/genesis", "/metagenesis", "/mando"];
  */
 export function PerfHeavyOnly({ children }: { children: React.ReactNode }) {
   const ruta = usePathname();
+  // En la ventana del Wi-Fi gratuito (/internet desde un nodo) tampoco: gastarían el internet que presta un vecino.
   const [heavy, setHeavy] = useState(false); // SSR/primer paint: nada pesado
   useEffect(() => {
-    const evaluate = () => setHeavy(allowHeavyFx() && topeFpsSinPantalla(energiaActualMedida()) <= 0);
+    const evaluate = () => setHeavy(allowHeavyFx() && !(window.location.pathname === "/internet" && leerVisita(window.location.hash)) && topeFpsSinPantalla(energiaActualMedida()) <= 0);
     evaluate();
     window.addEventListener(PERF_CHANGED_EVENT, evaluate);
     return () => window.removeEventListener(PERF_CHANGED_EVENT, evaluate);
-  }, []);
+  }, [ruta]);
   if (RUTAS_CONSOLA.some((r) => ruta?.startsWith(r))) return null;
   if (!heavy) return null;
   return <>{children}</>;

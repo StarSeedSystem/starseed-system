@@ -21,15 +21,19 @@ export function LoginExperience() {
   // (2026-09-28) «Continuar como…» también respeta un `?next=` seguro (p. ej. volver a
   // `/llamada/<id>`). Se lee tras montar para no exigir <Suspense> a la página.
   const [siguiente, setSiguiente] = useState<string | null>(null);
+  // `/login?cuenta=nueva` (la ventana del Wi-Fi gratuito) abre en «Crear cuenta».
+  const [nueva, setNueva] = useState(false);
   useEffect(() => {
     const s = siguienteDeBusqueda(window.location.search, "");
     setSiguiente(s || null);
+    setNueva(new URLSearchParams(window.location.search).get("cuenta") === "nueva");
   }, []);
   return (
     <PaginaAcceso
+      key={nueva ? "nueva" : "entrar"}
       desde="login"
       pasoInicial="acceso"
-      pestanaInicial="signin"
+      pestanaInicial={nueva ? "signup" : "signin"}
       avisoReanudar={<SessionResumePrompt incrustada {...(siguiente ? { redirectTo: siguiente } : {})} />}
     />
   );

@@ -52,13 +52,65 @@ con la misma dirección física virtual. El aparato cree que es siempre el mismo
 - **Lo que no se conserva:** si al cambiar de nodo cambia la conexión de salida, una descarga o llamada en curso se
   corta y la aplicación la reabre. Mantenerla viva pide un punto de salida común.
 
+### La dirección que gestiona la malla: lo que hay y el paso siguiente (INT1222-H)
+
+Al cerrarse la ventana no queda ningún enlace que cuidar: el aparato conserva su dirección `10.83.x.x` y su único router,
+`10.83.0.1`, que es el nodo que tenga cerca en cada momento.
+
+Hoy, al cambiar de nodo, el aparato conserva la dirección y no ve la ventana, pero la descarga o llamada abierta puede
+cortarse. Además, la dirección es un cálculo: dos aparatos pueden coincidir y entonces uno recibe otra. Lo mejor posible,
+por orden:
+
+1. **Registro compartido de direcciones.** Los nodos se cuentan qué aparato tiene cuál, firmado y con caducidad. El
+   primero que la da la reserva en toda la malla.
+2. **La dirección sigue al aparato.** El nodo que lo recibe anuncia una ruta solo para él y el anterior la retira, como
+   hace `l3roamd` en las redes Freifunk. Los nodos intermedios dejan de traducir direcciones.
+3. **Nodo ancla.** Lo que ya estaba abierto sigue saliendo por el mismo nodo hasta terminar; lo nuevo usa la mejor
+   salida. Así caminar no corta una llamada mientras el ancla siga encendida y alcanzable.
+4. **Con StarSeed OS instalado,** la conexión se identifica por la clave del aparato y no por su IP (como QUIC), así que
+   puede cambiar de antena, de nodo y de salida sin cortarse, y repartirse entre varias. Hacia webs de fuera necesita un
+   punto de salida común, propio y elegido por la persona.
+
+Límites que no se pueden quitar: a quien no tiene la app, si se apaga el ancla se le cortan sus conexiones abiertas (las
+nuevas salen por otro nodo); la IP pública es la de quien presta internet; y los iPhone cambian de dirección física cada
+dos semanas en redes abiertas, así que estrenan dirección y vuelven a ver la ventana.
+
 ## 4. La ventana de bienvenida
 
 `deploy/internet-gratuito/portal.mjs` · sin dependencias, Node ≥ 18.
 
 El sistema del invitado la abre solo: al conectarse pide una página de prueba y el nodo contesta con la bienvenida.
-Ofrece, en este orden: abrir StarSeed OS si ya está instalado · iniciar sesión · instalar · **seguir gratis con el Wi-Fi
-normal**. Explica qué cambia en cada caso y pide aceptar las condiciones de uso.
+Desde ahí salta a la ventana completa, `https://starseed-os.vercel.app/internet` (`src/app/internet/`): símbolo, fondo
+animado y, en este orden, **guía de introducción** · abrir StarSeed OS · iniciar sesión · instalar · **seguir gratis con
+el Wi-Fi normal**. La guía termina en instalar o crear cuenta.
+
+- **Respaldo:** el nodo solo salta si la página está publicada y el propio aparato alcanza la web (2,5 s como mucho). Si
+  no, se queda su copia local (`pagina.mjs`), con el mismo símbolo, fondo y opciones.
+- **Vuelta al nodo:** una página con candado no puede enviarle un formulario al nodo sin aviso del navegador. Vuelve con
+  un enlace a `http://10.83.0.1/aceptar` y una **ficha** de un solo uso ligada a ese aparato, que viaja en el fragmento
+  de la dirección y no llega al servidor web.
+- **Fondo:** el ligero de CSS si se llega desde un nodo, para no gastar internet prestado; por internet normal se pone
+  encima el fondo del OS cuando carga.
+- Lo que se abre antes de aceptar es solo la web de StarSeed y sus cuentas. Por eso la descarga abre antes internet.
+
+### Cierre automático
+
+Ninguna página puede obligar a un sistema a cerrar su ventana; la cierra él cuando su prueba de conexión pasa. El nodo
+abre el paso **antes** de cargar la última página, para que esa prueba acierte a la primera, y además pide `close()`.
+
+| Al terminar | Qué ocurre |
+|---|---|
+| Conectarme gratis | Internet abierto; la ventana se cierra |
+| Iniciar sesión o crear cuenta | Se hace dentro de la ventana; al volver, internet abierto y se cierra |
+| Abrir StarSeed OS | Internet abierto, intenta abrir la app y se cierra |
+| Instalar | Internet abierto y botón para seguir; si el sistema cierra la ventana, se sigue en el navegador |
+
+| Sistema | Cierre |
+|---|---|
+| Android | Se cierra sola al detectar internet, según el fabricante |
+| iPhone y iPad | Cambia «Cancelar» por «OK»; en varias versiones hay que tocarlo |
+| Mac | Ventana del sistema; depende de la versión |
+| Windows y Linux | Suele ser una pestaña del navegador normal; el navegador puede negarse a cerrarla |
 
 | Situación | Qué pasa |
 |---|---|
@@ -133,6 +185,7 @@ Siguiente, por orden:
 - **INT1222-B** · vínculo «solo internet público» entre cuentas distintas sin aceptar nada. Hoy la sincronización entre
   cuentas pide aceptación, y no se puede reutilizar: abriría también archivos y mensajes. Hace falta un vínculo aparte
   que solo lleve el canal de la puerta.
+- **INT1222-H** · direcciones compartidas, ruta que sigue al aparato y nodo ancla (§3).
 - **INT1222-C** · la app firma el reto del portal al entrar en la red (lado Node; pide compilar).
 - **INT1222-D** · peso según lo que de verdad se releva, medido y no declarado.
 - **INT1222-F** · portal dentro del propio router OpenWrt, sin nodo al lado.
@@ -160,3 +213,7 @@ Siguiente, por orden:
 - Android: <https://learn.microsoft.com/en-us/dotnet/api/android.net.tetheringmanager.starttethering>
 - macOS: <https://developer.apple.com/forums/thread/759297>
 - HaLow en teléfonos: <https://octet-stream.net/b/scb/2026-08-09-wifi-halow-on-phones.html>
+- Cierre de la ventana por sistema: https://captivebehavior.wballiance.com/ y https://www.cisco.com/c/en/us/td/docs/wireless/spaces/captive-portal/b_cisco-spaces-captive-portal-app-guide/m-captive-portal-behavior.html
+- Ruta que sigue al aparato: https://github.com/freifunk-gluon/l3roamd
+- Conexión que sobrevive al cambio de IP (QUIC): https://blog.apnic.net/2023/10/02/how-quic-helps-you-seamlessly-connect-to-different-networks/
+- Direcciones Wi-Fi privadas de Apple: https://support.apple.com/en-mk/102509

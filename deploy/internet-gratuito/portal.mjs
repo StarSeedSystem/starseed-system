@@ -24,6 +24,9 @@ const cfg = {
 const PORTAL = `http://${cfg.puerta}/`;
 const sesiones = crearSesiones({ graciaMs: cfg.graciaMs });
 const retos = new Map();
+/** mac → { v, t }: permiso para aceptar desde la ventana de la web, que no puede enviar un formulario al nodo. */
+const fichas = new Map();
+const WEB = cfg.web.replace(/\/$/, "");
 // Cerrado hasta comprobar la conexión: un fallo nuestro nunca puede gastar datos limitados.
 let pausado = "El nodo está arrancando.";
 const log = (...a) => console.log(new Date().toISOString(), ...a);
@@ -263,6 +266,7 @@ async function ciclo() {
   await ponerTotal(propia.presta ? propia.kbps : cfg.totalKbps);
   anunciar();
   void regarJardin();
+  void mirarWeb();
   await pausar(propia.presta || por ? null : propia.motivo);
 }
 async function pausar(m) {
@@ -270,6 +274,30 @@ async function pausar(m) {
   pausado = m;
   log(m ? `en pausa: ${m}` : "compartiendo");
   for (const x of sesiones.todas()) await (m ? cerrarPaso(x.mac, x.ip) : abrirPaso(x.mac, x.ip, x.nivel));
+}
+
+/** ¿Está publicada la ventana completa y la alcanza el nodo? Si no, vale la página propia. */
+let webLista = false;
+let webMirada = 0;
+async function mirarWeb() {
+  if (Date.now() - webMirada < (webLista ? 300_000 : 30_000)) return;
+  webMirada = Date.now();
+  webLista = await fetch(`${WEB}/internet`, { method: "HEAD", redirect: "manual", signal: AbortSignal.timeout(5000) }).then((r) => r.status === 200, () => false);
+}
+const FICHA_MS = 2 * 3600_000; // da tiempo a ver la guía entera
+function fichaDe(mac) {
+  const f = fichas.get(mac);
+  if (f && Date.now() - f.t < FICHA_MS / 2) return f.v;
+  if (fichas.size > 5000) fichas.clear();
+  const v = randomBytes(24).toString("base64url");
+  fichas.set(mac, { v, t: Date.now() });
+  return v;
+}
+function usarFicha(mac, v) {
+  const f = fichas.get(mac);
+  if (!f || f.v !== v || Date.now() - f.t > FICHA_MS) return false;
+  fichas.delete(mac);
+  return true;
 }
 
 /* ── HTTP ── */
@@ -308,25 +336,48 @@ function pruebaInstalado(o, mac) {
 
 async function atender(req, res) {
   const host = String(req.headers.host ?? "").split(":")[0];
-  const ruta = new URL(req.url ?? "/", "http://x").pathname;
+  const url = new URL(req.url ?? "/", "http://x");
+  const ruta = url.pathname;
   // Cualquier web sin cifrar que pida el aparato, incluida la de prueba de su sistema, acaba en la bienvenida.
   if (host !== cfg.puerta) return enviar(res, 302, "", "text/plain", { location: PORTAL });
   const quien = await macDe(req.socket.remoteAddress);
   if (!quien) return enviar(res, 503, "No reconozco este aparato en la red. Vuelve a conectarte al Wi-Fi.", "text/plain; charset=utf-8");
   const { mac, ip } = quien;
-  const bienvenida = (codigo, aviso) => enviar(res, codigo, paginaBienvenida({ ...cfg, aviso, pausado }));
+  const bienvenida = (codigo, aviso) => {
+    const nonce = randomBytes(16).toString("base64");
+    // La ficha va en el fragmento: no sale del aparato hacia el servidor de la web.
+    const destino = webLista && !pausado ? `${WEB}/internet#ficha=${fichaDe(mac)}&kbps=${cfg.kbpsInvitado}` : null;
+    return enviar(res, codigo, paginaBienvenida({ ...cfg, aviso, pausado, destino, nonce }), undefined, {
+      "content-security-policy": `default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'; img-src ${new URL(WEB).origin}; form-action 'self' ${new URL(WEB).origin}; frame-ancestors 'none'`,
+    });
+  };
+  const entrar = async (ir) => {
+    if (!(await admitir(mac, ip, "invitado"))) return bienvenida(503, "El nodo está lleno ahora mismo. Prueba en un momento.");
+    log("aceptó:", mac.slice(0, 8) + "…");
+    return enviar(res, 303, "", "text/plain", { location: PORTAL + (["instalar", "abrir"].includes(ir) ? `?ir=${ir}` : "") });
+  };
 
   if (req.method === "GET" && ruta === "/") {
     if (!pausado && !sesiones.de(mac)) await heredar(mac, ip);
-    return sesiones.de(mac) && !pausado ? enviar(res, 200, paginaConectado(cfg)) : bienvenida(200);
+    if (pausado || !sesiones.de(mac)) return bienvenida(200);
+    const nonce = randomBytes(16).toString("base64");
+    return enviar(res, 200, paginaConectado({ ...cfg, ir: url.searchParams.get("ir"), guia: webLista ? `${WEB}/internet?guia=1` : null, nonce }), undefined, {
+      "content-security-policy": `default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'; form-action 'self'; frame-ancestors 'none'`,
+    });
   }
   if (req.method === "GET" && ruta === "/api/captivo") return json(res, 200, estadoCaptivo(pausado ? null : sesiones.de(mac), PORTAL), "application/captive+json");
   if (req.method === "POST" && ruta === "/aceptar") {
     if (pausado) return bienvenida(503);
-    if (new URLSearchParams(await cuerpo(req)).get("condiciones") !== "si") return bienvenida(400, "Marca que aceptas las condiciones de uso para conectarte.");
-    if (!(await admitir(mac, ip, "invitado"))) return bienvenida(503, "El nodo está lleno ahora mismo. Prueba en un momento.");
-    log("aceptó:", mac.slice(0, 8) + "…");
-    return enviar(res, 303, "", "text/plain", { location: PORTAL });
+    const o = new URLSearchParams(await cuerpo(req));
+    if (o.get("condiciones") !== "si") return bienvenida(400, "Marca que aceptas las condiciones de uso para conectarte.");
+    return entrar(o.get("ir"));
+  }
+  // Desde la ventana de la web se vuelve con un enlace. La ficha demuestra que lo pulsó este aparato y no otra página.
+  if (req.method === "GET" && ruta === "/aceptar") {
+    if (pausado) return bienvenida(503);
+    if (sesiones.de(mac)) return entrar(url.searchParams.get("ir"));
+    if (url.searchParams.get("condiciones") !== "si" || !usarFicha(mac, url.searchParams.get("ficha"))) return bienvenida(403, "Ese permiso ya no vale. Acepta aquí las condiciones para conectarte.");
+    return entrar(url.searchParams.get("ir"));
   }
   if (req.method === "POST" && ruta === "/salir") {
     const s = sesiones.de(mac);

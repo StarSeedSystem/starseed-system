@@ -99,6 +99,7 @@ import {
   ShieldCheck,
   UserPlus,
   LogIn,
+  Download,
   Lock,
   RotateCcw,
 } from "lucide-react";
@@ -167,7 +168,9 @@ import {
 import { abrirPrimerArranque } from "@/lib/onboarding/primer-arranque";
 import { explorarSinCuenta } from "@/lib/onboarding/explorar-sin-cuenta";
 import { useHaySesion } from "@/hooks/use-hay-sesion";
-import { esRutaConsola } from "@/components/layout/solo-fuera-de-consola";
+import { isRunningStandalone } from "@/lib/install/device-install";
+import { esAppNativa } from "@/lib/nativa/puente";
+import { esRutaConsola, esRutaPortada } from "@/components/layout/solo-fuera-de-consola";
 import { BotonCerrar } from "@/components/ui/boton-cerrar";
 import { usePerfilDispositivo } from "@/hooks/use-perfil-dispositivo";
 import { useNivelMovimiento } from "@/hooks/use-nivel-movimiento";
@@ -394,6 +397,9 @@ export function AuroraGuide() {
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
   // Aviso único de novedades para quien ya vio una versión anterior de la guía (`guia-vista.ts`).
+  // En la app instalada no se ofrece instalar.
+  const [instalada, setInstalada] = useState(false);
+  useEffect(() => setInstalada(esAppNativa() || isRunningStandalone()), []);
   const [novedades, setNovedades] = useState<readonly string[] | null>(null);
   const [index, setIndex] = useState(0);
   // (Ola 1025U) De dónde se abrió (decide qué hace el final sin cuenta) y si se retomó por donde se quedó.
@@ -500,6 +506,7 @@ export function AuroraGuide() {
     // «por primera vez» en cada medio. Si la cuenta no responde, no se abre sola (se puede
     // abrir a demanda), y en cuanto responda se decide.
     const decidir = () => {
+      if (esRutaPortada(window.location.pathname)) return; // ahí la guía solo se abre con su botón
       // Una marca local antigua se respeta y se copia a la cuenta para los demás medios.
       const seen = copiarGuiaLocalACuenta();
       // Ya la vio, pero en una versión anterior: UNA vez, el aviso discreto de novedades.
@@ -641,11 +648,17 @@ export function AuroraGuide() {
   const irAlAcceso = useCallback(
     (accion: AccionGuia) => {
       close();
-      if (origen === "login" || origen === "bienvenida") pedirAccesoDesdeGuia(accion);
+      if (origen === "login" || origen === "bienvenida" || origen === "internet") pedirAccesoDesdeGuia(accion);
       else abrirPrimerArranque("acceso", accion === "crear-cuenta" ? "signup" : "signin");
     },
     [close, origen],
   );
+  /** Instalar StarSeed OS: en la ventana del Wi-Fi gratuito lo resuelve ella (antes hay que abrir internet). */
+  const irAInstalar = useCallback(() => {
+    if (origen === "internet") return irAlAcceso("instalar");
+    close();
+    safeGoto(router, "/instalar");
+  }, [close, irAlAcceso, origen, router]);
   const explorar = useCallback(() => {
     close();
     explorarSinCuenta(router);
@@ -884,7 +897,7 @@ const lastCmdTsRef = useRef<number>(0);
   // Se oculta mientras la guía está abierta, o si el usuario lo desactivó en
   // Ajustes → Personalización ("Botón de guía"). El tour por primera visita y el
   // helper global window.openStarseedGuide() siguen disponibles igualmente.
-  const FloatingAccess = !open && buttonVisible ? (
+  const FloatingAccess = !open && buttonVisible && !esRutaPortada(pathname) ? (
     <button
       type="button"
       onClick={() => openGuide(undefined, "boton")}
@@ -1454,6 +1467,15 @@ const lastCmdTsRef = useRef<number>(0);
                               >
                                 <UserPlus className="h-4 w-4" aria-hidden /> Crear cuenta
                               </button>
+                              {!instalada && (
+                                <button
+                                  type="button"
+                                  onClick={irAInstalar}
+                                  className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.04] px-4 py-1.5 text-[13px] font-medium text-white/90 transition hover:bg-white/[0.09]"
+                                >
+                                  <Download className="h-4 w-4" aria-hidden /> Instalar StarSeed OS
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 onClick={() => irAlAcceso("entrar")}

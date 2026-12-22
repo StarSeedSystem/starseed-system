@@ -38,7 +38,7 @@ en a ip addr add 10.84.0.1/24 dev mesh; en b ip addr add 10.84.0.2/24 dev mesh
 for n in a b; do mkdir -p "/etc/netns/$P$n"; echo "nameserver 45.0.0.10" >"/etc/netns/$P$n/resolv.conf"; done
 for n in c1 c2; do mkdir -p "/etc/netns/$P$n"; echo "nameserver 10.83.0.1" >"/etc/netns/$P$n/resolv.conf"; done
 en inet dnsmasq --keep-in-foreground --conf-file=/dev/null --pid-file="$T/d.pid" --no-resolv --no-hosts --address=/ejemplo.prueba/45.0.0.10 --address=/jardin.prueba/45.0.0.20 >/dev/null 2>&1 & PIDS+=($!)
-mkdir "$T/www"; echo hola >"$T/www/index.html"; head -c 3000000 /dev/zero >"$T/www/grande"; head -c 9000000 /dev/zero >"$T/www/enorme"
+mkdir "$T/www"; echo hola >"$T/www/index.html"; head -c 3000000 /dev/zero >"$T/www/grande"; head -c 9000000 /dev/zero >"$T/www/enorme"; echo ventana >"$T/www/internet"
 for ip in 45.0.0.10:80 45.0.0.10:8080 45.0.0.10:25 45.0.0.20:443; do en inet python3 -m http.server -d "$T/www" -b "${ip%:*}" "${ip#*:}" >/dev/null 2>&1 & PIDS+=($!); done
 en casa python3 -m http.server -d "$T/www" 80 >/dev/null 2>&1 & PIDS+=($!)
 
@@ -47,7 +47,7 @@ for x in a b; do en aire ip link add "br$x" type bridge; en aire ip link set "r$
 a_nodo() { if [ "$2" = - ]; then en aire ip link set "$1" nomaster; else en aire ip link set "$1" master "br$2"; en aire ip link set "$1" type bridge_slave isolated on; fi; }
 
 conf() { # nodo ip-malla total invitado instalado extra
-  printf '{"radio":"radio","sinRadio":true,"malla":{"interfaz":"mesh","ip":"%s"},"totalKbps":%s,"kbpsInvitado":%s,"kbpsInstalado":%s,"cicloMs":500,"graciaMs":4000,"jardin":["jardin.prueba"],"usoEn":"%s"%s}' "$2" "$3" "$4" "$5" "$T/uso-$1.json" "$6" >"$T/$1.json"
+  printf '{"radio":"radio","sinRadio":true,"malla":{"interfaz":"mesh","ip":"%s"},"totalKbps":%s,"kbpsInvitado":%s,"kbpsInstalado":%s,"cicloMs":500,"graciaMs":4000,"web":"http://jardin.prueba:443/","jardin":["jardin.prueba"],"usoEn":"%s"%s}' "$2" "$3" "$4" "$5" "$T/uso-$1.json" "$6" >"$T/$1.json"
 }
 declare -A NODO
 encender() { ip netns exec "$P$1" bash "$AQUI/nodo-linux.sh" --servir "$T/$1.json" >>"$T/$1.log" 2>&1 & NODO[$1]=$!; PIDS+=($!); }
@@ -75,10 +75,21 @@ case "$IP1" in 10.83.*) bien "recibe dirección ($IP1)" ;; *) mal "sin direcció
 es "su sistema pide la página de prueba y se le manda a la ventana" "302 http://10.83.0.1/" "$(en c1 curl -s -o /dev/null -m4 -w '%{http_code} %{redirect_url}' http://ejemplo.prueba/generate_204)"
 en c1 curl -s http://10.83.0.1/ >"$T/v.html"
 if grep -q "abrir StarSeed OS" "$T/v.html" && grep -q "Iniciar sesión" "$T/v.html" && grep -q "Instalar StarSeed OS" "$T/v.html" && grep -q "Conectarme gratis" "$T/v.html"; then bien "la ventana ofrece abrir, entrar, instalar o seguir gratis"; else mal "faltan opciones en la ventana"; fi
+grep -q 'aria-label="Símbolo de StarSeed"' "$T/v.html" && grep -q 'internet?guia=1#ficha=' "$T/v.html" && bien "lleva el símbolo y el botón de la guía" || mal "falta el símbolo o la guía"
+ficha() { en "$1" curl -s http://10.83.0.1/ | grep -o 'location.replace("[^"]*' | sed -n 's/.*jardin.prueba:443\/internet#ficha=\([^&]*\)&kbps=4000$/\1/p'; }
+F="$(ficha c1)"; [ "${#F}" -eq 32 ] && bien "salta a la ventana de la web con un permiso para este aparato" || mal "no salta a la ventana de la web («$F»)"
+volver() { en "$1" curl -s -o /dev/null -m4 -w '%{http_code} %{redirect_url}' "http://10.83.0.1/aceptar?condiciones=si&ficha=$2${3:-}"; }
+es "un permiso inventado no abre internet" "403 " "$(volver c1 AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA)"
+es "el suyo, desde la guía, lo abre y sigue a instalar" "303 http://10.83.0.1/?ir=instalar" "$(volver c1 "$F" "&ir=instalar")"
+es "con eso ya navega" 200 "$(codigo c1 http://ejemplo.prueba:8080/)"
+codigo c1 -X POST http://10.83.0.1/salir >/dev/null
+es "y ese permiso no vale dos veces" "403 " "$(volver c1 "$F")"
 es "sin aceptar no hay internet" 000 "$(codigo c1 http://ejemplo.prueba:8080/)"
 es "sin aceptar sí se abre StarSeed para instalar o entrar" 200 "$(codigo c1 http://jardin.prueba:443/)"
 es "aceptar sin marcar las condiciones no vale" 400 "$(codigo c1 -d x=1 http://10.83.0.1/aceptar)"
 es "acepta" 303 "$(aceptar c1)"
+en c1 curl -s http://10.83.0.1/ | grep -q "window.close()" && bien "al terminar, la ventana se cierra sola" || mal "la ventana no se cierra"
+es "la prueba de su sistema ya pasa, que es lo que cierra la ventana" 200 "$(codigo c1 http://ejemplo.prueba/index.html)"
 es "ya navega" 200 "$(codigo c1 http://ejemplo.prueba/)"
 es "su sistema sabe que ya no hay ventana (RFC 8908)" '{"captive":false,"user-portal-url":"http://10.83.0.1/"}' "$(en c1 curl -s http://10.83.0.1/api/captivo)"
 

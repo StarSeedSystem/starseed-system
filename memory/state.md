@@ -4603,3 +4603,4 @@ Pendiente: almacén cifrado del portapapeles (hoy solo memoria de la pestaña) y
 - App: `src/lib/malla/internet-gratuito/` (límite igual para lo propio y lo ofrecido por antena, términos, datos limitados solo con permiso escrito) aplicado a los túneles públicos de la puerta; tarjeta «Internet gratuito» en Conexiones › Internet.
 - Nodo: `deploy/internet-gratuito/` (ventana de bienvenida, cortafuegos, velocidad, una sola red entre nodos). `prueba-red-simulada.sh` lo prueba de extremo a extremo; falta una antena real.
 - Una conexión sin clasificar ya no se da por libre en la capa pública: hay que decir que no tiene límite.
+- Ventana completa en `/internet` (símbolo, fondo, guía que acaba en instalar o crear cuenta); el nodo salta a ella y conserva su copia local. Al terminar cualquier opción el nodo abre internet y la ventana se cierra donde el sistema lo permite.

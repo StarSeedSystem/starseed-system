@@ -16,6 +16,7 @@ SSID="StarSeed Internet Libre"
 PUERTA=10.83.0.1
 MAC_PUERTA=02:53:53:83:00:01
 RED=10.83.0.0/16
+JARDIN=starseed-os.vercel.app,nxstilnyidvkqeosofuh.supabase.co # lo mismo que `jardin` en portal.mjs
 
 decir() { printf '%s\n' "$*"; }
 morir() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
@@ -175,12 +176,17 @@ servir() {
   echo 1 >/proc/sys/net/ipv4/ip_forward
 
   local api; api="$(leer "$c" apiHttps)"
+  # Lo que se abre antes de aceptar: dnsmasq apunta justo las direcciones que da a cada aparato. Si no sabe, lo hace el portal.
+  local jardin=() h; h="$(leer "$c" jardin)"; h="${h:-$JARDIN}"
+  if dnsmasq --version | grep -qw nftset && ! dnsmasq --version | grep -q no-nftset; then
+    for h in ${h//,/ }; do jardin+=("--nftset=/$h/4#inet#starseed_gratis#jardin"); done
+  fi
   # Sin dhcp-sequential-ip, dnsmasq elige la IP por la MAC: el mismo aparato recibe la misma en todos los nodos.
   dnsmasq --keep-in-foreground --conf-file=/dev/null --pid-file="$tmp/dnsmasq.pid" --user=root \
     --interface="$g" --bind-interfaces --except-interface=lo --no-hosts --cache-size=1000 \
     --dhcp-range=10.83.1.0,10.83.254.255,255.255.0.0,1h --dhcp-authoritative --dhcp-leasefile="$tmp/leases" \
     --dhcp-option=option:router,"$PUERTA" --dhcp-option=option:dns-server,"$PUERTA" \
-    --stop-dns-rebind --rebind-localhost-ok ${api:+--dhcp-option=114,"$api"} &
+    --stop-dns-rebind --rebind-localhost-ok ${jardin[@]+"${jardin[@]}"} ${api:+--dhcp-option=114,"$api"} &
   pids+=($!)
 
   if [ "$(leer "$c" sinRadio)" = true ]; then
@@ -242,7 +248,7 @@ activar() {
   local ipm=""
   [ -z "$malla" ] || { ipm="$(ip -4 -o addr show dev "$malla" 2>/dev/null | sed -n '1s/.*inet \([0-9.]*\).*/\1/p')"; [ -n "$ipm" ] || morir "$malla no tiene dirección IPv4"; }
   mkdir -p "$DESTINO" /etc/starseed /var/lib/starseed
-  install -m 755 "$AQUI/nodo-linux.sh" "$DESTINO/"; install -m 644 "$AQUI"/{portal,sesiones,pagina}.mjs "$DESTINO/"
+  install -m 755 "$AQUI/nodo-linux.sh" "$DESTINO/"; install -m 644 "$AQUI"/{portal,sesiones,pagina,simbolo}.mjs "$DESTINO/"
   # Mitad para el nodo y mitad para la malla, sobre el 60 % de la capacidad (contrato §2).
   RADIO="$radio" CABLE="$cable" TOTAL=$(( cap * 6 / 10 / 2 )) MALLA="$malla" IPM="$ipm" LIM="$limitada" CANAL="$canal" PAIS="$pais" node -e '
     const e=process.env,[k,m]=e.LIM.split(":").map(Number),t=+e.TOTAL;
