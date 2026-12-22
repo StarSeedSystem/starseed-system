@@ -329,6 +329,7 @@ export const NEVER_SYNCED_KEYS = [
     "starseed.aurora.orb.hidden.v1",    // descarte de sesión del orbe (no es preferencia estable)
     "starseed.aurora.greeted.session",  // saludo ya dado en esta sesión
     "starseed.astraura.cooldown.v1",    // cooldown de fuentes de IA (medido en ESTE dispositivo)
+    "starseed.control-directo.captura-propia.v1", // (FF1221Nc) captura propia de ESTA neurona: pantalla elegida y apps excluidas son del aparato
     "starseed.astraura.usage.v1",       // contadores de uso locales
     "starseed.astraura.routes.v1",      // log de rutas del router (telemetría local)
     "starseed.astraura.huggingbay.cache.v1", // caché de catálogo

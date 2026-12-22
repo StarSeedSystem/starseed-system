@@ -573,6 +573,12 @@ pub fn regla_g_con_alcance(alcance: &str, ventanas: &[VentanaG], propio: &str, b
     regla_g(ventanas, propio, bloqueada, congelada, contrasena)
 }
 
+/// (FF1221D6, decisión del dueño 21-12) Con un campo de contraseña con el foco, ningún punto remoto cae dentro de una ventana de
+/// teclado `[izquierda, arriba, derecha, abajo)`, con CUALQUIER alcance. Kotlin repite esta función (`ControlEntradaNativo.tocaTeclado`).
+pub fn toca_teclado(contrasena: bool, teclados: &[[f32; 4]], puntos: &[[f32; 2]]) -> bool {
+    contrasena && puntos.iter().any(|p| teclados.iter().any(|t| p[0] >= t[0] && p[0] < t[2] && p[1] >= t[1] && p[1] < t[3]))
+}
+
 /// (CTL1117K) Ventana, en ms, en la que una cancelación llega TAN pronto tras despachar un trozo que no puede ser un dedo: es Android
 /// rechazando el gesto (continuación inválida, gesto que no cabe…). Medido en la ronda .52: `desde-gesto-ms=2` y `=3`.
 pub const CANCELACION_INMEDIATA_MS: i64 = 25;

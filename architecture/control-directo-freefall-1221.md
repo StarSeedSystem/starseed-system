@@ -23,7 +23,7 @@ y 25 (ficha de Freefall en la Librería, siembra v30). La revisión adversarial 
 | Gramática y reflejo | `gramatica*.ts`, `instantaneas*.ts` | `ParserLineas`, `parsearLinea`, `formatearOrden`; reflejo ES/EN con paridad del fixture de Freefall. |
 | Seguridad | `compuerta.ts`, `campo-seguro.ts`, `bloqueo-agente.ts` | `ParadaEmergencia` (Esc×2 en 1 s), `EntradaUsuario` (1,5 s quieto), modos `ensayo/guia/fondo/conducir`, campo seguro falla cerrado, un agente por neurona. |
 | Modelos | `decisor.ts`, `decisor-motores.ts`, `planificador.ts`, `capas-modelos.ts` | Decisor BitNet :8790 → Needle WASM → Needle servidor → Jev → local; planificador local → StarSeed → gratis → pago; `MedidorCapas`. |
-| Ejecución | `ejecutor.ts`, `ejecutor-dom.ts`, `tabla-elementos.ts`, `mapeo.ts` | Vías DOM con `#N`, `ink_unavailable` hasta FTI1221D, neurona propia sin puerta → `native_gate_missing`, canal remoto con `mandarOrden`. |
+| Ejecución | `ejecutor.ts`, `ejecutor-dom.ts`, `tabla-elementos.ts`, `mapeo.ts` | Vías DOM con `#N`, `ink_unavailable` hasta FTI1221D, neurona propia por la puerta nativa propia (`puerta-propia.ts` → `control_entrada_propia.rs`, FF1221N1: apagada de fábrica, se enciende con diálogo nativo, Rust decide antes de actuar; sin ella → `native_gate_missing`), canal remoto con `mandarOrden`. |
 | Destinos | `destinos.ts` | `registrarSesionControl`, `filtrarDestinosDisponibles`, color de la neurona que actúa. |
 | UI | `src/components/aurora/control-directo/`, `src/components/astraura/control-directo-section.tsx` | Caja, compañero, escucha de entrada real (`isTrusted`), panel de ajustes en Astraura; dock en `src/lib/dock/funciones-basicas.ts`. |
 

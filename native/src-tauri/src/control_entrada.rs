@@ -380,9 +380,13 @@ pub(crate) mod es {
     }
 
     /// Deja la petición sin esperar respuesta. Devuelve su id.
-    pub fn enviar(app: &AppHandle, mut p: Value) -> Option<u64> {
-        let d = dir(app)?;
-        let _ = std::fs::create_dir_all(&d);
+    pub fn enviar(app: &AppHandle, p: Value) -> Option<u64> {
+        enviar_en(&dir(app)?, p)
+    }
+
+    /// (FF1221) Lo mismo con la carpeta ya resuelta (la puerta propia no tiene `AppHandle`: usa `android::dir_datos`).
+    pub fn enviar_en(d: &std::path::Path, mut p: Value) -> Option<u64> {
+        let _ = std::fs::create_dir_all(d);
         let id = id_nuevo();
         p["id"] = json!(id);
         let tmp = d.join(format!(".{PREFIJO_PETICION}{id}.tmp"));
@@ -392,8 +396,12 @@ pub(crate) mod es {
 
     /// Deja la petición y espera el resultado de Kotlin hasta `espera_ms`. Si no llega, retira la petición.
     pub fn llamar(app: &AppHandle, p: Value, espera_ms: u64) -> Option<Value> {
-        let id = enviar(app, p)?;
-        let d = dir(app)?;
+        llamar_en(&dir(app)?, p, espera_ms)
+    }
+
+    /// (FF1221) `llamar` con la carpeta ya resuelta.
+    pub fn llamar_en(d: &std::path::Path, p: Value, espera_ms: u64) -> Option<Value> {
+        let id = enviar_en(d, p)?;
         let res = d.join(format!("{PREFIJO_RESULTADO}{id}.json"));
         let t0 = std::time::Instant::now();
         loop {
