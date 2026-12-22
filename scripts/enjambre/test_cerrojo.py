@@ -77,6 +77,7 @@ def test_tsc_turno_falla_y_libera(cerrojos_tmp, tmp_path, monkeypatch):
     env["PATH"] = "%s:%s" % (tmp_path, env.get("PATH", ""))
     env["HOME"] = str(cerrojos_tmp)  # cerrojos y caché van al tmp vía $HOME
     env["STARSEED_TSC_DISCO_MIN_MB"] = "0"  # (SUP0711D) el disco de la máquina no decide esta prueba
+    env["STARSEED_TSC_PRESION_MAX"] = "0"  # (NIV1222B) ni su memoria
     r = subprocess.run(["bash", SCRIPT], cwd=str(repo), env=env,
                        capture_output=True, text=True, timeout=120)
     assert r.returncode == 3
@@ -103,6 +104,7 @@ def test_tsc_turno_no_le_quita_el_turno_a_un_dueno_vivo(cerrojos_tmp, tmp_path):
     env["PATH"] = "%s:%s" % (tmp_path, env.get("PATH", ""))
     env["HOME"] = str(cerrojos_tmp)
     env["STARSEED_TSC_DISCO_MIN_MB"] = "0"
+    env["STARSEED_TSC_PRESION_MAX"] = "0"  # (NIV1222B) ni su memoria
     env["STARSEED_TSC_ESPERA_S"] = "1"
     env["STARSEED_TSC_MAX_ESPERA_S"] = "2"
     r = subprocess.run(["bash", SCRIPT], cwd=str(repo), env=env,
@@ -161,6 +163,7 @@ def _entorno(cerrojos_tmp, tmp_path, **extra):
     # (SUP0711D) tsc-turno no compila con poco disco (5 GB por defecto en macOS): estas pruebas no
     # dependen del disco de la máquina que las corre; las de ese mínimo lo piden con `extra`.
     env["STARSEED_TSC_DISCO_MIN_MB"] = "0"
+    env["STARSEED_TSC_PRESION_MAX"] = "0"  # (NIV1222B) ni su memoria
     env.update(extra)
     return env
 
@@ -410,3 +413,26 @@ def test_esperar_ronda_aparatos_usa_el_ronda_py_de_root(monkeypatch, tmp_path):
     antes = sys.modules.get("ronda")
     assert enjambre.esperar_ronda_aparatos() == 7
     assert sys.modules.get("ronda") is antes
+
+
+@pytest.mark.skipif(not shutil.which("bash"), reason="no hay bash")
+def test_tsc_turno_con_la_memoria_en_aviso_no_compila(cerrojos_tmp, tmp_path):
+    """(NIV1222B) Medido el 21-12: un tsc de agente con la Mac en presión 2 dejó Genesis sin contestar."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    llamadas = _npx_que_apunta(tmp_path)
+    nivel = tmp_path / "nivel"
+    nivel.write_text("2")
+    falso = tmp_path / "sysctl"
+    falso.write_text('#!/bin/sh\ncat "%s"\n' % nivel)
+    falso.chmod(0o755)
+    env = _entorno(cerrojos_tmp, tmp_path, STARSEED_TSC_PRESION_MAX="1")
+    r = subprocess.run(["bash", SCRIPT], cwd=str(repo), env=env, capture_output=True, text=True, timeout=60)
+    assert r.returncode == 75, r.stderr
+    assert "NO compilé" in r.stderr and "presión 2" in r.stderr
+    assert not llamadas.exists()
+    assert not os.path.exists(os.path.join(_cerrojos(cerrojos_tmp), "pesado.lock"))
+    nivel.write_text("1")
+    r2 = subprocess.run(["bash", SCRIPT], cwd=str(repo), env=env, capture_output=True, text=True, timeout=60)
+    assert r2.returncode == 0, r2.stderr
+    assert llamadas.read_text().split() == ["x"]

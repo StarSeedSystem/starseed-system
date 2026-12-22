@@ -248,7 +248,7 @@ def traer_real():
 
 # ── Subórdenes ───────────────────────────────────────────────────────────────────────────────
 
-def _lanzar_una(t, cola, modelo, ahora, seco, lanzador, decir):
+def _lanzar_una(t, cola, modelo, ahora, seco, lanzador, decir, reservada=False):
     tid = str(t["id"])
     fecha = fecha_de(ahora)
     rama = L.rama_pedida(tid, fecha)
@@ -262,8 +262,15 @@ def _lanzar_una(t, cola, modelo, ahora, seco, lanzador, decir):
     if seco:
         decir("(seco) %s · %s · ~%.0f $ · rama %s · brief %s" % (tid, modelo, coste, rama, ruta_brief))
         return None
-    traer_nube._actualizar_progreso({tid: {"estado": L.ESTADO_PRESTADA, "medio": L.MEDIO,
-                                           "nota": "prestada al carril en la nube (%s)" % modelo}})
+    try:
+        traer_nube._actualizar_progreso({tid: {"estado": L.ESTADO_PRESTADA, "medio": L.MEDIO,
+                                               "nota": "prestada al carril en la nube (%s)" % modelo}})
+    except TimeoutError as e:
+        # (NIV1222B) El cerrojo del progreso ocupado tumbaba el ciclo entero: el 21-12 salió 1 sesión de las que cabían.
+        # En automático la tarea ya quedó reservada con el reparto cerrado, así que se lanza igual; a mano, no.
+        if not reservada:
+            decir("%s: no la lanzo, no pude anotarla (%s)" % (tid, e))
+            return None
     log = os.path.join(BRIEFS, tid + ".log")
     teclas = os.path.join(BRIEFS, tid + ".teclas")
     try:
@@ -273,8 +280,11 @@ def _lanzar_una(t, cola, modelo, ahora, seco, lanzador, decir):
         decir("%s: el CLI falló (%s)" % (tid, type(e).__name__))
     sesion = L.sesion_de_salida(salida)
     if not sesion:
-        traer_nube._actualizar_progreso({tid: {"estado": "pendiente", "medio": "",
-                                               "nota": "el carril en la nube no dio sesión: vuelve al enjambre"}})
+        try:
+            traer_nube._actualizar_progreso({tid: {"estado": "pendiente", "medio": "",
+                                                   "nota": "el carril en la nube no dio sesión: vuelve al enjambre"}})
+        except TimeoutError:
+            pass  # `huerfanas` la devuelve en la próxima vuelta: prestada y sin sesión en el registro
         decir("%s: no salió ninguna sesión del CLI; vuelve a pendiente" % tid)
         return None
     fila = {"tarea": tid, "sesion": sesion["sesion"], "url": sesion["url"], "titulo": sesion["titulo"],
@@ -437,7 +447,7 @@ def lanzar(ids=None, modelo=None, seco=False, auto=False, maximo=None, ahora=Non
         if not ok:
             decir("paro: %s" % motivo)
             break
-        fila = _lanzar_una(t, cola, m, ahora, seco, lanzador, decir)
+        fila = _lanzar_una(t, cola, m, ahora, seco, lanzador, decir, reservada=auto)
         if fila:
             hechas.append(fila)
             vivas += 1

@@ -154,6 +154,23 @@ class Auto(Entorno):
         filas = cli.lanzar(auto=True, ahora=AHORA, lanzador=Lanzador(), decir=lambda *_: None, fuera_de_otros=set)
         self.assertEqual([f["tarea"] for f in filas], ["T2"])
 
+    def test_el_cerrojo_del_progreso_ocupado_no_tumba_el_ciclo(self):
+        """(NIV1222B) El 21-12 un `TimeoutError` al anotar dejó el ciclo en 1 sesión de las que cabían."""
+        real, veces = traer_nube._actualizar_progreso, []
+
+        def ocupado(cambios):
+            veces.append(cambios)
+            if len(veces) > 1:  # la reserva en bloque sí entra; las anotaciones una a una, no
+                raise TimeoutError("cerrojo progreso.lock ocupado")
+            return real(cambios)
+
+        self._pon(traer_nube, "_actualizar_progreso", ocupado)
+        filas = cli.lanzar(auto=True, ahora=AHORA, lanzador=Lanzador(), decir=lambda *_: None, fuera_de_otros=set)
+        self.assertEqual([f["tarea"] for f in filas], ["T2", "T1"])
+        lz, dicho = Lanzador(), []
+        self.assertEqual(cli.lanzar(ids=["T3"], ahora=AHORA, lanzador=lz, decir=dicho.append), [])
+        self.assertEqual(lz.llamadas, [])
+
     def test_auto_no_coge_lo_que_la_mac_se_queda(self):
         """(2026-10-22) CAP1018Ab-d1b se lanzó en la nube mientras la Mac la escribía."""
         filas = cli.lanzar(auto=True, ahora=AHORA, lanzador=Lanzador(), decir=lambda *_: None,

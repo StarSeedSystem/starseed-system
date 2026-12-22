@@ -335,7 +335,8 @@ class LaPuertaDeAdmision(Base):
         os.chmod(os.path.join(bin_, "npx"), 0o755)
         subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
         env = dict(os.environ, HOME=casa, PATH=bin_ + ":" + os.environ["PATH"], STARSEED_RONDA_PY=os.path.join(AQUI, "ronda.py"),
-                   STARSEED_PRODUCCION_DIR=os.path.join(casa, ".starseed", "produccion"), STARSEED_TSC_DISCO_MIN_MB="0")
+                   STARSEED_PRODUCCION_DIR=os.path.join(casa, ".starseed", "produccion"), STARSEED_TSC_DISCO_MIN_MB="0",
+                   STARSEED_TSC_PRESION_MAX="0")
         w = MundoFalso(os.path.join(casa, ".starseed", "produccion"))
         datos, _, _ = R.iniciar(R.archivo_vacio(), "alex", "llamadas", 30, time.time())
         w.escribir_json(R.ARCHIVO, datos)
