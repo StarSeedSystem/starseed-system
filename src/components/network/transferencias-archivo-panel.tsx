@@ -13,6 +13,7 @@
  */
 
 import { useState } from "react";
+import { toast } from "sonner";
 import { CheckCircle2, Download, FileText, FolderPlus, Loader2, RotateCw, Send, X, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -65,7 +66,10 @@ export function EnviarArchivoBoton({ deviceId, etiqueta }: { deviceId: string; e
       // (2026-10-10) Transporte universal: si este aparato también tiene un enlace directo sin
       // internet abierto, los trozos van por los dos a la vez; si no, el canal de siempre.
       const tu = await import("@/lib/malla/transporte-universal").catch(() => null);
-      const elegido = tu ? await tu.canalParaArchivo({ syncDeviceId: deviceId }).catch(() => null) : null;
+      // (TXP1214B) Con el tamaño del mayor: sin él no se puede estimar la espera ni descartar un enlace que no lo lleva.
+      const mayor = Math.max(...Array.from(files, (x) => x.size));
+      const elegido = tu ? await tu.canalParaArchivo({ syncDeviceId: deviceId }, mayor).catch(() => null) : null;
+      if (elegido?.canal && elegido.sugerenciaCable) toast.message(elegido.sugerenciaCable);
       const canal = elegido?.canal ?? canalDesdeMesh(mesh, deviceId);
       const motor = motorArchivosCompartido();
       const lista = Array.from(files);

@@ -80,7 +80,7 @@ export function recomendarMedio(
   return {
     medio: elegido.medio,
     segundos: elegido.segundos,
-    motivo: `${textoMedio}: ${formatearTiempo(elegido.segundos)}`,
+    motivo: `${textoMedio}: ${formatearTiempo(elegido.segundos)}.`,
     sugerirCable,
   };
 }

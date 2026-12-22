@@ -10,6 +10,7 @@ import {
   esTextoTransporte,
   formaCorta,
   leerFormaCorta,
+  sugerenciaCablePara,
   type DepsEnvio,
   type SobreMensaje,
 } from "@/lib/malla/transporte-universal";
@@ -66,6 +67,26 @@ describe("crearEnviador — el enlace más directo, con conmutación y diciendo 
     const soloRele = await crearEnviador(deps({ listar: async () => [rele] }))({ uid: "u" }, "nota", 1);
     expect(soloRele.ok).toBe(false);
     expect(soloRele.descartados[0].motivo).toBe("no llega a ese destino");
+  });
+});
+
+describe("sugerenciaCablePara — consejo de cable al enviar un archivo (TXP1214B)", () => {
+  const dosGiB = 2 * 1024 ** 3;
+
+  it("archivo pesado por una red local lenta y medida: dice cuánto tarda y sugiere el cable", () => {
+    expect(sugerenciaCablePara([{ ...local, capacidadKbps: 20_000 }], dosGiB)).toBe(
+      "Por la red local: ~14 min. Conecta un cable USB o Ethernet entre ambos aparatos para ir más rápido.",
+    );
+  });
+
+  it("sin velocidad medida del enlace principal no estima ni sugiere", () => {
+    expect(sugerenciaCablePara([local, { ...cuenta, capacidadKbps: 1_000 }], dosGiB)).toBeNull();
+    expect(sugerenciaCablePara([], dosGiB)).toBeNull();
+  });
+
+  it("archivo pequeño o red rápida: no molesta", () => {
+    expect(sugerenciaCablePara([{ ...local, capacidadKbps: 20_000 }], 1024 ** 2)).toBeNull();
+    expect(sugerenciaCablePara([{ ...local, capacidadKbps: 600_000 }], dosGiB)).toBeNull();
   });
 });
 

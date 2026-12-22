@@ -71,15 +71,14 @@ import { ipDeEnlaceNativo } from "@/lib/malla/red-local-nativa";
 import { recibirArchivo } from "@/lib/malla/recepcion-sellada"; // MPT1108B
 import type { CanalSellado } from "@/lib/malla/canal-sellado"; // MPT1108B
 import type { ViaCandidata } from "@/lib/malla/archivo-seguro"; // MPT1108B
-import { leerAjustesVias, normalizarAjustesVias, type AjustesViasArchivo } from "@/lib/malla/ajustes-vias-archivo"; // MPT1108B
+import { leerAjustesVias, type AjustesViasArchivo } from "@/lib/malla/ajustes-vias-archivo"; // MPT1108B
 import { enlaceEnEspera } from "@/lib/malla/fallos-enlaces"; // MTZ1109A
 import { enlaceFueraDeMatriz } from "@/lib/malla/lanas-propias"; // MTZ1109A
 import { planificarVias } from "@/lib/malla/conectores/planificador-vias"; // MPT1108B
 import { fichaDeTipo } from "@/lib/malla/conectores/fichas"; // MPT1108B
 import { crearCanalPorTexto, crearCanalViaSalto, crearSalto, leerLlegada, PREFIJO_LLEGA, PREFIJO_SALTO } from "@/lib/malla/rele-archivo"; // MPT1108B
 
-import type { Candidato, Recomendacion } from "@/lib/malla/recomendar-medio";
-import { recomendarMedio, textoSugerirCable } from "@/lib/malla/recomendar-medio";
+import { recomendarMedio, textoSugerirCable, type Candidato } from "@/lib/malla/recomendar-medio"; // TXP1214B
 
 export type { DestinoTransporte, EnlaceDisponible, TipoEnlace } from "@/lib/malla/eleccion-enlace";
 
@@ -877,6 +876,7 @@ export interface CanalArchivoElegido {
   excluidas?: Array<{ id: string; motivo: string }>;
   /** (MPT1108B) Cuántas neuronas reciben una copia sellada. */
   copias?: number;
+  /** (TXP1214B) Cuánto tardará y el consejo de conectar un cable, si el archivo es pesado y la espera larga. */
   sugerenciaCable?: string | null;
 }
 
@@ -891,42 +891,46 @@ export interface OpcionesCanalArchivo {
   relevoForzado?: RelevoForzadoEnvio;
 }
 
+/** (TXP1214B) Medio de un enlace para la recomendación, por su ruta medida. Un cable de red no se distingue aquí de la red local. */
+function medioRecomendable(e: EnlaceDisponible): Candidato["medio"] {
+  if (e.tipo === "ble") return "bluetooth";
+  if (e.ruta === "reenviado-turn") return "rele";
+  if (e.ruta === "internet-directo") return "internet";
+  return e.tipo === "nativo" || e.tipo === "local" || e.ruta === "misma-red-local" ? "lan" : "internet";
+}
+
+/**
+ * (TXP1214B) «Por la red local: ~14 min. Conecta un cable…» para un archivo que sale por `enlaces` (el principal
+ * primero). Solo con la velocidad MEDIDA del principal: sin medida no se estima nada (null). Pura.
+ */
+export function sugerenciaCablePara(enlaces: readonly EnlaceDisponible[], bytes: number): string | null {
+  const mbps = (e: EnlaceDisponible | undefined) => (typeof e?.capacidadKbps === "number" && Number.isFinite(e.capacidadKbps) ? e.capacidadKbps / 1000 : 0);
+  if (mbps(enlaces[0]) <= 0) return null;
+  const r = recomendarMedio(
+    bytes,
+    enlaces
+      .filter((e) => mbps(e) > 0)
+      .map((e) => ({ medio: medioRecomendable(e), mbpsEfectivos: mbps(e), disponible: e.abierto, medido: true, costoDatos: false })),
+  );
+  const texto = r ? textoSugerirCable(r) : null;
+  return r && texto ? `${r.motivo} ${texto}` : null;
+}
+
 /** Elige el canal para un archivo hacia `destino` (todas las vías permitidas, sellado si el par lo entiende). */
 export async function canalParaArchivo(destino: DestinoTransporte, bytes = 0, opciones: OpcionesCanalArchivo = {}): Promise<CanalArchivoElegido> {
-  const ajustes = normalizarAjustesVias({ ...leerAjustesVias(), ...opciones.ajustes });
   if (opciones.relevoForzado) {
     // LAB1220A: ninguna vía directa ni relé del servidor; si el relevo pedido no alcanza, se dice y no se elige otro.
     try {
       const rv = await (await import("./relevo/real")).canalArchivoPorRelevo(destino, opciones.relevoForzado);
-      if (rv && rv.canal) return { ...rv, descartados: [], sugerenciaCable: sugerirCable };
-      return { canal: null, enlaces: [], multi: null, descartados: [], motivo: rv?.motivo ?? "relevo-sin-alcance", sugerenciaCable: null };
+      if (rv && rv.canal) return { ...rv, descartados: [] };
+      return { canal: null, enlaces: [], multi: null, descartados: [], motivo: rv?.motivo ?? "relevo-sin-alcance" };
     } catch {
       return { canal: null, enlaces: [], multi: null, descartados: [], motivo: "relevo-no-disponible" };
     }
   }
   const lista = await enlacesDisponibles();
   const eleccion = elegirEnlaces(lista, destino, "archivo", bytes, {});
-
-  const candidatos: readonly any[] = lista.map((l) => {
-    const medio: Candidato["medio"] =
-      l.tipo === "rele" ? "rele"
-        : l.tipo === "ble" ? "bluetooth"
-        : l.tipo === "nativo" || l.tipo === "local" ? "lan"
-        : l.tipo === "cuenta" || l.tipo === "par" ? "internet"
-        : null;
-    if (!medio) return null;
-    const mbps = typeof l.capacidadKbps === "number" ? Math.max(l.capacidadKbps / 1000, 0.1) : 0.1;
-    return {
-      medio,
-      mbpsEfectivos: mbps,
-      disponible: l.abierto,
-      medido: l.rttMs !== null,
-      costoDatos: false,
-    };
-  }).filter(Boolean) as readonly Candidato[];
-
-  const recomendacion = recomendarMedio(bytes, candidatos);
-  const sugerirCable = recomendacion ? textoSugerirCable(recomendacion) : null;
+  const ajustes: AjustesViasArchivo = { ...leerAjustesVias(), ...(opciones.ajustes ?? {}) }; // MPT1108B
   const enlaces = enlacesDeArchivo(eleccion, destino, bytes, ajustes); // MPT1108B: planificador + «Automático»
   const subs = enlaces
     .map((e) => ({ e, canal: canalDeEnlace(e) }))
@@ -941,8 +945,9 @@ export async function canalParaArchivo(destino: DestinoTransporte, bytes = 0, op
         /* sin relevo: como antes */
       }
     }
-    return { canal: null, enlaces: [], multi: null, descartados: eleccion.descartados, motivo: "No hay ningún enlace P2P abierto hacia ese aparato.", sugerenciaCable: null };
+    return { canal: null, enlaces: [], multi: null, descartados: eleccion.descartados, motivo: "No hay ningún enlace P2P abierto hacia ese aparato." };
   }
+  const sugerenciaCable = sugerenciaCablePara(subs.map((x) => x.e), bytes); // TXP1214B
   // MPT1108B ── sellado de punta a punta + multitrayecto por todas las vías (los relés suman, nunca sustituyen una vía directa)
   try {
     const sa = await import("@/lib/malla/archivo-seguro");
@@ -977,15 +982,15 @@ export async function canalParaArchivo(destino: DestinoTransporte, bytes = 0, op
         vias: usadas.map((u) => ({ id: u.id, tipo: u.tipo, etiqueta: u.etiqueta ?? u.id })),
         excluidas: armado.excluidas,
         copias: armado.copias,
-        sugerenciaCable: sugerirCable,
+        sugerenciaCable,
       };
     }
   } catch {
     /* sin el módulo de sellado: camino de siempre */
   }
-  if (subs.length === 1) return { canal: subs[0].canal, enlaces: [subs[0].e], multi: null, descartados: eleccion.descartados, sugerenciaCable: sugerirCable };
+  if (subs.length === 1) return { canal: subs[0].canal, enlaces: [subs[0].e], multi: null, descartados: eleccion.descartados, sugerenciaCable };
   const multi = crearCanalMultitrayecto(subs.map((x) => ({ id: x.e.id, canal: x.canal, capacidadKbps: x.e.capacidadKbps })));
-  return { canal: multi, enlaces: subs.map((x) => x.e), multi, descartados: eleccion.descartados, sugerenciaCable: sugerirCable };
+  return { canal: multi, enlaces: subs.map((x) => x.e), multi, descartados: eleccion.descartados, sugerenciaCable };
 }
 
 /* ══════════════ MPT1108B · vías de un archivo: planificador, «Automático» y relés ══════════════ */
@@ -1257,6 +1262,8 @@ export interface ResultadoArchivo {
   multi: CanalMultitrayecto | null;
   motivo?: string;
   aviso?: string;
+  /** (TXP1214B) Ver `CanalArchivoElegido.sugerenciaCable`. */
+  sugerenciaCable?: string | null;
 }
 
 /** Envía un archivo por el/los enlaces más directos. Nunca lanza. */
@@ -1276,7 +1283,7 @@ export async function enviarArchivo(
   const dest: DestinoArchivo = destinoArchivo ?? { tipo: "dispositivo", id: destino.syncDeviceId ?? destino.enlaceId ?? enlaces[0]?.id };
   try {
     const r = await motor.enviarArchivo(elegido.canal, archivo, nombre, dest);
-    return { ok: r.ok, id: r.id, enlaces, multi: elegido.multi, motivo: r.error, aviso: r.aviso };
+    return { ok: r.ok, id: r.id, enlaces, multi: elegido.multi, motivo: r.error, aviso: r.aviso, sugerenciaCable: elegido.sugerenciaCable };
   } catch {
     return { ok: false, enlaces, multi: elegido.multi, motivo: "No se pudo empezar el envío." };
   }

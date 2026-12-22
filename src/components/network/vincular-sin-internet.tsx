@@ -459,6 +459,7 @@ function FilaEnlace({ f }: { f: FotoEnlaceLocal }) {
               ? `«${file.name}» va por ${r.enlaces.length} enlaces a la vez: ${r.enlaces.map((e) => e.etiqueta).join(" + ")}`
               : `«${file.name}» va por ${r.enlaces[0]?.etiqueta ?? "el enlace directo"}. Al otro lado le pedirá permiso.`,
           );
+        if (r.ok && r.sugerenciaCable) toast.message(r.sugerenciaCable); // TXP1214B
       }
     } finally {
       setArchivo(false);

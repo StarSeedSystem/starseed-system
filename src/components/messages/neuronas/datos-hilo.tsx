@@ -470,6 +470,8 @@ export function BarraMallaChat({ hiloId, tipo, otros, nombre }: { hiloId: string
             const res = await enviarArchivosAChatMalla({ hiloId, tipo, otros, archivos: lista.slice(0, 20) });
             const fallo = res.find((r) => !r.ok);
             if (fallo) toast.error(fallo.aviso || "Algún archivo no pudo salir por la malla: mira su tarjeta.");
+            const cable = res.find((r) => r.ok && r.sugerenciaCable)?.sugerenciaCable; // TXP1214B
+            if (cable) toast.message(cable);
         } finally {
             setOcupado(null);
         }

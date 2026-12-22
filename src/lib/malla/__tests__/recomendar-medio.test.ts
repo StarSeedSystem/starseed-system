@@ -39,7 +39,7 @@ describe("recomendarMedio", () => {
   });
 
   it("filtra candidatos no disponibles", () => {
-    const conDisponible = [
+    const conDisponible: readonly Candidato[] = [
       { medio: "cable", mbpsEfectivos: 600, disponible: true, medido: true, costoDatos: false },
       { medio: "internet", mbpsEfectivos: 50, disponible: false, medido: true, costoDatos: false },
     ];
@@ -48,7 +48,7 @@ describe("recomendarMedio", () => {
   });
 
   it("excluye costoDatos salvo permitirDatosMoviles", () => {
-    const conDatos = [
+    const conDatos: readonly Candidato[] = [
       { medio: "internet", mbpsEfectivos: 100, disponible: true, medido: true, costoDatos: true },
       { medio: "lan", mbpsEfectivos: 50, disponible: true, medido: true, costoDatos: false },
     ];
@@ -60,7 +60,7 @@ describe("recomendarMedio", () => {
   });
 
   it("devuelve null si no hay candidatos disponibles", () => {
-    const sinDisponible = [
+    const sinDisponible: readonly Candidato[] = [
       { medio: "internet", mbpsEfectivos: 50, disponible: false, medido: true, costoDatos: false },
     ];
     const r = recomendarMedio(1_000_000_000, sinDisponible);
@@ -68,7 +68,7 @@ describe("recomendarMedio", () => {
   });
 
   it("prefiere medido sobre no medido en empate", () => {
-    const empate = [
+    const empate: readonly Candidato[] = [
       { medio: "cable", mbpsEfectivos: 600, disponible: true, medido: false, costoDatos: false },
       { medio: "lan", mbpsEfectivos: 600, disponible: true, medido: true, costoDatos: false },
     ];
@@ -77,7 +77,7 @@ describe("recomendarMedio", () => {
   });
 
   it("en empate de medido, prefiere orden cable > lan > internet > rele > bluetooth", () => {
-    const empateVelocidad = [
+    const empateVelocidad: readonly Candidato[] = [
       { medio: "bluetooth", mbpsEfectivos: 100, disponible: true, medido: true, costoDatos: false },
       { medio: "cable", mbpsEfectivos: 100, disponible: true, medido: true, costoDatos: false },
     ];
@@ -114,7 +114,7 @@ describe("recomendarMedio", () => {
     const r = recomendarMedio(1_000_000_000, [
       { medio: "lan", mbpsEfectivos: 100, disponible: true, medido: true, costoDatos: false },
     ]);
-    expect(r!.motivo).toBe("Por la red local: ~1 min");
+    expect(r!.motivo).toBe("Por la red local: ~1 min.");
   });
 
   it("genera motivo con segundos para tiempos menores a 1 minuto", () => {
@@ -126,7 +126,7 @@ describe("recomendarMedio", () => {
     const r2 = recomendarMedio(10_000_000, [
       { medio: "cable", mbpsEfectivos: 50, disponible: true, medido: true, costoDatos: false },
     ]);
-    expect(r2!.motivo).toBe("Por cable: ~2 s");
+    expect(r2!.motivo).toBe("Por cable: ~2 s.");
   });
 });
 

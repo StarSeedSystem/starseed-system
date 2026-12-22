@@ -378,6 +378,8 @@ export interface ResultadoArchivoNeurona {
     mensaje: MensajeMalla;
     ok: boolean;
     aviso?: string;
+    /** (TXP1214B) Archivo pesado y espera larga: cuánto tardará y el consejo de conectar un cable. */
+    sugerenciaCable?: string | null;
     /**
      * (LAB1220B) Solo si se pidió `esperarAcuseMs`: cómo acabó la transferencia y lo que MIDIÓ el aparato que recibe
      * (huella del archivo recompuesto, bytes, ms y vía). Sin acuse de destino, todo queda «sin medir».
@@ -622,7 +624,7 @@ async function ofrecerPorMalla(m: MensajeMalla, archivo: Blob, plan: PlanEnvio, 
             },
         );
         if (!r.ok) return { mensaje: cambiarArchivo(m, { fase: "error", motivo: r.error }), ok: false, aviso: r.error };
-        return { mensaje: mensajeMalla(m.clave, m.id) ?? m, ok: true, aviso: r.aviso };
+        return { mensaje: mensajeMalla(m.clave, m.id) ?? m, ok: true, aviso: r.aviso, sugerenciaCable: elegido.sugerenciaCable };
     } catch {
         return { mensaje: cambiarArchivo(m, { fase: "error", motivo: "No se pudo empezar el envío." }), ok: false };
     }

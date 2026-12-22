@@ -565,6 +565,8 @@ export function ThreadView({
                         void enviarArchivosAChatMalla({ hiloId: thread.id, tipo: esGrupo ? "grupo" : "dm", otros: idsMiembros.filter((id) => id !== myUserId), archivos }).then((res) => {
                             const fallo = res.find((r) => !r.ok);
                             if (fallo) toast.error(fallo.aviso || "Algún archivo no pudo salir por la malla: mira su tarjeta.");
+                            const cable = res.find((r) => r.ok && r.sugerenciaCable)?.sugerenciaCable; // TXP1214B
+                            if (cable) toast.message(cable);
                         });
                         return;
                     }

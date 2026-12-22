@@ -181,6 +181,8 @@ export function HiloNeurona({ conversacion, cerebros, esMovil, onAtras, enfocado
             });
             const fallidos = res.filter((r) => !r.ok);
             if (fallidos.length) toast.error(fallidos[0].aviso || "Algún archivo no pudo salir: mira su tarjeta.");
+            const cable = res.find((r) => r.ok && r.sugerenciaCable)?.sugerenciaCable; // TXP1214B
+            if (cable) toast.message(cable);
             if (nota) await enviar();
         } finally {
             setMandandoArchivos(false);
