@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { ESPERA_CONTESTA_MS, llamadaDeBanco, type EstadoLlamadaBanco, type IoLlamadaBanco } from "../llamada-malla";
 
-function io(guion: (t: number) => EstadoLlamadaBanco, opc: { marcarFalla?: boolean; marcarCuelga?: boolean } = {}) {
+function io(guion: (t: number) => EstadoLlamadaBanco, opc: { marcarFalla?: boolean; marcarCuelga?: boolean; marcarNo?: string } = {}) {
     let t = 0;
     const ordenes: string[] = [];
     const x: IoLlamadaBanco & { ordenes: string[] } = {
@@ -13,6 +13,7 @@ function io(guion: (t: number) => EstadoLlamadaBanco, opc: { marcarFalla?: boole
             ordenes.push(nombre);
             if (nombre === "llamar" && opc.marcarFalla) throw new Error("otra-llamada");
             if (nombre === "llamar" && opc.marcarCuelga) return new Promise(() => undefined);
+            if (nombre === "llamar" && opc.marcarNo) return { ok: false, motivo: opc.marcarNo };
             if (nombre === "contestar") throw new Error("sin-timbre");
             return {};
         },
@@ -68,13 +69,20 @@ describe("BAN1221A · llamada de prueba de la malla", () => {
     it("no se pudo marcar: «sin-marcar»", async () => {
         const x = io(() => ({ activa: false, contestada: false }), { marcarCuelga: true });
         const r = await llamadaDeBanco(x, "e0b9faf2", 60_000);
-        expect(r).toMatchObject({ ok: false, motivo: "sin-marcar" });
+        expect(r).toMatchObject({ ok: false, motivo: "sin-marcar:tope" });
     });
 
     it("marcar lanza un error: lo dice y cuelga", async () => {
         const x = io(() => ({ activa: false, contestada: false }), { marcarFalla: true });
         const r = await llamadaDeBanco(x, "e0b9faf2", 60_000);
         expect(r.ok).toBe(false);
-        expect(r.motivo).toBe("sin-marcar");
+        expect(r.motivo).toBe("sin-marcar:otra-llamada");
+        expect(x.ordenes).toContain("colgar");
+    });
+
+    it("BAN1222C · marcar responde { ok:false } sin lanzar: es «sin-marcar» con su motivo, no una espera de 30 s", async () => {
+        const x = io(() => ({ activa: false, contestada: false }), { marcarNo: "No se pudo empezar la llamada." });
+        const r = await llamadaDeBanco(x, "2f497ab2", 60_000);
+        expect(r).toMatchObject({ ok: false, motivo: "sin-marcar:no-marca-no-se-pudo-empezar-la-llamada" });
     });
 });
