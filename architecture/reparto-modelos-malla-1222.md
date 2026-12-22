@@ -81,6 +81,9 @@ bash scripts/puente/servidor_ia_servicio.sh encender   # macOS y Linux; también
 Astraura los usa con la fuente «Tus nodos (reparto StarSeed)»: `starseed/auto` manda cada solicitud al nodo libre más
 capaz y `starseed/conjunto` pregunta a dos o tres modelos de familias distintas y el más capaz une las respuestas.
 
+Con `auto`, si un nodo no empieza a contestar en 60 s la solicitud pasa a otro, y ese nodo queda para el final durante 15
+minutos.
+
 **Ofrecer un nodo a la capa pública** (`src/publica.mjs`): apagado de fábrica. Con `"activo": true` en
 `~/.starseed/servidor-ia-publico.json` abre otra puerta en `127.0.0.1:4482`. Límites, que el dueño cambia ahí mismo:
 `solicitudesDia` (200), `maxTokens` (512) y `maxEntradaKb` (32). Solo conversa con los modelos de ESE nodo, una solicitud

@@ -73,6 +73,10 @@ const CABECERA_SALTO = "x-starseed-salto";
 const CABECERA_AMBITO = "x-starseed-ambito";
 const NOTA_AMBITO = "publica";
 const MAX_CONJUNTO = 3;
+/** Con `auto`, cuánto se espera a que un nodo empiece a contestar antes de probar otro. */
+export const PACIENCIA_MS = 60_000;
+/** Cuánto se deja para el final a un nodo que agotó la paciencia. */
+const LENTO_MS = 15 * 60_000;
 
 /** Nombre de modelo sin el motor delante, en minúsculas: el mismo modelo en dos nodos es uno. PURA. */
 export function claveModelo(id) {
@@ -92,9 +96,10 @@ export function tamanoDeNombre(id) {
 
 /**
  * Orden de intento para un modelo: primero el nodo con menos solicitudes en marcha, después lo
- * local y después el orden declarado. Con `auto` entran todos, del más capaz al menos. PURA.
+ * local y después el orden declarado. Con `auto` entran todos, del más capaz al menos, y los de un
+ * nodo que acaba de tardar demasiado (`lentos`) quedan para el final. PURA.
  */
-export function ordenarDestinos(catalogo, pedido, ocupados = {}) {
+export function ordenarDestinos(catalogo, pedido, ocupados = {}, lentos = new Set()) {
     const auto = pedido === MODELO_AUTO;
     const exacto = catalogo.find((m) => m.id === pedido);
     const clave = claveModelo(pedido);
@@ -102,7 +107,7 @@ export function ordenarDestinos(catalogo, pedido, ocupados = {}) {
     const carga = (m) => ocupados[m.owned_by] || 0;
     return posibles
         .map((m, i) => ({ m, i }))
-        .sort((a, b) => carga(a.m) - carga(b.m) || (auto ? tamanoDeNombre(b.m.id) - tamanoDeNombre(a.m.id) : 0) || Number(Boolean(a.m.par)) - Number(Boolean(b.m.par)) || a.i - b.i)
+        .sort((a, b) => (auto ? Number(lentos.has(a.m.owned_by)) - Number(lentos.has(b.m.owned_by)) : 0) || carga(a.m) - carga(b.m) || (auto ? tamanoDeNombre(b.m.id) - tamanoDeNombre(a.m.id) : 0) || Number(Boolean(a.m.par)) - Number(Boolean(b.m.par)) || a.i - b.i)
         .map((x) => x.m);
 }
 
@@ -141,10 +146,13 @@ function errorOpenAI(c, estado, mensaje, codigo) {
  * `publico: true` no es de la cuenta: solo recibe solicitudes marcadas como públicas. Puede ser una
  * función: los vecinos que se descubren solos (src/vecinos.mjs) entran y salen mientras el servidor corre.
  */
-export function crearApp({ token = "", motores = MOTORES, pares = [], fetchImpl = fetch, origenes = [], laya = LAYA } = {}) {
+export function crearApp({ token = "", motores = MOTORES, pares = [], fetchImpl = fetch, origenes = [], laya = LAYA, pacienciaMs = PACIENCIA_MS } = {}) {
     const app = new Hono();
     const destinos = () => [...motores, ...validarPares(typeof pares === "function" ? pares() : pares).map((p) => ({ ...p, nombre: p.nombre || p.id, par: true }))];
     const ocupados = {};
+    /** Nodo → hasta cuándo se considera lento. */
+    const lentoHasta = new Map();
+    const lentos = () => new Set([...lentoHasta].filter(([, t]) => t > Date.now()).map(([id]) => id));
     let cache = { t: 0, data: [] };
 
     const cabeceras = (d) => ({
@@ -240,11 +248,18 @@ export function crearApp({ token = "", motores = MOTORES, pares = [], fetchImpl 
     }
 
     /** Un modelo tras otro hasta que uno contesta. Un error de la propia solicitud (4xx) no se repite. */
-    async function conRelevo(c, lista, cuerpo) {
+    async function conRelevo(c, lista, cuerpo, { conPaciencia = false } = {}) {
         let ultimo = null;
-        for (const m of lista) {
+        const saltados = new Set();
+        for (const [i, m] of lista.entries()) {
+            if (saltados.has(m.owned_by)) continue;
+            // El último no tiene límite: más vale tarde que nada.
+            const hayOtro = lista.slice(i + 1).some((x) => x.owned_by !== m.owned_by && !saltados.has(x.owned_by));
+            const corte = new AbortController();
+            const reloj = conPaciencia && hayOtro ? setTimeout(() => corte.abort(), pacienciaMs) : null;
             try {
-                const { r, cuerpo: flujo } = await pedir(m, cuerpo, c.req.raw.signal);
+                const { r, cuerpo: flujo } = await pedir(m, cuerpo, AbortSignal.any([corte.signal, ...(c.req.raw.signal ? [c.req.raw.signal] : [])]));
+                clearTimeout(reloj);
                 if (r.status >= 500 || r.status === 429 || r.status === 401 || r.status === 404) {
                     await flujo?.cancel();
                     ultimo = m;
@@ -252,7 +267,12 @@ export function crearApp({ token = "", motores = MOTORES, pares = [], fetchImpl 
                 }
                 return new Response(flujo, { status: r.status, headers: { "Content-Type": r.headers.get("content-type") || "application/json", "X-StarSeed-Modelo": m.id } });
             } catch {
+                clearTimeout(reloj);
                 if (c.req.raw.signal?.aborted) break;
+                if (corte.signal.aborted) {
+                    lentoHasta.set(m.owned_by, Date.now() + LENTO_MS);
+                    saltados.add(m.owned_by);
+                }
                 ultimo = m;
             }
         }
@@ -318,9 +338,9 @@ export function crearApp({ token = "", motores = MOTORES, pares = [], fetchImpl 
         const pedido = cuerpo?.model === MODELO_AUTO ? MODELO_AUTO : resuelto ? `${resuelto.motor}/${resuelto.modelo}` : cuerpo?.model;
         // El nombre a secas que está en varios nodos ya no es ambiguo si es el MISMO modelo: se reparte.
         const iguales = !resuelto && typeof pedido === "string" ? data.filter((m) => m.id.endsWith(`/${pedido}`)) : [];
-        const lista = ordenarDestinos(data, iguales[0]?.id ?? pedido, ocupados);
+        const lista = ordenarDestinos(data, iguales[0]?.id ?? pedido, ocupados, lentos());
         if (!lista.length) return errorOpenAI(c, 404, `Ningún motor de esta neurona sirve «${cuerpo?.model ?? ""}».`, "modelo_desconocido");
-        return conRelevo(c, lista, cuerpo);
+        return conRelevo(c, lista, cuerpo, { conPaciencia: pedido === MODELO_AUTO });
     });
 
     // Decisiones tipadas (contrato openjev) con Laya local: lo mismo que /api/jev/systemone.
