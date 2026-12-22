@@ -4,7 +4,8 @@
  * Solo dice lo que el sistema hace hoy. Al cambiar algo que afecte a quien ya aceptó, sube `VERSION_TERMINOS_RED`:
  * el id del aviso lleva la versión y la aceptación se vuelve a pedir.
  *
- * Borrador de los principios del proyecto: pendiente de revisión legal (`architecture/internet-gratuito-malla-1222.md` §10).
+ * Decidido por Maggasukha (22-12): valen las leyes locales de cada persona y por la red responde la red misma. Sin fijar
+ * entidad, país ni edad. No lo ha revisado un profesional del derecho (`architecture/internet-gratuito-malla-1222.md` §10).
  */
 import { TERMINOS as TERMINOS_INTERNET_GRATUITO } from "@/lib/malla/internet-gratuito/ajustes";
 
@@ -28,7 +29,8 @@ export const SECCIONES_TERMINOS: readonly SeccionTerminos[] = [
       "StarSeed OS es un sistema operativo social en desarrollo y de código abierto (licencia AGPL‑3.0). Se ofrece tal cual: puede fallar, cambiar o dejar de estar disponible un rato. Guarda copia de lo importante.",
       "Úsalo para crear, aprender, organizarte y ayudar. No lo uses para dañar, engañar, acosar, suplantar a otra persona, espiar, enviar correo basura, atacar aparatos o hacer algo ilegal donde vives.",
       "Explorar sin cuenta también es usar el sistema: te aplica este apartado, el de convivencia y el del área que uses.",
-      "Si eres menor de edad, úsalo con el permiso y la compañía de la persona adulta responsable de ti.",
+      "Respeta las leyes del lugar donde estés: valen para todo lo que haces aquí, también para la edad mínima. Si eres menor de edad, úsalo con el permiso y la compañía de la persona adulta responsable de ti.",
+      "Por la red responde la red misma: las personas, grupos y nodos que la forman, con sus votaciones y su mediación. Cada persona responde por lo que hace con su cuenta.",
     ],
   },
   {

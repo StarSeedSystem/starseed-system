@@ -18,6 +18,13 @@ describe("términos de la red", () => {
     expect(seccionTerminos("privacidad").puntos.join(" ")).toContain("hoy no van cifrados de extremo a extremo");
   });
 
+  it("remiten a las leyes locales y dicen que por la red responde la red misma, sin fijar país ni edad", () => {
+    const uso = seccionTerminos("uso").puntos.join(" ");
+    expect(uso).toContain("Respeta las leyes del lugar donde estés");
+    expect(uso).toContain("Por la red responde la red misma");
+    expect(SECCIONES_TERMINOS.flatMap((s) => s.puntos).join(" ")).not.toMatch(/\b\d{1,2} años\b/);
+  });
+
   it("subir la versión vuelve a pedir la aceptación", () => {
     expect(AVISO_TERMINOS_RED).toContain(`v${VERSION_TERMINOS_RED}`);
     expect(() => seccionTerminos("no-existe")).toThrow();

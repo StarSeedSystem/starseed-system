@@ -205,7 +205,7 @@ Por eso **el Wi-Fi abierto lo levantan nodos y routers**, y los teléfonos y ord
 | Router doméstico como antena (`--cable`) | Hecho; mismo camino que la prueba simulada, **sin probar con un router** |
 | Botón «abrir StarSeed OS» de la ventana | Abre la app si el sistema lo permite; la app aún no lleva a esta sección |
 | Elección para toda la cuenta desde la guía (INT1222-J) | Hecha, con pruebas; cambia algo solo en la app instalada |
-| Términos por áreas en la guía, el registro, `/terminos` y `/privacidad` | Hechos; **borrador pendiente de revisión legal** (§10) |
+| Términos por áreas en la guía, el registro, `/terminos` y `/privacidad` | Hechos; sin revisión de un profesional del derecho (§10) |
 | Antenas detectadas, modo automático y sugerencias (INT1222-I) | Hecho; el modo automático se probó con antenas simuladas. Leer las antenas en una neurona pide una versión nueva de la app |
 
 Maggabox (mirada el 2026-12-22, sin cambiar nada): su Wi-Fi (BCM4331, controlador `b43`) puede emitir, pero no a la vez
@@ -253,9 +253,11 @@ leen la guía, el formulario de registro, `/terminos` y `/privacidad`.
 - Solo dicen lo que el sistema hace hoy: los votos son públicos, los mensajes por la nube no van cifrados de punta a
   punta y borrar la cuenta se pide por correo.
 
-**Es un borrador** hecho con los principios del proyecto; no lo ha revisado ningún profesional del derecho. Faltan
-decisiones de Maggasukha: entidad responsable, país y ley que se aplican, y edad mínima. Un botón para borrar la cuenta
-también está pendiente.
+**Decidido por Maggasukha (22-12):** los términos piden respetar las leyes locales de cada persona y por la red responde
+la red misma. No se fija entidad, país ni edad mínima: la edad es la que marque la ley de cada lugar.
+
+El texto sale de los principios del proyecto y no lo ha revisado un profesional del derecho. Queda pendiente un botón para
+borrar la cuenta.
 
 ## Fuentes
 
