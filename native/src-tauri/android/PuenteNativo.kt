@@ -79,6 +79,9 @@ object Archivos {
     /** Arrancar al encender el aparato (por defecto sí). */
     fun arranque(ctx: Context): Boolean = leer(ctx, PREFERENCIA)?.optBoolean("arranque", true) ?: true
 
+    /** (ENC1222A) Abrir la app a la vista al encender: solo si la persona hizo de este aparato un nodo. */
+    fun abrirAlEncender(ctx: Context): Boolean = leer(ctx, PREFERENCIA)?.optBoolean("abrir", false) ?: false
+
     fun resumen(ctx: Context): String {
         val t = leer(ctx, RESUMEN)?.optString("texto", "") ?: ""
         return if (t.isBlank()) "Midiendo antenas…" else t

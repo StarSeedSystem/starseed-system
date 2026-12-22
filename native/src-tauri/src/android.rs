@@ -37,11 +37,14 @@ pub fn dir_datos() -> Option<PathBuf> {
 pub struct PreferenciaAndroid {
     pub activo: bool,
     pub arranque: bool,
+    /// (ENC1222A) Abrir StarSeed OS a la vista al encender el aparato (nodo). Apagado por defecto.
+    #[serde(default)]
+    pub abrir: bool,
 }
 
 impl Default for PreferenciaAndroid {
     fn default() -> Self {
-        PreferenciaAndroid { activo: true, arranque: true }
+        PreferenciaAndroid { activo: true, arranque: true, abrir: false }
     }
 }
 
@@ -192,8 +195,8 @@ mod pruebas {
     fn preferencia_por_defecto_encendida_e_ida_y_vuelta() {
         let dir = std::env::temp_dir().join(format!("ss-android-pref-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
-        assert_eq!(leer_preferencia(&dir), PreferenciaAndroid { activo: true, arranque: true });
-        guardar_preferencia(&dir, PreferenciaAndroid { activo: false, arranque: true }).unwrap();
+        assert_eq!(leer_preferencia(&dir), PreferenciaAndroid { activo: true, arranque: true, abrir: false });
+        guardar_preferencia(&dir, PreferenciaAndroid { activo: false, arranque: true, abrir: true }).unwrap();
         assert!(!leer_preferencia(&dir).activo);
         assert!(leer_servicio(&dir).is_none(), "sin servicio.json no se inventa un estado");
         std::fs::write(dir.join(SERVICIO), r#"{"vivo":true,"motivo":"ok","bateria_exenta":false}"#).unwrap();

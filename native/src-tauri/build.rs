@@ -80,6 +80,8 @@ const COMANDOS_APP: &[&str] = &[
     // (PER1111S) Lista de permisos de cada neurona: estado real, aviso del sistema y pantalla de Ajustes.
     "permisos_sistema_estado",
     "permisos_sistema_pedir",
+    "encendido_estado",
+    "encendido_fijar",
     "permisos_sistema_abrir",
     "recursos_ia_detectar",
     "energia_estado",
