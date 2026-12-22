@@ -111,7 +111,16 @@ begin
   return v;
 end $$;
 
-revoke all on function public.ia_publica_ofrecer(text), public.ia_publica_retirar(uuid), public.ia_publica_pedir(text),
-  public.ia_publica_recoger(uuid), public.ia_publica_responder(uuid, text), public.ia_publica_leer(uuid) from public, anon;
-grant execute on function public.ia_publica_ofrecer(text), public.ia_publica_retirar(uuid), public.ia_publica_pedir(text),
-  public.ia_publica_recoger(uuid), public.ia_publica_responder(uuid, text), public.ia_publica_leer(uuid) to authenticated;
+-- Una orden por función: la guardia test_migraciones_funciones_1222.py solo lee la primera de una lista.
+revoke all on function public.ia_publica_ofrecer(text) from public, anon;
+revoke all on function public.ia_publica_retirar(uuid) from public, anon;
+revoke all on function public.ia_publica_pedir(text) from public, anon;
+revoke all on function public.ia_publica_recoger(uuid) from public, anon;
+revoke all on function public.ia_publica_responder(uuid, text) from public, anon;
+revoke all on function public.ia_publica_leer(uuid) from public, anon;
+grant execute on function public.ia_publica_ofrecer(text) to authenticated;
+grant execute on function public.ia_publica_retirar(uuid) to authenticated;
+grant execute on function public.ia_publica_pedir(text) to authenticated;
+grant execute on function public.ia_publica_recoger(uuid) to authenticated;
+grant execute on function public.ia_publica_responder(uuid, text) to authenticated;
+grant execute on function public.ia_publica_leer(uuid) to authenticated;
