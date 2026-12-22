@@ -2098,7 +2098,7 @@ export class MotorLlamada {
     /** (VOZ1216) Manda un «fin» con ese motivo por el enlace de datos con ese par (sin sesión de voz propia). */
     private mandarControlVoz(id: string, motivo: string) {
         try {
-            this.opc.vozDatos?.transporteHacia(id)?.enviar(armarControl({ s: this.sesionId, k: "fin", m: motivo }));
+            this.vozDatosPara(id)?.transporteHacia(id)?.enviar(armarControl({ s: this.sesionId, k: "fin", m: motivo }));
         } catch {
             /* sin enlace: no hay a quién decírselo */
         }
@@ -2109,7 +2109,7 @@ export class MotorLlamada {
      * esa clase, mi micro abre y no forcé yo otra cosa; si no, «carril:rechazo» y nadie se queda sordo.
      */
     private async seguirVozForzada(id: string, forz: string) {
-        const v = this.opc.vozDatos;
+        const v = this.vozDatosPara(id);
         if (!v) return;
         const sel = this.selectorDe(id);
         let tr: TransporteVoz | null = null;
@@ -2251,7 +2251,7 @@ export class MotorLlamada {
         // (MLL1111C) Los demás carriles abiertos hacia ese par (Wi-Fi directo, red local…), con su medida.
         let extras: MuestraCarril[] = [];
         try {
-            extras = (this.opc.vozDatos?.carrilesExtra?.(id) ?? []).filter((m) => m && m.carril !== "webrtc" && m.carril !== datosCarril);
+            extras = (this.vozDatosPara(id)?.carrilesExtra?.(id) ?? []).filter((m) => m && m.carril !== "webrtc" && m.carril !== datosCarril);
         } catch {
             extras = [];
         }
@@ -2260,12 +2260,13 @@ export class MotorLlamada {
         // (VOZ1216) Con la voz por WebRTC sana el selector NO la baja a Bluetooth ni a otro carril (salvo que la persona lo forzara):
         // el 16-12 la directora arrancó la voz por Bluetooth con WebRTC a 11 ms y sin pérdida de audio y la dejó 34 s en silencio.
         const vozProtegida = sanaVoz && sel.forzado("voz") === null;
+        const vd = this.vozDatosPara(id);
         const puede = (f: Flujo, c: Carril) => {
             if (f === "voz" && c !== "webrtc" && vozProtegida && sel.carril("voz") === "webrtc") return false;
             if (extra.has(c)) return f === "datos";
             if (c === "webrtc") return true;
             if (c !== datosCarril) return false;
-            if (f === "video" || f === "pantalla") return !!this.opc.vozDatos?.video;
+            if (f === "video" || f === "pantalla") return !!vd?.video;
             return true;
         };
         const cambios: CambioCarril[] = [];
@@ -2340,7 +2341,7 @@ export class MotorLlamada {
         if (carril) this.forzadosCarril.set(flujo, carril);
         else this.forzadosCarril.delete(flujo);
         for (const s of this.selectores.values()) s.forzar(flujo, carril);
-        anotarLlamada("carril", this.opc.vozDatos?.neurona ?? null, `flujo=${flujo} forzado=${carril ?? "automatico"}`);
+        anotarLlamada("carril", this.neuronaRepresentativa(), `flujo=${flujo} forzado=${carril ?? "automatico"}`);
         if (flujo === "voz") {
             // (VOZ1216) Una elección nueva (o volver a «Automático») retira el aviso de rechazo de la vez anterior.
             if (this.avisoRechazoVoz && this.e.aviso === this.avisoRechazoVoz) this.set({ aviso: null });
@@ -2379,7 +2380,7 @@ export class MotorLlamada {
 
     /** @returns true si la voz por el enlace de datos con ese par quedó en marcha (o ya lo estaba). */
     private async activarVozDatos(id: string, motivo = "arranque"): Promise<boolean> {
-        const v = this.opc.vozDatos;
+        const v = this.vozDatosPara(id);
         if (!v || this.cerrado) return false;
         if (this.vozDatos.has(id)) return true;
         if (this.activandoDatos.has(id)) return false;
@@ -2469,7 +2470,7 @@ export class MotorLlamada {
      * vigilante ya vuelve a WebRTC (y suelta el vídeo ligero) en cuanto conecta.
      */
     private revisarEscalada(id: string, par: Par) {
-        const v = this.opc.vozDatos;
+        const v = this.vozDatosPara(id);
         if (!v || this.cerrado) return;
         const neurona = v.neurona ?? null;
         const ip = (() => {
@@ -2833,7 +2834,7 @@ export class MotorLlamada {
      * Al conectar WebRTC o acabar la voz por datos, se suelta (el vídeo pasa a WebRTC sin colgar).
      */
     private async sincronizarVideoDatos(id: string): Promise<void> {
-        const v = this.opc.vozDatos;
+        const v = this.vozDatosPara(id);
         const vid = v?.video;
         if (!v || !vid || this.cerrado) return;
         const par = this.pares.get(id);
@@ -2941,7 +2942,8 @@ export class MotorLlamada {
         const conAudio = webrtcOk || Array.from(this.vozDatos.values()).some((s) => s.estado().recibiendo);
         // (LLA1108H) Vídeo ligero por el enlace de datos y pasos de la escalada al Wi-Fi directo.
         const vd = Array.from(this.videoDatos.values())[0]?.estado();
-        const hayVideoLigero = !!this.opc.vozDatos?.video;
+        const vozGlobal = this.vozDatosGlobal();
+        const hayVideoLigero = !!vozGlobal?.video;
         const videoDatos = vd
             ? { disponible: hayVideoLigero, enviando: vd.enviando, recibiendo: vd.recibiendo, calidadTexto: vd.texto, nivel: vd.nivel }
             : hayVideoLigero && datos && !webrtcOk
@@ -2950,13 +2952,13 @@ export class MotorLlamada {
         const w = this.wifiEstado ?? { paso: "inactivo" as const, aviso: null };
         const videoPedido = this.camaraOn || this.pantallaOn;
         const escalada =
-            this.opc.vozDatos && (this.opc.vozDatos.escalarWifi || hayVideoLigero) && this.contestada
+            vozGlobal && (vozGlobal.escalarWifi || hayVideoLigero) && this.contestada
                 ? { paso: w.paso, texto: textoEscalada({ paso: w.paso, webrtcConectado: webrtcOk, videoPedido, videoDatosActivo: !!vd?.enviando }), aviso: w.aviso ?? null }
                 : null;
         let videoNoDisponible: string | null = null;
         if (datos && !webrtcOk) {
             // La pantalla no cabe por el enlace de datos (sí por el Wi-Fi directo); la cámara solo si no hay vídeo ligero.
-            if (this.pantallaOn) videoNoDisponible = w.paso === "sin-p2p" ? TEXTO_PANTALLA_SIN_P2P : this.opc.vozDatos?.escalarWifi ? TEXTO_PANTALLA_BLE : TEXTO_VIDEO_BLE;
+            if (this.pantallaOn) videoNoDisponible = w.paso === "sin-p2p" ? TEXTO_PANTALLA_SIN_P2P : vozGlobal?.escalarWifi ? TEXTO_PANTALLA_BLE : TEXTO_VIDEO_BLE;
             else if (this.camaraOn && !hayVideoLigero) videoNoDisponible = TEXTO_VIDEO_BLE;
         }
         return {
