@@ -39,11 +39,14 @@ export async function hablarRespuesta(
   // Una respuesta nueva corta la anterior
   await stopConfiguredEngine();
 
-  const motor = opciones.hablar ?? speakWithConfiguredEngine;
   const velocidad = opciones.velocidad ?? velocidadVoz ?? 1.0;
 
   try {
-    await motor(limpio, { /* ConfiguredSpeakOptions */ });
+    if (opciones.hablar) {
+      await opciones.hablar(limpio, velocidad);
+    } else {
+      await speakWithConfiguredEngine(limpio, { /* ConfiguredSpeakOptions */ });
+    }
   } catch {
     /* silencioso: el motor ya maneja sus errores */
   }
