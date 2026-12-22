@@ -559,23 +559,27 @@ export class ControladorControlUI {
  */
 export async function opcionesDeAjustes(a: AjustesControlDirecto, destino: OpcionesControlDirecto["destino"] = "os"): Promise<Partial<OpcionesControlDirecto>> {
   const { fuentesPlanPermitidas, motoresDecisorPermitidos, tipoDestinoDe } = await import("./perfil");
-  const [{ CADENA_PLAN_POR_DEFECTO }, dec] = await Promise.all([import("./planificador"), import("./decisor")]);
+  const [{ CADENA_PLAN_POR_DEFECTO }, dec, { transporteVigilado }] = await Promise.all([import("./planificador"), import("./decisor"), import("./privacidad")]);
+  // Salida de datos (FPR1221B): todo fetch de la sesión pasa por la lista de destinos.
+  const vigilado = transporteVigilado((entrada, init) => fetch(entrada, init), a);
+  const soloLocal = a.privacidad.soloLocal;
   const fuentes = new Set(fuentesPlanPermitidas(a.capas.planificador));
-  const cadena = CADENA_PLAN_POR_DEFECTO.filter((e) => fuentes.has(e.fuente));
+  // El enrutador y la nube no pasan por `vigilado` de punta a punta: con «solo local» no entran.
+  const cadena = CADENA_PLAN_POR_DEFECTO.filter((e) => fuentes.has(e.fuente) && (!soloLocal || e.fuente === "local"));
   const motores = motoresDecisorPermitidos(a.capas.decisor);
   const eslabones = motores
-    .filter((m) => m !== "local")
+    .filter((m) => m !== "local" && !(soloLocal && m === "needle-nube"))
     .map((m) => {
       const motor =
         m === "bitnet"
-          ? dec.motorBitNet()
+          ? dec.motorBitNet({ fetch: vigilado })
           : m === "needle-wasm"
             ? dec.motorNeedleWasm()
             : m === "needle-servidor"
-              ? dec.motorNeedleServidor({ destino: "local" })
+              ? dec.motorNeedleServidor({ destino: "local", transporte: vigilado })
               : m === "needle-nube"
-                ? dec.motorNeedleServidor({ destino: "nube" })
-                : dec.motorJev();
+                ? dec.motorNeedleServidor({ destino: "nube", transporte: vigilado })
+                : dec.motorJev({ fetch: vigilado });
       return { motor, plazoMs: dec.PLAZOS_DECISOR_MS[motor.nombre] };
     });
   const tipo = tipoDestinoDe(destino);
@@ -586,7 +590,7 @@ export async function opcionesDeAjustes(a: AjustesControlDirecto, destino: Opcio
     nivelDestino: nivelDestino === "ninguno" ? undefined : nivelDestino,
     limites: { turnos: a.limites.turnos, segundos: a.limites.segundos },
     confirmacionPorDestino: a.confirmaciones[tipo],
-    opcionesPlanificador: { cadena, permitirPago: a.capas.planificador === "pago" },
+    opcionesPlanificador: { cadena, permitirPago: a.capas.planificador === "pago", fetch: vigilado },
     opcionesDecisor: { eslabones },
     opcionesCompuerta: { umbral: a.umbralDecisor, confirmaciones: a.confirmaciones[tipo] },
   };

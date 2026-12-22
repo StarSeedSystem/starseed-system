@@ -5,84 +5,43 @@
  * `freefall/safety/egress.py` — `check(kind, spec, cfg)` y allowlist de proveedores/decisores.
  *
  * Reglas:
- * - Loopback (127.0.0.1, ::1, localhost) y malla propia siempre.
+ * - Loopback (127.0.0.1, ::1, localhost) siempre.
+ * - Fuera de esta máquina, solo https.
  * - Servidores StarSeed si alguna capa lo permite.
  * - Externos solo si su receptor está aceptado en consentimiento.
- * - Con `soloLocal` solo loopback y malla propia.
+ * - Con `privacidad.soloLocal`, solo loopback.
+ * - Pendiente: la malla propia no tiene lista de direcciones aquí; por `fetch` cuenta como externa.
  */
 
-import type { AjustesControlDirecto } from "./perfil";
+import { receptoresDe, type AjustesControlDirecto } from "./perfil";
 
-const LOOPBACK_HOSTNAMES = ["127.0.0.1", "localhost", "[::1]", "::1"] as const;
+const LOOPBACK = new Set(["127.0.0.1", "localhost", "[::1]"]);
+/** Nombres exactos: un host que solo «contiene» la palabra starseed no es de casa. */
+const SERVIDORES_STARSEED = new Set(["starseed-os.vercel.app", "astraura.vercel.app"]);
 
-/** Determina si un hostname es loopback (siempre permitido). */
-function esLoopback(hostname: "localhost" | "127.0.0.1" | "::1" | "[::1]"): boolean {
-  return LOOPBACK_HOSTNAMES.includes(hostname);
-}
-
-/** Extrae el hostname de una URL de forma segura. */
-function extraerHostname(url: string): string | null {
-  try {
-    const u = new URL(url);
-    return u.hostname;
-  } catch {
-    return null;
-  }
-}
-
-/** ¿Es una URL de StarSeed (malla / cuenta / neurona)? */
-function esDestinoStarSeed(hostname: string): boolean {
-  if (!hostname) return false;
-  const seedDomains = [
-    "astraura",
-    "starseed",
-    "local",
-    "127.0.0.1",
-    "localhost",
-    "[::1]",
-    "::1",
-  ];
-  return seedDomains.some((d) => hostname.includes(d));
-}
-
-/** ¿Es una URL externa (no loopback, no StarSeed)? */
-function esExterno(hostname: string): boolean {
-  if (!hostname) return false;
-  if (esLoopback(hostname)) return false;
-  if (esDestinoStarSeed(hostname)) return false;
-  return true;
-}
-
-/**
- * `urlPermitida(url, ajustes)`: determina si una URL está permitida según los ajustes.
- *
- * - Loopback (127.0.0.1, ::1, localhost) y la malla propia siempre.
- * - Servidores StarSeed si alguna capa lo permite.
- * - Externos solo si su receptor está aceptado en `consentimiento`.
- * - Con `soloLocal` solo loopback y malla propia.
- */
+/** `urlPermitida(url, ajustes)`: ¿puede salir una petición a esta URL con estos ajustes? */
 export function urlPermitida(url: string, ajustes: AjustesControlDirecto): boolean {
-  const hostname = extraerHostname(url);
-  if (!hostname) return false;
-
-  const { soloLocal, consentimiento } = ajustes;
-
-  // Con modo soloLocal: solo loopback y malla propia
-  if (soloLocal) {
-    if (esLoopback(hostname) || esDestinoStarSeed(hostname)) return true;
+  const origen = globalThis.location?.origin;
+  let u: URL;
+  try {
+    u = new URL(url, origen); // una ruta relativa va al servidor de la propia página
+  } catch {
     return false;
   }
 
   // Loopback siempre permitido
-  if (esLoopback(hostname)) return true;
+  if (LOOPBACK.has(u.hostname)) return true;
 
-  // Malla propia (StarSeed interna) siempre permitida
-  if (esDestinoStarSeed(hostname)) return true;
+  // Fuera de esta máquina: nunca en claro, y nada con «solo local»
+  if (u.protocol !== "https:" || ajustes.privacidad.soloLocal) return false;
+
+  // Servidores StarSeed (y el de la propia página): si alguna capa lo permite
+  if (SERVIDORES_STARSEED.has(u.hostname) || u.origin === origen) {
+    return receptoresDe(ajustes).some((r) => r.id === "starseed");
+  }
 
   // Externos: solo si el receptor está en la lista aceptada del consentimiento
-  const receptoresAceptados = new Set(consentimiento.receptores);
-  const idReceptor = obtenerIdReceptor(hostname);
-  return !!idReceptor && receptoresAceptados.has(idReceptor);
+  return ajustes.consentimiento.receptores.includes(obtenerIdReceptor(u.hostname));
 }
 
 /** Extrae el id del receptor a partir de un hostname externo. */
@@ -94,12 +53,10 @@ function obtenerIdReceptor(hostname: string): string {
     "openai.com": "externos-pago",
     "anthropic.com": "externos-pago",
     "api.openai.com": "externos-pago",
-    "127.0.0.1": "esta-neurona",
-    "localhost": "esta-neurona",
   };
-  // Buscar coincidencia exacta o parcial
+  // El dominio exacto o un subdominio suyo
   for (const [key, id] of Object.entries(mapa)) {
-    if (hostname === key || hostname.includes(key)) return id;
+    if (hostname === key || hostname.endsWith(`.${key}`)) return id;
   }
   // ID por defecto para externos no mapeados
   return "externos-gratis";
@@ -110,16 +67,16 @@ function obtenerIdReceptor(hostname: string): string {
  * (sin llamar) lo no permitido con un error claro.
  */
 export function transporteVigilado(
-  fetch: typeof fetch,
+  transporte: typeof globalThis.fetch,
   ajustes: AjustesControlDirecto
-): typeof fetch {
-  return async (input: RequestInfo, init?: RequestInit): Promise<Response> => {
-    const url = typeof input === "string" ? input : input.url;
+): typeof globalThis.fetch {
+  return async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     if (!urlPermitida(url, ajustes)) {
       throw new Error(
         `URL no permitida: ${url}. Consulte los ajustes de control directo y los receptores externos.`
       );
     }
-    return fetch(input, init);
+    return transporte(input, init);
   };
 }
