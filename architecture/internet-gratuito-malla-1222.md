@@ -395,11 +395,17 @@ Medido el 2026-12-22 por el Wi-Fi de casa entre la Mac y la Maggabox (enlace en 
 Las dos rondas flojas salen de la Maggabox hacia la Mac, donde el Wi-Fi se quedaba parado a ratos (tramas de más de 3 s).
 Cada trama abría su propia conexión TCP, y con pérdidas eso cuesta más que tener una abierta (INT1222-N, §4).
 
-Con la conexión abierta, mismo día y mismo Wi-Fi (en bruto, de 4,8 a 6,6 Mb/s): las cuatro páginas cargan en 6,4 s (antes
-tres de cuatro, en 11,7 s) y los 5 MB bajan a 1.402 kb/s. La descarga no ganó velocidad; lo que se quitó son los fallos.
+Con la conexión abierta (INT1222-N), dos puertas en la Maggabox y un cliente en la Mac, mismo día y mismo Wi-Fi:
 
-Esa ronda tardó 67 s en empezar. La Maggabox tenía la memoria llena, `nmcli` no contestaba en los 4 s que se le esperaban y,
-sin saber si su conexión tenía límite, no ofrecía internet (INT1222-P).
+| Ronda | Empieza en | Cuatro páginas | 5 MB | Envíos fallidos |
+|---|---|---|---|---|
+| Antes, una conexión por trama | 8,3 s | tres bien, 11,7 s | 1.508 kb/s | 3 |
+| Conexión abierta, Maggabox con la memoria llena | 69 s | cuatro bien, 6,4 s | 1.402 kb/s | 2 |
+| Lo mismo con INT1222-P | 8,3 s | cuatro bien, 4,5 s | 2.606 kb/s | 0 |
+
+El arranque de 69 s era `nmcli`: no contestaba en los 4 s que se le esperaban y, sin saber si su conexión tenía límite, la
+Maggabox no ofrecía internet. Las rondas son pocas y el Wi-Fi varía de una a otra (en bruto, de 4,8 a 6,6 Mb/s): valen para
+ver que funciona, no para comparar velocidades al detalle.
 
 ## 10. Términos de la red
 
