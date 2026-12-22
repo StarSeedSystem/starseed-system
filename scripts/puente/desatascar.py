@@ -647,6 +647,85 @@ def accion_bloqueante(intentos):
     return "escalar" if intentos >= TOPE_INTENTOS_REPARACION else "reparar"
 
 
+def registrar_escalada(raiz, tid, ahora=None):
+    """Registra que `tid` fue escalada en `desatascar-escalados.json` con la hora."""
+    ahora = ahora or time.time()
+    ruta = _ruta_escalados(raiz)
+    try:
+        with open(ruta, encoding="utf-8") as fh:
+            datos = json.load(fh)
+        if not isinstance(datos, dict):
+            datos = {}
+    except Exception:
+        datos = {}
+    datos[tid] = ahora
+    _guardar_estado(ruta, datos)
+    return True
+
+
+def esta_escalada(raiz, tid):
+    """¿La tarea `tid` ya está escalada?"""
+    ruta = _ruta_escalados(raiz)
+    try:
+        with open(ruta, encoding="utf-8") as fh:
+            datos = json.load(fh)
+        if not isinstance(datos, dict):
+            return False
+        return tid in datos
+    except Exception:
+        return False
+
+
+def hora_escalada(raiz, tid):
+    """Devuelve la hora (epoch) en que se escaló `tid`, o None si no está escalada."""
+    ruta = _ruta_escalados(raiz)
+    try:
+        with open(ruta, encoding="utf-8") as fh:
+            datos = json.load(fh)
+        if not isinstance(datos, dict):
+            return None
+        return datos.get(tid)
+    except Exception:
+        return None
+
+
+def accion_escalada(raiz, tid, ahora, cada_s=None):
+    """¿Debe hacerse algo con una tarea escalada? 'escalada', 'magmasukha', o '' (nada).
+
+    - 'escalada': primera vez (hasta 24h después del primer aviso)
+    - 'magmasukha': 72h sin decisión
+    - 'volver_e_scalar': 24h después del primer aviso, hasta 72h
+    - '': después de 72h o antes de 24h
+    """
+    if not esta_escalada(raiz, tid):
+        return ""
+    hora = hora_escalada(raiz, tid)
+    if hora is None:
+        return ""
+    tope = cada_s if cada_s is not None else ESCALAR_CADA_S
+    if ahora - hora >= 72 * 3600:
+        return "magmasukha"
+    if ahora - hora < tope:
+        return "escalada"
+    return "volver_escalar"
+
+
+def _procesar_bloqueante_escalado(ruta, tid, ahora, objecion, intentos):
+    """Devuelve frases para una tarea que alcanzó el tope de intentos.
+
+    Si ya está escalada desde hace 72h, marca como necesita Magmasukha.
+    Si ya está escalada y pasa el cooldown, vuelve a escalar (pero una sola vez).
+    """
+    accion = accion_escalada(ruta, tid, ahora)
+    if accion == "magmasukha":
+        return ["necesito la decisión de Maggasukha: %s (escalada hace 72 h, objeción: %s)" % (tid, objecion)]
+    if accion == "escalada":
+        return ["escalado %s al director: revisión sin cambios o conflicto que no se puede reparar" % tid]
+    if intentos >= TOPE_INTENTOS_REPARACION:
+        return ["escalado %s: límite de intentos alcanzado, revisión pendiente" % tid]
+    return []
+
+
 #: Lo que contestó Genesis la última vez que no creó sucesora, por id: para decir POR QUÉ.
 #: (2026-10-08) El vigía repetía cada 2 min «Genesis no creó sucesora (caído o la cadena
 #: escala)» sin saber cuál de las dos: con CAMR1005Dc en su tercer eslabón era «escalada», y
@@ -756,7 +835,7 @@ def toca_escalar(raiz, tid, ahora=None, cada_s=ESCALAR_CADA_S):
         ultimo = float(datos.get(tid) or 0)
     except (TypeError, ValueError):
         ultimo = 0.0
-    if ultimo and 0 <= ahora - ultimo < cada_s:
+    if ultimo > 0 and 0 <= ahora - ultimo < cada_s:
         return False
     datos[tid] = ahora
     _guardar_estado(ruta, datos)
@@ -1056,27 +1135,83 @@ def reparar_bloqueantes(
     """Una revisión bloqueante no se rechaza: se repara con la objeción como cambio.
 
     (2026-10-05, `architecture/bloqueadas-reparacion.md` §4) Llama a
-    `POST /api/mando/reintentar` con `{ids:[tid], automatico:true}`. Si Genesis no responde, la petición queda en `reparaciones-pendientes.jsonl`
-    para que la levante el director. Solo al tercer intento con objeción de la
-    misma cadena marca `escalar` — nunca `rechazada`. El aviso va al Chat
-    Director en una línea.
+    `POST /api/mando/reintentar` con `{ids:[tid], automatico:true}`. Si Genesis no responde,
+    la petición queda en `reparaciones-pendientes.jsonl` para que la levante el director.
+
+    (BLQ1220E) Una tarea escalada ya no vuelve a sumar intentos ni a escalarse.
+    Si pasan 72 h desde la escalada sin decisión, se marca como necesita
+    la decisión de Maggasukha. El aviso va al Chat Director en una línea.
     """
     raiz = raiz or RAIZ
     frases = []
     for tid, objecion in bloqueantes:
-        intentos = intentos_reparacion(raiz, tid, incrementar=True)
-        accion = accion_bloqueante(intentos)
-        if accion == "escalar":
-            if not toca_escalar(raiz, tid, ahora):
-                continue  # ya se escaló hace menos de un día: ni frase ni aviso
+        accion = accion_escalada(raiz, tid, ahora)
+        if accion == "magmasukha":
+            frase = "necesito la decisión de Maggasukha: %s (escalada hace 72 h sin resolver)" % tid
+            frases.append(frase)
+            try:
+                director_chat.publicar(
+                    "*DECISIÓN DE MAGGASUKHA · %s*\nEscalada desde hace 72 horas sin decisión. "
+                    "Objeción: %s\n\nLa tarea se mantiene en la cola para que Maggasukha decida." % (tid, objecion[:200]),
+                    de="desatascador", rol="sistema", tipo="aviso", canal="mando",
+                    canales=["claude-cowork", "telegram:Maggasukha"], tarea=tid,
+                )
+            except Exception:
+                pass
+            continue
+
+        if accion == "escalada":
+            continue
+
+        if accion == "volver_escalar":
+            registrar_escalada(raiz, tid, ahora)
             frases.append(
-                "escalo %s al director: tercer intento con objeción de la misma cadena"
-                % tid
+                "escalo %s al director: revisión tras 24h sin decisión" % tid
             )
             texto = (
-                "*Escalado · %s*\nTercer intento con objeción de la misma cadena. "
-                "No se rechaza: la decide el director.\n\n%s" % (tid, objecion)
+                "*Escalado (vuelve a escalar) · %s*\nVuelve a escalar tras pasado el cooldown de 24h. "
+                "Objeción: %s\n\nLa tarea se mantiene en la cola para que el director decida." % (tid, objecion)
             )
+            try:
+                director_chat.publicar(
+                    texto,
+                    de="desatascador",
+                    rol="sistema",
+                    tipo="aviso",
+                    canal="mando",
+                    canales=["claude-cowork"],
+                    tarea=tid,
+                )
+            except Exception:
+                pass
+            continue
+
+        intentos = intentos_reparacion(raiz, tid, incrementar=True)
+        accion_manual = accion_bloqueante(intentos)
+        if accion_manual == "escalar":
+            ya_era_escalada = esta_escalada(raiz, tid)
+            registrar_escalada(raiz, tid, ahora)
+            if not ya_era_escalada:
+                frases.append(
+                    "escalo %s al director: tercer intento con objeción de la misma cadena"
+                    % tid
+                )
+                texto = (
+                    "*Escalado · %s*\nTercer intento con objeción de la misma cadena. "
+                    "No se rechaza: la decide el director.\n\n%s" % (tid, objecion)
+                )
+                try:
+                    director_chat.publicar(
+                        texto,
+                        de="desatascador",
+                        rol="sistema",
+                        tipo="aviso",
+                        canal="mando",
+                        canales=["claude-cowork"],
+                        tarea=tid,
+                    )
+                except Exception:
+                    pass
         else:
             ok = enviar(tid) if enviar else False
             if ok:
@@ -1092,18 +1227,18 @@ def reparar_bloqueantes(
                 "*Reparación automática · %s*\n%s"
                 % (tid, objecion)
             )
-        try:
-            director_chat.publicar(
-                texto,
-                de="desatascador",
-                rol="sistema",
-                tipo="aviso",
-                canal="mando",
-                canales=["claude-cowork"],
-                tarea=tid,
-            )
-        except Exception:
-            pass
+            try:
+                director_chat.publicar(
+                    texto,
+                    de="desatascador",
+                    rol="sistema",
+                    tipo="aviso",
+                    canal="mando",
+                    canales=["claude-cowork"],
+                    tarea=tid,
+                )
+            except Exception:
+                pass
     return frases
 
 
