@@ -1489,9 +1489,14 @@ class Llamador(object):
             self._dormir(min(50.0, queda))
 
     def _lista(self, rol):
-        try:
-            d = self._flota() or {}
-        except Exception:
+        if callable(self._flota):
+            try:
+                d = self._flota() or {}
+            except Exception:
+                d = {}
+        elif isinstance(self._flota, dict):
+            d = self._flota
+        else:
             d = {}
         lista = list(d.get(rol) or []) if isinstance(d, dict) else []
         return lista or flota_fija()[rol]
@@ -1609,6 +1614,18 @@ class Llamador(object):
                     lista = []
             else:
                 lista = self._lista(rol)
+
+            # Filtrar flota por JSON mode: si json_mode=True, solo proveedores que lo soportan.
+            # Si no queda ninguno, caer a la flota entera SIN json_mode.
+            json_mode_efectivo = json_mode
+            if json_mode:
+                lista_json = [par for par in lista if par[0] in PROVEEDORES_JSON_MODE]
+                if lista_json:
+                    lista = lista_json
+                else:
+                    json_mode_efectivo = False
+                    self._log("%s: ningún proveedor con JSON mode en la flota; se usa flota entera sin json_mode" % fase)
+
             cands = self._candidatos(lista, excluir, tokens_prompt, ahora)
             if not cands:
                 if not self._recuperables(lista, excluir, tokens_prompt, ahora):
@@ -1642,7 +1659,7 @@ class Llamador(object):
                 self.salud.usar(p, m, self._reloj())
                 self.latido("%s · %s/%s" % (fase, p, m), "%s/%s" % (p, m))
                 try:
-                    txt = self._invocar(p, m, prompt, timeout, max_tokens, json_mode)
+                    txt = self._invocar(p, m, prompt, timeout, max_tokens, json_mode_efectivo)
                 except Exception as e:  # noqa: BLE001 — cada fallo se clasifica, ninguno tumba el sueño
                     clase = clasificar_fallo(e)
                     que = self.salud.fallo(p, m, clase, self._reloj(), str(e))
