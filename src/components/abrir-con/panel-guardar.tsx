@@ -4,6 +4,7 @@
 
 import { useEffect, useState } from "react";
 import { Brain as IconoCerebro, Check, Loader2, Save } from "lucide-react";
+import { AvisoSesion } from "@/components/auth/aviso-sesion";
 import type { ArchivoEntrante } from "@/lib/abrir-con/entrada";
 import { guardarEnBiblioteca, type ResultadoGuardar } from "@/lib/abrir-con/guardar";
 import { useMyLibraryDestinations } from "@/lib/library/entity-library";
@@ -42,7 +43,7 @@ export function PanelGuardar({ archivo }: { archivo: ArchivoEntrante }) {
         // eslint-disable-next-line react-hooks/exhaustive-deps -- `destino` cambia de objeto en cada carga; manda su clave
     }, [claveDestino]);
 
-    if (!loading && !destino) return <p className="text-sm text-white/70">Inicia sesión para guardar en tu Biblioteca. El archivo sigue aquí mientras tanto.</p>;
+    if (!loading && !destino) return <AvisoSesion compacto texto="Inicia sesión para guardar en tu Biblioteca" detalle="El archivo sigue aquí mientras tanto." />;
 
     const guardar = async () => {
         if (!destino) return;
