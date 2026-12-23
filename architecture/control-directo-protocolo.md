@@ -77,6 +77,14 @@ Todos los mensajes llevan:
 | `error` | ambos | Error del protocolo con código. |
 | `wire.gate` | cerebro → cliente | Desafío HMAC (equivalente a WireGate). |
 | `wire.sink` | cliente → cerebro | Respuesta HMAC (equivalente a WireSink). |
+| `stop` | quien dirige → neurona | Para la sesión. Sin compuerta, sin permiso y sin rechazo por su payload. |
+| `set_mode` | quien dirige → neurona | Cambia el modo. Conducir exige el `permiso` de la persona. |
+| `observe` | quien dirige → neurona | Pide el estado; se contesta con `client.state`. |
+| `task_status` | quien dirige → neurona | Estado de una tarea (sin `tareaId`, la que esté en curso). |
+| `tasks` | quien dirige → neurona | Lista de tareas. |
+| `point` | quien dirige → neurona | Señala sin pulsar, por descripción o por coordenadas. |
+| `decide` | quien dirige → neurona | Pregunta al decisor de riesgo de la neurona. |
+| `control.result` | neurona → quien dirige | Respuesta a los mensajes de control sin respuesta propia. |
 
 ---
 
@@ -224,6 +232,30 @@ Todos los mensajes llevan:
 }
 ```
 
+### 4.13 Mensajes de control (FFM1222A)
+
+Los usa el servidor MCP (`scripts/puente/mcp_control_directo.py`). «Quien dirige» es el lado que pide; la neurona
+decide con su compuerta y su sesión de siempre.
+
+| Tipo | Payload | Se contesta con |
+|------|---------|-----------------|
+| `stop` | `{ "razon"?: "…" }` (se recorta a 200) | `control.result` |
+| `set_mode` | `{ "modo": "ensayo" \| "guia" \| "fondo" \| "conducir", "permiso"?: "<id>" }` | `control.result` |
+| `observe` | `{}` | `client.state` |
+| `task_status` | `{ "tareaId"?: "…" }` | `control.result` |
+| `tasks` | `{ "filtro"?: "activas" \| "completadas" \| "todas" }` | `control.result` |
+| `point` | `{ "instruccion": "…" }` o `{ "x": 10, "y": 20 }`, nunca las dos cosas | `control.result` |
+| `decide` | `{ "texto": "…", "niveles"?: 2..10 }` | `control.result` |
+
+`control.result`: `{ "respondeA": "<id del mensaje>", "ok": true, "motivo"?: "…", "datos"?: { … } }`.
+
+- **Parar siempre funciona:** un `stop` sin payload, o con uno mal formado, se lee como `{}`. No pasa por la compuerta.
+- **Conducir:** sin `permiso` se rechaza con `permission_required`. `permiso` es el id del permiso que la persona dio en su
+  neurona. La neurona lo comprueba contra los suyos: que el campo venga lleno no basta.
+- **Quién lo pide:** el servidor MCP nunca acepta ese permiso como argumento de quien le llama. Lo lee del puente.
+- **`act`** viaja como `computer.commands` con una sola orden y se contesta con `computer.command.results`.
+- **`run_task`** abre con `session.create` y manda la petición con `input.text.append`; la neurona la acusa con `control.result`.
+
 ---
 
 ## 5. Prueba de propietario (HMAC)
@@ -328,6 +360,7 @@ Cubren:
 - Tipo ajeno en payload → `invalid_payload`.
 - Prueba de propietario faltante/inválida → `owner_proof_missing` / `owner_proof_invalid`.
 - Tabla de equivalencias: cada id de Freefall v1 tiene su fila en §6.
+- Mensajes de control (§4.13): ida y vuelta, `stop` que no se pierde y conducir sin permiso → `permission_required`.
 
 ---
 
@@ -349,6 +382,7 @@ Cubren:
 ## 11. Queda pendiente (fuera de esta tarea)
 
 - Implementación del transporte WebSocket firmado que lleve este protocolo (`destinos.ts` + `ejecutor.ts` canal remoto).
-- Integración con MCP (stdio/HTTP 127.0.0.1) — mismo contrato, transporte distinto.
+- MCP: el servidor por stdio ya habla este contrato, pero su puente a una neurona real no existe. Hasta que se inyecte
+  contesta «sin neurona conectada». El servidor HTTP (`mcp_control_directo_http.py`) aún no usa esta lógica.
 - Pruebas de aparato (AP) con dos neuronas reales (Mac + Maggabox).
 - `wire.gate` / `wire.sink` con rotación de secreto por sesión.

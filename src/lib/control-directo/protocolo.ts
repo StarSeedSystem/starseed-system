@@ -28,7 +28,15 @@ export type TipoMensajeProtocolo =
   | "safety.finished"
   | "error"
   | "wire.gate"
-  | "wire.sink";
+  | "wire.sink"
+  | "stop"
+  | "set_mode"
+  | "observe"
+  | "task_status"
+  | "tasks"
+  | "point"
+  | "decide"
+  | "control.result";
 
 /** Errores del protocolo con código. */
 export type CodigoErrorProtocolo =
@@ -41,7 +49,8 @@ export type CodigoErrorProtocolo =
   | "owner_proof_invalid"
   | "session_not_found"
   | "session_closed"
-  | "rate_limited";
+  | "rate_limited"
+  | "permission_required";
 
 export interface ErrorProtocolo {
   codigo: CodigoErrorProtocolo;
@@ -229,6 +238,54 @@ export interface MensajeWireSink extends MensajeBase {
   };
 }
 
+/** stop — para la sesión. Nunca pasa por la compuerta y su payload nunca es motivo de rechazo. */
+export interface MensajeStop extends MensajeBase {
+  tipo: "stop";
+  payload: { razon?: string };
+}
+
+/** set_mode — cambia el modo. Conducir exige `permiso`: el id del permiso que dio la persona en su neurona. */
+export interface MensajeSetMode extends MensajeBase {
+  tipo: "set_mode";
+  payload: { modo: "ensayo" | "guia" | "fondo" | "conducir"; permiso?: string };
+}
+
+/** observe — pide el estado actual; se contesta con `client.state` (nunca con la imagen). */
+export interface MensajeObserve extends MensajeBase {
+  tipo: "observe";
+  payload: Record<string, never>;
+}
+
+/** task_status — estado de una tarea; sin `tareaId`, la que esté en curso. */
+export interface MensajeTaskStatus extends MensajeBase {
+  tipo: "task_status";
+  payload: { tareaId?: string };
+}
+
+/** tasks — lista de tareas. */
+export interface MensajeTasks extends MensajeBase {
+  tipo: "tasks";
+  payload: { filtro?: "activas" | "completadas" | "todas" };
+}
+
+/** point — señala sin pulsar: por descripción o por coordenadas, nunca las dos cosas. */
+export interface MensajePoint extends MensajeBase {
+  tipo: "point";
+  payload: { instruccion: string } | { x: number; y: number };
+}
+
+/** decide — pregunta al decisor de riesgo de la neurona. */
+export interface MensajeDecide extends MensajeBase {
+  tipo: "decide";
+  payload: { texto: string; niveles?: number };
+}
+
+/** control.result — respuesta de la neurona a los mensajes de control que no tienen una propia. */
+export interface MensajeControlResult extends MensajeBase {
+  tipo: "control.result";
+  payload: { respondeA: string; ok: boolean; motivo?: string; datos?: Record<string, unknown> };
+}
+
 /** Unión de todos los mensajes válidos. */
 export type MensajeProtocolo =
   | MensajeSessionCreate
@@ -242,7 +299,15 @@ export type MensajeProtocolo =
   | MensajeSafetyFinished
   | MensajeError
   | MensajeWireGate
-  | MensajeWireSink;
+  | MensajeWireSink
+  | MensajeStop
+  | MensajeSetMode
+  | MensajeObserve
+  | MensajeTaskStatus
+  | MensajeTasks
+  | MensajePoint
+  | MensajeDecide
+  | MensajeControlResult;
 
 /** Capacidades del cliente (web, nativo, MCP, otra neurona). */
 export interface CapacidadesCliente {
@@ -308,6 +373,14 @@ export function leerMensaje(dato: unknown): ResultadoLectura {
     "error",
     "wire.gate",
     "wire.sink",
+    "stop",
+    "set_mode",
+    "observe",
+    "task_status",
+    "tasks",
+    "point",
+    "decide",
+    "control.result",
   ];
   if (!tiposValidos.includes(tipo as TipoMensajeProtocolo)) {
     return {
@@ -347,7 +420,7 @@ export function leerMensaje(dato: unknown): ResultadoLectura {
   }
 
   // Validación de payload según tipo
-  const payload = obj.payload;
+  const payload = tipo === "stop" ? sanearStop(obj.payload) : obj.payload;
   if (!payload || typeof payload !== "object") {
     return { ok: false, error: { codigo: "invalid_payload", mensaje: "Falta payload o no es objeto" } };
   }
@@ -393,6 +466,12 @@ export function leerMensaje(dato: unknown): ResultadoLectura {
   const mensaje = { ...base, ...(propietario ? { propietario } : {}), payload } as MensajeProtocolo;
 
   return { ok: true, mensaje };
+}
+
+/** Una parada no se pierde por venir mal escrita: se queda con la razón si sirve y tira lo demás. */
+function sanearStop(payload: unknown): MensajeStop["payload"] {
+  const razon = payload && typeof payload === "object" ? (payload as Record<string, unknown>).razon : undefined;
+  return typeof razon === "string" && razon ? { razon: razon.slice(0, 200) } : {};
 }
 
 function validarPayloadPorTipo(tipo: TipoMensajeProtocolo, payload: unknown): ErrorProtocolo | null {
@@ -508,6 +587,52 @@ function validarPayloadPorTipo(tipo: TipoMensajeProtocolo, payload: unknown): Er
     case "wire.sink": {
       if (typeof p.respuesta !== "string") {
         return { codigo: "invalid_payload", mensaje: "Falta respuesta en wire.sink" };
+      }
+      break;
+    }
+    case "set_mode": {
+      if (!["ensayo", "guia", "fondo", "conducir"].includes(p.modo as string)) {
+        return { codigo: "invalid_payload", mensaje: `Modo inválido: ${p.modo}` };
+      }
+      if (p.modo === "conducir" && (typeof p.permiso !== "string" || !p.permiso.trim())) {
+        return { codigo: "permission_required", mensaje: "Conducir necesita el permiso de la persona en su neurona" };
+      }
+      break;
+    }
+    case "task_status": {
+      if (p.tareaId !== undefined && (typeof p.tareaId !== "string" || !p.tareaId)) {
+        return { codigo: "invalid_payload", mensaje: "tareaId inválido en task_status" };
+      }
+      break;
+    }
+    case "tasks": {
+      if (p.filtro !== undefined && !["activas", "completadas", "todas"].includes(p.filtro as string)) {
+        return { codigo: "invalid_payload", mensaje: `Filtro inválido: ${p.filtro}` };
+      }
+      break;
+    }
+    case "point": {
+      const porTexto = typeof p.instruccion === "string" && p.instruccion.trim().length > 0;
+      const porPunto = [p.x, p.y].every((n) => typeof n === "number" && Number.isFinite(n) && n >= 0);
+      const mezcla = p.instruccion !== undefined && (p.x !== undefined || p.y !== undefined);
+      if (mezcla || (!porTexto && !porPunto)) {
+        return { codigo: "invalid_payload", mensaje: "point necesita instruccion o bien x e y, no las dos cosas" };
+      }
+      break;
+    }
+    case "decide": {
+      if (typeof p.texto !== "string" || !p.texto) {
+        return { codigo: "invalid_payload", mensaje: "Falta texto en decide" };
+      }
+      const n = p.niveles;
+      if (n !== undefined && (typeof n !== "number" || !Number.isInteger(n) || n < 2 || n > 10)) {
+        return { codigo: "invalid_payload", mensaje: "niveles debe ser un entero entre 2 y 10" };
+      }
+      break;
+    }
+    case "control.result": {
+      if (typeof p.respondeA !== "string" || !p.respondeA || typeof p.ok !== "boolean") {
+        return { codigo: "invalid_payload", mensaje: "Falta respondeA u ok en control.result" };
       }
       break;
     }

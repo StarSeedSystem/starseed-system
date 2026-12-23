@@ -497,6 +497,62 @@ describe("protocolo · tabla de equivalencias Freefall v1 (cobertura de ids)", (
   });
 });
 
+describe("protocolo · mensajes de control para MCP (FFM1222A)", () => {
+  const leer = (tipo: string, payload?: unknown) => leerMensaje({ v: 1, tipo, id: "m-1", ts: 1, payload });
+
+  it.each<[string, unknown]>([
+    ["set_mode", { modo: "ensayo" }],
+    ["set_mode", { modo: "conducir", permiso: "permiso-1" }],
+    ["observe", {}],
+    ["task_status", {}],
+    ["task_status", { tareaId: "tarea-1" }],
+    ["tasks", {}],
+    ["tasks", { filtro: "activas" }],
+    ["point", { instruccion: "el botón Publicar" }],
+    ["point", { x: 0, y: 40 }],
+    ["decide", { texto: "abrir el menú", niveles: 5 }],
+    ["control.result", { respondeA: "m-0", ok: false, motivo: "sin tarea" }],
+  ])("%s con %j se lee igual que se escribió", (tipo, payload) => {
+    const r = leer(tipo, payload);
+    expect(r.ok && r.mensaje.tipo).toBe(tipo);
+    expect(r.ok && r.mensaje.payload).toEqual(payload);
+  });
+
+  it.each<[unknown]>([[undefined], [null], ["para"], [[]], [{ razon: 7 }], [{ otra: "cosa" }]])("stop no se pierde con el payload %j", (payload) => {
+    const r = leer("stop", payload);
+    expect(r.ok && r.mensaje.payload).toEqual({});
+  });
+
+  it("stop conserva la razón, recortada", () => {
+    const r = leer("stop", { razon: "x".repeat(2_000_000) });
+    expect(r.ok && r.mensaje.payload).toEqual({ razon: "x".repeat(200) });
+  });
+
+  it.each([{}, { permiso: "" }, { permiso: "  " }, { permiso: true }, { consentimientoConducir: true }])(
+    "conducir sin permiso de la persona se rechaza: %j",
+    (extra) => {
+      const r = leer("set_mode", { modo: "conducir", ...extra });
+      expect(!r.ok && r.error.codigo).toBe("permission_required");
+    },
+  );
+
+  it.each<[string, unknown]>([
+    ["set_mode", { modo: "turbo" }],
+    ["task_status", { tareaId: 3 }],
+    ["tasks", { filtro: "ninguna" }],
+    ["point", {}],
+    ["point", { x: 1 }],
+    ["point", { x: -1, y: 2 }],
+    ["point", { instruccion: "ahí", x: 1, y: 2 }],
+    ["decide", { texto: "" }],
+    ["decide", { texto: "a", niveles: 2.5 }],
+    ["control.result", { respondeA: "m-0" }],
+  ])("%s con %j da invalid_payload", (tipo, payload) => {
+    const r = leer(tipo, payload);
+    expect(!r.ok && r.error.codigo).toBe("invalid_payload");
+  });
+});
+
 describe("protocolo · casos frontera y robustez", () => {
   it("leerMensaje nunca lanza, incluso con entrada maliciosa", () => {
     const entradasMaliciosas: unknown[] = [
