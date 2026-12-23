@@ -64,6 +64,22 @@ cortada). `src/components/ui/limite-spline.tsx` la deja sin escena y reintenta c
 En `~/.starseed/vpn.json` (Android `~/starseed/vpn.json`), permisos 600, solo en ese aparato: no se sincronizan ni vuelven a la
 página. El guion del nodo propio lleva la clave **del nodo**, se enseña una vez y no se guarda. `PostUp` y similares se ignoran.
 
+### Un nodo StarSeed con VPN opcional (VPN1223E)
+
+Maggasukha (23-12): el A1 es por ahora un nodo que ofrece VPN opcional. `deploy/oracle/nodo-vpn.sh` lo instala en cualquier
+Linux y da de alta o de baja una neurona cada vez (`alta <nombre> <host>`, `baja <nombre>`, `estado`).
+
+- Hoy solo tiene altas para las neuronas de Maggasukha. Abrirlo a otras cuentas está **sin decidir**: lo que hagan saldría con la IP
+  de su cuenta de Oracle.
+- Quien entra sale a internet y a nada más: ni red privada del nodo, ni servicios internos, ni metadatos de la nube, ni otras
+  neuronas, ni correo (puerto 25). Lo que baja tiene tope (200 Mb/s) para no quitarle la línea a la puerta de datos.
+- Usa el WireGuard del núcleo y reglas que se ponen y se quitan con el servicio (`wg-quick@starseed-vpn`). En Oracle hay que
+  abrir además el puerto UDP 51820 en `starseed-nsg-a1`.
+- La clave de cada neurona se escribe una vez por la salida: va directa al aparato, nunca a un chat, un registro o el repo.
+- El A1 está en México: cambia la IP y la ciudad, no el país si se usa desde México.
+
+Medido el 23-12 con el motor de la app .92 de la Mac: 55 ms, 50 Mb/s, IP y ciudad distintas, y cerrado todo lo interno.
+
 ### Límites
 
 - Necesita una versión nueva de la app (cambia el servidor local). En la web y en apps anteriores, el panel lo dice.
