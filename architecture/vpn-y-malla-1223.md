@@ -48,6 +48,8 @@ Los sitios de StarSeed → la regla más concreta → lo local → lo general. C
 
 - Con la VPN apagada, `abrirCamino` hace lo de siempre: todo por la malla.
 - Sin internet propio, lo de la VPN va por la malla o espera (`sinInternet`).
+- La puerta de datos propia (A1) no lleva «starseed» en su nombre: la página pone una regla «directo» con su sitio exacto
+  (`cuidarPuertaDatos`) y la quita si la persona elige StarSeed por la VPN. Nunca por patrón: cualquiera puede usar un nombre parecido.
 - Si la VPN cae, `corte` corta solo lo que iba por ella (`vpn-caida`). StarSeed vuelve a directo **siempre**.
 - Lo prestado sale directo de fábrica. Con `prestado: "vpn"`, los nombres también se preguntan por dentro; las concesiones y la
   red privada no cambian, y `resolverSeguro` sigue rechazando destinos internos.

@@ -46,7 +46,7 @@ export interface AlmacenPuerta {
     removeItem(clave: string): void;
 }
 
-function leerJson<T>(almacen: AlmacenPuerta | null | undefined, clave: string): T | null {
+function leerJson<T>(almacen: Pick<AlmacenPuerta, "getItem"> | null | undefined, clave: string): T | null {
     if (!almacen) return null;
     try {
         const crudo = almacen.getItem(clave);
@@ -95,7 +95,7 @@ export interface UrlGuardada {
     en: number;
 }
 
-export function leerUrlGuardada(almacen: AlmacenPuerta | null | undefined, ahora: number): UrlGuardada | null {
+export function leerUrlGuardada(almacen: Pick<AlmacenPuerta, "getItem"> | null | undefined, ahora: number): UrlGuardada | null {
     const g = leerJson<UrlGuardada>(almacen, CLAVE_URL);
     if (!g || typeof g.en !== "number") return null;
     const url = urlPuertaValida(g.url);
