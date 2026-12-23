@@ -115,7 +115,7 @@ export function usePresetsInicio(): PresetsInicio {
     const { propia } = preset.iconos;
     const plantilla = propia ?? plantillaDeSerie(preset.iconos.plantilla) ?? plantillaDeSerie(preset.iconos.respaldo);
     if (propia === null) quitarPlantillaDelPerfil();
-    else if (plantilla) guardarPerfilIconos({ v: 1, plantilla, actualizado: Date.now() });
+    else if (plantilla) guardarPerfilIconos({ ...leerPerfilIconos(), plantilla, actualizado: Date.now() });
     ponerCursor(preset.cursor);
     if (!preset.inicio.length) return { inicioAplicado: true };
     const r = conInicio(tableros, preset, deps());
