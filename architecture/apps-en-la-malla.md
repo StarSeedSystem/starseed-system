@@ -163,6 +163,26 @@ En «Neurona › Almacenamiento» de la app nativa en macOS:
 - **Seguridad:** solo apps que el dueño marcó, una sesión con permiso por uso (caduca y se revoca), un aviso visible
   en el anfitrión mientras se usa, un botón para cortar, y nada de pasar contraseñas.
 
+### §9.1 Lo conectado de verdad (UNI1223A · 2026-12-23)
+
+Antes de esto las piezas existían sueltas: el lanzador decidía con un plan vacío, la ventana que recibe no la montaba
+nadie y el anfitrión no se ataba si la malla llegaba tarde. El recorrido ahora es:
+
+1. **Marcar.** En la Red Mesh › «Apps entre tus neuronas», la persona marca en SU aparato qué apps pueden pedir las
+   demás (`apps-remotas/catalogo.ts`). La lista se queda en ese aparato y ninguna otra neurona la cambia. Marcar no presta.
+2. **Anunciar.** Al conectarse, las neuronas de la misma cuenta se dicen por la malla los nombres marcados
+   (`ventana.catalogo`). No pasa por ningún servidor.
+3. **Decidir.** `recursos/ofertas-malla.ts` convierte las neuronas conectadas en ofertas; la bolsa mira la latencia
+   **con quien pide** (`PeticionBolsa.solicitanteId`; sin medida no se recomienda) y `comoAbrir` de `modos-app.ts` es el
+   único decisor.
+4. **Usar.** `ventanas-abiertas.ts` abre la ventana (`components/apps-remotas/ventanas-remotas.tsx`), que pide la app,
+   espera el «Prestar» del otro aparato y enseña los fotogramas. Clic, toque, texto y nueve teclas vuelven al anfitrión.
+
+**Transporte de hoy:** imágenes JPEG por el canal de datos, partidas en trozos de menos de 64 KB (`trozos.ts`), una
+captura a la vez y ninguna mientras el canal no se vacíe. La pista de vídeo WebRTC, el sonido, el arrastre y la rueda
+del ratón **no están**. La app tiene que estar ya abierta en el anfitrión y se presta una ventana a la vez.
+**Falta por medir en aparatos reales:** fluidez y retraso.
+
 ## 10. Publicaciones, transmisiones y estaciones: quien mira también reparte
 
 - **Vídeo y audio por segmentos (HLS):** un cargador propio para hls.js (ya está en el repo) pide cada segmento
@@ -183,7 +203,9 @@ Protomolécula. Yjs y Loro (MIT) quedan anotados como alternativas por si hicier
 
 ## 12. Dónde se ve
 
-- **Lanzador:** «Abrir en…» con la neurona o servidor elegido y el motivo.
+- **Lanzador:** «Abrir en…» con la neurona o servidor elegido y el motivo. Las apps que solo están en otra neurona salen
+  como una app más (UNI1223A).
+- **Red Mesh › Apps entre tus neuronas:** usar las de las otras y elegir cuáles presta esta (UNI1223A).
 - **Neuronas:** «Prestar recursos» (cómputo, almacenamiento, apps, ancho) con sus topes y a quién.
 - **Cerebro › Ajustes › Medios** (CB1013): usará `src/lib/cerebros/medios-efectivos.ts` para que capacidades y
   almacenamiento se apliquen de verdad.

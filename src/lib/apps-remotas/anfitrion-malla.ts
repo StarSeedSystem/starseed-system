@@ -14,6 +14,7 @@ import {
   type RespuestaVentana,
 } from "./anfitrion";
 import type { MensajeVentana } from "./cliente";
+import { partirMensaje } from "./trozos";
 import type { MeshHandle } from "@/lib/network/webrtc-mesh";
 
 /** Lo que el anfitrión escucha por la malla (JSON): pedir, cortar y las entradas del cliente. */
@@ -27,6 +28,7 @@ export type MensajeServidorVentana =
   | { t: "ventana.aceptada"; sesion: string; app: string }
   | { t: "ventana.cuadro"; sesion: string; fotograma: FotogramaAnfitrion; calidad: Calidad }
   | { t: "ventana.denegado"; sesion: string; motivo: string }
+  | { t: "ventana.aviso"; sesion: string; motivo: string }
   | { t: "ventana.cerrada"; sesion: string; motivo: string };
 
 /** Configuración de captura que devuelve `abrir` (sesión nativa ya consentida). */
@@ -36,6 +38,8 @@ export type ConfigAnfitrion = {
   capturar: (orden: OrdenVentana) => RespuestaVentana | Promise<RespuestaVentana>;
   crearPista: (fps: number) => PistaAnfitriona;
   sesionNativa?: () => boolean;
+  /** Cierra la sesión nativa: se llama siempre que la transmisión acaba, o si no llega a empezar. */
+  soltar?: () => void;
 };
 
 export type DepsAnfitrionMalla = {
@@ -43,6 +47,12 @@ export type DepsAnfitrionMalla = {
   cuentaDe: (de: string) => string | null;
   abrir: (pedido: { de: string; app: string }) => Promise<ConfigAnfitrion | null>;
   enviar: (de: string, mensaje: MensajeServidorVentana) => void;
+  /** (UNI1223A) ¿Marcó la persona esta app como utilizable desde sus otras neuronas? Sin la función, todas. */
+  prestable?: (app: string) => boolean;
+  /** ¿Cabe otro fotograma en el canal? Con la cola llena se espera en vez de acumular retraso. */
+  hayHueco?: (de: string) => boolean;
+  /** Explica un fallo del aparato en palabras para quien usa la ventana. */
+  explicar?: (error: unknown) => string;
   fps: number;
   anchoMax: number;
   anchoBanda?: () => number;
@@ -58,9 +68,18 @@ export type AnfitrionMalla = {
   tic(ahora?: number): Promise<boolean>;
   estado(): EstadoAnfitrionMalla;
   cortar(motivo?: string): void;
+  /** La neurona `de` se desconectó: cierra lo que usaba o cancela lo que esperaba. */
+  seFue(de: string): void;
 };
 
 const DURACION_MS = 120_000;
+/** Capturas seguidas que pueden fallar antes de cerrar la transmisión. */
+const FALLOS_MAX = 5;
+/** Bytes en cola a partir de los que no se manda otro fotograma. */
+const COLA_MAX = 512 * 1024;
+
+const explicarError = (e: unknown): string =>
+  (typeof e === "string" ? e : e instanceof Error ? e.message : "").replace(/^prestamo:[a-z-]+ · /, "") || "El otro aparato no pudo hacerlo.";
 
 function texto(v: unknown): string | null {
   return typeof v === "string" && v ? v : null;
@@ -88,13 +107,18 @@ export function parseMensajeAnfitrion(dato: unknown): MensajeAnfitrionMalla | nu
 /** Crea el servidor de ventanas de esta neurona. Nada corre hasta que llegue `ventana.pedir`. */
 export function crearAnfitrionMalla(deps: DepsAnfitrionMalla): AnfitrionMalla {
   const reloj = deps.reloj ?? (() => Date.now());
-  let vivo: { de: string; app: string; sesionId: string; anfitrion: Anfitrion } | null = null;
+  const explicar = deps.explicar ?? explicarError;
+  let vivo: { de: string; app: string; sesionId: string; anfitrion: Anfitrion; soltar?: () => void; fallos: number } | null = null;
+  /** Petición que espera el diálogo de la persona; `cancelada` si quien pidió se fue mientras tanto. */
+  let pendiente: { de: string; sesion: string; cancelada: boolean } | null = null;
+  let ocupado = false;
 
   function cerrar(motivo: string): void {
     const era = vivo;
     if (!era) return;
     vivo = null;
     era.anfitrion.parar();
+    era.soltar?.();
     deps.enviar(era.de, { t: "ventana.cerrada", sesion: era.sesionId, motivo });
     deps.alTerminar?.();
   }
@@ -104,10 +128,20 @@ export function crearAnfitrionMalla(deps: DepsAnfitrionMalla): AnfitrionMalla {
     if (!m) return false;
     if (m.t === "ventana.entrada") {
       if (!vivo || vivo.de !== de || vivo.sesionId !== m.sesion) return false;
-      if (!(await vivo.anfitrion.entrada(m.entrada, reloj()))) cerrar("La sesión de préstamo terminó.");
+      const era = vivo;
+      try {
+        if (!(await era.anfitrion.entrada(m.entrada, reloj())) && vivo === era) cerrar("La sesión de préstamo terminó.");
+      } catch (e) {
+        // La ventana tapada, sin foco o con una contraseña delante: la sesión sigue y se dice por qué no.
+        if (vivo === era) deps.enviar(de, { t: "ventana.aviso", sesion: era.sesionId, motivo: explicar(e) });
+      }
       return true;
     }
     if (m.t === "ventana.cortar") {
+      if (pendiente && pendiente.de === de && pendiente.sesion === m.sesion) {
+        pendiente.cancelada = true;
+        return true;
+      }
       if (!vivo || vivo.de !== de || vivo.sesionId !== m.sesion) return false;
       cerrar("Cortada por quien la usaba.");
       return true;
@@ -122,9 +156,24 @@ export function crearAnfitrionMalla(deps: DepsAnfitrionMalla): AnfitrionMalla {
       return true;
     };
     if (!cuenta || deps.cuentaDe(de) !== cuenta) return denegar("Solo una neurona de tu cuenta puede pedir esta ventana.");
+    if (deps.prestable && !deps.prestable(m.app)) return denegar(`«${m.app}» no está marcada para usarse desde otras neuronas en ese aparato.`);
     if (vivo) return denegar("Ya se está transmitiendo una ventana.");
-    const cfg = await deps.abrir({ de, app: m.app });
+    if (pendiente) return denegar("Ya hay una petición esperando respuesta en ese aparato.");
+    const turno = { de, sesion: m.sesion, cancelada: false };
+    pendiente = turno;
+    let cfg: ConfigAnfitrion | null;
+    try {
+      cfg = await deps.abrir({ de, app: m.app });
+    } catch (e) {
+      return denegar(explicar(e));
+    } finally {
+      pendiente = null;
+    }
     if (!cfg) return denegar("La ventana no se abrió: la persona no prestó la sesión.");
+    if (turno.cancelada) {
+      cfg.soltar?.();
+      return true;
+    }
     const ahora = reloj();
     const sesion: Sesion = crearSesion(
       { anfitrion: de, invitado: de, alcance: { tipo: "app", id: m.app }, duracionMs: cfg.duracionMs ?? DURACION_MS, ahora },
@@ -146,9 +195,10 @@ export function crearAnfitrionMalla(deps: DepsAnfitrionMalla): AnfitrionMalla {
     });
     if (!anfitrion.arrancar(ahora).transmitiendo) {
       anfitrion.parar();
+      cfg.soltar?.();
       return denegar("La transmisión no se pudo arrancar.");
     }
-    vivo = { de, app: m.app, sesionId: m.sesion, anfitrion };
+    vivo = { de, app: m.app, sesionId: m.sesion, anfitrion, soltar: cfg.soltar, fallos: 0 };
     deps.enviar(de, { t: "ventana.aceptada", sesion: m.sesion, app: m.app });
     deps.alEmpezar?.();
     return true;
@@ -157,10 +207,23 @@ export function crearAnfitrionMalla(deps: DepsAnfitrionMalla): AnfitrionMalla {
   return {
     atender,
     async tic(ahora = reloj()): Promise<boolean> {
-      if (!vivo) return false;
-      const ok = await vivo.anfitrion.paso(ahora);
-      if (!ok) cerrar("La transmisión terminó.");
-      return ok;
+      const era = vivo;
+      if (!era) return false;
+      // Una captura a la vez, y ninguna mientras el canal no haya vaciado la anterior.
+      if (ocupado || (deps.hayHueco && !deps.hayHueco(era.de))) return true;
+      ocupado = true;
+      try {
+        const ok = await era.anfitrion.paso(ahora);
+        if (!ok && vivo === era) cerrar("La transmisión terminó.");
+        era.fallos = 0;
+        return ok;
+      } catch (e) {
+        era.fallos += 1;
+        if (era.fallos >= FALLOS_MAX && vivo === era) cerrar(explicar(e));
+        return vivo === era;
+      } finally {
+        ocupado = false;
+      }
     },
     estado(): EstadoAnfitrionMalla {
       if (!vivo) return { activo: false, de: null, sesion: null, app: null, cuadros: 0 };
@@ -169,15 +232,27 @@ export function crearAnfitrionMalla(deps: DepsAnfitrionMalla): AnfitrionMalla {
     cortar(motivo = "Cortada desde esta neurona."): void {
       cerrar(motivo);
     },
+    seFue(de): void {
+      if (pendiente?.de === de) pendiente.cancelada = true;
+      if (vivo?.de === de) cerrar("Se perdió la neurona que usaba la ventana.");
+    },
   };
 }
 
 /** Conecta el servidor al mesh compartido: escucha `ventana.*` y contesta SOLO al peer que pidió. */
 export function adjuntarAnfitrionMalla(mesh: MeshHandle, deps: Omit<DepsAnfitrionMalla, "enviar">): { servidor: AnfitrionMalla; parar: () => void } {
+  let mensajes = 0;
+  /** Último fotograma entregado: una ventana quieta no gasta red. */
+  let entregado: { sesion: string; datos: unknown } | null = null;
   const servidor = crearAnfitrionMalla({
+    hayHueco: (de) => (mesh.bufferedAmount?.(de) ?? 0) < COLA_MAX,
     ...deps,
     enviar: (de, m) => {
-      mesh.sendToPeer(de, JSON.stringify(m));
+      const datos = m.t === "ventana.cuadro" ? m.fotograma.datos : undefined;
+      if (datos !== undefined && entregado?.sesion === m.sesion && entregado.datos === datos) return;
+      const partes = partirMensaje(JSON.stringify(m), m.sesion, (mensajes += 1));
+      const llego = partes.length > 0 && partes.every((parte) => mesh.sendToPeer(de, parte));
+      if (datos !== undefined && llego) entregado = { sesion: m.sesion, datos };
     },
   });
   const baja = mesh.onPeer({
@@ -186,8 +261,7 @@ export function adjuntarAnfitrionMalla(mesh: MeshHandle, deps: Omit<DepsAnfitrio
     },
     onState: (p) => {
       if (p.state === "connected") return;
-      const actual = servidor.estado();
-      if (actual.activo && actual.de === p.deviceId) servidor.cortar("Se perdió la neurona que usaba la ventana.");
+      servidor.seFue(p.deviceId);
     },
   });
   return { servidor, parar: baja };

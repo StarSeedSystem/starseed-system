@@ -283,6 +283,12 @@ sesión de `recursos/sesion-prestamo.ts` solo vivía en la web, y ninguna pantal
   segura** (macOS `IsSecureEventInputEnabled`: hay un campo de contraseña con el foco o una app la activó; Windows: el
   control con el foco es un `Edit` con `ES_PASSWORD`). Cada sesión y cada rechazo se apuntan con `[prestamo]` en
   `enlaces.log` (nunca títulos ni tokens).
+- **Ampliado en UNI1223A (2026-12-23).** `prestamo_apps_abiertas` dice los **nombres** de las apps abiertas (nunca
+  títulos) para elegir cuáles se prestan: enseña cada vez un diálogo nativo («Enseñar» / «No enseñar») y exige el mismo
+  origen y ventana que `prestamo_ventana_iniciar`; no abre ninguna sesión. `entrada_ventana` admite dos tipos más, con
+  las mismas comprobaciones que los de siempre: `click-ventana` (punto en diezmilésimas de la ventana: quien mira no
+  sabe dónde está en la pantalla) y `tecla`, con una lista cerrada de nueve (Intro, Retroceso, Supr, Tab, Escape y las
+  flechas), sin combinaciones.
 - **Lo que NO se puede hacer cumplir todavía.** En macOS el «foco» de xcap es el de la **app** (no de la ventana): el
   texto podría ir a otra ventana de la misma app prestada. Los campos de contraseña de navegadores, WPF o UWP en Windows
   no tienen `ES_PASSWORD`. Linux: ni bloqueo (logind `LockedHint`) ni contraseñas (AT-SPI), y en Wayland xcap/enigo
@@ -457,7 +463,7 @@ aquí, si una fila no está concedida o si los orígenes o plataformas de una fi
 | `allow-ollama-instalador-abrir` | ABRIR (ejecutar) el instalador que esta app descargó; o enseñarlo en el Finder/Explorador | OS+local · escritorio | `astraura/modelos/instalar-ollama.ts` | concesión |
 | `allow-run-terminal` | Ejecutar cualquier orden de shell con los permisos del usuario | OS+local · escritorio | ninguno en `src/` | concesión |
 | `allow-acceso-equipo-estado` `allow-acceso-equipo-pedir` `allow-acceso-equipo-revocar` | Leer la concesión; pedir que Rust enseñe su diálogo nativo (solo el «sí» la da); quitarla | OS+local · escritorio | `nativa/acceso-equipo.ts`, `astraura/modelos/instalar-ollama.ts` | inofensivo |
-| `allow-prestamo-ventana-iniciar` `allow-prestamo-ventana-parar` `allow-prestamo-ventana-estado` `allow-ventanas-prestables` `allow-capturar-ventana` `allow-entrada-ventana` | Ver y teclear en ventanas prestadas, con sesión nativa (§4.7) | OS+local · escritorio | `apps-remotas/nativo.ts`, `apps-remotas/anfitrion.ts` | concesión |
+| `allow-prestamo-apps-abiertas` `allow-prestamo-ventana-iniciar` `allow-prestamo-ventana-parar` `allow-prestamo-ventana-estado` `allow-ventanas-prestables` `allow-capturar-ventana` `allow-entrada-ventana` | Ver y teclear en ventanas prestadas, con sesión nativa (§4.7) | OS+local · escritorio | `apps-remotas/nativo.ts`, `apps-remotas/anfitrion.ts` | concesión |
 | `allow-servidor-local-actualizar` `allow-servidor-local-buscar` | Reiniciar el servidor local con una capa ya verificada (en Android, reabrir la app) y «Buscar ahora» la web nueva | local · escritorio ∕ local · Android | `nativa/estado-servidor-local.ts` | solo-app |
 | `allow-migracion-origen-estado` `allow-migracion-origen-datos` `allow-migracion-origen-confirmar` | Importar lo que la app guardaba en el origen publicado (página de migración del servidor local) | local · escritorio | `native/servidor-local/migracion-origen.js` | solo-app |
 | `allow-migracion-origen-exportar` | Exportar lo guardado en el origen publicado (ventana oculta de la migración) | OS·migración · escritorio | `native/servidor-local/migracion-origen.js` | solo-app |
