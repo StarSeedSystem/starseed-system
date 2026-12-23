@@ -19,12 +19,12 @@ import {
 } from "@/lib/senales/geo/almacen-posicion";
 import { coordenadasDeVista, type PosicionCruda } from "@/lib/senales/geo/modelo-geo";
 import { anotarMapa, lineasDeCambio, type FotoMapa } from "@/lib/senales/geo/registro-mapa";
-import { ESTADO_INICIAL, type CanalPosicion, type EstadoCanalPosicion } from "@/lib/senales/geo/canal-posicion";
+import type { EstadoCanalPosicion } from "@/lib/senales/geo/canal-posicion";
 import { observarPermisoUbicacion } from "@/lib/senales/geo/fuente-posicion";
-import { mismosEnlaces, type EnlaceMedido } from "@/lib/senales/geo/enlaces-medidos";
-import { abrirCanalPosicionReal, leerEnlacesMedidosReales } from "@/lib/senales/geo/fuentes-vivas";
+import type { EnlaceMedido } from "@/lib/senales/geo/enlaces-medidos";
 import { useSenalesPublicadas, type EstadoSenalesPublicadas } from "@/lib/senales/espectro/usar-senales-publicadas";
 import type { MiPosicion } from "@/components/map/map-view-extension";
+import { useCanalPosicion, useEnlacesDirectos } from "../use-contexto-radar";
 import { useAhora } from "../use-mapa-vivo";
 
 export type PermisoUbicacion = "concedido" | "denegado" | "por-pedir" | "desconocido";
@@ -59,11 +59,6 @@ export interface MarcasGeo {
   /** (AUD1117F4) Descripción de este medio (id, tipo, etiqueta) para publicar sus señales. */
   medio: DescripcionMedio | null;
 }
-
-/** Cada cuánto se reintenta unirse al canal privado si fue rechazado (por ejemplo, tras aplicar la migración o iniciar sesión). */
-export const REINTENTO_CANAL_MS = 60_000;
-const ENLACES_CADA_MS = 5_000;
-const PUBLICAR_CADA_MS = 4_000;
 
 export function usePermisoUbicacion(): PermisoUbicacion {
   const [p, setP] = useState<PermisoUbicacion>("desconocido");
@@ -131,57 +126,9 @@ export function useMarcasGeo(): MarcasGeo {
   const filas = malla.misDispositivos;
   const miNeurona = filas.find((f) => f.esEsteDispositivo)?.neuronId ?? null;
 
-  // (MAP1114D) Canal PRIVADO de posición: se abre con el id de esta neurona y se reintenta si lo rechazan.
-  const [canal, setCanal] = useState<EstadoCanalPosicion>(ESTADO_INICIAL);
-  const canalRef = useRef<CanalPosicion | null>(null);
-  useEffect(() => {
-    if (!miNeurona) return;
-    let vivo = true;
-    let abierto: CanalPosicion | null = null;
-    let baja: (() => void) | null = null;
-    let reintento: ReturnType<typeof setTimeout> | null = null;
-    const abrir = async () => {
-      const c = await abrirCanalPosicionReal(miNeurona);
-      if (!vivo) { c.cerrar(); return; }
-      abierto = c;
-      canalRef.current = c;
-      setCanal(c.estado());
-      baja = c.suscribir(() => {
-        const e = c.estado();
-        setCanal(e);
-        if (e.union === "rechazado" && !reintento && vivo) {
-          reintento = setTimeout(() => { reintento = null; if (!vivo) return; baja?.(); c.cerrar(); void abrir(); }, REINTENTO_CANAL_MS);
-        }
-      });
-      if (c.estado().union === "rechazado" && !reintento) {
-        reintento = setTimeout(() => { reintento = null; if (!vivo) return; baja?.(); c.cerrar(); void abrir(); }, REINTENTO_CANAL_MS);
-      }
-    };
-    void abrir();
-    return () => { vivo = false; if (reintento) clearTimeout(reintento); baja?.(); abierto?.cerrar(); canalRef.current = null; };
-  }, [miNeurona]);
-
-  // Mi posición sale SOLO por ese canal y SOLO si está unido; con el interruptor apagado se retira.
-  const ultimoPub = useRef(0);
-  useEffect(() => {
-    const c = canalRef.current;
-    if (!c || canal.union !== "unido") return;
-    const enviar = () => { ultimoPub.current = Date.now(); void c.publicar(compartir ? cruda : null); };
-    const espera = Math.max(0, PUBLICAR_CADA_MS - (Date.now() - ultimoPub.current));
-    if (espera === 0) { enviar(); return; }
-    const t = setTimeout(enviar, espera);
-    return () => clearTimeout(t);
-  }, [canal.union, compartir, cruda]);
-
-  // (MAP1114D) Enlaces con medida real, leídos cada pocos segundos.
-  const [enlaces, setEnlaces] = useState<EnlaceMedido[]>([]);
-  useEffect(() => {
-    let vivo = true;
-    const leer = () => { void leerEnlacesMedidosReales().then((l) => vivo && setEnlaces((p) => (mismosEnlaces(p, l) ? p : l))); };
-    leer();
-    const t = setInterval(() => { if (document.visibilityState !== "hidden") leer(); }, ENLACES_CADA_MS);
-    return () => { vivo = false; clearInterval(t); };
-  }, []);
+  // (MAP1114D · RAD1222) Canal PRIVADO de posición y enlaces con medida real: los mismos que leen los radares.
+  const canal = useCanalPosicion(miNeurona);
+  const enlaces = useEnlacesDirectos();
 
   const alMiPosicion = useCallback((p: MiPosicion) => {
     setError(null);

@@ -47,8 +47,9 @@ import { useMapaVivo } from "./use-mapa-vivo";
 import { usePerfilCentro } from "./use-perfil-centro";
 import { VistaPlana } from "./vista-plana";
 import { RadarAparatos2D } from "./radar-aparatos-2d";
-import { useRelevos } from "./use-relevos";
-import { separarVisibles } from "@/lib/malla/senales/agrupar-aparatos";
+import { useContextoRadar } from "./use-contexto-radar";
+import { AvisoUbicacionRadar } from "./aviso-ubicacion-radar";
+import { colocarAparatos, separarVisibles } from "@/lib/malla/senales/agrupar-aparatos";
 import type { OrdenCamara, VistaCamara } from "./escena-3d";
 
 const Escena3D = dynamic(() => import("./escena-3d"), {
@@ -122,7 +123,8 @@ export function ContenidoMapaVista({ vista, prefs, onPrefs, reducido, compacto, 
   const [ocupado, setOcupado] = useState(false);
   // (SEN1220R) Lo no oído hace más de un día se oculta por defecto; esto lo enseña (solo en esta vista, no se guarda).
   const [verViejos, setVerViejos] = useState(false);
-  const relevos = useRelevos();
+  const contextoRadar = useContextoRadar();
+  const soloLista = prefs.ocultarRadar;
 
   const modelo = useMemo(
     () => construirModeloMapa({
@@ -178,6 +180,14 @@ export function ContenidoMapaVista({ vista, prefs, onPrefs, reducido, compacto, 
   const apuntadaMapa = aMarca(apuntadaId);
   const elegirEnMapa = (id: string | null) => setSeleccionId(id ? (id === "yo" ? ID_GRUPO_YO : grupoDeMarca.get(id) ?? id) : null);
   const apuntarEnMapa = (id: string | null) => setApuntadaId(id ? grupoDeMarca.get(id) ?? id : null);
+  // (RAD1222) Con el radar (o su lista) la cabecera cuenta lo mismo que se ve colocado, no solo lo que traía cada señal.
+  const porRadar = vista === "radar" || soloLista;
+  const colocados = useMemo(() => {
+    if (!porRadar) return null;
+    const { posiciones } = colocarAparatos(gruposVisibles, undefined, { enlaces: vivo.enlaces, ...contextoRadar });
+    const de = (fuente: string) => posiciones.filter((p) => p.fuente === fuente).length;
+    return { gps: de("gps"), rf: de("rssi"), sector: de("sin medir"), cerca: de("red local") };
+  }, [porRadar, gruposVisibles, vivo.enlaces, contextoRadar]);
   const activosAhora = grupos.filter((g) => !g.esYo && g.estado === "activa").length;
 
   const iconos = useMemo(() => iconosPresentes(marcas.map((m) => m.icono)), [marcas]);
@@ -272,7 +282,8 @@ export function ContenidoMapaVista({ vista, prefs, onPrefs, reducido, compacto, 
   return (
     <div className="w-full min-w-0 max-w-full overflow-x-clip space-y-2.5" onKeyDown={(e) => { if (e.key === "Escape") cerrar(); }}>
       <BarraResumen
-        resumen={resumen}
+        resumen={colocados ? { ...resumen, gps: colocados.gps, rf: colocados.rf, sector: colocados.sector } : resumen}
+        cerca={colocados?.cerca}
         aparatos={recuento.aparatos}
         sinIdentificar={recuento.sinIdentificar}
         antenas={recuento.antenas}
@@ -313,7 +324,7 @@ export function ContenidoMapaVista({ vista, prefs, onPrefs, reducido, compacto, 
         </p>
       )}
 
-      {aviso && (
+      {aviso && !soloLista && (
         <p className="flex items-start gap-1.5 rounded-xl border border-amber-400/35 bg-amber-500/10 px-2.5 py-1.5 text-[10px] leading-snug text-amber-100">
           <CircleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" /> {aviso}
         </p>
@@ -330,7 +341,9 @@ export function ContenidoMapaVista({ vista, prefs, onPrefs, reducido, compacto, 
         </details>
       ) : filtros}
 
-      {vista === "3d" && (
+      {vista === "radar" && !soloLista && <AvisoUbicacionRadar miGps={contextoRadar.miGps} hayAparatos={todosVivo.aparatos > 0} />}
+
+      {vista === "3d" && !soloLista && (
         <ControlesVista3D
           altura={prefs.altura}
           onAltura={(altura) => onPrefs({ altura })}
@@ -356,13 +369,13 @@ export function ContenidoMapaVista({ vista, prefs, onPrefs, reducido, compacto, 
           >
             Ver {gruposViejos.length} {gruposViejos.length === 1 ? "desconectado" : "desconectados"} hace más de un día
           </button>
-          <span className="text-[10px] text-white/45">{verViejos ? "Se ven también en el radar y en la lista." : "Ocultos: no se oyen desde hace más de 24 h."}</span>
+          <span className="text-[10px] text-white/45">{verViejos ? soloLista ? "Se ven también en la lista." : "Se ven también en el radar y en la lista." : "Ocultos: no se oyen desde hace más de 24 h."}</span>
         </div>
       )}
 
-      <div className="grid min-w-0 gap-3 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className={cn("grid min-w-0 gap-3", soloLista ? "grid-cols-1 lg:grid-cols-1" : "grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px]")}>
         {/* Lienzo (en compacto, la nota de altura va debajo para no tapar marcas) */}
-        <div className="min-w-0 w-full max-w-full overflow-hidden">
+        {!soloLista && <div className="min-w-0 w-full max-w-full overflow-hidden" data-testid="lienzo-senales">
         <div className={cn("relative w-full max-w-full overflow-hidden rounded-2xl border border-white/10 bg-black/40", compacto ? "h-[320px]" : "h-[380px] sm:h-[480px]")}>
           {vista === "3d" ? (
             <LimiteEscena onError={onFallo}>
@@ -392,7 +405,7 @@ export function ContenidoMapaVista({ vista, prefs, onPrefs, reducido, compacto, 
               <RadarAparatos2D
                 grupos={gruposVisibles}
                 enlaces={vivo.enlaces}
-                relevos={relevos}
+                {...contextoRadar}
                 seleccionId={seleccionGrupo}
                 apuntadaId={apuntadaId ? grupoDe.get(apuntadaId)?.id ?? apuntadaId : null}
                 onSeleccionar={setSeleccionId}
@@ -446,10 +459,10 @@ export function ContenidoMapaVista({ vista, prefs, onPrefs, reducido, compacto, 
             <span className="font-semibold text-white/75">Altura:</span> {leyendaAltura(prefs.altura)}
           </p>
         )}
-        </div>
+        </div>}
 
         {/* Lista ⇄ ficha */}
-        <aside ref={lateral} className="min-w-0 min-h-0 w-full max-w-full space-y-2 lg:h-[480px] lg:overflow-y-auto lg:pr-1" aria-label="Aparatos y ficha">
+        <aside ref={lateral} className={cn("min-w-0 min-h-0 w-full max-w-full space-y-2", !soloLista && "lg:h-[480px] lg:overflow-y-auto lg:pr-1")} aria-label="Aparatos y ficha">
           {editando && (
             <LimiteDeFallo seccion="senales/ajustes-centro">
             <AjustesNeurona
@@ -513,7 +526,7 @@ export function ContenidoMapaVista({ vista, prefs, onPrefs, reducido, compacto, 
         </aside>
       </div>
 
-      <LeyendaMapa altura={prefs.altura} gpsAhora={resumenVisible.gps} clases={clases} hayAparatos={todosVivo.aparatos > 0} hayMedios={medios.length > 0} iconos={iconos} compacto={compacto} />
+      {!soloLista && <LeyendaMapa altura={prefs.altura} gpsAhora={resumenVisible.gps} clases={clases} hayAparatos={todosVivo.aparatos > 0} hayMedios={medios.length > 0} iconos={iconos} compacto={compacto} />}
     </div>
   );
 }
