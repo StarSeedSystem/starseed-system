@@ -40,8 +40,7 @@ const sistema: PropsSistema = {
     perfiles: [], perfilActivoId: null, onPerfil: vi.fn(), memoria: [], onRasgo: vi.fn(),
     proveedorIa: "ollama", onProveedorIa: vi.fn(), temperatura: 0.7, onTemperatura: vi.fn(), agente: "central", onAgente: vi.fn(),
     servicios: { supabase: true, ipfs: false, github: true, vercel: true }, onServicio: vi.fn(),
-    servidores: ["vercel"], onServidor: vi.fn(), vpn: false, onVpn: vi.fn(), tor: false, onTor: vi.fn(), zkp: true, onZkp: vi.fn(),
-    sincronizando: false, progreso: 0, onSincronizar: vi.fn(), onUbicacion: vi.fn(),
+    onUbicacion: vi.fn(),
 };
 
 const inicio: DashboardConAspecto = { id: "d1", profile_id: "local", name: "Inicio", is_default: true, category: "social", created_at: "", updated_at: "" };
@@ -122,6 +121,17 @@ describe("EditorSuperior", () => {
         expect(a.onDeshacer).toHaveBeenCalledTimes(2);
         fireEvent.keyDown(window, { key: "z", ctrlKey: true, shiftKey: true });
         expect(a.onRehacer).toHaveBeenCalledTimes(1);
+    });
+
+    // VPN1223A · Los interruptores de VPN, Tor y ZKP y el botón de sincronizar no hacían nada.
+    it("«Red y VPN» lleva a lo que funciona y no ofrece interruptores", async () => {
+        montar();
+        fireEvent.click(screen.getByRole("button", { name: "Sistema" }));
+        fireEvent.click(await screen.findByRole("button", { name: /red y vpn/i }));
+        const seccion = screen.getByRole("region", { name: "Red y VPN" });
+        expect(within(seccion).queryAllByRole("switch")).toHaveLength(0);
+        expect(within(seccion).getByRole("link", { name: /sincronizar archivos/i }).getAttribute("href")).toBe("/sincronizacion");
+        expect(within(seccion).getByRole("status")).toBeTruthy();
     });
 
     it("las flechas mueven el foco entre los grupos", () => {

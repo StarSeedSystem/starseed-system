@@ -102,7 +102,6 @@ const VERSION_CLAVE_COMPATIBLE = 'gen11-2026-07-11-cabecera-plantillas-tamanos';
 void DEFAULTS_VERSION;
 const LS_ACTIVE_PROFILE = 'starseed_active_profile_v1';
 const LS_AI_PROVIDER = 'starseed_ai_provider_v1';
-const LS_SERVERS = 'starseed_internet_servers_v1';
 
 // ── Cross-tab realtime (difusión entre pestañas) ─────────────────
 // PERSISTENCIA: dashboards y widgets viven en localStorage (NO en las tablas
@@ -372,14 +371,6 @@ export function DashboardLayout() {
     // Temas curados aplicados recientemente (filtro «Recientes» del panel Apariencia).
     const [recentThemes, setRecentThemes] = useState<string[]>(["Tokyo Midnight", "Solarpunk Aurora"]);
 
-    // Server Selection and VPN
-    const [selectedServers, setSelectedServers] = useState<string[]>(["vercel"]);
-    const [vpnEnabled, setVpnEnabled] = useState(false);
-    const [torPrivacy, setTorPrivacy] = useState(false);
-    const [zkpSecurity, setZkpSecurity] = useState(true);
-    const [isSyncing, setIsSyncing] = useState(false);
-    const [syncProgress, setSyncProgress] = useState(0);
-
     // Dialog State
     const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
     const [newDashboardName, setNewDashboardName] = useState("");
@@ -454,11 +445,6 @@ export function DashboardLayout() {
 
         const storedProvider = localStorage.getItem(LS_AI_PROVIDER);
         if (storedProvider) setAiProvider(storedProvider as any);
-
-        const storedServers = localStorage.getItem(LS_SERVERS);
-        if (storedServers) {
-            try { setSelectedServers(JSON.parse(storedServers)); } catch {}
-        }
 
         // Estilo de la barra del editor (heredado del «Diseño estético» de la antigua barra
         // lateral) y cuadrícula visible: preferencias de este navegador.
@@ -1282,41 +1268,6 @@ export function DashboardLayout() {
         toast({ title: "Perfil Sincronizado", description: `Activo: ${profile.displayName} (${profile.type})` });
     };
 
-    // Toggle server helper
-    const handleServerToggle = (serverId: string) => {
-        const next = selectedServers.includes(serverId)
-            ? selectedServers.filter(s => s !== serverId)
-            : [...selectedServers, serverId];
-        setSelectedServers(next);
-        localStorage.setItem(LS_SERVERS, JSON.stringify(next));
-    };
-
-    // Sync progress simulation
-    const handleSync = () => {
-        if (isSyncing) return;
-        setIsSyncing(true);
-        setSyncProgress(0);
-        
-        addMemory("interaction", "Iniciada sincronización federada VPN", 0.8, "system:sync-vpn");
-
-        const interval = setInterval(() => {
-            setSyncProgress(prev => {
-                if (prev >= 100) {
-                    clearInterval(interval);
-                    setTimeout(() => {
-                        setIsSyncing(false);
-                        toast({ 
-                            title: "Fusión de Nodos Completa", 
-                            description: `Sincronizados ${selectedServers.length} servidores exitosamente con protección VPN/ZK.` 
-                        });
-                    }, 500);
-                    return 100;
-                }
-                return prev + 10;
-            });
-        }, 150);
-    };
-
     // Active theme picker preset helper
     const applyTheme = (themeName: string) => {
         // Encontrar tema curado
@@ -1644,17 +1595,6 @@ export function DashboardLayout() {
         onAgente: setAiAgent,
         servicios: services,
         onServicio: (k, v) => setServices((prev) => ({ ...prev, [k]: v })),
-        servidores: selectedServers,
-        onServidor: handleServerToggle,
-        vpn: vpnEnabled,
-        onVpn: setVpnEnabled,
-        tor: torPrivacy,
-        onTor: setTorPrivacy,
-        zkp: zkpSecurity,
-        onZkp: setZkpSecurity,
-        sincronizando: isSyncing,
-        progreso: syncProgress,
-        onSincronizar: handleSync,
         onUbicacion: () => window.dispatchEvent(new CustomEvent('starseed:open-location')),
     };
 

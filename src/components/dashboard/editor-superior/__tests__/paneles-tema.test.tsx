@@ -43,8 +43,7 @@ const sistema: PropsSistema = {
     perfiles: [], perfilActivoId: null, onPerfil: vi.fn(), memoria: [], onRasgo: vi.fn(),
     proveedorIa: "ollama", onProveedorIa: vi.fn(), temperatura: 0.7, onTemperatura: vi.fn(), agente: "central", onAgente: vi.fn(),
     servicios: { supabase: true, ipfs: false, github: true, vercel: true }, onServicio: vi.fn(),
-    servidores: ["vercel"], onServidor: vi.fn(), vpn: false, onVpn: vi.fn(), tor: false, onTor: vi.fn(), zkp: true, onZkp: vi.fn(),
-    sincronizando: false, progreso: 0, onSincronizar: vi.fn(), onUbicacion: vi.fn(),
+    onUbicacion: vi.fn(),
 };
 
 const clima: DashboardConAspecto = {

@@ -2,6 +2,7 @@
 
 import React, { Suspense, forwardRef, useRef, useImperativeHandle } from "react";
 import Spline from "@splinetool/react-spline";
+import { LimiteSpline } from "@/components/ui/limite-spline";
 import { Application } from "@splinetool/runtime";
 
 export interface SplineButtonProps {
@@ -43,6 +44,7 @@ export const SplineButton = forwardRef<Application | null, SplineButtonProps>(({
                 }
             }}
         >
+            <LimiteSpline>
             <Suspense fallback={<div className="absolute inset-0 rounded-full animate-pulse" style={{ backgroundColor: fallbackColor }} />}>
                 <Spline
                     scene={url}
@@ -51,6 +53,7 @@ export const SplineButton = forwardRef<Application | null, SplineButtonProps>(({
                     style={{ pointerEvents: 'none' }}
                 />
             </Suspense>
+            </LimiteSpline>
         </div>
     );
 });

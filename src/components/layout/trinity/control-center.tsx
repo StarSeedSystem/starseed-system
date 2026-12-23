@@ -6,7 +6,7 @@
  *   · Cabecera con el símbolo del nodo y el estado vivo de este aparato (batería y red si el navegador
  *     las da, neurona, sesión) y, mientras se graba, una franja para volver a la grabación.
  *   · Barra de secciones con pestañas de Radix: flechas, Inicio y Fin, y se desliza con el dedo.
- *     Secciones: Inicio · Grabar · Atmósfera · Conexiones · Alertas · Sistema. Cada persona puede
+ *     Secciones: Inicio · Grabar · Atmósfera · Conexiones · VPN · Alertas · Sistema. Cada persona puede
  *     reordenarlas u ocultarlas (config.controlCenter) con el botón de la barra.
  *   · Un único carril con desplazamiento (C1/C2, Adendas 63 §15 y 66 §14): el panel nunca excede el
  *     viewport y lo que no cabe se desliza, con sombras y flechas que avisan de que hay más.
@@ -17,7 +17,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
-import { Bell, ChevronDown, ChevronUp, LayoutGrid, Settings, Sparkles, Video, Wifi, type LucideIcon } from "lucide-react";
+import { Bell, ChevronDown, ChevronUp, LayoutGrid, Settings, Shield, Sparkles, Video, Wifi, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { usePerimeter } from "@/context/perimeter-context";
 import { useAppearance } from "@/context/appearance-context";
@@ -31,6 +31,7 @@ import { SmartHomeTab } from "./tabs/smart-home-tab";
 import { NotificationsTab } from "./tabs/notifications-tab";
 // Adenda 98: administración de conexiones de la neurona (red externa + malla).
 import { ConnectionsTab } from "./tabs/connections-tab";
+import { VpnTab } from "./tabs/vpn-tab"; // VPN1223B
 import { MosaicoCercania } from "@/components/nfc/cercania-puertas";
 import { FlorDeLaVida } from "./horizon/flor-de-la-vida";
 import { BarraSecciones, type SeccionBarra } from "./logic/barra-secciones";
@@ -60,6 +61,8 @@ const SECCIONES: Seccion[] = [
     { id: "home", rotulo: "Atmósfera", icono: Sparkles, Contenido: SmartHomeTab },
     // Adenda 98: conexiones de la neurona (red externa · malla P2P · modo dual).
     { id: "conexiones", rotulo: "Conexiones", icono: Wifi, Contenido: ConnectionsTab },
+    // VPN1223B: la VPN propia, la misma que en Señales.
+    { id: "vpn", rotulo: "VPN", icono: Shield, Contenido: VpnTab },
     { id: "notif", rotulo: "Alertas", icono: Bell, Contenido: NotificationsTab },
     { id: "system", rotulo: "Sistema", icono: Settings, Contenido: SystemTab },
 ];

@@ -30,6 +30,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/utils/supabase/client";
 import { uidActual } from "@/lib/consumo/usuario";
 import { mergeUserPrefs } from "@/lib/sync/user-prefs";
+import { leerVpn } from "@/lib/network/vpn-activa";
 
 /* ------------------------------------------------------------------ */
 /* Claves de localStorage                                             */
@@ -60,6 +61,8 @@ export interface DeviceInfo {
   publicIp: string | null;
   /** Última vez visto (epoch ms). */
   lastSeen: number;
+  /** VPN1223A · Su internet sale por una VPN: su IP pública no es la de su red. Ausente = no se sabe. */
+  vpn?: boolean;
 }
 
 /* ------------------------------------------------------------------ */
@@ -223,6 +226,7 @@ function normalizeDevice(x: unknown): DeviceInfo | null {
     userAgent: typeof o.userAgent === "string" ? o.userAgent : "",
     publicIp: typeof o.publicIp === "string" && o.publicIp ? o.publicIp : null,
     lastSeen: typeof o.lastSeen === "number" ? o.lastSeen : 0,
+    ...(typeof o.vpn === "boolean" ? { vpn: o.vpn } : {}),
   };
 }
 
@@ -283,9 +287,9 @@ export async function buildThisDevice(existingLabel?: string): Promise<DeviceInf
   const id = getDeviceId();
   const platform = detectPlatform();
   const userAgent = detectUserAgent();
-  const publicIp = await getPublicIp();
+  const [publicIp, vpn] = await Promise.all([getPublicIp(), leerVpn()]);
   const label = existingLabel?.trim() || defaultLabel(platform, userAgent);
-  return { id, label, platform, userAgent, publicIp, lastSeen: Date.now() };
+  return { id, label, platform, userAgent, publicIp, lastSeen: Date.now(), ...(typeof vpn?.salida === "boolean" ? { vpn: vpn.salida } : {}) };
 }
 
 /** Lee el espejo local del propio dispositivo (rápido, sin red). */
@@ -323,6 +327,7 @@ function mergeSelfInto(list: DeviceInfo[], self: DeviceInfo): DeviceInfo[] {
     // Conserva IP previa si el echo falló esta vez (mejor que perderla).
     publicIp: self.publicIp ?? prev?.publicIp ?? null,
     lastSeen: self.lastSeen,
+    vpn: self.vpn, // la de ahora: una lectura vieja engañaría
   });
   return Array.from(map.values());
 }
@@ -380,11 +385,12 @@ export async function listDevices(): Promise<DeviceInfo[]> {
  * sameNetworkDevices — filtra los dispositivos que comparten la IP PÚBLICA de
  * `self` (excluyéndose a sí mismo). Estos son los que se infiere que están "en
  * tu red" (misma red de salida). Si no conocemos la IP pública propia, no
- * podemos inferir → lista vacía (honesto).
+ * podemos inferir → lista vacía (honesto). Con una VPN tampoco: dos aparatos en
+ * países distintos pueden salir por la misma IP (VPN1223A).
  */
 export function sameNetworkDevices(devices: DeviceInfo[], self: DeviceInfo | null): DeviceInfo[] {
-  if (!self || !self.publicIp) return [];
-  return devices.filter((d) => d.id !== self.id && !!d.publicIp && d.publicIp === self.publicIp);
+  if (!self || !self.publicIp || self.vpn) return [];
+  return devices.filter((d) => d.id !== self.id && !d.vpn && !!d.publicIp && d.publicIp === self.publicIp);
 }
 
 /* ------------------------------------------------------------------ */

@@ -11,7 +11,7 @@
  */
 
 /** Orden de fábrica actual. */
-export const ORDEN_POR_DEFECTO: readonly string[] = ["quick", "grabar", "home", "conexiones", "notif", "system"];
+export const ORDEN_POR_DEFECTO: readonly string[] = ["quick", "grabar", "home", "conexiones", "vpn", "notif", "system"];
 
 /** Órdenes de fábrica de versiones anteriores (nadie los eligió a mano). */
 const ORDENES_DE_FABRICA_ANTIGUOS: readonly (readonly string[])[] = [

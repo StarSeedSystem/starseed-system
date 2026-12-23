@@ -210,6 +210,10 @@ export function copiarServidor(base, destino) {
   fs.copyFileSync(path.join(AQUI, "guarda.cjs"), path.join(destino, "guarda.cjs"));
   // (PTA1108A) La puerta de internet de la malla (opcional: sin este archivo la app sigue igual).
   fs.copyFileSync(path.join(AQUI, "puerta.cjs"), path.join(destino, "puerta.cjs"));
+  // (VPN1223B) La VPN propia: reglas, túnel y motor.
+  fs.copyFileSync(path.join(AQUI, "vpn.cjs"), path.join(destino, "vpn.cjs"));
+  fs.copyFileSync(path.join(AQUI, "vpn-tunel.cjs"), path.join(destino, "vpn-tunel.cjs"));
+  fs.copyFileSync(path.join(AQUI, "vpn-motor.wasm"), path.join(destino, "vpn-motor.wasm"));
   const envSueltos = fs.readdirSync(destino).filter((n) => /^\.env(\..*)?$/.test(n));
   if (envSueltos.length) throw new Error(`quedó un .env en el servidor: ${envSueltos.join(", ")}`);
   return { sinSharp };

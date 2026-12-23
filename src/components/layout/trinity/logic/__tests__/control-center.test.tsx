@@ -247,9 +247,9 @@ describe("Centro de Control · cabecera y estado del aparato", () => {
 });
 
 describe("Centro de Control · secciones y teclado", () => {
-  it("las seis secciones salen en el orden nuevo y se abre en Inicio", async () => {
+  it("las siete secciones salen en el orden nuevo y se abre en Inicio", async () => {
     await montar();
-    expect(nombres()).toEqual(["Inicio", "Grabar", "Atmósfera", "Conexiones", "Alertas", "Sistema"]);
+    expect(nombres()).toEqual(["Inicio", "Grabar", "Atmósfera", "Conexiones", "VPN", "Alertas", "Sistema"]);
     expect(seleccionada()).toBe("Inicio");
     expect(screen.getByTestId("seccion-inicio")).toBeTruthy();
   });
@@ -261,7 +261,7 @@ describe("Centro de Control · secciones y teclado", () => {
   it("un orden que eligió la persona se respeta (y lo nuevo va al final)", async () => {
     almacen.reiniciar({ controlCenter: { moduleOrder: ["notif", "quick", "home", "system", "conexiones"], hiddenModules: [] } });
     await montar();
-    expect(nombres()).toEqual(["Alertas", "Inicio", "Atmósfera", "Sistema", "Conexiones", "Grabar"]);
+    expect(nombres()).toEqual(["Alertas", "Inicio", "Atmósfera", "Sistema", "Conexiones", "Grabar", "VPN"]);
     // Se abre en Inicio aunque no sea la primera.
     expect(seleccionada()).toBe("Inicio");
   });
@@ -443,7 +443,7 @@ describe("Centro de Control · organizar las secciones", () => {
 
   it("nunca se puede ocultar la última sección: avisa y deja una", async () => {
     const org = await abrir();
-    for (const n of ["Grabar", "Atmósfera", "Conexiones", "Alertas", "Sistema"]) {
+    for (const n of ["Grabar", "Atmósfera", "Conexiones", "VPN", "Alertas", "Sistema"]) {
       fireEvent.click(within(org).getByRole("button", { name: `Ocultar ${n}` }));
     }
     expect(nombres()).toEqual(["Inicio"]);
@@ -463,7 +463,7 @@ describe("Centro de Control · organizar las secciones", () => {
     fireEvent.click(within(org).getByRole("button", { name: "Subir Sistema" }));
     fireEvent.click(within(org).getByRole("button", { name: "Ocultar Alertas" }));
     fireEvent.click(within(org).getByRole("button", { name: /Restaurar/ }));
-    expect(nombres()).toEqual(["Inicio", "Grabar", "Atmósfera", "Conexiones", "Alertas", "Sistema"]);
+    expect(nombres()).toEqual(["Inicio", "Grabar", "Atmósfera", "Conexiones", "VPN", "Alertas", "Sistema"]);
   });
 });
 

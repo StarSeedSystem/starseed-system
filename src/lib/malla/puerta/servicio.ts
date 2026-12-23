@@ -44,6 +44,7 @@ import { esAppNativa } from "@/lib/nativa/puente";
 import type { LimiteAntena, OfertaInternet } from "@/lib/malla/internet-gratuito/limites-antena";
 import { tocaSondarWeb } from "@/lib/malla/puerta/sonda-economica"; // DIR1129G
 import { activarModoLocal, atenderEntradas, crearAbrirTcpLocal, leerIaLocal, leerSubredesLocales, postLocalPorDefecto, puertaLocalDisponible, respaldoFetchLocal, leerConexionMedida, sondaPropiaNode, wifiGratuito, type EstadoWifiGratuito, type HandleAtencion, type PostLocal } from "@/lib/malla/puerta/puente-local";
+import { crearVpnPropia, vpnPropia } from "@/lib/network/vpn-propia"; // VPN1223B
 // PTA1108B: el webview, el navegador de la app y las descargas de Rust salen por el proxy local de la puerta.
 import { crearSincroProxy, puenteProxyPorDefecto, textoVia, type PuenteProxy, type SincroProxy } from "@/lib/malla/puerta/proxy-nativo";
 
@@ -440,6 +441,8 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
       // PTA1108B · Con lado de Node, el puerto del proxy local se le dice a la app nativa (no-op en la web).
       const sincroProxy: SincroProxy | null = nativo ? crearSincroProxy(op.puenteProxy !== undefined ? op.puenteProxy : puenteProxyPorDefecto()) : null;
       if (sincroProxy) bajas.push(() => void sincroProxy.detener());
+      const vpn = op.post ? crearVpnPropia(op.post) : vpnPropia;
+      if (sincroProxy) bajas.push(vpn.suscribir(() => sincronizarProxy()));
       const despierto = crearAvisoDespierto(); // INT1222-R
       bajas.push(() => void despierto(false, false));
       const gratuito = crearEnlaceGratuito({
@@ -553,7 +556,9 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
         if (!sincroProxy) return;
         const e = estadoPuerta();
         if (e.proxyLocal == null) {
-          void sincroProxy.sincronizar({ puerto: null });
+          // VPN1223B · Con internet propio, el mismo proxy lleva el navegador por la VPN de la persona (si la encendió).
+          const v = vpn.estado();
+          void sincroProxy.sincronizar(v?.proxy ? { puerto: v.proxy, via: `VPN${v.nombreActivo ? ` «${v.nombreActivo}»` : ""}` } : { puerto: null });
           return;
         }
         const mejor = e.internetPor ?? e.puertas[0] ?? null;

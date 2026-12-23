@@ -190,6 +190,47 @@ async function conexionMedida(so = process.platform, correrUna = correr, leer = 
   return null;
 }
 
+// VPN1223A · Nombres que ponen a su interfaz las VPN corrientes. En macOS todas usan `utun`, y el sistema también las suyas (sin IPv4).
+const NOMBRE_TUNEL = /^(u?tun|tap|wg|wt\d|tailscale|zt|zerotier|nordlynx|proton|mullvad|ipsec|vti|gpd|cscotun|cloudflarewarp|nebula)/i;
+const ADAPTADOR_TUNEL = /TAP-|Wintun|WireGuard|OpenVPN|Tailscale|ZeroTier|NordLynx|Proton|Mullvad|AnyConnect|PANGP|Fortinet|WARP|\bVPN\b/i;
+
+/**
+ * VPN1223A · ¿Hay una VPN encendida en esta máquina? `salida`: internet sale por ella (true / false / null si el sistema no
+ * lo dice). `privada`: hay una red privada (Tailscale, WireGuard entre nodos…) aunque internet no vaya por ahí.
+ * Se pregunta por dónde se llega a una dirección de fuera y no por la ruta por defecto: WireGuard y OpenVPN la dejan como
+ * estaba y añaden las suyas. Android lo escribe la app (`red.json`). Un módem también usa `ppp`: ahí no se afirma nada.
+ */
+async function vpnActiva(so = process.platform, correrUna = correr, leer = (r) => fs.readFileSync(r, "utf8"), interfaces = () => os.networkInterfaces()) {
+  const ejecutar = async (programa, args) => (await correrUna(programa, args)) || correrUna(programa, args);
+  if (so === "android") {
+    try {
+      const v = JSON.parse(leer(path.join(os.homedir(), "starseed", "red.json"))).vpn;
+      return { salida: typeof v === "boolean" ? v : null, privada: false };
+    } catch {
+      return { salida: null, privada: false };
+    }
+  }
+  const hayPrivada = (menos) => Object.entries(interfaces() || {}).some(([n, l]) => n !== menos && NOMBRE_TUNEL.test(n) && (l || []).some((i) => (i.family === "IPv4" || i.family === 4) && !i.internal));
+  if (so === "win32") {
+    const orden = "$i=(Find-NetRoute -RemoteIPAddress 1.1.1.1 -ErrorAction Stop | Select-Object -First 1).InterfaceIndex; [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces() | ForEach-Object { try { if($_.GetIPProperties().GetIPv4Properties().Index -eq $i){ [string][int]$_.NetworkInterfaceType+'|'+$_.Name+'|'+$_.Description } } catch {} }";
+    const [tipo, nombre, texto] = ((await ejecutar("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", orden])).trim().split(/\r?\n/)[0] || "").split("|");
+    if (!tipo) return { salida: null, privada: hayPrivada() };
+    const tunel = tipo === "53" || tipo === "131" || NOMBRE_TUNEL.test(nombre || "") || ADAPTADOR_TUNEL.test(texto || "");
+    return { salida: tunel ? true : tipo === "23" ? null : false, privada: hayPrivada(nombre) };
+  }
+  let dev = "";
+  if (so === "linux") dev = ((await ejecutar("ip", ["-4", "route", "get", "1.1.1.1"])).match(/ dev (\S+)/) || [])[1] || "";
+  else if (so === "darwin") dev = ((await ejecutar("route", ["-n", "get", "1.1.1.1"])).match(/interface: (\S+)/) || [])[1] || "";
+  if (!dev) return { salida: null, privada: hayPrivada() };
+  let tunel = NOMBRE_TUNEL.test(dev);
+  if (!tunel && so === "linux") {
+    // Con otro nombre, el núcleo dice si es un túnel de programa o de WireGuard.
+    const hay = (archivo, marca) => { try { return marca.test(leer(`/sys/class/net/${dev}/${archivo}`)); } catch { return false; } };
+    tunel = hay("tun_flags", /./) || hay("uevent", /DEVTYPE=wireguard/);
+  }
+  return { salida: tunel ? true : /^ppp/.test(dev) ? null : false, privada: hayPrivada(dev) };
+}
+
 // INT1222-C · Lo mismo que emite cualquier nodo (deploy/internet-gratuito/nodo-linux.sh): por eso basta con mirar la dirección propia.
 const WIFI_GRATUITO = { nombre: "StarSeed Internet Libre", puerta: "10.83.0.1", red: /^10\.83\./ };
 
@@ -392,7 +433,10 @@ function crearPuertaLocal(opts) {
     if (!Number.isInteger(puerto) || puerto < 1 || puerto > 65535) throw new Error("puerto-no-permitido");
     // PTA1108C: lo privado exige una concesión CON ese puerto; nunca un puerto cualquiera.
     if (concedido && typeof concedido === "object" && !(Array.isArray(concedido.puertos) && concedido.puertos.includes(puerto))) throw new Error("puerto-no-permitido");
-    const { ip, todas } = await resolverSeguro(host, concedido, lookupConCache, o.subredes);
+    // VPN1223B · Si la persona quiso, el internet que se presta sale por su VPN (nombres incluidos). Lo privado, nunca.
+    const tv = vpn && !concedido ? await vpn.tunelPrestado() : null;
+    const { ip, todas } = await resolverSeguro(host, concedido, tv ? (h) => tv.nombres(h) : lookupConCache, o.subredes);
+    const abrir = tv && tv.cubre(ip) ? (p, d, cb) => tv.conectar(d, p).once("connect", cb) : conectar;
     const t = crearTuberia("salida", host, puerto);
     await new Promise((res, rej) => {
       let s = null;
@@ -402,7 +446,7 @@ function crearPuertaLocal(opts) {
         rej(new Error("plazo"));
       }, o.plazoConectarMs || PLAZO_CONECTAR_MS);
       plazo.unref && plazo.unref();
-      s = conectar(puerto, ip, () => {
+      s = abrir(puerto, ip, () => {
         clearTimeout(plazo);
         // Segunda comprobación con la dirección REAL del socket: debe ser una de las ya validadas.
         const r = s && s.remoteAddress;
@@ -481,12 +525,91 @@ function crearPuertaLocal(opts) {
     return { t, dup, abierto: abierto.then((r) => (r.ok ? r : (cerrarTuberia(t, r.m), r))) };
   }
 
+  /* ── VPN1223B · Por dónde sale cada conexión del navegador ── */
+  let proxyMalla = false;
+  const enCurso = new Set(); // { host, puerto, via, cortar }
+  /** Al apagarse la VPN, el navegador tarda un poco en enterarse: hasta entonces el proxy sigue y va directo. */
+  const GRACIA_PROXY_MS = 20_000;
+  let gracia = null;
+  const proxyAbierto = () => Boolean(gracia) || (activo && hayPaginaViva()) || Boolean(vpn && vpn.llevaNavegador());
+  const directa = (host, puerto) => (o.directa || ((h, p) => net.connect({ host: h, port: p })))(host, puerto);
+  const alConectar = (s) => new Promise((res, rej) => { s.once("connect", () => { s.removeListener("error", rej); res(s); }); s.once("error", rej); });
+  const motivoDe = (e) => {
+    const c = String((e && e.code) || "");
+    return e && /^[a-z-]{3,30}$/.test(e.message) ? e.message : c === "ECONNREFUSED" ? "rechazada" : c === "ENOTFOUND" ? "no-resuelve" : c === "ETIMEDOUT" ? "plazo" : "no-conecta";
+  };
+
+  /** Devuelve `{ s, via }` con la conexión abierta, o lanza Error(motivo). Sin VPN encendida, todo es como siempre: por la malla. */
+  async function abrirCamino(host, puerto) {
+    let via = "malla";
+    if (vpn && vpn.llevaNavegador()) {
+      const d = vpn.via(host, puerto);
+      via = d.via;
+      if (via === "bloquear") throw new Error("bloqueado");
+      if (via === "vpn" && activo) {
+        // Sin internet propio no hay VPN que valga: o por una neurona vecina, o nada.
+        if (vpn.sinInternet() === "cortar" && d.motivo !== "starseed") throw new Error("vpn-sin-internet");
+        via = "malla";
+      }
+      if (via === "vpn") {
+        try {
+          const s = await vpn.porVpn(host, puerto, d.perfil);
+          if (s) return { s, via };
+        } catch (e) {
+          if (!e || e.message !== "vpn-caida") throw new Error(motivoDe(e));
+          // El corte solo alcanza a lo que iba por la VPN. A StarSeed (mensajes, sincronización) no lo corta nunca.
+          if (vpn.corte() && d.motivo !== "starseed") throw e;
+        }
+        via = "directo";
+      }
+      if (via === "directo" && !activo) return { s: await alConectar(directa(host, puerto)).catch((e) => { throw new Error(motivoDe(e)); }), via };
+    }
+    if (via === "malla" && gracia && !activo) return { s: await alConectar(directa(host, puerto)).catch((e) => { throw new Error(motivoDe(e)); }), via: "directo" };
+    if (!hayPaginaViva()) throw new Error("sin-salida");
+    const { t, dup, abierto } = abrirEntrada(host, puerto);
+    const r = await abierto;
+    if (!r.ok) throw new Error(String(r.m || "rechazada"));
+    dup.on("close", () => cerrarTuberia(t, "fin"));
+    return { s: dup, via: "malla" };
+  }
+  /** Une el navegador con la conexión abierta y lo recuerda, por si la VPN se enciende o se apaga a mitad. */
+  function unir(socket, { s, via }, host, puerto) {
+    const e = { host, puerto, via, cortar: () => { socket.destroy(); s.destroy(); } };
+    enCurso.add(e);
+    s.on("error", () => socket.destroy());
+    socket.pipe(s);
+    s.pipe(socket);
+    socket.on("close", () => { enCurso.delete(e); s.destroy(); });
+    s.on("close", () => socket.destroy());
+  }
+  const fallo502 = (socket, e) => socket.end("HTTP/1.1 502 Puerta\r\nconnection: close\r\nx-puerta-motivo: " + String((e && e.message) || "error").replace(/[^\w:-]/g, "").slice(0, 40) + "\r\n\r\n");
+  /** Al cambiar la VPN: el proxy abierto si hace falta, y se corta solo lo que ahora debe ir por otro sitio. */
+  async function alCambiarVpn() {
+    const lleva = vpn.llevaNavegador();
+    for (const e of enCurso) {
+      const via = lleva ? vpn.via(e.host, e.puerto, false).via : "directo";
+      if (e.via !== "malla" && e.via !== via) e.cortar();
+    }
+    if (lleva !== llevaba && agentePlano) { agentePlano.destroy(); agentePlano = null; }
+    const seApaga = llevaba && !lleva;
+    llevaba = lleva;
+    if (lleva) { clearTimeout(gracia); gracia = null; }
+    if (proxyMalla || lleva) return void (await arrancarProxy());
+    if (seApaga) {
+      gracia = setTimeout(() => { gracia = null; if (!proxyMalla && !vpn.llevaNavegador()) pararProxy(); }, GRACIA_PROXY_MS);
+      gracia.unref();
+    } else if (!gracia) pararProxy();
+  }
+  let llevaba = false;
+  let cambioVpn = Promise.resolve();
+  let abriendoProxy = null;
+
   /* ── Proxy HTTP en 127.0.0.1 (CONNECT y HTTP simple) ── */
   function arrancarProxy() {
-    if (servidorProxy) return Promise.resolve(puertoProxy);
-    return new Promise((res, rej) => {
-      const srv = http.createServer((req, resp) => {
-        if (!activo || !hayPaginaViva()) {
+    if (abriendoProxy) return abriendoProxy; // dos avisos seguidos no abren dos
+    return (abriendoProxy = new Promise((res, rej) => {
+      const srv = (servidorProxy = http.createServer((req, resp) => {
+        if (!proxyAbierto()) {
           resp.writeHead(503, { "content-type": "text/plain; charset=utf-8" });
           return resp.end("Sin salida por la malla ahora mismo.");
         }
@@ -513,11 +636,12 @@ function crearPuertaLocal(opts) {
         pet.on("error", (e) => {
           if (!resp.headersSent) {
             resp.writeHead(502, { "content-type": "text/plain; charset=utf-8" });
+            if (e && e.message === "vpn-caida") return resp.end("Tu VPN no contesta y tienes puesto cortar si cae. Se cambia en Señales › VPN.");
             resp.end("La puerta no pudo abrir el túnel: " + String((e && e.message) || "error").replace(/^puerta: /, "").slice(0, 40));
           } else resp.destroy();
         });
         req.pipe(pet);
-      });
+      }));
       // PTA1110A · WebSocket sin TLS (ws://) con una petición GET + Upgrade al proxy: túnel crudo, bytes tal cual. (wss:// y los
       // ws:// que el navegador manda por CONNECT ya pasaban por el CONNECT de abajo.)
       srv.on("upgrade", (req, socket, cabeza) => {
@@ -528,48 +652,41 @@ function crearPuertaLocal(opts) {
         } catch {
           return socket.end("HTTP/1.1 400 Peticion\r\nconnection: close\r\n\r\n");
         }
-        if (!activo || !hayPaginaViva() || (u.protocol !== "http:" && u.protocol !== "ws:")) return socket.end("HTTP/1.1 503 Sin salida\r\nconnection: close\r\n\r\n");
-        const { t, dup, abierto } = abrirEntrada(u.hostname, Number(u.port || 80));
-        abierto.then((r) => {
-          if (!r.ok) return socket.end("HTTP/1.1 502 Puerta\r\nconnection: close\r\nx-puerta-motivo: " + String(r.m).replace(/[^\w:-]/g, "").slice(0, 40) + "\r\n\r\n");
+        if (!proxyAbierto() || (u.protocol !== "http:" && u.protocol !== "ws:")) return socket.end("HTTP/1.1 503 Sin salida\r\nconnection: close\r\n\r\n");
+        const puerto = Number(u.port || 80);
+        abrirCamino(u.hostname.replace(/^\[|\]$/g, ""), puerto).then((c) => {
           let cab = req.method + " " + u.pathname + u.search + " HTTP/1.1\r\n";
           for (let i = 0; i < req.rawHeaders.length; i += 2) {
             const k = req.rawHeaders[i];
             if (!/^proxy-/i.test(k)) cab += k + ": " + req.rawHeaders[i + 1] + "\r\n";
           }
-          dup.write(cab + "\r\n");
-          if (cabeza && cabeza.length) dup.write(cabeza);
-          socket.pipe(dup);
-          dup.pipe(socket);
-          socket.on("close", () => cerrarTuberia(t, "fin"));
-          dup.on("close", () => socket.destroy());
-        });
+          c.s.write(cab + "\r\n");
+          if (cabeza && cabeza.length) c.s.write(cabeza);
+          unir(socket, c, u.hostname, puerto);
+        }).catch((e) => fallo502(socket, e));
       });
       srv.on("connect", (req, socket, cabeza) => {
         socket.on("error", () => socket.destroy());
         const m = /^([^:]+|\[[^\]]+\]):(\d{1,5})$/.exec(String(req.url || ""));
-        if (!activo || !hayPaginaViva() || !m) {
+        if (!proxyAbierto() || !m) {
           socket.end("HTTP/1.1 " + (m ? "503" : "400") + " Sin salida\r\nconnection: close\r\n\r\n");
           return;
         }
-        const { t, dup, abierto } = abrirEntrada(m[1].replace(/^\[|\]$/g, ""), Number(m[2]));
-        abierto.then((r) => {
-          if (!r.ok) return socket.end("HTTP/1.1 502 Puerta\r\nconnection: close\r\nx-puerta-motivo: " + String(r.m).replace(/[^\w:-]/g, "").slice(0, 40) + "\r\n\r\n");
+        const host = m[1].replace(/^\[|\]$/g, "");
+        const puerto = Number(m[2]);
+        abrirCamino(host, puerto).then((c) => {
+          if (socket.destroyed) return c.s.destroy();
           socket.write("HTTP/1.1 200 Conectado\r\n\r\n");
-          if (cabeza && cabeza.length) dup.write(cabeza);
-          socket.pipe(dup);
-          dup.pipe(socket);
-          socket.on("close", () => cerrarTuberia(t, "fin"));
-          dup.on("close", () => socket.destroy());
-        });
+          if (cabeza && cabeza.length) c.s.write(cabeza);
+          unir(socket, c, host, puerto);
+        }).catch((e) => fallo502(socket, e));
       });
-      srv.on("error", rej);
+      srv.on("error", (e) => { if (servidorProxy === srv) pararProxy(); rej(e); });
       srv.listen(0, "127.0.0.1", () => {
-        servidorProxy = srv;
-        puertoProxy = srv.address().port;
+        if (servidorProxy === srv) puertoProxy = srv.address().port;
         res(puertoProxy);
       });
-    });
+    }));
   }
   function pararProxy() {
     if (servidorProxy) {
@@ -578,7 +695,7 @@ function crearPuertaLocal(opts) {
         servidorProxy.closeAllConnections && servidorProxy.closeAllConnections();
       } catch {}
     }
-    servidorProxy = null;
+    servidorProxy = abriendoProxy = null;
     puertoProxy = 0;
   }
   const hayPaginaViva = () => Date.now() - hayPagina < ESPERA_LARGA_MS + 8_000;
@@ -691,6 +808,11 @@ function crearPuertaLocal(opts) {
   // INT1222-P · Un «no se sabe» caduca antes: mientras dura, esta neurona no ofrece internet.
   const enWindows = process.platform === "win32";
   let medida = { en: -Infinity, dura: 0, valor: Promise.resolve(null) };
+  let otraVpn = { en: -Infinity, valor: null }; // VPN1223A
+  const vpnReciente = () => {
+    if (Date.now() - otraVpn.en > (enWindows ? 60_000 : 15_000)) otraVpn = { en: Date.now(), valor: (o.vpnActiva || vpnActiva)().catch(() => ({ salida: null, privada: false })) };
+    return otraVpn.valor;
+  };
   const medidaReciente = () => {
     if (Date.now() - medida.en > medida.dura) {
       const esta = { en: Date.now(), dura: enWindows ? 60_000 : 15_000, valor: null };
@@ -737,6 +859,10 @@ function crearPuertaLocal(opts) {
     void vueltaGratuito();
   }
 
+  // VPN1223B · Opcional: quien crea la puerta decide si trae VPN (`starseed-arranque.cjs`).
+  const vpn = o.crearVpn ? o.crearVpn({ medida: medidaReciente, otraVpn: vpnReciente, alCambiar: () => { cambioVpn = alCambiarVpn().catch(() => undefined); } }) : null;
+  if (vpn) setImmediate(() => vpn.arrancar());
+
   async function manejar(req, resp) {
     const u = new URL(req.url, "http://x");
     const accion = u.pathname.slice(PREFIJO.length);
@@ -745,17 +871,30 @@ function crearPuertaLocal(opts) {
       if (accion === "modo") {
         const c = JSON.parse((await leerCuerpo(req, 4096)).toString("utf8") || "{}");
         activo = c.activo === true;
-        if (activo) {
-          if (c.proxy !== false) await arrancarProxy();
-        } else {
-          pararProxy();
+        proxyMalla = activo && c.proxy !== false;
+        if (proxyMalla) await arrancarProxy();
+        if (!activo) {
+          if (!(vpn && vpn.llevaNavegador())) pararProxy();
           for (const t of tuberias.values()) if (t.rol === "entrada") cerrarTuberia(t, "modo-apagado");
         }
-        return json(resp, 200, { activo, proxy: puertoProxy || null });
+        return json(resp, 200, { activo, proxy: (activo && puertoProxy) || null });
       }
       if (accion === "estado") return json(resp, 200, { activo, proxy: puertoProxy || null, tuberias: tuberias.size, pagina: hayPaginaViva(), subredes: subredesLocales(o.interfaces).slice(0, 8) /* PTA1108C */, ia: await puertosIaVivos() /* PTA1110A */ });
       if (accion === "antenas") return json(resp, 200, await antenasDelNodo()); // INT1222-I
       if (accion === "conexion") return json(resp, 200, { medida: await medidaReciente() }); // INT1222-E
+      if (accion === "vpn") return json(resp, 200, await vpnReciente()); // VPN1223A
+      if (accion === "tunel") {
+        // VPN1223B · La VPN propia: `{ orden, … }` y siempre se contesta con el estado entero (nunca con una clave).
+        const c = JSON.parse((await leerCuerpo(req, 128 * 1024)).toString("utf8") || "{}");
+        if (!vpn) return json(resp, 200, { disponible: false });
+        try {
+          const e = await vpn.orden(c);
+          await cambioVpn; // el puerto que se contesta ya escucha
+          return json(resp, 200, { ...e, proxy: (vpn.llevaNavegador() && puertoProxy) || null, nombreActivo: vpn.nombreActivo() });
+        } catch (e) {
+          return json(resp, 200, { ...vpn.estado(), error: e && e.visible ? e.message : "No se pudo hacer." });
+        }
+      }
       if (accion === "portal") {
         // INT1222-C
         ponerGratuito(JSON.parse((await leerCuerpo(req, 1024)).toString("utf8") || "{}").activo === true);
@@ -905,21 +1044,12 @@ function crearPuertaLocal(opts) {
         e.code = "ENETUNREACH";
         cb(e);
       };
-      if (!disponibleMalla()) return fallar("sin-salida");
-      // Mismo cierre que `agenteMalla`: nunca un destino interno desde esta vía; la puerta lo vuelve a comprobar.
+      if (!proxyAbierto()) return fallar("sin-salida");
+      // Mismo cierre que `agenteMalla`: nunca un destino interno por la malla; la puerta lo vuelve a comprobar.
       const h = host.toLowerCase().replace(/\.$/, "");
-      if (!h || (net.isIP(h) && ipInterna(h)) || h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") || h.endsWith(".internal")) return fallar("destino-interno");
-      let e;
-      try {
-        e = abrirEntrada(host, puerto);
-      } catch (x) {
-        return fallar(String((x && x.message) || "error").slice(0, 40));
-      }
-      e.abierto.then((r) => {
-        if (!r.ok) return fallar(String(r.m || "rechazada").slice(0, 40));
-        e.dup.on("close", () => cerrarTuberia(e.t, "fin"));
-        cb(null, e.dup);
-      });
+      const porMalla = !(vpn && vpn.llevaNavegador()) || activo;
+      if (!h || (porMalla && ((net.isIP(h) && ipInterna(h)) || h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") || h.endsWith(".internal")))) return fallar("destino-interno");
+      abrirCamino(host, puerto).then((c) => cb(null, c.s), (e) => fallar(String((e && e.message) || "error").slice(0, 40)));
     };
     agentePlano = agente;
     return agente;
@@ -983,6 +1113,9 @@ function crearPuertaLocal(opts) {
     parar() {
       clearInterval(barrido);
       clearInterval(gratuito.reloj);
+      if (vpn) vpn.parar();
+      clearTimeout(gracia);
+      for (const e of enCurso) e.cortar();
       activo = false;
       pararProxy();
       for (const t of tuberias.values()) cerrarTuberia(t, "parada");
@@ -998,4 +1131,4 @@ function habilitada(env) {
   return !(env && String(env.STARSEED_PUERTA) === "0");
 }
 
-module.exports = { PREFIJO, antenasDelNodo, conexionMedida, entrarWifiGratuito, pedirPortal, recordarWifiGratuito, recibeYEmite, ipInterna, resolverSeguro, dentroDeConcesion, subredesLocales, concesionLimpia, crearPuertaLocal, habilitada };
+module.exports = { PREFIJO, antenasDelNodo, conexionMedida, vpnActiva, entrarWifiGratuito, pedirPortal, recordarWifiGratuito, recibeYEmite, ipInterna, resolverSeguro, dentroDeConcesion, subredesLocales, concesionLimpia, crearPuertaLocal, habilitada };
