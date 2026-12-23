@@ -586,6 +586,23 @@ def _subida_desviada():
     return RN.subida_desviada()
 
 
+#: (POT1223F) Cada cuánto se cuentan las tareas que quedan (lee todas las colas y el registro de git).
+COLA_VACIA_MINIMO_S = 10 * 60
+
+
+def _tareas_que_quedan(ahora, avisar_fn):
+    """(POT1223F) Avisa si se acaban las tareas. Solo en la Mac: las colas viven en su disco, y en otra máquina
+    parecería siempre que no queda nada. En una prueba no se lee nada de verdad."""
+    import director_chat
+    import nodo_metagenesis_medio
+
+    if director_chat.en_pruebas() or nodo_metagenesis_medio.detectar_medio() != "mac":
+        return ""
+    import vigia_cola_vacia
+
+    return vigia_cola_vacia.revisar(ahora, avisar_fn)
+
+
 def _servicios_al_dia():
     """(1104 · AC) Los servicios de launchd de larga vida, relanzados cuando corren código viejo."""
     import servicios_al_dia as SD
@@ -1991,7 +2008,7 @@ def revisar(ahora=None, sondear_fn=sondear, reiniciar_fn=_reiniciar, limpiar_fn=
             buscar_fn=_buscar, traer_fn=_traer_en_fondo, forzar=False, curar_fn=None,
             servicios_fn=_servicios, medidores_fn=_levantar_por_medidores, worktrees_fn=None,
             reparar_fn=None, explabs_fn=None, relevo_fn=None, a1_fn=None, lider_fn=None, estatico_fn=None,
-            orquestador_fn=None, parado_fn=None, progreso_fn=None, subida_fn=None):
+            orquestador_fn=None, parado_fn=None, progreso_fn=None, subida_fn=None, cola_fn=None):
     """Una pasada completa. Devuelve lo que vio y lo que hizo (también queda en ESTADO).
     `forzar` (el botón «Reactivar directores»): todo ya, sin los tiempos mínimos.
     `lider_fn`: el arriendo de dirección (IND1029Cb); si dirige otra neurona, solo se cuida esta máquina."""
@@ -2205,6 +2222,18 @@ def revisar(ahora=None, sondear_fn=sondear, reiniciar_fn=_reiniciar, limpiar_fn=
                 avisar_fn("Autocuración: " + h + ".")
         except Exception as e:
             hechos.append("no pude vigilar progreso.json: %s: %s" % (type(e).__name__, e))
+
+    # (POT1223F) ¿Quedan tareas para los agentes? El 23-12 se acabaron y nadie avisó. Sin mirar `dirijo`: suele dirigir
+    # el A1 y las colas están en la Mac.
+    cola = cola_fn or (_tareas_que_quedan if limpiar_fn is limpiar else None)
+    if cola and (forzar or ahora - float(estado.get("ultima_cola_vacia") or 0) >= COLA_VACIA_MINIMO_S):
+        estado["ultima_cola_vacia"] = ahora
+        try:
+            linea = cola(ahora, avisar_fn)
+            if linea:
+                hechos.append(linea)
+        except Exception as e:
+            hechos.append("no pude contar las tareas que quedan: %s: %s" % (type(e).__name__, e))
 
     # (DIR1206G) Una regla `pushInsteadOf` en el git GLOBAL lo para todo sin que se vea: publicación, nube, A1 y la puerta
     # de tipos en GitHub. No se toca (la quita Maggasukha): se dice, con el comando exacto, una vez cada 6 h.
