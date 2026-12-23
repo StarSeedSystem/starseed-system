@@ -293,16 +293,21 @@ def _lanzar_una(t, cola, modelo, ahora, seco, lanzador, decir, reservada=False):
     reg["sesiones"].append(fila)
     _escribir_json(REGISTRO, reg)
     anotar_historial(fila)
+    if lanzador is lanzador_real:
+        soltar_de_la_mac(tid)
     decir("%s: sesión %s · %s · rama %s" % (tid, sesion["url"], modelo, rama))
     return fila
 
 
-def fuera_por_otros_medios(lista_colas, progreso):
+def fuera_por_otros_medios(lista_colas, progreso, toda_la_tanda=False):
     """Ids que este carril NO debe coger: lo que la tanda viva de la Mac se queda para sus
     próximas rondas (todo su tanda menos lo cedible, el mismo cálculo que la nube y el A1) y lo
     que MetaGenesis ya prestó a otro medio. (2026-10-22, medido) Sin esto, el carril lanzó
     CAP1018Ab-d1b en la nube mientras la Mac la escribía con Codex: el mismo trabajo dos veces.
-    Si la foto de la Mac falla, devuelve None y el carril no lanza nada por su cuenta."""
+    Si la foto de la Mac falla, devuelve None y el carril no lanza nada por su cuenta.
+
+    (CAP1222A) `toda_la_tanda`, con el nivelador al máximo: la Mac solo se queda lo que ya está escribiendo. El 22-12
+    guardaba para luego las 5 tareas de código listas, con 2 trabajadores ocupados y la nube a 0 sesiones."""
     try:
         import repartir_nube as RN  # noqa: PLC0415
         import asignar_huecos  # noqa: PLC0415
@@ -318,13 +323,30 @@ def fuera_por_otros_medios(lista_colas, progreso):
                                   progreso=progreso))
         cedibles = set()
         if tanda:
-            cedibles, _lote = RN.cedibles_y_lote(tanda, asignar_huecos.reunir(), lista_colas, progreso, ajenas)
-            cedibles = {str(x) for x in cedibles}
+            estado_mac = asignar_huecos.reunir()
+            if toda_la_tanda:
+                cedibles = tanda - {str(x) for x in (estado_mac.get("ocupados") or [])}
+            else:
+                cedibles, _lote = RN.cedibles_y_lote(tanda, estado_mac, lista_colas, progreso, ajenas)
+                cedibles = {str(x) for x in cedibles}
         return (tanda - cedibles) | ajenas
     except Exception as e:  # noqa: BLE001
         print("carril: no pude ver la tanda de la Mac (%s: %s); no lanzo en automático" % (type(e).__name__, e),
               file=sys.stderr)
         return None
+
+
+def soltar_de_la_mac(tid):
+    """(CAP1222A) Avisa a la tanda viva de la Mac de que esta tarea ya la lleva una sesión en la nube, para que no la
+    empiece. Con `solo_si_libre`: si ya la está escribiendo, no se corta. Nunca lanza."""
+    try:
+        import cloudroom_lanzar  # noqa: PLC0415
+
+        return cloudroom_lanzar.avisar_a_la_tanda({tid: {
+            "accion": "soltar", "donde": "Claude en la nube", "medio": L.MEDIO, "solo_si_libre": True}},
+            quien="carril-claude")
+    except Exception:  # noqa: BLE001
+        return []
 
 
 def _potenciado():
@@ -405,7 +427,8 @@ def lanzar(ids=None, modelo=None, seco=False, auto=False, maximo=None, ahora=Non
         # marca «reasignada · claude-nube» dentro; los lanzamientos (hasta 90 s cada uno), fuera.
         with RN.CerrojoReparto():
             progreso = traer_nube._progreso()
-            fuera = fuera_de_otros() if fuera_de_otros else fuera_por_otros_medios(lista, progreso)
+            fuera = fuera_de_otros() if fuera_de_otros else fuera_por_otros_medios(
+                lista, progreso, toda_la_tanda=bool(nivel and nivel.get("nube_tanda")))
             if fuera is None:
                 decir("no lanzo en automático: sin la foto de la tanda de la Mac")
                 return []

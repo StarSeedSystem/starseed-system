@@ -174,6 +174,7 @@ import {
 import type { SaludNeurona } from "@/lib/mando/neurona";
 import { instalarGuardiaFetchMando } from "@/lib/mando/guardia-fetch";
 import { guardarFoto, leerFoto } from "@/lib/mando/ultima-foto";
+import { EVENTO_IR_A_PESTANA } from "@/lib/mando/ir-a-pestana";
 import { textoHace } from "@/lib/metagenesis/remoto";
 import { instalarAutocuracionPagina } from "@/lib/mando/autocuracion-pagina";
 import { AvisoAutocuracion } from "@/components/mando/aviso-autocuracion";
@@ -806,6 +807,22 @@ export function CentroMando() {
 
     useEffect(() => {
         setPestana(pestanaInicial());
+    }, []);
+
+    // Accesos de fuera de la consola (la cabecera de MetaGenesis): abren su sección sin recargar la página.
+    useEffect(() => {
+        const alPedir = (e: Event) => {
+            const destino = resolverPestana((e as CustomEvent<string>).detail);
+            if (!destino) return;
+            e.preventDefault();
+            setPestana(destino);
+            window.setTimeout(
+                () => document.getElementById("mando-pestanas")?.scrollIntoView({ behavior: "smooth", block: "start" }),
+                50,
+            );
+        };
+        window.addEventListener(EVENTO_IR_A_PESTANA, alPedir);
+        return () => window.removeEventListener(EVENTO_IR_A_PESTANA, alPedir);
     }, []);
 
     // «Ver tarea» desde el asistente (orbe o pestaña Chat): la ficha vive en Procesos.

@@ -333,6 +333,8 @@ def lector_limites_claude() -> dict:
             estado = json.loads(r.stdout or "")
         except (TypeError, ValueError):
             estado = None
+        if not (r.stdout or "").strip() and not (r.stderr or "").strip():
+            return {"valido": False, "sin_respuesta": True}
         if isinstance(estado, dict) and "loggedIn" in estado:
             return {"porcentaje_uso": 0, "resta_horas": 0, "valido": bool(estado.get("loggedIn"))}
         salida = r.stdout + r.stderr
@@ -359,8 +361,20 @@ def lector_limites_claude() -> dict:
                 "valido": False
             }
         return {"porcentaje_uso": 0, "resta_horas": 0, "valido": True}
+    except (subprocess.TimeoutExpired, OSError):
+        # (CAP1222A) La máquina no llegó a contestar: eso no dice nada de la sesión.
+        return {"valido": False, "sin_respuesta": True}
     except Exception:
         return {"valido": False}
+
+
+def sesion_cli_valida(limite: dict) -> bool:
+    """PURA (CAP1222A). Solo un «no» claro del CLI cierra la puerta.
+
+    El 22-12, con la Mac sin memoria, `claude auth status` pasaba de los 10 s y eso se leía como «sin sesión»: de 16:29
+    a 17:02 el carril de la nube no lanzó nada con el plan al 5 %. Sin respuesta se sigue; si de verdad no hubiera
+    sesión, el propio `claude -p` lo dice y esa tarea pasa al siguiente escritor."""
+    return bool(limite.get("valido", False) or limite.get("sin_respuesta"))
 
 
 def claude_esta_disponible() -> bool:
@@ -373,7 +387,7 @@ def claude_esta_disponible() -> bool:
     if not shutil.which("claude"):
         return False
     limite = lector_limites_claude()
-    if not limite.get("valido", False):
+    if not sesion_cli_valida(limite):
         return False
     # (SUP1128F) …y el cupo declarado: `claude auth status` no trae el semanal.
     puede, _ = veredicto_cupo(leer_lecturas(), datetime.now(timezone.utc), leer_anulacion(), nivel_actual())
@@ -565,7 +579,7 @@ def claude_disponible_ahora(reloj=time.time) -> bool:
             s = _CACHE_SESION_CLI
             vence = SEGUNDOS_CACHE_SESION_CLI if s["ok"] else SEGUNDOS_CACHE_SESION_CLI_FALLO
             if s["t"] is None or not (0 <= t - s["t"] < vence):
-                s["ok"], s["t"] = bool(lector_limites_claude().get("valido", False)), t
+                s["ok"], s["t"] = sesion_cli_valida(lector_limites_claude()), t
             if not s["ok"]:
                 puede, motivo = False, "sin sesión en el CLI de Claude (claude auth status)"
             else:

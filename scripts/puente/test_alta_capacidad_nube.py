@@ -286,6 +286,20 @@ class YaViajaEnGitHub(unittest.TestCase):
             self.assertEqual(cli.fuera_por_otros_medios([], {}), {"T1", "T2"})
 
 
+    def test_al_maximo_la_mac_solo_se_queda_lo_que_ya_escribe(self):
+        """(CAP1222A) 22-12: 5 tareas de código listas guardadas para la Mac, ocupada, y la nube a 0 sesiones."""
+        import asignar_huecos
+        import repartir_nube as RN
+        from unittest import mock
+        with mock.patch.object(RN, "leer_colas_nube", return_value=[]), \
+                mock.patch.object(RN, "leer_prestadas", return_value=[]), \
+                mock.patch.object(RN, "colas_de_la_tanda_viva", return_value=[("c", ["A", "B", "C"])]), \
+                mock.patch.object(asignar_huecos, "reunir",
+                                  return_value={"ocupados": ["A"], "listas": ["B", "C"], "tope": 2}):
+            self.assertEqual(cli.fuera_por_otros_medios([], {}, toda_la_tanda=True), {"A"})
+            self.assertIn("B", cli.fuera_por_otros_medios([], {}))
+
+
 class LanzarAutoSinSesionDelCli(Entorno):
     """(2026-11-02, SUP0211S) `buscar_capacidad` llama a `lanzar --auto` sin pasar por `ciclo`: la comprobación
     de la sesión del CLI tiene que estar en `lanzar` y no solo en `ciclo`."""

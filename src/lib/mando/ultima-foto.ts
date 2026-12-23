@@ -18,7 +18,7 @@ const MAXIMO_LETRAS = 600_000;
 /** Escribir 160 KB en `localStorage` bloquea la página un instante: no más de una vez por minuto. */
 const CADA_MS = 60_000;
 
-export type ClaveFoto = "estado" | "neurona" | "medidores" | "sin-publicar";
+export type ClaveFoto = "estado" | "neurona" | "medidores" | "sin-publicar" | "potencia-claude";
 
 export interface Foto<T> {
     /** Momento (ms) en que llegó del servidor. */
@@ -28,8 +28,10 @@ export interface Foto<T> {
 
 const ultimaEscritura = new Map<ClaveFoto, number>();
 
-export function guardarFoto(clave: ClaveFoto, datos: unknown, ahora = Date.now()): void {
-    if (typeof window === "undefined" || ahora - (ultimaEscritura.get(clave) ?? -Infinity) < CADA_MS) return;
+/** `yaMismo`: para fotos pequeñas que cambia la persona (una elección), que no pueden esperar al minuto. */
+export function guardarFoto(clave: ClaveFoto, datos: unknown, ahora = Date.now(), yaMismo = false): void {
+    if (typeof window === "undefined") return;
+    if (!yaMismo && ahora - (ultimaEscritura.get(clave) ?? -Infinity) < CADA_MS) return;
     ultimaEscritura.set(clave, ahora);
     try {
         const texto = JSON.stringify({ t: ahora, datos });

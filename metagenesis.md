@@ -1151,6 +1151,9 @@ Ningún director lo sube ni lo baja por su cuenta. Estado: `~/.starseed/nivelado
 - **Ids completos siempre** (`id_modelo`): los alias `opus`/`sonnet` del CLI de la Mac dan modelos anteriores.
 - **Toda llamada automática a `claude -p` lleva `banderas_ligeras()`** (`--strict-mcp-config --disable-slash-commands`): sin ellas carga
   los conectores de la cuenta y falla con «Prompt is too long» (1,3 millones de tokens, medido).
+- **Acceso:** botón «Potencia de Claude: <nivel>» en la cabecera de MetaGenesis (CAP1222A).
+- **Nube al máximo:** hasta 12 sesiones a la vez y 72 al día, y la Mac solo se queda las tareas que ya está escribiendo.
+  «Sin respuesta» de `claude auth status` (Mac sin memoria) no es «sin sesión»: solo frena un `loggedIn: false` claro.
 - El nivelador no compra créditos: usa el plan. Los peldaños de pago por API siguen apagados.
 
 ## 🎬 Arsenal audiovisual 1205 · todos los directores y agentes lo usan (Maggasukha, 05-12)

@@ -6,6 +6,7 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
+import { compartirCalculo } from "@/lib/mando/calculo-compartido";
 import { guardianMando } from "@/lib/mando/guardian";
 import { argumentosNivelador, type EstadoNivelador } from "@/lib/mando/nivelador-claude-tipos";
 import { raizDelProyecto } from "@/lib/mando/raiz";
@@ -26,10 +27,13 @@ async function guion(args: string[]): Promise<string> {
     return stdout;
 }
 
-async function responder(): Promise<Response> {
-    const estado = JSON.parse(await guion(["estado", "--json"])) as EstadoNivelador;
-    return Response.json(estado, { headers: SIN_CACHE });
-}
+/** Preguntar al CLI de Claude tarda (40 s con la Mac sin memoria): con una respuesta anterior nadie espera a la nueva. */
+const leerEstado = compartirCalculo(
+    async () => JSON.parse(await guion(["estado", "--json"])) as EstadoNivelador,
+    20_000,
+    () => Date.now(),
+    250,
+);
 
 function fallo(e: unknown): Response {
     const err = e as { stderr?: string; message?: string };
@@ -41,7 +45,7 @@ export async function GET(peticion: Request): Promise<Response> {
     const veto = await guardianMando(peticion);
     if (veto) return veto;
     try {
-        return await responder();
+        return Response.json(await leerEstado(), { headers: SIN_CACHE });
     } catch (e) {
         return fallo(e);
     }
@@ -53,8 +57,10 @@ export async function POST(peticion: Request): Promise<Response> {
     const orden = argumentosNivelador(await peticion.json().catch(() => null));
     if ("error" in orden) return Response.json(orden, { status: 400, headers: SIN_CACHE });
     try {
-        await guion(orden.args);
-        return await responder();
+        const estado = JSON.parse(await guion([...orden.args, "--json"])) as EstadoNivelador;
+        leerEstado.olvidar();
+        leerEstado.sembrar(estado, Date.now());
+        return Response.json(estado, { headers: SIN_CACHE });
     } catch (e) {
         return fallo(e);
     }
