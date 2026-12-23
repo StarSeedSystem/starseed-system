@@ -1,7 +1,7 @@
 /** Ensayo completo de una estación por un nodo propio (POT1223K): anfitrión y dos oyentes, privada y pública. */
 import { afterEach, describe, expect, it } from "vitest";
-import type { ParametrosSesion, TipoAccion } from "@/lib/estaciones/transmision-parametrica";
-import { crearLlaves, firmar, temaPrivado, temaPublico, type FichaSesion } from "@/lib/estaciones/cripto-estacion";
+import type { FichaSesion, ParametrosSesion, TipoAccion } from "@/lib/estaciones/transmision-parametrica";
+import { crearLlaves, firmar, temaPrivado, temaPublico } from "@/lib/estaciones/cripto-estacion";
 import { EstadoSesion, sanearFicha, type AccionLinea } from "@/lib/estaciones/transmision-parametrica";
 import { SesionEnVivo } from "@/lib/estaciones/sesion-en-vivo";
 import { cerrarTodo, hasta, montarNodoReal, type Participante } from "./ayuda-nodo-real";
@@ -12,7 +12,7 @@ afterEach(async () => {
 });
 
 /** Crea una ficha de estación mínima para pruebas. */
-async function fichaEstacion(op: { privada: boolean; fuente?: "omnifrecuencias" | "audiomorphic" }): Promise<{
+async function fichaEstacion(op: { privada: boolean; fuente?: "omnifrecuencias" }): Promise<{
   ficha: FichaSesion;
   llaves: { publica: string; privada: CryptoKey };
   token: string | null;
@@ -40,7 +40,7 @@ async function fichaEstacion(op: { privada: boolean; fuente?: "omnifrecuencias" 
 
 /** Conecta un participante a la estación por el nodo real. */
 async function entrarEstacion(
-  nodo: ReturnType<typeof montarNodoReal>,
+  nodo: Awaited<ReturnType<typeof montarNodoReal>>,
   ficha: FichaSesion,
   token: string | null,
   llave?: CryptoKey | null,
@@ -52,10 +52,9 @@ async function entrarEstacion(
   const pase = await pedirPase(nodo.ficha, tema, 3600);
   if (!pase.ok) throw new Error(pase.motivo);
 
-  const { SocketCliente } = await import("./ayuda-nodo-real");
   const canal = crearCanalRele(tema, {
+    url: nodo.ficha.url,
     nodo: { url: nodo.ficha.url, pase: pase.pase, modo: "nodo" },
-    WebSocketImpl: SocketCliente as unknown as typeof WebSocket,
   });
 
   const sesion = new SesionEnVivo({
@@ -114,13 +113,12 @@ describe("estación por nodo privado", () => {
     const tokenMal = token + "x";
     const { pedirPase } = await import("@/lib/nodos-encuentro/nodos");
     const { temaPrivado } = await import("@/lib/estaciones/cripto-estacion");
-    const { SocketCliente } = await import("./ayuda-nodo-real");
     const temaMal = await temaPrivado(ficha.id, tokenMal);
     const paseMal = await pedirPase(nodo.ficha, temaMal, 3600);
     if (!paseMal.ok) return; // El pase ya falla, que es lo esperado
     const canalMal = crearCanalRele(temaMal, {
+      url: nodo.ficha.url,
       nodo: { url: nodo.ficha.url, pase: paseMal.pase, modo: "nodo" },
-      WebSocketImpl: SocketCliente as unknown as typeof WebSocket,
     });
     await hasta(() => expect(canalMal.estado().fase).toBe("abierto"));
 
