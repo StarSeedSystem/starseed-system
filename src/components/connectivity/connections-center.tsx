@@ -39,6 +39,7 @@ import { Switch } from "@/components/ui/switch";
 import { InternetRadarWidget } from "@/components/dashboard/widgets/internet-radar-widget";
 import { RedMeshCenter } from "@/components/mesh/red-mesh-center";
 import { SignalsCenter } from "@/components/mesh/signals-center";
+import { AvisoVpn } from "@/components/connectivity/aviso-vpn";
 import { ConnectivityConfigPanel } from "@/components/connectivity/connectivity-config-panel";
 import { CanalesTelegram } from "@/components/connectivity/canales-telegram";
 // Malla de neuronas (Ola 366): dispositivos de la cuenta auto-vinculados por
@@ -361,6 +362,7 @@ export function ConnectionsCenter({ compact = false }: { compact?: boolean }) {
           </button>
         ))}
       </div>
+      <AvisoVpn className="mb-3" />
 
       {tab === "canales" ? (
         <CanalesTelegram compact={compact} />

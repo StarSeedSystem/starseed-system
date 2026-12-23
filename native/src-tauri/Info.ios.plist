@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- (ABR1223) «Abrir con StarSeed OS» en iPhone y iPad: la app se ofrece para cualquier archivo, sin ponerse por
+     defecto. LSSupportsOpeningDocumentsInPlace en false: iOS entrega una COPIA y el original no se toca.
+     El paso «Archivos que abre la app» de native-build.yml lo mete en el proyecto que genera Tauri (solo StarSeed OS). -->
+<plist version="1.0">
+<dict>
+  <key>CFBundleDocumentTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>Cualquier archivo</string>
+      <key>CFBundleTypeRole</key>
+      <string>Viewer</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>LSItemContentTypes</key>
+      <array>
+        <string>public.data</string>
+        <string>public.content</string>
+      </array>
+    </dict>
+  </array>
+  <key>LSSupportsOpeningDocumentsInPlace</key>
+  <false/>
+</dict>
+</plist>

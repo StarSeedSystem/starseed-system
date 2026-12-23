@@ -920,12 +920,19 @@ export class ControladorControlUI {
  * cadena del planificador y motores del decisor que deja la política de cada capa.
  */
 export async function opcionesDeAjustes(a: AjustesControlDirecto, destino: OpcionesControlDirecto["destino"] = "os"): Promise<Partial<OpcionesControlDirecto>> {
-  const { fuentesPlanPermitidas, motoresDecisorPermitidos, tipoDestinoDe } = await import("./perfil");
-  const [{ CADENA_PLAN_POR_DEFECTO }, dec, { transporteVigilado }] = await Promise.all([import("./planificador"), import("./decisor"), import("./privacidad")]);
-  // Salida de datos (FPR1221B): todo fetch de la sesión pasa por la lista de destinos.
-  const vigilado = transporteVigilado((entrada, init) => fetch(entrada, init), a);
+  const { URL_BASE_POR_DEFECTO, fuentesPlanPermitidas, leerUrlsBase, motoresDecisorPermitidos, raizServidor, tipoDestinoDe } = await import("./perfil");
+  const [{ CADENA_PLAN_POR_DEFECTO, urlBaseValida }, dec, { transporteVigilado }] = await Promise.all([import("./planificador"), import("./decisor"), import("./privacidad")]);
   const soloLocal = a.privacidad.soloLocal;
   const fuentes = new Set(fuentesPlanPermitidas(a.capas.planificador));
+  // Direcciones de los servidores locales de ESTA neurona (FPV1221H).
+  const urls = leerUrlsBase(urlBaseValida);
+  // Salida de datos (FPR1221B): todo fetch de la sesión pasa por la lista de destinos. Un servidor de fuera solo
+  // vale para el planificador, y si su capa admite externos: el decisor no los tiene, y `queSeEnvia` así lo dice.
+  const salir: typeof fetch = (entrada, init) => fetch(entrada, init);
+  const sinExternos: AjustesControlDirecto = { ...a, consentimiento: { ...a.consentimiento, receptores: [] } };
+  const vigilado = transporteVigilado(salir, sinExternos);
+  const vigiladoPlan = transporteVigilado(salir, fuentes.has("externo-gratis") ? a : sinExternos);
+  const aLaya: typeof fetch = (_url, init) => vigilado(`${urls.laya || URL_BASE_POR_DEFECTO.laya}/systemone`, init);
   // El enrutador y la nube no pasan por `vigilado` de punta a punta: con «solo local» no entran.
   const cadena = CADENA_PLAN_POR_DEFECTO.filter((e) => fuentes.has(e.fuente) && (!soloLocal || e.fuente === "local"));
   const motores = motoresDecisorPermitidos(a.capas.decisor);
@@ -934,14 +941,14 @@ export async function opcionesDeAjustes(a: AjustesControlDirecto, destino: Opcio
     .map((m) => {
       const motor =
         m === "bitnet"
-          ? dec.motorBitNet({ fetch: vigilado })
+          ? dec.motorBitNet({ url: raizServidor("bitnet", urls.bitnet), fetch: vigilado })
           : m === "needle-wasm"
             ? dec.motorNeedleWasm()
             : m === "needle-servidor"
               ? dec.motorNeedleServidor({ destino: "local", transporte: vigilado })
               : m === "needle-nube"
                 ? dec.motorNeedleServidor({ destino: "nube", transporte: vigilado })
-                : dec.motorJev({ fetch: vigilado });
+                : dec.motorJev({ fetch: aLaya });
       return { motor, plazoMs: dec.PLAZOS_DECISOR_MS[motor.nombre] };
     });
   const tipo = tipoDestinoDe(destino);
@@ -952,7 +959,7 @@ export async function opcionesDeAjustes(a: AjustesControlDirecto, destino: Opcio
     nivelDestino: nivelDestino === "ninguno" ? undefined : nivelDestino,
     limites: { turnos: a.limites.turnos, segundos: a.limites.segundos },
     confirmacionPorDestino: a.confirmaciones[tipo],
-    opcionesPlanificador: { cadena, permitirPago: a.capas.planificador === "pago", fetch: vigilado },
+    opcionesPlanificador: { cadena, permitirPago: a.capas.planificador === "pago", fetch: vigiladoPlan, urls },
     opcionesDecisor: { eslabones },
     opcionesCompuerta: { umbral: a.umbralDecisor, confirmaciones: a.confirmaciones[tipo] },
   };

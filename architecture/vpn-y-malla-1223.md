@@ -1,0 +1,79 @@
+# VPN y malla (VPN1223)
+
+Pedido de Maggasukha (23-12): opciones de VPN configurables sin perder nada de la malla. Diseño completo:
+https://claude.ai/artifact/FyjFj8qWPE6GM1nBakMZYz
+
+## Reglas
+
+1. La malla (Bluetooth, red local, Wi-Fi directo, WebRTC) nunca depende de una VPN ni pasa por ella sin que la persona lo pida.
+2. Nada en pantalla dice que hay VPN, Tor o cifrado si no hay un programa que lo haga.
+3. «No se sabe» se dice; no se convierte en «no hay VPN».
+
+## VPN1223A · Interruptores honestos y aviso de VPN activa
+
+- **Quitado** del editor del tablero (Sistema): los interruptores de VPN, Tor y ZKP, los tres «servidores» y «Sincronizar y
+  fusionar». Nadie leía su valor y el botón era una animación. En su sitio, «Red y VPN»: estado real y enlaces a lo que funciona.
+- **Seguridad y Navegador** guardan preferencias que no aplica ningún programa. Los textos lo dicen así y llevan a la VPN de verdad.
+- **Detección:** `vpnActiva()` en `native/servidor-local/puerta.cjs`, por `POST /__starseed/puerta/vpn` →
+  `{ salida: true|false|null, privada: boolean }`. Mira por qué interfaz se llega a una dirección de fuera, no la ruta por
+  defecto: WireGuard y OpenVPN la dejan como estaba. Android lo apunta en `red.json` (`vpn`).
+- **Aviso:** `src/components/connectivity/aviso-vpn.tsx`, en el Hub de Conexiones, la red de dispositivos, Seguridad,
+  el navegador y el tablero.
+- **«En tu red»** (`sameNetworkDevices`) ya no se deduce por IP pública si uno de los dos aparatos sale por una VPN.
+- La detección necesita una versión nueva de la app; con la anterior o en la web se dice que no se puede saber.
+
+**Límites:** un túnel IPsec de Linux sin interfaz propia se ve como «no hay»; `ppp` (puede ser un módem) queda en «no se sabe».
+Probado en Linux con túneles de verdad; en macOS, Windows y Android solo con las salidas de sus programas.
+
+## VPN1223B · La VPN propia (opción 1, aprobada por Maggasukha el 23-12)
+
+Aprobado: la VPN **dentro** de StarSeed OS. **No** aprobado: red privada entre nodos (opción 2) ni VPN de todo el aparato (opción 3).
+Dónde está (pedido suyo): `/senales` › **VPN** (`?ver=vpn`) y Centro de Control (cortina derecha) › **VPN**. Un solo panel:
+`src/components/connectivity/panel-vpn.tsx`.
+
+### Piezas
+
+| Pieza | Qué hace |
+|---|---|
+| `native/vpn-motor/` → `servidor-local/vpn-motor.wasm` | WireGuard (boringtun) y TCP/IP propio (smoltcp) en un `.wasm`, igual en todos los sistemas. Sin interfaz de red ni permisos. Se rehace con `construir.sh`; huella en `vpn-motor.wasm.sha256`. |
+| `servidor-local/vpn-tunel.cjs` | Un túnel: relojes, UDP, conexiones como `Duplex`, DNS por dentro, doble salto. |
+| `servidor-local/vpn.cjs` | Perfiles, reglas, automático, elección de servidor, nodo propio. Órdenes por `POST /__starseed/puerta/tunel` `{orden}`. |
+| `puerta.cjs` › `abrirCamino` | Decide cada conexión del navegador; `abrirSalida`, la del internet prestado. |
+| `src/lib/network/vpn-propia.ts` | Estado y órdenes desde la página. |
+| `servicio.ts` › `sincronizarProxy` | Dice a la app el puerto del proxy: el mismo de la malla. |
+
+### Cómo decide
+
+Los sitios de StarSeed → la regla más concreta → lo local → lo general. Caminos: `vpn`, `directo`, `malla`, `bloquear`.
+
+- Con la VPN apagada, `abrirCamino` hace lo de siempre: todo por la malla.
+- Sin internet propio, lo de la VPN va por la malla o espera (`sinInternet`).
+- Si la VPN cae, `corte` corta solo lo que iba por ella (`vpn-caida`). StarSeed vuelve a directo **siempre**.
+- Lo prestado sale directo de fábrica. Con `prestado: "vpn"`, los nombres también se preguntan por dentro; las concesiones y la
+  red privada no cambian, y `resolverSeguro` sigue rechazando destinos internos.
+- WebRTC, Bluetooth, red local, faros, `fetch` de la malla y sincronización no pasan por aquí.
+- Al apagarse, el proxy sigue 20 s en directo para que el navegador tenga tiempo de soltarlo.
+
+### Si el corte deja sin fondo 3D
+
+Una escena de Spline que no se descarga lanzaba su error al pintar y tumbaba el OS entero (pasa sin internet y con la VPN
+cortada). `src/components/ui/limite-spline.tsx` la deja sin escena y reintenta cada minuto.
+
+### Claves
+
+En `~/.starseed/vpn.json` (Android `~/starseed/vpn.json`), permisos 600, solo en ese aparato: no se sincronizan ni vuelven a la
+página. El guion del nodo propio lleva la clave **del nodo**, se enseña una vez y no se guarda. `PostUp` y similares se ignoran.
+
+### Límites
+
+- Necesita una versión nueva de la app (cambia el servidor local). En la web y en apps anteriores, el panel lo dice.
+- Solo WireGuard. Lleva el navegador de StarSeed OS y lo prestado, no los demás programas del aparato.
+- Los primeros segundos al abrir la app salen directos (la página aún no ha dicho el puerto). En una llamada directa, y en un
+  sitio que use WebRTC, se puede ver la IP real.
+- Un servidor que muere de golpe tarda hasta 20 s en darse por caído.
+- Android no deja saber qué red es: el automático la trata como desconocida.
+- Un perfil no se puede usar en dos aparatos a la vez: uno por neurona.
+
+**Probado** en Linux: contra un WireGuard de verdad (wireguard-go), con Chrome saliendo por el proxy, y la caída del servidor.
+**Sin probar:** la app compilada, macOS, Windows, Android y el guion del nodo en un Linux real.
+Pruebas: `servidor-local/__tests__/vpn.test.cjs`, `panel-vpn.test.tsx`, `vpn-propia.test.ts`, `servicio-vpn.test.ts`.

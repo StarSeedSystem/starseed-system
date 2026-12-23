@@ -73,6 +73,25 @@ export async function leerConexionMedida(post: PostLocal): Promise<boolean | nul
   }
 }
 
+/** VPN1223A · `salida`: internet sale por una VPN (`null` = el sistema no lo dice). `privada`: hay una red privada además. */
+export interface LecturaVpn {
+  salida: boolean | null;
+  privada: boolean;
+}
+
+/** VPN1223A · ¿Hay una VPN encendida en esta máquina? `null` = no hay lado de Node, o la app es anterior. */
+export async function leerVpnActiva(post: PostLocal): Promise<LecturaVpn | null> {
+  try {
+    const r = await post("vpn", "{}");
+    if (!r.ok) return null;
+    const j = (await r.json()) as { salida?: unknown; privada?: unknown };
+    if (!("salida" in j)) return null;
+    return { salida: typeof j.salida === "boolean" ? j.salida : null, privada: j.privada === true };
+  } catch {
+    return null;
+  }
+}
+
 /** INT1222-C · «dentro»: en el Wi-Fi gratuito de StarSeed, con paso. «no»: en él, pero el nodo no deja pasar ahora. */
 export type EstadoWifiGratuito = "fuera" | "dentro" | "no";
 

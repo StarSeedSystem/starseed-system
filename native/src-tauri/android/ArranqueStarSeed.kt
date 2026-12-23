@@ -63,17 +63,18 @@ class ArranqueStarSeed : ContentProvider() {
 /**
  * (INT1222-E) ¿Tiene límite de datos la red por la que sale el aparato? Lo dice Android de cada red (también del Wi-Fi que
  * da otro teléfono) y se apunta en `red.json`, que lee la puerta local: así no se presta internet limitado sin permiso.
+ * (VPN1223A) Con ella va si esa red es una VPN, para avisar de que puede esconder las neuronas cercanas.
  */
 object RedMedida : ConnectivityManager.NetworkCallback() {
     private const val ARCHIVO = "red.json"
     private var ctx: Context? = null
-    private var apuntado: Boolean? = null
+    private var apuntado: Pair<Boolean?, Boolean?>? = null
     private var hayApunte = false
 
     fun vigilar(app: Context) {
         if (ctx != null || Build.VERSION.SDK_INT < 24) return
         ctx = app
-        apuntar(null) // lo de la vez anterior ya no vale
+        apuntar(null, null) // lo de la vez anterior ya no vale
         try {
             (app.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).registerDefaultNetworkCallback(this)
         } catch (e: Exception) {
@@ -84,17 +85,18 @@ object RedMedida : ConnectivityManager.NetworkCallback() {
     override fun onCapabilitiesChanged(network: Network, c: NetworkCapabilities) {
         val libre = c.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) ||
             (Build.VERSION.SDK_INT >= 30 && c.hasCapability(NetworkCapabilities.NET_CAPABILITY_TEMPORARILY_NOT_METERED))
-        apuntar(!libre)
+        apuntar(!libre, c.hasTransport(NetworkCapabilities.TRANSPORT_VPN))
     }
 
-    override fun onLost(network: Network) = apuntar(null)
+    override fun onLost(network: Network) = apuntar(null, null)
 
     @Synchronized
-    private fun apuntar(medida: Boolean?) {
-        if (hayApunte && medida == apuntado) return
+    private fun apuntar(medida: Boolean?, vpn: Boolean?) {
+        val ahora = Pair(medida, vpn)
+        if (hayApunte && ahora == apuntado) return
         hayApunte = true
-        apuntado = medida
-        ctx?.let { Archivos.escribir(it, ARCHIVO, JSONObject().put("medida", medida ?: JSONObject.NULL)) }
+        apuntado = ahora
+        ctx?.let { Archivos.escribir(it, ARCHIVO, JSONObject().put("medida", medida ?: JSONObject.NULL).put("vpn", vpn ?: JSONObject.NULL)) }
     }
 }
 

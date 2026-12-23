@@ -883,3 +883,81 @@ export function guardarCapturaPropia(parche: Partial<AjustesCapturaPropia>): Aju
   }
   return a;
 }
+
+// ── URLs base de los servidores locales de ESTA neurona (FPV1221H · FF-PRV-04, FF-CFG-27) ─────
+//
+// La sección `[base_urls]` de Freefall. Cada aparato tiene sus puertos: van en su propia clave, fuera
+// de `AjustesControlDirecto`, así que ni la cuenta ni un perfil exportado las llevan. La regla de qué
+// dirección vale es `urlBaseValida` (planificador.ts) y entra como parámetro: este módulo lo carga la
+// sincronía de cuenta en todas las páginas y no debe arrastrar el planificador.
+
+export const CLAVE_URLS_BASE_CONTROL = "starseed.control-directo.urls-base.v1";
+
+export type ServidorLocal = "ollama" | "lmstudio" | "vllm" | "bitnet" | "laya";
+/** Vacío = la dirección por defecto. */
+export type UrlsBaseControl = Record<ServidorLocal, string>;
+type ReglaUrl = (url: string) => boolean;
+
+export const SERVIDORES_LOCALES: readonly ServidorLocal[] = ["ollama", "lmstudio", "vllm", "bitnet", "laya"];
+export const ETIQUETA_SERVIDOR: Readonly<UrlsBaseControl> = { ollama: "Ollama", lmstudio: "LM Studio", vllm: "vLLM", bitnet: "BitNet 1.58", laya: "Laya" };
+export const URL_BASE_POR_DEFECTO: Readonly<UrlsBaseControl> = {
+  ollama: "http://127.0.0.1:11434/v1",
+  lmstudio: "http://127.0.0.1:1234/v1",
+  vllm: "http://127.0.0.1:8000/v1",
+  bitnet: "http://127.0.0.1:8790/v1",
+  laya: "http://127.0.0.1:4470/v1",
+};
+
+/** Lo que escribió la persona → la URL que se guarda. Sin ruta se añade `/v1`, donde atienden estos servidores. */
+export function revisarUrlBase(texto: string, vale: ReglaUrl): { ok: true; url: string } | { ok: false; motivo: string } {
+  const limpio = texto.trim();
+  if (!limpio) return { ok: true, url: "" };
+  if (!vale(limpio)) return { ok: false, motivo: "Usa una dirección https o una de este aparato (http://127.0.0.1:puerto)." };
+  const u = new URL(limpio);
+  if (u.username || u.password || u.search || u.hash) return { ok: false, motivo: "Escribe solo la dirección, sin usuario, claves ni parámetros." };
+  return { ok: true, url: `${u.origin}${u.pathname.replace(/\/+$/, "") || "/v1"}` };
+}
+
+/** Cualquier valor guardado → las cinco URLs; lo que no vale queda «por defecto». */
+export function normalizarUrlsBase(valor: unknown, vale: ReglaUrl): UrlsBaseControl {
+  const v = esObjeto(valor) ? valor : {};
+  const r = {} as UrlsBaseControl;
+  for (const s of SERVIDORES_LOCALES) {
+    const x = v[s];
+    const revisada = typeof x === "string" ? revisarUrlBase(x, vale) : null;
+    r[s] = revisada?.ok ? revisada.url : "";
+  }
+  return r;
+}
+
+/** Las URLs base de ESTA neurona (sin dato o roto, las por defecto). */
+export function leerUrlsBase(vale: ReglaUrl): UrlsBaseControl {
+  try {
+    const raw = typeof window !== "undefined" ? window.localStorage?.getItem(CLAVE_URLS_BASE_CONTROL) : null;
+    if (raw) return normalizarUrlsBase(JSON.parse(raw) as unknown, vale);
+  } catch {
+    /* JSON roto o almacenamiento sin permiso */
+  }
+  return normalizarUrlsBase(null, vale);
+}
+
+/** Cambia (parcialmente) las URLs base de ESTA neurona y las devuelve normalizadas. */
+export function guardarUrlsBase(parche: Partial<UrlsBaseControl>, vale: ReglaUrl): UrlsBaseControl {
+  const urls = normalizarUrlsBase({ ...leerUrlsBase(vale), ...parche }, vale);
+  try {
+    if (typeof window !== "undefined") window.localStorage?.setItem(CLAVE_URLS_BASE_CONTROL, JSON.stringify(urls));
+  } catch {
+    /* sin almacenamiento: quedan en memoria para esta llamada */
+  }
+  return urls;
+}
+
+/** La raíz del servidor, sin `/v1` (ahí están `/health` y la portada de Laya). */
+export function raizServidor(s: ServidorLocal, base: string): string {
+  return (base || URL_BASE_POR_DEFECTO[s]).replace(/\/v1$/, "");
+}
+
+/** A qué dirección llama «Probar»: la lista de modelos, o la portada en Laya (decide, no lista modelos). */
+export function urlSondaServidor(s: ServidorLocal, base: string): string {
+  return s === "laya" ? `${raizServidor(s, base)}/` : `${base || URL_BASE_POR_DEFECTO[s]}/models`;
+}

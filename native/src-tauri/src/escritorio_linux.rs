@@ -34,7 +34,7 @@ fn iconos() -> [(u32, &'static [u8]); 5] {
     ]
 }
 
-fn dir_datos() -> Option<PathBuf> {
+pub(crate) fn dir_datos() -> Option<PathBuf> {
     if let Some(x) = std::env::var_os("XDG_DATA_HOME") {
         let p = PathBuf::from(x);
         if p.is_absolute() {
@@ -56,7 +56,7 @@ fn dir_autostart() -> Option<PathBuf> {
 
 /// Escribe `bytes` en `ruta` si el contenido es distinto (por un archivo temporal y renombrando).
 /// Devuelve true si escribió.
-fn escribir_si_distinto(ruta: &Path, bytes: &[u8]) -> bool {
+pub(crate) fn escribir_si_distinto(ruta: &Path, bytes: &[u8]) -> bool {
     if fs::read(ruta).map(|b| b == bytes).unwrap_or(false) {
         return false;
     }
@@ -97,12 +97,29 @@ fn comando_silencioso(programa: &str) -> Command {
 }
 
 /// Refresca las cachés de menús e iconos; si las herramientas no están, no pasa nada.
-fn refrescar_caches(datos: &Path) {
+pub(crate) fn refrescar_caches(datos: &Path) {
     let _ = comando_silencioso("update-desktop-database").arg(datos.join("applications")).status();
     let _ = comando_silencioso("gtk-update-icon-cache")
         .args(["-f", "-t"])
         .arg(datos.join("icons").join("hicolor"))
         .status();
+}
+
+/// (ABR1223) ¿Se usa aquí el gestor de archivos de esta ruta (Nautilus, Nemo o KDE)? Por su programa o su carpeta.
+pub(crate) fn gestor_presente(relativa: &str) -> bool {
+    let programas: &[&str] = match relativa.split('/').next() {
+        Some("nautilus") => &["nautilus"],
+        Some("nemo") => &["nemo"],
+        _ => &["dolphin"],
+    };
+    std::env::var_os("PATH").is_some_and(|p| std::env::split_paths(&p).any(|d| programas.iter().any(|n| d.join(n).is_file())))
+}
+
+/// (ABR1223) Los iconos que nombran los menús; el .deb y el .rpm traen el suyo con otro nombre.
+pub(crate) fn instalar_iconos(datos: &Path) {
+    for (tam, bytes) in iconos() {
+        escribir_si_distinto(&datos.join(logica::ruta_icono_relativa(tam)), bytes);
+    }
 }
 
 /// Hace la integración. Devuelve true si cambió algo en disco.

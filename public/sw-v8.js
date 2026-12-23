@@ -157,7 +157,8 @@ self.addEventListener("fetch", (event) => {
   } catch (_) {
     return;
   }
-  if (tipo === "navegacion") event.respondWith(navegacion(event));
+  if (tipo === "compartido") event.respondWith(recibirCompartido(req));
+  else if (tipo === "navegacion") event.respondWith(navegacion(event));
   else if (tipo === "rsc") event.respondWith(cargaRsc(event));
   else if (tipo === "estatico") event.respondWith(recurso(event, true));
   else if (tipo === "medio") event.respondWith(recurso(event, false));
@@ -166,6 +167,30 @@ self.addEventListener("fetch", (event) => {
   } else if (tipo === "otro") event.respondWith(redPrimero(event));
   // 'ignorar' (y API sin respaldo): el navegador va directo a la red, como sin SW.
 });
+
+// ── «Compartir» de la app web instalada (ABR1223) ───────────────────────────
+/** Guarda en ESTE aparato lo compartido (nunca sale a la red) y abre la ventana que lo enseña. */
+async function recibirCompartido(req) {
+  try {
+    const datos = await req.formData();
+    const archivos = datos.getAll("archivos").filter((x) => typeof x !== "string").slice(0, 50);
+    const texto = ["title", "text", "url"].map((k) => datos.get(k)).filter((x) => typeof x === "string" && x).join("\n");
+    if (!archivos.length && texto) archivos.push(new File([texto], "Texto compartido.txt", { type: "text/plain" }));
+    if (archivos.length) {
+      const c = await caches.open(L.CACHE_COMPARTIDO);
+      const lote = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      for (let i = 0; i < archivos.length; i++) {
+        const f = archivos[i];
+        const cabeceras = { "Content-Type": f.type || "application/octet-stream", "X-Nombre": encodeURIComponent(f.name || "archivo") };
+        await c.put(self.location.origin + L.PREFIJO_COMPARTIDO + lote + "-" + i, new Response(f, { headers: cabeceras }));
+      }
+    }
+    return new Response(null, { status: 303, headers: { Location: "/abrir-con?compartido=1" } });
+  } catch (_) {
+    // Sin sitio o sin poder leerlo: se dice en la ventana, no se manda el archivo a la red.
+    return new Response(null, { status: 303, headers: { Location: "/abrir-con?reintentar=1" } });
+  }
+}
 
 // ── Utilidades de caché ─────────────────────────────────────────────────────
 let estadoMem = null;

@@ -4663,6 +4663,13 @@ su palabra. Contrato: `architecture/reparto-modelos-malla-1222.md` §7 y §8.
 - (22 y 23-12, rama `claude/nodo-telefono-cable-1222`, PR #32) INT1222-S, T y U. Un nodo de una sola antena recibe el Wi-Fi de casa por el Bluetooth o el USB de un teléfono y emite con la suya, sin tocar los datos móviles. Reparte por aparato según su IP y cede ante la casa. La primera emisión real se caía cada pocos minutos: lo que bajaban los invitados llenaba el Bluetooth y el nodo tomaba el silencio por «se fue del Wi-Fi». Ahora el enlace no se llena (`enlace.mjs`) y callar no es contestar otra cosa.
 - (23-12, rama `claude/permisos-wifi-gratis-1223`, PR #44) INT1222-V. Emitir se enciende desde la lista de permisos que se abre al instalar la app: en Linux con el diálogo de administrador (`wifi_gratis.rs` lleva dentro el guion y el administrador compara las huellas antes de ejecutar); en Android, enlaces a Bluetooth y a anclaje a red, porque el sistema no deja que una app encienda el anclaje. Pide una versión nueva de la app; sin probar en un aparato.
 
+## 2026-12-23 · ABR1223 · «Abrir con StarSeed OS» desde el botón derecho de cualquier sistema (rama `claude/abrir-con-starseed-1223`)
+
+- Contrato: `architecture/abrir-con-starseed-os-1223.md`. Ventana `/abrir-con`: ver, guardar en la Biblioteca de un cerebro, compartir u otras formas de abrirlo. Lo nativo pide una versión nueva de la app, que solo aprueba Maggasukha.
+- «Otras formas» usa `src/lib/compat`: un guion de Python abierto en la ventana corre en el Linux integrado y el archivo que crea vuelve a ella (visto en Chromium).
+- **Aprendido:** en Linux, declarar un tipo en la carpeta de la persona pone el programa POR DEFECTO si el sistema no trae otro fijado. `tipos_seguros` solo declara lo que no le quita el sitio a nadie.
+- **Pendiente:** probarlo en aparatos reales; menú principal de Windows 11 y extensión de iOS, que piden firma.
+
 ## 2026-12-23 · EST1222W · Estilos de los widgets y radar nuevo (rama `claude/estilos-widgets-1222`)
 
 - 28 estilos de fábrica para los widgets, con ventana para elegir, personalizar, crear con Astraura y compartir por la Librería, la Biblioteca o un archivo. Reloj, clima, tareas, eventos y accesos tienen además otras composiciones. Nada viene puesto: el tablero de cada persona sigue igual hasta que elija.
@@ -4697,3 +4704,29 @@ su palabra. Contrato: `architecture/reparto-modelos-malla-1222.md` §7 y §8.
 - Arreglo: el telón fijo (`PerfStaticBackdrop`, opaco) tapaba los fondos de color, degradado, imagen y vivos; ahora los pinta o se pone detrás (`src/lib/appearance/telon-fondo.ts`). El Spline actual sigue igual.
 - Arreglo: sin internet, la escena Spline del fondo actual tumbaba el OS entero («error al cargar»); `LimiteSpline` deja el fondo estático y reintenta al volver la conexión.
 - (23-12, rama `claude/programas-otros-sistemas-1223`) CMP1223A. Programas de otros sistemas: página `/otros-sistemas` y puerta `src/lib/compat`. Trae un Linux integrado (v86, WebAssembly) que abre guiones y programas de Linux de 32 bits en todas las versiones, sin instalar nada; probado en Chromium. La app de escritorio usa además contenedor de Apple, WSL, Podman, Docker, Wine, Waydroid o QEMU (sistemas enteros: .iso, .img, .qcow2) si están instalados: es nativo, pide versión nueva y no se ha probado en aparatos. La lista de repositorios de Maggasukha (23-12) está en la Librería: 23 fichas nuevas en `config/repos-libreria-1223.json`. Contrato: `architecture/programas-de-otros-sistemas-1223.md`.
+
+## 2026-12-23 · CAP1223 · Nivelador de la capa del fondo (rama `claude/capa-fondo-1223`)
+
+- «Capa sobre el fondo», en Cuenta › Apariencia y en el Estudio de Diseño › Fondo: opacidad, latido y ocho texturas con fuerza y tamaño (`src/lib/appearance/capa-fondo.ts`). De fábrica todo se ve igual.
+- Spline, WebGL y vídeo parten de una capa al 100 % (`opacidad`); los demás fondos, de 0 % (`velo`). La capa viaja en los temas y elegir un estilo no hereda la anterior.
+
+## 2026-12-23 · VPN1223A · Interruptores de VPN honestos y aviso de VPN activa (rama `claude/vpn1223-avisos`)
+
+- Los interruptores de VPN, Tor y ZKP del tablero y su botón de sincronizar no hacían nada: fuera. Seguridad y Navegador dicen que solo guardan la preferencia.
+- La app mide si hay una VPN encendida (`puerta.cjs`, acción `vpn`; Android en `red.json`) y avisa de que puede esconder las neuronas de la misma red. Pide versión nueva de la app; los textos son solo web.
+- Contrato: `architecture/vpn-y-malla-1223.md`.
+
+## 2026-12-23 — VPN propia dentro de StarSeed OS (VPN1223B)
+**Sesión por:** Claude, a petición de Maggasukha.
+**Resumen ejecutivo:** la VPN de WireGuard vive dentro de la app: perfiles, nodo propio, reglas por sitio, corte y automático, sin tocar la malla.
+
+### Hecho
+- Motor en WASM, túnel, gestor y panel en Señales › VPN y en el Centro de Control. Contrato: `architecture/vpn-y-malla-1223.md`.
+
+### Decisiones tomadas
+- Un `.wasm` igual para todos los sistemas en vez de una VPN del sistema: sin permisos de administrador y sin ocupar la única VPN de Android.
+- A StarSeed nunca lo corta la VPN.
+
+### Pendiente / Próximos pasos
+- Necesita versión nueva de la app (la aprueba Maggasukha). Probar en Mac, Windows, Android y el guion del nodo en un Linux real.
+- Sin aprobar: red privada entre nodos y VPN de todo el aparato.

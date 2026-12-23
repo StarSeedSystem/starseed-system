@@ -51,6 +51,7 @@ import { AjusteEnlaceWifi } from "./ajuste-enlace-wifi";
 import { AjusteCompatibilidadNeuronas } from "./compatibilidad-neuronas"; // MTZ1109A
 import { AjustePuertaInternet } from "./ajuste-puerta-internet";
 import { AjusteEnviosArchivos } from "./ajuste-envios-archivos"; // PTA1108C
+import { AjusteMenuSistema } from "@/components/abrir-con/ajuste-menu-sistema"; // ABR1223
 import { AjusteCifradoRedLocal } from "./ajuste-cifrado-red-local";
 import { AjusteIdioma } from "./ajuste-idioma"; // IDI1115N
 
@@ -230,6 +231,8 @@ export function NeuronsPanel() {
       <AjustePuertaInternet />
       {/* (PTA1108C) Medios: «Envíos de archivos» (cifrado de archivo, multitrayecto y relés). */}
       <AjusteEnviosArchivos />
+      {/* (ABR1223) «Abrir con StarSeed OS» en el botón derecho del sistema. Solo app nativa. */}
+      <AjusteMenuSistema />
 
       {/* Voz de ESTA neurona (Adenda 87): elección nube/local por dispositivo,
           que ordena la cadena de voz de este equipo, con el instalador local. */}

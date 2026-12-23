@@ -275,6 +275,16 @@ def pasada(forzar=False, ahora=None):
     if not O._ip():
         return {"hecho": "nada", "motivo": "sin A1 en ~/.starseed/oracle.json"}
     sonda = sondear()
+    
+    # Comprobación de disco (POT1223L): como mucho cada 30 min, solo si SSH responde.
+    # Un fallo se anota y no rompe la reparación normal.
+    try:
+        import a1_disco as D
+        disco_res = D.pasada_disco(estado, sonda, ahora)
+        estado["disco_bloqueo_hasta"] = disco_res.get("disco_bloqueo_hasta", estado.get("disco_bloqueo_hasta"))
+    except Exception:  # noqa: BLE001 — fallo de disco no rompe la autocuración
+        disco_res = {"hecho": "error", "motivo": "excepción en comprobación de disco", "disco_libre_gb": None}
+
     iid, oci = (None, None) if sonda.get("ssh") or not fallo_de_maquina(sonda.get("detalle")) else instancia_oci()
     accion, motivo = decidir(estado, sonda, oci, ahora)
     estado = anotar_sonda(estado, sonda, ahora)
@@ -326,9 +336,12 @@ def pasada(forzar=False, ahora=None):
         except Exception:  # noqa: BLE001
             pass
     estado.update({"visto": time.strftime("%Y-%m-%d %H:%M:%S"), "ultimo": {"accion": hecho, "motivo": motivo,
-                                                                         "oci": oci, "ssh": bool(sonda.get("ssh"))}})
+                                                                          "oci": oci, "ssh": bool(sonda.get("ssh"))}})
     _guardar(estado)
-    return {"hecho": hecho, "motivo": motivo, "oci": oci, "ssh": bool(sonda.get("ssh"))}
+    resultado = {"hecho": hecho, "motivo": motivo, "oci": oci, "ssh": bool(sonda.get("ssh"))}
+    if "disco_res" in locals():
+        resultado["disco"] = disco_res
+    return resultado
 
 
 def main(argv=None):

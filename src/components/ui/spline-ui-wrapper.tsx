@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { cn } from '@/lib/utils';
 import { Loader2 } from 'lucide-react';
+import { LimiteSpline } from "@/components/ui/limite-spline";
 import type { Application } from '@splinetool/runtime';
 
 // Next.js dynamic import — SSR disabled to prevent hydration errors (COMMON_PROBLEMS.md #10)
@@ -257,6 +258,7 @@ export function SplineUIWrapper({
 
             {/* Spline 3D Scene — only on capable devices, only when in viewport */}
             {showSpline && (
+                <LimiteSpline>
                 <Spline
                     scene={sceneUrl}
                     onLoad={handleLoad}
@@ -273,6 +275,7 @@ export function SplineUIWrapper({
                         transform: 'scale(1.08) translateY(2%)',
                     }}
                 />
+                </LimiteSpline>
             )}
         </div>
     );

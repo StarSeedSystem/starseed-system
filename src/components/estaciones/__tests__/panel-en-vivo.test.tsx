@@ -161,6 +161,19 @@ describe("PanelEnVivo", () => {
     expect(screen.queryByText(/sin conexión/)).toBeNull();
   });
 
+  it("NEN1222L · dice por qué servidor van las señales, solo con los canales abiertos de verdad", () => {
+    const { rerender } = render(<PanelEnVivo href={HREF} />);
+    const frase = () => screen.getByTestId("servidor-medido").textContent;
+    expect(frase()).toBe("Señales por el servidor global de StarSeed");
+    // La foto dice «abierto», pero el estado vivo del canal dice que cayó: manda el vivo.
+    canales = [{ ...INTERNET, estado: () => ({ fase: "error", motivo: "x" }) }, { tipo: "local", etiqueta: "Enlace local", abierto: true }];
+    rerender(<PanelEnVivo href={HREF} />);
+    expect(frase()).toBe("Señales por enlace directo entre aparatos");
+    canales = [{ ...INTERNET, abierto: false }];
+    rerender(<PanelEnVivo href={HREF} />);
+    expect(frase()).toBe("Aún sin medir");
+  });
+
   describe("canal real de internet (cliente de Supabase de mentira)", () => {
     const cerrar: (() => void)[] = [];
     afterEach(() => cerrar.splice(0).forEach((c) => c()));

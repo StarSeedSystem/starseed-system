@@ -763,7 +763,12 @@ function crearPuerta(cfg, estado) {
     puertaMod = null;
     try {
       const m = require(path.join(__dirname, "puerta.cjs"));
-      if (m.habilitada(process.env)) puertaMod = m.crearPuertaLocal({ log });
+      if (m.habilitada(process.env)) {
+        // (VPN1223B) La VPN propia, opcional (STARSEED_VPN=0 la apaga). Sin sus archivos, la puerta sigue igual.
+        let crearVpn;
+        if (process.env.STARSEED_VPN !== "0") try { crearVpn = require(path.join(__dirname, "vpn.cjs")).crearVpn; } catch {}
+        puertaMod = m.crearPuertaLocal({ log, crearVpn });
+      }
     } catch {}
     return puertaMod;
   }

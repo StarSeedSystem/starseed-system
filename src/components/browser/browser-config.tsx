@@ -5,13 +5,15 @@
 //   - Servidores del navegador (tri-fuente) via <TriSourceConfig domain="browser" />.
 //   - VPN / DNS / Cookies / Cache / Historial / VR-AR, persistidos en
 //     browser_settings (lib browser-settings.ts), con realtime.
-// HONESTIDAD: VPN/DNS reales requieren la app de escritorio / extension StarSeed;
-// aqui se ALMACENA la preferencia. Cookies/cache se limpian a nivel de la propia
+// HONESTIDAD: la VPN y el DNS elegidos aqui solo se ALMACENAN; hoy ningun programa
+// los aplica (VPN1223A). Cookies/cache se limpian a nivel de la propia
 // app (sessionStorage + caches SW). El historial es real (visitas registradas).
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { AvisoVpn } from "@/components/connectivity/aviso-vpn";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -310,6 +312,7 @@ export default function BrowserConfig() {
                                 <CardDescription>Preferencia de túnel VPN para la navegación.</CardDescription>
                             </CardHeader>
                             <CardContent className="space-y-2">
+                                <AvisoVpn />
                                 <Input
                                     value={s.vpn.provider}
                                     onChange={(e) => patch({ vpn: { ...s.vpn, provider: e.target.value } })}
@@ -326,8 +329,8 @@ export default function BrowserConfig() {
                                 />
                                 <HonestNote>
                                     <Lock className="mr-1 inline h-3 w-3" />
-                                    Una web no puede crear un túnel VPN. Esta preferencia se guarda para
-                                    que la app de escritorio / extensión StarSeed la aplique.
+                                    Es solo una nota de tu preferencia y no enciende nada. La VPN de verdad está en{" "}
+                                    <Link href="/senales?ver=vpn" className="cursor-pointer underline">Señales › VPN</Link>, en la app instalada.
                                 </HonestNote>
                             </CardContent>
                         </Card>
@@ -363,8 +366,8 @@ export default function BrowserConfig() {
                                     />
                                 )}
                                 <HonestNote>
-                                    El navegador no puede cambiar el resolutor DNS del sistema. Se guarda
-                                    como preferencia para la app/extensión StarSeed.
+                                    Es solo una nota de tu preferencia: hoy nada cambia el DNS por ti. Se cambia
+                                    en los ajustes de tu aparato o de tu router.
                                 </HonestNote>
                             </CardContent>
                         </Card>

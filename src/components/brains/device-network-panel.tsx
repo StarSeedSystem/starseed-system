@@ -27,6 +27,7 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { AvisoVpn } from "@/components/connectivity/aviso-vpn";
 import {
   Radar,
   RefreshCw,
@@ -533,6 +534,8 @@ export default function DeviceNetworkPanel() {
           aria-label="Detección automática de dispositivos"
         />
       </div>
+
+      <AvisoVpn className="relative mt-3" />
 
       {/* Estado de sesión / IP pública */}
       {!hasSession && (

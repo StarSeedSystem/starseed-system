@@ -14,6 +14,11 @@ import { OpcionesDeCamara, SelectorCamara } from "../selector-camara";
 import type { Carril } from "@/lib/llamadas/carriles";
 import type { CarrilesParVista } from "@/lib/llamadas/tipos";
 import { eleccionesCarril, parPrincipal, webrtcConectadoCon, type FuenteCarriles } from "./carriles-eleccion";
+import type { MotorLlamada } from "@/lib/llamadas/motor";
+import { obtenerIceServidores } from "@/lib/llamadas/ice";
+import { leerLlamadas } from "@/lib/llamadas/store";
+import { listarNodos } from "@/lib/nodos-encuentro/nodos";
+import { caminoDePar, caminoDeServidor, lineasPorParticipante, textoServidor, type Camino, type CanalVivo, type ServidorConocido } from "@/lib/nodos-encuentro/texto-servidor";
 
 const caja = "rounded-xl border border-white/10 bg-white/[0.04] p-2.5 text-[12px] text-white/80";
 const btnTxt = "cursor-pointer rounded-lg border border-violet-300/30 bg-violet-400/15 px-2.5 py-1 text-[11.5px] text-violet-50 transition-colors duration-200 hover:bg-violet-400/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300/80 disabled:cursor-not-allowed disabled:opacity-40";
@@ -118,7 +123,70 @@ export function PestanaMedio({ v, a, carriles }: { v: VistaLlamada; a: AccionesL
         {muertos.length > 0 && <p className="px-1 text-[11px] text-white/50" data-sin-enlace="">Sin enlace ahora: {muertos.map((o) => o.etiqueta).join(", ")}.</p>}
         {opciones.length === 0 && <p className={caja}>Sin opciones de medio todavía.</p>}
       </div>
+      {carriles && <ServidorMedido fuente={carriles} />}
       {carriles && <CarrilesPorFlujo fuente={carriles} />}
+    </div>
+  );
+}
+
+/**
+ * NEN1222L · Mide ahora por qué servidor van las señales y los medios con cada persona. Los canales y las conexiones del motor
+ * son privados y aún no hay un método que los cuente: se leen con `motor["…"]`, que TypeScript comprueba si cambian de nombre.
+ */
+async function medirServidores(fuente: FuenteCarriles): Promise<string[]> {
+  const motor = fuente as MotorLlamada;
+  const canales = motor["canales"];
+  const pares = motor["pares"];
+  if (!canales || !pares) return []; // otra fuente (una prueba, un motor distinto): nada que medir
+  const urlsIce = (lista: readonly RTCIceServer[]) => lista.flatMap((s) => s.urls);
+  const conocidos: ServidorConocido[] = [
+    ...listarNodos().map((n) => ({ nodo: { nombre: n.nombre, tuyo: true }, urls: [n.url] })),
+    { urls: urlsIce((await obtenerIceServidores()).iceServers).filter((u) => /^turns?:/i.test(u)) },
+  ];
+  // Qué nodo es: el de la invitación que mandé o aquel cuyo relé lleva esta llamada. Nunca el del ajuste.
+  const activa = leerLlamadas().activa;
+  const urlNodo = (activa?.motor === motor ? activa.adjunto?.nodo?.u : null) ?? urlsIce(motor["iceServers"]).find((u) => caminoDeServidor(u, conocidos).por === "nodo");
+  const canalVivo = (c: (typeof canales)[number]): CanalVivo => ({
+    tipo: c.tema.startsWith("nodo:") ? "nodo" : c.tema.startsWith("llamada:") ? "internet" : "local",
+    abierto: c.conn.suscrito(),
+    url: urlNodo,
+  });
+  const { participantes } = motor.estado();
+  const conVideo = (p?: { camara: boolean; pantalla: boolean }) => !!p && (p.camara || p.pantalla);
+  const lista = await Promise.all(fuente.carriles().map(async (c) => {
+    const persona = participantes.find((p) => p.id === c.parId);
+    const ruta = motor["rutaPar"].get(c.parId);
+    const pc = pares.get(c.parId)?.pc;
+    // Un par ICE que funcionó sigue en las estadísticas tras caerse: solo vale con la conexión arriba.
+    const ice = pc?.connectionState === "connected" ? await pc.getStats().then((s) => caminoDePar(s, conocidos), () => null) : null;
+    const camino = (carril: Carril | null): Camino | null => (!carril || carril === "webrtc" ? ice : c.datos ? { por: "directo" } : null);
+    const video = conVideo(persona) || conVideo(participantes.find((p) => p.yo)) ? { video: camino(c.video) } : {};
+    return { nombre: persona?.nombre ?? "Otra persona", texto: textoServidor({ canales: ruta ? [canalVivo(ruta)] : [], audio: camino(c.voz), ...video }, conocidos) };
+  }));
+  return lista.length ? lineasPorParticipante(lista) : [textoServidor({ canales: canales.map(canalVivo), audio: null }, conocidos)];
+}
+
+function ServidorMedido({ fuente }: { fuente: FuenteCarriles }) {
+  const [lineas, setLineas] = useState<string[]>([]);
+  useEffect(() => {
+    let vivo = true;
+    let espera: ReturnType<typeof setTimeout> | undefined;
+    const medir = async () => {
+      const l = await medirServidores(fuente).catch(() => []);
+      if (!vivo) return;
+      setLineas(l);
+      espera = setTimeout(() => void medir(), 3000); // al acabar la anterior: las medidas no se apilan
+    };
+    void medir();
+    return () => {
+      vivo = false;
+      clearTimeout(espera);
+    };
+  }, [fuente]);
+  if (!lineas.length) return null;
+  return (
+    <div className={cn(caja, "space-y-1")} data-servidor-medido="">
+      {lineas.map((l, i) => <p key={i} className="break-words">{l}</p>)}
     </div>
   );
 }

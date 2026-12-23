@@ -26,12 +26,14 @@ import {
   ETIQUETA_MODO,
   EVENTO_AJUSTES_CONTROL,
   NOTA_MODO,
+  URL_BASE_POR_DEFECTO,
   leerAjustesControl,
+  leerUrlsBase,
   receptoresSinConsentimiento,
   type AjustesControlDirecto,
   tipoDestinoDe,
 } from "@/lib/control-directo/perfil";
-import { NADA_SALE, queSeEnvia, type CapaUsada } from "@/lib/control-directo/privacidad";
+import { NADA_SALE, queSeEnvia, urlPermitida, type CapaUsada } from "@/lib/control-directo/privacidad";
 import type { ModoCompuerta } from "@/lib/control-directo/compuerta";
 import type { OidoLive } from "@/lib/control-directo/live";
 import { colorDe } from "@/lib/neurons/color-publico";
@@ -101,8 +103,9 @@ async function sondearPlanificador(url: string): Promise<boolean> {
     const r = await fetch(`${url}/models`, { signal: AbortSignal.timeout(800) });
     if (!r.ok) return false;
     const { data } = (await r.json()) as { data?: Array<{ id?: string }> };
-    const { MODELO_LOCAL_POR_DEFECTO } = await import("@/lib/control-directo/planificador");
-    return !!data?.length && (!url.includes(":11434") || data.some((m) => m.id === MODELO_LOCAL_POR_DEFECTO));
+    const { MODELO_LOCAL_POR_DEFECTO, urlBaseValida } = await import("@/lib/control-directo/planificador");
+    const ollama = leerUrlsBase(urlBaseValida).ollama || URL_BASE_POR_DEFECTO.ollama;
+    return !!data?.length && (url !== ollama || data.some((m) => m.id === MODELO_LOCAL_POR_DEFECTO));
   } catch {
     return false;
   }
@@ -112,13 +115,16 @@ async function sondearPlanificador(url: string): Promise<boolean> {
 async function hayPlanificadorReal(a: AjustesControlDirecto, sondear: (url: string) => Promise<boolean>): Promise<boolean> {
   const soloLocal = a.privacidad.soloLocal || a.capas.planificador === "local";
   if (!soloLocal && navigator.onLine) return true;
-  const [{ ESPECS_LOCALES_POR_DEFECTO, resolverEspec }, { revisarCapas }] = await Promise.all([
+  const [{ ESPECS_LOCALES_POR_DEFECTO, resolverEspec, urlBaseValida }, { revisarCapas }] = await Promise.all([
     import("@/lib/control-directo/planificador"),
     import("@/lib/control-directo/diagnostico"),
   ]);
+  const urls = leerUrlsBase(urlBaseValida);
+  // Aquí solo cuenta lo que está en este aparato: una dirección de fuera ni se sondea.
+  const enCasa = { ...a, privacidad: { ...a.privacidad, soloLocal: true } };
   const capas = ESPECS_LOCALES_POR_DEFECTO.flatMap((spec) => {
-    const d = resolverEspec(spec).destino;
-    return d.tipo === "local" ? [{ nombre: spec, url: d.baseUrl, objetivoMs: 800 }] : [];
+    const d = resolverEspec(spec, urls).destino;
+    return d.tipo === "local" && urlPermitida(d.baseUrl, enCasa) ? [{ nombre: spec, url: d.baseUrl, objetivoMs: 800 }] : [];
   });
   const revision = await revisarCapas(capas, { transporte: { ping: (url: string) => sondear(url) }, reloj: () => Date.now() });
   return Object.values(revision).some((x) => x.responde);
