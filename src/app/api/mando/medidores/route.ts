@@ -34,7 +34,7 @@ import { leerCarrilDeDisco, leerPuertaDeDisco } from "@/lib/mando/en-marcha-disc
 import { agentesDeDireccion } from "@/lib/mando/procesos-direccion";
 import { leerProcesosDireccion } from "@/lib/mando/procesos-direccion-disco";
 import { agentesDeCloudroom } from "@/lib/mando/agentes-cloudroom";
-import { agentesDelA1, colaDelA1, DONDE_ORACLE } from "@/lib/mando/agentes-oracle";
+import { agentesDelA1, colaDelA1, DONDE_ORACLE, type AgenteOracle } from "@/lib/mando/agentes-oracle";
 import {
     colaInteligente,
     enjambreEnMarcha,
@@ -78,6 +78,7 @@ import { medirDisco } from "@/lib/mando/almacenamiento";
 import { discoParaMedidor, medirMemoriaMedidor } from "@/lib/mando/memoria-medidor";
 import { leerPendientes } from "@/lib/mando/publicaciones";
 import { crearReunionCompartida } from "@/lib/mando/reunion-compartida";
+import { lecturaConReloj } from "@/lib/mando/lectura-con-reloj";
 import { esOpcionAlex, idDeTareaValido, type EstadoRevisorBloqueadas } from "@/lib/mando/bloqueadas";
 import { leerAjustes, leerPropuestas, leerPropuestasConFiltro } from "@/lib/mando/imaginacion-servidor";
 import { leerAmbito, type AmbitoPropuesta } from "@/lib/mando/imaginacion-tipos";
@@ -980,17 +981,25 @@ async function reunir(): Promise<Partial<DatosMedidores>> {
         if (t.id && t.archivos?.length && !declarados[t.id]) declarados[t.id] = t.archivos;
     }
     // Oleada 2: solo las fuentes que dependen de la oleada 1, en paralelo.
-    const mapaNube = new Map(olasNube.filter((o) => o.run).map((o) => [String(o.run), o.tareas.map((t) => t.id)] as const));
-    const [obras, historiales, agentesNube, agentesA1, sesionesClaudeNube, hilosCloudroom] = await Promise.all([
-        midiendo("obras", conTope(leerObras(idsVivas), 4_000, {})),
+    const mapaNube: Map<string, string[]> = new Map(
+        olasNube.filter((o) => o.run).map((o) => [String(o.run), o.tareas.map((t) => t.id)] as const),
+    );
+    // Actualizar refs para las lecturas con reloj propio (POT1223I)
+    obrasIdsRef = idsVivas;
+    agentesNubeMapaRef = mapaNube;
+    const [obrasRes, historiales, agentesNubeRes, agentesA1Res, sesionesClaudeNube, hilosCloudroom] = await Promise.all([
+        midiendo("obras", obrasLectura.obtener().then((r) => r.datos)),
         midiendo("historiales", leerHistoriales(idsVivas).catch(() => ({}))),
-        midiendo("agentesNube", leerAgentesDeLaNube(mapaNube).catch(() => [] as AgenteDeLaNube[])),
+        midiendo("agentesNube", agentesNubeLectura.obtener().then((r) => r.datos)),
         latidosDeAqui.some((l) => l.donde === DONDE_ORACLE || /oracle/i.test(String(l.donde ?? "")))
-            ? Promise.resolve([])
-            : midiendo("agentesA1", leerAgentesDelA1().catch(() => [])),
+            ? Promise.resolve({ datos: [] as AgenteOracle[], edadMs: 0, obsoleto: false })
+            : midiendo("agentesA1", agentesA1Lectura.obtener().then((r) => r.datos)),
         leerSesionesClaudeNube(progreso).catch(() => []),
         leerHilosCloudroom(progreso).catch(() => []),
     ]);
+    const obras = obrasRes as Record<string, { rama?: string; archivos?: string[]; ruta?: string }>;
+    const agentesNube = agentesNubeRes as AgenteDeLaNube[];
+    const agentesA1 = agentesA1Res as AgenteOracle[];
 
     const olasActivas = [...olasDeLaMac(colas, latidosDeAqui), ...olasNube];
     const descripciones: Record<string, string> = {};
@@ -1121,6 +1130,30 @@ const semillaMedidores = readFile(CACHE_MEDIDORES, "utf8")
         }
     })
     .catch(() => {});
+
+// POT1223I · Lecturas con reloj propio para los tres medidores lentos
+let obrasIdsRef: string[] = [];
+const obrasLectura = lecturaConReloj(
+    "obras",
+    () => leerObras(obrasIdsRef),
+    { frescoMs: 30_000, topeMs: 5_000, abandonoMs: 60_000 },
+    () => Date.now(),
+);
+
+let agentesNubeMapaRef: Map<string, string[]> = new Map();
+const agentesNubeLectura = lecturaConReloj(
+    "agentesNube",
+    () => leerAgentesDeLaNube(agentesNubeMapaRef),
+    { frescoMs: 30_000, topeMs: 5_000, abandonoMs: 60_000 },
+    () => Date.now(),
+);
+
+const agentesA1Lectura = lecturaConReloj(
+    "agentesA1",
+    () => leerAgentesDelA1(),
+    { frescoMs: 30_000, topeMs: 5_000, abandonoMs: 60_000 },
+    () => Date.now(),
+);
 
 const CLAVES_RAPIDAS = new Set<ClaveMedidor>([
     "imaginacion",
