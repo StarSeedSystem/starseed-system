@@ -49,4 +49,16 @@ describe("Internet gratuito", () => {
     fireEvent.click(screen.getByRole("button", { name: "No compartirlos", hidden: true }));
     expect(leerGratuito().limitada).toBeNull();
   });
+
+  it("avisa de mirar el contrato con la compañía antes de encender, sin impedirlo", () => {
+    render(<TarjetaInternetGratuito />);
+    expect(screen.queryByRole("note", { name: "Aviso sobre tu compañía" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Ver términos y encender" }));
+    expect(screen.getByRole("note", { name: "Aviso sobre tu compañía" })).toHaveTextContent(/mira tu contrato/);
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: "Encender" }));
+    expect(leerAjustesPuerta().publica.ofrecer).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Entendido" }));
+    expect(screen.queryByRole("note", { name: "Aviso sobre tu compañía" })).toBeNull();
+  });
 });
