@@ -1,0 +1,105 @@
+/* MarcoEstilo (EST1222B): material, textura, contenido y borde de un estilo de widget. */
+.marco {
+  position: relative;
+  isolation: isolate;
+  height: 100%;
+  width: 100%;
+  min-height: 0;
+}
+
+.capa {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.recorte {
+  overflow: hidden;
+}
+
+.textura {
+  position: absolute;
+  inset: 0;
+}
+
+/* Sobra una baldosa por cada lado: la deriva nunca enseña el canto. */
+.textura[data-mueve="deriva"] {
+  inset: -200px;
+  animation: deriva 60s linear infinite;
+}
+
+.contenido {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  min-height: 0;
+  border-radius: inherit;
+}
+
+/* Tono claro: el contenido entero se invierte y se le devuelve el matiz. Lo que ya trae sus
+   colores (fotos, vídeos, lienzos y lo marcado) se gira otra vez para quedar como era. */
+.contenido[data-tono="claro"] :is(img, video, canvas, iframe, [data-tal-cual], [style*="url("]):not([data-tal-cual] *, [style*="url("] *) {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+/* Dibujos blancos (nubes, Luna) sobre papel claro: un borde de sombra para que no se pierdan. */
+.contenido[data-tono="claro"] [data-tal-cual="sombra"] {
+  filter: invert(1) hue-rotate(180deg) drop-shadow(0 1px 1.5px rgba(225, 215, 200, 0.75));
+}
+
+.letra :is(p, span, h1, h2, h3, h4, button, time, div, li, input, textarea, label, a, strong, em):not(code, kbd, pre, [data-tal-cual] *) {
+  font-family: inherit;
+}
+
+/* Filo de cristal: un trazo que se apaga en diagonal. */
+.filo {
+  padding: var(--filo, 1px);
+  background: linear-gradient(135deg, var(--filo-a), var(--filo-b));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+
+.respirar {
+  background: radial-gradient(70% 70% at 50% 50%, var(--mov-a), transparent 75%);
+  animation: respirar 7s ease-in-out infinite;
+}
+
+.destello::before {
+  content: "";
+  position: absolute;
+  inset: -40% auto -40% -60%;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, var(--mov-b), transparent);
+  transform: rotate(14deg);
+  animation: destello 9s ease-in-out infinite;
+}
+
+@keyframes respirar {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.8; }
+}
+
+@keyframes deriva {
+  to { transform: translate3d(180px, 180px, 0); }
+}
+
+@keyframes destello {
+  0%, 62% { transform: translate3d(0, 0, 0) rotate(14deg); }
+  100% { transform: translate3d(520%, 0, 0) rotate(14deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .respirar, .textura[data-mueve], .destello::before { animation: none; }
+  .destello::before { opacity: 0; }
+}
+
+:global(html[data-perf="eco"]) :is(.respirar, .textura[data-mueve], .destello::before) {
+  animation: none;
+}
+
+:global(html[data-perf="eco"]) .destello::before {
+  opacity: 0;
+}

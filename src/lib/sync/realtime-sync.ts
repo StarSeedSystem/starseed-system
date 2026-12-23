@@ -227,6 +227,7 @@ const EVENT_BY_KEY: Record<string, string[]> = {
     "starseed.dock.items.v2": ["starseed:sync:apply"],
     "starseed.dock.folders.v1": ["starseed:sync:apply"],
     "starseed.dock.iconos.v1": ["starseed:dock-iconos"],
+    "starseed.widgets.estilos.v1": ["starseed:widgets-estilos"],
     "starseed.library.installed.v1": ["starseed:library"],
     "starseed.library.mine.v1": ["starseed:library"],
     "starseed.library.published.v1": ["starseed:library"],

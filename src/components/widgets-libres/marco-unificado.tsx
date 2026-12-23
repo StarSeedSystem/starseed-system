@@ -27,6 +27,9 @@ import { claseDesdePx, type ClaseTamano } from "@/lib/widgets/forma/tamanos";
 import { presupuesto, useNivelRender } from "@/lib/widgets/forma/nivel-dispositivo";
 import { disenoDe, mezclar, Rotulo } from "./familias/comun";
 import { conAlfa, esHex, normalizarHex, primerPlanoSobre, tripleHsl } from "./acentos-categoria";
+import { useDisenoInterior, useEstiloWidget } from "@/components/widgets-estilos/contexto-estilo";
+import { esComposicion } from "@/lib/widgets/estilos/catalogo";
+import { CabeceraCompuesta } from "./cabecera-compuesta";
 import estilos from "./marco-unificado.module.css";
 
 export type VarianteMarco = "cristal" | "solido" | "transparente";
@@ -123,8 +126,12 @@ export const CUERPO_EN_FILA = "py-2 pl-1 pr-2.5";
  * Icono + título en Rotulo + acciones como pastillas fantasma. En «micro» solo queda el icono
  * (el título sigue ahí para lectores de pantalla); el subtítulo aparece de «m» en adelante.
  */
-export function CabeceraMarco({ titulo, subtitulo, icono: Icono, acciones, vivo, acento, base, horizontal, espaciado, enFila, className }: CabeceraMarcoProps) {
+export function CabeceraMarco(props: CabeceraMarcoProps) {
+    const { titulo, subtitulo, icono: Icono, acciones, vivo, acento, base, horizontal, espaciado, enFila, className } = props;
     const micro = base === "micro";
+    // (EST1222W) Composición elegida en el estilo del widget. En «micro» no cabe: queda el icono.
+    const composicion = useDisenoInterior(useEstiloWidget()?.tipo ?? "");
+    if (!micro && composicion && esComposicion(composicion)) return <CabeceraCompuesta {...props} composicion={composicion} />;
     const columna = micro && !!enFila;
     const conSubtitulo = subtitulo?.trim() && (base === "l" || base === "xl" || (base === "m" && !horizontal));
     const tinta = esHex(acento) ? mezclar(normalizarHex(acento), "#ffffff", 0.35) : "#ffffff";
@@ -199,10 +206,15 @@ const ACENTO_POR_DEFECTO = "#7c5cff";
 const ACENTO2_POR_DEFECTO = "#23d5ab";
 
 export function MarcoUnificado({
-    acento = ACENTO_POR_DEFECTO, acento2 = ACENTO2_POR_DEFECTO, etiqueta, titulo, subtitulo, icono, acciones, vivo,
+    acento: acentoPropio = ACENTO_POR_DEFECTO, acento2: acento2Propio = ACENTO2_POR_DEFECTO, etiqueta, titulo, subtitulo, icono, acciones, vivo,
     variante = "cristal", intensidad = 0.5, compacto = false, acolchado, absorberFondo = true,
     tipo, familia, className, children,
 }: MarcoUnificadoProps) {
+    // (EST1222W) Dentro de un estilo manda SU acento ya compensado: en los tonos claros el contenido
+    // va invertido y un acento sin compensar saldría casi blanco sobre blanco. Y sus esquinas.
+    const conEstilo = useEstiloWidget();
+    const acento = conEstilo?.acento ?? acentoPropio;
+    const acento2 = conEstilo?.acento2 ?? acento2Propio;
     const { ref, size } = useElementSize<HTMLDivElement>();
     const nivel = useNivelRender();
     const p = presupuesto(nivel);
@@ -248,7 +260,7 @@ export function MarcoUnificado({
             data-material={variante}
             data-vidrio={vidrioVivo ? "vivo" : "suave"}
             className={cn(estilos.marco, className)}
-            style={{ borderRadius: radioDe(clase), ["--marco-acento" as string]: luz, ["--marco-acento-2" as string]: luz2 } as React.CSSProperties}
+            style={{ borderRadius: conEstilo?.estilo ? "inherit" : radioDe(clase), ["--marco-acento" as string]: luz, ["--marco-acento-2" as string]: luz2 } as React.CSSProperties}
         >
             <div className={estilos.capa} data-entrada={p.duracionEntradaMs > 0 ? "si" : "no"}>
                 {variante !== "transparente" && <div aria-hidden data-material-marco="" className={estilos.material} style={material} />}

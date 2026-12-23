@@ -15,6 +15,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { Activity, AlertTriangle, BatteryCharging, BatteryLow, BatteryMedium, Cpu, Gauge, HardDrive, Network, OctagonAlert, RefreshCw, ShieldCheck, Wifi, WifiOff, type LucideIcon } from "lucide-react";
+import { useDisenoInterior } from "@/components/widgets-estilos/contexto-estilo";
+import { DisenoEstado } from "@/components/widgets-estilos/disenos/estado";
 import { WidgetLibre } from "@/components/widgets-libres/widget-libre";
 import { getRealtimeSyncStatus, onRealtimeSyncStatus, setRealtimeSyncEnabled, syncNow, type RealtimeSyncStatus } from "@/lib/sync/realtime-sync";
 import { listNeurons } from "@/lib/neurons/neurons";
@@ -212,6 +214,7 @@ export function EstadoSistemaLibre() {
     const [ref, visible] = useEnPantalla<HTMLDivElement>();
     const { senales, medir, medida } = useSenales(visible);
     const [ocupado, setOcupado] = React.useState<Arreglo | null>(null);
+    const diseno = useDisenoInterior("SYSTEM_STATUS");
     const dispositivo = useDispositivo();
     const forzada = useClaseForzada();
     const k = escalaTipo(dispositivo), tactil = esTactil(dispositivo);
@@ -261,6 +264,18 @@ export function EstadoSistemaLibre() {
                                     <Icono aria-hidden className="text-white" style={{ width: lado * 0.24, height: lado * 0.24 }} />
                                 </span>
                             </div>
+                        );
+                    }
+
+                    // (EST1222W) Diseño interior propuesto por el estilo del widget o elegido en su engranaje.
+                    if (diseno) {
+                        return (
+                            <DisenoEstado diseno={diseno} senales={graves} frase={frase} color={color} icono={iconoDe} ancho={ancho} alto={alto}
+                                accion={(d) => d.arreglo && (d.arreglo.accion === "entrar"
+                                    ? <Accion color={COLOR_NIVEL[d.nivel]} href="/login" grande={tactil}>{d.arreglo.etiqueta}</Accion>
+                                    : <Accion color={COLOR_NIVEL[d.nivel]} grande={tactil} onClick={() => arreglar(d.arreglo!.accion)} disabled={!!d.arreglo.bloqueado || ocupado === d.arreglo.accion} title={d.arreglo.bloqueado ?? d.detalle}>
+                                        {ocupado === d.arreglo.accion ? "Un momento…" : d.arreglo.etiqueta}
+                                    </Accion>)} />
                         );
                     }
 

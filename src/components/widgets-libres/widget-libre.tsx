@@ -13,6 +13,7 @@ import { motion, useReducedMotion, useSpring } from "framer-motion";
 import { useElementSize } from "@/components/dashboard/kit/use-element-size";
 import { relacionForma, trazoForma, type TipoForma } from "@/lib/widgets/forma/formas";
 import { claseDesdePx, type ClaseTamano } from "@/lib/widgets/forma/tamanos";
+import { useEstiloWidget } from "@/components/widgets-estilos/contexto-estilo";
 import { presupuesto, useNivelRender } from "@/lib/widgets/forma/nivel-dispositivo";
 
 export interface ContextoLibre { clase: ClaseTamano; ancho: number; alto: number }
@@ -35,10 +36,14 @@ export interface WidgetLibreProps {
 }
 
 export function WidgetLibre({
-    forma = "ninguna", acento = "#7c5cff", acento2 = "#23d5ab", semilla, etiqueta,
+    forma: formaPedida = "ninguna", acento = "#7c5cff", acento2 = "#23d5ab", semilla, etiqueta,
     recortar = false, intensidad = 0.5, caja, className, children,
 }: WidgetLibreProps) {
     const { ref, size } = useElementSize<HTMLDivElement>();
+    // Con un estilo de widget puesto, el material lo pone su marco: aquí no se pinta otra forma
+    // encima. La de Astraura se respeta, porque es parte de su diseño.
+    const envoltura = useEstiloWidget();
+    const forma = envoltura?.estilo && envoltura.tipo !== "AURORA_LAST" ? "ninguna" : formaPedida;
     const id = React.useId().replace(/:/g, "");
     const reducido = useReducedMotion();
     const nivel = useNivelRender();

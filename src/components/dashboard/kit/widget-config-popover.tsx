@@ -23,6 +23,7 @@ import { cn } from '@/lib/utils';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import type { DashboardWidget } from '../dashboard-types';
 import { TRINITY_TINTS, TRINITY_LABELS, type WidgetStyleVariant, type TrinityNode } from './widget-style-override';
+import { EstilosDeWidget, EstudioDeWidget } from '@/components/widgets-estilos/accesos-estilo';
 
 const STYLE_VARIANTS: { id: WidgetStyleVariant; label: string; icon: typeof Gem }[] = [
     { id: 'cristal', label: 'Cristal', icon: Gem },
@@ -37,13 +38,16 @@ export interface WidgetConfigPopoverProps {
     widget: DashboardWidget;
     /** Aplica un patch parcial a `widget.settings` (fusionado por el llamador). */
     onChangeSettings: (patch: Record<string, any>) => void;
+    /** Aplica un patch a todos los widgets del tablero, o solo a los de un tipo. */
+    onChangeTodos?: (patch: Record<string, any>, soloTipo?: string) => void;
     className?: string;
     side?: 'top' | 'right' | 'bottom' | 'left';
     align?: 'start' | 'center' | 'end';
 }
 
-export function WidgetConfigPopover({ widget, onChangeSettings, className, side = 'top', align = 'end' }: WidgetConfigPopoverProps) {
+export function WidgetConfigPopover({ widget, onChangeSettings, onChangeTodos, className, side = 'top', align = 'end' }: WidgetConfigPopoverProps) {
     const [open, setOpen] = React.useState(false);
+    const [estudio, setEstudio] = React.useState(false);
     const currentVariant: WidgetStyleVariant | undefined = widget.settings?.styleVariant;
     const currentTrinityNode: TrinityNode | undefined = widget.settings?.trinityNode;
 
@@ -57,12 +61,13 @@ export function WidgetConfigPopover({ widget, onChangeSettings, className, side 
     }
 
     return (
+        <>
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
                 <button
                     type="button"
                     aria-label="Estilo del widget"
-                    title="Estilo del widget (cristal / sólido / transparente / Trinity)"
+                    title="Estilo del widget"
                     onClick={(e) => e.stopPropagation()}
                     className={cn(
                         'grid place-items-center size-7 rounded-full bg-black/50 border border-white/10 backdrop-blur-xl cursor-pointer transition-all duration-200 hover:border-white/30 hover:bg-black/70 z-50',
@@ -77,11 +82,13 @@ export function WidgetConfigPopover({ widget, onChangeSettings, className, side 
                 align={align}
                 sideOffset={8}
                 onClick={(e) => e.stopPropagation()}
-                className="w-72 p-0 rounded-2xl border border-white/10 bg-slate-950/90 backdrop-blur-2xl text-white shadow-2xl"
+                className="w-72 max-h-[min(70vh,560px)] overflow-y-auto p-0 rounded-2xl border border-white/10 bg-slate-950/90 backdrop-blur-2xl text-white shadow-2xl"
             >
-                {/* Estilo */}
+                <EstilosDeWidget widget={widget} onAjustes={onChangeSettings} onAbrirEstudio={() => { setOpen(false); setEstudio(true); }} />
+
+                {/* Material del diseño de siempre */}
                 <div className="px-3 pt-3 pb-2.5 border-b border-white/5">
-                    <span className="text-[8px] font-black uppercase tracking-[0.3em] text-primary">Estilo</span>
+                    <span className="text-[8px] font-black uppercase tracking-[0.3em] text-primary">Material del diseño de siempre</span>
                     <div className="mt-2 grid grid-cols-2 gap-1.5">
                         {STYLE_VARIANTS.map((v) => {
                             const Icon = v.icon;
@@ -135,6 +142,8 @@ export function WidgetConfigPopover({ widget, onChangeSettings, className, side 
                 )}
             </PopoverContent>
         </Popover>
+        <EstudioDeWidget abierto={estudio} onOpenChange={setEstudio} widget={widget} onAjustes={onChangeSettings} onAjustesTodos={onChangeTodos} />
+        </>
     );
 }
 

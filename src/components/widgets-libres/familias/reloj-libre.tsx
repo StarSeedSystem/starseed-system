@@ -15,6 +15,8 @@
  * Ajustes de siempre: `clockMode` (digital/agujas) y `clockZones`. Late cada segundo solo si se
  * ve y el dispositivo puede; si no, cada minuto (y nada fuera de pantalla).
  */
+import { DisenoReloj } from "@/components/widgets-estilos/disenos/reloj";
+import { useDisenoInterior, useEstiloWidget } from "@/components/widgets-estilos/contexto-estilo";
 import * as React from "react";
 import { useReducedMotion } from "framer-motion";
 import { WidgetLibre } from "@/components/widgets-libres/widget-libre";
@@ -181,6 +183,8 @@ export function RelojLibre({ widget, onUpdateSettings }: { widget?: DashboardWid
     const cielo = useCieloAqui(ahora);
     const dispositivo = useDispositivo();
     const forzada = useClaseForzada();
+    const envoltura = useEstiloWidget();
+    const diseno = useDisenoInterior("CLOCK_DATE");
     const modo: "analog" | "digital" = widget?.settings?.clockMode === "analog" ? "analog" : "digital";
     const zonas: string[] = Array.isArray(widget?.settings?.clockZones) ? widget!.settings!.clockZones : [];
     const id = React.useId().replace(/:/g, "");
@@ -215,6 +219,14 @@ export function RelojLibre({ widget, onUpdateSettings }: { widget?: DashboardWid
                     const clase = forzada ?? medida;
                     const { base: b, horizontal } = disenoDe(clase);
                     const lado = Math.max(60, Math.min(ancho, alto));
+
+                    // ── (EST1222B) diseño elegido en el widget o propuesto por su estilo ──
+                    if (diseno) {
+                        return (
+                            <DisenoReloj diseno={diseno} t={t} luna={cielo.luna} ancho={ancho} alto={alto} k={k} vivo={vivo}
+                                acento={envoltura?.acento ?? col.horizonte} acento2={envoltura?.acento2 ?? col.alto} zonas={zonasNodo(3, 11.5 * k)} />
+                        );
+                    }
 
                     // ── micro: la hora y la Luna ──
                     if (b === "micro") {

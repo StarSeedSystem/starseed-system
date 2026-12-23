@@ -183,6 +183,13 @@ export function GridArea({ dashboardId, widgets, setWidgets, isEditMode, onPinWi
         )));
     }, [widgets, setWidgets]);
 
+    // Lo mismo para todo el tablero, o para los widgets de un tipo (estilos de widget).
+    const applyTodosSettings = useCallback((patch: Record<string, any>, soloTipo?: string) => {
+        setWidgets(widgets.map((w) => (
+            !soloTipo || w.widget_type === soloTipo ? { ...w, settings: { ...(w.settings || {}), ...patch } } : w
+        )));
+    }, [widgets, setWidgets]);
+
     useEffect(() => {
         setMounted(true);
     }, []);
@@ -540,6 +547,7 @@ export function GridArea({ dashboardId, widgets, setWidgets, isEditMode, onPinWi
                                             <WidgetConfigPopover
                                                 widget={widget}
                                                 onChangeSettings={(patch) => applyWidgetSettings(widget.id, patch)}
+                                            onChangeTodos={applyTodosSettings}
                                                 className="size-10 rounded-lg"
                                                 side="top"
                                                 align="end"
@@ -799,6 +807,7 @@ export function GridArea({ dashboardId, widgets, setWidgets, isEditMode, onPinWi
                                         <WidgetConfigPopover
                                             widget={widget}
                                             onChangeSettings={(patch) => applyWidgetSettings(widget.id, patch)}
+                                            onChangeTodos={applyTodosSettings}
                                             className="absolute bottom-2 right-2"
                                             side="top"
                                             align="end"

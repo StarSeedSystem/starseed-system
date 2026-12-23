@@ -15,6 +15,8 @@ import * as React from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlarmClock, Bell, Check, CheckCheck, LogIn } from "lucide-react";
+import { useDisenoInterior } from "@/components/widgets-estilos/contexto-estilo";
+import { DisenoAvisos } from "@/components/widgets-estilos/disenos/avisos";
 import { WidgetLibre } from "@/components/widgets-libres/widget-libre";
 import { createClient } from "@/utils/supabase/client";
 import { useMyNotifications, type NotificationRow } from "@/lib/widget-data/os-live";
@@ -97,6 +99,7 @@ export function NotificacionesLibre() {
     const [leidas, setLeidas] = React.useState<Set<string>>(() => new Set());
     const [pospuestas, setPospuestas] = useJSONLocal<Pospuestas>(CLAVE_POSPUESTAS, {});
     const [filtro, setFiltro] = React.useState<Grupo | "todas">("todas");
+    const diseno = useDisenoInterior("NOTIFICATIONS");
     const [verPospuestas, setVerPospuestas] = React.useState(false);
     const dispositivo = useDispositivo();
     const forzada = useClaseForzada();
@@ -179,6 +182,14 @@ export function NotificacionesLibre() {
                                 : conLeer && <Accion icono={CheckCheck} color="#10B981" grande={tactil} onClick={leerTodas}>Leer todo</Accion>}
                         </div>
                     );
+
+                    // (EST1222W) Diseño interior propuesto por el estilo del widget o elegido en su engranaje.
+                    if (diseno && !verPospuestas) {
+                        return (
+                            <DisenoAvisos diseno={diseno} avisos={nuevas} ancho={ancho} alto={alto} onLeer={leer} cabecera={cabecera(true)} pie={lineaPospuestas}
+                                cuando={(n) => haceCuanto(n.created_at ? Date.parse(n.created_at) : t, t)} gota={(n, i) => gota(n, i, { conPosponer: true })} />
+                        );
+                    }
 
                     // ── s ──
                     if (b === "s") {
