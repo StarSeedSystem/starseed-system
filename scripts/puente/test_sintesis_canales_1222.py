@@ -381,3 +381,12 @@ def test_los_formatos_van_aparte_y_el_cuaderno_queda_limpio(base, monkeypatch):
     monkeypatch.setattr(M, "_formato", lambda datos, base: True)
     assert M.ciclo(("contactos",), base=base, ahora=AHORA, preparar_fn=lambda *a, **k: {}) is not None
     assert list(M.formatos(base)) and not M.formatos(base)
+
+
+def test_un_muro_de_texto_se_parte_y_cede_ante_otra_mejor():
+    muro = "Astraura ya responde a la voz. " * 120
+    aireado = M.airear("## Lo que se avanzó\n" + muro + "\nCorto.")
+    assert aireado.startswith("## Lo que se avanzó\n- Astraura") and aireado.endswith("\nCorto.")
+    assert max(map(len, aireado.splitlines())) < 200 and aireado.count("Astraura") == 120
+    aj = {"extension": "larga"}
+    assert M.desbordada("## Uno\n" + muro, aj) and not M.desbordada("## Uno\n" + muro[:1500] + "\n## Dos\n" + muro[:1500], aj)

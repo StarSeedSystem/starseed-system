@@ -105,7 +105,8 @@ def prompt(canal, ctx, aj, aprendido, previas=()):
         "- Cada noticia, referencia, proyecto o cuenta lleva su enlace de DATOS así: [título](enlace). Si algo es una idea tuya, dilo.\n"
         "- Cuenta lo encontrado y por qué importa para StarSeed. Elige lo mejor y descarta lo que no encaje, aunque esté en DATOS: "
         "mejor tres hallazgos explicados que una lista.\n"
-        "- Agrupa: ninguna sección pasa de seis puntos de dos o tres frases. Lo menor se resume en una sola frase al final.\n"
+        "- Agrupa por temas: ninguna sección pasa de seis viñetas («- **Tema.** dos o tres frases») y nunca hay párrafos de más de tres frases. "
+        "Lo menor se resume en una sola frase al final; no hace falta contarlo todo.\n"
         "- Explica para qué sirve cada cosa y evita nombres internos, siglas y códigos de tareas.\n"
         "- Si una sección no tiene nada nuevo, escribe una sola frase que lo diga.\n"
         "- No repitas lo ya contado en ANTERIORES salvo que haya cambiado.\n"
@@ -142,6 +143,24 @@ def partir_respuesta(texto):
     except ValueError:
         opciones = []
     return resumen, cuerpo, opciones
+
+
+def airear(cuerpo):
+    """PURA. Un párrafo interminable se parte en viñetas de dos frases; lo demás queda igual."""
+    salida = []
+    for linea in cuerpo.splitlines():
+        if len(linea) <= 600 or linea.lstrip().startswith(("|", "#")):
+            salida.append(linea)
+            continue
+        frases = re.split(r"(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ¿¡\[*])", re.sub(r"^\s*[-*•]\s+", "", linea))
+        salida += ["- " + " ".join(frases[i:i + 2]) for i in range(0, len(frases), 2)]
+    return "\n".join(salida)
+
+
+def desbordada(cuerpo, aj):
+    """PURA. Se pasa de la extensión pedida o tiene una sección que nadie leería de una vez."""
+    return len(cuerpo) > SC.EXTENSIONES[aj["extension"]][1] * 1.4 or any(
+        len(re.sub(r"\]\([^)]*\)", "", s)) > 3000 for s in re.split(r"^#{1,4} ", cuerpo, flags=re.M))
 
 
 def revisar(canal, resumen, cuerpo, aj, permitidos):
@@ -198,8 +217,8 @@ def redactar(canal, ctx, aj, aprendido, previas=(), llamar=None):
         try:
             resumen, cuerpo, opciones = partir_respuesta(llamar(modelo, encargo))
             resumen, cuerpo = revisar(canal, resumen, cuerpo, aj, permitidos)
-            hecha = {"resumen": resumen, "cuerpo": enlazar(cuerpo, ctx), "opciones": opciones, "modelo": modelo}
-            if len(cuerpo) <= SC.EXTENSIONES[aj["extension"]][1] * 1.4:
+            hecha = {"resumen": resumen, "cuerpo": enlazar(airear(cuerpo), ctx), "opciones": opciones, "modelo": modelo}
+            if not desbordada(cuerpo, aj):
                 return hecha
             larga = min(larga or hecha, hecha, key=lambda x: len(x["cuerpo"]))
             raise ValueError("demasiado larga (%d caracteres)" % len(cuerpo))
