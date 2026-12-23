@@ -146,7 +146,7 @@ export type Live = ReturnType<typeof crearLive>;
 
 export function crearLive(deps: DepsLive) {
   const { herramientas, planificador, juicio } = deps;
-  const ajustes = deps.ajustes ?? leerAjustesControl;
+  const ajustes: () => AjustesLive = deps.ajustes ?? leerAjustesControl;
   const ahora = deps.reloj ?? (() => Date.now());
   const emitir = (e: EventoLive): void => deps.avisar?.(e);
   const aviso = (texto: string): void => emitir({ tipo: "aviso", texto });
