@@ -46,6 +46,9 @@ ESTADO_LOCAL = os.path.join(DIR_LOCAL, "estado.json")
 MANIFIESTO = os.path.join(".starseed", "almacen.json")
 GB = 1024 ** 3
 ORDEN = ("guias", "repos", "codigo", "instaladores", "memoria", "estado", "base", "carpetas", "modelos", "drive", "verificar")
+NOMBRES = {"guias": "Guías", "repos": "Repositorios de GitHub", "codigo": "Código de los programas", "instaladores": "Instaladores",
+           "memoria": "Memoria de MetaGenesis", "estado": "Ajustes cifrados", "base": "Base de datos cifrada", "carpetas": "Carpetas de trabajo",
+           "modelos": "Modelos de IA", "drive": "Google Drive", "verificar": "Comprobación de archivos"}
 TOPE_TRABAJO_S = 45 * 60
 DIAS_SIN_CONECTAR = 7
 REPETIR_AVISO_S = 24 * 3600
@@ -148,8 +151,10 @@ def resumen(estado: Dict[str, Any], ahora: float) -> str:
         lineas.append("%s: %.1f GB libres de %.1f GB." % (v["nombre"], v["libre_gb"], v["total_gb"]))
     for nombre in ORDEN:
         t = (estado.get("trabajos") or {}).get(nombre)
-        if t:
-            lineas.append("- %s: %s, hace %.1f h. %s" % (nombre, t.get("resultado"), (ahora - float(t.get("t") or ahora)) / 3600, t.get("detalle") or ""))
+        if not t:
+            lineas.append("- %s: todavía no se ha hecho." % NOMBRES[nombre])
+        else:
+            lineas.append("- %s: %s, hace %.1f h. %s" % (NOMBRES[nombre], t.get("resultado"), (ahora - float(t.get("t") or ahora)) / 3600, t.get("detalle") or ""))
     return "\n".join(lineas)
 
 
@@ -1010,10 +1015,11 @@ def preguntar(pregunta: str) -> int:
         print("Falta llama.cpp en esta máquina.")
         return 1
     contexto = resumen(leer_json(ESTADO_LOCAL, {}) or {}, time.time())
-    texto = ("<|im_start|>system\nEres la administración de la memoria USB StarSeed Viva. Responde en español, en tres frases como mucho, "
-             "solo con estos datos:\n%s<|im_end|>\n<|im_start|>user\n%s<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n" % (contexto, pregunta))
+    texto = ("<|im_start|>system\nExplicas el estado de una memoria USB de respaldo. Responde en español, en tres frases como mucho. "
+             "«bien» es hecho, «sigue» es a medias, «falló» hay que mirarlo. Los GB libres son espacio vacío, no algo por copiar. Datos:\n%s<|im_end|>\n<|im_start|>user\n%s<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n" % (contexto, pregunta))
     r = subprocess.run([motor, "-m", os.path.join(rutas["kit"], "Modelos-de-IA", modelo["archivo"]), "-p", texto, "-n", "220", "-c", "4096",
-                        "--temp", "0.2", "--no-display-prompt", "-no-cnv"], capture_output=True, text=True, timeout=600)
+                        "--temp", "0.2", "--no-display-prompt", "-no-cnv"], capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=600)
+    print("Datos comprobados:\n%s\n\nExplicación del modelo de la USB (puede equivocarse):" % contexto)
     print(r.stdout.replace("[end of text]", "").strip() or r.stderr[-400:])
     return r.returncode
 
