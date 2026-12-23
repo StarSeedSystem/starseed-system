@@ -202,6 +202,7 @@ kill "${NODO[a]}"; wait "${NODO[a]}" 2>/dev/null
 conf a 10.84.0.1 12000 4000 8000 ",\"telefonos\":[\"usbx\"],\"telefonoWifi\":\"$CASA\""; encender a; hasta 10 listo a; sleep 1; dhcp c2 >/dev/null
 es "con permiso y en el Wi-Fi de casa, sí" 303 "$(aceptar c2)"
 es "y se navega por él" 200 "$(codigo c2 http://ejemplo.prueba:8080/)"
+en tel iptables -t mangle -A PREROUTING -i cable -j TTL --ttl-inc 1 2>/dev/null && { es "también si el teléfono no cuenta como salto" esperar "$(plan)"; en tel iptables -t mangle -F PREROUTING; }
 por datos; t0=$(date +%s%N)
 hasta 12 bash -c "ip netns exec ${P}c2 curl -s -m2 http://10.83.0.1/ | grep -q 'ha salido del Wi-Fi'" && bien "al pasar a datos móviles deja de compartir ($((($(date +%s%N) - t0) / 1000000)) ms), y la ventana dice por qué" || mal "sigue compartiendo con los datos del teléfono"
 es "lo que estaba abierto también se corta" 000 "$(codigo c2 http://ejemplo.prueba:8080/)"

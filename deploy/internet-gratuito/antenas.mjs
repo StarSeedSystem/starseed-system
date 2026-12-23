@@ -103,13 +103,14 @@ export async function aprenderCasa(dev, router) {
   }
   return "";
 }
-/** ¿Sale el teléfono por el Wi-Fi de casa? Es el mismo camino, un salto más lejos. En la duda, no: serían sus datos. */
+/** ¿Sale el teléfono por el Wi-Fi de casa? Es el mismo camino, un salto más lejos (alguno no cuenta como salto). En la duda, no. */
 export async function telefonoEnCasa(dev, casa) {
-  const camino = String(casa ?? "").split(" ").map((x, i) => [i + 2, x.split(",")]).filter(([, x]) => /\d/.test(x[0]));
+  const camino = String(casa ?? "").split(" ").map((x, i) => [i + 1, x.split(",")]).filter(([, x]) => /\d/.test(x[0]));
   if (!dev || camino.length < 2) return false;
+  const saltos = [...new Set(camino.flatMap(([n]) => [n, n + 1]))];
   for (let intento = 0; intento < 2; intento++) {
-    const vistos = await Promise.all(camino.map(([n]) => enElSalto(dev, n)));
-    if (camino.every(([, quien], i) => vistos[i].some((v) => quien.includes(v)))) return true;
+    const vistos = new Map(await Promise.all(saltos.map(async (n) => [n, await enElSalto(dev, n)])));
+    if ([1, 0].some((mas) => camino.every(([n, quien]) => vistos.get(n + mas).some((v) => quien.includes(v))))) return true;
   }
   return false;
 }
