@@ -24,7 +24,7 @@ import { createPortal } from "react-dom";
 import {
   Activity, AppWindow, ArrowLeft, Antenna, Atom, Award, Bell, BookOpen, BookUser, Boxes, Bot, Brain, Calendar,
   Camera, Cast, CheckCheck, Compass, Download, ExternalLink, Eye, EyeOff, FlaskConical, FolderInput, FolderOutput,
-  Gauge, Images, Info, LayoutGrid, LayoutTemplate, Library, Lightbulb, Mail, Map, MessageSquarePlus, Mic,
+  Gauge, Images, Info, LayoutGrid, LayoutTemplate, SwatchBook, Library, Lightbulb, Mail, Map, MessageSquarePlus, Mic,
   MoveHorizontal, Network, Palette, PenLine, Pencil, Plus, Radio, RefreshCw, Replace, RotateCw, Rss, Search,
   Settings, ShieldCheck, Smile, Sparkles, Upload, User, Users, Wrench,
   type LucideIcon,
@@ -37,6 +37,7 @@ import {
   type AccionRapida,
   type IconoAccion,
 } from "@/lib/dock/acciones-rapidas";
+import { abrirEstilos } from "@/components/estilos/abrir-estilos";
 import { pedirDisenoIcono, pedirPlantillas } from "@/lib/dock/eventos-dock";
 import { APP_CATALOG } from "@/components/dashboard/apps/app-catalog";
 import { DOCK_ICON_MAP, DOCK_FALLBACK_ICON, type DockFolderConfig, type DockItemConfig } from "../dock-config";
@@ -322,6 +323,7 @@ export default function MenuDockItem({
               <Seccion titulo="Diseño">
                 <Fila icono={Palette} etiqueta="Cambiar diseño de este icono" onClick={pedirDiseno} />
                 <Fila icono={LayoutTemplate} etiqueta="Plantillas de iconos del perfil" onClick={pedirPlantilla} />
+                <Fila icono={SwatchBook} etiqueta="Estilo de los menús" onClick={() => { abrirEstilos("menus"); alCerrar(false); }} />
               </Seccion>
               <div className="mx-4 h-px bg-foreground/10" aria-hidden />
               <div className="px-1 py-1">

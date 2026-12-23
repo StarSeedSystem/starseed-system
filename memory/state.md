@@ -4660,3 +4660,10 @@ su palabra. Contrato: `architecture/reparto-modelos-malla-1222.md` §7 y §8.
 - (22-12, rama `claude/red-local-abierta-1222`) INT1222-N. La red local entre neuronas deja la conexión abierta en vez de abrir una por trama (`malla_local.rs`); se entiende con apps anteriores. En la prueba con un 4 % de pérdidas la descarga va al doble y no falla ningún envío. Es nativo: entra en la próxima versión.
 - (22-12, rama `claude/internet-ventana-rapida-1222`) INT1222-O. `/internet` responde al primer toque aunque el resto de StarSeed OS no haya cargado. Visto en la web publicada: un trozo de JavaScript se atascó dos minutos y mientras tanto ningún botón hacía nada; quien viene de un nodo no veía ni «Conectarme gratis». Ahora lo atiende un guion dentro del HTML (`ventana-arranque.ts`) hasta que React toma el relevo. Solo web.
 - (22-12, rama `claude/internet-medida-firme-1222`) INT1222-P. Saber si la conexión tiene límite de datos aguanta un sistema lento o que deja de contestar. App (`puerta.cjs`): se insiste una vez y un «no se sabe» caduca a los 5 s; antes la Maggabox cargada estaba un minuto sin ofrecer. Nodo Linux (`portal.mjs`): si NetworkManager callaba, una conexión con límite pasaba a prestarse; ahora vale lo último que dijo. La app pide versión nueva; el nodo, no.
+
+## 2026-12-23 · EST1222B · Estilos de iconos, menús, transparencias y tonos (carril Claude, rama `claude/estilos-menus-iconos-1222`)
+
+- Contrato: `architecture/estilos-menus-iconos-1222.md`. Ventana «Estilos» (Ajustes de la cuenta, Centro de Control y mantener pulsado un icono del dock).
+- 11 plantillas de iconos nuevas, 12 estilos para los cuatro menús (juntos o cada uno el suyo), 6 transparencias, 6 tonos oscuros y 6 claros. Cada uno se personaliza, se crea con Astraura, se guarda en la Biblioteca, se publica en la Librería y se importa o exporta como archivo.
+- Lo predeterminado no cambia. Se apoya en la rama `claude/estilos-comun-1222`.
+- Aprendizaje: los paneles leen el estilo por `EstilosContext`; leer `AppearanceContext` directamente rompía las pruebas que simulan la apariencia.

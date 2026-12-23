@@ -104,3 +104,20 @@ export function parcheSeleccion(anterior: SeleccionEstilos | undefined, nueva: S
     preset: nueva.preset,
   };
 }
+
+/** Vale como «el de siempre» para un menú cuando los demás llevan otro: ningún catálogo tiene ese id. */
+export const ESTILO_DE_SIEMPRE = "serie";
+
+/**
+ * El cambio que hay que pasar a `updateConfig` para vestir los cuatro menús o uno solo. `updateConfig` mezcla en
+ * profundidad: lo que se quita va como `undefined` explícito.
+ */
+export function cambioDeMenu(donde: "todos" | OrillaMenu, id: string | null): { estilos: SeleccionEstilos } {
+  return {
+    estilos: {
+      menus: donde === "todos"
+        ? { todos: id ?? undefined, porOrilla: undefined }
+        : { porOrilla: { [donde]: id ?? ESTILO_DE_SIEMPRE } },
+    },
+  };
+}
