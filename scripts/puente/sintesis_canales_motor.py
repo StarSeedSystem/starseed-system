@@ -3,6 +3,7 @@
 """SIN1222 · Motor de las síntesis por canal. Corre en el A1, que está siempre encendido; la Mac solo le manda datos.
 
   sintesis_canales_motor.py ciclo [--canal X] [--forzar] [--seco]   prepara y entrega las que tocan
+  sintesis_canales_motor.py formatos                                 hace los audios, vídeos y láminas pedidos
   sintesis_canales_motor.py escuchar                                 atiende el bot de Contactos (lector único)
   sintesis_canales_motor.py intercambio                              JSON por la entrada: datos de la Mac; JSON a la salida: recados
   sintesis_canales_motor.py orden <canal> <texto…>                   lo mismo que `/sintesis <texto>` en el chat
@@ -372,6 +373,7 @@ def _formato(pedido, base, api=None, chat=None, nb=None):
     pieza = SC.leer_json(SC._ruta("textos/%s-%s.json" % (canal, fecha), base), {}) or {}
     api, chat = (api, chat) if api else (api_de(canal), credenciales(canal)[1])
     titulo = "%s · %s" % (SC.PERFILES[canal]["titulo"], SC.fecha_humana(fecha))
+    fuente = None
     try:
         if nb is None:
             import peticiones_notebooklm as nb
@@ -387,8 +389,6 @@ def _formato(pedido, base, api=None, chat=None, nb=None):
             r = api("sendDocument", {"chat_id": chat, "caption": titulo}, ("document", archivo))
         if not r.get("ok"):
             raise RuntimeError(str(r.get("description"))[:120])
-        if canal != "audiovisual":  # el cuaderno es el de producción: contactos y avances no se quedan en él
-            nb.nb(["source", "delete", "-n", nb.CUADERNO, fuente, "-y"], 120)
         return True
     except Exception as e:  # noqa: BLE001
         log(canal, "·", tipo, "no salió:", str(e)[:200])
@@ -396,10 +396,13 @@ def _formato(pedido, base, api=None, chat=None, nb=None):
             api("sendMessage", {"chat_id": chat, "text": "No pude preparar «%s» de la %s. Vuelve a pedirlo más tarde." % (
                 SC.FORMATOS[tipo].split(" ", 1)[1], titulo[0].lower() + titulo[1:])})
         return False
+    finally:
+        if fuente and canal != "audiovisual":  # el cuaderno es el de producción: contactos y avances no se quedan en él
+            nb.nb(["source", "delete", "-n", nb.CUADERNO, fuente, "-y"], 120)
 
 
 def ciclo(canales=SC.CANALES, forzar=False, seco=False, base=None, ahora=None, preparar_fn=preparar):
-    """Una pasada: las que tocan por hora, las pedidas y, al final, los formatos pendientes."""
+    """Una pasada: las que tocan por hora y las pedidas."""
     hechas = {}
     with SC.cerrojo("ciclo", base, esperar=False) as mio:
         if not mio:
@@ -433,16 +436,22 @@ def ciclo(canales=SC.CANALES, forzar=False, seco=False, base=None, ahora=None, p
                     _avisar_fallo(canal)
             if not seco and os.path.exists(pedido):
                 os.unlink(pedido)
-        if not seco:
-            carpeta = SC._ruta("pedidos", base)
-            for n in sorted(os.listdir(carpeta) if os.path.isdir(carpeta) else []):
-                if n.startswith("fmt-") and n.endswith(".json"):
-                    ruta = os.path.join(carpeta, n)
-                    datos = SC.leer_json(ruta, None)
-                    os.unlink(ruta)
-                    if datos:
-                        hechas[n[:-5]] = {"ok": _formato(datos, base)}
     return hechas
+
+
+def formatos(base=None):
+    """Los audios, vídeos y láminas pedidos. Va aparte del ciclo: uno puede tardar una hora y no debe retrasar otra síntesis."""
+    hechos = {}
+    with SC.cerrojo("formatos", base, esperar=False) as mio:
+        carpeta = SC._ruta("pedidos", base)
+        for n in sorted(os.listdir(carpeta)) if mio and os.path.isdir(carpeta) else []:
+            if n.startswith("fmt-") and n.endswith(".json"):
+                ruta = os.path.join(carpeta, n)
+                datos = SC.leer_json(ruta, None)
+                os.unlink(ruta)
+                if datos:
+                    hechos[n[:-5]] = {"ok": _formato(datos, base)}
+    return hechos
 
 
 def _avisar_fallo(canal):
@@ -557,7 +566,7 @@ def resumen_estado(base=None, ahora=None):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("orden", choices=("ciclo", "escuchar", "intercambio", "orden", "estado"))
+    ap.add_argument("orden", choices=("ciclo", "formatos", "escuchar", "intercambio", "orden", "estado"))
     ap.add_argument("resto", nargs="*")
     ap.add_argument("--canal", choices=SC.CANALES)
     ap.add_argument("--forzar", action="store_true")
@@ -565,6 +574,8 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.orden == "escuchar":
         escuchar()
+    elif a.orden == "formatos":
+        print(json.dumps(formatos(), ensure_ascii=False))
     elif a.orden == "intercambio":
         print(json.dumps(intercambio(json.load(sys.stdin)), ensure_ascii=False))
     elif a.orden == "estado":

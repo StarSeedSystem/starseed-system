@@ -360,3 +360,24 @@ def test_una_opcion_nunca_es_un_permiso():
     crudas = [op("borrador", "Preparar un borrador breve para aprobar."), op("nuevo", "Revisar el borrador y aprobarlo hoy mismo."),
               op("comunidad", "Enviar el mensaje a la comunidad."), op("seguimiento", "Resumir sus publicaciones recientes.")]
     assert {o["categoria"] for o in SC.normalizar_opciones("contactos", crudas)} == {"borrador", "seguimiento"}
+
+
+def test_los_formatos_van_aparte_y_el_cuaderno_queda_limpio(base, monkeypatch):
+    SC.escribir_json(SC._ruta("textos/contactos-%s.json" % HOY, base), {"doc": "d"})
+    borradas, avisos = [], []
+
+    class Cuaderno:
+        CUADERNO = "c"
+        asegurar_fuente = staticmethod(lambda doc, titulo: "f1")
+        nb = staticmethod(lambda args, t: borradas.append(args))
+
+        @staticmethod
+        def lanzar(*a):
+            raise RuntimeError("sin cupo")
+    api = lambda metodo, datos, archivo=None: avisos.append(metodo) or {"ok": True}
+    assert M._formato({"canal": "contactos", "tipo": "audio", "fecha": HOY, "automatico": True}, base, api, "1", Cuaderno) is False
+    assert borradas and "f1" in borradas[0] and not avisos
+    SC.pedir_formato("contactos", "audio", HOY.replace("-", ""), base=base)
+    monkeypatch.setattr(M, "_formato", lambda datos, base: True)
+    assert M.ciclo(("contactos",), base=base, ahora=AHORA, preparar_fn=lambda *a, **k: {}) is not None
+    assert list(M.formatos(base)) and not M.formatos(base)
