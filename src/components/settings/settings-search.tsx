@@ -295,6 +295,17 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
         category: "Aurora e IA",
         action: () => openAstrauraConfig("astraura"),
     },
+    {
+        // SEM1223: página propia, no una pestaña de Ajustes.
+        id: "servidores-starseed",
+        label: "Servidores StarSeed y Semillas",
+        keywords: ["servidores", "semillas", "nube", "almacenamiento", "gpu", "neurona virtual", "planes", "limites", "gasto"],
+        tab: "account",
+        description: "Simulador de la capacidad extra opcional: configurador, cartera y límites.",
+        icon: CreditCard,
+        category: "Cuenta y Sincronización",
+        action: () => window.location.assign("/servidores-starseed"),
+    },
 
     // Cuenta y Sincronización
     // (ACT1108B) Sección de primer nivel: la versión de la app y buscar/instalar la versión nueva.

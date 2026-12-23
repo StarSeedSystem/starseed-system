@@ -22,6 +22,8 @@ import {
   type OpcionAbrir,
 } from "@/lib/recursos/opciones-abrir";
 
+import { filaServidorStarseed } from "@/lib/servidores-starseed/abrir";
+
 interface PropiedadesAbrirEn {
   app: AppAbrir;
   ofertas: OfertaNeurona[];
@@ -32,7 +34,8 @@ interface PropiedadesAbrirEn {
 
 export function AbrirEnMenu({ app, ofertas, neuronaPropia, onElegir, clasesBoton }: PropiedadesAbrirEn) {
   const [abierto, setAbierto] = useState(false);
-  const opciones = opcionesAbrir(app, ofertas, neuronaPropia);
+  // La fila de StarSeed va siempre al final: hoy apagada, con su motivo (SEM1223).
+  const opciones = [...opcionesAbrir(app, ofertas, neuronaPropia), filaServidorStarseed()];
   const elegir = (opcion: OpcionAbrir): void => {
     setAbierto(false);
     onElegir(opcion);

@@ -1,4 +1,5 @@
 "use client";
+import { EnlaceServidoresStarseed } from "@/components/servidores-starseed/enlace-servidores-starseed";
 import { useState, type DragEvent } from "react";
 import StoragePanel from "@/components/storage/storage-panel";
 import BackendsNetworkPanel from "@/components/storage/backends-network-panel";
@@ -94,6 +95,7 @@ export default function AlmacenesPage() {
           </p>
           <StoragePanel />
         </div>
+        <EnlaceServidoresStarseed titulo="Almacén en la nube de StarSeed" />
 
         {/* Red descentralizada de servidores y almacenamiento (Adenda 66 §13):
             registra backends y elige primario + réplicas por tipo de recurso. */}

@@ -29,6 +29,8 @@ import {
     Atom,
     // 2026-10-23: Convertir archivos (Filee).
     Replace,
+    // SEM1223: Servidores StarSeed.
+    Cloud,
 } from "lucide-react";
 import type { StarseedApp, LauncherCollection } from "./launcher-types";
 
@@ -488,6 +490,18 @@ export const APP_CATALOG: StarseedApp[] = [
         open: { primary: "route", allowed: ["route", "tab"], route: "/agent?tab=enjambre" },
     },
 
+    {
+        id: "servidores-starseed",
+        name: "Servidores StarSeed",
+        short: "Servidores",
+        description: "Simulador de la capacidad extra y opcional con Semillas. Todavía no hay servidores.",
+        icon: Cloud,
+        accent: "#7DD3FC",
+        category: "sistema",
+        status: "native",
+        open: { primary: "route", allowed: ["route", "tab"], route: "/servidores-starseed" },
+    },
+
     // ── Apps utilitarias / media ─────────────────────────────────
     {
         id: "clima",
@@ -589,7 +603,7 @@ export function getApp(id: string): StarseedApp | undefined {
 export const APP_COLLECTIONS: Record<LauncherCollection, string[]> = {
     // 'starseed' = folder de inicio por defecto (marca + módulos clave)
     starseed: ["nexus", "cafe", "audiomorphic", "omnifrecuencias", "red-mesh", "senales", "canales", "estaciones", "fundamento", "messages", "contactos", "network", "musica", "clima", "imaginacion", "protomolecula"],
-    sistema: ["messages", "contactos", "documentos", "tabla", "dashboard-compartido", "juego", "programa", "escena", "sala-xr", "network", "library", "agent", "astraura-158", "imaginacion", "enjambre", "red-mesh", "senales", "red-feed", "voces", "mando", "poligenesis", "mundo-avatares", "laboratorio", "bots-astral", "protomolecula"],
+    sistema: ["messages", "contactos", "documentos", "tabla", "dashboard-compartido", "juego", "programa", "escena", "sala-xr", "network", "library", "agent", "astraura-158", "imaginacion", "enjambre", "red-mesh", "senales", "red-feed", "voces", "mando", "poligenesis", "mundo-avatares", "laboratorio", "bots-astral", "protomolecula", "servidores-starseed"],
     media: ["musica", "radio", "estaciones", "omnifrecuencias", "audiomorphic", "immersive", "camara", "galeria"],
     custom: [],
 };

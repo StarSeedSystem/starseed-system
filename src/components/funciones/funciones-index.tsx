@@ -161,6 +161,7 @@ const GROUPS: FeatureGroup[] = [
       { label: "Mapa 3D de memorias", route: "/memorias-3d", blurb: "Explora memorias en 3D.", icon: Map },
       { label: "Cerebros", route: "/cerebros", blurb: "Configura y gestiona cerebros.", icon: Cpu },
       { label: "Servidores de cerebro", route: "/servidores", blurb: "Infraestructura de cómputo neural.", icon: Server },
+      { label: "Servidores StarSeed", route: "/servidores-starseed", blurb: "Simulador de capacidad opcional con Semillas; aún sin servidores.", icon: Server },
       { label: "Red 3D de interconexión", route: "/red-3d", blurb: "Visualiza la red completa en 3D.", icon: Network },
       { label: "Wiki OKF", route: "/wiki", blurb: "Open Knowledge Framework.", icon: BookOpen },
     ],

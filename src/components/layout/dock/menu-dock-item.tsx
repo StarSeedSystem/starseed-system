@@ -23,7 +23,7 @@ import type React from "react";
 import { createPortal } from "react-dom";
 import {
   Activity, AppWindow, ArrowLeft, Antenna, Atom, Award, Bell, BookOpen, BookUser, Boxes, Bot, Brain, Calendar,
-  Camera, Cast, CheckCheck, Compass, Download, ExternalLink, Eye, EyeOff, FlaskConical, FolderInput, FolderOutput,
+  Camera, Cast, CheckCheck, Cloud, Compass, Download, ExternalLink, Eye, EyeOff, FlaskConical, FolderInput, FolderOutput,
   Gauge, Images, Info, LayoutGrid, LayoutTemplate, SwatchBook, Library, Lightbulb, Mail, Map, MessageSquarePlus, Mic,
   MoveHorizontal, Network, Palette, PenLine, Pencil, Plus, Radio, RefreshCw, Replace, RotateCw, Rss, Search,
   Settings, ShieldCheck, Smile, Sparkles, Upload, User, Users, Wrench,
@@ -39,6 +39,7 @@ import {
 } from "@/lib/dock/acciones-rapidas";
 import { abrirEstilos } from "@/components/estilos/abrir-estilos";
 import { pedirDisenoIcono, pedirPlantillas } from "@/lib/dock/eventos-dock";
+import { pedirDondeEjecutar } from "@/lib/servidores-starseed/abrir";
 import { APP_CATALOG } from "@/components/dashboard/apps/app-catalog";
 import { DOCK_ICON_MAP, DOCK_FALLBACK_ICON, type DockFolderConfig, type DockItemConfig } from "../dock-config";
 import { ejecutarAccion } from "./acciones-internas";
@@ -310,6 +311,7 @@ export default function MenuDockItem({
                   etiqueta="Abrir en ventana nueva"
                   onClick={() => { if (esRutaMetaGenesis(item.path)) void abrirMetaGenesis(item.path); else { try { window.open(item.path, "_blank", "noopener"); } catch { /* bloqueada */ } } alCerrar(false); }}
                 />
+                <Fila icono={Cloud} etiqueta="Dónde ejecutar…" onClick={() => { pedirDondeEjecutar({ nombre: item.label, abrirAqui: () => irOAbrirMetaGenesis(item.path, navegar) }); alCerrar(false); }} />
                 <Fila icono={Info} etiqueta="Información" onClick={() => setVista("info")} />
                 <Fila icono={MoveHorizontal} etiqueta="Mover en el dock" detalle="Con las flechas ← → · Intro suelta, Esc cancela" onClick={() => { alCerrar(false); alMover(); }} />
                 {carpeta && (
