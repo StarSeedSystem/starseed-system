@@ -136,6 +136,20 @@ class EnDisco(unittest.TestCase):
             self.assertNotIn(b"secreto", f.read())
         self.assertEqual(sorted(os.listdir(self.viva)), [".starseed", "x.gpg"])
 
+    def test_la_lista_de_repositorios_incluye_los_privados_de_las_dos_cuentas(self):
+        def rep(n):
+            return {"full_name": n, "name": n.split("/")[1], "owner": {"login": n.split("/")[0]}, "default_branch": "main"}
+
+        def falsa(o, *a, **k):
+            privado = [rep("b/secreto"), rep("ajena/otro")] if o[2].startswith("user/repos") else [rep("a/publico")] if "users/A/" in o[2] else []
+            return subprocess.CompletedProcess(o, 0, json.dumps(privado), "")
+        self.ctx.cfg = dict(self.ctx.cfg, cuentas_github=["A", "b"], programas=[])
+        with mock.patch.object(U, "orden", falsa):
+            self.assertEqual({x["repo"] for x in U._repos(self.ctx)}, {"a/publico", "b/secreto"})
+            self.ctx.cfg["programas"] = [{"repo": "a/perdido", "nombre": "P", "carpeta": "2-P"}]
+            with self.assertRaisesRegex(RuntimeError, "a/perdido"):
+                U._repos(self.ctx)
+
     def test_el_repositorio_conserva_ramas_borradas_y_trae_lo_de_la_mac(self):
         def git(ruta, *a):
             subprocess.run(["git", "-C", ruta, "-c", "user.name=p", "-c", "user.email=p@p"] + list(a), check=True, capture_output=True)
