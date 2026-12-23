@@ -126,6 +126,7 @@
     "allow-antenas-configurar",
     "allow-fondo-estado",
     "allow-fondo-fijar",
+    "allow-fondo-compartir",
     "allow-fondo-arranque",
     "allow-fondo-pedir-bateria",
     "allow-carpetas-listar",

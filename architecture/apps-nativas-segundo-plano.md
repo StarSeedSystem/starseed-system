@@ -130,6 +130,7 @@ y procese el manifiesto.
 | `CHANGE_WIFI_MULTICAST_STATE` | normal | Recibir los faros (Android descarta el multicast si no se pide) y además es el requisito de Android 14 para el tipo `connectedDevice` |
 | `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE` | normal | Saber si hay Wi-Fi y red |
 | `POST_NOTIFICATIONS` | en ejecución (13+) | La notificación fija. Sin ella el servicio funciona pero la persona no lo ve: la UI lo dice |
+| `WAKE_LOCK` | normal | No dormir la CPU mientras comparte internet, solo enchufado o en uso (INT1222-R) |
 | `RECEIVE_BOOT_COMPLETED` | normal | Arrancar al encender (`connectedDevice` sí puede lanzarse desde el arranque en Android 15) |
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | normal | Abrir el diálogo del sistema para excluir la app de la optimización de batería. **Solo si la persona pulsa el botón**, después de leer por qué (Doze duerme la CPU y los faros se oyen tarde) |
 
@@ -146,7 +147,10 @@ y procese el manifiesto.
   UI diga la verdad.
 - `ArranqueAlEncender` (BOOT_COMPLETED y MY_PACKAGE_REPLACED): si la persona lo dejó encendido,
   arranca el servicio.
-- Sin `WakeLock` permanente: gasta batería y no hace falta con la exclusión de batería.
+- Sin `WakeLock` permanente: gasta batería. La exclusión de batería mantiene viva la app, pero no la CPU: con la pantalla
+  apagada una neurona deja de contestar (medido el 2026-12-22: Maggaphone, 15 minutos). Por eso, solo mientras comparte
+  internet gratuito, `CompartirDespierto` (INT1222-R) toma un bloqueo de CPU de tres minutos si el aparato está enchufado o
+  si otra neurona lo está usando. La página lo renueva cada minuto con `fondo_compartir`; si deja de hacerlo, caduca solo.
 
 ---
 
@@ -318,6 +322,7 @@ la 0.3.0): cualquier página cargada en la ventana puede llamarlos; la ventana s
 | `antenas_config` | todas | `ConfigAntenas` (la guardada) |
 | `antenas_configurar(config)` | todas | `EstadoAntenas` (guarda `antenas.json`, 0600; config ENTERA: leer, cambiar, devolver) |
 | `fondo_estado` / `fondo_fijar(activo)` | todas | `EstadoFondo` |
+| `fondo_compartir(activo, usando)` | todas (solo actúa en Android) | `boolean`: `true` si la app lo tiene en cuenta |
 | `fondo_arranque(activo)` | todas | `EstadoFondo` |
 | `fondo_pedir_bateria` | Android | `EstadoFondo` |
 | `carpetas_listar` / `carpetas_conceder(modo)` / `carpetas_revocar(ruta)` / `carpetas_nas(ruta, activo)` | escritorio (Android: error honesto) | `CarpetaConcedida[]` / `CarpetaConcedida \| null` |

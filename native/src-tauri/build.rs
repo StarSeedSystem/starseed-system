@@ -96,6 +96,7 @@ const COMANDOS_APP: &[&str] = &[
     "antenas_configurar",
     "fondo_estado",
     "fondo_fijar",
+    "fondo_compartir",
     "fondo_arranque",
     "fondo_pedir_bateria",
     "carpetas_listar",
