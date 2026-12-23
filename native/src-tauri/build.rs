@@ -250,6 +250,8 @@ const COMANDOS_APP: &[&str] = &[
     "prestamo_ventana_iniciar",
     "prestamo_ventana_parar",
     "prestamo_ventana_estado",
+    // (UNI1223A) Nombres de las apps abiertas, con diálogo nativo cada vez (para elegir cuáles prestar).
+    "prestamo_apps_abiertas",
     // (SEG1111U) «Acceso al equipo»: estado, pedir (diálogo nativo) y quitar. Solo escritorio.
     "acceso_equipo_estado",
     "acceso_equipo_pedir",

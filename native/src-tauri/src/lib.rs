@@ -1202,6 +1202,7 @@ macro_rules! registrar_comandos {
         prestamo_ventana::prestamo_ventana_iniciar, // SEG1111T
         prestamo_ventana::prestamo_ventana_parar, // SEG1111T
         prestamo_ventana::prestamo_ventana_estado, // SEG1111T
+        prestamo_ventana::prestamo_apps_abiertas, // UNI1223A
         servidor_local::servidor_local_estado,
         servidor_local::servidor_local_actualizar,
         servidor_local::servidor_local_buscar, // AND1114L

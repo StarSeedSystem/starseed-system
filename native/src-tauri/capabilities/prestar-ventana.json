@@ -30,6 +30,7 @@
     "allow-prestamo-ventana-iniciar",
     "allow-prestamo-ventana-parar",
     "allow-prestamo-ventana-estado",
+    "allow-prestamo-apps-abiertas",
     "allow-ventanas-prestables",
     "allow-capturar-ventana",
     "allow-entrada-ventana"
