@@ -1,3 +1,5 @@
+import { EstilosMount } from "@/components/estilos/estilos-mount";
+import { MontajeEstilos } from "@/components/estilos/montaje-estilos";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
@@ -364,6 +366,9 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <AppearanceProvider>
+            {/* Transparencia y tonos elegidos por la persona (EST1222B); sin elección no pinta nada. */}
+            <EstilosMount />
+            <MontajeEstilos />
             <ConfirmProvider>
             <AccountProvider>
             <BoardProvider>

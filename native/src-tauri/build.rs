@@ -92,12 +92,17 @@ const COMANDOS_APP: &[&str] = &[
     "ollama_instalador_descargar",
     "ollama_instalador_cancelar",
     "ollama_instalador_abrir",
+    // (CMP1223A) Programas de otros sistemas (solo escritorio).
+    "compat_estado",
+    "compat_abrir",
+    "compat_parar",
     "antenas_estado",
     "antenas_medir",
     "antenas_config",
     "antenas_configurar",
     "fondo_estado",
     "fondo_fijar",
+    "fondo_compartir",
     "fondo_arranque",
     "fondo_pedir_bateria",
     "carpetas_listar",
@@ -257,6 +262,8 @@ const COMANDOS_APP: &[&str] = &[
     "prestamo_ventana_iniciar",
     "prestamo_ventana_parar",
     "prestamo_ventana_estado",
+    // (UNI1223A) Nombres de las apps abiertas, con diálogo nativo cada vez (para elegir cuáles prestar).
+    "prestamo_apps_abiertas",
     // (SEG1111U) «Acceso al equipo»: estado, pedir (diálogo nativo) y quitar. Solo escritorio.
     "acceso_equipo_estado",
     "acceso_equipo_pedir",

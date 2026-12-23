@@ -2,7 +2,7 @@
 # Prueba de extremo a extremo del Wi-Fi gratuito (INT1222) con espacios de red de Linux: un internet de mentira, una red de
 # casa, dos nodos unidos por la malla (el B sin internet propio) y dos aparatos sin StarSeed OS. Ejecuta los mismos
 # `nodo-linux.sh --servir` y `portal.mjs` que un nodo real; lo único que falta es la radio (hostapd), que aquí es un cable.
-#   sudo bash prueba-red-simulada.sh [navegar|limitada|caminar]   (sin nada, las tres partes; necesita ip, nft, tc, dnsmasq, busybox, curl, ping, node y python3)
+#   sudo bash prueba-red-simulada.sh [navegar|reparto|limitada|telefono|caminar]   (sin nada, todas; necesita ip, nft, tc, dnsmasq, busybox, curl, ping, node y python3)
 set -uo pipefail
 PARTE="${1:-todo}"
 AQUI="$(cd "$(dirname "$0")" && pwd)"
@@ -19,9 +19,9 @@ fin() {
   local p n
   for p in "${PIDS[@]}"; do kill "$p" 2>/dev/null; done
   sleep 1
-  for n in inet casa a b c mallas aire c1 c2; do for p in $(ip netns pids "$P$n" 2>/dev/null); do kill -9 "$p" 2>/dev/null; done; done
+  for n in inet casa a b c mallas aire c1 c2 tel movil isp; do for p in $(ip netns pids "$P$n" 2>/dev/null); do kill -9 "$p" 2>/dev/null; done; done
   wait 2>/dev/null
-  for n in inet casa a b c mallas aire c1 c2; do ip netns del "$P$n" 2>/dev/null; rm -rf "/etc/netns/$P$n"; done
+  for n in inet casa a b c mallas aire c1 c2 tel movil isp; do ip netns del "$P$n" 2>/dev/null; rm -rf "/etc/netns/$P$n"; done
   if [ "$FALLOS" -gt 0 ]; then echo "--- nodo A"; tail -25 "$T/a.log"; echo "--- nodo B"; tail -25 "$T/b.log"; [ ! -f "$T/c.log" ] || { echo "--- nodo C"; tail -25 "$T/c.log"; }; fi
   rm -rf "$T"
 }
@@ -93,7 +93,7 @@ es "acepta" 303 "$(aceptar c1)"
 en c1 curl -s http://10.83.0.1/ | grep -q "window.close()" && bien "al terminar, la ventana se cierra sola" || mal "la ventana no se cierra"
 es "la prueba de su sistema ya pasa, que es lo que cierra la ventana" 200 "$(codigo c1 http://ejemplo.prueba/index.html)"
 es "ya navega" 200 "$(codigo c1 http://ejemplo.prueba/)"
-es "su sistema sabe que ya no hay ventana (RFC 8908)" '{"captive":false,"user-portal-url":"http://10.83.0.1/"}' "$(en c1 curl -s http://10.83.0.1/api/captivo)"
+es "su sistema sabe que ya no hay ventana (RFC 8908)" '{"captive":false,"user-portal-url":"http://10.83.0.1/","starseed":"invitado"}' "$(en c1 curl -s http://10.83.0.1/api/captivo)"
 
 echo "— lo que no debe alcanzar"
 es "la red de casa" 000 "$(codigo c1 http://192.168.50.9/)"
@@ -148,6 +148,84 @@ es "la ventana se abre otra vez" 302 "$(codigo c1 http://ejemplo.prueba/)"
 es "vuelve a aceptar" 303 "$(aceptar c1)"
 fi
 
+if [ "$PARTE" = todo ] || [ "$PARTE" = reparto ]; then
+echo "— se reparte por aparato, no por conexión (INT1222-T)"
+cat >"$T/carga.py" <<'PY'
+# servir IP PUERTO · bajar|subir IP PUERTO CONEXIONES SEGUNDOS [KBPS] → kb/s entre todas, sin contar los dos primeros segundos
+import socket, sys, threading, time
+que, ip, puerto = sys.argv[1], sys.argv[2], int(sys.argv[3])
+TROZO = b"x" * 4096
+def vaciar(s, cuando=lambda n: None):
+    try:
+        while d := s.recv(4096): cuando(len(d))
+    except OSError: pass
+def llenar(s, hasta=9e9, cuando=lambda n: None):
+    try:
+        while time.time() < hasta: cuando(s.send(TROZO))
+    except OSError: pass
+if que == "servir":
+    e = socket.create_server((ip, puerto), backlog=64)
+    while True:
+        s, _ = e.accept()
+        threading.Thread(target=lambda s=s: (llenar if s.recv(1) == b"b" else vaciar)(s), daemon=True).start()
+n, seg, tope = int(sys.argv[4]), float(sys.argv[5]), float(sys.argv[6]) if len(sys.argv) > 6 else 0
+t0, total = time.time(), [0]
+def cuenta(k):
+    if time.time() - t0 > 2: total[0] += k
+    if tope: time.sleep(k * 8 / 1000 / tope)
+def uno():
+    s = socket.create_connection((ip, puerto), 5); s.settimeout(3)
+    if que == "subir": s.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 16384)
+    s.send(b"b" if que == "bajar" else b"s")
+    threading.Timer(t0 + seg - time.time(), lambda: s.shutdown(socket.SHUT_RDWR)).start()
+    if que == "bajar": vaciar(s, cuenta)
+    else: llenar(s, t0 + seg, cuenta)
+h = [threading.Thread(target=uno) for _ in range(n)]
+for x in h: x.start()
+for x in h: x.join()
+print(round(total[0] * 8 / 1000 / (seg - 2)))
+PY
+carga() { local n="$1"; shift; en "$n" python3 "$T/carga.py" "$@"; }
+carga inet servir 45.0.0.10 9000 2>"$T/servir.log" & PIDS+=($!)
+entre() { if [ "$2" -ge "$3" ] && [ "$2" -le "$4" ]; then bien "$1: $2"; else mal "$1: $2 (esperaba entre $3 y $4)"; fi; }
+kill "${NODO[a]}"; wait "${NODO[a]}" 2>/dev/null
+conf a 10.84.0.1 4000 4000 8000 ',"sonda":["45.0.0.10"]'; encender a; hasta 10 listo a
+a_nodo p1 a; a_nodo p2 a; sleep 1; dhcp c1 >/dev/null; dhcp c2 >/dev/null; es "aceptan los dos" "303 303" "$(aceptar c1) $(aceptar c2)"
+dos() { # bajar|subir conexiones-del-segundo
+  carga c1 "$1" 45.0.0.10 9000 8 12 >"$T/r1" & local x=$!; carga c2 "$1" 45.0.0.10 9000 "${2:-1}" 12 >"$T/r2"; wait $x; R1="$(cat "$T/r1")"; R2="$(cat "$T/r2")"; echo "      el primero: $R1 kb/s · el segundo: $R2 kb/s"
+}
+dos bajar; entre "bajando, quien abre una recibe lo mismo que quien abre ocho (% de lo suyo)" $((100 * R2 / (R1 + R2))) 42 58
+entre "y entre los dos no pasan de lo ofrecido (4.000 kb/s)" $((R1 + R2)) 3000 4400
+dos subir; entre "subiendo también (% de lo suyo)" $((100 * R2 / (R1 + R2))) 40 60
+entre "sin pasar de lo ofrecido" $((R1 + R2)) 2800 4400
+entre "si el otro no usa lo suyo, uno solo lo aprovecha" "$(carga c2 bajar 45.0.0.10 9000 1 8)" 3000 4400
+es "uno instala StarSeed OS después de aceptar en la ventana, y la app firma" dentro "$(en c2 node -e 'require(process.argv[1]).entrarWifiGratuito().then(console.log)' "$AQUI/../../native/servidor-local/puerta.cjs")"
+dos bajar 8; entre "y recibe el doble que el que no (% de lo suyo)" $((100 * R2 / (R1 + R2))) 58 74
+
+echo "— lo que el nodo da por la app sale de lo mismo"
+en a python3 "$T/carga.py" servir 192.168.50.2 47071 & PIDS+=($!); sleep 0.5
+carga casa bajar 192.168.50.2 47071 1 14 2500 >"$T/app" & x=$!; sleep 3
+v="$(carga c1 bajar 45.0.0.10 9000 4 10)"; wait $x
+entre "con otra neurona usando $(cat "$T/app") kb/s, queda el resto" "$v" 700 2100
+
+echo "— primero la casa"
+kill "${NODO[a]}"; wait "${NODO[a]}" 2>/dev/null
+conf a 10.84.0.1 8000 8000 8000 ',"sonda":["45.0.0.10"]'; encender a; hasta 10 listo a; sleep 1; dhcp c1 >/dev/null; aceptar c1 >/dev/null
+en inet tc qdisc replace dev puente root handle 1: htb default 1; en inet tc class add dev puente parent 1: classid 1:1 htb rate 10mbit; en inet tc qdisc add dev puente parent 1:1 pfifo limit 200 # la línea: 10 Mb/s
+sleep 12; carga c1 bajar 45.0.0.10 9000 4 40 >/dev/null & x=$!; sleep 6
+carga casa bajar 45.0.0.10 9000 2 20 >"$T/casa" & y=$!; sleep 8
+bytes() { en a cat /sys/class/net/ss-gratis/statistics/tx_bytes; }
+b0="$(bytes)"; sleep 10; b1="$(bytes)"; wait $y
+entre "alguien de casa descarga y se lleva casi toda la línea de 10.000 kb/s" "$(cat "$T/casa")" 6500 10000
+entre "mientras, el Wi-Fi gratuito baja solo" $(((b1 - b0) * 8 / 10000)) 300 2600
+sleep 8; b0="$(bytes)"; sleep 4; b1="$(bytes)"; wait $x
+entre "y al terminar vuelve a subir" $(((b1 - b0) * 8 / 4000)) 5000 8800
+en inet tc qdisc del dev puente root
+kill "${NODO[a]}"; wait "${NODO[a]}" 2>/dev/null
+if en a ip link show ssg-sube >/dev/null 2>&1; then mal "al parar deja restos"; else bien "al parar no deja restos en el nodo"; fi
+conf a 10.84.0.1 12000 4000 8000 ""; encender a; hasta 10 listo a
+fi
+
 if [ "$PARTE" = todo ] || [ "$PARTE" = limitada ]; then
 [ "$PARTE" = todo ] || { a_nodo p1 b; dhcp c1 >/dev/null; es "un aparato navega en B a través de A" "303 200" "$(aceptar c1) $(codigo c1 http://ejemplo.prueba:8080/)"; }
 
@@ -177,9 +255,47 @@ echo calla >"$T/nm/dice"; sleep 2; es "y si el sistema deja de contestar sigue s
 echo no >"$T/nm/dice"; sleep 2; es "cuando dice que ya no hay límite, presta" 303 "$(aceptar c2)"
 fi
 
+if [ "$PARTE" = todo ] || [ "$PARTE" = telefono ]; then
+echo "— a A le llega internet por un teléfono con cable (INT1222-S)"
+kill "${NODO[a]}" 2>/dev/null; wait "${NODO[a]}" 2>/dev/null; en a ip link set wan down
+# teléfono → router de casa → proveedor → internet. El router de la red móvil tiene la MISMA dirección que el de casa.
+for n in tel movil isp; do ip netns add "$P$n"; en "$n" ip link set lo up; done
+cable t1 a usbx tel cable; cable t2 tel wifi casa tel; cable t3 tel datos movil lan; cable t4 casa sale isp casa; cable t5 movil sale isp movil; cable t6 isp fuera inet isp
+par() { en "$1" ip addr add "$2" dev "$3"; }
+par a 10.9.0.2/24 usbx; par tel 10.9.0.1/24 cable; par tel 192.168.60.7/24 wifi; par casa 192.168.60.1/24 tel; par tel 192.168.60.7/24 datos; par movil 192.168.60.1/24 lan
+par casa 10.4.96.2/24 sale; par isp 10.4.96.1/24 casa; par movil 100.64.0.2/24 sale; par isp 100.64.0.1/24 movil; par isp 45.1.0.1/24 fuera; par inet 45.1.0.2/24 isp; par inet 1.1.1.1/32 lo; par inet 9.9.9.9/32 lo
+en a ip route replace default via 10.9.0.1; en casa ip route replace default via 10.4.96.1; en movil ip route replace default via 100.64.0.1; en isp ip route replace default via 45.1.0.2
+for x in tel casa movil isp; do
+  en "$x" sh -c 'echo 1 >/proc/sys/net/ipv4/ip_forward; echo 0 >/proc/sys/net/ipv4/icmp_ratelimit; for f in /proc/sys/net/ipv4/conf/*/rp_filter; do echo 0 >"$f"; done'
+  en "$x" nft 'add table ip s; add chain ip s p { type nat hook postrouting priority 100; }; add rule ip s p masquerade'
+done
+por() { en tel ip route replace default via 192.168.60.1 dev "$1"; en tel sh -c 'echo 1 >/proc/sys/net/ipv4/route/flush'; en tel ip neigh flush all; } # wifi | datos
+plan() { en a node "$AQUI/antenas.mjs" --plan "$T/a.json" | cut -d'|' -f1; }
+por wifi
+CASA="$(en tel node -e 'import(process.argv[2]).then((m) => m.aprenderCasa("wifi", "192.168.60.1")).then(console.log)' - "$AQUI/antenas.mjs")"
+es "desde el Wi-Fi de casa se aprende su camino" "192.168.60.1 10.4.96.1" "$CASA"
+conf a 10.84.0.1 12000 4000 8000 ',"telefonos":["usbx"]'; encender a; hasta 10 listo a; a_nodo p2 a; sleep 1; dhcp c2 >/dev/null
+es "sin permiso escrito, un teléfono no se comparte ni por Wi-Fi" "503 esperar" "$(aceptar c2) $(plan)"
+kill "${NODO[a]}"; wait "${NODO[a]}" 2>/dev/null
+conf a 10.84.0.1 12000 4000 8000 ",\"telefonos\":[\"usbx\"],\"telefonoWifi\":\"$CASA\""; encender a; hasta 10 listo a; sleep 1; dhcp c2 >/dev/null
+es "con permiso y en el Wi-Fi de casa, sí" 303 "$(aceptar c2)"
+es "y se navega por él" 200 "$(codigo c2 http://ejemplo.prueba:8080/)"
+en tel iptables -t mangle -A PREROUTING -i cable -j TTL --ttl-inc 1 2>/dev/null && { es "también si el teléfono no cuenta como salto" esperar "$(plan)"; en tel iptables -t mangle -F PREROUTING; }
+en casa iptables -A FORWARD -m statistic --mode random --probability 0.3 -j DROP; en casa iptables -A OUTPUT -p icmp -m statistic --mode random --probability 0.3 -j DROP
+n0="$(grep -c "en pausa" "$T/a.log")"; sleep 15; es "con la señal mala, tres de cada diez perdidos, no se asusta" "$n0" "$(grep -c "en pausa" "$T/a.log")"
+en casa iptables -F
+por datos; t0=$(date +%s%N)
+hasta 12 bash -c "ip netns exec ${P}c2 curl -s -m2 http://10.83.0.1/ | grep -q 'ha salido del Wi-Fi'" && bien "al pasar a datos móviles deja de compartir ($((($(date +%s%N) - t0) / 1000000)) ms), y la ventana dice por qué" || mal "sigue compartiendo con los datos del teléfono"
+es "lo que estaba abierto también se corta" 000 "$(codigo c2 http://ejemplo.prueba:8080/)"
+es "aunque el router móvil tenga la misma dirección que el de casa, el nodo suelta el teléfono" datos "$(plan)"
+por wifi; hasta 12 bash -c "[ \"\$(ip netns exec ${P}c2 curl -s -o /dev/null -m2 -w '%{http_code}' http://ejemplo.prueba:8080/)\" = 200 ]" && bien "de vuelta en el Wi-Fi, sigue solo" || mal "no vuelve al volver al Wi-Fi"
+kill "${NODO[a]}"; wait "${NODO[a]}" 2>/dev/null
+en a ip link set usbx down; en a ip link set wan up; en a ip route replace default via 192.168.50.1; en casa ip route replace default via 192.168.50.1
+fi
+
 if [ "$PARTE" = todo ] || [ "$PARTE" = caminar ]; then
 echo "— camina por tres nodos, cada uno con su propio internet, sin cortar nada (INT1222-H)"
-for n in a b; do kill "${NODO[$n]}"; wait "${NODO[$n]}" 2>/dev/null; en "$n" ip link set mesh down; done
+for n in a b; do kill "${NODO[$n]}" 2>/dev/null; wait "${NODO[$n]}" 2>/dev/null; en "$n" ip link set mesh down; done
 for n in c mallas; do ip netns add "$P$n"; en "$n" ip link set lo up; done
 en mallas ip link add malla type bridge; en mallas ip link set malla up
 cable 8 inet lan3 b wan; cable 9 inet lan4 c wan; cable c aire rc c radio

@@ -1,14 +1,19 @@
 //! (DIR1129B) Un pánico de Rust ya no mata la app en silencio.
 //!
-//! El perfil de distribución usa `panic = "abort"` y quita los símbolos: de un cierre inesperado solo quedaba un informe del
-//! sistema con direcciones sin nombre. Así cayó dos veces la 0.5.1-prueba.70 en la Mac (28-11 17:57 y 29-11 08:05, las dos
-//! en un hilo de tokio) y no se pudo saber por qué; la segunda vez la app se quedó cerrada.
+//! El perfil de distribución quita los símbolos: de un cierre inesperado solo quedaba un informe del sistema con
+//! direcciones sin nombre. Así cayó dos veces la 0.5.1-prueba.70 en la Mac (28-11 17:57 y 29-11 08:05, las dos en un hilo
+//! de tokio) y no se pudo saber por qué; la segunda vez la app se quedó cerrada.
+//!
+//! (CIE1223A) Un mensaje «panic in a function that cannot unwind» en un hilo de tokio de la Mac era una excepción de WebKit
+//! que wry ya captura, pero el perfil usaba `panic = "abort"` y la captura cerraba la app. Ahora el perfil es "unwind": un
+//! pánico acaba con su hilo o su tarea, no con la app, y deja igual su línea.
 //!
 //! · El gancho deja UNA línea (hora, versión, hilo, archivo:línea y mensaje) en `panico.log`, junto a `enlaces.log`.
 //!   No toma ningún cerrojo de la app: el hilo que cae puede tenerlo cogido.
 //! · Al arrancar, lo que dejó el cierre anterior pasa a `enlaces.log` (de ahí lo recoge el registro espejo) y el archivo se
 //!   guarda como `panico.anterior.log`.
-//! · No cambia qué pasa después del pánico: se llama al gancho que hubiera y el proceso aborta como antes.
+//! · No cambia qué pasa después del pánico: se llama al gancho que hubiera. La línea puede ser de un hilo que cayó sin
+//!   cerrar la app: por eso en `enlaces.log` sale como «panico-anterior» y no como un cierre seguro.
 
 use std::path::PathBuf;
 use std::sync::OnceLock;
@@ -94,7 +99,7 @@ pub fn al_arrancar(carpeta: Option<PathBuf>, version: String) {
     let Ok(texto) = std::fs::read_to_string(&ruta) else { return };
     let lineas = ultimas(&texto, LINEAS_AL_REGISTRO);
     if !lineas.is_empty() {
-        crate::ble::ble_registro_anexar(lineas.iter().map(|l| format!("app cierre-anterior {l}")).collect());
+        crate::ble::ble_registro_anexar(lineas.iter().map(|l| format!("app panico-anterior {l}")).collect());
     }
     let _ = std::fs::rename(&ruta, c.join(ARCHIVO_ANTERIOR));
 }
@@ -110,6 +115,14 @@ mod pruebas {
         let rara = linea("t", "v", "hilo con espacios", "a b:1", "uno\ndos\r\ttres");
         assert!(!rara.contains('\n') && !rara.contains('\r') && !rara.contains('\t'));
         assert!(rara.contains("hilo=hilo_con_espacios") && rara.contains("lugar=a_b:1") && rara.ends_with("mensaje=uno dos  tres"));
+    }
+
+    #[test]
+    fn el_perfil_de_distribucion_no_cierra_la_app_por_una_excepcion_ya_capturada() {
+        // `cargo test` siempre compila con "unwind": lo único que puede avisar de que vuelve el cierre es leer el perfil.
+        let perfil = include_str!("../Cargo.toml").split("[profile.release]").nth(1).expect("falta [profile.release]");
+        let panico = perfil.lines().find_map(|l| l.trim().strip_prefix("panic =")).map(str::trim);
+        assert_eq!(panico, Some("\"unwind\""));
     }
 
     #[test]

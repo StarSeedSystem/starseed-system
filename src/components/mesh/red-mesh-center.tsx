@@ -15,7 +15,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { RadioTower, Settings2, ExternalLink } from "lucide-react";
+import { AppWindow, RadioTower, Settings2, ExternalLink } from "lucide-react";
 import { MeshControlPanel } from "@/components/mesh/mesh-control-panel";
 import { MapaSenales } from "@/components/mesh/mapa-senales/mapa-senales";
 import { DetectedSignalsPanel } from "@/components/mesh/detected-signals-panel";
@@ -27,6 +27,7 @@ import { CamrPanel } from "@/components/mesh/camr-panel";
 import { startMeshSubsystem } from "@/ai/astraura/mesh";
 // Malla de neuronas (Ola 366): dispositivos StarSeed auto-vinculados por
 // WebRTC — DISTINTO de los peers de radio LoRa que pinta PeersPanel arriba.
+import { PanelAppsPrestables } from "@/components/apps-remotas/panel-apps-prestables";
 import { MallaNeuronasPanel } from "@/components/network/malla-neuronas-panel";
 import { crearAdaptadorMeshtastic, crearAdaptadorSimulado, crearAdaptadorAgente } from "@/ai/astraura/mesh/camr/enlaces";
 import { CONFIG_DEFECTO, crearEstado, cicloBucle, registrarDecision, medirTodos, pasoRecomendar } from "@/ai/astraura/mesh/camr/bucle";
@@ -142,6 +143,16 @@ export function RedMeshCenter({ embedded = false, showMap = true, showPrivacy = 
         </h2>
         <div className="rounded-2xl border border-white/10 bg-black/20 p-3">
           <MallaNeuronasPanel />
+        </div>
+      </section>
+
+      {/* 8 · Apps entre neuronas (UNI1223A): usar aquí las que corren en otra, y elegir cuáles presta esta. */}
+      <section>
+        <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-white/85">
+          <AppWindow className="h-4 w-4 text-sky-300" /> Apps entre tus neuronas
+        </h2>
+        <div className="rounded-2xl border border-white/10 bg-black/20 p-3">
+          <PanelAppsPrestables />
         </div>
       </section>
     </div>

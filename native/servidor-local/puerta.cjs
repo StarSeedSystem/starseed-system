@@ -220,13 +220,14 @@ async function entrarWifiGratuito(interfaces = os.networkInterfaces, pedir = ped
   if (!mias.some((ip) => WIFI_GRATUITO.red.test(ip)) || mias.includes(WIFI_GRATUITO.puerta)) return "fuera";
   const c = await pedir("GET", "/api/captivo");
   if (!c || typeof c.captive !== "boolean") return "fuera"; // otra red con las mismas direcciones
-  if (!c.captive) return "dentro";
+  if (!c.captive && c.starseed !== "invitado") return "dentro";
+  const siNo = c.captive ? "no" : "dentro"; // ya navegaba sin la app: solo se queda sin la capacidad de más
   const r = await pedir("GET", "/instalado/reto");
-  if (!r || !/^[\w-]{20,64}$/.test(r.reto) || !/^[0-9a-f]{2}(:[0-9a-f]{2}){5}$/i.test(r.mac)) return "no";
+  if (!r || !/^[\w-]{20,64}$/.test(r.reto) || !/^[0-9a-f]{2}(:[0-9a-f]{2}){5}$/i.test(r.mac)) return siNo;
   const { publicKey, privateKey } = crypto.generateKeyPairSync("ed25519");
   const firma = crypto.sign(null, Buffer.from(`starseed-internet-gratuito|${r.reto}|${r.mac}`), privateKey).toString("base64");
   const f = await pedir("POST", "/instalado", JSON.stringify({ reto: r.reto, clave: publicKey.export({ format: "der", type: "spki" }).toString("base64"), firma }));
-  return f && f.ok === true ? "dentro" : "no";
+  return f && f.ok === true ? "dentro" : siNo;
 }
 
 /** INT1222-C · Linux: guarda (o quita) el Wi-Fi gratuito para que se conecte solo, siempre por detrás de cualquier otro. */

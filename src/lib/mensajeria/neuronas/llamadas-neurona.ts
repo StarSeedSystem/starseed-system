@@ -269,12 +269,12 @@ export async function llamarANeurona(o: {
             neurona: conv.destino.neuronDeviceId ?? null,
             // (LLA1110D) Sin internet: id local y solo el enlace directo.
             sinServidor: sinServidor || !red.internet,
-            avisar: async (sesion) => {
+            avisar: async (sesion, nodo) => {
                 // ICE1114S · Solo «confirmado» (acuse del otro lado) cuenta como entregado; «enviado» se reintenta, con el MISMO
                 // mensaje (mismo id: quien ya lo tiene vuelve a acusar y no vuelve a sonar) por la mejor vía de cada momento.
                 aviso = aviso && aviso.estado !== "fallido"
                     ? await reenviarMensajeNeurona(aviso)
-                    : await enviarANeurona({ clave: conv.clave, destino: conv.destino, texto: "", llamada: { ...llamada, sesion }, urgente: true });
+                    : await enviarANeurona({ clave: conv.clave, destino: conv.destino, texto: "", llamada: { ...llamada, sesion, ...(nodo ? { nodo } : {}) }, urgente: true });
                 if (aviso.estado === "confirmado") return true;
                 return aviso.estado === "enviado" ? "enviado" : false;
             },
@@ -416,6 +416,7 @@ export async function timbreDeNeurona(o: { clave: string; cuerpo: CuerpoNeurona 
             silenciado: false,
             llegada: Date.now(),
             ...(o.cuerpo.de.n ? { neurona: o.cuerpo.de.n } : {}),
+            ...(ll.nodo ? { nodo: ll.nodo } : {}),
         });
         void vigilarSistema(o.clave, o.cuerpo.mid, ll.sesion);
         anotar(`suena timbres=${store.leerLlamadas().timbres.length}`);

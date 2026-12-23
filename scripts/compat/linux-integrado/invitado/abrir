@@ -1,0 +1,12 @@
+#!/bin/sh
+# abrir <archivo> [argumentos]: ejecuta un programa de Linux o un guion con lo que le corresponde.
+f="$1"; [ -e "$f" ] || { echo "No encuentro $f"; exit 127; }; shift
+case "$f" in
+  *.py) exec python3 "$f" "$@";;
+  *.sh) exec sh "$f" "$@";;
+esac
+if [ "$(head -c 4 "$f" | tail -c 3)" = ELF ]; then
+  a=$(dd if="$f" bs=1 skip=18 count=1 2>/dev/null | hexdump -e '1/1 "%02x"')
+  [ "$a" = 03 ] || { echo "Este programa es de otro procesador. El Linux integrado solo corre programas de Intel de 32 bits."; exit 126; }
+fi
+cp "$f" /tmp/programa && chmod +x /tmp/programa && exec /tmp/programa "$@"

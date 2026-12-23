@@ -22,8 +22,9 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Battery, Bot, CloudUpload, Gauge, Layers, LogIn, Moon, MousePointerClick, RadioTower, Settings, Sparkles, Sun, SunDim, Video, Zap, Leaf, SlidersHorizontal, Wand2 } from "lucide-react";
+import { Battery, Bot, CloudUpload, Gauge, Layers, LogIn, Moon, MousePointerClick, RadioTower, Settings, Sparkles, Sun, SunDim, Video, Zap, Leaf, SlidersHorizontal, Wand2, Palette } from "lucide-react";
 import { useTheme } from "next-themes";
+import { abrirEstilos } from "@/components/estilos/abrir-estilos";
 import { cn } from "@/lib/utils";
 import { useAppearance } from "@/context/appearance-context";
 import { hasStarseedSession, pushPreferences } from "@/lib/settings-sync";
@@ -383,6 +384,13 @@ export function QuickSettingsTab() {
                         sub={`${etiquetaDelFondo(config.background)} · variante, partículas y ciclo`}
                         onClick={() => pedirSeccion("home")}
                         testId="fila-atmosfera"
+                    />
+                    <FilaAcceso
+                        icono={Palette}
+                        titulo="Estilos"
+                        sub="Iconos, menús, transparencia y tonos"
+                        onClick={() => abrirEstilos()}
+                        testId="fila-estilos"
                     />
                     <TarjetaXR />
                     <FilaAcceso

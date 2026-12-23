@@ -84,6 +84,13 @@ const TarjetaRedReticulum = dynamic(
   { ssr: false },
 );
 
+// NEN1222J · «Servidor de tus llamadas y estaciones»: elegir por dónde van las sesiones
+// y medir tus nodos propios. Perezosa: no pesa hasta abrir la pestaña «Conexiones».
+const AjustesNodos = dynamic(
+  () => import("@/components/nodos-encuentro/ajustes-nodos").then((m) => m.AjustesNodos),
+  { ssr: false },
+);
+
 const ROUTE_OPTIONS: Array<{ id: PreferredRoute; label: string; hint: string }> = [
   { id: "auto", label: "Auto", hint: "el router inteligente decide por clase de tráfico" },
   { id: "wifi", label: "Router externo", hint: "prioriza la red convencional" },
@@ -366,6 +373,7 @@ export function ConnectionsCenter({ compact = false }: { compact?: boolean }) {
         <div data-testid="hub-conexiones" className="space-y-3">
           <MallaNeuronasPanel compact={compact} />
           <VincularSinInternet compact={compact} />
+          <AjustesNodos compact={compact} />
         </div>
       ) : tab === "senales" ? (
         <SignalsCenter embedded compact={compact} />

@@ -22,6 +22,9 @@ import { formatoDeIcono } from "./desktop-tipos";
 import { cn } from "@/lib/utils";
 import type { DesktopIcon, DesktopIconSize } from "./desktop-store";
 import { getApp } from "@/components/dashboard/apps/app-catalog";
+import { usePerfilIconos } from "@/lib/dock/iconos/almacen";
+import { disenoDeApp } from "@/lib/dock/iconos/diseno-app";
+import { IconoDock } from "@/components/layout/dock/iconos/icono-dock";
 import { DesktopWidgetHost, widgetAccent } from "./desktop-widget-host";
 import { DesktopWidgetConfigPanel } from "./desktop-widget-config-panel";
 import { FileThumb, hasRichThumb } from "./desktop-thumbs";
@@ -143,6 +146,7 @@ export function DesktopIconTile({
     const [imgFailed, setImgFailed] = useState(false);
     const [configAt, setConfigAt] = useState<{ x: number; y: number } | null>(null);
     const gearTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+    const perfilIconos = usePerfilIconos();
     const { iconUrl, Lucide, accent } = resolveIconVisual(icon);
     const px = compact ? ICON_TILE_PX.sm : ICON_TILE_PX[icon.size];
     const labelW = compact ? ICON_LABEL_W.sm : ICON_LABEL_W[icon.size];
@@ -251,7 +255,24 @@ export function DesktopIconTile({
     // Los ARCHIVOS con miniatura real la enseñan aquí también (H-4): la placa
     // deja de ser un icono genérico y pasa a ser una ventana a su contenido.
     const showImg = Boolean(iconUrl) && !imgFailed;
+    // Las apps siguen la plantilla de iconos del perfil, como el dock y el lanzador (EST1222B); un icono con
+    // imagen o color puestos a mano en este escritorio los conserva.
+    const app = icon.kind === "app" && icon.refId ? getApp(icon.refId) : undefined;
+    const diseno = app && (!icon.accent || icon.accent === app.accent) && (!icon.iconUrl || icon.iconUrl === app.iconUrl) ? disenoDeApp(app, perfilIconos) : null;
     const useFileThumb = icon.kind === "file" && !showImg && hasRichThumb(icon);
+    if (diseno) {
+        return (
+            <div className="flex flex-col items-center" style={{ width: labelW }}>
+                <div
+                    style={{ width: px, height: px }}
+                    className={cn("relative transition-[filter] duration-200", selected ? "drop-shadow-[0_0_10px_rgba(56,189,248,0.85)]" : "drop-shadow-[0_4px_8px_rgba(0,0,0,0.35)]")}
+                >
+                    <IconoDock diseno={diseno} icono={Lucide} />
+                </div>
+                <IconLabel icon={icon} selected={selected} renaming={renaming} onRenameCommit={onRenameCommit} onRenameCancel={onRenameCancel} compact={compact} />
+            </div>
+        );
+    }
     return (
         <div className="flex flex-col items-center" style={{ width: labelW }}>
             <div

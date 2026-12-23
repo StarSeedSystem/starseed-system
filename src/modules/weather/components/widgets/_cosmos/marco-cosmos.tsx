@@ -6,7 +6,7 @@
 import * as React from "react";
 import type { LucideIcon } from "lucide-react";
 import type { EstadoFuente } from "@/modules/weather/datos/hooks";
-import { CargandoClima, ErrorClima, MenuClima, RotuloClima, type AccionExtra, type InfoMarco } from "../_clima/piezas";
+import { CabeceraClima, CargandoClima, ErrorClima, MenuClima, type AccionExtra, type InfoMarco } from "../_clima/piezas";
 
 export const RUTA_COSMOS = "/atmosphere";
 
@@ -21,15 +21,12 @@ export function CabeceraCosmos({ info, titulo, subtitulo, icono: Icono, alActual
     info: InfoMarco; titulo: string; subtitulo?: string; icono: LucideIcon; alActualizar: () => void; extra?: AccionExtra[]; conUbicacion?: boolean;
 }) {
     return (
-        <div className="flex min-w-0 items-center gap-2">
-            <Icono aria-hidden className="size-4 shrink-0" style={{ color: info.acento }} />
-            <div className="min-w-0 flex-1">
-                <RotuloClima>{titulo}</RotuloClima>
-                {subtitulo && (info.base === "m" || info.base === "l" || info.base === "xl") && <span className="block truncate text-[11px] text-white/60" title={subtitulo}>{subtitulo}</span>}
-            </div>
-            {info.base !== "micro" && (
+        <CabeceraClima
+            info={info} titulo={titulo} subtitulo={subtitulo} icono={Icono}
+            detalle={subtitulo && (info.base === "m" || info.base === "l" || info.base === "xl") && <span className="block truncate text-[11px] text-white/60" title={subtitulo}>{subtitulo}</span>}
+            acciones={info.base !== "micro" && (
                 <MenuClima info={info} conUnidades={false} conUbicacion={conUbicacion} ruta={RUTA_COSMOS} rutaEtiqueta="Abrir el clima espacial" alActualizar={alActualizar} extra={extra} />
             )}
-        </div>
+        />
     );
 }

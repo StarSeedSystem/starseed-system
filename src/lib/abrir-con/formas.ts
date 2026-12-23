@@ -1,7 +1,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 // Otras formas de abrir un archivo · enganche (ABR1223)
-// Aquí solo está el hueco: quien sabe ejecutar programas de otros sistemas (src/lib/compat) se registra al cargar.
-// Sin nadie registrado, la ventana sigue ofreciendo convertir y los programas sugeridos.
+// De fábrica responde src/lib/compat (programas de otros sistemas, ./programas.ts), cargado a demanda. Quien decida
+// mejor se registra en su lugar. Sin formas, la ventana sigue ofreciendo convertir y los programas sugeridos.
 // ════════════════════════════════════════════════════════════════════════════
 
 export type EstadoForma = "listo" | "instalable" | "en-otra-neurona" | "no-posible";
@@ -19,6 +19,9 @@ export interface FormaDeAbrir {
     capa?: "privada-local" | "privada-remota" | "grupo" | "publica";
     saleDelAparato?: boolean;
     recomendada?: boolean;
+    /** Si es «instalable»: página oficial y orden exacta de terminal. */
+    enlace?: string;
+    orden?: string;
 }
 
 /** ¿El archivo tiene que salir de este aparato para abrirse así? Ante la duda, sí: entonces se pregunta. */
@@ -31,14 +34,24 @@ export interface ArchivoParaForma {
     mime?: string;
     tamano?: number;
     ruta?: string;
+    /** Lee el archivo entero. Solo se llama si la forma lo necesita: un sistema entero no cabe en memoria. */
+    leer?: () => Promise<Blob>;
+}
+
+export interface ArchivoCambiado {
+    ruta?: string;
     blob?: Blob;
+    nombre: string;
 }
 
 export interface ResultadoForma {
     ok: boolean;
+    /** Por qué no salió o, si salió, lo que escribió el programa. */
     motivo?: string;
     /** El archivo tal como quedó tras editarlo en ese programa. */
-    cambiado?: { ruta?: string; blob?: Blob; nombre: string };
+    cambiado?: ArchivoCambiado;
+    /** Todos los que cambió o creó, si fueron varios. */
+    cambiados?: ArchivoCambiado[];
 }
 
 export interface ProveedorFormas {
@@ -46,7 +59,11 @@ export interface ProveedorFormas {
     abrir(f: FormaDeAbrir, a: ArchivoParaForma): Promise<ResultadoForma>;
 }
 
-let proveedor: ProveedorFormas | null = null;
+const programas: ProveedorFormas = {
+    formas: async (a) => (await import("./programas")).formas(a),
+    abrir: async (f, a) => (await import("./programas")).abrir(f, a),
+};
+let proveedor: ProveedorFormas | null = programas;
 
 export function registrarFormasDeAbrir(p: ProveedorFormas | null): void {
     proveedor = p;

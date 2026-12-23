@@ -218,6 +218,7 @@ export const DOCK_PRESETS: DockItemConfig[] = [
   { id: 'contactos',     label: 'Contactos',           iconKey: 'BookUser',        path: '/contactos',             color: 'emerald', enabled: true,  origin: 'preset' },
   // Apps en vivo (2026-09-28): disponibles para añadir al dock; no se encienden solas.
   { id: 'documentos',   label: 'Documentos',          iconKey: 'FileText',        path: '/documentos',            color: 'cyan',    enabled: false, origin: 'preset' },
+  { id: 'otros-sistemas', label: 'Programas de otros sistemas', iconKey: 'Boxes',  path: '/otros-sistemas',        color: 'emerald', enabled: false, origin: 'preset' },
   { id: 'tablas',       label: 'Tablas',              iconKey: 'Table2',          path: '/tabla',                 color: 'emerald', enabled: false, origin: 'preset' },
   { id: 'paneles-compartidos', label: 'Paneles compartidos', iconKey: 'LayoutDashboard', path: '/dashboard-compartido', color: 'cyan', enabled: false, origin: 'preset' },
   { id: 'juegos',       label: 'Juegos',              iconKey: 'Gamepad2',        path: '/juego',                 color: 'emerald', enabled: false, origin: 'preset' },

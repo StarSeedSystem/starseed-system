@@ -26,7 +26,7 @@ import { MAX_SVG_CARACTERES, sanearSvg } from "./sanear-svg";
 
 export const VERSION_DISENO = 1 as const;
 
-export const FORMAS_ICONO = ["circulo", "cuadrado-suave", "gota", "hexagono", "flor", "rombo", "escudo"] as const;
+export const FORMAS_ICONO = ["circulo", "cuadrado-suave", "gota", "hexagono", "flor", "rombo", "escudo", "octagono", "hoja", "arco", "nube", "estrella", "pixel"] as const;
 export type FormaIcono = (typeof FORMAS_ICONO)[number];
 
 export const ETIQUETA_FORMA: Record<FormaIcono, string> = {
@@ -37,6 +37,12 @@ export const ETIQUETA_FORMA: Record<FormaIcono, string> = {
     flor: "Flor",
     rombo: "Rombo",
     escudo: "Escudo",
+    octagono: "Octágono",
+    hoja: "Hoja",
+    arco: "Arco",
+    nube: "Nube",
+    estrella: "Estrella",
+    pixel: "Píxel",
 };
 
 export type FondoIcono =
@@ -87,6 +93,8 @@ export interface PerfilIconos {
     plantilla: PlantillaIconos | null;
     /** Epoch ms del último cambio (informativo). */
     actualizado: number;
+    /** La plantilla se queda en el dock; las apps (lanzador, escritorios) siguen como siempre. Ausente = también las apps. */
+    soloDock?: true;
 }
 
 /** Lo mínimo que necesita este módulo de un item del dock (el tipo fuerte vive en `dock-config.ts`). */
@@ -352,7 +360,7 @@ export function normalizarPerfil(entrada: unknown): PerfilIconos {
     if (!esObjeto(entrada)) return perfilVacio();
     const plantilla = entrada.plantilla == null ? null : normalizarPlantilla(entrada.plantilla);
     const actualizado = typeof entrada.actualizado === "number" && Number.isFinite(entrada.actualizado) ? entrada.actualizado : 0;
-    return { v: VERSION_DISENO, plantilla, actualizado };
+    return { v: VERSION_DISENO, plantilla, actualizado, ...(entrada.soloDock === true ? { soloDock: true as const } : {}) };
 }
 
 /** Un `id` estable y legible: `nombre-en-minusculas-xxxx`. */

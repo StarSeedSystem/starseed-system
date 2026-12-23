@@ -215,6 +215,7 @@ export function ControlCenter() {
         // sus hijos.
         <div
             data-testid="control-center"
+            data-menu-superficie=""
             className={cn(
                 "pointer-events-auto relative flex flex-col overflow-hidden border border-amber-300/20 bg-black/80 text-amber-50 shadow-2xl ring-1 ring-white/5 backdrop-blur-3xl",
                 // Rellena el panel de la cortina en todos los tamaños: el panel decide el ancho y el
@@ -229,8 +230,8 @@ export function ControlCenter() {
             )}
         >
             {/* Tinte ámbar + flor de la vida muy tenue (contenidos en el panel, fijos mientras se desplaza) */}
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-bl from-amber-950/45 via-transparent to-yellow-900/10" />
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+            <div data-menu-fondo="" aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-bl from-amber-950/45 via-transparent to-yellow-900/10" />
+            <div data-menu-fondo="" aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
                 <FlorDeLaVida className="absolute -right-28 -top-24 h-[26rem] w-[26rem] text-amber-300/[0.07] motion-safe:animate-[spin_240s_linear_infinite]" />
                 <FlorDeLaVida className="absolute -bottom-28 -left-28 h-[22rem] w-[22rem] text-yellow-200/[0.05]" />
             </div>
@@ -261,7 +262,7 @@ export function ControlCenter() {
                             onScroll={updateScrollHints}
                             className="custom-scrollbar h-full overflow-y-auto overflow-x-hidden overscroll-contain"
                         >
-                            <div ref={contentRef} className="px-4 pb-6 pt-2 md:px-5">
+                            <div ref={contentRef} data-menu-cuerpo="" className="px-4 pb-6 pt-2 md:px-5">
                                 {editorOpen && (
                                     <OrganizadorSecciones
                                         filas={filasOrganizador}

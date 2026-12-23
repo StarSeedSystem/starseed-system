@@ -1,0 +1,27 @@
+/* Barrido del radar de los widgets (EST1222B): solo gira un trazo, sin repintar el resto. */
+.barrido {
+  transform-box: view-box;
+  transform-origin: center;
+  animation: barrer 7s linear infinite;
+}
+
+.latido {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: latir 2.8s ease-out infinite;
+}
+
+@keyframes barrer {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes latir {
+  0% { transform: scale(0.8); opacity: 0.55; }
+  70%, 100% { transform: scale(2.1); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .barrido, .latido { animation: none; }
+}
+
+:global(html[data-perf="eco"]) :is(.barrido, .latido) { animation: none; }

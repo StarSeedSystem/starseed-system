@@ -13,11 +13,11 @@ import { BOTON, CAMPO } from "./estilo";
 
 interface Fila { id: string; nombre: string; detalle?: string; icono: typeof Cpu; enviar: (f: File) => Promise<ResultadoEnvio>; ver: string }
 
-export function PanelCompartir({ archivo }: { archivo: ArchivoEntrante }) {
+export function PanelCompartir({ archivo, buscar = "" }: { archivo: ArchivoEntrante; buscar?: string }) {
     const router = useRouter();
     const [neuronas, setNeuronas] = useState<ConversacionNeurona[] | null>(null);
     const [chats, setChats] = useState<ChatParaCompartir[] | null>(null);
-    const [busca, setBusca] = useState("");
+    const [busca, setBusca] = useState(buscar);
     const [ocupado, setOcupado] = useState<string | null>(null);
     const [hechos, setHechos] = useState<Record<string, ResultadoEnvio>>({});
     const [aviso, setAviso] = useState<string | null>(null);

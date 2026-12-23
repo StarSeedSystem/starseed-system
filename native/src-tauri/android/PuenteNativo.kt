@@ -52,6 +52,7 @@ object Archivos {
     const val PETICION = "peticion.json"
     const val SERVICIO = "servicio.json"
     const val RESUMEN = "estado-antenas.json"
+    const val COMPARTIR = "compartir.json"
 
     fun leer(ctx: Context, nombre: String): JSONObject? {
         return try {

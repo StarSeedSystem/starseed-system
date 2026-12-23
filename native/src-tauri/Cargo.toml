@@ -218,5 +218,8 @@ windows = { version = "0.62", features = [
 codegen-units = 1
 lto = true
 opt-level = "s"
-panic = "abort"
+# (CIE1223A) "unwind" y no "abort": en macOS, wry captura con `objc2::exception::catch` la excepción que lanza WebKit cuando
+# una página se recarga mientras se le sirve un archivo. Con "abort" esa captura no existe y la app entera se cerraba
+# (seis informes del 21 y 22-12). En Android hace que los `catch_unwind` de los puentes JNI sirvan de algo.
+panic = "unwind"
 strip = true

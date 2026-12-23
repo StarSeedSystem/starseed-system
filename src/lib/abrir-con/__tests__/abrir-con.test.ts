@@ -79,6 +79,7 @@ describe("lista y otras formas", () => {
     expect(leerEntrantes().map((a) => a.nombre)).toEqual(["uno.txt"]);
   });
   it("sin nadie registrado no hay formas, y un fallo ajeno no rompe la ventana", async () => {
+    registrarFormasDeAbrir(null);
     expect(await formasPara({ nombre: "a.exe" })).toEqual([]);
     const f = { motor: "wine", titulo: "Wine", estado: "listo" as const, motivo: "" };
     registrarFormasDeAbrir({ formas: () => [f], abrir: async () => { throw new Error("sin sitio"); } });

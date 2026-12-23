@@ -49,8 +49,9 @@ Neuronas › «Abrir con StarSeed OS».
 
 ## 5. Con qué programa y dónde se abre
 
-Esta ventana no lo decide. Quien lo sabe se registra con `registrarFormasDeAbrir({ formas, abrir })` (`src/lib/abrir-con/formas.ts`):
-`src/lib/compat` (programas de otros sistemas) y el resolutor de aplicaciones universales. La lista se pinta en el orden en que llega. Si
+Esta ventana no lo decide. De fábrica responde `src/lib/compat` (programas de otros sistemas) a través de `src/lib/abrir-con/programas.ts`; el
+resolutor de aplicaciones universales puede ponerse en su lugar con `registrarFormasDeAbrir({ formas, abrir })` (`src/lib/abrir-con/formas.ts`).
+El Linux integrado recibe los bytes y los motores de la app, la ruta. Lo que se puede instalar enseña su página oficial y su orden. La lista se pinta en el orden en que llega. Si
 la forma saca el archivo del aparato (`saleDelAparato`, otra neurona, nodo o nube), se dice adónde va y `abrirConForma` se niega sin el sí.
 
 ## 6. Comprobado y pendiente

@@ -30,6 +30,8 @@ export function VentanaAbrirCon() {
     const lista = useSyncExternalStore(suscribirEntrantes, leerEntrantes, () => VACIA);
     const [elegido, setElegido] = useState<string | null>(null);
     const [panel, setPanel] = useState<(typeof PANELES)[number]["id"]>("guardar");
+    /** Neurona a la que se va a enviar, si se llega desde «Otras formas». */
+    const [destino, setDestino] = useState("");
     const [encima, setEncima] = useState(false);
     const entrada = useRef<HTMLInputElement>(null);
     const primero = lista[0]?.id ?? null;
@@ -90,15 +92,15 @@ export function VentanaAbrirCon() {
                         <aside className="flex w-full min-w-0 flex-col gap-4 rounded-3xl border border-white/10 bg-black/30 p-4 lg:w-80 lg:shrink-0" aria-label="Qué hacer con el archivo">
                             <div className="grid grid-cols-3 gap-1 rounded-2xl bg-white/5 p-1" role="group" aria-label="Acciones">
                                 {PANELES.map((p) => (
-                                    <button key={p.id} type="button" aria-pressed={panel === p.id} onClick={() => setPanel(p.id)}
+                                    <button key={p.id} type="button" aria-pressed={panel === p.id} onClick={() => { setDestino(""); setPanel(p.id); }}
                                         className={cn("flex min-w-0 cursor-pointer flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11px] transition-colors duration-200", panel === p.id ? "bg-white/15 text-white" : "text-white/60 hover:text-white")}>
                                         <p.icono className="h-4 w-4" aria-hidden /> {p.nombre}
                                     </button>
                                 ))}
                             </div>
                             {panel === "guardar" && <PanelGuardar archivo={actual} />}
-                            {panel === "compartir" && <PanelCompartir archivo={actual} />}
-                            {panel === "formas" && <PanelFormas archivo={actual} />}
+                            {panel === "compartir" && <PanelCompartir archivo={actual} buscar={destino} />}
+                            {panel === "formas" && <PanelFormas archivo={actual} alEnviar={(n) => { setDestino(n); setPanel("compartir"); }} />}
                         </aside>
                     </div>
                 </>

@@ -8,7 +8,10 @@ preparaDom();
 const estado = vi.hoisted(() => ({ refrescos: 0, cercanas: [] as Array<Record<string, unknown>> }));
 
 vi.mock("@/lib/consumo/usuario", () => ({ uidActual: async () => "yo" }));
-vi.mock("@/components/mesh/signals-radar", () => ({ SignalsRadar: () => <div data-testid="radar-senales" /> }));
+vi.mock("@/components/widgets-estilos/radar/zona-radar", () => ({
+    useRadarOculto: () => [false, () => undefined],
+    ZonaRadar: () => <div data-testid="radar-senales" />,
+}));
 vi.mock("@/ai/astraura/mesh", () => ({
     useMeshState: () => ({ status: "idle", region: "EU_868", nodes: [], wifiHealth: { score: 0.9 }, self: undefined }),
     useNearbyBeacons: () => estado.cercanas,

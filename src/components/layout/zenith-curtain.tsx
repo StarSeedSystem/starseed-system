@@ -88,8 +88,8 @@ function ContenidoZenith() {
     return (
         <div className="absolute inset-0" data-testid="zenith-curtain-swipe-layer">
             {/* Fondo — cristal líquido profundo teñido Zenith */}
-            <div className="absolute inset-0 rounded-3xl bg-black/85 backdrop-blur-2xl ss-crystal ss-crystal--deep ss-tone--zenith" />
-            <div className="absolute inset-0 bg-gradient-to-b from-cyan-950/50 via-transparent to-cyan-950/20 pointer-events-none" />
+            <div data-menu-fondo="" className="absolute inset-0 rounded-3xl bg-black/85 backdrop-blur-2xl ss-crystal ss-crystal--deep ss-tone--zenith" />
+            <div data-menu-fondo="" className="absolute inset-0 bg-gradient-to-b from-cyan-950/50 via-transparent to-cyan-950/20 pointer-events-none" />
 
             <div className="relative z-10 w-full h-full flex flex-col text-cyan-50">
                 {/* Cabecera: es AGARRE (arrastrar hacia arriba cierra) y lleva la X
@@ -113,7 +113,7 @@ function ContenidoZenith() {
 
                 {/* Cuerpo — Exocórtex completo (chat + menú interno), con scroll propio. */}
                 <div className="flex-1 min-h-0 min-w-0 overflow-y-auto overscroll-contain custom-scrollbar">
-                    <div className="mx-auto w-full max-w-5xl px-3 sm:px-5 md:px-8 lg:px-12 py-4 md:py-5 pb-[max(2rem,env(safe-area-inset-bottom))]">
+                    <div data-menu-cuerpo="" className="mx-auto w-full max-w-5xl px-3 sm:px-5 md:px-8 lg:px-12 py-4 md:py-5 pb-[max(2rem,env(safe-area-inset-bottom))]">
                         {/* Límite de error: una excepción del Exocórtex NO tira la
                             cortina; ofrece «Reintentar» que re-monta sólo el contenido. */}
                         <ExocortexErrorBoundary label="ventana Exocortex">
@@ -124,7 +124,7 @@ function ContenidoZenith() {
             </div>
 
             {/* Rayos de luz decorativos */}
-            <div className="absolute inset-0 z-0 opacity-30 pointer-events-none mix-blend-screen">
+            <div data-menu-fondo="" className="absolute inset-0 z-0 opacity-30 pointer-events-none mix-blend-screen">
                 <div className="absolute top-0 left-[20%] w-[1px] h-full bg-gradient-to-b from-cyan-400 to-transparent blur-[2px]" />
                 <div className="absolute top-0 right-[20%] w-[1px] h-full bg-gradient-to-b from-cyan-400 to-transparent blur-[2px]" />
                 <div className="absolute top-0 left-1/2 w-[600px] h-full -translate-x-1/2 bg-gradient-to-b from-cyan-500/10 to-transparent blur-[60px]" />

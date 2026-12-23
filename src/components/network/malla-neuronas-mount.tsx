@@ -60,6 +60,12 @@ const MontajeAnfitrion = dynamic(
   { ssr: false },
 );
 
+// (2026-12-23 · UNI1223A) Ventanas de apps que corren en otra neurona, pedidas desde el lanzador.
+const VentanasRemotas = dynamic(
+  () => import("@/components/apps-remotas/ventanas-remotas").then((m) => m.VentanasRemotas),
+  { ssr: false },
+);
+
 /** Arranca un motor cargado a demanda y devuelve su parada (si la tiene). */
 function useMotorPerezoso(cargar: () => Promise<() => void | (() => void)>) {
   useEffect(() => {
@@ -156,6 +162,7 @@ function MallaNeuronasEngine() {
       <IndicadorRutaMalla /> {/* PTA1110A */}
       {/* (AUD1117 · F5) Anfitrión de apps: responde a `ventana.pedir` del cliente de apps remotas. */}
       <MontajeAnfitrion />
+      <VentanasRemotas />
     </>
   );
 }

@@ -59,5 +59,6 @@ export const SONDAS = ["/generate_204", "/gen_204", "/hotspot-detect.html", "/co
 
 /** Respuesta del API de RFC 8908. */
 export function estadoCaptivo(sesion, portal) {
-  return sesion ? { captive: false, "user-portal-url": portal } : { captive: true, "user-portal-url": portal };
+  // `starseed`: la app firma también si se entró por la ventana antes de instalarla, para recibir más capacidad.
+  return sesion ? { captive: false, "user-portal-url": portal, starseed: sesion.nivel } : { captive: true, "user-portal-url": portal };
 }

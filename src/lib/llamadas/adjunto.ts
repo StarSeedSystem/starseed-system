@@ -9,6 +9,7 @@ import type { DmMessage } from "@/lib/messages/dm";
 import type { TipoLlamada } from "@/lib/mensajeria/formato-tipos";
 import { describirDuracion, esTipoLlamada, TEXTO_TIPO, textoPersonas } from "@/lib/llamadas/formato";
 import type { AdjuntoLlamadaRegistro, EstadoTarjeta } from "@/lib/llamadas/tipos";
+import { leerInvitacionNodo } from "@/lib/nodos-encuentro/nodos";
 
 /** Ventana en la que un anuncio de llamada todavía «suena». */
 export const VENTANA_TIMBRE_MS = 60_000;
@@ -65,6 +66,8 @@ export function adjuntoLlamadaDe(a: unknown): AdjuntoLlamadaRegistro | null {
     if (fin) out.fin = fin;
     if (typeof o.duracionMs === "number" && Number.isFinite(o.duracionMs) && o.duracionMs >= 0) out.duracionMs = Math.round(o.duracionMs);
     if (typeof o.contestada === "boolean") out.contestada = o.contestada;
+    const nodo = leerInvitacionNodo(o.nodo);
+    if (nodo) out.nodo = nodo;
     return out;
 }
 

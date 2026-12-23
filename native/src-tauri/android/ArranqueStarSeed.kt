@@ -191,8 +191,9 @@ object WifiGratuito : ConnectivityManager.NetworkCallback() {
     private fun entrar(r: Network): String {
         val c = pedir(r, "GET", "/api/captivo") ?: return "fuera"
         if (!c.has("captive")) return "fuera"
-        if (!c.optBoolean("captive")) return "dentro"
-        val reto = pedir(r, "GET", "/instalado/reto") ?: return "no"
+        if (!c.optBoolean("captive") && c.optString("starseed") != "invitado") return "dentro"
+        val siNo = if (c.optBoolean("captive")) "no" else "dentro" // ya navegaba sin la app: solo se queda sin la capacidad de más
+        val reto = pedir(r, "GET", "/instalado/reto") ?: return siNo
         return try {
             val claves = KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair()
             val firma = Signature.getInstance("SHA256withECDSA").run {
@@ -203,9 +204,9 @@ object WifiGratuito : ConnectivityManager.NetworkCallback() {
             val cuerpo = JSONObject().put("reto", reto.getString("reto"))
                 .put("clave", Base64.encodeToString(claves.public.encoded, Base64.NO_WRAP))
                 .put("firma", Base64.encodeToString(firma, Base64.NO_WRAP))
-            if (pedir(r, "POST", "/instalado", cuerpo.toString())?.optBoolean("ok") == true) "dentro" else "no"
+            if (pedir(r, "POST", "/instalado", cuerpo.toString())?.optBoolean("ok") == true) "dentro" else siNo
         } catch (e: Exception) {
-            "no"
+            siNo
         }
     }
 

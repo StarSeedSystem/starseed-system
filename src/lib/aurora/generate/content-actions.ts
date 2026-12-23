@@ -442,7 +442,11 @@ function broadcastDashboard(): void {
 
 /** Alias de voz → TIPO de widget del registro (subconjunto seguro y estable). */
 const WIDGET_ALIASES: Record<string, string> = {
-  reloj: "CALCULATOR",
+  reloj: "CLOCK_DATE",
+  hora: "CLOCK_DATE",
+  tareas: "TASKS_QUICK",
+  accesos: "QUICK_ACCESS",
+  radar: "INTERNET_RADAR",
   calculadora: "CALCULATOR",
   clima: "WEATHER_HOLISTIC",
   tiempo: "WEATHER_HOLISTIC",
@@ -500,6 +504,48 @@ function resolveWidgetType(tipoRaw: string): string | null {
     if (n.includes(k) || k.includes(n)) return v;
   }
   return null;
+}
+
+/** El del tablero de fábrica: «clima» viste el que la gente tiene puesto, no el que se añade a petición. */
+const WIDGET_DE_ESTILO: Record<string, string> = { WEATHER_HOLISTIC: "WEATHER_BASIC" };
+
+/**
+ * estilo_widget — viste los widgets: con un estilo que ya existe si la petición lo nombra, o con uno nuevo diseñado
+ * por la IA disponible. `tipo` limita el cambio a ese widget; sin él, a todos. Lo aplica el proveedor de apariencia,
+ * así que se puede deshacer.
+ */
+export async function estiloWidget(descripcion?: unknown, tipo?: unknown): Promise<ContentOutcome> {
+  if (!isClient()) return { ok: false, message: "Los estilos se cambian desde el navegador." };
+  const pedido = toText(descripcion).trim();
+  if (!pedido) return { ok: false, message: "¿Qué estilo quieres? Dime un nombre o descríbelo (por ejemplo, «papel claro y sereno»)." };
+  const tipoStr = toText(tipo).trim();
+  const reconocido = resolveWidgetType(tipoStr);
+  const wt = reconocido && !/^[A-Z_0-9]+$/.test(tipoStr) ? WIDGET_DE_ESTILO[reconocido] ?? reconocido : reconocido;
+  if (tipoStr && !wt) return { ok: false, message: `No reconozco el widget «${tipoStr}».` };
+  const [{ CATALOGO_ESTILOS }, almacen, { EVENTO_APLICAR_ESTILO }] = await Promise.all([
+    import("@/lib/widgets/estilos/catalogo"), import("@/lib/widgets/estilos/almacen"), import("@/lib/widgets/estilos/aplicar"),
+  ]);
+  const n = normLoose(pedido);
+  const original = /\b(original|siempre|sin estilo|quitar?|normal)\b/.test(n);
+  let id: string | null = null;
+  let nombre = "el diseño de siempre";
+  if (!original) {
+    let estilo = [...almacen.leerEstilosPropios(), ...CATALOGO_ESTILOS].find((e) => normLoose(e.nombre) === n || e.id === n) ?? null;
+    if (!estilo) {
+      const { pedirEstilos } = await import("@/lib/widgets/estilos/ia");
+      const r = await pedirEstilos({ descripcion: pedido, tipo: wt ?? undefined, cantidad: 1 });
+      if (!r.ok) return { ok: false, message: r.motivo };
+      const g = almacen.adoptarEstilo(r.estilos[0]);
+      if (!g.ok) return { ok: false, message: g.motivo };
+      estilo = g.estilo;
+    }
+    id = estilo.id;
+    nombre = `«${estilo.nombre}»`;
+  }
+  const detail = { alcance: wt ? "tipo" : "todos", tipo: wt ?? "", id };
+  const atendido = !window.dispatchEvent(new CustomEvent(EVENTO_APLICAR_ESTILO, { detail, cancelable: true }));
+  if (!atendido) return { ok: false, message: "La apariencia no está lista en esta vista. Abre tu tablero e inténtalo otra vez." };
+  return { ok: true, message: `Puse ${nombre} en ${wt ? `tu widget de ${tipoStr}` : "todos tus widgets"}. Puedes afinarlo o deshacerlo desde el engranaje del widget.`, data: { estiloId: id, widgetType: wt } };
 }
 
 /**

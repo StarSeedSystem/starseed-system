@@ -95,6 +95,7 @@ export function TarjetaLlamada({ adjunto, mio }: { adjunto: DmAttachment; mio: b
             hiloId: null,
             titulo: adj.name,
             camara: adj.tipoLlamada === "video",
+            nodo: adj.nodo,
         });
         setEntrando(false);
         if (error) toast.error(error);

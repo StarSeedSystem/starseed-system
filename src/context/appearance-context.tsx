@@ -23,7 +23,10 @@ import "@/lib/design/theme-catalog";
 import { appliedTheme, applyTheme as applyThemePack, applyThemeTokens } from "@/lib/design/theme-engine";
 import { curatedPresets } from "@/lib/themes/curated-presets";
 import { registrarAdaptadoresApariencia } from "@/lib/variaciones/adaptadores/apariencia";
+import type { SeleccionEstilos } from "@/lib/estilos/seleccion";
+import { EstilosContext } from "@/lib/estilos/contexto";
 // Petición a la Protomolécula (Ola 1026P · P3): solo la constante del aviso (módulo sin dependencias).
+import { EVENTO_APLICAR_ESTILO, leerDetalleEstilo, seleccionCon } from "@/lib/widgets/estilos/aplicar";
 import { EVENTO_APLICAR_FONDO } from "@/lib/protomolecula/peticion/fondo-evento";
 // Fuentes de la marca (DSN1019D): aquí se decide el tema y la tipografía del
 // OS, así que aquí se pide la hoja del papel en uso. Satoshi solo si el
@@ -468,9 +471,15 @@ export interface AppearanceConfig {
     assistant: {
         visible: boolean;
     };
+    /**
+     * (EST1222) Estilo elegido para widgets, menús del multimenú y material de los elementos.
+     * Solo ids; qué dibuja cada uno lo decide su catálogo. Ausente = diseño predeterminado.
+     */
+    estilos?: SeleccionEstilos;
 }
 
-const defaultConfig: AppearanceConfig = {
+/** La apariencia de fábrica («como siempre»); la usan los presets del final de la guía para volver a ella. */
+export const defaultConfig: AppearanceConfig = {
     typography: {
         fontFamily: "Inter",
         scale: 1,
@@ -807,6 +816,7 @@ interface AppearanceContextType {
     canUndo: boolean;
 }
 
+/** Se exporta para piezas que también se montan sin proveedor (vistas previas, pruebas). */
 const AppearanceContext = createContext<AppearanceContextType | undefined>(undefined);
 
 export function AppearanceProvider({ children }: { children: React.ReactNode }) {
@@ -1422,6 +1432,22 @@ export function AppearanceProvider({ children }: { children: React.ReactNode }) 
         return () => window.removeEventListener(EVENTO_APLICAR_FONDO, alPedirFondo);
     }, []);
 
+    // Estilo de los widgets pedido desde fuera del tablero (Astraura, EST1222B): mismo aviso cancelable que el fondo.
+    useEffect(() => {
+        const alPedirEstilo = (e: Event): void => {
+            const d = leerDetalleEstilo((e as CustomEvent).detail);
+            if (!d || !e.cancelable) return;
+            e.preventDefault();
+            setConfig((prev) => {
+                pushHistory(prev);
+                return { ...prev, estilos: { ...prev.estilos, widgets: seleccionCon(prev.estilos, d.alcance, d.tipo, d.id) } };
+            });
+        };
+        window.addEventListener(EVENTO_APLICAR_ESTILO, alPedirEstilo);
+        return () => window.removeEventListener(EVENTO_APLICAR_ESTILO, alPedirEstilo);
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- solo usa actualizadores de estado
+    }, []);
+
     // ── Variaciones públicas · familia de apariencia (VPU1019C) ─────────────
     // El registro de familias es global; se cablea aquí, donde vive el estado
     // real del tema y del fondo activos, con lector y escritor inyectados. El
@@ -1601,7 +1627,7 @@ export function AppearanceProvider({ children }: { children: React.ReactNode }) 
                 papel={usaDisplayEditorial ? "display-editorial" : "cuerpo"}
                 tema={resolvedTheme ?? theme}
             />
-            {children}
+            <EstilosContext.Provider value={resolvedConfig.estilos}>{children}</EstilosContext.Provider>
         </AppearanceContext.Provider>
     );
 }

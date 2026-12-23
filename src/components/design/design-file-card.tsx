@@ -23,6 +23,9 @@ import { SaveToLibrary } from "@/components/library/save-to-library";
 import { useMyLibraryDestinations } from "@/lib/library/entity-library";
 import { Download, Wand2, Sparkles, MoreHorizontal, Globe, User, Loader2, FolderInput } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { RevisarTema } from "@/components/estilos/revisar-tema";
+import { esTemaCompleto, type TemaRevisado } from "@/lib/estilos/tema-completo";
+import { revisarArchivoTema } from "@/lib/estilos/temas-archivo";
 import {
     type DesignFile, DESIGN_TYPE_LABEL, applyDesignToProfile, applyDesignToEntity,
     downloadDesignFile, saveDesignToLibrary, designToSaveInput, stashDesignForStudio, studioHref,
@@ -52,6 +55,23 @@ export function DesignFileCard({ file, onApplied, compact, className }: DesignFi
     function openInStudio() {
         stashDesignForStudio(file);
         router.push(studioHref(file.id));
+    }
+
+    // (PRE1222) Un tema completo lleva también estilos, iconos, cursor e Inicio: se lee antes y se instala con «Mis temas».
+    const completo = esTemaCompleto(file);
+    const [revisado, setRevisado] = useState<TemaRevisado | null>(null);
+
+    async function revisar() {
+        setBusy(true);
+        try {
+            const r = await revisarArchivoTema(file);
+            if (r) setRevisado(r);
+            else toast.error("Este tema no se puede leer en esta versión.");
+        } catch {
+            toast.error("No se pudo abrir el tema.");
+        } finally {
+            setBusy(false);
+        }
     }
 
     function applyProfile() {
@@ -92,7 +112,7 @@ export function DesignFileCard({ file, onApplied, compact, className }: DesignFi
 
     return (
         <div className={cn("group flex flex-col gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3 transition-colors hover:bg-white/[0.05]", className)}>
-            <button type="button" onClick={openInStudio} className="flex items-start gap-3 text-left cursor-pointer" title="Abrir en el Estudio Universal de Diseño">
+            <button type="button" onClick={completo ? () => void revisar() : openInStudio} className="flex items-start gap-3 text-left cursor-pointer" title={completo ? "Ver qué cambia este tema" : "Abrir en el Estudio Universal de Diseño"}>
                 <div className="relative grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-xl border border-white/10">
                     <div className="absolute inset-0 flex">
                         {(swatches.length ? swatches : ["#8B5CF6", "#06B6D4"]).map((c, i) => (
@@ -111,6 +131,12 @@ export function DesignFileCard({ file, onApplied, compact, className }: DesignFi
             </button>
 
             <div className="flex flex-wrap items-center gap-1.5">
+                {completo ? (
+                    <Button size="sm" disabled={busy} onClick={() => void revisar()} className="h-7 cursor-pointer gap-1 bg-primary/80 text-[11px] text-white hover:bg-primary">
+                        {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3" />} Ver e instalar
+                    </Button>
+                ) : (
+                    <>
                 <Button size="sm" variant="outline" onClick={openInStudio} className="h-7 gap-1 border-white/15 text-[11px]">
                     <Wand2 className="h-3 w-3" /> Estudio
                 </Button>
@@ -134,6 +160,8 @@ export function DesignFileCard({ file, onApplied, compact, className }: DesignFi
                         ))}
                     </DropdownMenuContent>
                 </DropdownMenu>
+                    </>
+                )}
 
                 <SaveToLibrary item={designToSaveInput(file)} variant="icon" className="h-7 w-7" />
 
@@ -144,18 +172,23 @@ export function DesignFileCard({ file, onApplied, compact, className }: DesignFi
                         </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="border-white/10 bg-black/90 text-white backdrop-blur-xl">
-                        <DropdownMenuItem onClick={() => void install()} className="cursor-pointer gap-2 text-xs">
-                            <Sparkles className="h-3.5 w-3.5" /> Instalar (aplicar + guardar)
-                        </DropdownMenuItem>
+                        {!completo && (
+                            <DropdownMenuItem onClick={() => void install()} className="cursor-pointer gap-2 text-xs">
+                                <Sparkles className="h-3.5 w-3.5" /> Instalar (aplicar + guardar)
+                            </DropdownMenuItem>
+                        )}
                         <DropdownMenuItem onClick={() => { downloadDesignFile(file); toast.success("Descargado .ssdesign.json"); }} className="cursor-pointer gap-2 text-xs">
                             <Download className="h-3.5 w-3.5" /> Descargar archivo
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={openInStudio} className="cursor-pointer gap-2 text-xs">
-                            <FolderInput className="h-3.5 w-3.5" /> Abrir en el Estudio
-                        </DropdownMenuItem>
+                        {!completo && (
+                            <DropdownMenuItem onClick={openInStudio} className="cursor-pointer gap-2 text-xs">
+                                <FolderInput className="h-3.5 w-3.5" /> Abrir en el Estudio
+                            </DropdownMenuItem>
+                        )}
                     </DropdownMenuContent>
                 </DropdownMenu>
             </div>
+            <RevisarTema revisado={revisado} onCerrar={() => setRevisado(null)} />
         </div>
     );
 }

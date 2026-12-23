@@ -12,6 +12,8 @@
  *   panorámico → franja + próximo + los dos siguientes en fila · torre → agenda vertical.
  * Sin eventos: lo dice, ofrece crear uno y enseña lo que sí va a pasar en el cielo.
  */
+import { DisenoEventos } from "@/components/widgets-estilos/disenos/eventos";
+import { useDisenoInterior, useEstiloWidget } from "@/components/widgets-estilos/contexto-estilo";
 import * as React from "react";
 import Link from "next/link";
 import { CalendarDays, Landmark, MapPin, Palette, Plus, ShoppingBasket, Sparkles, Users, Wrench, type LucideIcon } from "lucide-react";
@@ -157,6 +159,8 @@ export function EventosLibre() {
     const [seleccion, setSeleccion] = React.useState<string | null>(null);
     const dispositivo = useDispositivo();
     const forzada = useClaseForzada();
+    const envoltura = useEstiloWidget();
+    const diseno = useDisenoInterior("MY_EVENTS");
     const k = escalaTipo(dispositivo), tactil = esTactil(dispositivo);
 
     // Cuenta atrás al segundo solo en la última hora; si no, cada 30 s (y nada fuera de pantalla).
@@ -189,6 +193,14 @@ export function EventosLibre() {
                     const { base: b, horizontal } = disenoDe(clase);
                     if (!ahoraD || (loading && rows.length === 0)) return <SinDato texto="buscando eventos…" micro={b === "micro" && { icono: CalendarDays, color: "#38bdf8" }} />;
                     const hoyTxt = ahoraD.toLocaleDateString("es-ES", { weekday: "long" });
+
+                    // ── (EST1222B) diseño elegido en el widget o propuesto por su estilo ──
+                    if (diseno && b !== "micro") {
+                        return (
+                            <DisenoEventos diseno={diseno} eventos={eventos} ahora={ahoraD} ancho={ancho} alto={alto} acento={envoltura?.acento ?? ACENTO2}
+                                tipoDe={tipoDe} acciones={<>{crear()}{calendario}</>} />
+                        );
+                    }
 
                     // ── micro ──
                     if (b === "micro") {

@@ -3,9 +3,9 @@
 // Otras formas de abrirlo: programas de otros sistemas (si están), convertirlo a algo que se vea y programas sugeridos.
 
 import { useEffect, useState } from "react";
-import { Loader2, Replace, SquareArrowOutUpRight } from "lucide-react";
+import { ExternalLink, Loader2, Replace, Send, SquareArrowOutUpRight } from "lucide-react";
 import { agregarElegidos, type ArchivoEntrante } from "@/lib/abrir-con/entrada";
-import { abrirConForma, formasPara, saleDelAparato, type EstadoForma, type FormaDeAbrir } from "@/lib/abrir-con/formas";
+import { abrirConForma, formasPara, saleDelAparato, type EstadoForma, type FormaDeAbrir, type ResultadoForma } from "@/lib/abrir-con/formas";
 import { plataformaDe } from "@/lib/abrir-con/logica";
 import { consultarDestinos, convertirBlob, type ConsultaDestinos } from "@/lib/conversion/cliente";
 import { etiquetaFormato } from "@/lib/conversion/formatos";
@@ -16,12 +16,14 @@ const ESTADO: Record<EstadoForma, string> = { listo: "Listo", instalable: "Se pu
 /** A lo que se ve bien en la ventana, primero. */
 const VISIBLES = ["pdf", "png", "jpg", "html", "md", "txt", "mp4", "mp3", "glb"];
 
-export function PanelFormas({ archivo }: { archivo: ArchivoEntrante }) {
+export function PanelFormas({ archivo, alEnviar }: { archivo: ArchivoEntrante; /** Lleva a «Compartir» con esa neurona buscada. */ alEnviar: (neurona: string) => void }) {
     const [formas, setFormas] = useState<FormaDeAbrir[]>([]);
     const [consulta, setConsulta] = useState<ConsultaDestinos | null>(null);
     const [a, setA] = useState("");
     const [ocupado, setOcupado] = useState<string | null>(null);
     const [aviso, setAviso] = useState<string | null>(null);
+    /** Cómo acabó el último programa. Se queda aunque la ventana pase al archivo que ese programa cambió. */
+    const [final, setFinal] = useState<(ResultadoForma & { nombre: string }) | null>(null);
     /** Forma que espera el sí de la persona porque el archivo sale del aparato. */
     const [porConfirmar, setPorConfirmar] = useState<FormaDeAbrir | null>(null);
 
@@ -58,10 +60,13 @@ export function PanelFormas({ archivo }: { archivo: ArchivoEntrante }) {
     const abrir = (f: FormaDeAbrir, confirmado: boolean) => {
         if (saleDelAparato(f) && !confirmado) return setPorConfirmar(f);
         setPorConfirmar(null);
+        setFinal(null);
         void hacer(f.titulo, async () => {
-            const r = await abrirConForma(f, { nombre: archivo.nombre, mime: archivo.mime, tamano: archivo.bytes, ruta: archivo.ruta, blob: archivo.ruta ? undefined : await archivo.archivo() }, confirmado);
-            if (r.cambiado?.blob) agregarElegidos([new File([r.cambiado.blob], r.cambiado.nombre, { type: r.cambiado.blob.type })]);
-            if (!r.ok) setAviso(r.motivo ?? "No se pudo abrir.");
+            const r = await abrirConForma(f, { nombre: archivo.nombre, mime: archivo.mime, tamano: archivo.bytes, ruta: archivo.ruta, leer: () => archivo.archivo() }, confirmado);
+            // El archivo abierto va primero: es el que la ventana enseña al volver.
+            const cambiados = [...new Set([...(r.cambiado ? [r.cambiado] : []), ...(r.cambiados ?? [])])];
+            setFinal({ ...r, cambiados, nombre: archivo.nombre });
+            agregarElegidos(cambiados.flatMap((c) => (c.blob ? [new File([c.blob], c.nombre, { type: c.blob.type })] : [])));
         });
     };
     const listos = [...(consulta?.destinos?.destinos ?? [])].sort((x, y) => (VISIBLES.indexOf(x) + 1 || 99) - (VISIBLES.indexOf(y) + 1 || 99));
@@ -78,12 +83,19 @@ export function PanelFormas({ archivo }: { archivo: ArchivoEntrante }) {
                                     <span className="block text-white">{f.titulo}{f.recomendada ? " · recomendada" : ""}</span>
                                     <span className="block text-xs text-white/55">{[ESTADO[f.estado], f.lugar && f.lugar.tipo !== "aqui" ? f.lugar.nombre : "", f.motivo].filter(Boolean).join(" · ")}</span>
                                 </span>
-                                {f.estado !== "no-posible" && (
+                                {f.motor === "otra-neurona" && (
+                                    <button type="button" className={BOTON} onClick={() => alEnviar(f.lugar?.nombre ?? "")}><Send className="h-3.5 w-3.5" aria-hidden /> Enviárselo</button>
+                                )}
+                                {f.estado === "instalable" && f.enlace && (
+                                    <a className={BOTON} href={f.enlace} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-3.5 w-3.5" aria-hidden /> Página oficial</a>
+                                )}
+                                {(f.estado === "listo" || (f.estado === "en-otra-neurona" && f.motor !== "otra-neurona")) && (
                                     <button type="button" className={BOTON} disabled={!!ocupado} onClick={() => abrir(f, false)}>
                                         {ocupado === f.titulo ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <SquareArrowOutUpRight className="h-3.5 w-3.5" aria-hidden />} Abrir
                                     </button>
                                 )}
                             </div>
+                            {f.orden && <p className="text-xs text-white/60">En la terminal: <code className="select-all break-all rounded bg-black/40 px-1.5 py-0.5">{f.orden}</code></p>}
                             {porConfirmar === f && (
                                 <div role="alert" className="flex flex-wrap items-center gap-2 text-xs text-white/80">
                                     <p className="min-w-0 flex-1 basis-48">Para abrirlo así, el archivo sale de este aparato y va a {f.lugar?.nombre || "otra de tus neuronas"}.</p>
@@ -94,6 +106,13 @@ export function PanelFormas({ archivo }: { archivo: ArchivoEntrante }) {
                         </li>
                     ))}
                 </ul>
+            )}
+            {final && (
+                <div role="status" className="flex min-w-0 flex-col gap-1 rounded-xl border border-white/10 px-2.5 py-2 text-xs text-white/75">
+                    <p className="break-words text-white">{final.nombre}: {final.ok ? "el programa terminó bien." : "no terminó bien."}</p>
+                    {final.motivo && <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-words font-mono">{final.motivo}</pre>}
+                    {final.cambiados?.map((c) => <p key={c.ruta ?? c.nombre} className="break-all">{c.nombre}{c.ruta ? ` · guardado en ${c.ruta}` : " · añadido a esta ventana"}</p>)}
+                </div>
             )}
             <div className="flex flex-col gap-2">
                 <h3 className="text-xs text-white/60">Convertirlo y verlo aquí</h3>

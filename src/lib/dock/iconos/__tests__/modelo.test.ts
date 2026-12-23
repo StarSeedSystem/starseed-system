@@ -367,9 +367,14 @@ describe("utilidades", () => {
 });
 
 describe("plantillas de serie", () => {
-    it("son las cuatro pedidas, con ids únicos y válidos", () => {
-        expect(PLANTILLAS_SERIE.map((p) => p.nombre)).toEqual(["Trinity", "Cristal líquido", "Flor de la vida", "Monocromo"]);
-        expect(new Set(PLANTILLAS_SERIE.map((p) => p.id)).size).toBe(4);
+    it("empieza por las cuatro primeras y suma las series por carácter, con ids únicos y válidos", () => {
+        expect(PLANTILLAS_SERIE.slice(0, 4).map((p) => p.nombre)).toEqual(["Trinity", "Cristal líquido", "Flor de la vida", "Monocromo"]);
+        // Los presets de la bienvenida guardan estos ids: no se renombran.
+        expect(PLANTILLAS_SERIE.slice(4).map((p) => p.id)).toEqual([
+            "serie-papel-arena", "serie-porcelana", "serie-jardin-vivo", "serie-terracota", "serie-neon-nocturno", "serie-arcade",
+            "serie-acuarela", "serie-obsidiana-oro", "serie-solo-trazo", "serie-cosmos", "serie-aurora-boreal",
+        ]);
+        expect(new Set(PLANTILLAS_SERIE.map((p) => p.id)).size).toBe(PLANTILLAS_SERIE.length);
         for (const p of PLANTILLAS_SERIE) {
             expect(esPlantillaDeSerie(p.id)).toBe(true);
             expect(plantillaDeSerie(p.id)).toBe(p);
@@ -390,9 +395,9 @@ describe("plantillas de serie", () => {
             for (const dis of Object.values(p.disenos)) expect(dis.glifo).toEqual({ tipo: "lucide", clave: "auto" });
         }
     });
-    it("las cuatro se distinguen entre sí por la forma o el fondo", () => {
-        const firmas = PLANTILLAS_SERIE.map((p) => JSON.stringify([p.porDefecto.forma, p.porDefecto.fondo.tipo]));
-        expect(new Set(firmas).size).toBe(4);
+    it("todas se distinguen entre sí por la forma, el fondo o el borde", () => {
+        const firmas = PLANTILLAS_SERIE.map((p) => JSON.stringify([p.porDefecto.forma, p.porDefecto.fondo, p.porDefecto.borde]));
+        expect(new Set(firmas).size).toBe(PLANTILLAS_SERIE.length);
     });
     it("Trinity y Cristal distinguen familias; Monocromo es uniforme", () => {
         const trinity = plantillaDeSerie("serie-trinity")!;

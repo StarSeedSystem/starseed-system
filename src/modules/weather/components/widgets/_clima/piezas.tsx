@@ -16,6 +16,9 @@ import { ContextoMarco, useMarcoUnificado, type BaseTamano, type ContextoMarcoUn
 import { useElementSize } from "@/components/dashboard/kit/use-element-size";
 import { WidgetErrorState } from "@/components/dashboard/kit/primitives";
 import { ESPACIADO_MARCO, radioDe } from "@/components/widgets-libres/marco-unificado";
+import { CabeceraCompuesta } from "@/components/widgets-libres/cabecera-compuesta";
+import { useDisenoInterior, useEstiloWidget } from "@/components/widgets-estilos/contexto-estilo";
+import { esComposicion } from "@/lib/widgets/estilos/catalogo";
 import { disenoDe } from "@/components/widgets-libres/familias/comun";
 import { claseDesdePx, dispositivoActual, type ClaseDispositivo, type ClaseTamano } from "@/lib/widgets/forma/tamanos";
 import { useNivelRender } from "@/lib/widgets/forma/nivel-dispositivo";
@@ -134,6 +137,40 @@ export function RotuloClima({ children, color, className = "" }: { children: Rea
         </span>
     );
 }
+
+/**
+ * Cabecera de los widgets del clima y del cosmos: icono, rótulo, `detalle` y acciones. Con una
+ * composición elegida en el estilo del widget (EST1222W) usa la cabecera compuesta común; el
+ * `subtitulo` es ese mismo detalle en texto.
+ */
+export function CabeceraClima({ info, titulo, icono: Icono, iconoCompuesta, detalle, subtitulo, acciones }: {
+    info: InfoMarco; titulo: string; icono?: LucideIcon; /** Solo en las composiciones, para quien no lleva icono en su diseño. */ iconoCompuesta?: LucideIcon; detalle?: React.ReactNode; subtitulo?: string; acciones?: React.ReactNode;
+}) {
+    const elegida = useDisenoInterior(useEstiloWidget()?.tipo ?? "");
+    if (elegida && info.base !== "micro" && esComposicion(elegida)) {
+        // En los diseños de dos columnas la cabecera no manda sobre toda la tarjeta: ni lomo ni pie.
+        const partida = info.horizontal || info.base === "xl";
+        const composicion = partida && elegida === "lomo" ? "pestana" : partida && elegida === "pie" ? "titular" : elegida;
+        return (
+            <CabeceraCompuesta suelta composicion={composicion} titulo={titulo} subtitulo={subtitulo} icono={Icono ?? iconoCompuesta} acciones={acciones}
+                acento={info.acento} base={info.base} horizontal={info.horizontal} espaciado={ESPACIADO_MARCO[info.base]} />
+        );
+    }
+    return (
+        <div className="flex min-w-0 items-center gap-2">
+            {Icono && <Icono aria-hidden className="size-4 shrink-0" style={{ color: info.acento }} />}
+            <div className="min-w-0 flex-1">
+                <RotuloClima>{titulo}</RotuloClima>
+                {detalle}
+            </div>
+            {acciones}
+        </div>
+    );
+}
+
+/** Lugar en texto, con el mismo aviso honesto que `LugarClima`. */
+export const textoLugar = (u: { nombre: string; elegida: boolean } | null | undefined): string | undefined =>
+    !u ? undefined : u.elegida ? u.nombre : `${u.nombre} · por defecto`;
 
 /** Botón fantasma del acento: pastilla redonda, foco visible y 44 px en pantallas táctiles. */
 export const BotonClima = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAttributes<HTMLButtonElement> & { acento?: string; tactil?: boolean; icono?: LucideIcon; soloIcono?: boolean }>(

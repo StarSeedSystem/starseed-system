@@ -11,21 +11,24 @@
 // Donde el motor no corre (p. ej. Genesis) se dice, no se inventa. Invariante (§6): red
 // federada, descentralizada; el vínculo entre cuentas exige el consentimiento de ambas.
 //
-//   micro      → el radar con tus neuronas enlazadas.
-//   s          → el radar con barrido y la cifra.
+// (EST1222B) El radar es el de Señales por aparato, en seis dibujos según el estilo del widget, y se puede ocultar
+// para dejar solo la lista (`settings.radarOculto`). Las listas de al lado siguen siendo las del motor de la malla.
+//   micro      → el radar.
+//   s          → el radar y las cifras.
 //   m          → + tus neuronas con su estado de vínculo.
 //   panorámico → radar · tus neuronas · cercanas.   torre → en columna.
 //   l          → + ruta y latencia de cada enlace, y las cercanas.
-//   xl         → radar grande, leyenda y ambas listas completas.
+//   xl         → radar grande con su lista por aparato y ambas listas completas.
 // Estados honestos: cargando (el motor aún mide), vacío (solo este dispositivo) y error del
 // enlace (vínculo fallido, con su motivo).
 // ════════════════════════════════════════════════════════════════
 
-import { useId, useRef, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import Link from "next/link";
 import { Radar, Monitor, Laptop, Smartphone, Tablet, Server, Cpu, Globe2, type LucideIcon } from "lucide-react";
 import { WidgetShell, WidgetEmptyState, WidgetSkeleton, useMarcoUnificado, type ElementSize } from "../../kit";
 import { useMallaNeuronasEstado, type DispositivoMallaRow, type MallaNeuronasState, type NeuronaCercanaRow, type EstadoEnlace } from "@/lib/network/malla-neuronas";
+import { RadarMini, ZonaRadar, useRadarOculto } from "@/components/widgets-estilos/radar/zona-radar";
 import { cn } from "@/lib/utils";
 import { AccionB, RaizB, RotuloB, estilosB, tintaB, useLienzoB, useVisibleB, type LienzoB } from "./_paquete-b/piezas-b";
 
@@ -47,17 +50,20 @@ export function resumenMalla(s: Pick<MallaNeuronasState, "misDispositivos" | "ce
     };
 }
 
-export function MeshRadarWidget() {
+interface RadarOculto { oculto: boolean; poner: (v: boolean) => void }
+
+export function MeshRadarWidget({ ajustes, onAjustes }: { ajustes?: Record<string, unknown>; onAjustes?: (patch: Record<string, unknown>) => void } = {}) {
+    const [oculto, poner] = useRadarOculto(ajustes, onAjustes);
     const marco = useMarcoUnificado();
     const estado = useMallaNeuronasEstado();
     return (
         <WidgetShell title="Radar de malla" subtitle="Tu red soberana" icon={Radar} bare={marco?.base === "micro"}>
-            {(size) => <Cuerpo size={size} estado={estado} />}
+            {(size) => <Cuerpo size={size} estado={estado} radar={{ oculto, poner }} />}
         </WidgetShell>
     );
 }
 
-function Cuerpo({ size, estado }: { size: ElementSize; estado: MallaNeuronasState }) {
+function Cuerpo({ size, estado, radar }: { size: ElementSize; estado: MallaNeuronasState; radar: RadarOculto }) {
     const lienzo = useLienzoB(size, FAMILIA);
     const ref = useRef<HTMLDivElement>(null);
     const visible = useVisibleB(ref);
@@ -67,57 +73,51 @@ function Cuerpo({ size, estado }: { size: ElementSize; estado: MallaNeuronasStat
             ? <WidgetSkeleton variant="rings" />
             : (
                 <div className="flex h-full flex-col items-center justify-center gap-2 text-center" role="status">
-                    <RadarSvg estado={estado} lienzo={lienzo} lado={Math.min(120, Math.max(64, size.height - 80))} barrido={visible} etiqueta="Buscando tu malla" />
-                    <p className="max-w-[28ch] text-[12px] text-white/60">Buscando tu malla… Si tarda, el motor de la malla no corre en esta vista.</p>
+                    <RadarMini tipo="MESH_RADAR" lado={Math.max(56, Math.min(240, size.width * 0.8, size.height - 64))} acento={lienzo.acento2} etiqueta="Buscando tu malla" />
+                    <p className="line-clamp-2 max-w-[34ch] text-[12px] text-white/60" title="Si tarda, el motor de la malla no corre en esta vista.">{size.height >= 240 ? "Buscando tu malla… Si tarda, el motor de la malla no corre en esta vista." : "Buscando tu malla…"}</p>
                 </div>
             );
     } else if (estado.misDispositivos.length <= 1 && estado.cercanas.length === 0) {
         contenido = lienzo.base === "micro"
-            ? <Link href="/red-mesh" aria-label="Solo este dispositivo en tu malla. Abrir la red mesh" className={cn(estilosB.foco, "grid h-full place-items-center")}><RadarSvg estado={estado} lienzo={lienzo} lado={72} barrido={visible} /></Link>
+            ? <Link href="/red-mesh" aria-label="Solo este dispositivo en tu malla. Abrir la red mesh" className={cn(estilosB.foco, "grid h-full place-items-center")}><RadarMini tipo="MESH_RADAR" lado={72} acento={lienzo.acento2} /></Link>
             : <WidgetEmptyState icon={Radar} title="Solo este dispositivo, por ahora" message="Entra con tu cuenta en otro dispositivo y se enlazarán solos por la malla." actionLabel="Abrir la red mesh" actionHref="/red-mesh" accent={lienzo.acento2} />;
     } else {
-        contenido = <Composicion estado={estado} lienzo={lienzo} visible={visible} />;
+        contenido = <Composicion estado={estado} lienzo={lienzo} size={size} radar={radar} />;
     }
     return <RaizB ref={ref} lienzo={lienzo} visible={visible}>{contenido}</RaizB>;
 }
 
-function Composicion({ estado, lienzo, visible }: { estado: MallaNeuronasState; lienzo: LienzoB; visible: boolean }) {
+function Composicion({ estado, lienzo, size, radar }: { estado: MallaNeuronasState; lienzo: LienzoB; size: ElementSize; radar: RadarOculto }) {
     const r = resumenMalla(estado);
     const b = lienzo.base;
     const frase = `${r.enlazadas} de ${Math.max(0, r.mias - 1)} neuronas tuyas enlazadas; ${r.cercanas} ${r.cercanas === 1 ? "neurona cercana" : "neuronas cercanas"} de otras cuentas`;
-    const radar = (lado: number) => <RadarSvg estado={estado} lienzo={lienzo} lado={lado} barrido={visible} etiqueta={frase} />;
+    const zona = (ancho: number, alto: number, conLista = false) => (
+        <ZonaRadar tipo="MESH_RADAR" ancho={ancho} alto={alto} acento={lienzo.acento2} tactil={lienzo.tactil} oculto={radar.oculto} onOculto={radar.poner} conLista={conLista} descripcion={frase} />
+    );
     const abrir = <AccionB href="/red-mesh" icono={Radar} color={lienzo.acento2} tactil={lienzo.tactil}>Abrir la red mesh</AccionB>;
-    if (b === "micro") return <Link href="/red-mesh" aria-label={`${frase}. Abrir la red mesh`} className={cn(estilosB.foco, "grid h-full place-items-center rounded-[14px]")}>{radar(76)}</Link>;
-    if (b === "s") return <div className="flex h-full flex-col items-center justify-center gap-1 text-center">{radar(96)}<p className="text-[12px] text-white/70"><b className="font-semibold text-white tabular-nums">{r.enlazadas}</b> enlazadas · <b className="font-semibold text-white tabular-nums">{r.cercanas}</b> cerca</p></div>;
+    if (b === "micro") return <Link href="/red-mesh" aria-label={`${frase}. Abrir la red mesh`} className={cn(estilosB.foco, "grid h-full place-items-center rounded-[14px]")}><RadarMini tipo="MESH_RADAR" lado={Math.max(56, Math.min(size.width, size.height, 110))} acento={lienzo.acento2} etiqueta={frase} /></Link>;
+    if (b === "s") return <div className="flex h-full flex-col items-center justify-center gap-1"><div className="min-h-0 w-full flex-1">{zona(size.width, size.height - 24)}</div><p className="shrink-0 text-center text-[12px] text-white/70"><b className="font-semibold text-white tabular-nums">{r.enlazadas}</b> enlazadas · <b className="font-semibold text-white tabular-nums">{r.cercanas}</b> cerca</p></div>;
     const mias = (max: number, detalle: boolean) => <ListaMias filas={estado.misDispositivos} max={max} detalle={detalle} lienzo={lienzo} />;
     const cercanas = (max: number) => <ListaCercanas filas={estado.cercanas} max={max} />;
     if (lienzo.clase === "panoramico") {
-        return <div className="grid h-full min-h-0 items-center gap-4" style={{ gridTemplateColumns: "auto minmax(0, 1.2fr) minmax(0, 1fr)" }}>{radar(104)}{mias(3, false)}{cercanas(3)}</div>;
+        return <div className="grid h-full min-h-0 items-center gap-4" style={{ gridTemplateColumns: `${Math.round(size.width * 0.36)}px minmax(0, 1.2fr) minmax(0, 1fr)` }}><div className="h-full min-h-0">{zona(size.width * 0.36, size.height)}</div>{mias(3, false)}{cercanas(3)}</div>;
     }
     if (b === "m" && lienzo.clase !== "torre") {
-        return <div className="flex h-full min-h-0 items-center gap-3">{radar(110)}<div className="flex min-w-0 flex-1 flex-col gap-2">{mias(3, false)}</div></div>;
+        return <div className="flex h-full min-h-0 items-center gap-3"><div className="h-full shrink-0" style={{ width: size.width * 0.52 }}>{zona(size.width * 0.52, size.height)}</div><div className="flex min-w-0 flex-1 flex-col gap-2">{mias(3, false)}</div></div>;
     }
     if (lienzo.clase === "torre" || b === "l") {
         return (
             <div className="flex h-full min-h-0 flex-col gap-2.5">
-                <div className="flex items-center gap-3">{radar(120)}<RotuloB className="whitespace-normal">{frase}</RotuloB></div>
-                {mias(4, true)}
-                {cercanas(2)}
-                <div className="mt-auto">{abrir}</div>
+                <div className="shrink-0" style={{ height: size.height * 0.52 }}>{zona(size.width, size.height * 0.52, true)}</div>
+                <RotuloB className="whitespace-normal">{frase}</RotuloB>
+                <div className="ss-scroll flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">{mias(4, true)}{cercanas(2)}</div>
+                <div className="shrink-0">{abrir}</div>
             </div>
         );
     }
     return (
         <div className="grid h-full min-h-0 gap-4" style={{ gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.2fr)" }}>
-            <div className="flex min-h-0 flex-col items-center gap-3">
-                {radar(lienzo.tv ? 210 : 180)}
-                <ul className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-[11px] text-white/65" aria-label="Leyenda del radar">
-                    {(["conectado", "conectando", "fallido", "sin-vinculo"] as EstadoEnlace[]).map((e) => (
-                        <li key={e} className="inline-flex items-center gap-1"><span className="size-2 rounded-full" style={{ background: COLOR_ENLACE[e] }} aria-hidden />{ETIQUETA_ENLACE[e]}</li>
-                    ))}
-                    <li className="inline-flex items-center gap-1"><span className="size-2 rounded-full" style={{ boxShadow: `inset 0 0 0 1.5px ${lienzo.acento2}` }} aria-hidden />cercana (otra cuenta)</li>
-                </ul>
-            </div>
+            <div className="min-h-0">{zona((size.width - 16) / 2.2, size.height, true)}</div>
             <div className="flex min-h-0 flex-col gap-3 border-l border-white/[0.08] pl-4">
                 {mias(6, true)}
                 {cercanas(4)}
@@ -176,54 +176,5 @@ function ListaCercanas({ filas, max }: { filas: NeuronaCercanaRow[]; max: number
                 ))}
             </ul>
         </div>
-    );
-}
-
-/** El radar: tú en el centro, tus neuronas en el anillo interior, las cercanas en el exterior. */
-function RadarSvg({ estado, lienzo, lado, barrido, etiqueta }: { estado: MallaNeuronasState; lienzo: LienzoB; lado: number; barrido: boolean; etiqueta?: string }) {
-    const id = useId().replace(/:/g, "");
-    const vivo = lienzo.nivel !== "ligero" && barrido;
-    const otras = estado.misDispositivos.filter((d) => !d.esEsteDispositivo).slice(0, 10);
-    const cercanas = estado.cercanas.slice(0, 16);
-    return (
-        <svg width={lado} height={lado} viewBox="0 0 100 100" role={etiqueta ? "img" : undefined} aria-label={etiqueta} aria-hidden={etiqueta ? undefined : true} className="shrink-0 overflow-visible">
-            <defs>
-                <radialGradient id={`f${id}`}>
-                    <stop offset="0%" stopColor={lienzo.acento2} stopOpacity={0.14} />
-                    <stop offset="100%" stopColor={lienzo.acento2} stopOpacity={0.02} />
-                </radialGradient>
-                <linearGradient id={`b${id}`} x1="50%" y1="50%" x2="100%" y2="50%">
-                    <stop offset="0%" stopColor={lienzo.acento2} stopOpacity={0} />
-                    <stop offset="100%" stopColor={lienzo.acento2} stopOpacity={0.45} />
-                </linearGradient>
-            </defs>
-            <circle cx={50} cy={50} r={48} fill={`url(#f${id})`} stroke="#fff" strokeOpacity={0.12} strokeWidth={0.6} />
-            {[16, 32].map((r) => <circle key={r} cx={50} cy={50} r={r} fill="none" stroke="#fff" strokeOpacity={0.1} strokeWidth={0.5} strokeDasharray="1.5 3" />)}
-            <line x1={2} y1={50} x2={98} y2={50} stroke="#fff" strokeOpacity={0.06} strokeWidth={0.4} />
-            <line x1={50} y1={2} x2={50} y2={98} stroke="#fff" strokeOpacity={0.06} strokeWidth={0.4} />
-            {vivo && (
-                <g className={estilosB.orbita} style={{ ["--b-dur" as string]: "6s" }}>
-                    <path d="M50 50 L98 50 A48 48 0 0 0 83.9 16.1 Z" fill={`url(#b${id})`} />
-                </g>
-            )}
-            {cercanas.map((c, i) => {
-                const a = (i / Math.max(1, cercanas.length)) * Math.PI * 2 + 0.4;
-                const dist = 38 + Math.min(8, c.detectadaHaceMs / (10 * 60_000));
-                return <circle key={c.deviceId} cx={50 + Math.cos(a) * dist} cy={50 + Math.sin(a) * dist} r={2} fill="none" stroke={lienzo.acento2} strokeOpacity={0.8} strokeWidth={0.9}><title>{c.etiqueta}</title></circle>;
-            })}
-            {otras.map((d, i) => {
-                const a = (i / Math.max(1, otras.length)) * Math.PI * 2 - Math.PI / 2;
-                const x = 50 + Math.cos(a) * 24, y = 50 + Math.sin(a) * 24;
-                const color = COLOR_ENLACE[d.enlace.estado];
-                return (
-                    <g key={d.neuronId}>
-                        {d.enlace.estado === "conectado" && <line x1={50} y1={50} x2={x} y2={y} stroke={color} strokeOpacity={0.55} strokeWidth={0.9} className={vivo ? estilosB.flujo : undefined} />}
-                        <circle cx={x} cy={y} r={3.4} fill={color} opacity={d.online || d.enlace.estado === "conectado" ? 1 : 0.5}
-                            className={d.enlace.estado === "conectando" && vivo ? estilosB.latido : undefined}><title>{`${d.nombre} · ${ETIQUETA_ENLACE[d.enlace.estado]}`}</title></circle>
-                    </g>
-                );
-            })}
-            <circle cx={50} cy={50} r={5} fill={COLOR_ENLACE.este} stroke="#fff" strokeOpacity={0.6} strokeWidth={0.8} />
-        </svg>
     );
 }

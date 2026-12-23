@@ -4,6 +4,7 @@
  * Introducción al control directo de Astraura: pinta los pasos de `guia-estado.ts` (FGU1221C).
  * Adaptado de Freefall (github.com/walidboulanouar/freefall, MIT, Walid Boulanouar).
  * No escribe `primerUso`: quien la abre decide qué hacer al cerrar o terminar.
+ * La primera mirada incluye una prueba de scroll en ensayo (FF-ONB-09).
  */
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -42,10 +43,37 @@ const PASO: Record<PasoGuiaControl, readonly [titulo: string, texto: string]> = 
 };
 const BOTON = "inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-xl border border-white/30 px-3 text-sm text-white hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300 disabled:cursor-not-allowed disabled:opacity-40";
 
+/** Lo que se enseña tras probar «baja»: la línea del plan o por qué no salió. */
+interface PruebaBaja { corriendo: boolean; linea: string | null; motivo: string }
+
+/**
+ * Prueba «baja» con el control real, siempre en ensayo aunque la persona ya haya elegido un modo que
+ * actúa. Deja la caja y el modo como estaban. Solo da la línea si de verdad salió simulada.
+ */
+async function probarBaja(): Promise<PruebaBaja> {
+  const c = controlDirectoUI();
+  const antes = c.getSnapshot();
+  const fallo = (motivo: string): PruebaBaja => ({ corriendo: false, linea: null, motivo });
+  if (antes.corriendo || antes.pendiente || antes.final === "paused") return fallo("Ya hay una petición en marcha. Termínala y prueba otra vez.");
+  if (receptoresSinConsentimiento(leerAjustesControl()).length > 0) return fallo("Antes decide qué puede salir de este aparato, en el paso Privacidad. Luego vuelve y prueba.");
+  try {
+    c.cambiarModo("ensayo");
+    const r = await c.pedir("baja", { porVoz: false });
+    const linea = r?.plan.find((l) => l.simulada && !l.ejecutada && l.linea.startsWith("scroll"))?.linea;
+    return linea ? { corriendo: false, linea, motivo: "" } : fallo(r?.mensaje || c.getSnapshot().mensaje || "No salió ninguna línea. Prueba otra vez.");
+  } catch {
+    return fallo("No se pudo hacer la prueba. No se ha tocado nada.");
+  } finally {
+    if (!antes.abierta) c.cerrar();
+    c.cambiarModo(antes.modo);
+  }
+}
+
 export function GuiaIntroControlDirecto({ alTerminar, alCerrar, alDiagnostico, estadoInicial, guardado, practica }: GuiaIntroControlDirectoProps) {
   const [guia] = useState(() => new GuiaControlDirecto(estadoInicial, guardado));
   const [e, setE] = useState(() => guia.obtenerEstado());
   const [a, setA] = useState(leerAjustesControl);
+  const [prueba, setPrueba] = useState<PruebaBaja>({ corriendo: false, linea: null, motivo: "" });
   const encabezado = useRef<HTMLHeadingElement>(null);
   const anterior = useRef(e.paso);
   useEffect(() => {
@@ -68,6 +96,13 @@ export function GuiaIntroControlDirecto({ alTerminar, alCerrar, alDiagnostico, e
     guardarAjustesControl({ capas: { reflejo: "local", decisor: "local", anclaje: "local", planificador: "local" }, privacidad: { ...a.privacidad, soloLocal: true } });
     mover(guia.decidirPrivacidad(false, true));
   };
+
+  const probar = async () => {
+    if (prueba.corriendo) return;
+    setPrueba({ corriendo: true, linea: null, motivo: "" });
+    setPrueba(await probarBaja());
+  };
+
   const [titulo, texto] = PASO[e.paso];
   const pendientes = receptoresSinConsentimiento(a).length > 0;
   const puede = guia.puedeSeguir() && !(e.paso === "privacidad" && pendientes);
@@ -82,6 +117,11 @@ export function GuiaIntroControlDirecto({ alTerminar, alCerrar, alDiagnostico, e
         <DialogTitle ref={encabezado} tabIndex={-1} className="pr-12 outline-none">{titulo} · {PASOS_GUIA.indexOf(e.paso) + 1} de {PASOS_GUIA.length}</DialogTitle>
         <DialogDescription className="mt-2 text-white/80">{texto}</DialogDescription>
         <div className="mt-3 min-w-0 space-y-3 break-words text-sm text-white">
+          {e.paso === "primera-mirada" && <>
+            <p>Prueba con una orden sencilla: «baja». Verás la línea que haría, sin mover nada.</p>
+            <button type="button" className={`${BOTON} aria-disabled:cursor-wait aria-disabled:opacity-60`} aria-disabled={prueba.corriendo} onClick={() => void probar()}>{prueba.corriendo ? "Probando…" : "Prueba: baja"}</button>
+            <p role="status">{prueba.linea ? <>Ensayo: haría <code className="break-all">{prueba.linea}</code>. No se ha movido nada.</> : prueba.motivo}</p>
+          </>}
           {e.paso === "capas" && <>
             {fuera.length > 0 && <p>Con estos ajustes, algo puede salir de este aparato hacia: {fuera.join("; ")}.</p>}
             <PasoCapas ajustes={a} alCambiarPolitica={(capa, politica) => { guardarAjustesControl({ capas: { [capa]: politica } }); }} alProbar={() => alDiagnostico(guia.obtenerEstado())} alComprobarClave={async () => "sin-red"} />

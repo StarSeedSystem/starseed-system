@@ -169,6 +169,11 @@ mod recursos_ia;
 // (MOD1110B) Instalación guiada de Ollama: descarga del instalador OFICIAL a Descargas y apertura (escritorio).
 #[cfg(desktop)]
 mod ollama_instalador;
+// (CMP1223A) Programas de otros sistemas: contenedor de Linux, Wine o Waydroid si están instalados (escritorio).
+#[cfg(any(desktop, test))]
+mod compat_logica;
+#[cfg(desktop)]
+mod compat;
 #[cfg(desktop)]
 mod instancia_unica;
 #[cfg(desktop)]
@@ -1047,6 +1052,7 @@ macro_rules! registrar_comandos {
                 nativa::antenas_configurar,
                 nativa::fondo_estado,
                 nativa::fondo_fijar,
+                nativa::fondo_compartir,
                 nativa::fondo_arranque,
                 nativa::fondo_pedir_bateria,
                 nativa::carpetas_listar,
@@ -1214,6 +1220,7 @@ macro_rules! registrar_comandos {
         prestamo_ventana::prestamo_ventana_iniciar, // SEG1111T
         prestamo_ventana::prestamo_ventana_parar, // SEG1111T
         prestamo_ventana::prestamo_ventana_estado, // SEG1111T
+        prestamo_ventana::prestamo_apps_abiertas, // UNI1223A
         servidor_local::servidor_local_estado,
         servidor_local::servidor_local_actualizar,
         servidor_local::servidor_local_buscar, // AND1114L
@@ -1225,6 +1232,9 @@ macro_rules! registrar_comandos {
         ollama_instalador::ollama_instalador_descargar, // MOD1110B
         ollama_instalador::ollama_instalador_cancelar, // MOD1110B
         ollama_instalador::ollama_instalador_abrir, // MOD1110B
+        compat::compat_estado, // CMP1223A
+        compat::compat_abrir, // CMP1223A
+        compat::compat_parar, // CMP1223A
     ]);
     #[cfg(all(not(desktop), not(all(target_os = "android", starseed_servidor_android))))]
     registrar_comandos!(builder []);

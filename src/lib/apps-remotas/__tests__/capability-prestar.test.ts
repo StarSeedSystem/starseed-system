@@ -13,7 +13,7 @@ const cap = (f: string) => JSON.parse(leer(`capabilities/${f}`)) as Cap;
 const permisos = (c: Cap) => c.permissions.filter((p): p is string => typeof p === "string");
 
 const SENSIBLES = ["allow-ventanas-prestables", "allow-capturar-ventana", "allow-entrada-ventana"];
-const SESION = ["allow-prestamo-ventana-iniciar", "allow-prestamo-ventana-parar", "allow-prestamo-ventana-estado"];
+const SESION = ["allow-prestamo-ventana-iniciar", "allow-prestamo-ventana-parar", "allow-prestamo-ventana-estado", "allow-prestamo-apps-abiertas"];
 
 describe("capability prestar-ventana", () => {
   const c = cap("prestar-ventana.json");

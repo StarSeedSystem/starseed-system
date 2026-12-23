@@ -38,7 +38,7 @@ describe("EST1222A · sintonizar-estacion: el enlace que se admite", () => {
         expect(validarArgsSintonizarEstacion({ enlace: PRIV, otra: 1 })).toBeNull();
     });
     it("la foto que contesta no lleva el enlace ni el token", () => {
-        const f = fotoEstacionRemota({ ficha: { id: ID, privada: true }, canales: [{ tipo: "internet", abierto: true }], oyentes: 2, anfitrionVisto: 5, descartados: 0 });
+        const f = fotoEstacionRemota({ ficha: { v: 1, id: ID, fuente: "audiomorphic", titulo: "x", enlace: "", pk: "", privada: true, params: { tipo: "audiomorphic", visual: {} }, creada: 0 }, canales: [{ tipo: "internet", etiqueta: "x", abierto: true }], oyentes: 2, anfitrionVisto: 5, descartados: 0 } as unknown as import("@/lib/estaciones/sesion-en-vivo").FotoSesion);
         expect(JSON.stringify(f)).not.toContain("k=");
         expect(f).toMatchObject({ sintonizada: true, anfitrionVisto: true, oyentes: 2 });
         expect(fotoEstacionRemota(null)).toEqual({ sintonizada: false });
