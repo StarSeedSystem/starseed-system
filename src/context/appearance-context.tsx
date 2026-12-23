@@ -478,7 +478,8 @@ export interface AppearanceConfig {
     estilos?: SeleccionEstilos;
 }
 
-const defaultConfig: AppearanceConfig = {
+/** La apariencia de fábrica («como siempre»); la usan los presets del final de la guía para volver a ella. */
+export const defaultConfig: AppearanceConfig = {
     typography: {
         fontFamily: "Inter",
         scale: 1,

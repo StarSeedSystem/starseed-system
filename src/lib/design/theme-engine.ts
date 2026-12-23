@@ -98,6 +98,28 @@ export function appliedTheme(): { id: string; mode: string } | null {
     try { return JSON.parse(localStorage.getItem(APPLIED_KEY) || "null"); } catch { return null; }
 }
 
+/**
+ * Quita el tema de catálogo aplicado: borra del documento las variables que puso y lo olvida. Se guarda «null» en vez
+ * de borrar la clave, porque un borrado no viaja con la cuenta y otro aparato lo devolvería. Devuelve lo que había.
+ */
+export function quitarTemaAplicado(): { id: string; mode: string } | null {
+    const previo = appliedTheme();
+    if (!previo) return null;
+    const pack = listThemes().find((t) => t.id === previo.id);
+    if (pack && typeof document !== "undefined") {
+        const root = document.documentElement;
+        for (const tokens of Object.values(pack.modes)) {
+            for (const k of Object.keys(tokens?.vars ?? {})) root.style.removeProperty(`--${k}`);
+        }
+        root.style.removeProperty("--ss-motion");
+        delete root.dataset.ssMaterial;
+        delete root.dataset.ssBackground;
+    }
+    try { localStorage.setItem(APPLIED_KEY, "null"); } catch { /* noop */ }
+    window.dispatchEvent(new CustomEvent("starseed:theme-applied"));
+    return previo;
+}
+
 /** Exporta un tema como archivo compartible (.starseed-theme.json). */
 export function exportThemeFile(pack: ThemePack): Blob {
     return new Blob([JSON.stringify({ kind: "starseed-theme", v: 1, pack }, null, 2)], { type: "application/json" });
