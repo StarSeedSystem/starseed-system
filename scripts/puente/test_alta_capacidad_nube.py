@@ -218,6 +218,18 @@ class Seguir(Entorno):
         cands = cli.L.candidatas([("c", [{"id": "T1"}])], self._progreso(), cli.leer_registro(), cli.leer_historial(), AHORA)
         self.assertEqual([t["id"] for t, _cola in cands], ["T1"])
 
+    def test_si_la_mac_pisa_la_marca_la_sesion_no_se_olvida(self):
+        cli.lanzar(ids=["T1"], ahora=AHORA - 600, lanzador=Lanzador(), decir=lambda *_: None)
+        for estado, accion, queda in (("pendiente", "reservar", "reasignada"), ("en_curso", "esperar", "en_curso")):
+            traer_nube._actualizar_progreso({"T1": {"estado": estado, "medio": ""}})
+            self.assertEqual(cli.L.sesiones_vivas(cli.leer_registro(), self._progreso()), 1)
+            acciones = cli.seguir(aplicar=True, ahora=AHORA, ramas=set, traer=lambda: (0, ""), decir=lambda *_: None)
+            self.assertEqual(acciones, {"T1": accion})
+            self.assertEqual(self._progreso()["T1"]["estado"], queda)
+            self.assertIsNone(self._registro()[0].get("final"))
+        traer_nube._actualizar_progreso({"T1": {"estado": "pendiente", "medio": ""}})
+        self.assertEqual(cli.L.seguir(cli.leer_registro(), set(), self._progreso(), AHORA + 9 * 3600), {"T1": "olvidar"})
+
     def test_dos_paradas_no_se_relanzan_sin_fin(self):
         h = [{"tarea": "X", "t": AHORA - 7200, "parada": True}, {"tarea": "X", "t": AHORA - 3600, "parada": True}]
         self.assertIn("X", cli.L.bloqueadas_por_historial(h, AHORA))

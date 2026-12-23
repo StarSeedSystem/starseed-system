@@ -538,6 +538,11 @@ def seguir(aplicar=False, ahora=None, ramas=ramas_remotas_real, traer=traer_real
         s = por_tarea[tid]
         if accion == "traer":
             cambios[tid] = {"estado": "pendiente", "medio": "", "nota": "traída del carril en la nube (%s)" % s.get("url")}
+        elif accion == "reservar":
+            cambios[tid] = {"estado": L.ESTADO_PRESTADA, "medio": L.MEDIO,
+                            "nota": "sigue en el carril en la nube (%s)" % s.get("url")}
+            if ramas is ramas_remotas_real:
+                soltar_de_la_mac(tid)
         elif accion == "parada":
             cambios[tid] = {"estado": "pendiente", "medio": "",
                             "nota": "la sesión en la nube no pudo empezar (%s)" % s.get("url")}
