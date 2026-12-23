@@ -6,6 +6,7 @@ import { useState, useSyncExternalStore } from "react";
 import { gratuitoActivo, GRATUITO_APAGADO, TERMINOS } from "@/lib/malla/internet-gratuito/ajustes";
 import type { ConPantallaApagada } from "@/lib/malla/internet-gratuito/despierto";
 import type { Antena, LimiteAntena, OfertaInternet } from "@/lib/malla/internet-gratuito/limites-antena";
+import { AvisoCompania } from "./aviso-compania";
 import { PanelWifiGratis } from "@/components/neurona/panel-wifi-gratis";
 import { activarInternetGratuito, cambiarGratuito, estadoPuerta, suscribirPuerta } from "@/lib/malla/puerta/servicio";
 
@@ -88,6 +89,7 @@ export function TarjetaInternetGratuito() {
       {!s.nativo && <p className="text-[11px] text-amber-200/90">El navegador no puede hacer de router. Este ajuste actúa en la app instalada de StarSeed OS.</p>}
       {fallo && <p role="alert" className="text-[11px] text-rose-200">{fallo}</p>}
 
+      {(encendido || leyendo) && <AvisoCompania />}
       {!encendido && leyendo && (
         <div className="space-y-2">
           <ul className="list-disc space-y-1 pl-4 text-[11px] text-white/80">
