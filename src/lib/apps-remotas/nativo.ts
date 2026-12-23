@@ -79,16 +79,69 @@ export async function dejarDePrestar(invocar: Invocar): Promise<void> {
   await invocar("prestamo_ventana_parar");
 }
 
+/** (UNI1223A) Por qué el aparato no hizo lo pedido, en palabras para quien está usando la ventana desde fuera. */
+export function explicarPrestamo(error: unknown): string {
+  switch (codigoPrestamo(error)) {
+    case "sin-ventanas": return "Esa app no está abierta en el otro aparato. Ábrela allí y vuelve a pedirla.";
+    case "espera": return "En el otro aparato se dijo que no. Se puede volver a pedir en 30 segundos.";
+    case "pendiente": return "En el otro aparato ya hay un aviso esperando respuesta.";
+    case "sin-indicador": return "Ese aparato no puede enseñar el aviso de préstamo, y sin él no se presta.";
+    case "entrada-segura": return "En el otro aparato hay una contraseña a la vista: hay que escribirla allí.";
+    case "tapada": return "Otra ventana tapa esta en el otro aparato, así que el clic no llegó.";
+    case "sin-foco": return "Haz clic en la ventana antes de escribir.";
+    case "ventana-oculta": return "La ventana está minimizada en el otro aparato.";
+    case null: break;
+    default: return "El préstamo de la ventana terminó en el otro aparato.";
+  }
+  const texto = typeof error === "string" ? error : error instanceof Error ? error.message : "";
+  if (/no soportado|not found|not allowed/i.test(texto)) return "El otro aparato necesita la última versión de la app de StarSeed OS para esto.";
+  return texto || "El otro aparato no pudo hacerlo.";
+}
+
+/** (UNI1223A) Nombres de las apps abiertas en este aparato (nunca títulos), si la persona dice «Enseñar». */
+export async function pedirAppsAbiertas(invocar: Invocar): Promise<string[]> {
+  try {
+    const r = await invocar("prestamo_apps_abiertas");
+    return Array.isArray(r) ? r.filter((x): x is string => typeof x === "string") : [];
+  } catch (e) {
+    throw comoRechazo(e);
+  }
+}
+
+/** Teclas sin letra que Rust admite (`tecla_permitida`), con el nombre de `KeyboardEvent.key`. */
+export const TECLAS_SIN_LETRA: ReadonlySet<string> = new Set([
+  "Enter", "Backspace", "Delete", "Tab", "Escape", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight",
+]);
+
+/** Ancho y alto de un PNG en base64, leídos de su cabecera (IHDR). */
+export function tamanoPng(base64: string): { ancho: number; alto: number } | null {
+  try {
+    const b = atob(base64.slice(0, 32));
+    if (b.length < 24 || b.slice(1, 4) !== "PNG") return null;
+    const en = (i: number) => ((b.charCodeAt(i) << 24) | (b.charCodeAt(i + 1) << 16) | (b.charCodeAt(i + 2) << 8) | b.charCodeAt(i + 3)) >>> 0;
+    const ancho = en(16);
+    const alto = en(20);
+    return ancho > 0 && alto > 0 ? { ancho, alto } : null;
+  } catch {
+    return null;
+  }
+}
+
+const diezmilesimas = (n: number, largo: number): number => Math.max(0, Math.min(10_000, Math.round((n / largo) * 10_000)));
+
 /**
  * `capturar` para `crearAnfitrion`: manda cada orden a Rust con el token de la sesión nativa.
- * - `capturar_ventana` → PNG en base64 (`datos`) al ancho pedido.
- * - `entrada_ventana`: solo clic (ratón «pulsar» con x, y en coordenadas de pantalla) y texto (tecla
- *   imprimible). El resto de entradas no se manda: Rust no las admite.
+ * - `capturar_ventana` → PNG en base64 (`datos`) al ancho pedido; el alto es el de la imagen, no el pedido.
+ * - `entrada_ventana`: clic (ratón «pulsar» con x, y en píxeles del último fotograma), texto (tecla
+ *   imprimible) y las teclas de `TECLAS_SIN_LETRA`. El resto de entradas no se manda: Rust no las admite.
+ *   (UNI1223A) Quien mira no sabe dónde está la ventana en esta pantalla: el clic va en diezmilésimas de
+ *   la ventana (`click-ventana`) y Rust pone el punto de pantalla.
  * Una ventana que no está en la sesión se rechaza aquí mismo (`ventana-ajena`) y Rust lo vuelve a
  * comprobar por su cuenta.
  */
 export function crearCapturaNativa(invocar: Invocar, sesion: SesionNativa): (orden: OrdenVentana) => Promise<RespuestaVentana> {
   const prestadas = new Set(sesion.ventanas.map((v) => v.id));
+  let fotograma: { ancho: number; alto: number } | null = null;
   return async (orden) => {
     const id = Number(orden.ventana);
     if (!Number.isInteger(id) || !prestadas.has(id)) {
@@ -97,15 +150,21 @@ export function crearCapturaNativa(invocar: Invocar, sesion: SesionNativa): (ord
     try {
       if (orden.comando === "capturar_ventana") {
         const png = (await invocar("capturar_ventana", { token: sesion.token, id, anchoMax: orden.ancho })) as string;
-        return { ancho: orden.ancho, alto: orden.alto, datos: png, bytes: typeof png === "string" ? png.length : 0 };
+        fotograma = tamanoPng(png) ?? { ancho: orden.ancho, alto: orden.alto };
+        return { ...fotograma, datos: png, bytes: typeof png === "string" ? png.length : 0 };
       }
       const e = orden.entrada;
-      if (e.tipo === "raton" && e.accion === "pulsar" && typeof e.x === "number" && typeof e.y === "number") {
-        await invocar("entrada_ventana", { token: sesion.token, id, tipo: "click", x: Math.round(e.x), y: Math.round(e.y), texto: null });
+      if (e.tipo === "raton" && e.accion === "pulsar" && (e.boton ?? 0) === 0 && fotograma && typeof e.x === "number" && typeof e.y === "number") {
+        const { ancho, alto } = fotograma;
+        await invocar("entrada_ventana", { token: sesion.token, id, tipo: "click-ventana", x: diezmilesimas(e.x, ancho), y: diezmilesimas(e.y, alto), texto: null });
         return { aceptada: true };
       }
       if (e.tipo === "teclado" && e.accion === "pulsar" && typeof e.tecla === "string" && [...e.tecla].length === 1) {
         await invocar("entrada_ventana", { token: sesion.token, id, tipo: "texto", x: null, y: null, texto: e.tecla });
+        return { aceptada: true };
+      }
+      if (e.tipo === "teclado" && e.accion === "pulsar" && typeof e.tecla === "string" && TECLAS_SIN_LETRA.has(e.tecla)) {
+        await invocar("entrada_ventana", { token: sesion.token, id, tipo: "tecla", x: null, y: null, texto: e.tecla });
         return { aceptada: true };
       }
       return { aceptada: false };

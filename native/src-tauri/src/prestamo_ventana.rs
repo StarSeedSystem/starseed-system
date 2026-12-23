@@ -219,6 +219,43 @@ pub async fn prestamo_ventana_iniciar(
     }
 }
 
+/// (UNI1223A) Nombres de las apps abiertas, para que la persona elija EN ESTE APARATO cuáles se pueden
+/// usar desde sus otras neuronas. Se pregunta con un diálogo nativo cada vez y nunca devuelve títulos.
+/// Comparte cerrojo, origen y espera tras un «no» con `prestamo_ventana_iniciar`; no abre ninguna sesión.
+#[tauri::command]
+pub async fn prestamo_apps_abiertas(app: AppHandle, webview: tauri::Webview) -> Result<Vec<String>, String> {
+    if !crate::nativa::es_starseed_os(&app) {
+        return Err(l::Rechazo::OrigenNoPermitido.mensaje());
+    }
+    if webview.label() != "main" {
+        return Err(l::Rechazo::Origen.mensaje());
+    }
+    let origen = origen_de_webview(&webview);
+    estado().empezar_pedido(&origen, ahora_ms()).map_err(|e| e.mensaje())?;
+    let dialogo = {
+        use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
+        app.dialog()
+            .message(l::TEXTO_VER_APPS)
+            .title("StarSeed OS · ¿Enseñar las apps abiertas?")
+            .kind(MessageDialogKind::Info)
+            .buttons(MessageDialogButtons::OkCancelCustom("Enseñar".into(), "No enseñar".into()))
+    };
+    let contado = crate::acceso_equipo::DialogoContado::abrir();
+    let si = tauri::async_runtime::spawn_blocking(move || dialogo.blocking_show()).await.unwrap_or(false);
+    drop(contado);
+    if !si || origen_de_webview(&webview) != origen {
+        anotar(&app, "lista de apps · no enseñada");
+        return match estado().resolver_pedido(false, String::new(), &origen, "", Vec::new(), ahora_ms()) {
+            Err(e) => Err(e.mensaje()),
+            Ok(_) => Err(l::Rechazo::Origen.mensaje()),
+        };
+    }
+    estado().cancelar_pedido();
+    let nombres = crate::ventana_remota::nombres_de_apps()?;
+    anotar(&app, &format!("lista de apps · {} nombre(s)", nombres.len()));
+    Ok(nombres)
+}
+
 /// La página deja de prestar. Parar no necesita token: siempre se puede parar.
 #[tauri::command]
 pub fn prestamo_ventana_parar(app: AppHandle) {

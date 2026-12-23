@@ -7,32 +7,34 @@
 // al pasar el cursor (title).
 
 import { useState } from "react";
-import { ChevronDown, PowerOff, Sparkles } from "lucide-react";
+import { Check, ChevronDown, PowerOff, Sparkles } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import type { ResultadoPlanificacion } from "@/lib/recursos/bolsa";
 import type { OfertaNeurona } from "@/lib/recursos/oferta";
 import {
   opcionesAbrir,
   type AppAbrir,
-  type NeuronaPropia,
   type OpcionAbrir,
 } from "@/lib/recursos/opciones-abrir";
 
 interface PropiedadesAbrirEn {
   app: AppAbrir;
   ofertas: OfertaNeurona[];
-  neuronaPropia: NeuronaPropia;
+  propia: OfertaNeurona;
+  plan?: ResultadoPlanificacion;
+  nombreDe?: (nodoId: string) => string;
   onElegir: (opcion: OpcionAbrir) => void;
   clasesBoton?: string;
 }
 
-export function AbrirEnMenu({ app, ofertas, neuronaPropia, onElegir, clasesBoton }: PropiedadesAbrirEn) {
+export function AbrirEnMenu({ app, ofertas, propia, plan, nombreDe, onElegir, clasesBoton }: PropiedadesAbrirEn) {
   const [abierto, setAbierto] = useState(false);
-  const opciones = opcionesAbrir(app, ofertas, neuronaPropia);
+  const opciones = opcionesAbrir(app, ofertas, propia, { plan, nombreDe });
   const elegir = (opcion: OpcionAbrir): void => {
     setAbierto(false);
     onElegir(opcion);
@@ -60,7 +62,7 @@ export function AbrirEnMenu({ app, ofertas, neuronaPropia, onElegir, clasesBoton
             className="cursor-pointer gap-2 focus:bg-accent data-[disabled]:opacity-70"
             title={`${opcion.etiqueta} · ${opcion.motivo}`}
           >
-            <span className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {opcion.recomendada ? <Check className="h-4 w-4 shrink-0" aria-label="Recomendada" /> : <span className="h-4 w-4 shrink-0" aria-hidden="true" />}
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-medium">{opcion.etiqueta}</span>
               <span className="block truncate text-xs text-muted-foreground">

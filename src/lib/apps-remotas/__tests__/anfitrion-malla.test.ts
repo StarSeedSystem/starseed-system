@@ -138,6 +138,72 @@ describe("crearAnfitrionMalla", () => {
   });
 });
 
+describe("(UNI1223A) permisos, esperas y fallos del anfitrión", () => {
+  const cfg = (extra: Partial<ConfigAnfitrion> = {}): ConfigAnfitrion => ({
+    capturar: (o) => (o.comando === "capturar_ventana" ? { ancho: 10, alto: 10, datos: "x" } : { aceptada: true }),
+    crearPista: () => ({ stop() {} }),
+    sesionNativa: () => true,
+    duracionMs: 60_000,
+    ...extra,
+  });
+
+  it("una app que la persona no marcó se deniega sin enseñar ningún diálogo", async () => {
+    const m = montar({ prestable: (app) => app === "otra" });
+    await m.servidor.atender("cliente", PEDIR);
+    expect(m.alCliente).toEqual([expect.objectContaining({ t: "ventana.denegado", motivo: expect.stringContaining("no está marcada") })]);
+    expect(m.abierta()).toBeNull();
+  });
+
+  it("si abrir falla, quien pidió se entera y se puede volver a pedir", async () => {
+    const m = montar({ abrir: async () => { throw "prestamo:sin-ventanas · no hay"; } });
+    await m.servidor.atender("cliente", PEDIR);
+    await m.servidor.atender("cliente", { ...PEDIR, sesion: "s2" });
+    expect(m.alCliente).toEqual([
+      { t: "ventana.denegado", sesion: "s1", motivo: "no hay" },
+      { t: "ventana.denegado", sesion: "s2", motivo: "no hay" },
+    ]);
+  });
+
+  it.each([
+    ["corta", (s: ReturnType<typeof montar>["servidor"]) => { void s.atender("cliente", { t: "ventana.cortar", sesion: "s1" }); }],
+    ["se desconecta", (s: ReturnType<typeof montar>["servidor"]) => s.seFue("cliente")],
+  ])("si quien pidió %s con el diálogo abierto, el préstamo se suelta y no se transmite", async (_que, irse) => {
+    let prestar: (c: ConfigAnfitrion) => void = () => {};
+    let soltadas = 0;
+    const m = montar({ abrir: () => new Promise((r) => { prestar = r; }) });
+    const espera = m.servidor.atender("cliente", PEDIR);
+    irse(m.servidor);
+    prestar(cfg({ soltar: () => { soltadas += 1; } }));
+    await espera;
+    expect(soltadas).toBe(1);
+    expect(m.servidor.estado().activo).toBe(false);
+    expect(m.alCliente).toHaveLength(0);
+  });
+
+  it("al terminar la transmisión termina también el préstamo nativo", async () => {
+    let soltadas = 0;
+    const m = montar({ abrir: async () => cfg({ soltar: () => { soltadas += 1; } }) });
+    await m.servidor.atender("cliente", PEDIR);
+    m.servidor.cortar();
+    expect(soltadas).toBe(1);
+  });
+
+  it("una entrada que el aparato no pudo hacer avisa y la ventana sigue", async () => {
+    const m = montar({ abrir: async () => cfg({ capturar: (o) => { if (o.comando === "entrada_ventana") throw "otra ventana la tapa"; return { ancho: 10, alto: 10, datos: "x" }; } }) });
+    await m.servidor.atender("cliente", PEDIR);
+    await m.servidor.atender("cliente", { t: "ventana.entrada", sesion: "s1", entrada: { tipo: "teclado", accion: "pulsar", tecla: "a" } });
+    expect(m.alCliente.at(-1)).toEqual({ t: "ventana.aviso", sesion: "s1", motivo: "otra ventana la tapa" });
+    expect(m.servidor.estado().activo).toBe(true);
+  });
+
+  it("con el canal lleno no se captura", async () => {
+    const m = montar({ hayHueco: () => false });
+    await m.servidor.atender("cliente", PEDIR);
+    expect(await m.servidor.tic(INICIO)).toBe(true);
+    expect(m.ordenes).toHaveLength(0);
+  });
+});
+
 describe("parseMensajeAnfitrion", () => {
   it("lee JSON del canal y rechaza lo que no es ventana.*", () => {
     expect(parseMensajeAnfitrion('{"t":"ventana.pedir","sesion":"s1","app":"editor"}')).toEqual(PEDIR);
