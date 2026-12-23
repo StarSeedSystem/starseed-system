@@ -21,6 +21,8 @@
  * Módulo PURO: sin red, sin DOM, sin `node:*`.
  */
 import { leerInvitacionNodo, type InvitacionNodo } from "@/lib/nodos-encuentro/nodos";
+import { esCarrilBle } from "@/lib/llamadas/carriles";
+import type { EstadoLlamada } from "@/lib/llamadas/tipos";
 
 /** Aparatos en una llamada de grupo sin servidor, contándome (cada uno manda su audio a todos). */
 export const MAX_GRUPO_MALLA = 6;
@@ -147,6 +149,31 @@ export function decidirMediosGrupo(
     const sinMedir = enlaces.filter((e) => medida(e.capacidadKbps) === null).map((e) => e.nombre);
     if (sinMedir.length) avisos.push(`Capacidad sin medir con ${sinMedir.join(", ")}: si el vídeo se congela, apágalo.`);
     return { video: true, avisos };
+}
+
+/**
+ * (NEN1222K) ¿Puedo empezar a compartir la pantalla en esta llamada de grupo sin servidor? Mira lo que hay AHORA (quién
+ * está, quién comparte y por dónde va la voz), no el plan del principio. Uno a la vez; en una llamada solo de voz, nadie.
+ * Quien ya comparte siempre puede parar. Una llamada con servidor no cambia. Pura.
+ */
+export function decidirPantallaGrupo(
+    sala: string,
+    e: Pick<EstadoLlamada, "participantes" | "pantalla" | "carriles">,
+): { ok: true } | { ok: false; motivo: string } {
+    if (e.pantalla || !esSalaGrupoMalla(sala)) return { ok: true };
+    const otros = e.participantes.filter((p) => !p.yo);
+    const aparatos = otros.length + 1;
+    if (aparatos > MAX_VIDEO_GRUPO_MALLA) {
+        return { ok: false, motivo: `Sois ${aparatos} aparatos: con más de ${MAX_VIDEO_GRUPO_MALLA} la llamada va solo con voz y la pantalla no cabe.` };
+    }
+    // Si la voz ya va por otro camino, tener además Bluetooth abierto no estorba.
+    const porBluetooth = otros.find((p) => e.carriles?.some((c) => c.parId === p.id && esCarrilBle(c.voz ?? c.datos)));
+    if (porBluetooth) {
+        return { ok: false, motivo: `El enlace con ${porBluetooth.nombre} va por Bluetooth: la llamada va solo con voz y la pantalla no cabe.` };
+    }
+    const comparte = otros.find((p) => p.pantalla);
+    if (comparte) return { ok: false, motivo: `${comparte.nombre} ya comparte su pantalla. Podrás compartir la tuya cuando termine.` };
+    return { ok: true };
 }
 
 /**
