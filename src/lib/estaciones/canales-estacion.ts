@@ -23,6 +23,7 @@
 
 import { temaPrivado, temaPublico } from "./cripto-estacion";
 import type { CanalEstacion } from "./sesion-en-vivo";
+import type { OpcionesCanalNeurona } from "./canal-neurona";
 
 const PREFIJO_SOBRE = '{"t":"est"';
 
@@ -266,5 +267,33 @@ export async function engancharEnlacesLocales(
     bajaCambio();
     for (const c of envueltos.values()) quitar(c);
     envueltos.clear();
+  };
+}
+
+/**
+ * Engancha la sesión al canal de la neurona (Bluetooth, red local nativa) hacia las neuronas
+ * propias o vinculadas declaradas alcanzables por el transporte. No duplica si ya hay enlace
+ * WebRTC local con la misma neurona. Devuelve la baja.
+ */
+export async function engancharCanalNeurona(
+  fichaId: string,
+  token: string | null,
+  esPrivada: boolean,
+  neuronasObjetivo: string[],
+  poner: (c: CanalEstacion) => void,
+  quitar: (c: CanalEstacion) => void,
+): Promise<() => void> {
+  let canalMod: typeof import("./canal-neurona");
+  try {
+    canalMod = await import("./canal-neurona");
+  } catch {
+    return () => undefined;
+  }
+  const deps = await canalMod.depsCanalNeuronaReales();
+  const canal = await canalMod.crearCanalNeurona({ fichaId, token, esPrivada, neuronasObjetivo, deps });
+  poner(canal);
+  return () => {
+    quitar(canal);
+    canal.cerrar();
   };
 }
