@@ -10,6 +10,8 @@
  * vista). Sin dato real: «sin dato». Con el proveedor de ejemplo: «datos de ejemplo».
  * La ubicación de fábrica se marca «por defecto» y se ofrece «Usar mi ubicación».
  */
+import { DisenoClima } from "@/components/widgets-estilos/disenos/clima";
+import { useDisenoInterior, useEstiloWidget } from "@/components/widgets-estilos/contexto-estilo";
 import * as React from "react";
 import { CloudSun, Droplets, MapPin, RefreshCw, Sun as SolIcono, Wind } from "lucide-react";
 import { WidgetLibre } from "@/components/widgets-libres/widget-libre";
@@ -164,6 +166,8 @@ function ClimaInterno({ widgetId }: { widgetId: string }) {
     const astros = useCieloAqui(ahora);
     const dispositivo = useDispositivo();
     const forzada = useClaseForzada();
+    const envoltura = useEstiloWidget();
+    const diseno = useDisenoInterior("WEATHER_BASIC");
     const k = escalaTipo(dispositivo), tactil = esTactil(dispositivo);
     const id = React.useId().replace(/:/g, "");
     const [inst, setInst] = React.useState<(Instantanea & { ejemplo?: boolean }) | null>(null);
@@ -236,7 +240,7 @@ function ClimaInterno({ widgetId }: { widgetId: string }) {
                     }
 
                     // ── s ──
-                    if (b === "s") {
+                    if (b === "s" && !diseno) {
                         return (
                             <div className="flex h-full flex-col items-center justify-center gap-0.5 text-center" data-diseno="s">
                                 <EscenaClima cielo={cielo} tam={lado * 0.4} fase={fase} id={id} vivo={vivo} />
@@ -266,6 +270,15 @@ function ClimaInterno({ widgetId }: { widgetId: string }) {
                             </button>
                         </span>
                     ) : ejemplo;
+
+                    // ── (EST1222B) diseño elegido en el widget o propuesto por su estilo ──
+                    if (diseno) {
+                        return (
+                            <DisenoClima diseno={diseno} temp={temp} nombre={nombre} cielo={cielo} max={maxHoy} min={minHoy} aviso={aviso} altura={astros?.altura ?? null}
+                                dias={dias} lugar={lineaLugar} escena={(tam) => <EscenaClima cielo={cielo} tam={tam} fase={fase} id={id} vivo={vivo} />} detalles={detalles} pie={actualizado}
+                                ancho={ancho} alto={alto} k={k} acento={envoltura?.acento ?? esc.a} acento2={envoltura?.acento2 ?? esc.b} />
+                        );
+                    }
 
                     // ── panorámico ──
                     if (clase === "panoramico" && horizontal) {

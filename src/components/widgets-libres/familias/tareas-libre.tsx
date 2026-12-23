@@ -11,6 +11,8 @@
  *   l/xl  → anillo grande y cifras (xl: la semana) | pestañas, lista arrastrable y campo
  *   panorámico → anillo + las siguientes en fila + campo · torre → anillo, lista y campo.
  */
+import { DisenoTareas } from "@/components/widgets-estilos/disenos/tareas";
+import { useDisenoInterior, useEstiloWidget } from "@/components/widgets-estilos/contexto-estilo";
 import * as React from "react";
 import { AnimatePresence, Reorder, motion, useDragControls, useReducedMotion } from "framer-motion";
 import { CalendarClock, Check, Flag, GripVertical, ListChecks, Plus, Trash2, Undo2 } from "lucide-react";
@@ -176,6 +178,8 @@ export function TareasLibre() {
     const ahora = useAhoraVivo(60_000, visible) ?? new Date(0);
     const dispositivo = useDispositivo();
     const forzada = useClaseForzada();
+    const envoltura = useEstiloWidget();
+    const diseno = useDisenoInterior("TASKS_QUICK");
     const k = escalaTipo(dispositivo), tactil = esTactil(dispositivo);
     const nivel = useNivelRender();
     const reducido = useReducedMotion();
@@ -254,6 +258,13 @@ export function TareasLibre() {
                     const clase = forzada ?? medida;
                     const { base: b, horizontal } = disenoDe(clase);
                     const lado = Math.min(ancho, alto);
+                    // ── (EST1222B) diseño elegido en el widget o propuesto por su estilo ──
+                    if (diseno && b !== "micro") {
+                        return (
+                            <DisenoTareas diseno={diseno} tareas={visibles} ancho={ancho} alto={alto} acento={envoltura?.acento ?? ESMERALDA} cuenta={lineaCuenta}
+                                fila={(t) => fila(t, { conMenu: true, compacta: true })} campo={<CampoNueva onAgregar={agregar} tactil={tactil} />} onCompletar={completar} deshacer={toastDeshacer} />
+                        );
+                    }
                     const anilloCentro = (tam: number) => (
                         <Anillo valor={progreso ?? 0} tam={tam} color={LIMA} color2={ESMERALDA} grosor={Math.max(3, tam * 0.075)}
                             etiqueta={`${r.hechasHoy} hechas hoy; ${lineaCuenta}`}>

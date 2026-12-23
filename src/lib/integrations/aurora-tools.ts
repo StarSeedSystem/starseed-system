@@ -1007,6 +1007,21 @@ export const AURORA_GENERATE_TOOLS: AuroraScreenTool[] = [
       runContentAction((m) => m.crearWidget(pickInput(input, "tipo", "type", "widget", "nombre", "name"))),
   },
   {
+    name: "estilo_widget",
+    description:
+      "Cambia el estilo visual de los widgets del tablero. Entrada: { estilo, widget? } (estilo: el nombre de uno existente, una descripción para diseñar uno nuevo, o «original» para volver al de siempre; widget: clima, reloj, tareas, radar… sin él, todos). Úsala para «pon mis widgets como papel», «haz el reloj estilo neón».",
+    integrationId: SCREEN_TOOL_INTEGRATION_ID,
+    actionId: "estilo_widget",
+    kind: "screen",
+    run: (input) =>
+      runContentAction((m) =>
+        m.estiloWidget(
+          pickInput(input, "estilo", "descripcion", "descripción", "style", "tema"),
+          pickInput(input, "widget", "tipo", "type"),
+        ),
+      ),
+  },
+  {
     name: "buscar_web",
     description:
       "Busca en la web (DuckDuckGo) dentro del Navegador interno del OS, sin salir de Aurora. Entrada: { consulta }. Úsala para «busca en internet…», «busca en la web…».",
@@ -2169,6 +2184,7 @@ export function auroraGeneratePromptSection(brainId?: string): string {
     '· «Publícalo en cultura» → [[ACCION: crear_publicacion {"texto":"…","area":"cultura"}]] Abrí el Composer con tu texto.',
     '· «Abre una pizarra» → [[ACCION: abrir_pizarra {}]] Aquí están tus pizarras.',
     '· «Pon el clima en mi tablero» → [[ACCION: crear_widget {"tipo":"clima"}]] Añadí el widget.',
+    '· «Haz mis widgets como de papel claro» → [[ACCION: estilo_widget {"estilo":"papel claro y sereno"}]] Cambio el estilo.',
     '· «Busca en la web café de especialidad» → [[ACCION: buscar_web {"consulta":"café de especialidad"}]] Buscando en tu navegador.',
     '· «Búscalo en la librería» → [[ACCION: buscar_en_libreria {"consulta":"…"}]] Abrí tu Biblioteca.',
     '· «Genera una imagen de un bosque de cristal al amanecer» → [[ACCION: generar_imagen {"prompt":"un bosque de cristal al amanecer, luz volumétrica"}]] La generé con tu servicio de imagen y la guardé en tu Biblioteca.',
