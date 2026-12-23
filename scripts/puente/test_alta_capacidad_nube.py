@@ -204,6 +204,33 @@ class Seguir(Entorno):
         finales = {s["tarea"]: s.get("final") for s in self._registro()}
         self.assertEqual(finales, {"T1": "traida", "T2": "devuelta"})
 
+    def test_una_parada_vuelve_a_pendiente_y_se_puede_relanzar(self):
+        cli.lanzar(ids=["T1"], ahora=AHORA - 600, lanzador=Lanzador(), decir=lambda *_: None)
+        parada = self._registro()[0]["rama_parada"]
+        self.assertFalse(parada.startswith("nube/"))
+        self.assertIn("T1", cli.L.bloqueadas_por_historial(cli.leer_historial(), AHORA))
+        acciones = cli.seguir(aplicar=True, ahora=AHORA, ramas=lambda: {parada}, traer=lambda: (0, ""),
+                              decir=lambda *_: None)
+        self.assertEqual(acciones, {"T1": "parada"})
+        self.assertEqual(self._progreso()["T1"]["estado"], "pendiente")
+        self.assertEqual(self._registro()[0]["final"], "parada")
+        self.assertNotIn("T1", cli.L.bloqueadas_por_historial(cli.leer_historial(), AHORA))
+
+    def test_dos_paradas_no_se_relanzan_sin_fin(self):
+        h = [{"tarea": "X", "t": AHORA - 7200, "parada": True}, {"tarea": "X", "t": AHORA - 3600, "parada": True}]
+        self.assertIn("X", cli.L.bloqueadas_por_historial(h, AHORA))
+
+    def test_la_dependencia_cuenta_aunque_otra_cola_la_copie_sin_ella(self):
+        colas = [("nueva", [{"id": "E", "depende": []}]), ("contrato", [{"id": "E", "depende": ["D"]}])]
+        self.assertEqual(cli.L.candidatas(colas, {}, {}), [])
+        self.assertEqual(len(cli.L.candidatas(colas, {"D": {"estado": "commit"}}, {})), 1)
+
+    def test_lo_que_github_no_tiene_hace_esperar(self):
+        f = cli.L.faltan_en_github
+        self.assertEqual(f({"A1"}, {}, ["Ola · A1: pieza"], ["Ola · A1: pieza"]), ["A1"])
+        self.assertEqual(f({"A1"}, {}, ["Ola · A12: otra"], ["Ola · A1: pieza"]), [])
+        self.assertEqual(f({"A1"}, {"A1": {"medio": "nube"}}, [], []), ["A1"])
+
     def test_seguir_sin_aplicar_solo_informa(self):
         cli.lanzar(ids=["T1"], ahora=AHORA - 10 * 3600, lanzador=Lanzador(), decir=lambda *_: None)
         antes = self._progreso()
