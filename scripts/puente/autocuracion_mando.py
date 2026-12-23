@@ -2314,6 +2314,32 @@ def revisar(ahora=None, sondear_fn=sondear, reiniciar_fn=_reiniciar, limpiar_fn=
         except Exception as e:
             hechos.append("no pude revisar el carril de Claude: %s: %s" % (type(e).__name__, e))
 
+    # 9.5 · Chats de Claude desde GitHub (POT1223E). Cada 5 min como máximo; un error no rompe la pasada.
+    if dirijo:
+        ult = float(estado.get("ultima_chat_claude") or 0)
+        if ahora - ult < 300:
+            pasa = "chats Claude: ya visto hace %d s" % int(ahora - ult)
+        else:
+            try:
+                if DIRECTORIO not in sys.path:
+                    sys.path.insert(0, DIRECTORIO)
+                import chats_claude_github
+                r = chats_claude_github.pasada()
+                estado["ultima_chat_claude"] = ahora
+                if r.get("error"):
+                    pasa = "chats Claude: error %s" % r["error"][:80]
+                elif r.get("activos", 0) > 0:
+                    edad = r.get("edadMin", 0)
+                    pasa = "chats Claude: %d activos%s" % (r["activos"], " · edad " + str(edad) + " min" if edad else "")
+                    if edad and edad > 20:
+                        pasa += " (dato viejo, no cuenta como activo)"
+                else:
+                    pasa = "chats Claude: ninguno activo"
+                hechos.append("chats Claude: " + pasa)
+            except Exception as e:
+                pasa = "chats Claude: error %s" % type(e).__name__
+                hechos.append("chats Claude: " + pasa)
+
     # 10 · El A1 de Oracle (CAP1026J, 2026-10-26). Alex: «¿Quieres que el A1 se reinicie solo cuando deje de
     # responder? sí, es obvio que si te pido que se repare automáticamente también considere eso y más». Medido ese
     # día: ~6,6 h colgado (Oracle «RUNNING», SSH sin saludo) sin que nadie lo viera. `a1_autocuracion.py` lo sondea,
