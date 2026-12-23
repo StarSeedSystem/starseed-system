@@ -8253,7 +8253,7 @@ def atender_control():
             # (2026-10-13) Con el medio: sin él, `reclamar_varadas` y el vigía de runs no sabían que
             # era de la nube y, si su run moría, la tarea quedaba «reasignada» para siempre.
             medio_nuevo = "nube" if donde.startswith("nube") else ("oracle" if donde.startswith("oracle") else ("maggabox" if donde.startswith("maggabox") else None))
-            if orden.get("medio") in ("cloudroom", "cloudroom-local", "cloudroom-suenos"):
+            if orden.get("medio") in ("cloudroom", "cloudroom-local", "cloudroom-suenos", "claude-nube"):
                 medio_nuevo = orden["medio"]  # (SUP1219J) sin el medio, `seguir` no la reconocía como suya
             set_estado(
                 tid, estado="reasignada", nota="movida a %s desde Genesis" % donde,

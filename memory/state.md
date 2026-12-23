@@ -4662,3 +4662,27 @@ su palabra. Contrato: `architecture/reparto-modelos-malla-1222.md` §7 y §8.
 - (22-12, rama `claude/internet-medida-firme-1222`) INT1222-P. Saber si la conexión tiene límite de datos aguanta un sistema lento o que deja de contestar. App (`puerta.cjs`): se insiste una vez y un «no se sabe» caduca a los 5 s; antes la Maggabox cargada estaba un minuto sin ofrecer. Nodo Linux (`portal.mjs`): si NetworkManager callaba, una conexión con límite pasaba a prestarse; ahora vale lo último que dijo. La app pide versión nueva; el nodo, no.
 - (22 y 23-12, rama `claude/nodo-telefono-cable-1222`, PR #32) INT1222-S, T y U. Un nodo de una sola antena recibe el Wi-Fi de casa por el Bluetooth o el USB de un teléfono y emite con la suya, sin tocar los datos móviles. Reparte por aparato según su IP y cede ante la casa. La primera emisión real se caía cada pocos minutos: lo que bajaban los invitados llenaba el Bluetooth y el nodo tomaba el silencio por «se fue del Wi-Fi». Ahora el enlace no se llena (`enlace.mjs`) y callar no es contestar otra cosa.
 - (23-12, rama `claude/permisos-wifi-gratis-1223`, PR #44) INT1222-V. Emitir se enciende desde la lista de permisos que se abre al instalar la app: en Linux con el diálogo de administrador (`wifi_gratis.rs` lleva dentro el guion y el administrador compara las huellas antes de ejecutar); en Android, enlaces a Bluetooth y a anclaje a red, porque el sistema no deja que una app encienda el anclaje. Pide una versión nueva de la app; sin probar en un aparato.
+
+## 2026-12-23 · EST1222W · Estilos de los widgets y radar nuevo (rama `claude/estilos-widgets-1222`)
+
+- 28 estilos de fábrica para los widgets, con ventana para elegir, personalizar, crear con Astraura y compartir por la Librería, la Biblioteca o un archivo. Reloj, clima, tareas, eventos y accesos tienen además otras composiciones. Nada viene puesto: el tablero de cada persona sigue igual hasta que elija.
+- «Radar de internet» y «Radar Mesh» usan las posiciones de RAD1222, con seis dibujos y «Solo lista».
+- Un estilo es un dato de vocabulario cerrado, nunca código. Contrato: `architecture/estilos-widgets-1222.md`.
+- **Pendiente:** composiciones propias para el resto de widgets.
+
+## 2026-12-23 — Composiciones para todos los widgets (EST1222W)
+**Sesión por:** Claude (carril de Claude)
+**Resumen ejecutivo:** los estilos de widget ya cambian también el interior de los demás widgets predeterminados, no solo de cinco.
+
+### Hecho
+- Ocho composiciones generales de cabecera y once diseños propios (actividad, avisos, estado del sistema y notas). Contrato: `architecture/estilos-widgets-1222.md` §1.
+- Dentro de un estilo, el marco común usa su acento ya compensado: en los tonos claros el acento sin compensar salía casi blanco sobre blanco.
+
+### Pendiente / Próximos pasos
+- Probar en una cuenta y aparatos reales, y la creación con Astraura contra un modelo real.
+## 2026-12-23 · EST1222B · Estilos de iconos, menús, transparencias y tonos (carril Claude, rama `claude/estilos-menus-iconos-1222`)
+
+- Contrato: `architecture/estilos-menus-iconos-1222.md`. Ventana «Estilos» (Ajustes de la cuenta, Centro de Control y mantener pulsado un icono del dock).
+- 11 plantillas de iconos nuevas, 12 estilos para los cuatro menús (juntos o cada uno el suyo), 6 transparencias, 6 tonos oscuros y 6 claros. Cada uno se personaliza, se crea con Astraura, se guarda en la Biblioteca, se publica en la Librería y se importa o exporta como archivo.
+- Lo predeterminado no cambia. Se apoya en la rama `claude/estilos-comun-1222`.
+- Aprendizaje: los paneles leen el estilo por `EstilosContext`; leer `AppearanceContext` directamente rompía las pruebas que simulan la apariencia.

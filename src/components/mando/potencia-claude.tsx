@@ -16,6 +16,7 @@ import {
     porcentaje,
     type EstadoNivelador,
 } from "@/lib/mando/nivelador-claude-tipos";
+import { guardarFoto, leerFoto } from "@/lib/mando/ultima-foto";
 import { cn } from "@/lib/utils";
 
 const RUTA = "/api/mando/nivelador-claude";
@@ -29,11 +30,15 @@ export function PotenciaClaude() {
         const d = (await r.json().catch(() => null)) as (EstadoNivelador & { error?: string }) | null;
         if (!r.ok || !d || d.error) throw new Error(d?.error ?? "Genesis no respondió.");
         setEstado(d);
+        guardarFoto("potencia-claude", d, Date.now(), true);
         setError(null);
     }, []);
 
     useEffect(() => {
         let vivo = true;
+        // Lo último que se supo, al momento; la lectura de verdad lo sustituye.
+        const foto = leerFoto<EstadoNivelador>("potencia-claude");
+        if (foto?.datos.niveles) setEstado((e) => e ?? foto.datos);
         const leer = () =>
             fetch(RUTA, { cache: "no-store" })
                 .then((r) => (vivo ? aplicar(r) : undefined))

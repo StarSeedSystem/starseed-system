@@ -7,6 +7,7 @@ Prueba también la política de selección: repos pequeños enteros, colecciones
 grandes solo lista blanca por rol, límites por IDE, prioridad repos pequeños.
 """
 import contextlib, io, json, os, sys, tempfile, unittest
+from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import skills_1213 as S  # noqa: E402
 
@@ -163,6 +164,19 @@ class Skills1213(unittest.TestCase):
             self.assertFalse(os.path.lexists(a["destino"]))
         self.assertEqual(S.leer_registro(registro)["bueno/buenas"], esperada)
         self.assertEqual(S.leer_registro(self.base + "/no-existe.jsonl"), {})
+
+    def test_leer_registro_cierra_el_archivo(self):
+        registro = os.path.join(self.tmp, "_clonado.jsonl")
+        with open(registro, "w", encoding="utf-8") as f: f.write('{"repo": "x/y"}\n')
+        abiertos = []
+
+        def abrir(*a, **k):
+            abiertos.append(open(*a, **k))
+            return abiertos[-1]
+
+        with mock.patch.object(S, "open", abrir, create=True):
+            self.assertEqual(S.leer_registro(registro), {"x/y": ""})
+        self.assertEqual([f.closed for f in abiertos], [True])
 
     def test_main_seco_y_aplicar(self):
         _repo(self.base, "bueno__buenas", ["mi-skill"])

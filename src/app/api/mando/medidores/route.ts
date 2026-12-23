@@ -1111,7 +1111,7 @@ async function reunirYGuardar(): Promise<Partial<DatosMedidores>> {
     return datos;
 }
 
-const reunion = crearReunionCompartida(reunirYGuardar, { esperaMs: 1_500, obsoletoTrasMs: 90_000 });
+const reunion = crearReunionCompartida(reunirYGuardar, { esperaMs: 250, obsoletoTrasMs: 90_000 });
 const semillaMedidores = readFile(CACHE_MEDIDORES, "utf8")
     .then((crudo) => {
         const parsed = JSON.parse(crudo) as { t?: unknown; datos?: Partial<DatosMedidores> };

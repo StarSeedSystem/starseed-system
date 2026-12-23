@@ -42,3 +42,29 @@ datos viven solo en el almacén privado (`alcance_objetivos`), no aquí.
 
 El piloto se abre cuando CON1222A–F estén en main, enviando la dirección de su canal al chat «Contactos y difusión».
 Antes no: hoy sus fichas acabarían en Drive.
+
+## 4. Estado (22-12, noche): por qué no llegaba nada y cómo quedó
+
+Lo que lo tenía parado, comprobado en la Mac:
+
+1. El director del canal estaba escrito, pero ningún servicio lo ejecutaba.
+2. Solo reconocía mensajes con identificador `md-…`; los del canal son `con-…`.
+3. Contestaba en el Chat Director, no en el canal.
+4. Nadie leía el bot de Telegram del canal ni traía lo escrito en Hermes.
+5. Los encargos iban al enjambre, cuyo analista rechaza toda ruta fuera del repositorio: habrían fallado siempre.
+
+Cómo funciona ahora:
+
+| Pieza | Archivo |
+|---|---|
+| Entrada y salida en todos los medios, con botones en Telegram | `contactos_canal.py` (el cartero llama a `latido` en cada vuelta) |
+| Trabajo de los especialistas en esta máquina, sin correos ni teléfonos hacia los modelos | `contactos_especialista.py` |
+| Borrador: comprobar, guardar y enseñar | `contactos_borrador.py` |
+| Decidir desde el chat: `aprobar`, `editar`, `rechazar`, `enviado`, `baja` + 8 caracteres de la clave | `contactos_ordenes.py` |
+| Entrega asistida y seguimiento | `contactos_entrega.py` |
+
+- **Quién escribe lo certifica el medio**, en el campo `autor`: Telegram, o la página abierta en esta misma máquina.
+  Desde Hermes, Antigravity o MCP se puede pedir y leer, pero no aprobar. Un programa con acceso a la cuenta de la Mac
+  podría imitar a la consola: por eso aprobar solo prepara el mensaje y quien lo manda es una persona.
+- **Un solo lector del bot**: `lector_telegram` en `canales-direccion.json` (`mac`, o `a1` cuando lo lea la síntesis).
+- **Pendiente:** el envío automático sigue apagado y es decisión aparte de Maggasukha.

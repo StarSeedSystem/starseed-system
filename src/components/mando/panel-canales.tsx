@@ -14,6 +14,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { CheckCheck, CircleDashed, Clock, Edit3, ExternalLink, Plus, RefreshCw, Send, Trash2, Wand2 } from "lucide-react";
 
+import { SintesisCanales } from "@/components/mando/sintesis-canales";
 import type { Brain } from "@/lib/brains/brains";
 import { listBrains } from "@/lib/brains/brains";
 import type { CanalStarSeed, HistorialCanal, PlataformaCanal, PlataformaInfo } from "@/lib/canales/canales";
@@ -383,6 +384,7 @@ export function PanelCanales() {
 
     return (
         <section data-testid="panel-canales" className="space-y-4">
+            <SintesisCanales />
             <div className="flex flex-wrap items-center gap-3">
                 <div>
                     <h3 className="text-sm font-semibold text-white">Canales StarSeed</h3>

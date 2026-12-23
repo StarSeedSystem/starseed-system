@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 const push = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }), usePathname: () => "/escritorios" }));
 vi.mock("@/lib/neurons/neurons", () => ({
     nombreEsteAparato: () => "Mac de estudio",
     thisDeviceId: () => "aparato-1",

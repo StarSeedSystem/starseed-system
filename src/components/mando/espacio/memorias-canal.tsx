@@ -138,6 +138,11 @@ export function MemoriasCanal({ canal, onPedirCambio }: Props) {
                                                             onPedirCambio={onPedirCambio}
                                                         />
                                                     ))}
+                                                    {n.total > n.archivos.length ? (
+                                                        <li className="text-[11px] text-white/55">
+                                                            Se muestran las {n.archivos.length} más recientes de {n.total}.
+                                                        </li>
+                                                    ) : null}
                                                 </ul>
                                             )}
                                         </div>

@@ -331,7 +331,7 @@ Requisitos:
 - Qué ofrecemos concretamente (colaboración, integración, visibilidad en red resonante)
 - Llamada a acción suave: "¿Te interesa una charla de 15 min?"
 - Tono profesional, respetuoso, no comercial
-- Máximo 300 palabras
+- Máximo 220 palabras
 - En español
 
 NO incluir saludos genéricos ni firmas automatizadas.

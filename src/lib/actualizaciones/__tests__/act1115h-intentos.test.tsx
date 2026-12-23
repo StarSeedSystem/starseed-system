@@ -15,7 +15,7 @@ import { comprobarActualizacion } from "../comprobar";
 import { leerPublicadas } from "../leer-publicadas";
 import { elegirPublicada, sanearApkPruebas } from "../canal-pruebas";
 import { anotarIntento, fijarSumideroIntentos, lineaIntento } from "../registro-intento";
-import { CADA_MS, CADA_PRUEBAS_MS, esperaHastaProxima, INICIO_AUTO_MS } from "../planificador-auto";
+import { buscarAlVolverALaVista, CADA_MS, CADA_PRUEBAS_MS, esperaHastaProxima, INICIO_AUTO_MS } from "../planificador-auto";
 import { compararVersiones, esVersionMasNueva } from "@/lib/version/os-release";
 
 const BASE = "https://github.com/StarSeedSystem/starseed-system/releases/download/canal-pruebas";
@@ -111,11 +111,20 @@ describe("la línea de cada intento", () => {
 });
 
 describe("cadencia de la búsqueda", () => {
-  it("canal de pruebas: cada 45 min (antes 6 h); al arrancar, 20 s o lo que falte", () => {
+  it("canal de pruebas: cada 10 min (antes 45 y 6 h); al arrancar, 20 s o lo que falte", () => {
     expect(CADA_PRUEBAS_MS).toBeLessThan(CADA_MS);
     expect(esperaHastaProxima({ ahora: 1e9, ultimaEn: null, alArrancar: false, cadaMs: CADA_PRUEBAS_MS })).toBe(CADA_PRUEBAS_MS);
-    expect(esperaHastaProxima({ ahora: 1e9, ultimaEn: 1e9 - 10 * 60_000, alArrancar: true, cadaMs: CADA_PRUEBAS_MS })).toBe(CADA_PRUEBAS_MS - 10 * 60_000);
-    expect(esperaHastaProxima({ ahora: 1e9, ultimaEn: 1e9 - 40 * 60_000, alArrancar: true, cadaMs: CADA_PRUEBAS_MS })).toBe(INICIO_AUTO_MS);
+    expect(esperaHastaProxima({ ahora: 1e9, ultimaEn: 1e9 - 3 * 60_000, alArrancar: true, cadaMs: CADA_PRUEBAS_MS })).toBe(CADA_PRUEBAS_MS - 3 * 60_000);
+    expect(esperaHastaProxima({ ahora: 1e9, ultimaEn: 1e9 - 9 * 60_000, alArrancar: true, cadaMs: CADA_PRUEBAS_MS })).toBe(INICIO_AUTO_MS);
     expect(esperaHastaProxima({ ahora: 1e9, ultimaEn: null, alArrancar: false })).toBe(CADA_MS);
+  });
+  it("(ACT1222A) al volver a la app se busca si la última búsqueda ya tiene 2 min (oficial: 1 h)", () => {
+    const hace = (min: number, cadaMs: number) => buscarAlVolverALaVista({ ahora: 1e9, ultimaEn: 1e9 - min * 60_000, cadaMs });
+    expect(hace(1, CADA_PRUEBAS_MS)).toBe(false);
+    expect(hace(2, CADA_PRUEBAS_MS)).toBe(true);
+    expect(hace(30, CADA_MS)).toBe(false);
+    expect(hace(60, CADA_MS)).toBe(true);
+    expect(hace(-5, CADA_PRUEBAS_MS)).toBe(true); // el reloj se atrasó
+    expect(buscarAlVolverALaVista({ ahora: 1e9, ultimaEn: null, cadaMs: CADA_MS })).toBe(true);
   });
 });

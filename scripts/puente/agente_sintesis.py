@@ -19,9 +19,8 @@ tareas salen dentro del tope de la flota (16000 del analista libre) y, si a las 
 hay texto, la flota gratuita redacta la síntesis en UN paso, se guarda, se sube a Drive
 (carpeta «Síntesis diarias», alias alex-docs) y se envía: un día nunca queda sin síntesis.
 
-ALC1113G (2026-11-14): tres secciones nuevas — «GitHub y comunidad técnica» (proyectos del día,
-qué aprender y propuestas para la Librería), «Alcance: contactos y mensajes para aprobar»
-(borradores pendientes y /alcance) y «Promoción y canales»; datos de starseed_memory_root/alcance/.
+SIN1222 (2026-12-22): esta síntesis es SOLO de diseño. Contactos y avances tienen la suya; las tres las entrega
+`sintesis_canales_motor.py` desde el A1, y este agente sigue recogiendo análisis y queda de respaldo.
 """
 from __future__ import annotations
 import argparse
@@ -41,6 +40,7 @@ if DIRECTORIO not in sys.path:
 import sintesis_fuentes as SF
 import sintesis_tareas as ST
 import sintesis_telegram as SG
+import sintesis_canales as SC
 import suenos as S
 import alcance_recomendaciones as AR
 import agente_alcance as AA
@@ -99,12 +99,10 @@ PALABRAS_TEMA_VACIAS = {
     "mas", "sus", "este", "esta", "desde", "entre", "sobre", "nuevo", "nueva",
 }
 
-# ALC1113G: secciones nuevas para la síntesis
+# SIN1222: la síntesis de diseño es solo de diseño; contactos y difusión van en la suya (`sintesis_canales.py`).
 SECCIONES_RESPALDO = ("Portada y rotación", "Noticias con fuente y fecha", "Actividad de Maggasukha",
                       "Referencias de diseño", "Ideas de vídeo y redes", "Guiones y storyboard",
-                      "YouTube", "Mañana (la rotación del día siguiente)",
-                      "GitHub y comunidad técnica", "Alcance: contactos y mensajes para aprobar",
-                      "Promoción y canales")
+                      "YouTube", "Herramientas de diseño abiertas", "Mañana (la rotación del día siguiente)")
 CIFRAS_RESPALDO = (3000, 9000)
 
 FECHA_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})\.md$")
@@ -1210,12 +1208,6 @@ def _seccion_promocion_canales(raiz, fecha):
     return "\n".join(lineas)
 
 
-SECCIONES_RESPALDO = ("Portada y rotación", "Noticias con fuente y fecha", "Actividad de Maggasukha",
-                      "Referencias de diseño", "Ideas de vídeo y redes", "Guiones y storyboard",
-                      "YouTube", "GitHub y comunidad técnica", "Alcance: contactos y mensajes para aprobar",
-                      "Promoción y canales", "Mañana (la rotación del día siguiente)")
-CIFRAS_RESPALDO = (3000, 9000)
-
 # ALC1113G (§1 de architecture/alcance-github-1113.md): las tres secciones nuevas de la
 # síntesis diaria. Datos del alcance en starseed_memory_root/alcance/ (privado); todo como
 # recomendación: nada se publica ni se envía sin la aprobación de una persona.
@@ -1339,24 +1331,25 @@ def _datos_alcance_del_dia(raiz, fecha, leer=None):
 def _prompt_respaldo(ctx, fecha, salidas=(), alcance_texto=None):
     """El encargo de UNA sola llamada (la prueba del 2026-11-11): la flota gratuita redacta
     la síntesis entera con las secciones del protocolo. Pura; cabe en el tope de la flota."""
+    ctx = json.loads(json.dumps(ctx or {}, ensure_ascii=False, default=str))
+    if isinstance(ctx.get("rotacion"), dict):
+        ctx["rotacion"].pop("contactos", None)
     partes = ["Redacta la síntesis diaria de producción audiovisual de StarSeed del %s en Markdown "
               "(entre %d y %d caracteres)." % (fecha, CIFRAS_RESPALDO[0], CIFRAS_RESPALDO[1]),
               "Regla: %s" % ST.REGLA,
+              "Es una síntesis SOLO de diseño, de todo tipo. No incluyas contactos, mensajes a personas ni difusión: van en otra.",
               "Secciones: %s" % "; ".join(SECCIONES_RESPALDO),
               "Rotación del día: %s" % json.dumps((ctx or {}).get("rotacion") or {}, ensure_ascii=False),
               "", "Contexto:", json.dumps(ctx or {}, ensure_ascii=False, separators=(",", ":")),
               "",
-              "Instrucciones para las secciones nuevas (ALC1113G):",
-              "1. 'GitHub y comunidad técnica': 5-10 proyectos analizados hoy (de alcance/github/<fecha>.json) con enlace, qué hacen, qué aprender/implementar en StarSeed OS (de alcance_recomendaciones) y propuestas para la Librería (propuesta-<fecha>.json).",
-              "2. 'Alcance: contactos y mensajes para aprobar': borradores pendientes (borradores-<fecha>.json) con id, destinatario, canal, motivo y cómo aprobar (/alcance en Telegram o Acciones de Maggasukha en Genesis).",
-              "3. 'Promoción y canales': recomendaciones repo (README, CONTRIBUTING, good first issues, Discussions, topics, roadmap, vista previa social); canales StarSeed (YouTube, Instagram, Telegram, web); sitios nuevos según rotación diaria (fediverso, Nostr, Matrix, mesh, gobernanza, IA local, solarpunk); próximos pasos con piezas audiovisuales para público general y especializado, posts y contenido comercial/social en todos los formatos.",
+              "En «Herramientas de diseño abiertas», de 3 a 6 proyectos con enlace, qué hacen y qué aprender para StarSeed OS.",
               "Rotación diaria por áreas del OS. Todo como RECOMENDACIÓN; nada se publica automáticamente.",
               ""]
     if salidas:
         partes += ["", "Salidas de análisis del día:", json.dumps(salidas, ensure_ascii=False, separators=(",", ":"))]
     if alcance_texto:
-        partes += ["", "Datos de alcance del día (alimenta las secciones «%s», «%s» y «%s», tal cual y como "
-                  "recomendación; nada se publica):" % SECCIONES_GITHUB_1113, str(alcance_texto)[:TOPE_SALIDA]]
+        partes += ["", "Proyectos abiertos del día (para «Herramientas de diseño abiertas», como "
+                  "recomendación; nada se publica):", str(alcance_texto)[:TOPE_SALIDA]]
     partes += ["", "Devuelve SOLO el texto de la síntesis en Markdown, sin texto alrededor."]
     return "\n".join(partes)[:TOPE_PROMPT]
 
@@ -1584,7 +1577,7 @@ def _respaldo(raiz, estado, ahora, redactar=None, subir_drive=None, seco=False, 
                 doc = (subir_drive or _subir_doc)(fecha, fusion["texto"])
             except Exception:
                 doc = None
-            return {"ok": True, "accion": "respaldo_fusionado", "ruta": fusion["ruta"], "drive": bool(doc),
+            return {"ok": True, "accion": "respaldo_fusionado", "ruta": fusion["ruta"], "drive": bool(doc), "doc": doc,
                     "caracteres": len(fusion["texto"]),
                     "mensaje": "Respaldo fusionado: añadida sección 'Aportes del enjambre' a síntesis existente."}
 
@@ -1595,7 +1588,7 @@ def _respaldo(raiz, estado, ahora, redactar=None, subir_drive=None, seco=False, 
         doc = (subir_drive or _subir_doc)(fecha, texto)
     except Exception:
         doc = None
-    return {"ok": True, "accion": "respaldo", "ruta": ruta_md, "drive": bool(doc), "caracteres": len(texto),
+    return {"ok": True, "accion": "respaldo", "ruta": ruta_md, "drive": bool(doc), "doc": doc, "caracteres": len(texto),
             "mensaje": "Respaldo: la flota redactó la síntesis en un paso (%s Drive)." % ("con" if doc else "sin")}
 
 
@@ -1615,6 +1608,7 @@ def _entregar(raiz, estado, ahora, enviar, jev, seco, redactar=None, subir_drive
         if not respaldo.get("ok"):
             return respaldo
         ruta_md = respaldo["ruta"]
+        drive_doc_id = drive_doc_id or respaldo.get("doc")  # ya subido: no se sube dos veces
     with open(ruta_md, encoding="utf-8") as f:
         texto = f.read()
     if seco:
@@ -1691,7 +1685,9 @@ def ciclo(raiz, ahora=None, encargar=None, jev=None, enviar=None, forzar=False, 
     elif fase == "redactar":
         res = _redactar(raiz, estado, momento, jev, seco)
     else:  # entregar
-        if _debe_entregar(estado, momento):
+        if enviar is None and SC.motor_manda():
+            res = {"accion": "entrega_el_motor", "mensaje": "La entrega el motor de síntesis por canal (SIN1222)."}
+        elif _debe_entregar(estado, momento):
             res = _entregar(raiz, estado, momento, enviar or SG.enviar, jev, seco,
                             redactar=redactar, subir_drive=subir_drive,
                             asegurar_fuente=asegurar_fuente, drive_doc_id=drive_doc_id,

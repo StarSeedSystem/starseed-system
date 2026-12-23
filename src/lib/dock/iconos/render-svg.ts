@@ -67,6 +67,24 @@ function flor(): string {
     return d + "Z";
 }
 
+function octagono(): string {
+    const pts = Array.from({ length: 8 }, (_, k) => {
+        const a = ((-67.5 + 45 * k) * Math.PI) / 180;
+        return [50 + 50.5 * Math.cos(a), 50 + 50.5 * Math.sin(a)] as const;
+    });
+    return poligonoRedondeado(pts, 7);
+}
+
+/** Estrella suave de ocho puntas (dos cuadrados girados, con las puntas romas). */
+function estrella(): string {
+    const pts = Array.from({ length: 16 }, (_, k) => {
+        const a = ((-90 + 22.5 * k) * Math.PI) / 180;
+        const r = k % 2 === 0 ? 48 : 38;
+        return [50 + r * Math.cos(a), 50 + r * Math.sin(a)] as const;
+    });
+    return poligonoRedondeado(pts, 7);
+}
+
 const RUTAS: Record<FormaIcono, () => string> = {
     circulo: () => "M50 3a47 47 0 1 1 0 94a47 47 0 1 1 0-94Z",
     "cuadrado-suave": () => "M29 3H71A26 26 0 0 1 97 29V71A26 26 0 0 1 71 97H29A26 26 0 0 1 3 71V29A26 26 0 0 1 29 3Z",
@@ -75,6 +93,15 @@ const RUTAS: Record<FormaIcono, () => string> = {
     flor,
     rombo: () => poligonoRedondeado([[50, 3], [97, 50], [50, 97], [3, 50]], 11),
     escudo: () => poligonoRedondeado([[50, 3], [90, 16], [90, 52], [50, 97], [10, 52], [10, 16]], 14),
+    octagono,
+    // Dos esquinas opuestas muy redondas y dos casi en punta: una hoja.
+    hoja: () => "M51 3H91A6 6 0 0 1 97 9V49A48 48 0 0 1 49 97H9A6 6 0 0 1 3 91V51A48 48 0 0 1 51 3Z",
+    // Puerta con arco de medio punto.
+    arco: () => "M50 3A42 42 0 0 1 92 45V87A10 10 0 0 1 82 97H18A10 10 0 0 1 8 87V45A42 42 0 0 1 50 3Z",
+    nube: () => "M27 88A24 24 0 0 1 12 46A21 21 0 0 1 30 22A25 25 0 0 1 72 20A23 23 0 0 1 89 48A21 21 0 0 1 74 88Z",
+    estrella,
+    // Cuadrado con las esquinas escalonadas, como un botón de máquina recreativa.
+    pixel: () => "M19 3H81V11H89V19H97V81H89V89H81V97H19V89H11V81H3V19H11V11H19Z",
 };
 
 const CACHE_RUTAS = new Map<FormaIcono, string>();

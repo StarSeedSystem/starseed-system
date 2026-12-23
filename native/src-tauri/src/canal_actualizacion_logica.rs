@@ -45,6 +45,17 @@ pub const MANIFIESTO_OFICIAL_ANDROID: &str = "https://github.com/StarSeedSystem/
 pub const MARCA_PRUEBA: &str = "-prueba.";
 /// Cada cuánto se busca en segundo plano (escritorio lo hace en lib.rs con el mismo valor).
 pub const INTERVALO_SEGUNDOS: u64 = 6 * 60 * 60;
+/// (ACT1222A) Android en el canal de pruebas: con la app en segundo plano la web está dormida y solo busca este hilo.
+pub const INTERVALO_PRUEBAS_SEGUNDOS: u64 = 30 * 60;
+
+/// Cada cuánto busca sola una app de Android con esta versión instalada.
+pub fn intervalo_android(version: &str) -> u64 {
+    if version.contains(MARCA_PRUEBA) {
+        INTERVALO_PRUEBAS_SEGUNDOS
+    } else {
+        INTERVALO_SEGUNDOS
+    }
+}
 
 // Archivos en filesDir/starseed/actualizacion (Android).
 pub const CARPETA_ANDROID: &str = "actualizacion";
@@ -234,6 +245,12 @@ mod pruebas {
         assert_eq!(canal_de_version("0.5.0"), Canal::Oficial);
         assert_eq!(canal_de_version("0.6.0-beta.1"), Canal::Oficial, "otra prerelease no es el canal de pruebas");
         assert_eq!(canal_de_version(""), Canal::Oficial);
+    }
+
+    #[test]
+    fn android_de_pruebas_busca_mas_a_menudo_que_la_oficial() {
+        assert_eq!(intervalo_android("0.6.1-prueba.91"), 30 * 60);
+        assert_eq!(intervalo_android("0.6.1"), 6 * 60 * 60);
     }
 
     #[test]

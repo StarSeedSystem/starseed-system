@@ -14,6 +14,10 @@ import { PilaAjustable, Prescindible } from "@/components/dashboard/kit/pila-aju
 import { conAlfa } from "@/components/widgets-libres/acentos-categoria";
 import { mezclar } from "@/components/widgets-libres/familias/comun";
 import type { LienzoE } from "./lienzo";
+import { useDisenoInterior, useEstiloWidget } from "@/components/widgets-estilos/contexto-estilo";
+import { CabeceraCompuesta } from "@/components/widgets-libres/cabecera-compuesta";
+import { espaciadoDe } from "@/components/widgets-libres/marco-unificado";
+import { esComposicion } from "@/lib/widgets/estilos/catalogo";
 import estilos from "./paquete-e.module.css";
 
 export { estilos as estilosE };
@@ -76,6 +80,15 @@ export function EncabezadoE({
     className?: string;
 }) {
     const tinta = tintaE(lienzo.acento);
+    // (EST1222W) La composición del estilo del widget, igual que en la cabecera común.
+    const composicion = useDisenoInterior(useEstiloWidget()?.tipo ?? "");
+    if (lienzo.enMarco && lienzo.base !== "micro" && composicion && esComposicion(composicion)) {
+        return (
+            <CabeceraCompuesta suelta composicion={composicion} titulo={titulo} icono={Icono} vivo={vivo} acento={lienzo.acento} base={lienzo.base}
+                horizontal={lienzo.horizontal} espaciado={espaciadoDe(lienzo.clase)} className={className}
+                acciones={detalle || acciones ? <>{detalle && <span className="max-w-[9rem] truncate text-[11.5px]">{detalle}</span>}{acciones}</> : undefined} />
+        );
+    }
     return (
         // (Pulido 0929) Si las acciones no caben junto al título, bajan a otra línea (flex-wrap) en
         // vez de salirse de la tarjeta; el título nunca se queda en cero.

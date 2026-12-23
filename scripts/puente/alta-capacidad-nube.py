@@ -106,6 +106,18 @@ def anotar_historial(fila):
                            ensure_ascii=False) + "\n")
 
 
+def marcar_parada(sesion):
+    """(CAP1222D) Anota en el historial que esa sesión no pudo empezar: la tarea se puede relanzar sin esperar 24 h."""
+    filas = leer_historial()
+    if not sesion or not any(h.get("sesion") == sesion for h in filas):
+        return
+    tmp = "%s.tmp-%d" % (HISTORIAL, os.getpid())
+    with open(tmp, "w", encoding="utf-8") as f:
+        for h in filas:
+            f.write(json.dumps(dict(h, parada=True) if h.get("sesion") == sesion else h, ensure_ascii=False) + "\n")
+    os.replace(tmp, HISTORIAL)
+
+
 def max_dia():
     try:
         return max(0, int(os.environ.get("STARSEED_ALTA_NUBE_DIA") or L.MAX_LANZAMIENTOS_DIA))
@@ -224,11 +236,26 @@ def sesion_cli_real():
 
 
 def ramas_remotas_real():
-    r = subprocess.run(["git", "ls-remote", "origin", "refs/heads/nube/cc-*"], cwd=traer_nube.RAIZ,
+    r = subprocess.run(["git", "ls-remote", "origin", "refs/heads/nube/cc-*", "refs/heads/claude/parada/*"], cwd=traer_nube.RAIZ,
                        capture_output=True, text=True, timeout=120)
     if r.returncode != 0:
         raise RuntimeError("git ls-remote falló: %s" % (r.stderr or "").strip()[:200])
     return ramas_de_ls_remote(r.stdout)
+
+
+def asuntos_main_real():
+    """(sin publicar, todo main): asuntos de los commits de la Mac, o None si git no contesta."""
+    def asuntos(*rango):
+        r = subprocess.run(["git", "log", "--format=%s"] + list(rango), cwd=traer_nube.RAIZ, capture_output=True,
+                           text=True, timeout=60)
+        if r.returncode != 0:
+            raise RuntimeError((r.stderr or "").strip()[:200])
+        return r.stdout.splitlines()
+
+    try:
+        return asuntos("origin/main..main"), asuntos("-n", "4000", "main")
+    except (OSError, RuntimeError, subprocess.TimeoutExpired):
+        return None
 
 
 def ramas_de_ls_remote(texto):
@@ -252,7 +279,8 @@ def _lanzar_una(t, cola, modelo, ahora, seco, lanzador, decir, reservada=False):
     tid = str(t["id"])
     fecha = fecha_de(ahora)
     rama = L.rama_pedida(tid, fecha)
-    texto = L.brief(plantilla(), t, fecha)
+    parada = L.rama_parada(tid, ahora)
+    texto = L.brief(plantilla(), t, fecha, parada)
     ruta_brief = os.path.join(BRIEFS, tid + ".md")
     os.makedirs(BRIEFS, exist_ok=True)
     with open(ruta_brief, "w", encoding="utf-8") as f:
@@ -288,21 +316,26 @@ def _lanzar_una(t, cola, modelo, ahora, seco, lanzador, decir, reservada=False):
         decir("%s: no salió ninguna sesión del CLI; vuelve a pendiente" % tid)
         return None
     fila = {"tarea": tid, "sesion": sesion["sesion"], "url": sesion["url"], "titulo": sesion["titulo"],
-            "rama_pedida": rama, "modelo": modelo, "coste_usd": coste, "t": ahora, "cola": cola}
+            "rama_pedida": rama, "rama_parada": parada, "modelo": modelo, "coste_usd": coste, "t": ahora, "cola": cola}
     reg = leer_registro()
     reg["sesiones"].append(fila)
     _escribir_json(REGISTRO, reg)
     anotar_historial(fila)
+    if lanzador is lanzador_real:
+        soltar_de_la_mac(tid)
     decir("%s: sesión %s · %s · rama %s" % (tid, sesion["url"], modelo, rama))
     return fila
 
 
-def fuera_por_otros_medios(lista_colas, progreso):
+def fuera_por_otros_medios(lista_colas, progreso, toda_la_tanda=False):
     """Ids que este carril NO debe coger: lo que la tanda viva de la Mac se queda para sus
     próximas rondas (todo su tanda menos lo cedible, el mismo cálculo que la nube y el A1) y lo
     que MetaGenesis ya prestó a otro medio. (2026-10-22, medido) Sin esto, el carril lanzó
     CAP1018Ab-d1b en la nube mientras la Mac la escribía con Codex: el mismo trabajo dos veces.
-    Si la foto de la Mac falla, devuelve None y el carril no lanza nada por su cuenta."""
+    Si la foto de la Mac falla, devuelve None y el carril no lanza nada por su cuenta.
+
+    (CAP1222A) `toda_la_tanda`, con el nivelador al máximo: la Mac solo se queda lo que ya está escribiendo. El 22-12
+    guardaba para luego las 5 tareas de código listas, con 2 trabajadores ocupados y la nube a 0 sesiones."""
     try:
         import repartir_nube as RN  # noqa: PLC0415
         import asignar_huecos  # noqa: PLC0415
@@ -318,13 +351,30 @@ def fuera_por_otros_medios(lista_colas, progreso):
                                   progreso=progreso))
         cedibles = set()
         if tanda:
-            cedibles, _lote = RN.cedibles_y_lote(tanda, asignar_huecos.reunir(), lista_colas, progreso, ajenas)
-            cedibles = {str(x) for x in cedibles}
+            estado_mac = asignar_huecos.reunir()
+            if toda_la_tanda:
+                cedibles = tanda - {str(x) for x in (estado_mac.get("ocupados") or [])}
+            else:
+                cedibles, _lote = RN.cedibles_y_lote(tanda, estado_mac, lista_colas, progreso, ajenas)
+                cedibles = {str(x) for x in cedibles}
         return (tanda - cedibles) | ajenas
     except Exception as e:  # noqa: BLE001
         print("carril: no pude ver la tanda de la Mac (%s: %s); no lanzo en automático" % (type(e).__name__, e),
               file=sys.stderr)
         return None
+
+
+def soltar_de_la_mac(tid):
+    """(CAP1222A) Avisa a la tanda viva de la Mac de que esta tarea ya la lleva una sesión en la nube, para que no la
+    empiece. Con `solo_si_libre`: si ya la está escribiendo, no se corta. Nunca lanza."""
+    try:
+        import cloudroom_lanzar  # noqa: PLC0415
+
+        return cloudroom_lanzar.avisar_a_la_tanda({tid: {
+            "accion": "soltar", "donde": "Claude en la nube", "medio": L.MEDIO, "solo_si_libre": True}},
+            quien="carril-claude")
+    except Exception:  # noqa: BLE001
+        return []
 
 
 def _potenciado():
@@ -364,7 +414,7 @@ def _preguntar(detalle, gasto):
 
 
 def lanzar(ids=None, modelo=None, seco=False, auto=False, maximo=None, ahora=None,
-           lanzador=lanzador_real, decir=print, fuera_de_otros=None, sesion_cli=None):
+           lanzador=lanzador_real, decir=print, fuera_de_otros=None, sesion_cli=None, asuntos=None):
     """Lanza las tareas pedidas (o las que elige `--auto`). Devuelve las filas anotadas.
 
     (2026-11-02, SUP0211S) En automático, antes de elegir nada se pregunta si el CLI tiene sesión de
@@ -405,11 +455,25 @@ def lanzar(ids=None, modelo=None, seco=False, auto=False, maximo=None, ahora=Non
         # marca «reasignada · claude-nube» dentro; los lanzamientos (hasta 90 s cada uno), fuera.
         with RN.CerrojoReparto():
             progreso = traer_nube._progreso()
-            fuera = fuera_de_otros() if fuera_de_otros else fuera_por_otros_medios(lista, progreso)
+            fuera = fuera_de_otros() if fuera_de_otros else fuera_por_otros_medios(
+                lista, progreso, toda_la_tanda=bool(nivel and nivel.get("nube_tanda")))
             if fuera is None:
                 decir("no lanzo en automático: sin la foto de la tanda de la Mac")
                 return []
             cands = [c for c in L.candidatas(lista, progreso, reg, historial, ahora) if str(c[0].get("id")) not in fuera]
+            if asuntos is None and lanzador is lanzador_real:
+                asuntos = asuntos_main_real
+            commits = asuntos() if asuntos else None
+            if commits:
+                depende_de, listas = L.dependencias_de(lista), []
+                for c in cands:
+                    tid = str(c[0]["id"])
+                    faltan = L.faltan_en_github(depende_de.get(tid), progreso, *commits)
+                    if faltan:
+                        decir("%s: espera a que se publique %s (la sesión clona GitHub)" % (tid, ", ".join(faltan)))
+                    else:
+                        listas.append(c)
+                cands = listas
             # (1103 · U) Potenciado: el presupuesto de hoy es lo gastado MÁS todo lo que queda sobre la reserva.
             plan = L.elegir_auto(cands, vivas, tope, (hoy + gastado) if pot else hoy, gastado, maximo,
                                  lanzadas_hoy=lanzadas_hoy, max_dia=dia_tope)
@@ -474,6 +538,15 @@ def seguir(aplicar=False, ahora=None, ramas=ramas_remotas_real, traer=traer_real
         s = por_tarea[tid]
         if accion == "traer":
             cambios[tid] = {"estado": "pendiente", "medio": "", "nota": "traída del carril en la nube (%s)" % s.get("url")}
+        elif accion == "reservar":
+            cambios[tid] = {"estado": L.ESTADO_PRESTADA, "medio": L.MEDIO,
+                            "nota": "sigue en el carril en la nube (%s)" % s.get("url")}
+            if ramas is ramas_remotas_real:
+                soltar_de_la_mac(tid)
+        elif accion == "parada":
+            cambios[tid] = {"estado": "pendiente", "medio": "",
+                            "nota": "la sesión en la nube no pudo empezar (%s)" % s.get("url")}
+            marcar_parada(s.get("sesion"))
         elif accion == "devolver":
             horas = int((ahora - float(s.get("t") or 0)) // 3600) if s.get("t") else None
             cambios[tid] = {"estado": "pendiente", "medio": "",
@@ -491,8 +564,8 @@ def seguir(aplicar=False, ahora=None, ramas=ramas_remotas_real, traer=traer_real
         accion = acciones.get(tid) if not s.get("final") else None
         if accion == "olvidar":
             continue
-        if accion in ("traer", "devolver"):
-            s = dict(s, final="traida" if accion == "traer" else "devuelta", t_final=ahora)
+        if accion in ("traer", "parada", "devolver"):
+            s = dict(s, final={"traer": "traida", "parada": "parada"}.get(accion, "devuelta"), t_final=ahora)
         nuevas.append(s)
     reg["sesiones"] = nuevas
     _escribir_json(REGISTRO, reg)

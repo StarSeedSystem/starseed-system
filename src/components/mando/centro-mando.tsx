@@ -173,6 +173,9 @@ import {
 // máquina) y un import de valor metería `node:child_process` en el bundle web.
 import type { SaludNeurona } from "@/lib/mando/neurona";
 import { instalarGuardiaFetchMando } from "@/lib/mando/guardia-fetch";
+import { guardarFoto, leerFoto } from "@/lib/mando/ultima-foto";
+import { EVENTO_IR_A_PESTANA } from "@/lib/mando/ir-a-pestana";
+import { textoHace } from "@/lib/metagenesis/remoto";
 import { instalarAutocuracionPagina } from "@/lib/mando/autocuracion-pagina";
 import { AvisoAutocuracion } from "@/components/mando/aviso-autocuracion";
 import { ReactivadorDirectores } from "@/components/mando/reactivador-directores";
@@ -704,6 +707,27 @@ export function VentanaPestana({ pestana, panel, titulo, children }: { pestana: 
     );
 }
 
+/** Con un cálculo más viejo que esto la página lo dice y vuelve a preguntar enseguida. */
+const FOTO_VIEJA_MS = 90_000;
+
+/** «Datos de hace 3 min · actualizando…»: solo si lo que se ve no es de ahora. */
+function AntiguedadDatos({ generadoEn }: { generadoEn: string }) {
+    const [ahora, setAhora] = useState(() => Date.now());
+    useEffect(() => {
+        setAhora(Date.now());
+        const cada = window.setInterval(() => setAhora(Date.now()), 15_000);
+        return () => window.clearInterval(cada);
+    }, [generadoEn]);
+    const hace = ahora - Date.parse(generadoEn);
+    if (!(hace > FOTO_VIEJA_MS)) return null;
+    return (
+        <p role="status" data-testid="antiguedad-datos" className="flex items-center gap-2 text-xs text-white/65">
+            <CircleDashed className="h-3.5 w-3.5 animate-spin" aria-hidden />
+            Datos de {textoHace(hace)} · actualizando…
+        </p>
+    );
+}
+
 export function CentroMando() {
     // La consola ocupa la pantalla entera y no necesita el cromo del OS: al declararse
     // «rito» se apagan dock, cortinas, bordes Trinity y paleta de comandos, que es
@@ -785,6 +809,22 @@ export function CentroMando() {
         setPestana(pestanaInicial());
     }, []);
 
+    // Accesos de fuera de la consola (la cabecera de MetaGenesis): abren su sección sin recargar la página.
+    useEffect(() => {
+        const alPedir = (e: Event) => {
+            const destino = resolverPestana((e as CustomEvent<string>).detail);
+            if (!destino) return;
+            e.preventDefault();
+            setPestana(destino);
+            window.setTimeout(
+                () => document.getElementById("mando-pestanas")?.scrollIntoView({ behavior: "smooth", block: "start" }),
+                50,
+            );
+        };
+        window.addEventListener(EVENTO_IR_A_PESTANA, alPedir);
+        return () => window.removeEventListener(EVENTO_IR_A_PESTANA, alPedir);
+    }, []);
+
     // «Ver tarea» desde el asistente (orbe o pestaña Chat): la ficha vive en Procesos.
     useEffect(() => {
         return escucharAsistente((aviso) => {
@@ -845,7 +885,9 @@ export function CentroMando() {
                 return;
             }
             const data = (await res.json()) as { detalles?: Partial<Record<ClaveMedidor, DetalleMedidor>> };
-            setMedidoresResumen(extraerResumenMedidores(data.detalles ?? {}));
+            const resumen = extraerResumenMedidores(data.detalles ?? {});
+            setMedidoresResumen(resumen);
+            if (ambitoPulsoRef.current === "metagenesis") guardarFoto("medidores", resumen);
         } catch {
             setMedidoresResumen((prev) => prev ?? RESUMEN_MEDIDORES_VACIO);
         } finally {
@@ -868,6 +910,10 @@ export function CentroMando() {
         const a = ambitoDeLaUrl(window.location.search);
         ambitoPulsoRef.current = a;
         setAmbitoPulso(a);
+        if (a === "metagenesis") {
+            const foto = leerFoto<ResumenMedidoresPulso>("medidores");
+            if (foto) setMedidoresResumen((prev) => prev ?? foto.datos);
+        }
         let vivo = true;
         const cargar = async (forzar = false) => {
             if (!vivo) return;
@@ -1070,6 +1116,25 @@ export function CentroMando() {
     useEffect(() => {
         let vivo = true;
         let enCurso = false;
+        let pronto: number | null = null;
+        let seguidas = 0;
+        // (2026-12-22) Al abrir se pinta la última foto de este aparato; la línea «Datos de hace…» lo dice.
+        const fotoEstado = leerFoto<EstadoMando>("estado");
+        if (fotoEstado) {
+            setEstado((prev) => prev ?? fotoEstado.datos);
+            setCargando(false);
+        }
+        const fotoNeurona = leerFoto<SaludNeurona>("neurona");
+        if (fotoNeurona) setNeurona((prev) => prev ?? fotoNeurona.datos);
+        const ponerNeurona = async (r: Response) => {
+            if (!r.ok) return;
+            const neuronaData = (await r.json()) as SaludNeurona;
+            if (!vivo) return;
+            setNeurona(neuronaData);
+            guardarFoto("neurona", neuronaData);
+            // Modo lite: swap > 8 GB
+            setModoLite((neuronaData.memoria.swapUsadoMb ?? 0) > UMBRAL_SWAP_LITE_MB);
+        };
         // `forzar`: la primera lectura y la vuelta a la pestaña siempre se hacen; solo el
         // refresco periódico se salta mientras la pestaña está oculta (una pestaña de fondo
         // se quedaba en «Midiendo el pulso…» para siempre).
@@ -1078,12 +1143,11 @@ export function CentroMando() {
             enCurso = true;
             try {
                 // Estado del trabajo y salud de la neurona se piden en paralelo y
-                // por separado (allSettled): si la sonda falla (por ejemplo, se
-                // agotó la memoria midiendo) la cabecera del trabajo no se cae.
-                const [resEstado, resNeurona] = await Promise.allSettled([
-                    fetch("/api/mando/estado?resumen=1", { cache: "no-store" }),
-                    fetch("/api/mando/neurona", { cache: "no-store" }),
-                ]);
+                // por separado: si la sonda falla (por ejemplo, se agotó la memoria
+                // midiendo) la cabecera del trabajo no se cae ni la espera (22-12).
+                const pedidoEstado = fetch("/api/mando/estado?resumen=1", { cache: "no-store" });
+                void fetch("/api/mando/neurona", { cache: "no-store" }).then(ponerNeurona).catch(() => undefined);
+                const [resEstado] = await Promise.allSettled([pedidoEstado]);
                 if (!vivo) return;
                 const decision = decidirRespuestaMando(
                     resEstado.status === "fulfilled" ? resEstado.value.status : null,
@@ -1096,16 +1160,18 @@ export function CentroMando() {
                     setSinRespuesta((n) => n + 1);
                     return;
                 }
-                setEstado((await resEstado.value.json()) as EstadoMando);
+                const nuevo = (await resEstado.value.json()) as EstadoMando;
+                if (!vivo) return;
+                setEstado(nuevo);
+                guardarFoto("estado", nuevo);
+                // El servidor contesta al momento con su último cálculo y ya está haciendo otro: si el
+                // que llegó es viejo, se vuelve a preguntar enseguida (unas pocas veces) y no a los 20 s.
+                const vieja = Date.now() - Date.parse(nuevo.generadoEn) > FOTO_VIEJA_MS;
+                seguidas = vieja ? seguidas + 1 : 0;
+                if (pronto !== null) window.clearTimeout(pronto);
+                pronto = vieja && seguidas <= 3 ? window.setTimeout(() => void cargar(), 4_000) : null;
                 setSoloLocal(false);
                 setSinRespuesta(0);
-                if (resNeurona.status === "fulfilled" && resNeurona.value.ok) {
-                    const neuronaData = (await resNeurona.value.json()) as SaludNeurona;
-                    setNeurona(neuronaData);
-                    // Modo lite: swap > 8 GB
-                    const swapUsado = neuronaData.memoria.swapUsadoMb ?? 0;
-                    setModoLite(swapUsado > UMBRAL_SWAP_LITE_MB);
-                }
             } catch {
                 if (vivo) setSinRespuesta((n) => n + 1);
             } finally {
@@ -1121,6 +1187,7 @@ export function CentroMando() {
         document.addEventListener("visibilitychange", alVolver);
         return () => {
             vivo = false;
+            if (pronto !== null) window.clearTimeout(pronto);
             window.clearInterval(cada);
             document.removeEventListener("visibilitychange", alVolver);
         };
@@ -1270,11 +1337,14 @@ export function CentroMando() {
     useEffect(() => {
         let vivo = true;
         let enCurso = false;
-        const cargar = async (forzar = false) => {
+        const foto = leerFoto<{ total: number; os: number; astraura: number }>("sin-publicar");
+        if (foto) setSinPublicar((prev) => prev ?? foto.datos);
+        // `alDia`: tras publicar, la cuenta nueva; si no, vale la última del servidor (al momento).
+        const cargar = async (forzar = false, alDia = false) => {
             if (enCurso || (!forzar && document.visibilityState === "hidden")) return;
             enCurso = true;
             try {
-                const respuesta = await fetch("/api/mando/publicaciones", { cache: "no-store" });
+                const respuesta = await fetch(`/api/mando/publicaciones${alDia ? "" : "?rapido=1"}`, { cache: "no-store" });
                 if (!vivo) return;
                 if (!respuesta.ok) return;
                 const datos = (await respuesta.json()) as {
@@ -1282,7 +1352,9 @@ export function CentroMando() {
                 };
                 const os = datos.repos.find((r) => r.repo === "os")?.delante ?? 0;
                 const astraura = datos.repos.find((r) => r.repo === "astraura")?.delante ?? 0;
-                setSinPublicar({ total: os + astraura, os, astraura });
+                const cuenta = { total: os + astraura, os, astraura };
+                setSinPublicar(cuenta);
+                guardarFoto("sin-publicar", cuenta);
             } catch {
                 // Sin la Mac no hay publicaciones: la pastilla usa el respaldo.
             } finally {
@@ -1294,7 +1366,7 @@ export function CentroMando() {
         const alVolver = () => {
             if (document.visibilityState === "visible") void cargar(true);
         };
-        const alPublicar = () => void cargar(true);
+        const alPublicar = () => void cargar(true, true);
         document.addEventListener("visibilitychange", alVolver);
         window.addEventListener("mando:publicacion-terminada", alPublicar);
         return () => {
@@ -1562,6 +1634,7 @@ export function CentroMando() {
                             Genesis tarda en responder: lo de abajo es la última medida; se refresca sola en cuanto conteste.
                         </p>
                     ) : null}
+                    {sinRespuesta === 0 && estado ? <AntiguedadDatos generadoEn={estado.generadoEn} /> : null}
                     {/* (2026-09-15) Aquí había un botón de «Abrir director» y, al lado, este
                         comentario: «la navegación no constituye una verificación». Tenía razón:
                         cambiar de pestaña no comprueba nada. Ahora el botón verifica los

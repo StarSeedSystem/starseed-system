@@ -4,6 +4,7 @@
  * Contrato: `architecture/internet-gratuito-malla-1222.md`. */
 import { useState, useSyncExternalStore } from "react";
 import { gratuitoActivo, GRATUITO_APAGADO, TERMINOS } from "@/lib/malla/internet-gratuito/ajustes";
+import type { ConPantallaApagada } from "@/lib/malla/internet-gratuito/despierto";
 import type { Antena, LimiteAntena, OfertaInternet } from "@/lib/malla/internet-gratuito/limites-antena";
 import { PanelWifiGratis } from "@/components/neurona/panel-wifi-gratis";
 import { activarInternetGratuito, cambiarGratuito, estadoPuerta, suscribirPuerta } from "@/lib/malla/puerta/servicio";
@@ -23,6 +24,11 @@ const OFERTA: Record<OfertaInternet["motivo"], string> = {
   limitada: "Tu conexión es limitada: no se comparte. Este aparato sigue ayudando como relevo.",
   desconocida: "No se sabe si tu conexión tiene límite de datos, así que no se comparte. Dilo abajo, con los botones de tipo de conexión.",
   "tope-dia": "Ya se compartió el tope de datos de hoy. Mañana sigue solo.",
+};
+// INT1222-R · Solo Android: los demás sistemas no contestan aquí.
+const PANTALLA: Record<NonNullable<ConPantallaApagada>, string> = {
+  sigue: "Con la pantalla apagada sigue compartiendo si está cargando o si alguien lo está usando.",
+  "puede-parar": "Con la pantalla apagada puede dejar de compartir. Se arregla con la próxima versión de la app.",
 };
 const velocidad = (kbps: number): string => (kbps >= 1000 ? `${(kbps / 1000).toLocaleString("es", { maximumFractionDigits: 1 })} Mb/s` : `${Math.round(kbps)} kb/s`);
 const numero = (v: string): number => {
@@ -101,6 +107,7 @@ export function TarjetaInternetGratuito() {
       {encendido && (
         <>
           <p role="status" className="text-[11px] text-white/85">{s.gratuitoVivo ? OFERTA[s.gratuitoVivo.oferta.motivo] : "Midiendo las antenas…"}</p>
+          {s.gratuitoVivo?.oferta.aporta && s.pantallaApagada && <p className="text-[11px] text-white/70">{PANTALLA[s.pantallaApagada]}</p>}
           {(s.wifiGratuito === "dentro" || s.wifiGratuito === "no") && (
             <p role="status" className="text-[11px] text-white/75">
               {s.wifiGratuito === "dentro"

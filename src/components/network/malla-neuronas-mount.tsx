@@ -131,6 +131,13 @@ function MallaNeuronasEngine() {
   // (2026-12-22 · INT1222-J) «Aceptar los ajustes automáticos» de la guía vale para la cuenta: aquí lo aplica cada aparato.
   useMotorPerezoso(() => import("@/lib/malla/internet-gratuito/eleccion-cuenta").then((m) => m.iniciarEleccionCuenta));
   useMotorPerezoso(() => import("@/lib/nativa/faro-clave-cuenta").then((m) => m.iniciarClaveFaroNativa));
+  // (2026-12-22 · RAD1222) Dónde está este aparato, para los radares de TUS otros aparatos: canal privado de la cuenta, solo con
+  // el permiso de ubicación ya concedido y el interruptor de compartir encendido; una medida cada 5 min.
+  useMotorPerezoso(() =>
+    Promise.all([import("@/lib/senales/geo/posiciones-vivas"), import("@/lib/network/malla-neuronas")]).then(
+      ([m, n]) => () => m.iniciarPosicionDeCuenta(() => n.snapshotMallaNeuronas().misDispositivos.find((f) => f.esEsteDispositivo)?.neuronId ?? null),
+    ),
+  );
   // (2026-11-08 · OFF1108A) Arranque sin internet: espejo de la instantánea de la cuenta (huellas probadas
   // de las neuronas propias), aprendizaje de lo que se liga por prueba de cuenta y reintento inmediato del
   // buzón al ligarse una neurona (`architecture/apps-autonomas-sin-internet.md`).

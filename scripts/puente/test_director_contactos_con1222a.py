@@ -29,6 +29,9 @@ class TestTareaEspecialistaAlmacen(unittest.TestCase):
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
+        entorno = mock.patch.dict(os.environ, {"HOME": self.tmp.name})  # nunca el almacén de verdad
+        entorno.start()
+        self.addCleanup(entorno.stop)
         self.casa = os.path.join(self.tmp.name, ".starseed", "alcance")
         os.makedirs(self.casa, mode=0o700, exist_ok=True)
         # Preparar estructura de casos
@@ -95,6 +98,13 @@ class TestTareaEspecialistaAlmacen(unittest.TestCase):
 class TestPromptSinDatosPersonales(unittest.TestCase):
     """Pruebas que el prompt no carries datos personales."""
 
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        entorno = mock.patch.dict(os.environ, {"HOME": self.tmp.name})  # nunca el almacén de verdad
+        entorno.start()
+        self.addCleanup(entorno.stop)
+
     def test_prompt_sin_datos_sensibles(self):
         """El prompt del especialista no debe contener datos personales."""
         caso = {"id": "test-caso-5", "estado": "investigado", "equipo": []}
@@ -126,6 +136,9 @@ class TestPasadaNoEscribeMemoriaRoot(unittest.TestCase):
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
+        entorno = mock.patch.dict(os.environ, {"HOME": self.tmp.name})  # nunca el almacén de verdad
+        entorno.start()
+        self.addCleanup(entorno.stop)
         self.hilo = os.path.join(self.tmp.name, "contactos.jsonl")
         self.casa_tmp = os.path.join(self.tmp.name, ".starseed", "alcance")
         os.makedirs(self.casa_tmp, mode=0o700, exist_ok=True)
@@ -151,16 +164,13 @@ class TestPasadaNoEscribeMemoriaRoot(unittest.TestCase):
 
         mensaje_original = DC.HiloContactos
         CASA_original = DC.CASA
-        OLAS_original = DC.OLAS
 
         try:
             # Rutas temporales para la prueba
             with mock.patch.object(DC, "HiloContactos", hilo_tmp), \
-                 mock.patch.object(DC, "CASA", self.casa_tmp), \
-                 mock.patch.object(DC, "OLAS", os.path.join(self.tmp.name, "olas")):
+                 mock.patch.object(DC, "CASA", self.casa_tmp):
 
-                with mock.patch("director_contactos.S._escribir_json") as mock_escribir, \
-                     mock.patch("director_contactos.DC.publicar") as mock_publicar:
+                with mock.patch("director_contactos.CC.publicar"):
                     resultado = DC.pasada(seco=True, raiz=self.tmp.name)
 
             # La pasada debe haber tenido éxito
@@ -169,7 +179,6 @@ class TestPasadaNoEscribeMemoriaRoot(unittest.TestCase):
             # Restore originals
             DC.HiloContactos = mensaje_original
             DC.CASA = CASA_original
-            DC.OLAS = OLAS_original
 
 
 if __name__ == "__main__":

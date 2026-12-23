@@ -1151,6 +1151,9 @@ Ningún director lo sube ni lo baja por su cuenta. Estado: `~/.starseed/nivelado
 - **Ids completos siempre** (`id_modelo`): los alias `opus`/`sonnet` del CLI de la Mac dan modelos anteriores.
 - **Toda llamada automática a `claude -p` lleva `banderas_ligeras()`** (`--strict-mcp-config --disable-slash-commands`): sin ellas carga
   los conectores de la cuenta y falla con «Prompt is too long» (1,3 millones de tokens, medido).
+- **Acceso:** botón «Potencia de Claude: <nivel>» en la cabecera de MetaGenesis (CAP1222A).
+- **Nube al máximo:** hasta 12 sesiones a la vez y 72 al día, y la Mac solo se queda las tareas que ya está escribiendo.
+  «Sin respuesta» de `claude auth status` (Mac sin memoria) no es «sin sesión»: solo frena un `loggedIn: false` claro.
 - El nivelador no compra créditos: usa el plan. Los peldaños de pago por API siguen apagados.
 
 ## 🎬 Arsenal audiovisual 1205 · todos los directores y agentes lo usan (Maggasukha, 05-12)
@@ -1762,6 +1765,18 @@ El A1 se colgó ese día (SSH «Connection timed out during banner exchange» co
 timeouts en el registro): se reinició en suave por la API de Oracle con la palabra de Alex. Síntomas: `oracle_nodo.py
 estado` con «timed out» y `vivos_oracle` 0 durante horas.
 
+
+### 24. «MetaGenesis tarda en cargar desde cualquier medio»: el servidor leía 19.457 archivos para enseñar títulos (2026-12-22 · VEL1222A)
+
+Medido en la Mac: `estado` 23,5 s, `lanzamientos` 30 s, `medidores` 11,7 s, y un bloqueo del servidor de 267 s; el proceso
+ocupaba 1,4 GB, casi todo comprimido o en swap. `memorias-canal` (se pide al abrir el chat) leía entero el memory root
+(348 MB) y además lo retenía: **en V8 un `slice` o una línea de `split` mantiene vivo el texto completo**.
+- **Reglas:** una ruta de `/api/mando/*` no lee el contenido de lo que no va a enseñar (índice con `stat` y cabecera de 8 KB);
+  lo que sale de un archivo se recuerda por fecha y tamaño con `crearCacheArchivos`, y un trozo de texto que se guarda pasa
+  por `suelto()` (`src/lib/mando/cache-archivos.ts`).
+- Con un cálculo anterior nadie espera más de 0,25 s; la página dice «Datos de hace…» y vuelve a preguntar a los 4 s.
+- Cada aparato guarda la última foto (`src/lib/mando/ultima-foto.ts`) y abre con ella; se borra al cerrar sesión.
+- La conexión no espera a los motores muertos (`sondearMultiples`) y pide acceso, página y lista de motores a la vez.
 
 ## Espacios dedicados y reparto de recursos (ESP1205 · LIM1206)
 Los directores piden un espacio dedicado para cada trabajo pesado y el gobernador reparte los nodos (mac, maggabox, a1): mide, hace ceder al enjambre sin matar nada, lanza y reanuda. El equipo Claude descansa solo cuando el plan llega a su límite de uso. Detalle: `architecture/espacios-dedicados-1205.md`.

@@ -53,8 +53,9 @@ export function svgCursorStarseed(opciones: { alto: number; clases?: string; con
     const fuera = vivo
         ? `<path class="c-tachado" d="M170 1330L830 670" stroke="#DC143C" stroke-width="90" stroke-linecap="round"/><circle class="c-orbita" cx="500" cy="997" r="590" fill="none" stroke="#00F0FF" stroke-width="34" stroke-dasharray="180 120" stroke-linecap="round"/><g class="c-flecha"><path d="M500 1560l-60-70h120z" fill="#F8F9FA"/><path d="M500 430l-60 70h120z" fill="#F8F9FA"/><path d="M-70 997l70-60v120z" fill="#F8F9FA"/><path d="M1070 997l-70-60v120z" fill="#F8F9FA"/></g>`
         : "";
+    // CUR1222A: onda de luz que sale de la punta al hacer clic (con 30 px el parpadeo solo apenas se notaba).
     const chispa = vivo
-        ? `<path class="c-chispa" d="M500 -150C510 -40 540 -10 650 0C540 10 510 40 500 150C490 40 460 10 350 0C460 -10 490 -40 500 -150Z" fill="#FFFFFF"/>`
+        ? `<circle class="c-onda" cx="500" cy="0" r="260" fill="none" stroke="#00F0FF" stroke-width="46"/><path class="c-chispa" d="M500 -150C510 -40 540 -10 650 0C540 10 510 40 500 150C490 40 460 10 350 0C460 -10 490 -40 500 -150Z" fill="#FFFFFF"/>`
         : "";
     const texto = vivo
         ? `<g class="c-mira"><line x1="500" y1="-50" x2="500" y2="-200" stroke="#00F0FF" stroke-width="16" stroke-dasharray="30 30"/><line x1="440" y1="0" x2="300" y2="0" stroke="#00F0FF" stroke-width="16" stroke-dasharray="30 30"/><circle cx="500" cy="0" r="40" fill="none" stroke="#00F0FF" stroke-width="14"/></g><g class="c-texto"><path d="M995 40V1320" stroke="#F8F9FA" stroke-width="150" stroke-linecap="round"/><path d="M995 70L935 680L995 1290L1055 680Z" fill="#05070D"/><path d="M995 70L935 680H965Z" fill="#CC3737"/><path d="M995 70L965 680H995Z" fill="#51CC37"/><path d="M995 70L995 680H1025Z" fill="#38A52D"/><path d="M995 70L1025 680H1055Z" fill="#3636CC"/><path d="M995 1290L935 680H965Z" fill="#A52D2D"/><path d="M995 1290L965 680H995Z" fill="#E2D640"/><path d="M995 1290L995 680H1025Z" fill="#C1BD3A"/><path d="M995 1290L1025 680H1055Z" fill="#2C2CA8"/><path d="M800 40H1190M800 1320H1190" stroke="#F8F9FA" stroke-width="50" stroke-linecap="round"/><g clip-path="url(#ssc-ojot)"><ellipse cx="995" cy="680" rx="150" ry="80" fill="#FFFFFF"/><circle cx="995" cy="680" r="62" fill="#272525"/><circle cx="1015" cy="660" r="18" fill="#FFFFFF"/><rect class="t-psup" x="840" y="598" width="310" height="82" fill="#141B2E"/><rect class="t-pinf" x="840" y="680" width="310" height="82" fill="#141B2E"/></g><ellipse cx="995" cy="680" rx="150" ry="80" fill="none" stroke="#0A0F1D" stroke-width="10"/></g>`
@@ -136,6 +137,76 @@ export function miradaDeMovimiento(dx: number, dy: number): { x: number; y: numb
     const s = Math.sin(Math.PI / 6);
     const acota = (v: number, m: number) => Math.max(-m, Math.min(m, v));
     return { x: Math.round(acota((dx * c - dy * s) * 7, 80)), y: Math.round(acota((dx * s + dy * c) * 7, 50)) };
+}
+
+// ── Estados que vienen del sistema, no de lo que hay debajo (CUR1222A) ──
+/** Evento para que cualquier app ponga o quite un estado del cursor: `marcarCursor`. */
+export const EVENTO_ESTADO_CURSOR = "starseed:cursor-estado";
+/** Lo que lleva el evento: quién lo pide, qué estado (null = lo quita) y por cuánto (ms). */
+export interface SenalCursor {
+    origen: string;
+    estado: EstadoCursor | null;
+    ms?: number;
+}
+/** Cuánto dura como mucho una señal sin renovar: ninguna app deja el cursor atascado. */
+export const MS_SENAL_MAX = 15000;
+
+/**
+ * Pide un estado para el cursor vivo desde cualquier app: `marcarCursor("mi-app", "cargando")`
+ * mientras carga y `marcarCursor("mi-app", null)` al acabar. Caduca sola (8 s por defecto).
+ */
+export function marcarCursor(origen: string, estado: EstadoCursor | null, ms = 8000): void {
+    if (typeof window === "undefined") return;
+    try {
+        window.dispatchEvent(new CustomEvent<SenalCursor>(EVENTO_ESTADO_CURSOR, { detail: { origen, estado, ms } }));
+    } catch { /* sin eventos no hay cursor vivo */ }
+}
+
+/** Estados que solo dicen «aquí no hay nada especial»: una señal del sistema los puede tapar. */
+const TAPABLES: readonly EstadoCursor[] = ["reposo", "enlace"];
+/** Orden de las señales del sistema: Astraura escuchando gana a una carga, y esta al remoto. */
+const PRIORIDAD_SENAL: readonly EstadoCursor[] = ["astraura", "cargando", "remoto", "prohibido", "precision", "mover", "enlace", "texto", "reposo"];
+
+/**
+ * El estado que se pinta: lo de debajo (texto, sin permiso, mover, precisión… o un
+ * `data-cursor`) manda; si debajo no hay nada especial, gana la señal del sistema
+ * más importante que siga viva. Pura.
+ */
+export function estadoCombinado(local: EstadoCursor, senales: ReadonlyMap<string, { estado: EstadoCursor; hasta: number }>, ahora: number): EstadoCursor {
+    if (!TAPABLES.includes(local)) return local;
+    let mejor: EstadoCursor | null = null;
+    for (const s of senales.values()) {
+        if (s.hasta <= ahora) continue;
+        if (mejor === null || PRIORIDAD_SENAL.indexOf(s.estado) < PRIORIDAD_SENAL.indexOf(mejor)) mejor = s.estado;
+    }
+    return mejor ?? local;
+}
+
+/** Acepta solo señales bien formadas (llegan por un evento global). Pura. */
+export function senalValida(d: unknown): SenalCursor | null {
+    if (!d || typeof d !== "object") return null;
+    const { origen, estado, ms } = d as Record<string, unknown>;
+    if (typeof origen !== "string" || origen.length === 0 || origen.length > 60) return null;
+    if (estado !== null && !(typeof estado === "string" && (ESTADOS as readonly string[]).includes(estado))) return null;
+    const duracion = typeof ms === "number" && Number.isFinite(ms) && ms > 0 ? Math.min(ms, MS_SENAL_MAX) : 8000;
+    return { origen, estado: estado as EstadoCursor | null, ms: duracion };
+}
+
+/**
+ * ¿Este clic lleva a otra página de StarSeed? (enlace propio, mismo origen, otra ruta,
+ * sin pestaña nueva ni teclas). Entonces el cursor pasa a «cargando» hasta que llega. Pura.
+ */
+export function clicNavega(
+    enlace: { href: string; target: string; hasAttribute(n: string): boolean } | null,
+    actual: { origin: string; pathname: string; search: string },
+    teclas: { ctrl: boolean; meta: boolean; shift: boolean; alt: boolean; boton: number },
+): boolean {
+    if (!enlace || teclas.boton !== 0 || teclas.ctrl || teclas.meta || teclas.shift || teclas.alt) return false;
+    if (enlace.hasAttribute("download") || (enlace.target && enlace.target !== "_self")) return false;
+    let destino: URL;
+    try { destino = new URL(enlace.href, actual.origin); } catch { return false; }
+    if (destino.origin !== actual.origin) return false;
+    return destino.pathname !== actual.pathname || destino.search !== actual.search;
 }
 
 /** Golpe de clic según el botón y si llega pegado a otro clic (doble). */

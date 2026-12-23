@@ -1,0 +1,10 @@
+[Unit]
+Description=StarSeed · mira cada 10 minutos si toca alguna síntesis (SIN1222)
+
+[Timer]
+OnCalendar=*:0/10
+Persistent=true
+RandomizedDelaySec=20
+
+[Install]
+WantedBy=timers.target

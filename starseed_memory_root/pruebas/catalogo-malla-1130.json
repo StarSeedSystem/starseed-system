@@ -15735,9 +15735,10 @@
    "variantes": [],
    "hace_falta": "la primera versión de la app con INT1222-C y E",
    "aprobado": "con-limite= en la línea internet-gratuito coincide con lo que marca su sistema",
-   "estado": "pendiente",
-   "ultimo": "",
-   "falta_orden_automatica": false
+   "estado": "parcial",
+   "ultimo": "22-12: sale con-limite=no, igual que dice su sistema. Falta repetir con una red limitada. · 2026-12-23 con la 0.6.1-prueba.91",
+   "falta_orden_automatica": false,
+   "anotado": "2026-12-23T00:20:41Z"
   },
   {
    "id": "F17-MB-reparto",
@@ -15771,9 +15772,10 @@
    "variantes": [],
    "hace_falta": "la primera versión de la app con INT1222-C y E",
    "aprobado": "con-limite= en la línea internet-gratuito coincide con lo que marca su sistema",
-   "estado": "pendiente",
-   "ultimo": "",
-   "falta_orden_automatica": false
+   "estado": "parcial",
+   "ultimo": "22-12: sale con-limite=no, igual que dice su sistema. Falta repetir con una red limitada. · 2026-12-23 con la 0.6.1-prueba.91",
+   "falta_orden_automatica": false,
+   "anotado": "2026-12-23T00:20:41Z"
   },
   {
    "id": "F17-MX-reparto",
@@ -15789,9 +15791,10 @@
    "variantes": [],
    "hace_falta": "aceptar los términos del internet gratuito en ese aparato",
    "aprobado": "kbps= de cada antena no pasa de la mitad de lo medido y lo recibido no lo supera",
-   "estado": "pendiente",
-   "ultimo": "",
-   "falta_orden_automatica": false
+   "estado": "parcial",
+   "ultimo": "22-12 con una neurona de prueba de otra cuenta (neurona-sin-app.ts --app), tabla en internet-gratuito-malla-1222.md §9. Da 1.185 kb/s por Wi-Fi, dentro de su tope de 4.000. Falta por Bluetooth y llegar al tope. · 2026-12-23 con la 0.6.1-prueba.91",
+   "falta_orden_automatica": false,
+   "anotado": "2026-12-23T00:20:42Z"
   },
   {
    "id": "F17-TB-limite",
@@ -15807,9 +15810,10 @@
    "variantes": [],
    "hace_falta": "la primera versión de la app con INT1222-C y E",
    "aprobado": "con-limite= en la línea internet-gratuito coincide con lo que marca su sistema",
-   "estado": "pendiente",
-   "ultimo": "",
-   "falta_orden_automatica": false
+   "estado": "parcial",
+   "ultimo": "22-12: sale con-limite=no, igual que dice su sistema. Falta repetir con una red limitada. · 2026-12-23 con la 0.6.1-prueba.91",
+   "falta_orden_automatica": false,
+   "anotado": "2026-12-23T00:20:42Z"
   },
   {
    "id": "F17-TB-reparto",
@@ -15825,9 +15829,10 @@
    "variantes": [],
    "hace_falta": "aceptar los términos del internet gratuito en ese aparato",
    "aprobado": "kbps= de cada antena no pasa de la mitad de lo medido y lo recibido no lo supera",
-   "estado": "pendiente",
-   "ultimo": "",
-   "falta_orden_automatica": false
+   "estado": "parcial",
+   "ultimo": "22-12 con una neurona de prueba de otra cuenta (neurona-sin-app.ts --app), tabla en internet-gratuito-malla-1222.md §9. Da 3.567 kb/s a una y 7.363 a dos, dentro de su tope de 8.000. Falta por Bluetooth. · 2026-12-23 con la 0.6.1-prueba.91",
+   "falta_orden_automatica": false,
+   "anotado": "2026-12-23T00:20:42Z"
   },
   {
    "id": "F17-TF-limite",
@@ -15843,9 +15848,10 @@
    "variantes": [],
    "hace_falta": "la primera versión de la app con INT1222-C y E",
    "aprobado": "con-limite= en la línea internet-gratuito coincide con lo que marca su sistema",
-   "estado": "pendiente",
-   "ultimo": "",
-   "falta_orden_automatica": false
+   "estado": "parcial",
+   "ultimo": "22-12: sale con-limite=no, igual que dice su sistema. Falta repetir con una red limitada. · 2026-12-23 con la 0.6.1-prueba.91",
+   "falta_orden_automatica": false,
+   "anotado": "2026-12-23T00:20:42Z"
   },
   {
    "id": "F17-TF-reparto",
@@ -15861,9 +15867,10 @@
    "variantes": [],
    "hace_falta": "aceptar los términos del internet gratuito en ese aparato",
    "aprobado": "kbps= de cada antena no pasa de la mitad de lo medido y lo recibido no lo supera",
-   "estado": "pendiente",
-   "ultimo": "",
-   "falta_orden_automatica": false
+   "estado": "parcial",
+   "ultimo": "22-12 con una neurona de prueba de otra cuenta (neurona-sin-app.ts --app), tabla en internet-gratuito-malla-1222.md §9. Da 3.831 kb/s a una y 4.887 a dos. Falta por Bluetooth y con la pantalla apagada (INT1222-R). · 2026-12-23 con la 0.6.1-prueba.91",
+   "falta_orden_automatica": false,
+   "anotado": "2026-12-23T00:20:42Z"
   },
   {
    "id": "F17-TB-otra-cuenta-wifi",
@@ -15879,9 +15886,10 @@
    "variantes": [],
    "hace_falta": "un aparato con la app y otra cuenta, con los términos aceptados",
    "aprobado": "otras-cuentas=1 en los dos en menos de un minuto, sin preguntar nada",
-   "estado": "pendiente",
-   "ultimo": "",
-   "falta_orden_automatica": false
+   "estado": "parcial",
+   "ultimo": "22-12 con una neurona de prueba de otra cuenta (neurona-sin-app.ts --app), tabla en internet-gratuito-malla-1222.md §9. Se unen solas en menos de un segundo. Falta con dos cuentas reales con la app a los dos lados. · 2026-12-23 con la 0.6.1-prueba.91",
+   "falta_orden_automatica": false,
+   "anotado": "2026-12-23T00:20:42Z"
   },
   {
    "id": "F17-TB-otra-cuenta-bluetooth",
@@ -15915,9 +15923,10 @@
    "variantes": [],
    "hace_falta": "un aparato con la app y otra cuenta, con los términos aceptados",
    "aprobado": "otras-cuentas=1 en los dos en menos de un minuto, sin preguntar nada",
-   "estado": "pendiente",
-   "ultimo": "",
-   "falta_orden_automatica": false
+   "estado": "parcial",
+   "ultimo": "22-12 con una neurona de prueba de otra cuenta (neurona-sin-app.ts --app), tabla en internet-gratuito-malla-1222.md §9. Se unen solas con la pantalla encendida; apagada no contesta (INT1222-R). Falta con dos cuentas reales. · 2026-12-23 con la 0.6.1-prueba.91",
+   "falta_orden_automatica": false,
+   "anotado": "2026-12-23T00:20:42Z"
   },
   {
    "id": "F17-TF-otra-cuenta-bluetooth",
@@ -15987,9 +15996,10 @@
    "variantes": [],
    "hace_falta": "un aparato con la app y otra cuenta",
    "aprobado": "la web carga; no se ven su nombre, sus archivos ni sus otras neuronas",
-   "estado": "pendiente",
-   "ultimo": "",
-   "falta_orden_automatica": false
+   "estado": "parcial",
+   "ultimo": "22-12 con una neurona de prueba de otra cuenta (neurona-sin-app.ts --app), tabla en internet-gratuito-malla-1222.md §9. La neurona de prueba abre paginas enteras por Maggabox, Maggaboard y Maggaphone. Falta con la app a los dos lados. · 2026-12-23 con la 0.6.1-prueba.91",
+   "falta_orden_automatica": false,
+   "anotado": "2026-12-23T00:20:42Z"
   },
   {
    "id": "F17-datos-limitados",
@@ -16023,9 +16033,10 @@
    "variantes": [],
    "hace_falta": "dos aparatos con la app, internet y los términos aceptados, y un tercero sin internet",
    "aprobado": "usadas-a-la-vez=2 mientras carga varias webs; al apagar una de las dos, sigue navegando por la otra",
-   "estado": "pendiente",
-   "ultimo": "",
-   "falta_orden_automatica": false
+   "estado": "parcial",
+   "ultimo": "22-12 con una neurona de prueba de otra cuenta (neurona-sin-app.ts --app), tabla en internet-gratuito-malla-1222.md §9. usadas-a-la-vez=2 con dos neuronas: 4 de 4 paginas y 3 de 3 descargas a 3.707 kb/s. Falta con la app a los dos lados. · 2026-12-23 con la 0.6.1-prueba.91",
+   "falta_orden_automatica": false,
+   "anotado": "2026-12-23T00:20:42Z"
   },
   {
    "id": "F17-reparto-justo",
@@ -16041,9 +16052,10 @@
    "variantes": [],
    "hace_falta": "dos aparatos sin internet con la app y los términos aceptados",
    "aprobado": "atendidas-a-la-vez=2 en la neurona que da y los dos bajan el mismo archivo con menos de un 20 % de diferencia",
-   "estado": "pendiente",
-   "ultimo": "",
-   "falta_orden_automatica": false
+   "estado": "parcial",
+   "ultimo": "22-12 con una neurona de prueba de otra cuenta (neurona-sin-app.ts --app), tabla en internet-gratuito-malla-1222.md §9. Diferencias del 2 al 14 % en Maggabox, Maggaboard y Maggaphone, y atendidas-a-la-vez=2. Falta con la app a los dos lados. · 2026-12-23 con la 0.6.1-prueba.91",
+   "falta_orden_automatica": false,
+   "anotado": "2026-12-23T00:20:42Z"
   },
   {
    "id": "F17-nodo-emite",

@@ -26,6 +26,7 @@ import http.client
 import html
 import html.parser
 import io
+import ipaddress
 import json
 import os
 import re
@@ -37,7 +38,7 @@ import urllib.request
 from datetime import datetime, timezone
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse, urlsplit
-import socket  # added for gethostbyname_ex
+import socket
 
 # ── constantes de política ──────────────────────────────────────────────
 
@@ -50,15 +51,6 @@ AGENTE_USUARIO = "StarSeedOS-LectorCortes/1.0 (+https://starseed-os.vercel.app; 
 
 # Scheme(s) permitidos
 SCHEMES_PERMITIDOS = {"http", "https"}
-
-# Redes que se rechazan siempre
-_RECHAZAR_NET = {
-    "127.0.0.0/8": "loopback",
-    "10.0.0.0/8": "red_privada",
-    "172.16.0.0/12": "red_privada",
-    "192.168.0.0/16": "red_privada",
-    "169.254.169.254": "link_local",
-}
 
 # Headers que se rechazan
 HEADERS_PROHIBIDOS = {"cookie", "authorization"}
@@ -82,21 +74,27 @@ def _dominio(url: str) -> str | None:
         return None
 
 
-def _es_red_rechazada(dominio: str) -> bool | str | None:
-    """True si `dominio` pertenece a una red que se debe rechazar siempre.
-    Devuelve el motivo del bloqueo, o None si está permitido."""
-    # Check de IP directa en el dominio
-    if dominio.startswith("127.") or dominio == "localhost":
+def _es_red_rechazada(host: str, resolver: Callable = socket.getaddrinfo) -> str | None:
+    """El motivo si `host` es, o resuelve a, algo que no es internet público; None si se puede leer."""
+    host = str(host or "").strip("[]").lower()
+    if host == "localhost" or host.endswith((".localhost", ".local")):
         return "loopback"
-    if dominio.startswith("169.254."):
-        return "link_local"
-    if dominio in _RECHAZAR_NET:
-        return _RECHAZAR_NET[dominio]
-    # Checks simples de sufijos / rangos sin necesidad de ipaddress
-    # link-local 169.254.x.x
-    if dominio.startswith("169.254."):
-        return "link_local"
-    return False
+    try:
+        direcciones = [ipaddress.ip_address(host)]
+    except ValueError:
+        try:
+            direcciones = [ipaddress.ip_address(str(x[4][0]).split("%")[0]) for x in resolver(host, None)]
+        except (OSError, ValueError):
+            return None  # si no resuelve, la petición fallará sola
+    for ip in direcciones:
+        ip = getattr(ip, "ipv4_mapped", None) or ip
+        if ip.is_loopback:
+            return "loopback"
+        if ip.is_link_local:
+            return "link_local"
+        if not ip.is_global:
+            return "red_privada"
+    return None
 
 
 # ── ayuda: html → plain text (sin JS) ──────────────────────────────────
@@ -180,7 +178,7 @@ def _tiene_noai(html_: str, headers: dict | None) -> bool | None:
     bloqueado = False
 
     # X-Robots-Tag
-    robots_tag = headers.get("x-robots-tag", "") if headers else ""
+    robots_tag = (headers.get("x-robots-tag") or "") if headers else ""
     robots_tag_lower = robots_tag.lower()
     if 'noai' in robots_tag_lower or 'noindex' in robots_tag_lower or 'noimageai' in robots_tag_lower:
         bloqueado = True
@@ -246,21 +244,6 @@ def leer(url: str, ctx: dict,
     if dominio is None:
         return {"ok": False, "url_final": url, "bloqueado_por": "dns"}
 
-    bloqueo = _es_red_rechazada(dominio)
-    if bloqueo is not None:
-        return {"ok": False, "url_final": url, "bloqueado_por": bloqueo}
-
-    # Resolver la IP para verificar más redes (loopback, link-local)
-    try:
-        addresses = socket.gethostbyname_ex(dominio)[1]
-        for ip in addresses:
-            if ip.startswith("127.") or ip == "localhost":
-                return {"ok": False, "url_final": url, "bloqueado_por": "loopback"}
-            if ip == "169.254.169.254":
-                return {"ok": False, "url_final": url, "bloqueado_por": "link_local"}
-    except Exception:
-        pass
-
     # ── pausa por dominio ─────────────────────────────────────────────
 
     # ctx puede llevar un dict de "registros" de última petición por dominio
@@ -288,6 +271,13 @@ def leer(url: str, ctx: dict,
             del headers_salida[h]
 
     for redirect_num in range(MAX_REDIRECTS + 1):
+        # El destino se mira en cada salto: una redirección puede llevar a la red de casa.
+        salto = urlsplit(url_final)
+        if salto.scheme not in SCHEMES_PERMITIDOS:
+            return {"ok": False, "url_final": url_final, "bloqueado_por": "scheme"}
+        if (motivo := _es_red_rechazada(salto.hostname or "")):
+            return {"ok": False, "url_final": url_final, "bloqueado_por": motivo}
+
         # Preparar petición
         try:
             peticion = urllib.request.Request(
@@ -341,6 +331,10 @@ def leer(url: str, ctx: dict,
                 break
 
         except HTTPError as e:
+            destino = e.headers.get("Location") if e.headers and 300 <= e.code < 400 else None
+            if destino and redirect_num < MAX_REDIRECTS:
+                url_final = urllib.parse.urljoin(url_final, destino)
+                continue
             # Error HTTP - todavía podemos tener cuerpo
             try:
                 cuerpo = e.read()

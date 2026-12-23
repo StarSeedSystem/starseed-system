@@ -16,7 +16,11 @@
 import React, { useEffect, useMemo, useRef } from "react";
 import {
     ALTO_CURSOR_VIVO,
+    EVENTO_ESTADO_CURSOR,
+    clicNavega,
+    estadoCombinado,
     estadoDeElemento,
+    senalValida,
     golpeDeClic,
     miradaDeMovimiento,
     puntoCaliente,
@@ -42,6 +46,13 @@ export const MS_MANTENER = 320;
 /** Duración de cada golpe (ms): lo que tarda su animación más larga. */
 const MS_GOLPE = { clic: 440, doble: 540, derecho: 440, siembra: 540 } as const;
 const CLASES_GOLPE = ["g-clic", "g-doble", "g-derecho", "g-siembra"];
+/** Distancia (px) con el botón pulsado a partir de la cual es arrastrar y no clic. */
+export const PX_ARRASTRE = 6;
+/** Cuánto espera «cargando» a la página nueva antes de rendirse (ms). */
+const MS_NAVEGAR = 6000;
+/** Lo que avisa del estado de Astraura (aurora-provider.tsx y la voz). */
+const EVENTO_AURORA = "starseed:aurora-state";
+const EVENTO_VOZ = "starseed:voice-processing";
 
 export const ESTILO_CAPA_CURSOR: React.CSSProperties = {
     position: "fixed",
@@ -58,15 +69,18 @@ export interface CursorStarseedVivoProps {
     parpadeaAlClic: boolean;
     /** Ajustes del cursor (tamaño, aura, mirada, estados, ocio, agitar); de fábrica si faltan. */
     ajustes?: AjustesCursor;
+    /** La ruta actual: al cambiar, termina el «cargando» del enlace pulsado (CUR1222A). */
+    ruta?: string | null;
 }
 
-export function CursorStarseedVivo({ parpadeaAlClic, ajustes = AJUSTES_CURSOR_FABRICA }: CursorStarseedVivoProps): React.ReactElement {
+export function CursorStarseedVivo({ parpadeaAlClic, ajustes = AJUSTES_CURSOR_FABRICA, ruta = null }: CursorStarseedVivoProps): React.ReactElement {
     const capaRef = useRef<HTMLDivElement>(null);
     const parpadeaRef = useRef(parpadeaAlClic);
     parpadeaRef.current = parpadeaAlClic;
     const ajustesRef = useRef(ajustes);
     ajustesRef.current = ajustes;
     const alto = ajustes.tamano || ALTO_CURSOR_VIVO;
+    const controlRef = useRef<{ senal: (origen: string, estado: EstadoCursor | null, ms?: number) => void } | null>(null);
     const svgVivo = useMemo(
         () => svgCursorVivo(alto, ajustes.aura, ajustes.parpadeoOcioso),
         [alto, ajustes.aura, ajustes.parpadeoOcioso],
@@ -79,6 +93,12 @@ export function CursorStarseedVivo({ parpadeaAlClic, ajustes = AJUSTES_CURSOR_FA
         if (!capa || !svg) return;
 
         let estado: EstadoCursor = "reposo";
+        // CUR1222A: lo de debajo (local) y las señales del sistema (Astraura, cargar página…).
+        let local: EstadoCursor = "reposo";
+        const senales = new Map<string, { estado: EstadoCursor; hasta: number }>();
+        let caduca: number | undefined;
+        let pulsado: { x: number; y: number } | null = null;
+        let arrastrando = false;
         let x = -100;
         let y = -100;
         let visible = false;
@@ -107,6 +127,45 @@ export function CursorStarseedVivo({ parpadeaAlClic, ajustes = AJUSTES_CURSOR_FA
             estado = nuevo;
             colocar();
         };
+        const pintar = () => {
+            const ahora = Date.now();
+            ponerEstado(ajustesRef.current.estados ? estadoCombinado(local, senales, ahora) : local);
+            // Vuelve a mirar cuando caduque la primera señal viva.
+            window.clearTimeout(caduca);
+            let proxima = Infinity;
+            for (const [origen, s] of senales) {
+                if (s.hasta <= ahora) senales.delete(origen);
+                else proxima = Math.min(proxima, s.hasta);
+            }
+            if (proxima !== Infinity) caduca = window.setTimeout(pintar, proxima - ahora + 5);
+        };
+        const senal = (origen: string, nuevo: EstadoCursor | null, ms = 8000) => {
+            if (nuevo === null) senales.delete(origen);
+            else senales.set(origen, { estado: nuevo, hasta: Date.now() + ms });
+            pintar();
+        };
+        controlRef.current = { senal };
+        const alSenal = (e: Event) => {
+            const s = senalValida((e as CustomEvent).detail);
+            if (s) senal(s.origen, s.estado, s.ms);
+        };
+        const alAurora = () => {
+            try {
+                const puente = (window as unknown as { STARSEED_AURORA?: { getState?: () => { listening?: boolean; speaking?: boolean } | null } }).STARSEED_AURORA;
+                const st = puente?.getState?.();
+                senal("astraura", st?.listening || st?.speaking ? "astraura" : null, 60000);
+            } catch { /* sin Astraura no hay señal */ }
+        };
+        const alVoz = (e: Event) => {
+            const d = (e as CustomEvent<{ state?: string }>).detail;
+            senal("astraura-voz", d?.state === "start" ? "astraura" : null, 30000);
+        };
+        const alClicEnlace = (e: MouseEvent) => {
+            const enlace = e.target instanceof Element ? e.target.closest("a[href]") as HTMLAnchorElement | null : null;
+            if (!clicNavega(enlace, window.location, { ctrl: e.ctrlKey, meta: e.metaKey, shift: e.shiftKey, alt: e.altKey, boton: e.button })) return;
+            // Si la app canceló el clic (un enlace que abre una ventana), no se navega.
+            window.setTimeout(() => { if (!e.defaultPrevented) senal("navegar", "cargando", MS_NAVEGAR); }, 0);
+        };
         const golpe = (nombre: keyof typeof MS_GOLPE) => {
             svg.classList.remove(...CLASES_GOLPE);
             // Reinicia la animación aunque se repita el mismo golpe.
@@ -126,6 +185,10 @@ export function CursorStarseedVivo({ parpadeaAlClic, ajustes = AJUSTES_CURSOR_FA
             x = e.clientX;
             y = e.clientY;
             colocar();
+            if (pulsado && !arrastrando && Math.hypot(x - pulsado.x, y - pulsado.y) > PX_ARRASTRE) {
+                arrastrando = true;
+                svg.classList.add("g-arrastra");
+            }
             if (!visible) {
                 mostrar(true);
                 golpe("siembra");
@@ -152,7 +215,8 @@ export function CursorStarseedVivo({ parpadeaAlClic, ajustes = AJUSTES_CURSOR_FA
             if (e.pointerType === "touch") return;
             const debajo = estadoDeElemento(e.target instanceof Element ? (e.target as unknown as ElementoCursor) : null);
             // Sin estados: solo la flecha y, en campos de texto, la viga (no se pierde el caret).
-            ponerEstado(ajustesRef.current.estados || debajo === "texto" ? debajo : "reposo");
+            local = ajustesRef.current.estados || debajo === "texto" ? debajo : "reposo";
+            pintar();
         };
         const alSalir = (e: PointerEvent) => {
             // Fuera de la ventana o dentro de un iframe (que pinta su propio puntero).
@@ -170,12 +234,15 @@ export function CursorStarseedVivo({ parpadeaAlClic, ajustes = AJUSTES_CURSOR_FA
             if (parpadeaRef.current) golpe(g);
             window.clearTimeout(temporizadorMantener);
             if (e.button === 0) {
+                pulsado = { x: e.clientX, y: e.clientY };
                 temporizadorMantener = window.setTimeout(() => svg.classList.add("g-mantener"), MS_MANTENER);
             }
         };
         const alSoltar = () => {
             window.clearTimeout(temporizadorMantener);
-            svg.classList.remove("g-mantener");
+            pulsado = null;
+            arrastrando = false;
+            svg.classList.remove("g-mantener", "g-arrastra");
         };
         const alSalirDocumento = () => mostrar(false);
 
@@ -188,7 +255,18 @@ export function CursorStarseedVivo({ parpadeaAlClic, ajustes = AJUSTES_CURSOR_FA
         window.addEventListener("pointercancel", alSoltar, opciones);
         document.documentElement.addEventListener("mouseleave", alSalirDocumento);
         window.addEventListener("blur", alSoltar);
+        window.addEventListener(EVENTO_ESTADO_CURSOR, alSenal);
+        window.addEventListener(EVENTO_AURORA, alAurora);
+        window.addEventListener(EVENTO_VOZ, alVoz);
+        window.addEventListener("click", alClicEnlace, true);
+        alAurora();
         return () => {
+            window.removeEventListener(EVENTO_ESTADO_CURSOR, alSenal);
+            window.removeEventListener(EVENTO_AURORA, alAurora);
+            window.removeEventListener(EVENTO_VOZ, alVoz);
+            window.removeEventListener("click", alClicEnlace, true);
+            window.clearTimeout(caduca);
+            controlRef.current = null;
             window.removeEventListener("pointermove", alMover, opciones);
             window.removeEventListener("pointerover", alEntrar, opciones);
             window.removeEventListener("pointerout", alSalir, opciones);
@@ -204,6 +282,11 @@ export function CursorStarseedVivo({ parpadeaAlClic, ajustes = AJUSTES_CURSOR_FA
         };
         // El SVG se rehace al cambiar tamaño, aura u ocio: hay que volver a engancharse.
     }, [svgVivo, alto]);
+
+    // Llegó la página nueva: se acaba el «cargando» del enlace.
+    useEffect(() => {
+        controlRef.current?.senal("navegar", null);
+    }, [ruta]);
 
     return (
         <div ref={capaRef} aria-hidden data-cursor-starseed-vivo style={ESTILO_CAPA_CURSOR}>

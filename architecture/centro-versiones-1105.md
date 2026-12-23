@@ -326,7 +326,7 @@ no mira la ventana, reinicia; si mira, deja «lista» y ahora además una **noti
 5. Estado en `estado.json` (`apk_estado`): `buscando · descargando (con %) · lista · permiso · instalador ·
    instalada · al-dia · error · sin-actualizador`. Tras instalar, la app nueva arranca, dice «Instalada» y
    borra el APK.
-6. Cada 6 h Rust pide una búsqueda **sin instalar**: si hay versión nueva, Kotlin la baja, la verifica y
+6. Cada 6 h (30 min en el canal de pruebas, ACT1222A) Rust pide una búsqueda **sin instalar**: si hay versión nueva, Kotlin la baja, la verifica y
    deja una notificación (una por versión); al abrir la app, la ventana «Hay una versión nueva» la ofrece.
 
 **Web** (`aviso-actualizacion.tsx`, «Esta neurona», `comprobar.ts`, `/api/os/versiones`):
@@ -448,6 +448,17 @@ Ese día `releases/download/…` (y `releases/latest/download/…`) devolvió **
   «Actualizar» de la entrada de StarSeed OS ahora ejecuta el flujo de verdad y enseña sus estados.
 - Búsqueda automática: ~20 s tras arrancar y cada 6 h (`planificador-auto.ts`); al volver la red si la
   última falló por no haberla; «Más tarde» deja la versión pendiente en Ajustes/Librería.
+- **(ACT1222A) Que una versión de prueba se ofrezca sola en minutos.** El 22-12 la prueba.91 no salió sola en
+  ningún aparato durante un rato: la tableta había buscado dos minutos antes de publicarse y volvía a buscar a los
+  45 min; el teléfono tenía la app dormida en segundo plano, con los temporizadores parados. Desde entonces:
+  - La web busca cada **10 min** en el canal de pruebas (oficial: 6 h) y **al volver a la app** si la última
+    búsqueda tiene más de 2 min (oficial: 1 h). `/api/os/versiones` relee el canal de pruebas cada 2 min.
+  - Con una descarga, instalación o reinicio en marcha en la ventana no se busca: la dejaría como al principio.
+  - Android: con la ventana abierta y la conexión **sin límite de datos según el sistema**, el APK se baja y se
+    verifica antes de que la persona lo pida, y el botón pasa a «Instalar». Limitada o sin saberlo: no se baja nada.
+  - Nativo (desde la siguiente compilación): el hilo de Android busca cada 30 min en el canal de pruebas, y por una
+    red con límite de datos ya no descarga solo; deja la notificación «Ábrela para descargarla».
+  - Lo que no cambia: Android siempre pide a la persona confirmar «Instalar», y en escritorio, reiniciar.
 - Errores en español con «Reintentar»: «GitHub no respondió (504). Lo intento por otra ruta…»,
   «Sin conexión: lo intentaré cuando vuelva la red.» (`errores.ts`).
 - **Sin verificar en aparato real**: el Kotlin (solo compila en el CI de Android) y el flujo completo con un

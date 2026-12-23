@@ -16,6 +16,7 @@ export const CSS_CURSOR_STARSEED = `
 .ssc .c-pinf,.ssc .t-pinf{transform-origin:50% 100%;transform:scaleY(0)}
 .ssc .c-pest{opacity:0}
 .ssc .c-chispa{transform-origin:50% 50%;transform:scale(0);opacity:0}
+.ssc .c-onda{transform-box:fill-box;transform-origin:50% 50%;transform:scale(0);opacity:0}
 .ssc .c-aura{opacity:0}
 .ssc .c-orbita{opacity:0;transform-origin:50% 50%}
 .ssc .c-flecha{opacity:0}
@@ -82,10 +83,17 @@ export const CSS_CURSOR_STARSEED = `
 @keyframes ssc-abre-inf{0%,45%{transform:scaleY(.82)}100%{transform:scaleY(0)}}
 
 /* Golpes de una vez: después de los estados para ganarles con la misma especificidad */
-.ssc.g-clic .c-psup,.ssc.g-clic .t-psup{animation:ssc-sup 190ms cubic-bezier(.4,0,.2,1)}
-.ssc.g-clic .c-pinf,.ssc.g-clic .t-pinf{animation:ssc-inf 190ms cubic-bezier(.4,0,.2,1)}
-.ssc.g-clic .c-pest{animation:ssc-pest 190ms linear}
+/* CUR1222A: parpadeo de 240 ms (190 se perdía en un cursor de 30 px) y una onda de luz desde la punta */
+@keyframes ssc-onda{0%{transform:scale(.15);opacity:1}100%{transform:scale(1.7);opacity:0}}
+@keyframes ssc-pulso{0%,100%{transform:scale(1)}35%{transform:scale(.88)}70%{transform:scale(1.05)}}
+.ssc.g-clic .c-psup,.ssc.g-clic .t-psup{animation:ssc-sup 240ms cubic-bezier(.4,0,.2,1)}
+.ssc.g-clic .c-pinf,.ssc.g-clic .t-pinf{animation:ssc-inf 240ms cubic-bezier(.4,0,.2,1)}
+.ssc.g-clic .c-pest{animation:ssc-pest 240ms linear}
 .ssc.g-clic .c-chispa{animation:ssc-chispa 420ms cubic-bezier(.22,1,.36,1)}
+.ssc.g-clic .c-onda{animation:ssc-onda 420ms cubic-bezier(.22,1,.36,1)}
+.ssc.g-clic:not(.e-precision) .c-todo,.ssc.g-doble:not(.e-precision) .c-todo{animation:ssc-pulso 260ms cubic-bezier(.34,1.56,.64,1)}
+.ssc.g-doble .c-onda{animation:ssc-onda 260ms cubic-bezier(.22,1,.36,1) 2}
+.ssc.g-derecho .c-onda{animation:ssc-onda 420ms cubic-bezier(.22,1,.36,1);stroke-dasharray:120 90}
 .ssc.g-doble .c-psup,.ssc.g-doble .t-psup{animation:ssc-sup 170ms cubic-bezier(.4,0,.2,1) 2}
 .ssc.g-doble .c-pinf,.ssc.g-doble .t-pinf{animation:ssc-inf 170ms cubic-bezier(.4,0,.2,1) 2}
 .ssc.g-doble .c-pest{animation:ssc-pest 170ms linear 2}
@@ -97,6 +105,9 @@ export const CSS_CURSOR_STARSEED = `
 .ssc.g-mantener .c-psup{transform:scaleY(.5);transition:transform 160ms;animation:none}
 .ssc.g-mantener .c-pinf{transform:scaleY(.3);transition:transform 160ms;animation:none}
 .ssc.g-mantener .c-todo{transform:scale(.9);transition:transform 180ms cubic-bezier(.34,1.56,.64,1)}
+/* CUR1222A: arrastrar (pulsado y moviendo) enseña las cuatro flechas aunque debajo no haya un asa */
+.ssc.g-arrastra .c-flecha{animation:ssc-flechas 900ms ease-in-out infinite;transform-origin:50% 50%}
+.ssc.g-arrastra .c-iris-a{transform:scale(.86)}
 
 @keyframes ssc-nace{0%{transform:scale(0) rotate(-40deg);opacity:0}60%{transform:scale(1.12) rotate(4deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}
 .ssc.g-siembra .c-todo{animation:ssc-nace 520ms cubic-bezier(.34,1.56,.64,1)}

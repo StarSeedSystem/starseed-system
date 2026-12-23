@@ -313,12 +313,29 @@ class ArchivarYBorrar(unittest.TestCase):
         self.assertEqual(b["borradas"], [])
         self.assertEqual(self.remotas(), ["refs/heads/nube/1/ola/X1", "refs/heads/nube/2"])
 
-    def test_el_paquete_es_acumulado_entre_pasadas_del_mismo_dia(self):
+    def test_ninguna_pasada_pisa_el_paquete_de_otra_del_mismo_dia(self):
+        # (ALM1222C) Antes el paquete era siempre el completo (188 MB por pasada). Lo que hay que
+        # garantizar es lo mismo: entre todos los paquetes del día están todas las ramas.
+        primero = R.archivar(["nube/1/ola/X1"], fecha="2026-10-06")
+        segundo = R.archivar(["nube/2"], fecha="2026-10-06")
+        self.assertNotEqual(primero["paquete"], segundo["paquete"])
+        self.assertIn(self.shas["nube/1/ola/X1"], self.g(["bundle", "list-heads", primero["paquete"]]))
+        cabezas = self.g(["bundle", "list-heads", segundo["paquete"]])
+        self.assertIn(self.shas["nube/2"], cabezas)
+        self.assertNotIn(self.shas["nube/1/ola/X1"], cabezas)
+
+    def test_a_los_siete_dias_vuelve_a_hacer_el_completo(self):
         R.archivar(["nube/1/ola/X1"], fecha="2026-10-06")
-        a = R.archivar(["nube/2"], fecha="2026-10-06")
+        a = R.archivar(["nube/2"], fecha="2026-10-13")
         cabezas = self.g(["bundle", "list-heads", a["paquete"]])
         self.assertIn(self.shas["nube/1/ola/X1"], cabezas)
         self.assertIn(self.shas["nube/2"], cabezas)
+
+    def test_toca_paquete_completo(self):
+        self.assertTrue(R.toca_paquete_completo([], "2026-12-22"))
+        self.assertFalse(R.toca_paquete_completo(["ramas-nube-2026-12-16.bundle"], "2026-12-22"))
+        self.assertTrue(R.toca_paquete_completo(["ramas-nube-2026-12-15.bundle"], "2026-12-22"))
+        self.assertTrue(R.toca_paquete_completo(["ramas-nube-2026-12-22-101500.bundle"], "2026-12-22"))
 
     def test_un_paquete_vacio_no_impide_archivar(self):
         # Una rama que ya está entera en main: la ref archiva, el paquete saldría vacío.

@@ -83,12 +83,20 @@ export async function comprobarConexion(d: DepsConexion): Promise<FaseConexion> 
 
     const token = await d.token(false);
     if (!token) return { fase: "sin-sesion" };
+    // (2026-12-22) A la vez y no en fila: el acceso, la sonda de esta página y la lista de motores
+    // eran tres viajes de red seguidos. Se decide en el mismo orden de siempre.
+    const enParalelo = <T,>(p: Promise<T>): Promise<T> => {
+        p.catch(() => undefined); // si se sale antes de leerla, su fallo no queda suelto
+        return p;
+    };
+    const sondaAqui = enParalelo(d.sondear(d.origenPagina, token));
+    const motores = enParalelo(d.leerMotores(d.hostsExtra));
     const acceso = await d.acceso();
     if (!acceso) return { fase: "error", motivo: "No se pudo comprobar tu acceso a MetaGenesis (sin red o sin la tabla de accesos)." };
     if (!acceso.miembro) return { fase: "no-miembro" };
 
     // ¿Esta página la sirve la propia Mac? Entonces basta con mandar el token al mismo origen.
-    const aqui = await d.sondear(d.origenPagina, token);
+    const aqui = await sondaAqui;
     if (aqui.ok) {
         return { fase: "conectado", base: d.origenPagina, desde: "esta-pagina", maquina: null, comprobadoEn: d.ahora() };
     }
@@ -114,7 +122,7 @@ export async function comprobarConexion(d: DepsConexion): Promise<FaseConexion> 
     }
 
     // 1) Leer la tabla NUEVA de motores múltiples
-    const lecturaNueva = await d.leerMotores(d.hostsExtra);
+    const lecturaNueva = await motores;
     const candidatosNuevos = lecturaNueva.ok ? lecturaNueva.candidatos : [];
 
     // 2) Leer la tabla VIEJA (compatibilidad) si no hay candidatos nuevos

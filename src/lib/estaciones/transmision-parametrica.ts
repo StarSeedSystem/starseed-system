@@ -612,7 +612,10 @@ export interface EnlaceLeido {
   ficha: FichaSesion | null;
   token: string | null;
   control: string | null;
+  nodo?: { u: string; p: string; m: "nodo" | "solo-nodo" };
 }
+
+export { validarEnlaceEstacion } from "@/lib/control-remoto/sintonizar-estacion";
 
 /** Lee un enlace de sesión (ruta, query y fragmento). Null si no es de una sesión en vivo. */
 export function leerEnlaceSesion(href: string): EnlaceLeido | null {
@@ -626,11 +629,29 @@ export function leerEnlaceSesion(href: string): EnlaceLeido | null {
     const ficha = fB64 ? leerFichaCodificada(fB64) : null;
     const token = frag.get("k");
     const control = frag.get("c");
+    const nB64 = frag.get("n");
+    let nodo: EnlaceLeido["nodo"] = undefined;
+    if (nB64) {
+      try {
+        const decoded = base64UrlATexto(nB64);
+        const obj = JSON.parse(decoded) as { u?: unknown; p?: unknown; m?: unknown };
+        if (
+          typeof obj.u === "string" &&
+          typeof obj.p === "string" &&
+          (obj.m === "nodo" || obj.m === "solo-nodo")
+        ) {
+          nodo = { u: obj.u, p: obj.p, m: obj.m as "nodo" | "solo-nodo" };
+        }
+      } catch {
+        /* n mal formado, se ignora */
+      }
+    }
     return {
       id,
       ficha: ficha && ficha.id === id ? ficha : null,
       token: token && RE_B64URL.test(token) && token.length <= 64 ? token : null,
       control: control && RE_B64URL.test(control) && control.length <= 600 ? control : null,
+      nodo,
     };
   } catch {
     return null;
@@ -641,3 +662,5 @@ export function leerEnlaceSesion(href: string): EnlaceLeido | null {
 export function esEnlaceEnVivo(enlace: string | null | undefined): boolean {
   return typeof enlace === "string" && enlace.startsWith(PREFIJO_VIVO);
 }
+
+export { enlaceConNodo, type EnlaceLeidoConNodo } from "./canal-rele";

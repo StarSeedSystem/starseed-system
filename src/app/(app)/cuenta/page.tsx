@@ -43,6 +43,8 @@ import { useConfirm } from "@/components/ui/confirm-dialog";
 // ── Paneles YA EXISTENTES: se MONTAN aquí (reorganizados), nunca se duplica su lógica ──
 import { ConfigExportPanel } from "@/components/settings/advanced/config-export-panel";
 import { DesignSettingsPanel } from "@/components/settings/appearance/design-settings-panel";
+import { Button } from "@/components/ui/button";
+import { abrirEstilos } from "@/components/estilos/abrir-estilos";
 import { GuideButtonToggle } from "@/components/settings/appearance/guide-button-toggle";
 import { CursorConfigurador } from "@/components/desktop/cursor-configurador";
 import { PrivacyPanel } from "@/components/settings/privacy/privacy-panel";
@@ -1063,6 +1065,16 @@ function CuentaContent() {
         </div>
         {/* Interruptor del botón de guía flotante (default ON; se aplica en vivo). */}
         <GuideButtonToggle />
+        {/* EST1222B: iconos, menús, transparencia y tonos. */}
+        <div id="estilos" className="scroll-mt-6" style={card}>
+          <h3 className="text-sm font-semibold mb-1">Iconos, menús y transparencias</h3>
+          <p className="text-xs text-muted-foreground mb-3">Elige un estilo, personalízalo, créalo con Astraura o instala el de otra persona.</p>
+          <div className="flex flex-wrap gap-2">
+            {([["iconos", "Iconos"], ["menus", "Menús"], ["transparencia", "Transparencia"], ["tonos", "Tonos"]] as const).map(([id, texto]) => (
+              <Button key={id} type="button" variant="outline" className="min-h-11 cursor-pointer" onClick={() => abrirEstilos(id)}>{texto}</Button>
+            ))}
+          </div>
+        </div>
         {/* CUR1221B: cursor y clic, para todas las neuronas o solo para una (abre #cursor). */}
         <div id="cursor" className="scroll-mt-6" style={card}>
           <h3 className="text-sm font-semibold mb-1">Cursor y clic</h3>

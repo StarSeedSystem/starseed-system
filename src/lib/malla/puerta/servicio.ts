@@ -34,6 +34,7 @@ import { leerAjustes } from "@/lib/malla/internet/almacen-ajustes";
 import { ajustesPorDefecto } from "@/lib/malla/internet/defectos-audiencia";
 import { safeGet, safeSet } from "@/lib/safe-storage";
 // INT1222 · Internet gratuito: límite por segundo y por antena de la capa pública, y cuándo se presta la salida.
+import { convieneVelar, crearAvisoDespierto, type ConPantallaApagada } from "@/lib/malla/internet-gratuito/despierto";
 import { antenaDeEnlace, crearEnlaceGratuito } from "@/lib/malla/internet-gratuito/enlace-puerta";
 import { apagar as apagarGratuito, encender as encenderGratuito, gratuitoActivo, guardarGratuito, leerGratuito, VERSION_TERMINOS, type AjustesGratuito } from "@/lib/malla/internet-gratuito/ajustes";
 import { esIdPublico } from "@/lib/malla/internet-gratuito/identidad-efimera";
@@ -91,6 +92,8 @@ export interface EstadoServicioPuerta {
   conexionMedida: boolean | null;
   /** INT1222-C · Si este aparato está en el Wi-Fi gratuito de StarSeed y si la app ya entró sola. */
   wifiGratuito: EstadoWifiGratuito | null;
+  /** INT1222-R · Android: si sigue compartiendo con la pantalla apagada. `null` = no aplica. */
+  pantallaApagada: ConPantallaApagada;
   /** Puerto del proxy HTTP local cuando el modo «salir por la malla» está encendido (para el navegador de la app). */
   proxyLocal: number | null;
   /** PTA1108C · Capas que ESTA neurona alcanza y podría ofrecer (se anuncian solo las que el dueño comparte). */
@@ -119,7 +122,7 @@ export interface EstadoServicioPuerta {
 
 const VACIO: EstadoServicioPuerta = {
   activo: false, nativo: false, conInternet: true, puertas: [], internetPor: null, compartiendo: [], auditoria: [],
-  bytesHoy: { mias: 0, otras: 0 }, preguntas: [], ajustes: AJUSTES_PUERTA_POR_DEFECTO, gratuito: null, gratuitoVivo: null, conexionMedida: null, wifiGratuito: null, proxyLocal: null, capasPropias: [],
+  bytesHoy: { mias: 0, otras: 0 }, preguntas: [], ajustes: AJUSTES_PUERTA_POR_DEFECTO, gratuito: null, gratuitoVivo: null, conexionMedida: null, wifiGratuito: null, pantallaApagada: null, proxyLocal: null, capasPropias: [],
   actividad: [], carriles: [], bytesPorSegundo: null, avisos: [], preguntaUso: null, preguntaGrande: null, iaPorMalla: [],
   rol: null, movil: { medida: false, bytesHoy: 0 }, ambitoUso: null,
 };
@@ -309,7 +312,7 @@ export function lineaInternetGratuito(e: EstadoServicioPuerta): string {
   const siNo = (v: boolean | null): string => (v === null ? "no-se-sabe" : v ? "si" : "no");
   const v = e.gratuitoVivo;
   const limites = (v?.limites ?? []).filter((l) => l.motivo !== "solo-senal").map((l) => `${l.antena}:${Math.round(l.mallaKbps)}`).join(",");
-  return `internet-gratuito activo=${siNo(!!e.gratuito && gratuitoActivo(e.gratuito))} con-limite=${siNo(e.conexionMedida)} wifi=${e.wifiGratuito ?? "no-se-sabe"} ofrece=${v ? v.oferta.motivo : "midiendo"} otras-cuentas=${v?.vecinos ?? 0} usadas-a-la-vez=${v?.usadas ?? 0} atendidas-a-la-vez=${v?.atendidas ?? 0} kbps=${limites || "-"}`;
+  return `internet-gratuito activo=${siNo(!!e.gratuito && gratuitoActivo(e.gratuito))} con-limite=${siNo(e.conexionMedida)} wifi=${e.wifiGratuito ?? "no-se-sabe"} ofrece=${v ? v.oferta.motivo : "midiendo"} otras-cuentas=${v?.vecinos ?? 0} usadas-a-la-vez=${v?.usadas ?? 0} atendidas-a-la-vez=${v?.atendidas ?? 0}${e.pantallaApagada ? ` pantalla-apagada=${e.pantallaApagada}` : ""} kbps=${limites || "-"}`;
 }
 
 export const pararDeCompartir = (): void => gestorVivo?.detenerCompartir();
@@ -437,6 +440,8 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
       // PTA1108B · Con lado de Node, el puerto del proxy local se le dice a la app nativa (no-op en la web).
       const sincroProxy: SincroProxy | null = nativo ? crearSincroProxy(op.puenteProxy !== undefined ? op.puenteProxy : puenteProxyPorDefecto()) : null;
       if (sincroProxy) bajas.push(() => void sincroProxy.detener());
+      const despierto = crearAvisoDespierto(); // INT1222-R
+      bajas.push(() => void despierto(false, false));
       const gratuito = crearEnlaceGratuito({
         ajustes: () => estado.gratuito ?? leerGratuito(),
         declarada: () => leerAjustes(almacenLocal, ajustesPorDefecto()).declaraLimitada,
@@ -630,6 +635,10 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
           }
         }
         refrescarVista();
+        if (nativo) {
+          const pantallaApagada = await despierto(convieneVelar(gratuito.oferta().aporta, fisico), gestor.compartiendo().some((c) => c.grupo === "publica"));
+          if (pantallaApagada !== estado.pantallaApagada) publicar({ pantallaApagada });
+        }
         // PTA1110A · Aviso de cambio de ruta: uno por cambio real, sin bucles (ver AvisosRuta).
         const e = estadoPuerta();
         const aviso = avisosRuta.observar({ conInternet: sonda.conInternet, por: e.internetPor ? { nombre: e.internetPor.nombre, enlace: e.internetPor.enlace } : null, hayPuertas: candidatas.length > 0 });

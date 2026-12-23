@@ -257,36 +257,49 @@ export interface SondaMultiple {
     probados: Array<{ motor: MotorCandidato; sonda: SondaMotor }>;
 }
 
-/** PURA. Sonda TODOS los candidatos a la vez (con tope por motor) y elige el mejor.
- *  Empate → el de latido más reciente. Si ninguno contesta, `elegido` es null. */
+/** Cuánto se espera a un motor de latido más reciente cuando otro ya contestó. */
+const GRACIA_SONDA_MS = 1_200;
+
+/** Sonda TODOS los candidatos a la vez y elige, entre los que contestan, el de latido más reciente.
+ *  (2026-12-22) No espera a los muertos: si contesta el de latido más reciente se elige ya; si contesta
+ *  otro, el mejor tiene `graciaMs` más. Antes un motor caído costaba los 8 s enteros en cada conexión.
+ *  `topeMs` corta de verdad a cada uno. Si ninguno contesta, `elegido` es null y `probados` está completo. */
 export async function sondearMultiples(
     candidatos: MotorCandidato[],
     token: string | null,
     sondearUno: (base: string, token: string | null) => Promise<SondaMotor>,
     topeMs = 8000,
+    graciaMs = GRACIA_SONDA_MS,
 ): Promise<SondaMultiple> {
+    const latido = (m: MotorCandidato): number => {
+        const t = m.ultimo_latido ? Date.parse(m.ultimo_latido) : NaN;
+        return Number.isFinite(t) ? t : -Infinity;
+    };
+    const masReciente = Math.max(-Infinity, ...candidatos.map(latido));
     const probados: SondaMultiple["probados"] = [];
-    await Promise.all(
-        candidatos.map(async (m) => {
-            const control = new AbortController();
-            const reloj = setTimeout(() => control.abort(), topeMs);
-            try {
-                const sonda = await sondearUno(m.url, token);
-                probados.push({ motor: m, sonda });
-            } finally {
+    await new Promise<void>((listo) => {
+        let gracia: ReturnType<typeof setTimeout> | null = null;
+        const acabar = () => {
+            if (gracia) clearTimeout(gracia);
+            listo();
+        };
+        if (candidatos.length === 0) return acabar();
+        for (const m of candidatos) {
+            let reloj: ReturnType<typeof setTimeout> | undefined;
+            const tope = new Promise<SondaMotor>((r) => {
+                reloj = setTimeout(() => r({ ok: false, tipo: "sin-respuesta" }), topeMs);
+            });
+            void Promise.race([sondearUno(m.url, token).catch((): SondaMotor => ({ ok: false, tipo: "sin-respuesta" })), tope]).then((sonda) => {
                 clearTimeout(reloj);
-            }
-        }),
-    );
-    const ok = probados.filter((p) => p.sonda.ok);
+                probados.push({ motor: m, sonda });
+                if (probados.length === candidatos.length || (sonda.ok && latido(m) === masReciente)) acabar();
+                else if (sonda.ok) gracia ??= setTimeout(acabar, graciaMs);
+            });
+        }
+    });
     let elegido: MotorCandidato | null = null;
-    if (ok.length > 0) {
-        // Empate → latido más reciente
-        elegido = ok.reduce((mejor, actual) => {
-            const tMejor = mejor.motor.ultimo_latido ? Date.parse(mejor.motor.ultimo_latido) : -Infinity;
-            const tActual = actual.motor.ultimo_latido ? Date.parse(actual.motor.ultimo_latido) : -Infinity;
-            return tActual > tMejor ? actual : mejor;
-        }).motor;
+    for (const { motor, sonda } of probados) {
+        if (sonda.ok && (!elegido || latido(motor) > latido(elegido))) elegido = motor;
     }
     return { elegido, probados };
 }

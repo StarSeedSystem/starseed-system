@@ -5,7 +5,7 @@
  */
 
 import { loadDockConfig, saveDockConfig, type DockItemConfig } from "@/components/layout/dock-config";
-import { EVENTO_DOCK, guardarPerfilIconos, quitarPlantillaDelPerfil } from "@/lib/dock/iconos/almacen";
+import { EVENTO_DOCK, guardarPerfilIconos, leerPerfilIconos, quitarPlantillaDelPerfil } from "@/lib/dock/iconos/almacen";
 import {
     aplicarPlantilla,
     ponerDisenoItem,
@@ -47,7 +47,8 @@ export function aplicarPlantillaAlPerfil(plantilla: PlantillaIconos, opciones: {
     const r = aplicarPlantilla(items, plantilla, opciones);
     if (!r.ok) return r;
     if (r.limpiados > 0) saveDockConfig(r.items);
-    guardarPerfilIconos(r.perfil);
+    // La elección «solo en el dock» es de la persona, no de la plantilla: se conserva al cambiar.
+    guardarPerfilIconos(leerPerfilIconos().soloDock ? { ...r.perfil, soloDock: true } : r.perfil);
     avisarDock();
     return r;
 }

@@ -13,6 +13,8 @@ const URL_RELEASES = `https://api.github.com/repos/${REPO}/releases?per_page=20`
 
 const CACHE_MS = 10 * 60 * 1000;
 const CACHE_FALLBACK_MS = 60 * 1000;
+/** (ACT1222A) El canal de pruebas se relee cada 2 min: con 10, una versión recién publicada tardaba el doble en ofrecerse. */
+const CACHE_PRUEBAS_MS = 2 * 60 * 1000;
 
 interface CacheReleases {
   datos: ReleaseGithub[];
@@ -83,7 +85,7 @@ async function leerJsonPublico(url: string): Promise<{ valor: unknown; error: st
 
 async function obtenerCanalPruebas(): Promise<{ datos: CanalPruebas | null; error: string | null }> {
   const ahora = Date.now();
-  if (cachePruebas && ahora - cachePruebas.generado < (cachePruebas.ok ? CACHE_MS : CACHE_FALLBACK_MS)) return { datos: cachePruebas.datos, error: cachePruebas.error };
+  if (cachePruebas && ahora - cachePruebas.generado < (cachePruebas.ok ? CACHE_PRUEBAS_MS : CACHE_FALLBACK_MS)) return { datos: cachePruebas.datos, error: cachePruebas.error };
   const [escritorio, android] = await Promise.all([leerJsonPublico(URL_MANIFIESTO_PRUEBAS), leerJsonPublico(URL_MANIFIESTO_PRUEBAS_ANDROID)]);
   const datos = sanearCanalPruebas(escritorio.valor, android.valor);
   // Con algún manifiesto leído, el canal vale; si no se leyó ninguno y alguno FALLÓ (no «no existe»), es un error.
@@ -119,7 +121,7 @@ export async function GET(): Promise<Response> {
   return new Response(JSON.stringify(respuesta, null, 2), {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": `public, max-age=${Math.floor((githubFallido ? CACHE_FALLBACK_MS : CACHE_MS) / 1000)}`,
+      "Cache-Control": `public, max-age=${Math.floor((githubFallido ? CACHE_FALLBACK_MS : CACHE_PRUEBAS_MS) / 1000)}`,
     },
   });
 }

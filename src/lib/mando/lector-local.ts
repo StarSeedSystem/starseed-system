@@ -33,6 +33,7 @@ import type {
 import { idEnAsuntos } from "@/lib/mando/medidores";
 import { estadoDeDependencia, indexarCadenas } from "@/lib/mando/cadenas";
 import { raizDelProyecto } from "@/lib/mando/raiz";
+import { crearCacheArchivos, leerTextoRecordado, porTandas, suelto } from "@/lib/mando/cache-archivos";
 import { filasRecientes } from "@/lib/mando/bus-remoto";
 import { parsearVeredictos, type ListaVeredictos } from "@/lib/mando/veredictos";
 
@@ -890,6 +891,19 @@ export function resumirOlas(
     return resúmenes.sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }))
 }
 
+/** (2026-12-22) Un informe ya leído no se relee: eran ~960 archivos en cada cálculo del estado. */
+const leerInformeDeArchivo = crearCacheArchivos(async (ruta, { mtimeMs }): Promise<InformeOla | null> => {
+    const markdown = await readFile(ruta, "utf-8");
+    if (!markdown.trim()) return null;
+    const nombre = path.basename(ruta);
+    return {
+        nombre,
+        titulo: suelto(extraerTitulo(markdown, nombre)),
+        markdown: suelto(recortar(markdown, 12000)),
+        fecha: new Date(mtimeMs || Date.now()).toISOString().slice(0, 16).replace("T", " "),
+    };
+}, 4_000);
+
 /** Informes de ola: `relevo/informe-*.md`. */
 export async function leerInformes(): Promise<InformeOla[]> {
     const directorios = ["relevo", "starseed_memory_root/relevo"];
@@ -905,40 +919,18 @@ export async function leerInformes(): Promise<InformeOla[]> {
     const conFecha: { informe: InformeOla; ms: number }[] = [];
     for (const dir of directorios) {
         const nombres = await listarArchivos(dir, "informe-");
-        for (const nombre of nombres) {
-            const rutaRelativa = path.join(dir, nombre);
-            const markdown = await leerMarkdown(rutaRelativa);
-            if (!markdown.trim()) continue;
-            let ms = 0;
-            try {
-                ms = (await stat(path.join(RAÍZ, rutaRelativa))).mtimeMs;
-            } catch {
-                ms = 0;
-            }
-            conFecha.push({
-                ms,
-                informe: {
-                    nombre,
-                    titulo: extraerTitulo(markdown, nombre),
-                    markdown: recortar(markdown, 12000),
-                    fecha: new Date(ms || Date.now()).toISOString().slice(0, 16).replace("T", " "),
-                },
-            });
-        }
+        await porTandas(nombres, 16, async (nombre) => {
+            const abs = path.join(RAÍZ, dir, nombre);
+            const informe = await leerInformeDeArchivo(abs);
+            if (!informe) return;
+            const ms = (await stat(abs).catch(() => null))?.mtimeMs ?? 0;
+            conFecha.push({ ms, informe });
+        });
     }
 
     conFecha.sort((a, b) => b.ms - a.ms);
     informes.push(...conFecha.map((c) => c.informe));
     return informes;
-}
-
-/** Lee un archivo de texto devolviendo cadena vacía si no existe. */
-async function leerMarkdown(rutaRelativa: string): Promise<string> {
-    try {
-        return await readFile(path.join(RAÍZ, rutaRelativa), "utf-8");
-    } catch {
-        return VACÍO;
-    }
 }
 
 /** Extrae el primer encabezado `# …` del markdown como título. */
@@ -978,7 +970,7 @@ export async function leerUsoDiario(): Promise<ProveedorUso[]> {
  * veredicto de seguimiento (sí/no + bloqueante si procede).
  */
 export async function leerRevisiones(): Promise<RevisionRef[]> {
-    const markdown = await leerMarkdown("olas/revisiones.md");
+    const markdown = (await leerTextoRecordado(path.join(RAÍZ, "olas/revisiones.md"))) ?? VACÍO;
     if (!markdown.trim()) return [];
 
     const secciones = partirSecciones(markdown).slice(0, 20);

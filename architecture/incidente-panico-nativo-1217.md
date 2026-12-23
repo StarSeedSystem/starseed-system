@@ -1,10 +1,39 @@
 # Incidente: Pánico en función que no puede hacer unwind (tokio-rt-worker)
 
 **Fecha**: 2026-12-17  
-**Estado**: Diagnóstico — no tocar código nativo (necesita compilación aprobada)  
+**Estado**: causa comprobada y arreglada el 2026-12-23 (CIE1223A); llega con la próxima versión de la app  
 **Versiones afectadas**: 0.6.1-prueba.87 (informes starseed-native-*.ips del 12, 13, 14, 15 y 17-12)
 
 ---
+
+## Causa comprobada (2026-12-23, CIE1223A) · manda sobre el diagnóstico de abajo
+
+No era un pánico nuestro ni el delegado de Bluetooth. Es una **excepción de WebKit que wry ya captura**:
+
+1. La página se recarga (`web-vigia recarga motivo=sin-latido`, o al cambiar de capa) mientras la app le está sirviendo un
+   archivo por el protocolo propio.
+2. wry llama a `didReceiveResponse` / `didReceiveData` / `didFinish` sobre una petición que WebKit ya paró, y WebKit lanza una
+   excepción de Objective-C. wry la espera: la llamada va dentro de `objc2::exception::catch`
+   (`wry/src/wkwebview/class/url_scheme_handler.rs`) y vuelve a comprobar la petición justo antes, pero entre la comprobación y la
+   llamada queda un instante.
+3. Nuestro perfil de distribución usaba `panic = "abort"`. Con ese perfil Rust no deja pasar ninguna excepción por una función
+   `extern "C-unwind"`: aborta con «panic in a function that cannot unwind» antes de que la captura la vea.
+
+**Pruebas.** El código de la 0.6.1-prueba.91 en las direcciones de los informes es esa captura (marco `didReceiveData:`), y los seis
+informes del 21 y 22-12 (versiones .89, .90 y .91) pasan por los mismos marcos. Un programa mínimo en la Mac con la misma versión de
+`objc2` y una excepción de Apple dentro de `catch`: con `"abort"` sale con SIGABRT y el mismo mensaje; con `"unwind"` la captura y sigue.
+
+**Arreglo.** `panic = "unwind"` en `[profile.release]` de `native/src-tauri/Cargo.toml`, con una prueba en `registro_panico.rs` que lee
+el perfil (`cargo test` siempre usa "unwind" y no lo vería). Además, los `catch_unwind` de los puentes de Android (`ble_android.rs`)
+no servían de nada con "abort" y ahora sí. En `enlaces.log` la línea pasa a llamarse `app panico-anterior`: un pánico ya no significa
+siempre que la app se cerró.
+
+**Sigue siendo cierto** que un pánico nuestro dentro de un callback de Apple (`extern "C"` sin `-unwind`) cierra la app: envolverlos en
+`catch_unwind` es una defensa razonable, pero no era esto.
+
+---
+
+## Primer diagnóstico (17-12), descartado como causa
 
 ## Síntoma
 

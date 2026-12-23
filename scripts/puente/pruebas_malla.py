@@ -1966,7 +1966,7 @@ def _matriz_de_la_mac(args: argparse.Namespace) -> tuple[dict[str, Any], dict[st
     m = MP.generar(
         origen=origen, ids=ids, directos=directos, tabla=MP.parsear_tabla_relevo(lineas, ids), puertas=puertas,
         historial=MP.leer_historial(MATRIZ_HISTORIAL), ahora=time.time(),
-        max_ordenes=args.max, max_bytes=args.max_mb * MP.BYTES_ARCHIVO,
+        max_ordenes=args.max, max_bytes=args.max_mb * MP.BYTES_ARCHIVO, modos_ble=MP.parsear_modos_ble(lineas, ids),
     )
     if not origen:
         m["entradas"] = []

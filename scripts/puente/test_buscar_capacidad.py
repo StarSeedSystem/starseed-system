@@ -684,6 +684,8 @@ class ClaudeEnLaNube(unittest.TestCase):
         self.assertIn("hoy caben ", linea)
         self.assertIn("sin crédito declarado", B.texto_claude_nube(0, 4, None, ahora))
         self.assertIn("hoy caben 0", B.texto_claude_nube(0, 4, None, ahora))
+        con_nivel = B.texto_claude_nube(5, 12, None, ahora, nivel={"nombre": "Máximo", "nube_dia": 72})
+        self.assertEqual(con_nivel, "Claude en la nube: 5 de 12 sesiones · Potencia de Claude: Máximo · hasta 72 al día")
 
     def test_no_lanza_sin_lanzador(self):
         corridas = []

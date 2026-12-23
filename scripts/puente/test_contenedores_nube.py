@@ -201,6 +201,15 @@ class ClaudeEnLaNube(unittest.TestCase):
         self.assertIn("reserva", detalle)
         self.assertEqual(C.estado_claude_nube(None, True, self.AHORA)[0], "no_disponible")
 
+    def test_con_nivelador_manda_el_nivel_y_no_el_credito_vencido(self):
+        maximo = {"nombre": "Máximo", "nube_vivas": 12, "nube_dia": 72}
+        medio, cat = C.medio_claude_nube(dict(self.VIGENTE, restante_usd=9), True, self.AHORA, maximo)
+        self.assertEqual((medio["estado"], cat["jobs_simultaneos"]), ("listo", 12))
+        self.assertIn("Máximo", medio["detalle"])
+        self.assertEqual(C.contenedor(medio, cat, {"claude-nube": {"agentes": 5, "runs": 5}})["agentes_libres"], 7)
+        apagado = {"nombre": "Apagado", "nube_vivas": 0, "nube_dia": 0}
+        self.assertEqual(C.medio_claude_nube(self.VIGENTE, True, self.AHORA, apagado)[0]["estado"], "no_disponible")
+
     def test_vivas_desde_el_progreso(self):
         registro = {"sesiones": [
             {"tarea": "A", "t": 1}, {"tarea": "A", "t": 2},  # relanzada: un agente

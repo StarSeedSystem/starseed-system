@@ -12,6 +12,7 @@ import { RE_NEG, MAX_PARTES, leerParte } from "./senal-partes";
 import { validarPideCuadro } from "./cuadro-malla";
 import { validarComandoTerminal } from "./terminal";
 import { validarArgsPruebaControl } from "./prueba-control";
+import { validarArgsSintonizarEstacion } from "./sintonizar-estacion";
 
 export type Nivel = "ver" | "controlar" | "modificar" | "administrar";
 export type NivelTerminal = "usuario" | "administrador";
@@ -280,6 +281,10 @@ export const ACCIONES: Readonly<Record<string, DefAccion>> = {
                 : null,
         que: "abre una ruta de la propia app (nunca una URL externa)",
     },
+    // EST1222A · estaciones en vivo: sintonizar por su enlace (ficha y token, nunca la llave de control), leer y salir.
+    "sintonizar-estacion": { nivel: "controlar", validar: validarArgsSintonizarEstacion, que: "sintoniza una estación en vivo por su enlace (sin sonido hasta que alguien pulse «Escuchar»)" },
+    "leer-estacion": { nivel: "ver", validar: sinArgs, que: "la estación sintonizada: id, canales abiertos y oyentes" },
+    "salir-estacion": { nivel: "controlar", validar: sinArgs, que: "deja la estación sintonizada" },
     "simular-corte-ip": {
         nivel: "controlar",
         simulacion: true,

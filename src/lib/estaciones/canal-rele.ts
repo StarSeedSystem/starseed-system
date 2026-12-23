@@ -32,6 +32,7 @@
  */
 
 import type { CanalConEstado, EstadoCanalEstacion, FaseCanal } from "./canales-estacion";
+import { textoABase64Url } from "./cripto-estacion";
 
 const PREFIJO_SOBRE = '{"t":"est"';
 const PREFIJO_PRESENCIA = '{"t":"rele"';
@@ -49,6 +50,25 @@ export const ESPERA_RECONEXION_MAX_MS = 30_000;
 export const ESPERA_CONEXION_RELE_MS = 10_000;
 /** Una conexión que aguanta esto abierta se considera sana: la próxima caída vuelve a esperar 1 s. */
 export const ESTABLE_RELE_MS = 10_000;
+
+const RE_PRIVADO = /^(localhost|\[::1\]|(127|10)(\.\d+){3}|192\.168(\.\d+){2}|169\.254(\.\d+){2}|172\.(1[6-9]|2\d|3[01])(\.\d+){2}|([a-z0-9-]+\.)+local)$/i;
+
+/**
+ * Dirección del nodo de encuentro: `https://host[:puerto]` o `http:` solo hacia redes privadas/localhost.
+ * Sin credenciales, ruta o parámetros. Devuelve la base WebSocket normalizada (`wss://` o `ws://`) o null.
+ */
+export function urlNodoValida(url: unknown): string | null {
+  if (typeof url !== "string" || url.length > 300 || /[@?#\\\s]/.test(url)) return null;
+  try {
+    const u = new URL(url);
+    if (u.pathname !== "/" && u.pathname !== "") return null;
+    if (u.protocol === "https:") return `wss://${u.host}`;
+    if (u.protocol === "http:" && RE_PRIVADO.test(u.hostname)) return `ws://${u.host}`;
+    return null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Dirección base del relé: `wss://host[:puerto]` (o `ws://localhost|127.0.0.1` para probar). Sin ruta,
@@ -116,6 +136,12 @@ export interface OpcionesCanalRele {
   esperaConexionMs?: number;
   poner?: (fn: () => void, ms: number) => unknown;
   quitar?: (h: unknown) => void;
+  /**
+   * Nodo de encuentro para el handshake: url del nodo, pase para la sala y modo ('nodo' o 'solo-nodo').
+   * Si se proporciona, el WebSocket se abre en `/v1/estacion` sin tema en la URL, y el primer mensaje
+   * es `{"t":"hola","v":1,"sala":"<tema>","pase":"<pase>"}`. El modo 'solo-nodo' no crea canal de Supabase.
+   */
+  nodo?: { url: string; pase: string; modo: "nodo" | "solo-nodo" };
 }
 
 /** Lectores del estado de los canales de relé vivos en esta pestaña (el último manda). */
@@ -131,9 +157,13 @@ export function estadoCanalRele(): EstadoCanalEstacion | null {
 /**
  * Canal de una estación por el relé propio. `tema` es el MISMO que usa Supabase (`temaPublico` o
  * `temaPrivado`). Empieza a conectar al crearse; no lanza nunca: cualquier problema queda en `estado()`.
+ *
+ * Con `nodo` opcional: si hay un nodo propio, abre `/v1/estacion` (sin tema en la URL) y hace handshake
+ * con `{"t":"hola","v":1,"sala":"<tema>","pase":"<pase>"}`. El canal queda abierto solo cuando el nodo
+ * responde `{"t":"listo","n":N}`. Sin `nodo`, funciona como antes: abre con tema en la URL.
  */
 export function crearCanalRele(tema: string, op: OpcionesCanalRele): CanalConEstado {
-  const base = urlReleValida(op.url);
+  const base = op.nodo ? urlNodoValida(op.nodo.url) : urlReleValida(op.url);
   const poner = op.poner ?? ((fn: () => void, ms: number) => globalThis.setTimeout(fn, ms));
   const quitar = op.quitar ?? ((h: unknown) => globalThis.clearTimeout(h as ReturnType<typeof setTimeout>));
   const esperaConexionMs = op.esperaConexionMs ?? ESPERA_CONEXION_RELE_MS;
@@ -150,6 +180,7 @@ export function crearCanalRele(tema: string, op: OpcionesCanalRele): CanalConEst
   let abiertoDesde = 0;
   let reintento: unknown = null;
   let espera: unknown = null;
+  let esperandoListo = false;
 
   const soltar = (h: unknown) => {
     if (h !== null) quitar(h);
@@ -188,18 +219,18 @@ export function crearCanalRele(tema: string, op: OpcionesCanalRele): CanalConEst
     reintento = poner(conectar, siguiente);
   };
 
+  const datosNodo = op.nodo;
+
   function conectar(): void {
     reintento = null;
     if (cerrado) return;
-    if (!base) return fallo("la dirección del relé no es válida (debe ser wss://…)");
+    if (!base) return fallo(datosNodo ? "la dirección del nodo no es válida" : "la dirección del relé no es válida");
     if (typeof Impl !== "function") return fallo("este navegador no trae WebSocket");
-    // Tras una caída se sigue diciendo «error» (con su motivo) hasta que abra: no parpadea.
     if (fase !== "error") fase = "conectando";
     let s: WebSocket;
     try {
-      s = new Impl(`${base}/ws?tema=${encodeURIComponent(tema)}`);
+      s = new Impl(datosNodo ? `${base}/v1/estacion` : `${base}/ws?tema=${encodeURIComponent(tema)}`);
     } catch {
-      // Contenido mixto, política de seguridad, etc.: el navegador no dejó ni intentarlo.
       fallo("el navegador no dejó abrir la conexión con el relé");
       reintento = poner(conectar, ESPERA_RECONEXION_MAX_MS);
       return;
@@ -209,14 +240,30 @@ export function crearCanalRele(tema: string, op: OpcionesCanalRele): CanalConEst
       if (s !== socket) return;
       soltar(espera);
       espera = null;
-      fase = "abierto";
-      motivo = null;
-      abiertoDesde = Date.now();
-      for (const cb of Array.from(alAbrirCbs)) {
+      if (datosNodo) {
+        esperandoListo = true;
         try {
-          cb();
+          s.send(JSON.stringify({ t: "hola", v: 1, sala: tema, pase: datosNodo.pase }));
         } catch {
-          /* un avisado roto no tumba el canal */
+          /* se cayó entre medias */
+        }
+        espera = poner(() => {
+          espera = null;
+          if (esperandoListo && fase !== "abierto") {
+            abandonar(s);
+            perdido(s, "sin respuesta del nodo en 10 s; reintenta en 1 s");
+          }
+        }, esperaConexionMs);
+      } else {
+        fase = "abierto";
+        motivo = null;
+        abiertoDesde = Date.now();
+        for (const cb of Array.from(alAbrirCbs)) {
+          try {
+            cb();
+          } catch {
+            /* un avisado roto no tumba el canal */
+          }
         }
       }
     };
@@ -224,6 +271,25 @@ export function crearCanalRele(tema: string, op: OpcionesCanalRele): CanalConEst
       if (s !== socket) return;
       const x: unknown = ev?.data;
       if (typeof x !== "string" || x.length > MAX_TEXTO_RELE) return;
+      if (datosNodo && esperandoListo) {
+        if (x.startsWith('{"t":"listo"')) {
+          esperandoListo = false;
+          soltar(espera);
+          espera = null;
+          fase = "abierto";
+          motivo = null;
+          abiertoDesde = Date.now();
+          for (const cb of Array.from(alAbrirCbs)) {
+            try {
+              cb();
+            } catch {
+              /* un avisado roto no tumba el canal */
+            }
+          }
+          return;
+        }
+        return;
+      }
       if (x.startsWith(PREFIJO_SOBRE)) {
         for (const cb of Array.from(oyentes)) {
           try {
@@ -237,7 +303,12 @@ export function crearCanalRele(tema: string, op: OpcionesCanalRele): CanalConEst
       const n = leerPresenciaRele(x);
       if (n !== null) conectados = Math.max(0, n - 1);
     };
-    s.onclose = (ev?: CloseEvent) => perdido(s, causaDeCierre(ev?.code));
+    s.onclose = (ev?: CloseEvent) => {
+      if (esperandoListo) {
+        esperandoListo = false;
+      }
+      perdido(s, causaDeCierre(ev?.code));
+    };
     soltar(espera);
     espera = poner(() => {
       espera = null;
@@ -296,4 +367,19 @@ export function crearCanalRele(tema: string, op: OpcionesCanalRele): CanalConEst
       alAbrirCbs.clear();
     },
   };
+}
+
+export interface DatosNodoPropio {
+  u: string;
+  p: string;
+  m: "nodo" | "solo-nodo";
+}
+
+export type EnlaceLeidoConNodo = DatosNodoPropio;
+
+export function enlaceConNodo(href: string, datos: DatosNodoPropio): string {
+  const fragmento = textoABase64Url(JSON.stringify(datos));
+  const hashIndex = href.indexOf("#");
+  const base = hashIndex >= 0 ? href.slice(0, hashIndex) : href;
+  return `${base}#n=${fragmento}`;
 }

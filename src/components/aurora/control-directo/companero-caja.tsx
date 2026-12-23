@@ -33,6 +33,7 @@ import {
 import { NADA_SALE, queSeEnvia, type CapaUsada } from "@/lib/control-directo/privacidad";
 import type { ModoCompuerta } from "@/lib/control-directo/compuerta";
 import { colorDe } from "@/lib/neurons/color-publico";
+import { HistorialControl, sesionEnMemoria } from "./historial";
 import { TareasCaja } from "./tareas-caja";
 
 const ETIQUETA_VEREDICTO: Record<LineaPlanUI["veredicto"], { texto: string; clase: string }> = {
@@ -128,6 +129,7 @@ export interface CompaneroCajaProps {
 
 export function CompaneroCaja({ estado: s, controlador: c, confiarSinteticos = false, sondear = sondearPlanificador }: CompaneroCajaProps) {
   const [soloDemo, setSoloDemo] = useState(false);
+  const [verHistorial, setVerHistorial] = useState(false);
   const [texto, setTexto] = useState("");
   const [escuchando, setEscuchando] = useState(false);
   /** La petición en curso entró por voz: su audio cuenta en «qué se envía». */
@@ -562,7 +564,11 @@ export function CompaneroCaja({ estado: s, controlador: c, confiarSinteticos = f
               <Repeat className="h-3.5 w-3.5" /> Guardar como rutina
             </button>
           )}
+          <button type="button" aria-expanded={verHistorial} onClick={() => setVerHistorial((v) => !v)} className={cn(BOTON, "flex-1 cursor-pointer border border-white/15 text-white/85 hover:bg-white/10")}>
+            Historial
+          </button>
         </div>
+        {verHistorial && <HistorialControl recordada={(id) => sesionEnMemoria(c, s, id)} />}
         <p className="text-[10.5px] text-white/40">Esc dos veces lo para todo, siempre. Si tocas el teclado o el ratón, Astraura se aparta.</p>
       </div>
     </section>

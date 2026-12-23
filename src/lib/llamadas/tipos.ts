@@ -7,6 +7,7 @@
  */
 import type { AdjuntoLlamada, TipoLlamada } from "@/lib/mensajeria/formato-tipos";
 import type { Carril, Flujo } from "@/lib/llamadas/carriles";
+import type { InvitacionNodo } from "@/lib/nodos-encuentro/nodos";
 
 /** Máximo de personas en una llamada de malla completa (cada una envía a las demás). */
 export const MAX_PARTICIPANTES = 8;
@@ -194,6 +195,8 @@ export interface AdjuntoLlamadaRegistro extends AdjuntoLlamada {
     fin?: string;
     duracionMs?: number;
     contestada?: boolean;
+    /** (NEN1222F) Nodo propio por el que también se puede contestar. Una versión anterior lo ignora. */
+    nodo?: InvitacionNodo;
 }
 
 export type EstadoTarjeta = "sonando" | "en-curso" | "terminada" | "perdida" | "sin-respuesta" | "finalizada";

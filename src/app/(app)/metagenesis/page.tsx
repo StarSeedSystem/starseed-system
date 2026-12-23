@@ -4,6 +4,7 @@
  * /metagenesis — la consola de MetaGenesis (el Genesis de los desarrolladores de StarSeed OS).
  * Usable desde cualquier neurona autorizada: red local (:9002), túnel cifrado y contenedores en la nube.
  */
+import { AccesoPotenciaClaude } from "@/components/mando/acceso-potencia-claude";
 import { CentroMando } from "@/components/mando/centro-mando";
 import { MetaGenesisRemoto } from "@/components/mando/metagenesis-remoto";
 import { MetaGenesisAutonoma } from "@/components/metagenesis/metagenesis-autonoma";
@@ -35,6 +36,7 @@ export default function MetaGenesisPage() {
                     </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <AccesoPotenciaClaude />
                     {/* (MGX1220P5) «Temas»: baja a la navegación con el foco en el tema activo.
                         Sin JavaScript, el ancla sigue bajando a las pestañas. */}
                     <a

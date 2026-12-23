@@ -14,21 +14,26 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.graphics.drawable.Icon
 import android.net.wifi.WifiManager
+import android.os.BatteryManager
 import android.os.Build
 import android.os.FileObserver
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
 
 /**
  * Servicio en primer plano tipo connectedDevice: mantiene vivo el proceso (y con él el guardián
  * de Rust) con la app cerrada. No usa dataSync para estar siempre encendido: Android 15 lo limita
- * a 6 h cada 24 h y no deja lanzarlo al encender. Sin WakeLock permanente (gasta batería).
+ * a 6 h cada 24 h y no deja lanzarlo al encender. Sin WakeLock permanente (gasta batería): solo
+ * `CompartirDespierto`, mientras comparte internet y está enchufado o alguien lo usa.
  */
 class ServicioAntenas : Service() {
     companion object {
@@ -91,6 +96,7 @@ class ServicioAntenas : Service() {
         motivo = "Antenas activas también con la app cerrada."
         PuenteNativo.arrancarGuardian(this)
         PuertaSegundoPlano.encender(this) // PTA1110B: la puerta de internet sigue sirviendo con la pantalla apagada
+        CompartirDespierto.encender(this) // INT1222-R: y con la CPU despierta mientras comparte internet
         tomarMulticast()
         vigilarResumen()
         Archivos.escribirServicio(this, true, motivo)
@@ -100,6 +106,7 @@ class ServicioAntenas : Service() {
     override fun onDestroy() {
         vivo = false
         PuertaSegundoPlano.apagar() // PTA1110B
+        CompartirDespierto.apagar() // INT1222-R
         if (motivo.startsWith("Antenas activas")) motivo = "Servicio detenido."
         try {
             multicast?.release()
@@ -134,6 +141,7 @@ class ServicioAntenas : Service() {
         val o = object : FileObserver(dir.absolutePath, FileObserver.CLOSE_WRITE or FileObserver.MOVED_TO) {
             override fun onEvent(event: Int, path: String?) {
                 if (path == Archivos.RESUMEN) principal.post { actualizar() }
+                if (path == Archivos.COMPARTIR) CompartirDespierto.revisar() // INT1222-R
             }
         }
         o.startWatching()
@@ -271,5 +279,85 @@ object PuertaSegundoPlano : Application.ActivityLifecycleCallbacks {
 
     override fun onActivityDestroyed(activity: Activity) {
         if (actual?.get() === activity) actual = null
+    }
+}
+
+/**
+ * INT1222-R · Compartir internet con la pantalla apagada. Con el servicio y `PuertaSegundoPlano` el proceso sigue vivo, pero
+ * Android duerme la CPU y la neurona deja de contestar a las demás (medido el 2026-12-22: Maggaphone, 15 min sin contestar).
+ * Mientras la página diga que comparte (`compartir.json`, se renueva cada minuto) la CPU se queda despierta solo si el aparato
+ * está enchufado o si alguien está usando su internet. Con batería y sin nadie, duerme como siempre. El bloqueo caduca solo:
+ * si la página deja de renovarlo, a los tres minutos el aparato descansa.
+ */
+object CompartirDespierto {
+    private const val VALE_MS = 180_000L
+
+    /** Al enchufarlo dormido se despierta para comprobar si aún comparte, si lo último que se supo es de hoy. */
+    private const val RECUERDO_MS = 24 * 3_600_000L
+    private var app: Context? = null
+    private var bloqueo: PowerManager.WakeLock? = null
+    private val corriente = object : BroadcastReceiver() {
+        override fun onReceive(c: Context?, i: Intent?) {
+            revisar(recienEnchufado = i?.action == Intent.ACTION_POWER_CONNECTED)
+        }
+    }
+
+    /** La regla, sin Android. `edadMs`: hace cuánto lo dijo la página. */
+    fun debeVelar(activo: Boolean, usando: Boolean, enchufado: Boolean, edadMs: Long, recienEnchufado: Boolean): Boolean =
+        activo && (enchufado || usando) && edadMs < (if (recienEnchufado) RECUERDO_MS else VALE_MS)
+
+    @Synchronized
+    fun encender(ctx: Context) {
+        if (app != null) return
+        val c = ctx.applicationContext ?: ctx
+        try {
+            val f = IntentFilter(Intent.ACTION_POWER_CONNECTED).apply { addAction(Intent.ACTION_POWER_DISCONNECTED) }
+            if (Build.VERSION.SDK_INT >= 33) c.registerReceiver(corriente, f, Context.RECEIVER_NOT_EXPORTED) else c.registerReceiver(corriente, f)
+            app = c
+        } catch (e: Exception) {
+            return
+        }
+        revisar()
+    }
+
+    @Synchronized
+    fun apagar() {
+        try {
+            app?.unregisterReceiver(corriente)
+        } catch (e: Exception) {
+            // ya no estaba registrado
+        }
+        app = null
+        soltar()
+    }
+
+    @Synchronized
+    fun revisar(recienEnchufado: Boolean = false) {
+        val c = app ?: return
+        try {
+            val j = Archivos.leer(c, Archivos.COMPARTIR)
+            val edad = System.currentTimeMillis() - (j?.optLong("t", 0L) ?: 0L)
+            if (!debeVelar(j?.optBoolean("activo") == true, j?.optBoolean("usando") == true, enchufado(c), edad, recienEnchufado)) {
+                soltar()
+                return
+            }
+            val b = bloqueo ?: (c.getSystemService(Context.POWER_SERVICE) as PowerManager)
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "starseed:compartir-internet")
+                .also { it.setReferenceCounted(false); bloqueo = it }
+            b.acquire(VALE_MS)
+        } catch (e: Exception) {
+            // sin bloqueo comparte igual, pero solo con el aparato despierto
+        }
+    }
+
+    private fun enchufado(c: Context): Boolean =
+        (c.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
+
+    private fun soltar() {
+        try {
+            if (bloqueo?.isHeld == true) bloqueo?.release()
+        } catch (e: Exception) {
+            // ya había caducado
+        }
     }
 }

@@ -1044,6 +1044,7 @@ macro_rules! registrar_comandos {
                 nativa::antenas_configurar,
                 nativa::fondo_estado,
                 nativa::fondo_fijar,
+                nativa::fondo_compartir,
                 nativa::fondo_arranque,
                 nativa::fondo_pedir_bateria,
                 nativa::carpetas_listar,

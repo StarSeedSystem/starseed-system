@@ -24,6 +24,8 @@ import { hostsExtraDeEntorno, textoHace } from "@/lib/metagenesis/remoto";
 import { comprobarConexion, motivoSinConsola, type FaseConexion } from "@/lib/metagenesis/conexion";
 import { ConsolaConectadaProvider } from "@/components/mando/consola-conectada";
 import { fetchSinGuardia, ponerModoRemoto } from "@/lib/mando/guardia-fetch";
+import { borrarFotos } from "@/lib/mando/ultima-foto";
+import { UltimaFotoPulso } from "@/components/mando/ultima-foto-pulso";
 
 const CADA_MS = 60_000;
 /** Tras 5 comprobaciones fallidas seguidas se reintenta cada 5 min (menos peticiones a Supabase). */
@@ -103,6 +105,7 @@ export function MetaGenesisRemoto({ children }: { children: ReactNode }) {
             } else if (fase.fase === "sin-sesion" || fase.fase === "no-miembro") {
                 // Sesión cerrada o acceso retirado: fuera el modo remoto y fuera la consola.
                 ponerModoRemoto(null);
+                borrarFotos();
                 setEstado(fase);
             } else if (previo.fase === "conectado" || previo.fase === "perdido") {
                 // La consola ya está pintada: se queda con lo último que llegó y lo dice.
@@ -162,10 +165,13 @@ export function MetaGenesisRemoto({ children }: { children: ReactNode }) {
             return <>{children}</>;
         case "comprobando":
             return (
-                <p className="flex items-center justify-center gap-2 py-10 text-sm text-white/60" data-testid="metagenesis-remoto-comprobando">
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-                    Buscando el motor de MetaGenesis…
-                </p>
+                <div className="py-10">
+                    <p className="flex items-center justify-center gap-2 text-sm text-white/60" data-testid="metagenesis-remoto-comprobando">
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                        Buscando el motor de MetaGenesis…
+                    </p>
+                    <UltimaFotoPulso />
+                </div>
             );
         case "sin-sesion":
             return (
@@ -225,6 +231,7 @@ export function MetaGenesisRemoto({ children }: { children: ReactNode }) {
             );
         case "mac-apagada":
             return (
+                <>
                 <Tarjeta
                     tono="ambar"
                     icono={<ServerOff className="h-5 w-5" />}
@@ -240,9 +247,12 @@ export function MetaGenesisRemoto({ children }: { children: ReactNode }) {
                     </p>
                     {botonComprobar}
                 </Tarjeta>
+                <UltimaFotoPulso />
+                </>
             );
         case "sin-motor":
             return (
+                <>
                 <Tarjeta
                     tono="ambar"
                     icono={<ServerOff className="h-5 w-5" />}
@@ -259,6 +269,8 @@ export function MetaGenesisRemoto({ children }: { children: ReactNode }) {
                     </p>
                     {botonComprobar}
                 </Tarjeta>
+                <UltimaFotoPulso />
+                </>
             );
         case "conectado":
         case "perdido": {

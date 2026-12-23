@@ -1,6 +1,6 @@
 # Genesis · contexto compartido de los cuatro entornos
 
-> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-22 15:16:45 desde Genesis vivo.
+> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-22 18:36:12 desde Genesis vivo.
 > **No lo edites a mano: se regenera.** Lo permanente va en `metagenesis.md` y en `AGENTS.md`.
 
 Este archivo es el primer mensaje del chat principal en **Claude (Cowork)**, **Codex**,
@@ -15,19 +15,16 @@ mismo canal, así que ninguno necesita que otro le resuma nada.
 | Ola arriba | Ola A-desbloqueo · publicacion-7bc92543e |
 | Agentes escribiendo | **0** |
 | En esta ola | integradas 1 · en curso 0 · esperando aprobación 0 · pendientes 0 |
-| Últimas 4 olas | en curso 0 · pendientes 0 · integradas 3 |
-| HEAD | `b8b1a38475 chore(memoria): aprendizaje de la ola auto-1222-113224` |
-| Sin publicar | 3 commits |
+| Últimas 4 olas | en curso 0 · pendientes 1 · integradas 2 |
+| HEAD | `9d49ea91fd chore(memoria): aprendizaje de la ola auto-1222-183141` |
+| Sin publicar | 66 commits |
 | Árbol | limpio |
 
-## Quién escribe ahora (latido de `cola-auto-1222-113224.json`, hace 33s)
+## Quién escribe ahora (latido de `cola-auto-1222-183141.json`, hace 22s)
 
 | tarea | fase | modelo | lleva | quieto | bytes |
 |---|---|---|---|---|---|
-| `PRM1221B` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 175 min | 10522 s | 501767 |
-| `FPA1221B` | hecho | claude/sonnet | 208 min | 12468 s | 18683 |
-| `REAPLICAR-20261220-172218` | hecho | claude/opus | 222 min | 13305 s | 29214 |
-| `SA1220103` | hecho |  | 223 min | 13396 s | 2100 |
+| `REAPLICAR-20261206-001153-d1b` | hecho |  | 3 min | 197 s | 319600 |
 
 **Estar quieta no es estar colgada:** un escritor gratuito puede pensar 5-15 min sin escribir un byte.
 El orquestador ya corta él solo la que se cuelga y pasa al siguiente escritor: no la sueltes a mano.

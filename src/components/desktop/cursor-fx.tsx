@@ -49,7 +49,7 @@ import {
     type CursorResuelto,
 } from "@/lib/desktop/cursor-ajustes";
 import { useAlmacenAjustesCursor } from "@/lib/desktop/cursor-ajustes-gancho";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { CURSOR_LISTINGS, GESTURE_ANIMATION_LISTINGS, PREFIJO_CURSOR_MAUSBOT } from "./desktop-listings";
 import {
     CLICK_FX_TTL_MS,
@@ -441,6 +441,8 @@ export function CursorFxHost(): React.ReactElement | null {
     const resuelto = resolverAjustesCursor(almacen, idAparato);
     const cfg = cursorFxEfectivo(cfgCuenta, resuelto);
     const ajustes = resuelto.ajustes;
+    // CUR1222A: al llegar a otra ruta se acaba el «cargando» del enlace pulsado.
+    const ruta = usePathname();
     const reduced = useReducedMotionPref();
     // El diseño activo del Mausbot puede cambiar por su propio evento (panel, orbe,
     // realtime): sin esto, el cursor «mausbot» quedaría pintando el diseño viejo.
@@ -458,19 +460,21 @@ export function CursorFxHost(): React.ReactElement | null {
         setMounted(true);
     }, []);
 
-    const [isPrimary] = useState<boolean>(() => {
-        if (typeof window === "undefined") return false;
-        if (hostActive) return false;
-        hostActive = true;
-        return true;
-    });
+    // CUR1222A: el turno de host se toma en un efecto, no al renderizar. Si React
+    // descarta un render (un error de hidratación de la página, como el #418 que
+    // había en /escritorios), el inicializador de useState ya había puesto la marca
+    // global y el render bueno se quedaba sin host: ni cursor vivo ni clic. Los
+    // efectos solo corren en lo que se monta de verdad.
+    const [isPrimary, setIsPrimary] = useState(false);
 
     useEffect(() => {
-        if (!isPrimary) return;
+        if (hostActive) return;
+        hostActive = true;
+        setIsPrimary(true);
         return () => {
             hostActive = false;
         };
-    }, [isPrimary]);
+    }, []);
 
     // Cursor personalizado: hoja de estilo global (opt-in, reversible).
     useEffect(() => {
@@ -525,7 +529,7 @@ export function CursorFxHost(): React.ReactElement | null {
     return (
         <div aria-hidden data-cursor-fx-capa style={CONTAINER_STYLE}>
             <style>{CLICK_FX_CSS}</style>
-            {vivo && <CursorStarseedVivo parpadeaAlClic={cfg.click !== "none"} ajustes={ajustes} />}
+            {vivo && <CursorStarseedVivo parpadeaAlClic={cfg.click !== "none"} ajustes={ajustes} ruta={ruta} />}
             {ajustes.clicCentral !== "ninguna" && <AccionClicCentralHost accion={ajustes.clicCentral} />}
             {effects.map((fx) => (
                 <ClickFxNode key={fx.id} fx={fx} />

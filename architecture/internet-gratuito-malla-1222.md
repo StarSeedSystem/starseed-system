@@ -394,9 +394,9 @@ Por eso **el Wi-Fi abierto lo levantan nodos y routers**, y los teléfonos y ord
 | Pieza | Estado |
 |---|---|
 | Límites, términos, reparto y ritmo por antena | Hecho, con pruebas |
-| Límite aplicado a los túneles públicos de la app | Hecho, con prueba de velocidad |
-| Reparto justo entre neuronas y peso por lo aportado (INT1222-D, §2) | Hecho; medido por Wi-Fi entre la Mac y la Maggabox sin la app (§9): 1.660 y 1.655 kb/s |
-| Navegar por varias neuronas a la vez (INT1222-G, §2.6) | Hecho; medido igual: páginas enteras por dos neuronas y, al apagar una, las siguientes salen por la otra |
+| Límite aplicado a los túneles públicos de la app | Hecho; medido en tres aparatos con la app (§9) |
+| Reparto justo entre neuronas y peso por lo aportado (INT1222-D, §2) | Hecho; medido en tres aparatos con la app (§9): entre un 2 y un 14 % de diferencia |
+| Navegar por varias neuronas a la vez (INT1222-G, §2.6) | Hecho; medido con dos aparatos con la app a la vez y, sin ella: páginas enteras por dos neuronas y, al apagar una, las siguientes salen por la otra |
 | Tarjeta «Internet gratuito» en Conexiones › Internet | Hecha |
 | Portal y nodo Linux | Hecho; probado en red simulada con dos nodos y dos aparatos (`prueba-red-simulada.sh`) y, el 22-12, con la antena de la Maggabox y una tableta |
 | Caminar entre nodos sin cortes: misma dirección, llamadas y descargas siguen (INT1222-H, §3) | Hecho; probado en red simulada con tres nodos, cada uno con su salida, **sin probar con antenas reales** |
@@ -408,6 +408,7 @@ Por eso **el Wi-Fi abierto lo levantan nodos y routers**, y los teléfonos y ord
 | Unión sola entre cuentas distintas, solo para internet (INT1222-B, §2.5) | Hecha; probada con enlaces simulados de red local y Bluetooth, **sin probar entre dos aparatos** |
 | Límite de datos leído del sistema (INT1222-E) | Hecho; comprobado con lo que contestan la Mac y la Maggabox. Pide una versión nueva de la app |
 | Si el sistema tarda o deja de decir si hay límite (INT1222-P) | Hecho. La app pregunta otra vez en segundos; el nodo Linux no presta mientras lo último que supo sea «con límite». La parte de la app pide una versión nueva |
+| Compartir con la pantalla apagada en Android (INT1222-R) | Hecho, con pruebas de la regla: no se duerme mientras esté enchufado o alguien lo use; con batería y sin nadie, duerme. **Sin probar en un aparato**. Pide una versión nueva de la app |
 | La app entra sola en el Wi-Fi gratuito (INT1222-C) | Hecho; la app de escritorio entra en el nodo de verdad en la red simulada. En Android compila y el nodo admite su firma, **sin probar en un teléfono**. Pide una versión nueva |
 | Emitir con internet de un teléfono, sin tocar sus datos móviles (INT1222-S, §3) | Hecho; en red simulada, al pasar a datos corta en 0,3 s (allí con vueltas de 0,5 s). Por cable, la Maggabox emitió 73 s el 22-12 y se paró por una lectura perdida, ya corregido. Por Bluetooth, una tableta navegó el 22-12 con cortes cada pocos minutos; corregidos en INT1222-U, **falta repetirlo** |
 | El enlace por Bluetooth no se llena y un silencio no apaga la red (INT1222-U, §3 y §4) | Hecho; en red simulada con 300 kb/s, nodo y aparato descargando a la vez: ningún corte y una página pequeña en unos 2 s |
@@ -473,6 +474,9 @@ mueve los bytes (Node en vez de la capa nativa). Con `esbuild` queda en un archi
 - `--plan "esperar|2;…"` espera segundos; `esperar|<hora unix>` hace que dos clientes empiecen a la vez.
 - `--una-por-mensaje` se comporta como una app anterior, que abre una conexión por trama.
 - No prueba lo que es de la app: permisos del sistema, Bluetooth, que siga en segundo plano ni el proxy del aparato.
+- `--app IP,IP --ip MÍA` habla con apps instaladas, como una neurona de otra cuenta: prueba el reparto sin una segunda cuenta.
+  Pide una dirección solo para ella en esa red (en macOS, un alias de `en0`, con contraseña de administrador), porque la app
+  reconoce a sus vecinas por la IP y siempre les contesta al 47071. Su faro va solo a esas apps.
 
 Medido el 2026-12-22 por el Wi-Fi de casa entre la Mac y la Maggabox (enlace en bruto: de 5,3 a 9,2 Mb/s):
 
@@ -497,6 +501,30 @@ Con la conexión abierta (INT1222-N), dos puertas en la Maggabox y un cliente en
 El arranque de 69 s era `nmcli`: no contestaba en los 4 s que se le esperaban y, sin saber si su conexión tenía límite, la
 Maggabox no ofrecía internet. Las rondas son pocas y el Wi-Fi varía de una a otra (en bruto, de 4,8 a 6,6 Mb/s): valen para
 ver que funciona, no para comparar velocidades al detalle.
+
+### En las apps instaladas (22-12, versión 0.6.1-prueba.91)
+
+Con `--app`, desde la Mac y por el Wi-Fi de casa, como una o dos neuronas de otra cuenta. Cada aparato con sus ajustes
+automáticos:
+
+| Neurona que da internet | Páginas | 4 MB, una sola | Dos a la vez (una abre una descarga y la otra tres) |
+|---|---|---|---|
+| Maggabox (Linux) | 2 de 2 | 1.185 kb/s | 870 y 988 kb/s |
+| Maggaboard (Android) | 2 de 2 | 3.567 kb/s | 3.719 y 3.644 kb/s |
+| Maggaphone (Android), dormida | 0 de 2 | nada: 15 minutos sin contestar | no se midió |
+| Maggaphone, despierta | 2 de 2 | 3.831 kb/s | 2.317 y 2.570 kb/s |
+
+| Varias a la vez | Páginas | Descargas |
+|---|---|---|
+| Dos neuronas a la vista (`usadas-a-la-vez=2`) | 4 de 4 | 3 de 3 a 3.707 kb/s |
+| Las tres a la vista | 4 de 4 | 3 de 3 a 2.132 kb/s |
+
+- El reparto entre las dos invitadas sale parejo (diferencias del 2 al 14 %) aunque una abra tres descargas.
+- La app contó dos atendidas a la vez (`atendidas-a-la-vez=2`) sin preguntar nada.
+- Un Android con la pantalla apagada deja de contestar: lo arregla INT1222-R en la próxima versión de la app.
+- Es una medida por aparato: vale para ver que funciona y reparte, no para comparar aparatos entre sí.
+- **Sin medir:** la Mac (la neurona de prueba corre en ella y no puede hablar con su propia dirección), Bluetooth, una
+  conexión con límite de datos y dos cuentas reales con la app a los dos lados.
 
 ## 10. Términos de la red
 

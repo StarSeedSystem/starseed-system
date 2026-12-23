@@ -1,0 +1,10 @@
+[Unit]
+Description=StarSeed · hace los formatos pedidos de las síntesis (SIN1222)
+
+[Timer]
+OnCalendar=*:4/10
+Persistent=true
+RandomizedDelaySec=20
+
+[Install]
+WantedBy=timers.target

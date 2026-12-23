@@ -9,6 +9,7 @@ import { useSyncExternalStore } from "react";
 import type { TipoLlamada } from "@/lib/mensajeria/formato-tipos";
 import type { MotorLlamada } from "@/lib/llamadas/motor";
 import type { AdjuntoLlamadaRegistro, EstadoLlamada } from "@/lib/llamadas/tipos";
+import type { InvitacionNodo } from "@/lib/nodos-encuentro/nodos";
 import { marcarOcupado } from "@/lib/actualizaciones/momento-navegador";
 import { silenciarTodos } from "./timbre-sonido";
 
@@ -48,6 +49,8 @@ export interface TimbreEntrante {
     malla?: { enlaceId: string; miembros: string[]; video: boolean };
     /** (LLA1108E) Neurona que llama (si el timbre vino de un chat de neurona): con ella se contesta aunque solo haya Bluetooth. */
     neurona?: string;
+    /** (NEN1222F) Nodo propio que ofrece quien llama. */
+    nodo?: InvitacionNodo;
 }
 
 export interface EstadoLlamadas {

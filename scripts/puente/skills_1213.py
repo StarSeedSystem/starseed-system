@@ -136,7 +136,8 @@ def filtrar_por_politica(skills: list[dict[str, Any]], seleccion: dict[str, Any]
 def leer_registro(ruta: Optional[str] = None) -> dict[str, str]:
     """{repo: ruta} del JSONL de clonados; líneas rotas o vacías se saltan."""
     try:
-        filas = open(ruta or REGISTRO, encoding="utf-8").read().splitlines()
+        with open(ruta or REGISTRO, encoding="utf-8") as f:
+            filas = f.read().splitlines()
     except OSError:
         return {}
     salida: dict[str, str] = {}

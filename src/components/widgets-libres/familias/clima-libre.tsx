@@ -10,6 +10,8 @@
  * vista). Sin dato real: «sin dato». Con el proveedor de ejemplo: «datos de ejemplo».
  * La ubicación de fábrica se marca «por defecto» y se ofrece «Usar mi ubicación».
  */
+import { DisenoClima } from "@/components/widgets-estilos/disenos/clima";
+import { useDisenoInterior, useEstiloWidget } from "@/components/widgets-estilos/contexto-estilo";
 import * as React from "react";
 import { CloudSun, Droplets, MapPin, RefreshCw, Sun as SolIcono, Wind } from "lucide-react";
 import { WidgetLibre } from "@/components/widgets-libres/widget-libre";
@@ -94,7 +96,7 @@ function EscenaClima({ cielo, tam, fase, id, vivo }: { cielo: Cielo; tam: number
         </g>
     );
     return (
-        <svg width={tam} height={tam} viewBox="-50 -50 100 100" aria-hidden className="shrink-0 overflow-visible">
+        <svg width={tam} height={tam} viewBox="-50 -50 100 100" aria-hidden data-tal-cual="sombra" className="shrink-0 overflow-visible">
             {cielo === "sol" && sol(0, 0, 20)}
             {cielo === "luna" && <>{luna(0, 0, 21)}{[[-28, -22], [26, -26], [30, 18]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={1.1} fill="#fff" opacity={0.7} className={vivo && i === 1 ? "ss-respirar" : undefined} />)}</>}
             {cielo === "sol-nubes" && <>{sol(-12, -12, 15)}<g className={deriva} style={{ ["--ss-dur" as string]: "11s" }}><Nube x={8} y={10} s={0.95} id={id} /></g></>}
@@ -164,6 +166,8 @@ function ClimaInterno({ widgetId }: { widgetId: string }) {
     const astros = useCieloAqui(ahora);
     const dispositivo = useDispositivo();
     const forzada = useClaseForzada();
+    const envoltura = useEstiloWidget();
+    const diseno = useDisenoInterior("WEATHER_BASIC");
     const k = escalaTipo(dispositivo), tactil = esTactil(dispositivo);
     const id = React.useId().replace(/:/g, "");
     const [inst, setInst] = React.useState<(Instantanea & { ejemplo?: boolean }) | null>(null);
@@ -236,7 +240,7 @@ function ClimaInterno({ widgetId }: { widgetId: string }) {
                     }
 
                     // ── s ──
-                    if (b === "s") {
+                    if (b === "s" && !diseno) {
                         return (
                             <div className="flex h-full flex-col items-center justify-center gap-0.5 text-center" data-diseno="s">
                                 <EscenaClima cielo={cielo} tam={lado * 0.4} fase={fase} id={id} vivo={vivo} />
@@ -266,6 +270,15 @@ function ClimaInterno({ widgetId }: { widgetId: string }) {
                             </button>
                         </span>
                     ) : ejemplo;
+
+                    // ── (EST1222B) diseño elegido en el widget o propuesto por su estilo ──
+                    if (diseno) {
+                        return (
+                            <DisenoClima diseno={diseno} temp={temp} nombre={nombre} cielo={cielo} max={maxHoy} min={minHoy} aviso={aviso} altura={astros?.altura ?? null}
+                                dias={dias} lugar={lineaLugar} escena={(tam) => <EscenaClima cielo={cielo} tam={tam} fase={fase} id={id} vivo={vivo} />} detalles={detalles} pie={actualizado}
+                                ancho={ancho} alto={alto} k={k} acento={envoltura?.acento ?? esc.a} acento2={envoltura?.acento2 ?? esc.b} />
+                        );
+                    }
 
                     // ── panorámico ──
                     if (clase === "panoramico" && horizontal) {

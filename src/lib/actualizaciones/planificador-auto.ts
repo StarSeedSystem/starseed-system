@@ -3,7 +3,8 @@
  * (ACT1108B · 2026-11-08) Cuándo se busca solo la versión nueva. Lógica PURA + un planificador sin DOM.
  * Contrato: architecture/centro-versiones-1105.md §9.
  *
- *   · ~20 s después de arrancar (sin competir con la primera carga) y luego cada 6 h.
+ *   · ~20 s después de arrancar (sin competir con la primera carga) y luego cada 6 h (canal de pruebas: 10 min).
+ *   · Al volver a la app, si la última búsqueda ya tiene un rato (ACT1222A).
  *   · El interruptor «Buscar actualizaciones automáticamente» (por defecto, SÍ) se guarda en este aparato.
  *   · Si la última búsqueda falló por falta de red, al volver la red se busca enseguida («Sin conexión: lo
  *     intentaré cuando vuelva la red»).
@@ -14,8 +15,15 @@
 
 export const INICIO_AUTO_MS = 20_000;
 export const CADA_MS = 6 * 60 * 60 * 1000;
-/** (ACT1115H) Una app del canal de pruebas recibe una versión cada ~3 h: cada 6 h llegaba hasta 6 h tarde (y con la app abierta, a veces nunca a tiempo). Cada 45 min; los manifiestos son dos archivos pequeños y el servidor los cachea 10 min. */
-export const CADA_PRUEBAS_MS = 45 * 60 * 1000;
+/**
+ * (ACT1115H) Una app del canal de pruebas busca más a menudo que una oficial. (ACT1222A) Cada 10 min, antes 45: el 22-12 la
+ * tableta miró dos minutos antes de publicarse la prueba.91 y no la iba a ofrecer hasta 45 min después. Son dos archivos
+ * pequeños que no gastan cuota de GitHub.
+ */
+export const CADA_PRUEBAS_MS = 10 * 60 * 1000;
+/** (ACT1222A) Al volver a la app se busca si la última búsqueda ya tiene este tiempo (pruebas / oficial). */
+export const VUELTA_PRUEBAS_MS = 2 * 60 * 1000;
+export const VUELTA_MS = 60 * 60 * 1000;
 export const CLAVE_AUTOMATICA = "starseed.actualizacion.automatica.v1";
 export const EVENTO_AUTOMATICA = "starseed:actualizacion-automatica";
 
@@ -48,7 +56,7 @@ export interface EntradaEspera {
   ultimaEn: number | null;
   /** ¿Es la primera programación tras arrancar? */
   alArrancar: boolean;
-  /** (ACT1115H) Intervalo de este aparato (por defecto, 6 h; en el canal de pruebas, 45 min). */
+  /** (ACT1115H) Intervalo de este aparato (por defecto, 6 h; en el canal de pruebas, 10 min). */
   cadaMs?: number;
 }
 
@@ -63,6 +71,15 @@ export function esperaHastaProxima(e: EntradaEspera): number {
   const desde = e.ahora - e.ultimaEn;
   if (desde >= cada / 2) return INICIO_AUTO_MS;
   return Math.max(INICIO_AUTO_MS, cada - desde);
+}
+
+/**
+ * (ACT1222A) ¿Se busca al volver a la app? Con la app en segundo plano el sistema congela los temporizadores (Maggaphone
+ * pasó más de una hora sin buscar), así que volver a la vista cuenta como un aviso de que toca mirar. Pura.
+ */
+export function buscarAlVolverALaVista(e: { ahora: number; ultimaEn: number | null; cadaMs: number }): boolean {
+  if (e.ultimaEn === null || e.ultimaEn > e.ahora) return true;
+  return e.ahora - e.ultimaEn >= (e.cadaMs <= CADA_PRUEBAS_MS ? VUELTA_PRUEBAS_MS : VUELTA_MS);
 }
 
 /** ¿Hay que buscar en cuanto vuelva la red? (la última búsqueda falló por falta de conexión). Pura. */

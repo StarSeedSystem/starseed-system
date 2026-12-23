@@ -53,6 +53,12 @@ export function quitarPlantillaDelPerfil(): boolean {
     return guardarPerfilIconos(perfilVacio(Date.now()));
 }
 
+/** ¿Los iconos de las apps (lanzador, escritorios) siguen también la plantilla del perfil? */
+export function ponerIconosEnApps(si: boolean): boolean {
+    const { soloDock: _antes, ...resto } = leerPerfilIconos();
+    return guardarPerfilIconos({ ...resto, actualizado: Date.now(), ...(si ? {} : { soloDock: true as const }) });
+}
+
 export function suscribirPerfilIconos(cb: () => void): () => void {
     if (typeof window === "undefined") return () => {};
     window.addEventListener(EVENTO_PERFIL_ICONOS, cb);

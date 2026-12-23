@@ -22,7 +22,7 @@ import { fuenteKp, resumirKp } from '@/modules/weather/datos/noaa';
 import { useFuente } from '@/modules/weather/datos/hooks';
 import { paletaCielo } from '../_clima/cielo';
 import { grados, velocidad } from '../_clima/graficas';
-import { CargandoClima, ErrorClima, LugarClima, MarcoClima, MenuClima, RotuloClima, SelloFuente, SinUbicacion, estilosClima as s, type InfoMarco } from '../_clima/piezas';
+import { CabeceraClima, CargandoClima, ErrorClima, LugarClima, MarcoClima, MenuClima, SelloFuente, SinUbicacion, textoLugar, estilosClima as s, type InfoMarco } from '../_clima/piezas';
 import { Encajar, PilaAjustable, Prescindible } from '@/components/dashboard/kit/pila-ajustable';
 import { useDatosClima } from '../_clima/use-clima';
 
@@ -134,11 +134,10 @@ function Contenido({ info }: { info: InfoMarco }) {
     const menu = <MenuClima info={info} ruta="/clima" rutaEtiqueta="Abrir el tiempo" alActualizar={() => { d.clima.refrescar(); d.aire.refrescar(); kpDatos.refrescar(); }}
         extra={[]} />;
     const cabecera = (
-        <div className="flex min-w-0 items-center gap-2">
-            <Orbit aria-hidden className="size-4 shrink-0" style={{ color: info.acento }} />
-            <div className="min-w-0 flex-1"><RotuloClima>Esfera del tiempo</RotuloClima>{d.ubicacion && <LugarClima nombre={d.ubicacion.nombre} elegida={d.ubicacion.elegida} className="text-[11px]" />}</div>
-            {menu}
-        </div>
+        <CabeceraClima
+            info={info} titulo="Esfera del tiempo" icono={Orbit} subtitulo={textoLugar(d.ubicacion)} acciones={menu}
+            detalle={d.ubicacion && <LugarClima nombre={d.ubicacion.nombre} elegida={d.ubicacion.elegida} className="text-[11px]" />}
+        />
     );
     const lado = (fr: number) => Math.max(90, Math.min(info.ancho || 300, info.alto || 300) * fr);
     const esfera = (l: number, tam: number) => <Esfera capas={base === 'micro' ? [] : capas} lado={l} centro={centro(tam)} altura={d.astro.altura} codigo={a.codigo} foco={foco} animar={info.animar && info.visible} etiqueta={etiqueta} />;

@@ -134,6 +134,16 @@ class SesionDelCli(unittest.TestCase):
             self.assertTrue(E.lector_limites_claude()["valido"])
 
 
+    def test_si_la_maquina_no_contesta_no_es_sin_sesion(self):
+        """(CAP1222A) 22-12: con la Mac sin memoria el CLI pasaba de 10 s y Claude quedaba «sin sesión» media hora."""
+        with mock.patch.object(E.subprocess, "run", side_effect=E.subprocess.TimeoutExpired("claude", 10)):
+            self.assertTrue(E.sesion_cli_valida(E.lector_limites_claude()))
+        with mock.patch.object(E.subprocess, "run", return_value=mock.Mock(stdout="", stderr="")):
+            self.assertTrue(E.sesion_cli_valida(E.lector_limites_claude()))
+        with mock.patch.object(E.subprocess, "run", return_value=mock.Mock(stdout='{"loggedIn": false}', stderr="")):
+            self.assertFalse(E.sesion_cli_valida(E.lector_limites_claude()))
+
+
 class ClaudeEstaDisponible(unittest.TestCase):
     """Lo que el orquestador mira al arrancar: con sesión pero la semana declarada al 97 %, no."""
 

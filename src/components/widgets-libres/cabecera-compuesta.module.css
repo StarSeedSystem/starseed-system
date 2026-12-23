@@ -1,0 +1,79 @@
+/* Composiciones de la cabecera común (EST1222W). El hueco del lomo y las filas del cuerpo se
+   gobiernan desde el padre de la cabecera, sea cual sea el cascarón del widget. */
+
+.lomo {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 34px;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0;
+  overflow: hidden;
+}
+
+.vertical {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+
+:global(*):has(> header > .lomo) {
+  position: relative;
+  padding-left: 34px;
+}
+
+/* Cuerpos con margen propio: el lomo lo sustituye y deja el mismo aire a su derecha. */
+:global(*):has(> header > .suelto) {
+  padding-left: 44px;
+}
+
+:global(*:has(> header[data-composicion="pie"])):not(.lomo) > :global(header[data-composicion="pie"]) {
+  order: 99;
+}
+
+/* Sin cabecera arriba, el contenido necesita su propio aire. */
+:global(*:has(> header[data-composicion="pie"])):not(.lomo) {
+  padding-top: 12px;
+}
+
+/* Filas: tarjetas en «Pestaña», líneas en «Titular» y puntos en «Consola». Solo filas de texto
+   directas de una lista vertical; nunca dentro de la cabecera. */
+:global(header[data-composicion="titular"] ~ *) :where(:global(ul.flex-col > li + li, ol.flex-col > li + li)):not(.lomo) {
+  box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.14);
+}
+
+:global(header[data-composicion="consola"] ~ *) :where(:global(ul.flex-col > li + li, ol.flex-col > li + li)):not(.lomo) {
+  background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.28) 0 2px, transparent 2px 7px);
+  background-size: 100% 1px;
+  background-repeat: no-repeat;
+}
+
+:global(header[data-composicion="pestana"] ~ *) :where(:global(ul.flex-col > li, ol.flex-col > li)):not(.lomo) {
+  background-color: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+}
+
+/* Botones sobre la banda de color: el del texto de la banda, no el del vidrio. */
+.botonesBanda :where(a, button, [role="button"]) {
+  color: inherit;
+  background: rgba(0, 0, 0, 0.14);
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
+.cursor {
+  animation: parpadeo 1.2s steps(1) infinite;
+}
+
+@keyframes parpadeo {
+  50% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cursor { animation: none; }
+}
+
+:global(html[data-perf="eco"]) .cursor {
+  animation: none;
+}

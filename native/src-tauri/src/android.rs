@@ -7,7 +7,8 @@
 //   · Kotlin → Rust: llama `PuenteNativo.iniciarGuardian(dir)` (JNI, abajo) al
 //     arrancar el proceso; escribe `servicio.json` (vivo, motivo, permisos).
 //   · Rust → Kotlin: `estado-antenas.json` (resumen para la notificación),
-//     `segundo-plano.json` (preferencia) y `peticion.json` (p. ej. batería).
+//     `segundo-plano.json` (preferencia), `peticion.json` (p. ej. batería) y
+//     `compartir.json` (si comparte internet y si alguien lo usa; INT1222-R).
 // Sin crates nuevos: el JNI se hace con la tabla de funciones de JNIEnv (índices
 // fijos de jni.h: GetStringUTFChars = 169, ReleaseStringUTFChars = 170).
 // Lo que no es JNI es puro y se prueba en cualquier sistema.
@@ -24,6 +25,7 @@ pub const PREFERENCIA: &str = "segundo-plano.json";
 pub const PETICION: &str = "peticion.json";
 pub const SERVICIO: &str = "servicio.json";
 pub const RESUMEN: &str = "estado-antenas.json";
+pub const COMPARTIR: &str = "compartir.json";
 
 static DIR: OnceLock<PathBuf> = OnceLock::new();
 
@@ -121,6 +123,12 @@ pub fn pedir(dir: &Path, accion: &str, ahora_ms: u64) -> Result<(), String> {
     escribir_atomico(dir, PETICION, &j.to_string())
 }
 
+/// (INT1222-R) Lo que la página dice de su internet compartido: con esto Kotlin decide si no deja dormir la CPU.
+pub fn decir_compartir(dir: &Path, activo: bool, usando: bool, ahora_ms: u64) -> Result<(), String> {
+    let j = serde_json::json!({ "activo": activo, "usando": usando, "t": ahora_ms });
+    escribir_atomico(dir, COMPARTIR, &j.to_string())
+}
+
 /// JSON del resumen para la notificación (puro).
 pub fn json_resumen(estado: &EstadoAntenas) -> String {
     let vivas: Vec<&str> = estado.antenas.iter().filter(|a| a.estado == "viva").map(|a| a.id.as_str()).collect();
@@ -208,6 +216,25 @@ mod pruebas {
         pedir(&dir, "bateria", 5).unwrap();
         assert!(std::fs::read_to_string(dir.join(PETICION)).unwrap().contains("\"bateria\""));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// INT1222-R: Kotlin lee estas claves con estos nombres, y el bloqueo de CPU va siempre con caducidad.
+    #[test]
+    fn compartir_internet_para_kotlin() {
+        let dir = std::env::temp_dir().join(format!("starseed-compartir-{}", std::process::id()));
+        decir_compartir(&dir, true, false, 1_700_000_000_000).unwrap();
+        let j: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(dir.join(COMPARTIR)).unwrap()).unwrap();
+        assert_eq!(j, serde_json::json!({ "activo": true, "usando": false, "t": 1_700_000_000_000u64 }));
+        let _ = std::fs::remove_dir_all(&dir);
+        let puente = include_str!("../android/PuenteNativo.kt");
+        assert!(puente.contains(&format!("const val COMPARTIR = \"{COMPARTIR}\"")));
+        let servicio = include_str!("../android/ServicioAntenas.kt");
+        for clave in ["optBoolean(\"activo\")", "optBoolean(\"usando\")", "optLong(\"t\", 0L)", "acquire(VALE_MS)"] {
+            assert!(servicio.contains(clave), "{clave}");
+        }
+        // Solo su parte: el multicast de más arriba sí se toma sin caducidad y se suelta al parar el servicio.
+        let velar = &servicio[servicio.find("object CompartirDespierto").expect("CompartirDespierto")..];
+        assert!(!velar.contains("acquire()"), "un bloqueo sin caducidad gastaría la batería si la página muere");
     }
 
     #[test]

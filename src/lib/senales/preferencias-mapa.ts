@@ -39,6 +39,8 @@ export interface PreferenciasMapa {
    * Apagado, todas las cuentas ajenas se ven anónimas aunque compartan.
    */
   verPublicos: boolean;
+  /** Sin radar, plano ni 3D: solo la lista de aparatos, a todo el ancho. */
+  ocultarRadar: boolean;
   /** Filtro del espectrómetro guardado por neurona. */
   filtroEspectro: FiltroEspectro;
 }
@@ -53,6 +55,7 @@ export const PREFERENCIAS_POR_DEFECTO: PreferenciasMapa = {
   ocultarDesconectados: false,
   girar: false,
   verPublicos: true,
+  ocultarRadar: false,
   filtroEspectro: FILTRO_VACIO,
 };
 
@@ -123,6 +126,7 @@ export function sanearPreferencias(crudo: unknown): PreferenciasMapa {
     ocultarDesconectados: o.ocultarDesconectados === true,
     girar: o.girar === true,
     verPublicos: o.verPublicos !== false,
+    ocultarRadar: o.ocultarRadar === true,
     filtroEspectro,
   };
 }

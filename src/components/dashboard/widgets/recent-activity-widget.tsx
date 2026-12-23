@@ -23,6 +23,9 @@ import { CalendarPlus, History, PenLine, Sprout, User, Users, type LucideIcon } 
 import { cn } from '@/lib/utils';
 import { useCurrentUid, useLiveEvents, useLiveGroups, useLivePages, useLivePosts } from '@/lib/widget-data/os-live';
 import { conAlfa } from '@/components/widgets-libres/acentos-categoria';
+import { useDisenoInterior } from '@/components/widgets-estilos/contexto-estilo';
+import { DisenoActividad } from '@/components/widgets-estilos/disenos/actividad';
+import { esComposicion } from '@/lib/widgets/estilos/catalogo';
 import { MarcoSocial, estadoSocial } from './_social-d/marco-social';
 import { BotonIcono, Punto, Segmentos, Tiempo, estilosSocial as estilos } from './_social-d/piezas';
 import { construirActividad, soloMio, type EntradaActividad, type TipoActividad } from './_social-d/actividad';
@@ -48,6 +51,7 @@ export function RecentActivityWidget() {
     const paginas = useLivePages();
     const grupos = useLiveGroups();
     const [filtro, setFiltro] = React.useState<Filtro>('todo');
+    const diseno = useDisenoInterior('RECENT_ACTIVITY');
     const [quien, setQuien] = React.useState<Quien>('red');
 
     const todas = React.useMemo(
@@ -85,6 +89,9 @@ export function RecentActivityWidget() {
                             <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-white/60"><Punto color={t.acento} tam={6} latir={hoy > 0} />hoy</span>
                         </Link>
                     );
+                }
+                if (diseno && !esComposicion(diseno)) {
+                    return <DisenoActividad diseno={diseno} entradas={todas} aspecto={(x) => TIPO[x.tipo]} ancho={t.ancho} acento={t.acento} />;
                 }
                 if (t.base === 's') {
                     return <ul className="flex h-full min-h-0 flex-col justify-center gap-1" aria-label="Lo último">{todas.slice(0, 2).map((x) => <li key={x.id}><Fila x={x} t={t} compacta /></li>)}</ul>;

@@ -669,6 +669,8 @@ export function AuroraOrb({
     <div
       ref={rootRef}
       aria-hidden
+      // CUR1222A: sobre la orbe, el cursor StarSeed pone su aura de Astraura.
+      data-cursor="astraura"
       className={styles.root}
       style={{
         width: size,

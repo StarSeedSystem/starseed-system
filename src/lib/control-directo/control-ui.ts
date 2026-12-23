@@ -13,7 +13,8 @@
 
 import { EntradaUsuario, type ModoCompuerta } from "./compuerta";
 import type { ControlDirecto, OpcionesControlDirecto } from "./crear-control";
-import { canalRemotoReal, type PuertoCanalRemoto, type PuertoMausbot, type PuertosEjecucion } from "./ejecutor";
+import { canalRemotoReal, ejecutorSesionDe, publicarTablaDom, type EjecutorControl, type PuertoCanalRemoto, type PuertoMausbot, type PuertosEjecucion } from "./ejecutor";
+import { mapeoViewport } from "./mapeo";
 import type { RectViewport } from "./objetivo-linea";
 import { colorDe } from "@/lib/neurons/color-publico";
 import { destinosDeLaCuenta } from "./destinos-cuenta";
@@ -27,13 +28,15 @@ import {
   type AjustesHistorialControl,
   type ParcheAjustesControl,
 } from "./perfil";
+import { comprobarPreparacionPedir, type ComprobacionPrevia, type DestinoEjecucion } from "./preparacion-pedir";
 import { leerRegistro, registroDeEventos } from "./registro";
 import { AlmacenRegistro, type BackendRegistro } from "./registro-almacen";
-import type { EstadoFinal, EventoSesion, LineaPlan, ResultadoSesion } from "./sesion";
+import type { EstadoFinal, EventoSesion, LineaPlan, ResultadoEjecutorSesion, ResultadoSesion } from "./sesion";
+import { esSuperficiePropia, focoDom, raizDeSeccion } from "./tabla-elementos";
 import { CapaTinta } from "./tinta";
-import type { Orden } from "./gramatica-tipos";
+import type { ArgsDibujo, Orden } from "./gramatica-tipos";
 import type { ResultadoTinta } from "./tinta";
-import { hablarRespuesta, detenerRespuestaActual } from "./voz-respuesta";
+import { crearVozControl, decidirVoz, type DepsVozControl, type OrdenVoz, type VozControl } from "./voz";
 
 export type EstadoCompanero =
   | "inactivo"
@@ -121,6 +124,8 @@ export interface DependenciasControlUI {
   backendRegistro?: BackendRegistro;
   /** Intervalo mínimo entre anuncios (ms). Freefall: 1,5 s; StarSeed: 1 s. */
   intervaloAnuncioMs?: number;
+  /** Oído, voz y corte de voz (por defecto, los de esta neurona). */
+  voz?: DepsVozControl;
 }
 
 const ESTADO_DE_FINAL: Readonly<Record<EstadoFinal, EstadoCompanero>> = {
@@ -178,11 +183,13 @@ export class ControladorControlUI {
   private temporizadorQuieto: ReturnType<typeof setTimeout> | null = null;
   /** Motivo por el que no se pudo guardar el registro (`null`: guardado o nada que guardar). */
   private guardado: Promise<string | null> = Promise.resolve(null);
+  private voz: VozControl;
   /** Registro local de las sesiones del orbe y del dock: nunca se envía; al cerrar se guarda cifrado. */
   readonly registro = registroDeEventos({ tokens: () => this.control?.resultado?.tokens ?? NaN });
 
   constructor(deps: DependenciasControlUI = {}) {
     this.deps = deps;
+    this.voz = crearVozControl(deps.voz);
     const a = this.ajustes();
     this.estado = {
       abierta: false,
@@ -224,6 +231,7 @@ export class ControladorControlUI {
 
   private poner(parche: Partial<EstadoControlUI>): void {
     this.estado = { ...this.estado, ...parche };
+    if (!this.viva()) this.voz.dejarDeEscuchar();
     for (const fn of [...this.oyentes]) {
       try {
         fn();
@@ -231,6 +239,11 @@ export class ControladorControlUI {
         /* un oyente roto no para a los demás */
       }
     }
+  }
+
+  /** La sesión corre, está en pausa o espera la pastilla. */
+  private viva(): boolean {
+    return admiteEntrada(this.estado) || this.estado.pendiente !== null;
   }
 
   private ajustes(): AjustesControlDirecto {
@@ -300,7 +313,7 @@ export class ControladorControlUI {
   /** Cierra la caja. Si algo corre, lo para antes (nada sigue actuando sin estar a la vista). */
   cerrar(): void {
     this.olvidarEspera();
-    if (admiteEntrada(this.estado) || this.estado.pendiente) this.detener("Cerrada la caja del control directo");
+    if (this.viva()) this.detener("Cerrada la caja del control directo");
     this.poner({ abierta: false, origen: null, objetivo: null, estado: "inactivo", avisoSalida: false });
   }
 
@@ -361,19 +374,42 @@ export class ControladorControlUI {
     }
   }
 
-  /** Empieza una tarea (escrita o dictada). En el primer uso, siempre en ensayo. */
-  async pedir(texto: string, opciones?: { neuronaDestino?: string }): Promise<ResultadoSesion | null> {
+  /**
+   * Empieza una tarea (escrita o dictada). En el primer uso, siempre en ensayo. Con `porVoz` (o sin
+   * «pulsar para hablar») el oído local sigue atento a «para», «sí» y «no» mientras la sesión viva.
+   */
+  async pedir(texto: string, opciones?: { neuronaDestino?: string; porVoz?: boolean }): Promise<ResultadoSesion | null> {
     const peticion = (texto ?? "").trim();
     const neuronaDestino = opciones?.neuronaDestino;
     if (!peticion || this.estado.corriendo) return null;
-    await detenerRespuestaActual();
+    await this.voz.callar();
     const a = this.ajustes();
     if (receptoresSinConsentimiento(a).length > 0) {
       this.poner({ abierta: true, avisoSalida: true, peticion });
       return null;
     }
+    // Compartir solo una sección (dentro del OS). Sin ella delante no se empieza: nunca se abre a toda la pantalla.
+    const privado = a.privacidad.compartir === "seccion" && (this.deps.extra?.destino ?? "os") === "os";
+    const seccion = a.privacidad.seccion;
+    if (privado && !raizDeSeccion(seccion)) {
+      const mensaje = seccion
+        ? `Solo compartes la sección «${seccion}» y no está en esta página. Ábrela, o cambia lo que compartes en Ajustes.`
+        : "Has elegido compartir solo una sección, pero falta decir cuál. Elígela en Ajustes.";
+      this.poner({ abierta: true, peticion, estado: "error", mensaje });
+      this.anunciar(mensaje);
+      return null;
+    }
     const primerEnsayo = a.primerUso === "pendiente";
     const modo = primerEnsayo ? "ensayo" : modoEfectivo(a, { pedido: this.estado.modo });
+    const destino = (this.deps.extra?.destino ?? "os") as DestinoEjecucion;
+    const porVoz = opciones?.porVoz ?? !a.voz.pulsarParaHablar;
+    const comprobacion = await comprobarPreparacionPedir({ modo, destino, porVoz });
+    if (!comprobacion.ok) {
+      const mensaje = comprobacion.mensaje ?? "No se pudo empezar la petición.";
+      this.poner({ abierta: true, peticion, estado: "error", mensaje });
+      this.anunciar(mensaje);
+      return null;
+    }
     const gen = ++this.generacion;
     this.olvidarEspera();
     this.poner({
@@ -393,13 +429,18 @@ export class ControladorControlUI {
       cuentaAtras: a.cuentaAtras,
       mostrarCompanero: a.companero.mostrar,
     });
+    if (opciones?.porVoz ?? !a.voz.pulsarParaHablar) {
+      this.voz.escuchar((t) => void this.procesarTranscripcion(t), a.voz.idioma === "auto" ? undefined : a.voz.idioma);
+    } else this.voz.dejarDeEscuchar();
     this.guardado = Promise.resolve(null);
     this.anunciar(primerEnsayo ? "Primer uso: ensayo. Te enseño dónde actuaría sin tocar nada." : `Pensando: ${peticion}`);
     let resultado: ResultadoSesion | null = null;
     try {
       const motor = await this.cargarMotor();
       const base = await motor.opcionesPorAjustes(a);
-      const extra = this.deps.extra ?? {};
+      let propio: ControlDirecto | null = null;
+      const inyectado = this.deps.extra ?? {};
+      const extra = privado ? { ...inyectado, ...soloSeccion(seccion, inyectado, () => propio) } : inyectado;
       const opciones: OpcionesControlDirecto = {
         ...base,
         ...extra,
@@ -424,7 +465,7 @@ export class ControladorControlUI {
           this.anunciar(`Apuntando a ${acc.etiqueta}`);
         }),
       };
-      this.control = await motor.crear(opciones);
+      this.control = propio = await motor.crear(opciones);
       resultado = await this.control.ejecutar(peticion);
       if (gen === this.generacion) this.aplicarResultado(resultado);
     } catch (e) {
@@ -467,8 +508,7 @@ export class ControladorControlUI {
         if (lineaTexto.startsWith("say ")) {
           const texto = lineaTexto.slice(4).trim().replace(/^"|"$/g, "");
           if (texto) {
-            const a = this.ajustes();
-            void hablarRespuesta(texto, { voz: a.voz });
+            void this.voz.hablar(texto, this.ajustes().voz);
           }
         }
         return;
@@ -520,8 +560,7 @@ export class ControladorControlUI {
     this.anunciar(`${PALABRA_ESTADO[estado]}. ${mensaje}`);
     // Hablar respuesta final: si hay un resumen distinto del último say, reproducirlo
     if (resumen && resumen !== ultimoSay) {
-      const a = this.ajustes();
-      void hablarRespuesta(resumen, { voz: a.voz });
+      void this.voz.hablar(resumen, this.ajustes().voz);
     }
     const gen = this.generacion;
     void this.guardado.then((motivo) => {
@@ -589,7 +628,7 @@ export class ControladorControlUI {
   detener(motivo = "Parada pedida por la persona"): void {
     const c = this.control;
     this.olvidarEspera();
-    void detenerRespuestaActual();
+    void this.voz.callar();
     if (c) c.detener(motivo);
     if (!this.estado.corriendo) {
       // Sin bucle en marcha (pendiente o en pausa): la sesión queda parada aquí mismo.
@@ -599,6 +638,14 @@ export class ControladorControlUI {
       this.poner({ estado: "parado" });
     }
     this.anunciar("Parado");
+  }
+
+  /** Lo que oye el micrófono con la sesión viva: «para» la detiene; «sí» y «no» contestan la pastilla. */
+  procesarTranscripcion(texto: string): OrdenVoz | null {
+    const orden = decidirVoz(texto, { activa: this.viva(), pendiente: this.estado.pendiente !== null, enEco: this.voz.enEco() });
+    if (orden === "parar") this.detener("Parada por voz");
+    else if (orden) void this.confirmar(orden === "si");
+    return orden;
   }
 
   /** Un Esc de la persona; dos en menos de un segundo paran. Siempre activo, en cualquier modo. */
@@ -614,7 +661,7 @@ export class ControladorControlUI {
     }
     if (paro) {
       this.olvidarEspera();
-      void detenerRespuestaActual();
+      void this.voz.callar();
       if (!this.estado.corriendo) {
         this.generacion += 1;
         this.poner({ estado: "parado", pendiente: null, final: "stopped", mensaje: "Parado con Esc dos veces." });
@@ -639,6 +686,8 @@ export class ControladorControlUI {
   /** Para pruebas y desmontaje. */
   destruir(): void {
     this.olvidarEspera();
+    this.voz.dejarDeEscuchar();
+    void this.voz.callar();
     if (this.temporizadorAnuncio) clearTimeout(this.temporizadorAnuncio);
     this.temporizadorAnuncio = null;
     this.oyentes.clear();
@@ -745,6 +794,87 @@ export function puertosConCompanero(
       tinta: {
         aplicar: (orden: Orden): ResultadoTinta => capaTinta.aplicar(orden),
       },
+    },
+  };
+}
+
+// ── Compartir solo una sección (FPR1221F) ─────────────────────────────────────
+
+type PuntoEn = (x: number, y: number) => Element | null;
+
+/** ¿Hay texto de fuera de la sección (flotando encima o detrás) dentro de esa región del viewport? */
+function hayTextoAjeno(raiz: Element, x1: number, y1: number, x2: number, y2: number): boolean {
+  return Array.from(document.body.querySelectorAll("*")).some((el) => {
+    if (raiz.contains(el) || esSuperficiePropia(el)) return false; // el orbe y el compañero nunca se leen
+    if (!el.matches("input, textarea") && !Array.from(el.childNodes).some((n) => n.nodeType === 3 && !!n.textContent?.trim())) return false;
+    const r = el.getBoundingClientRect();
+    const [cx, cy] = [r.left + r.width / 2, r.top + r.height / 2];
+    return r.width > 0 && r.height > 0 && cx >= x1 && cx <= x2 && cy >= y1 && cy <= y2;
+  });
+}
+
+/** Por qué una orden se sale de la sección compartida, o null si se queda dentro. */
+function salidaDeSeccion(o: Orden, raiz: Element | null, ej: EjecutorControl, puntoEn: PuntoEn): ResultadoEjecutorSesion | null {
+  const fuera = (codigo: "off_target_window" | "off_target_element", que: string): ResultadoEjecutorSesion => ({
+    ok: false, codigo, motivo: `${codigo}: ${que} está fuera de la sección que compartes`,
+  });
+  const a = o.args as ArgsDibujo & { key?: string };
+  const { cuadro, espacio } = ej.contexto;
+  const m = mapeoViewport({ ancho: window.innerWidth || 1, alto: window.innerHeight || 1 }, espacio === "norm1000" ? { ancho: 1000, alto: 1000 } : cuadro);
+  const puntos: number[][] = [...(a.pts ?? [])];
+  if (a.x !== undefined && a.y !== undefined) {
+    puntos.push([a.x, a.y]);
+    if (a.w !== undefined && a.h !== undefined) puntos.push([a.x + a.w - 1, a.y + a.h - 1]);
+  }
+  if (a.x1 !== undefined && a.y1 !== undefined) puntos.push([a.x1, a.y1]);
+  if (a.x2 !== undefined && a.y2 !== undefined) puntos.push([a.x2, a.y2]);
+  const vista = puntos.map(([x, y]) => m.aGlobal(x, y));
+  if (o.verbo === "hold" && a.key === "mouse") vista.push(ej.dom.ultimoPunto ?? { x: window.innerWidth / 2, y: window.innerHeight / 2 });
+  if (vista.some((p) => !puntoEn(p.x, p.y))) return fuera("off_target_window", "ese punto");
+  if (raiz && (o.verbo === "inspect" || o.verbo === "copy") && hayTextoAjeno(raiz, vista[0].x, vista[0].y, vista[1].x, vista[1].y)) {
+    return fuera("off_target_window", "parte del texto de esa región");
+  }
+  if (a.el !== undefined) {
+    const tabla = a.table ?? ej.dom.tablas.ultima;
+    const entrada = tabla ? ej.dom.tablas.buscar(tabla, a.el) : null;
+    if (entrada && !raiz?.contains(entrada.ref)) return fuera("off_target_element", `#${a.el}`);
+  }
+  // En ensayo nada se teclea, y el clic ensayado antes no movió el foco: no se juzga por él.
+  const teclea = ej.contexto.modo !== "ensayo" && (o.verbo === "type" || o.verbo === "press" || (o.verbo === "hold" && a.key !== "mouse"));
+  return teclea && !raiz?.contains(document.activeElement) ? fuera("off_target_element", "el foco del teclado") : null;
+}
+
+/**
+ * Modo privado dentro del OS: el cuadro (tabla, foco y texto) sale solo de la sección, y toda orden que se
+ * salga de ella se rechaza antes del ejecutor. La sección se busca cada vez: si desaparece, ni se ve ni se
+ * toca nada. Va sin imagen (la captura recortada es nativa, FFS1221-08). `control` da la sesión ya creada.
+ */
+function soloSeccion(seccion: string | null, extra: Partial<OpcionesControlDirecto>, control: () => ControlDirecto | null): Partial<OpcionesControlDirecto> {
+  const bajo: PuntoEn = extra.puertos?.dom?.elementoEn ?? ((x, y) => document.elementFromPoint?.(x, y) ?? null);
+  const puntoEn: PuntoEn = (x, y) => {
+    const el = bajo(x, y);
+    return el && raizDeSeccion(seccion)?.contains(el) ? el : null;
+  };
+  return {
+    puertos: { ...extra.puertos, dom: { ...extra.puertos?.dom, elementoEn: puntoEn } },
+    observar: extra.observar ?? (async () => {
+      const raiz = raizDeSeccion(seccion) ?? document.createDocumentFragment();
+      const { dom, lineas, gramatica } = publicarTablaDom({ raiz, cuadro: extra.cuadro ?? null });
+      const foco = focoDom(raiz).info;
+      const { APP_STARSEED } = await import("./sesion");
+      return {
+        ancho: dom.cuadro.ancho, alto: dom.cuadro.alto, imagen: null, app: extra.app ?? APP_STARSEED,
+        elementos: lineas, tabla: gramatica, infos: dom.entradas.map((e) => e.info), recortada: dom.recortada, foco,
+        firma: `${lineas.join("\n")}|${foco ? `${foco.role}:${foco.x},${foco.y}:${foco.value ?? ""}` : "-"}`,
+        puntero: extra.cuadro?.puntero ?? null,
+      };
+    }),
+    ejecutor: async (accion, o) => {
+      const ej = control()?.ejecutor;
+      if (!ej) return { ok: false, codigo: "no_target_app", motivo: "la sesión todavía no está lista" };
+      const salida = accion.orden ? salidaDeSeccion(accion.orden, raizDeSeccion(seccion), ej, puntoEn) : null;
+      if (salida) ej.soltarTodo();
+      return salida ?? (extra.ejecutor ?? ejecutorSesionDe(ej))(accion, o);
     },
   };
 }

@@ -344,6 +344,20 @@ export async function obtenerMedios(p: { audio: boolean; video: boolean; microId
         return errorBloqueante({ name: "NoMediaDevices" }, p);
     }
     if (!p.audio && !p.video) return { stream: null, error: null, aviso: null };
+    // BAN1222D · con la ventana oculta WebKit no abre micro ni cámara (getUserMedia espera sin error a que se vea):
+    // una llamada que pide el banco usa medios de prueba; cualquier otra lo deja dicho en el registro.
+    {
+        const mb = await import("@/lib/llamadas/medios-banco");
+        if (mb.paginaOculta()) {
+            if (mb.tocanMediosSinteticos(true)) {
+                const s = mb.crearMediosSinteticos(p.video);
+                anotarLlamada("camara", null, `medios-sinteticos banco ventana-oculta ${s ? `audio=${s.getAudioTracks().length} video=${s.getVideoTracks().length}` : "no-se-pudieron-crear"}`);
+                if (s) return { stream: s, error: null, aviso: null };
+            } else {
+                anotarLlamada("camara", null, "medios-con-ventana-oculta: el sistema puede no abrir micro ni cámara hasta que la ventana se vea");
+            }
+        }
+    }
     const audio = p.audio ? restriccionesAudio(p.microId) : false;
     if (!p.video) {
         try {
