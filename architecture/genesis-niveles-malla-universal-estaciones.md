@@ -140,8 +140,8 @@ sin internet llega con la app nativa.
   audio global del OS (sigue sonando al navegar), con su mini-control.
 - **Audiomorphic**: sesiones de espirales como estaciones, con la configuración completa
   sincronizada y personalizable, y los mismos usuarios en todas las apps y medios.
-- Repos: Omnifrecuencias = `StarSeedSystem/generador_frecuencias` (antes
-  `alexbordongarrigos/omnifrecuencias`), Audiomorphic = su repo; rutas del OS `/omnifrecuencias`,
+- Repos: Omnifrecuencias = `alexbordongarrigos/omnifrecuencias` (único oficial desde
+  2026-12-22; `StarSeedSystem/generador_frecuencias` queda archivado), Audiomorphic = su repo; rutas del OS `/omnifrecuencias`,
   `/audiomorphic`, `/estaciones`, `src/lib/estaciones/*` (ya tiene `malla.ts` y `directo.ts`).
 
 ---

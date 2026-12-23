@@ -37,9 +37,9 @@ describe("AppOficial", () => {
         expect(iframe.getAttribute("src")).toBe("https://omnifrecuencias.vercel.app");
         expect(iframe.getAttribute("allow")).toContain("microphone");
         expect(iframe.hasAttribute("sandbox")).toBe(false);
-        expect(screen.getByText(/Versión oficial en línea · v2\.0\.0 · publicada el 22 sep/)).toBeTruthy();
+        expect(screen.getByText(/Versión oficial en línea · v2\.2\.0 · publicada el 23 dic/)).toBeTruthy();
         expect(screen.getByRole("link", { name: "Código fuente" }).getAttribute("href")).toBe(
-            "https://github.com/StarSeedSystem/generador_frecuencias",
+            "https://github.com/alexbordongarrigos/omnifrecuencias",
         );
         expect(screen.getByRole("status").textContent).toContain("Cargando la versión oficial de Omnifrecuencias");
     });

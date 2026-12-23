@@ -161,7 +161,7 @@ Full guide in [`native/README.md`](native/README.md).
 | App | What it does | Open | Code |
 |---|---|---|---|
 | **Audiomorphic** | Sound → living sacred geometry, VR/AR | [audiomorphic.vercel.app](https://audiomorphic.vercel.app) | [Audiomorphic-AR-app](https://github.com/StarSeedSystem/Audiomorphic-AR-app) |
-| **Omnifrecuencias** | Frequency generator, 3D cymatics, live sessions | [omnifrecuencias.vercel.app](https://omnifrecuencias.vercel.app) | [generador_frecuencias](https://github.com/StarSeedSystem/generador_frecuencias) |
+| **Omnifrecuencias** | Frequency generator, 3D cymatics, live sessions | [omnifrecuencias.vercel.app](https://omnifrecuencias.vercel.app) | [omnifrecuencias](https://github.com/alexbordongarrigos/omnifrecuencias) |
 | **StarSeed Nexus** | Brand & ecosystem portal | [starseed-nexus.vercel.app](https://starseed-nexus.vercel.app) | — |
 | **StarSeed Café** | Community meeting space | [starseed-cafe.vercel.app](https://starseed-cafe.vercel.app) | — |
 | **Astraura 1.58** | Sovereign AI backend (BitNet b1.58) | [astraura.vercel.app](https://astraura.vercel.app) | [astraura](https://github.com/StarSeedSystem/astraura) |
