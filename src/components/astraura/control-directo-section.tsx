@@ -14,7 +14,7 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Download, Lock, MousePointer2, ShieldCheck, Upload, Terminal, RefreshCw } from "lucide-react";
+import { Download, Lock, MousePointer2, ShieldCheck, Upload, Terminal, RefreshCw, BookOpen } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   CAPAS_CONTROL,
@@ -58,6 +58,8 @@ import {
 import { estadoPreparacion } from "@/lib/control-directo/preparacion";
 import { informeDiagnostico, type DatosInforme } from "@/lib/control-directo/informe";
 import { PanelDiagnostico } from "@/components/aurora/control-directo/panel-diagnostico";
+import { GuiaIntroControlDirecto } from "@/components/aurora/control-directo/guia-control-directo";
+import type { EstadoGuiaControl } from "@/lib/control-directo/guia-estado";
 import type { Invocar } from "@/lib/control-directo/puerta-propia";
 import { PuertaNativaPropia } from "./puerta-nativa-propia";
 
@@ -129,6 +131,8 @@ export function ControlDirectoSection({ compact, ahora, alExportar, alHablar, in
     permisos: Awaited<ReturnType<typeof estadoPreparacion>>;
     informe: string;
   } | null>(null);
+  const [guiaAbierta, setGuiaAbierta] = useState(false);
+  const [guiaEstado, setGuiaEstado] = useState<Partial<EstadoGuiaControl>>({});
   const archivoRef = useRef<HTMLInputElement>(null);
   const fecha = useCallback(() => (ahora ? ahora() : new Date().toISOString()), [ahora]);
 
@@ -179,6 +183,32 @@ export function ControlDirectoSection({ compact, ahora, alExportar, alHablar, in
     }
   }, [capasDiagnostico, a.modo]);
 
+  const guardar = useCallback((parche: ParcheAjustesControl) => setA(guardarAjustesControl(parche)), []);
+
+  const alTerminarGuia = useCallback((estado: EstadoGuiaControl) => {
+    setGuiaAbierta(false);
+    setGuiaEstado({});
+    if (estado.fasePrimerUso === "ensayado" || estado.fasePrimerUso === "elegido") {
+      guardar({ primerUso: estado.fasePrimerUso });
+    }
+  }, [guardar]);
+
+  const alCerrarGuia = useCallback((estado: EstadoGuiaControl) => {
+    setGuiaAbierta(false);
+    setGuiaEstado({});
+  }, []);
+
+  const alDiagnosticoDesdeGuia = useCallback((estado: EstadoGuiaControl) => {
+    setGuiaAbierta(false);
+    setGuiaEstado(estado);
+    abrirDiagnostico();
+  }, [abrirDiagnostico]);
+
+  const abrirGuia = useCallback(() => {
+    setGuiaEstado({ paso: "bienvenida" as const });
+    setGuiaAbierta(true);
+  }, []);
+
   useEffect(() => {
     const recargar = () => setA(leerAjustesControl());
     const alStorage = (e: StorageEvent) => { if (e.key === CLAVE_AJUSTES_CONTROL) recargar(); };
@@ -211,8 +241,6 @@ export function ControlDirectoSection({ compact, ahora, alExportar, alHablar, in
     window.addEventListener("keydown", manejarTeclado);
     return () => window.removeEventListener("keydown", manejarTeclado);
   }, [grabandoAtajo, a.atajos.hablar, a.atajos.abrir]);
-
-  const guardar = useCallback((parche: ParcheAjustesControl) => setA(guardarAjustesControl(parche)), []);
 
   /** Subir la salida de una capa: si aparece un receptor externo sin aceptar, primero el aviso. */
   const cambiarCapa = (capa: CapaControl, politica: PoliticaCapa) => {
@@ -305,15 +333,39 @@ export function ControlDirectoSection({ compact, ahora, alExportar, alHablar, in
     );
   }
 
+  let guiaPortal = null;
+  if (guiaAbierta && typeof document !== "undefined") {
+    guiaPortal = createPortal(
+      <GuiaIntroControlDirecto
+        alTerminar={alTerminarGuia}
+        alCerrar={alCerrarGuia}
+        alDiagnostico={alDiagnosticoDesdeGuia}
+        estadoInicial={guiaEstado}
+      />,
+      document.body,
+    );
+  }
+
   return (
     <>
       <div data-testid="ajustes-control-directo" className={cn("space-y-3", compact ? "text-xs" : "text-sm")}>
-        <header className="flex items-start gap-2">
-          <MousePointer2 className="mt-0.5 h-4 w-4 shrink-0 text-cyan-300" aria-hidden="true" />
-          <p className="text-xs opacity-80">
-            Astraura puede actuar en tu pantalla cuando se lo pides. Aquí eliges cómo, con qué modelos, dónde y qué sale de este aparato.
-            {a.primerUso === "pendiente" && " Tu primer uso será un ensayo: verás el plan sin que toque nada."}
-          </p>
+        <header className="flex items-start justify-between gap-2">
+          <div className="flex items-start gap-2 flex-1">
+            <MousePointer2 className="mt-0.5 h-4 w-4 shrink-0 text-cyan-300" aria-hidden="true" />
+            <p className="text-xs opacity-80">
+              Astraura puede actuar en tu pantalla cuando se lo pides. Aquí eliges cómo, con qué modelos, dónde y qué sale de este aparato.
+              {a.primerUso === "pendiente" && " Tu primer uso será un ensayo: verás el plan sin que toque nada."}
+            </p>
+          </div>
+          <button
+            type="button"
+            className={cn(CONTROL, "px-3 shrink-0")}
+            onClick={abrirGuia}
+            aria-label="Ver la introducción al control directo"
+          >
+            <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="ml-1">Ver la introducción</span>
+          </button>
         </header>
 
         <Seccion titulo="Modo por defecto" nota="El primer uso siempre es un ensayo, elijas lo que elijas.">
@@ -637,6 +689,7 @@ export function ControlDirectoSection({ compact, ahora, alExportar, alHablar, in
         </Seccion>
       </div>
       {portal}
+      {guiaPortal}
     </>
   );
 }

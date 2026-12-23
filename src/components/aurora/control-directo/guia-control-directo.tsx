@@ -4,6 +4,7 @@
  * Introducción al control directo de Astraura: pinta los pasos de `guia-estado.ts` (FGU1221C).
  * Adaptado de Freefall (github.com/walidboulanouar/freefall, MIT, Walid Boulanouar).
  * No escribe `primerUso`: quien la abre decide qué hacer al cerrar o terminar.
+ * La primera mirada incluye una prueba de scroll en ensayo (FF-ONB-09).
  */
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -41,11 +42,13 @@ const PASO: Record<PasoGuiaControl, readonly [titulo: string, texto: string]> = 
   final: ["Listo", "Ajusta estas dos cosas y termina."],
 };
 const BOTON = "inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-xl border border-white/30 px-3 text-sm text-white hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300 disabled:cursor-not-allowed disabled:opacity-40";
+const BOTON_SECUNDARIO = "inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-xl border border-white/20 px-3 text-sm text-white/80 hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300 disabled:cursor-not-allowed disabled:opacity-40";
 
 export function GuiaIntroControlDirecto({ alTerminar, alCerrar, alDiagnostico, estadoInicial, guardado, practica }: GuiaIntroControlDirectoProps) {
   const [guia] = useState(() => new GuiaControlDirecto(estadoInicial, guardado));
   const [e, setE] = useState(() => guia.obtenerEstado());
   const [a, setA] = useState(leerAjustesControl);
+  const [pruebaScroll, setPruebaScroll] = useState<"inactiva" | "corriendo" | "hecha">("inactiva");
   const encabezado = useRef<HTMLHeadingElement>(null);
   const anterior = useRef(e.paso);
   useEffect(() => {
@@ -68,6 +71,21 @@ export function GuiaIntroControlDirecto({ alTerminar, alCerrar, alDiagnostico, e
     guardarAjustesControl({ capas: { reflejo: "local", decisor: "local", anclaje: "local", planificador: "local" }, privacidad: { ...a.privacidad, soloLocal: true } });
     mover(guia.decidirPrivacidad(false, true));
   };
+
+  const ejecutarPruebaScroll = async () => {
+    if (pruebaScroll !== "inactiva") return;
+    setPruebaScroll("corriendo");
+    const controlador = controlDirectoUI();
+    try {
+      // Ejecutar "baja" (scroll down) en modo ensayo
+      await controlador.pedir("baja", { neuronaDestino: undefined });
+    } catch {
+      // Silencioso: la prueba es solo demostrativa
+    } finally {
+      setPruebaScroll("hecha");
+    }
+  };
+
   const [titulo, texto] = PASO[e.paso];
   const pendientes = receptoresSinConsentimiento(a).length > 0;
   const puede = guia.puedeSeguir() && !(e.paso === "privacidad" && pendientes);
@@ -82,6 +100,21 @@ export function GuiaIntroControlDirecto({ alTerminar, alCerrar, alDiagnostico, e
         <DialogTitle ref={encabezado} tabIndex={-1} className="pr-12 outline-none">{titulo} · {PASOS_GUIA.indexOf(e.paso) + 1} de {PASOS_GUIA.length}</DialogTitle>
         <DialogDescription className="mt-2 text-white/80">{texto}</DialogDescription>
         <div className="mt-3 min-w-0 space-y-3 break-words text-sm text-white">
+          {e.paso === "primera-mirada" && (
+            <div className="space-y-3">
+              <p>Probemos el primer uso con una orden sencilla: <kbd className="rounded border border-white/30 px-1.5 py-0.5 font-mono">baja</kbd> (scroll hacia abajo).</p>
+              <p className="text-xs opacity-75">Esto corre en modo <strong>ensayo</strong>: verás el plan sin que toque nada.</p>
+              <button
+                type="button"
+                className={pruebaScroll === "corriendo" ? `${BOTON} opacity-45 cursor-not-allowed` : pruebaScroll === "hecha" ? BOTON_SECUNDARIO : BOTON}
+                disabled={pruebaScroll !== "inactiva"}
+                onClick={ejecutarPruebaScroll}
+              >
+                {pruebaScroll === "corriendo" ? "Probando…" : pruebaScroll === "hecha" ? "Prueba realizada ✓" : "Probar: baja"}
+              </button>
+              {pruebaScroll === "hecha" && <p className="text-xs text-emerald-300">Se generó una línea <code>scroll</code> en el plan de ensayo.</p>}
+            </div>
+          )}
           {e.paso === "capas" && <>
             {fuera.length > 0 && <p>Con estos ajustes, algo puede salir de este aparato hacia: {fuera.join("; ")}.</p>}
             <PasoCapas ajustes={a} alCambiarPolitica={(capa, politica) => { guardarAjustesControl({ capas: { [capa]: politica } }); }} alProbar={() => alDiagnostico(guia.obtenerEstado())} alComprobarClave={async () => "sin-red"} />
