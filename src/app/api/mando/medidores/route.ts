@@ -78,6 +78,7 @@ import { medirDisco } from "@/lib/mando/almacenamiento";
 import { discoParaMedidor, medirMemoriaMedidor } from "@/lib/mando/memoria-medidor";
 import { leerPendientes } from "@/lib/mando/publicaciones";
 import { crearReunionCompartida } from "@/lib/mando/reunion-compartida";
+import { edadesDeLecturas, lecturaConReloj } from "@/lib/mando/lectura-con-reloj";
 import { esOpcionAlex, idDeTareaValido, type EstadoRevisorBloqueadas } from "@/lib/mando/bloqueadas";
 import { leerAjustes, leerPropuestas, leerPropuestasConFiltro } from "@/lib/mando/imaginacion-servidor";
 import { leerAmbito, type AmbitoPropuesta } from "@/lib/mando/imaginacion-tipos";
@@ -260,6 +261,11 @@ async function leerCorrecciones(): Promise<Record<string, { estado?: string; not
 async function leerObras(ids: string[]): Promise<Record<string, { rama?: string; archivos?: string[]; ruta?: string }>> {
     const raizWt = process.env.STARSEED_WT || path.join(os.homedir(), "Documents", "starseed-wt");
     const salida: Record<string, { rama?: string; archivos?: string[]; ruta?: string }> = {};
+    let cortadas = 0;
+    const sinRespuesta = (e: unknown): string => {
+        if ((e as { killed?: boolean } | null)?.killed) cortadas += 1; // venció su tope de 3 s
+        return "";
+    };
     await Promise.all(
         ids.slice(0, 12).map(async (id) => {
             const dir = path.join(raizWt, id);
@@ -267,10 +273,10 @@ async function leerObras(ids: string[]): Promise<Record<string, { rama?: string;
                 const [estado, rama] = await Promise.all([
                     correr("git", ["-C", dir, "status", "--short"], { timeout: 3_000, maxBuffer: 400_000 })
                         .then((r) => r.stdout)
-                        .catch(() => ""),
+                        .catch(sinRespuesta),
                     correr("git", ["-C", dir, "branch", "--show-current"], { timeout: 3_000 })
                         .then((r) => r.stdout.trim())
-                        .catch(() => ""),
+                        .catch(sinRespuesta),
                 ]);
                 const archivos = estado
                     .split(/\r?\n/)
@@ -285,6 +291,8 @@ async function leerObras(ids: string[]): Promise<Record<string, { rama?: string;
             }
         }),
     );
+    // Sin nada que enseñar porque git no contestó: es «no se pudo medir», no «no hay obras».
+    if (cortadas > 0 && Object.keys(salida).length === 0) throw new Error("git no contestó a tiempo");
     return salida;
 }
 
@@ -531,20 +539,10 @@ async function almacenamientoCacheado(): Promise<DatosMedidores["almacenamiento"
  * con los trabajadores que anotó `nube-gh.py` al lanzarlos y deja el resultado en disco;
  * aquí solo se lee, sin viajes a la red en la petición del panel.
  */
-async function leerAgentesDeLaNube(tareasPorRun: ReadonlyMap<string, string[]> = new Map()): Promise<AgenteDeLaNube[]> {
-    try {
-        const crudo = await readFile(
-            path.join(RAÍZ, "starseed_memory_root", "mando", "agentes-nube.json"),
-            "utf8",
-        );
-        const d = JSON.parse(crudo) as { runs?: RunDeLaNube[] };
-        // (PDA1012) Las tareas de la tanda de cada run salen de `leerOlasDeLaNube`, que ya lee su
-        // cola: leerla dos veces costaba ~10 s más por refresco con la Mac cargada.
-        const runs: RunDeLaNube[] = (d.runs ?? []).map((r) => ({ ...r, tareas: tareasPorRun.get(String(r.run)) ?? [] }));
-        return agentesDeRunsNube(runs);
-    } catch {
-        return [];
-    }
+async function leerRunsDeLaNube(): Promise<RunDeLaNube[]> {
+    // Si falla, falla: `lecturaConReloj` conserva lo último bueno o dice «sin medir», nunca 0.
+    const crudo = await readFile(path.join(RAÍZ, "starseed_memory_root", "mando", "agentes-nube.json"), "utf8");
+    return (JSON.parse(crudo) as { runs?: RunDeLaNube[] }).runs ?? [];
 }
 
 /** (ALT1022C) Las sesiones de Claude Code en la nube vivas, del registro de su lanzador. */
@@ -573,24 +571,20 @@ async function leerHilosCloudroom(progreso: Record<string, { estado?: unknown; m
  * le mandó `oracle_nodo.py lanzar`). Sin red en la petición. Antes solo podían llegar por el bus de medios
  * de la Mac, donde el A1 no escribe: el medidor «Agentes» no contaba ninguno.
  */
-async function leerAgentesDelA1() {
-    try {
-        const estado = JSON.parse(await readFile(path.join(os.homedir(), ".starseed", "oracle.json"), "utf8")) as unknown;
-        const cola = colaDelA1(estado);
-        let ids: string[] = [];
-        // Solo un nombre de cola, nunca una ruta: el archivo lo escribe otro proceso.
-        if (/^cola-[A-Za-z0-9._-]{1,120}\.json$/.test(cola)) {
-            const ruta = path.join("enjambre", "colas", cola);
-            try {
-                ids = tareasDeCola(JSON.parse(await readFile(path.join(RAÍZ, ruta), "utf8")), ruta).map((t) => t.id);
-            } catch {
-                /* una cola de la bandeja de MetaGenesis no está aquí: se cuentan sus trabajadores sin tareas */
-            }
+async function leerEstadoDelA1(): Promise<{ estado: unknown; ids: string[] }> {
+    const estado = JSON.parse(await readFile(path.join(os.homedir(), ".starseed", "oracle.json"), "utf8")) as unknown;
+    const cola = colaDelA1(estado);
+    let ids: string[] = [];
+    // Solo un nombre de cola, nunca una ruta: el archivo lo escribe otro proceso.
+    if (/^cola-[A-Za-z0-9._-]{1,120}\.json$/.test(cola)) {
+        const ruta = path.join("enjambre", "colas", cola);
+        try {
+            ids = tareasDeCola(JSON.parse(await readFile(path.join(RAÍZ, ruta), "utf8")), ruta).map((t) => t.id);
+        } catch {
+            /* una cola de la bandeja de MetaGenesis no está aquí: se cuentan sus trabajadores sin tareas */
         }
-        return agentesDelA1(estado, ids);
-    } catch {
-        return [];
     }
+    return { estado, ids };
 }
 
 /**
@@ -778,18 +772,28 @@ async function enviosALaNube(): Promise<Record<string, number>> {
     return cuenta;
 }
 
-async function reunir(): Promise<Partial<DatosMedidores>> {
+/**
+ * (POT1223I) Las tres fuentes que la reunión esperaba juntas (de 5 a 87 s), cada una con su reloj: lo
+ * último bueno al momento y el refresco por detrás. Se guarda lo LEÍDO y los agentes se calculan al
+ * usarlo, así un latido caducado no sigue contando porque su lectura sea vieja.
+ */
+const RELOJ_LENTAS = { frescoMs: 10_000, topeMs: 4_000, abandonoMs: 180_000 };
+
+/** Lo reunido y cuándo se midió cada lectura con reloj (`null` = sin medir). */
+type DatosReunidos = Partial<DatosMedidores> & { lecturas?: Record<string, number | null> };
+
+async function reunir(): Promise<DatosReunidos> {
     const inicio = Date.now();
     const tiempos: Record<string, number> = {};
     // Cada fuente se cronometra: si el total pasa de 5 s se dice cuál fue la lenta.
-    const midiendo = <T>(fuente: string, p: Promise<T>): Promise<T> =>
-        p.then((v) => {
-            tiempos[fuente] = Date.now() - inicio;
-            return v;
-        }).catch((e) => {
-            tiempos[fuente] = Date.now() - inicio;
-            throw e;
+    // (POT1223I) Desde que ELLA empieza: contando desde el inicio de la reunión, las de la segunda
+    // oleada cargaban con lo que tardó la primera y salían siempre como las más lentas.
+    const midiendo = <T>(fuente: string, p: Promise<T>): Promise<T> => {
+        const desde = Date.now();
+        return p.finally(() => {
+            tiempos[fuente] = Date.now() - desde;
         });
+    };
     // Oleada 1: todas las fuentes independientes en paralelo y con topes estrictos en las más caras.
     const [
         progreso,
@@ -981,16 +985,27 @@ async function reunir(): Promise<Partial<DatosMedidores>> {
     }
     // Oleada 2: solo las fuentes que dependen de la oleada 1, en paralelo.
     const mapaNube = new Map(olasNube.filter((o) => o.run).map((o) => [String(o.run), o.tareas.map((t) => t.id)] as const));
-    const [obras, historiales, agentesNube, agentesA1, sesionesClaudeNube, hilosCloudroom] = await Promise.all([
-        midiendo("obras", conTope(leerObras(idsVivas), 4_000, {})),
+    const a1PorElBus = latidosDeAqui.some((l) => l.donde === DONDE_ORACLE || /oracle/i.test(String(l.donde ?? "")));
+    const [lecturaObras, historiales, lecturaNube, lecturaA1, sesionesClaudeNube, hilosCloudroom] = await Promise.all([
+        midiendo("obras", lecturaConReloj("obras", () => leerObras(idsVivas), RELOJ_LENTAS)),
         midiendo("historiales", leerHistoriales(idsVivas).catch(() => ({}))),
-        midiendo("agentesNube", leerAgentesDeLaNube(mapaNube).catch(() => [] as AgenteDeLaNube[])),
-        latidosDeAqui.some((l) => l.donde === DONDE_ORACLE || /oracle/i.test(String(l.donde ?? "")))
-            ? Promise.resolve([])
-            : midiendo("agentesA1", leerAgentesDelA1().catch(() => [])),
+        midiendo("agentesNube", lecturaConReloj("agentesNube", leerRunsDeLaNube, RELOJ_LENTAS)),
+        a1PorElBus ? null : midiendo("agentesA1", lecturaConReloj("agentesA1", leerEstadoDelA1, RELOJ_LENTAS)),
         leerSesionesClaudeNube(progreso).catch(() => []),
         leerHilosCloudroom(progreso).catch(() => []),
     ]);
+    const obras = lecturaObras.valor ?? {};
+    // (PDA1012) Las tareas de la tanda de cada run salen de `leerOlasDeLaNube`, que ya lee su
+    // cola: leerla dos veces costaba ~10 s más por refresco con la Mac cargada.
+    const agentesNube: AgenteDeLaNube[] = agentesDeRunsNube(
+        (lecturaNube.valor ?? []).map((r) => ({ ...r, tareas: mapaNube.get(String(r.run)) ?? [] })),
+    );
+    const agentesA1 = lecturaA1?.valor ? agentesDelA1(lecturaA1.valor.estado, lecturaA1.valor.ids) : [];
+    const lecturas: Record<string, number | null> = {
+        obras: lecturaObras.medidoEn,
+        agentesNube: lecturaNube.medidoEn,
+        ...(lecturaA1 ? { agentesA1: lecturaA1.medidoEn } : {}),
+    };
 
     const olasActivas = [...olasDeLaMac(colas, latidosDeAqui), ...olasNube];
     const descripciones: Record<string, string> = {};
@@ -1072,6 +1087,7 @@ async function reunir(): Promise<Partial<DatosMedidores>> {
         enjambrePausado: pausado,
         fila,
         obras,
+        lecturas,
         historiales,
         declarados,
         olasActivas,
@@ -1098,7 +1114,7 @@ const CACHE_MEDIDORES = path.join(os.homedir(), ".starseed", "cache-medidores-ge
 const CACHE_MEDIDORES_DISCO_CADA_MS = 30_000;
 let ultimoGuardadoMedidoresMs = 0;
 
-async function reunirYGuardar(): Promise<Partial<DatosMedidores>> {
+async function reunirYGuardar(): Promise<DatosReunidos> {
     const datos = await reunir();
     const ahora = Date.now();
     if (ahora - ultimoGuardadoMedidoresMs >= CACHE_MEDIDORES_DISCO_CADA_MS) {
@@ -1114,7 +1130,7 @@ async function reunirYGuardar(): Promise<Partial<DatosMedidores>> {
 const reunion = crearReunionCompartida(reunirYGuardar, { esperaMs: 250, obsoletoTrasMs: 90_000 });
 const semillaMedidores = readFile(CACHE_MEDIDORES, "utf8")
     .then((crudo) => {
-        const parsed = JSON.parse(crudo) as { t?: unknown; datos?: Partial<DatosMedidores> };
+        const parsed = JSON.parse(crudo) as { t?: unknown; datos?: DatosReunidos };
         const t = Number(parsed?.t ?? 0);
         if (parsed?.datos && typeof parsed.datos === "object" && Number.isFinite(t) && t > 0) {
             reunion.sembrar(parsed.datos, t);
@@ -1130,6 +1146,16 @@ const CLAVES_RAPIDAS = new Set<ClaveMedidor>([
     "pruebas",
     "almacenamiento", // MED1126A: solo lee capacidades-nodos.json (caché de 60 s)
 ]);
+
+/** «Agentes» dice qué medio está sin medir: sin esto, un medio que no contestó parecería un cero. */
+function conSinMedir(detalle: DetalleMedidor, lecturas: DatosReunidos["lecturas"]): DetalleMedidor {
+    if (detalle.clave !== "agentes") return detalle;
+    const faltan = [
+        lecturas?.agentesNube === null ? "la nube de GitHub" : "",
+        lecturas?.agentesA1 === null ? "el A1 de Oracle" : "",
+    ].filter(Boolean);
+    return faltan.length ? { ...detalle, resumen: `${detalle.resumen} · sin medir: ${faltan.join(" y ")}` } : detalle;
+}
 
 async function aplicarPuertaADatos(
     datosBase: Partial<DatosMedidores>,
@@ -1217,7 +1243,7 @@ export async function GET(peticion: Request): Promise<Response> {
             else if (c === "versiones") detalles[c] = detalleDeMedidor(c, { lanzamientosEstado });
             else if (c === "pruebas") detalles[c] = detalleDeMedidor(c, {});
             else if (c === "almacenamiento") detalles[c] = detalleDeMedidor(c, { almacenamiento });
-            else detalles[c] = detalleDeMedidor(c, datos);
+            else detalles[c] = conSinMedir(detalleDeMedidor(c, datos), turno?.datos?.lecturas);
         }
         return Response.json(
             {
@@ -1227,6 +1253,7 @@ export async function GET(peticion: Request): Promise<Response> {
                 generadoEn: new Date().toISOString(),
                 datosDe,
                 obsoleto: turno ? turno.obsoleto : false,
+                ...(turno?.datos?.lecturas ? { lecturas: edadesDeLecturas(turno.datos.lecturas) } : {}),
                 puerta: resumenDePuerta(puerta, usarPuerta, Date.now()),
             },
             { headers: { "Cache-Control": "no-store" } },
@@ -1303,11 +1330,12 @@ export async function GET(peticion: Request): Promise<Response> {
     }
     return Response.json(
         {
-            detalle: detalleDeMedidor(clave, datos),
+            detalle: conSinMedir(detalleDeMedidor(clave, datos), turno.datos?.lecturas),
             enMarcha: datos.enMarcha ?? null,
             generadoEn: new Date().toISOString(),
             datosDe,
             obsoleto: turno.obsoleto,
+            ...(turno.datos?.lecturas ? { lecturas: edadesDeLecturas(turno.datos.lecturas) } : {}),
             puerta: resumenDePuerta(puerta, usarPuerta, Date.now()),
         },
         { headers: { "Cache-Control": "no-store" } },
