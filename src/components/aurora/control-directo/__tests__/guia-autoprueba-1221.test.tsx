@@ -1,299 +1,122 @@
 /**
- * FGU1221E · Autoprueba de la guía de control directo (FF-ONB-09, FF-ONB-30, FF-APP-46).
- * Adaptado de Freefall (github.com/walidboulanouar/freefall, MIT, Walid Boulanouar):
- * vectores de `app/Tests/FreefallAppTests/FirstLookTests.swift` y `app/Sources/FreefallApp/SelfTest.swift`.
+ * FGU1221E · Primera mirada, «Ver la introducción» y autoprueba de la guía (FF-ONB-09, FF-ONB-30, FF-APP-46).
+ * Adaptado de Freefall (github.com/walidboulanouar/freefall, MIT, Walid Boulanouar): autoprueba y primera mirada.
+ * Casos escritos desde el encargo: falta cotejarlos con los originales.
+ * El controlador y la sesión son los de verdad; son falsas las piezas de fuera (planificador, decisor, red y maquetación).
  */
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ControlDirectoSection } from "@/components/astraura/control-directo-section";
-import { GuiaIntroControlDirecto } from "../guia-control-directo";
+import { crearRegistroBloqueos } from "@/lib/control-directo/bloqueo-agente";
+import { ControladorControlUI, __fijarControlDirectoUI } from "@/lib/control-directo/control-ui";
+import { PASOS_GUIA } from "@/lib/control-directo/guia-estado";
 import { guardarAjustesControl, leerAjustesControl } from "@/lib/control-directo/perfil";
-import { controlDirectoUI, __fijarControlDirectoUI } from "@/lib/control-directo/control-ui";
-import type { ControladorControlUI } from "@/lib/control-directo/control-ui";
-import type { ResultadoSesion } from "@/lib/control-directo/sesion";
-import type { EstadoGuiaControl } from "@/lib/control-directo/guia-estado";
+import type { Planificador } from "@/lib/control-directo/sesion";
 
-vi.mock("@/context/appearance-context", () => ({
-  useAppearance: () => ({ config: { themeStore: { activeMode: "primary" } } }),
-}));
+vi.mock("@/context/appearance-context", () => ({ useAppearance: () => ({ config: { themeStore: { activeMode: "primary" } } }) }));
 
-const boton = (name: string) => screen.getByRole("button", { name });
-const titulo = () => screen.getByRole("heading", { level: 2, name: /·/ }).textContent;
-const botonDesactivado = (name: string) => screen.queryByRole("button", { name });
-const existe = (element: HTMLElement | null) => expect(element).toBeTruthy();
+const ESPERA = { timeout: 10_000 };
+const LISTA = "[data-practica-lista]";
+/** jsdom no maqueta: solo el escenario de práctica tiene sitio. */
+const rectDe = (el: Element): number[] =>
+  el.getAttribute("aria-label") === "Escenario de práctica" ? [10, 10, 300, 240]
+  : el.matches(LISTA) ? [20, 20, 280, 80]
+  : el.matches("[aria-label='Escenario de práctica'] input") ? [20, 120, 280, 44]
+  : el.textContent === "Publicar" ? [20, 180, 100, 44] : [0, 0, 0, 0];
+const red = vi.fn();
+const modelo = vi.fn();
+/** «baja» no necesita ningún modelo: si se le llama, queda anotado. */
+const planificador: Planificador = { generar: async function* () { modelo(); yield "done"; } };
+const mover = vi.fn();
+let controlador: ControladorControlUI;
 
-function crearControladorFalso(): ControladorControlUI {
-  return {
-    abrir: vi.fn(),
-    cerrar: vi.fn(),
-    cambiarModo: vi.fn(),
-    senalar: vi.fn(),
-    elegirModo: vi.fn(),
-    aceptarSalida: vi.fn(),
-    rechazarSalida: vi.fn(),
-    pedir: vi.fn(async (texto: string) => {
-      if (texto === "baja") {
-        return {
-          final: "done",
-          mensaje: "Ensayo completado",
-          plan: [{ indice: 0, linea: "scroll 0 0 0 -400", simulada: true, ejecutada: false, veredicto: "ok" as const }],
-          pendiente: null,
-          dicho: null,
-          resumen: "Scroll de prueba en ensayo",
-          tokens: 0,
-        } as ResultadoSesion;
+beforeEach(() => {
+  localStorage.clear();
+  for (const f of [red, modelo, mover]) f.mockClear();
+  vi.stubGlobal("fetch", red);
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    const [x, y, w, h] = rectDe(this);
+    return { x, y, left: x, top: y, width: w, height: h, right: x + w, bottom: y + h, toJSON: () => ({}) } as DOMRect;
+  });
+  vi.spyOn(Element.prototype, "scrollHeight", "get").mockImplementation(function (this: Element) { return this.matches(LISTA) ? 200 : 0; });
+  vi.spyOn(Element.prototype, "clientHeight", "get").mockImplementation(function (this: Element) { return this.matches(LISTA) ? 80 : 0; });
+  controlador = new ControladorControlUI({
+    objetivo: () => null,
+    extra: {
+      planificador,
+      ejecutor: async () => { mover(); return { ok: true }; },
+      decisor: async () => ({ esParaMi: true, yaHecho: false, esRiesgoso: false, planViejo: false, riesgo: 0 }),
+      bloqueos: crearRegistroBloqueos(),
+      cuadro: { ancho: 800, alto: 600 },
+    },
+  });
+  __fijarControlDirectoUI(controlador);
+});
+afterEach(() => {
+  cleanup();
+  __fijarControlDirectoUI(null);
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+const boton = (name: string) => screen.getByRole<HTMLButtonElement>("button", { name });
+const pulsar = (name: string) => fireEvent.click(boton(name));
+const titulo = () => screen.getByRole("heading", { level: 2, name: / de 10$/ }).textContent;
+const abrirGuia = () => { render(<ControlDirectoSection />); pulsar("Ver la introducción"); };
+const lineaDeEnsayo = () => screen.findByText(/^scroll /, { selector: "code" }, ESPERA);
+
+describe("FGU1221E · introducción al control directo", () => {
+  it("«Ver la introducción» abre la guía en el primer paso, también la segunda vez", () => {
+    abrirGuia();
+    expect(titulo()).toBe("Control directo · 1 de 10");
+    pulsar("Seguir");
+    pulsar("Cerrar");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    pulsar("Ver la introducción");
+    expect(titulo()).toBe("Control directo · 1 de 10");
+  });
+
+  it("«baja» da una línea scroll en ensayo, aunque la persona ya haya elegido un modo que actúa", async () => {
+    guardarAjustesControl({ primerUso: "elegido", conducirPermitido: true, modo: "conducir" });
+    controlador.abrir("programa");
+    controlador.cerrar();
+    expect(controlador.getSnapshot().modo).toBe("conducir");
+    abrirGuia();
+    pulsar("Seguir");
+    pulsar("Prueba: baja");
+    expect((await lineaDeEnsayo()).textContent).toMatch(/^scroll /);
+    const { plan, modo, abierta } = controlador.getSnapshot();
+    expect(plan.filter((l) => l.linea.startsWith("scroll"))).toEqual([expect.objectContaining({ simulada: true, ejecutada: false, origen: "reflejo" })]);
+    for (const f of [mover, modelo, red]) expect(f).not.toHaveBeenCalled();
+    expect([modo, abierta, leerAjustesControl().primerUso]).toEqual(["conducir", false, "elegido"]);
+  });
+
+  it("si algo externo está sin aceptar no prueba nada, lo dice y el primer uso sigue pendiente", async () => {
+    guardarAjustesControl({ capas: { planificador: "externo" } });
+    abrirGuia();
+    pulsar("Seguir");
+    pulsar("Prueba: baja");
+    expect(await screen.findByText(/Antes decide qué puede salir/)).toBeTruthy();
+    expect(controlador.getSnapshot().plan).toEqual([]);
+    expect(leerAjustesControl().primerUso).toBe("pendiente");
+  });
+
+  it("autoprueba: recorre todos los pasos con sus puertas y la práctica, y termina «ensayado»", async () => {
+    abrirGuia();
+    for (const [i, paso] of PASOS_GUIA.entries()) {
+      expect(titulo()).toContain(`${i + 1} de ${PASOS_GUIA.length}`);
+      if (paso === "primera-mirada") { pulsar("Prueba: baja"); await lineaDeEnsayo(); }
+      if (paso === "privacidad") { expect(boton("Seguir").disabled).toBe(true); pulsar("Solo local"); }
+      if (paso === "practica") {
+        fireEvent.click(await screen.findByRole("button", { name: "Abrir la práctica" }, ESPERA));
+        pulsar("1. Ensayar");
+        await screen.findByText(/^Ensayo terminado/, undefined, ESPERA);
+        pulsar("Cerrar");
       }
-      return {
-        final: "done",
-        mensaje: "OK",
-        plan: [],
-        pendiente: null,
-        dicho: null,
-        resumen: "",
-        tokens: 0,
-      } as ResultadoSesion;
-    }),
-    confirmar: vi.fn(),
-    reanudar: vi.fn(),
-    detener: vi.fn(),
-    procesarTranscripcion: vi.fn(),
-    registrarEsc: vi.fn(),
-    registrarEntradaUsuario: vi.fn(),
-    destruir: vi.fn(),
-    establecerAvisos: vi.fn(),
-    limpiarAvisos: vi.fn(),
-    subscribe: vi.fn(() => () => {}),
-    getSnapshot: vi.fn(() => ({
-      abierta: true,
-      origen: "orbe",
-      estado: "inactivo",
-      peticion: "",
-      modo: "ensayo",
-      primerEnsayo: true,
-      eligiendoModo: false,
-      avisoSalida: false,
-      corriendo: false,
-      plan: [],
-      pendiente: null,
-      dicho: null,
-      final: null,
-      mensaje: "",
-      objetivo: null,
-      neurona: { nombre: "test", color: "#007fff" },
-      anuncio: "",
-      cuentaAtras: 10,
-      mostrarCompanero: true,
-      neuronasCuenta: undefined,
-      mostrandoSelector: false,
-      avisoAtajo: null,
-      avisoActualizacion: null,
-    })),
-    registro: { lineas: [], alEvento: vi.fn() },
-    voz: { callar: vi.fn(), dejarDeEscuchar: vi.fn(), hablar: vi.fn(), escuchar: vi.fn(), enEco: vi.fn(() => false) },
-  } as unknown as ControladorControlUI;
-}
-
-function renderConUser(ui: React.ReactElement) {
-  const user = userEvent.setup();
-  render(ui);
-  return { user };
-}
-
-describe("FGU1221E · Guía: primera mirada, autoprueba y botón de introducción", () => {
-  beforeEach(() => {
-    window.localStorage.clear();
-    vi.useFakeTimers();
-    __fijarControlDirectoUI(crearControladorFalso());
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
-    __fijarControlDirectoUI(null);
-    cleanup();
-  });
-
-  describe("Botón «Ver la introducción» en el panel (FF-APP-46)", () => {
-    it("abre la guía en el primer paso (bienvenida)", async () => {
-      const { user } = renderConUser(<ControlDirectoSection />);
-      await user.click(boton("Ver la introducción al control directo"));
-      existe(screen.getByRole("dialog"));
-      expect(titulo()).toContain("Control directo");
-      expect(titulo()).toContain("1 de 10");
-    });
-  });
-
-  describe("Primera mirada: prueba scroll down en ensayo (FF-ONB-09)", () => {
-    it("propone «prueba: baja» y al pulsar genera una línea scroll en ensayo", async () => {
-      const controlador = crearControladorFalso();
-      __fijarControlDirectoUI(controlador);
-      const { user } = renderConUser(
-        <GuiaIntroControlDirecto
-          alTerminar={vi.fn()}
-          alCerrar={vi.fn()}
-          alDiagnostico={vi.fn()}
-          estadoInicial={{ paso: "primera-mirada" }}
-        />
-      );
-
-      existe(screen.getByText(/Probemos el primer uso/i));
-      existe(screen.getByRole("button", { name: "Probar: baja" }));
-
-      await user.click(boton("Probar: baja"));
-
-      await waitFor(() => {
-        existe(screen.getByText("Probando…"));
-      });
-
-      await waitFor(() => {
-        existe(screen.getByText("Prueba realizada ✓"));
-      });
-
-      existe(screen.getByText(/Se generó una línea.*scroll.*en el plan de ensayo/i));
-      expect(controlador.pedir).toHaveBeenCalledWith("baja", expect.any(Object));
-    });
-
-    it("desactiva el botón mientras corre la prueba", async () => {
-      __fijarControlDirectoUI(crearControladorFalso());
-      const { user } = renderConUser(
-        <GuiaIntroControlDirecto
-          alTerminar={vi.fn()}
-          alCerrar={vi.fn()}
-          alDiagnostico={vi.fn()}
-          estadoInicial={{ paso: "primera-mirada" }}
-        />
-      );
-
-      await user.click(boton("Probar: baja"));
-      expect(botonDesactivado("Probando…")).toBeTruthy();
-    });
-  });
-
-  describe("Autoprueba de la guía completa (FF-ONB-30)", () => {
-    it("recorre todos los pasos y termina con primerUso: ensayado", async () => {
-      const controlador = crearControladorFalso();
-      __fijarControlDirectoUI(controlador);
-      const alTerminar = vi.fn();
-      const { user } = renderConUser(
-        <GuiaIntroControlDirecto
-          alTerminar={alTerminar}
-          alCerrar={vi.fn()}
-          alDiagnostico={vi.fn()}
-        />
-      );
-
-      // Paso 1: bienvenida → primera-mirada
-      expect(titulo()).toContain("1 de 10");
-      await user.click(boton("Seguir"));
-      expect(titulo()).toContain("2 de 10");
-      expect(titulo()).toContain("Primera mirada");
-
-      // Paso 2: primera-mirada → capas (ejecutar prueba scroll)
-      await user.click(boton("Probar: baja"));
-      await waitFor(() => existe(screen.getByText("Prueba realizada ✓")));
-      await user.click(boton("Seguir"));
-      expect(titulo()).toContain("3 de 10");
-      expect(titulo()).toContain("Capas");
-
-      // Paso 3: capas → modos
-      await user.click(boton("Seguir"));
-      expect(titulo()).toContain("4 de 10");
-      expect(titulo()).toContain("Modos");
-
-      // Paso 4: modos → seguridad
-      await user.click(boton("Seguir"));
-      expect(titulo()).toContain("5 de 10");
-      expect(titulo()).toContain("Seguridad");
-
-      // Paso 5: seguridad → privacidad
-      await user.click(boton("Seguir"));
-      expect(titulo()).toContain("6 de 10");
-      expect(titulo()).toContain("Privacidad");
-
-      // Paso 6: privacidad - decidir "De acuerdo" (sin receptores pendientes)
-      await user.click(boton("De acuerdo con estos ajustes"));
-      await user.click(boton("Seguir"));
-      expect(titulo()).toContain("7 de 10");
-      expect(titulo()).toContain("Permisos");
-
-      // Paso 7: permisos - saltar
-      await user.click(boton("Saltar por ahora"));
-      expect(titulo()).toContain("8 de 10");
-      expect(titulo()).toContain("Voz");
-
-      // Paso 8: voz → práctica
-      await user.click(boton("Seguir"));
-      expect(titulo()).toContain("9 de 10");
-      expect(titulo()).toContain("Práctica");
-
-      // Paso 9: práctica → final
-      await user.click(boton("Seguir"));
-      expect(titulo()).toContain("10 de 10");
-      expect(titulo()).toContain("Listo");
-
-      // Paso 10: final - terminar
-      await user.click(boton("Terminar"));
-
-      expect(alTerminar).toHaveBeenCalledTimes(1);
-      const estadoFinal = alTerminar.mock.calls[0][0] as EstadoGuiaControl;
-      expect(estadoFinal.fasePrimerUso).toBe("ensayado");
-    });
-
-    it("si se cierra sin terminar, no marca primerUso como ensayado", async () => {
-      __fijarControlDirectoUI(crearControladorFalso());
-      const alCerrar = vi.fn();
-      const { user } = renderConUser(
-        <GuiaIntroControlDirecto
-          alTerminar={vi.fn()}
-          alCerrar={alCerrar}
-          alDiagnostico={vi.fn()}
-        />
-      );
-
-      // Cerrar el diálogo con la X del Dialog (aria-label="Cerrar")
-      const closeButton = screen.getByRole("button", { name: "Cerrar" });
-      await user.click(closeButton);
-      expect(alCerrar).toHaveBeenCalledTimes(1);
-      const estadoCerrado = alCerrar.mock.calls[0][0] as EstadoGuiaControl;
-      expect(estadoCerrado.fasePrimerUso).not.toBe("ensayado");
-    });
-  });
-
-  describe("Integración: panel → guía → autoprueba", () => {
-    it("el botón del panel abre la guía y la autoprueba llega a ensayado", async () => {
-      const controlador = crearControladorFalso();
-      __fijarControlDirectoUI(controlador);
-      const { user } = renderConUser(<ControlDirectoSection />);
-
-      // Abrir la guía desde el panel
-      await user.click(boton("Ver la introducción al control directo"));
-      existe(screen.getByRole("dialog"));
-      expect(titulo()).toContain("1 de 10");
-
-      // Recorrer la guía completa hasta el final
-      for (let i = 1; i <= 9; i++) {
-        if (i === 2) {
-          // En primera-mirada, ejecutar la prueba scroll
-          await user.click(boton("Probar: baja"));
-          await waitFor(() => existe(screen.getByText("Prueba realizada ✓")));
-        }
-        if (i === 6) {
-          // En privacidad, aceptar
-          await user.click(boton("De acuerdo con estos ajustes"));
-        }
-        if (i === 7) {
-          // En permisos, saltar
-          await user.click(boton("Saltar por ahora"));
-        }
-        await user.click(boton("Seguir"));
-        await waitFor(() => expect(titulo()).toContain(`${i + 1} de 10`));
-      }
-
-      // Terminar
-      await user.click(boton("Terminar"));
-
-      // Verificar que primerUso se guardó como ensayado
-      expect(leerAjustesControl().primerUso).toBe("ensayado");
-    });
+      pulsar(paso === "final" ? "Terminar" : paso === "permisos" ? "Saltar por ahora" : "Seguir");
+    }
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(leerAjustesControl().primerUso).toBe("ensayado");
+    for (const f of [mover, modelo, red]) expect(f).not.toHaveBeenCalled();
   });
 });

@@ -13,6 +13,7 @@
  */
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { createPortal } from "react-dom";
 import { Download, Lock, MousePointer2, ShieldCheck, Upload, Terminal, RefreshCw, BookOpen } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -62,6 +63,9 @@ import { GuiaIntroControlDirecto } from "@/components/aurora/control-directo/gui
 import type { EstadoGuiaControl } from "@/lib/control-directo/guia-estado";
 import type { Invocar } from "@/lib/control-directo/puerta-propia";
 import { PuertaNativaPropia } from "./puerta-nativa-propia";
+
+/** La práctica trae el motor del control: se carga solo al llegar a su paso. */
+const EscenarioPractica = dynamic(() => import("@/components/aurora/control-directo/escenario-practica").then((m) => m.EscenarioPractica), { ssr: false });
 
 const ETIQUETA_NIVEL: Record<string, string> = {
   ninguno: "Sin acceso",
@@ -131,8 +135,9 @@ export function ControlDirectoSection({ compact, ahora, alExportar, alHablar, in
     permisos: Awaited<ReturnType<typeof estadoPreparacion>>;
     informe: string;
   } | null>(null);
-  const [guiaAbierta, setGuiaAbierta] = useState(false);
-  const [guiaEstado, setGuiaEstado] = useState<Partial<EstadoGuiaControl>>({});
+  /** Introducción abierta (con el paso donde empieza), y la que espera a que se cierre Diagnóstico. */
+  const [guia, setGuia] = useState<Partial<EstadoGuiaControl> | null>(null);
+  const [guiaEnEspera, setGuiaEnEspera] = useState<EstadoGuiaControl | null>(null);
   const archivoRef = useRef<HTMLInputElement>(null);
   const fecha = useCallback(() => (ahora ? ahora() : new Date().toISOString()), [ahora]);
 
@@ -183,31 +188,12 @@ export function ControlDirectoSection({ compact, ahora, alExportar, alHablar, in
     }
   }, [capasDiagnostico, a.modo]);
 
-  const guardar = useCallback((parche: ParcheAjustesControl) => setA(guardarAjustesControl(parche)), []);
-
-  const alTerminarGuia = useCallback((estado: EstadoGuiaControl) => {
-    setGuiaAbierta(false);
-    setGuiaEstado({});
-    if (estado.fasePrimerUso === "ensayado" || estado.fasePrimerUso === "elegido") {
-      guardar({ primerUso: estado.fasePrimerUso });
-    }
-  }, [guardar]);
-
-  const alCerrarGuia = useCallback((estado: EstadoGuiaControl) => {
-    setGuiaAbierta(false);
-    setGuiaEstado({});
-  }, []);
-
-  const alDiagnosticoDesdeGuia = useCallback((estado: EstadoGuiaControl) => {
-    setGuiaAbierta(false);
-    setGuiaEstado(estado);
-    abrirDiagnostico();
-  }, [abrirDiagnostico]);
-
-  const abrirGuia = useCallback(() => {
-    setGuiaEstado({ paso: "bienvenida" as const });
-    setGuiaAbierta(true);
-  }, []);
+  /** Si Diagnóstico se abrió desde la introducción, al cerrarlo se vuelve al mismo paso. */
+  const cerrarDiagnostico = () => {
+    setDiagnosticoAbierto(false);
+    setGuia(guiaEnEspera);
+    setGuiaEnEspera(null);
+  };
 
   useEffect(() => {
     const recargar = () => setA(leerAjustesControl());
@@ -241,6 +227,8 @@ export function ControlDirectoSection({ compact, ahora, alExportar, alHablar, in
     window.addEventListener("keydown", manejarTeclado);
     return () => window.removeEventListener("keydown", manejarTeclado);
   }, [grabandoAtajo, a.atajos.hablar, a.atajos.abrir]);
+
+  const guardar = useCallback((parche: ParcheAjustesControl) => setA(guardarAjustesControl(parche)), []);
 
   /** Subir la salida de una capa: si aparece un receptor externo sin aceptar, primero el aviso. */
   const cambiarCapa = (capa: CapaControl, politica: PoliticaCapa) => {
@@ -318,7 +306,7 @@ export function ControlDirectoSection({ compact, ahora, alExportar, alHablar, in
         className="ss-capa-modal fixed inset-0 z-[9999] flex justify-center bg-black/50 backdrop-blur-sm"
         role="dialog"
         aria-modal="true"
-        onMouseDown={(e) => { if (e.target === e.currentTarget) setDiagnosticoAbierto(false); }}
+        onMouseDown={(e) => { if (e.target === e.currentTarget) cerrarDiagnostico(); }}
       >
         <PanelDiagnostico
           capas={diagnosticoDatos.capas}
@@ -333,38 +321,18 @@ export function ControlDirectoSection({ compact, ahora, alExportar, alHablar, in
     );
   }
 
-  let guiaPortal = null;
-  if (guiaAbierta && typeof document !== "undefined") {
-    guiaPortal = createPortal(
-      <GuiaIntroControlDirecto
-        alTerminar={alTerminarGuia}
-        alCerrar={alCerrarGuia}
-        alDiagnostico={alDiagnosticoDesdeGuia}
-        estadoInicial={guiaEstado}
-      />,
-      document.body,
-    );
-  }
-
   return (
     <>
       <div data-testid="ajustes-control-directo" className={cn("space-y-3", compact ? "text-xs" : "text-sm")}>
-        <header className="flex items-start justify-between gap-2">
-          <div className="flex items-start gap-2 flex-1">
-            <MousePointer2 className="mt-0.5 h-4 w-4 shrink-0 text-cyan-300" aria-hidden="true" />
-            <p className="text-xs opacity-80">
-              Astraura puede actuar en tu pantalla cuando se lo pides. Aquí eliges cómo, con qué modelos, dónde y qué sale de este aparato.
-              {a.primerUso === "pendiente" && " Tu primer uso será un ensayo: verás el plan sin que toque nada."}
-            </p>
-          </div>
-          <button
-            type="button"
-            className={cn(CONTROL, "px-3 shrink-0")}
-            onClick={abrirGuia}
-            aria-label="Ver la introducción al control directo"
-          >
+        <header className="flex flex-wrap items-start gap-2">
+          <MousePointer2 className="mt-0.5 h-4 w-4 shrink-0 text-cyan-300" aria-hidden="true" />
+          <p className="min-w-0 flex-1 basis-48 text-xs opacity-80">
+            Astraura puede actuar en tu pantalla cuando se lo pides. Aquí eliges cómo, con qué modelos, dónde y qué sale de este aparato.
+            {a.primerUso === "pendiente" && " Tu primer uso será un ensayo: verás el plan sin que toque nada."}
+          </p>
+          <button type="button" className={cn(CONTROL, "inline-flex cursor-pointer items-center gap-1 px-3")} onClick={() => { setGuiaEnEspera(null); setGuia({ paso: "bienvenida" }); }}>
             <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className="ml-1">Ver la introducción</span>
+            Ver la introducción
           </button>
         </header>
 
@@ -689,7 +657,16 @@ export function ControlDirectoSection({ compact, ahora, alExportar, alHablar, in
         </Seccion>
       </div>
       {portal}
-      {guiaPortal}
+      {/* La fase del primer uso la guarda el control tras un ensayo de verdad: leer la guía no cuenta. */}
+      {guia && (
+        <GuiaIntroControlDirecto
+          estadoInicial={guia}
+          practica={<EscenarioPractica />}
+          alTerminar={() => setGuia(null)}
+          alCerrar={() => setGuia(null)}
+          alDiagnostico={(estado) => { setGuia(null); setGuiaEnEspera(estado); void abrirDiagnostico(); }}
+        />
+      )}
     </>
   );
 }
