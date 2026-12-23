@@ -28,6 +28,7 @@ import {
 import type { SaludNeurona, VerificacionNeurona } from "@/lib/mando/neurona";
 import type { EstadoAlmacenamiento } from "@/lib/mando/almacenamiento";
 import { TarjetaAlmacenamiento, TarjetaDrive, TarjetaSwapHonesta } from "@/components/mando/tarjetas-almacenamiento";
+import { PropuestasAlmacenamiento } from "@/components/mando/propuestas-almacenamiento";
 import { PanelBitnet } from "@/components/mando/panel-bitnet";
 import { PanelNodosBitnet } from "@/components/mando/panel-nodos-bitnet";
 
@@ -520,6 +521,8 @@ export function PanelNeurona() {
                     ))}
                 </div>
             )}
+
+            <PropuestasAlmacenamiento />
 
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
                 <TarjetaVerificacion verificacion={salud.verificacion} />
