@@ -262,7 +262,7 @@ localhost), y de otro marco; contesta al marco que preguntó con su origen exact
 La foto que recibe la app no lleva llaves, tokens ni la llave pública (probado). Con `suena: true` el OS se
 silencia en esa pestaña mientras la app dé latidos (12 s) sin pisar el silencio que la persona puso a mano.
 El código y los pasos EXACTOS para el repo de la app: `integraciones-de-codigo/omnifrecuencias/INSTRUCCIONES.md`
-(el repo `StarSeedSystem/generador_frecuencias` no es accesible desde el contenedor; el director lo aplica).
+(el repo `alexbordongarrigos/omnifrecuencias` no es accesible desde el contenedor; el director lo aplica).
 Una prueba del OS importa ese módulo y comprueba que habla lo mismo.
 
 ## 8. Lo que NO hace (y por qué)

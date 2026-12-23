@@ -130,7 +130,7 @@ describe("InstalacionesPendientes", () => {
             {
                 id: "p1",
                 estado: "descargada",
-                extra: { medio: "descarga", archivo: "OmniFrequency.apk", version: "v2.0.0", carpeta: "Descargas del navegador" },
+                extra: { medio: "descarga", archivo: "OmniFrequency.apk", version: "v2.2.0", carpeta: "Descargas del navegador" },
             },
         ]);
     });
