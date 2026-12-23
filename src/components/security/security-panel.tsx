@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { AvisoVpn } from "@/components/connectivity/aviso-vpn";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import {
@@ -58,7 +59,7 @@ type ScopeTarget = { id: string; name: string };
 const LEVELS: { id: SecurityLevel; label: string; blurb: string }[] = [
   { id: "básico", label: "Básico", blurb: "DNS cifrado (DoH), TLS y cifrado E2E de mensajes." },
   { id: "reforzado", label: "Reforzado", blurb: "Añade firewall, fail2ban y cifrado en reposo." },
-  { id: "máximo", label: "Máximo", blurb: "Añade VPN WireGuard y superficie de puertos mínima." },
+  { id: "máximo", label: "Máximo", blurb: "Pide además VPN WireGuard y superficie de puertos mínima." },
 ];
 
 /** Icon per scope for the chips. */
@@ -237,7 +238,7 @@ export default function SecurityPanel() {
     if (ok) {
       setExists(true);
       toast.success("Configuración de seguridad guardada para este ámbito.");
-      setMsg({ kind: "ok", text: "Política guardada. El servidor del cerebro la leerá y aplicará." });
+      setMsg({ kind: "ok", text: "Preferencias guardadas. De momento ningún programa las aplica por ti." });
     } else {
       toast.error("No se pudo guardar la configuración.");
     }
@@ -267,7 +268,7 @@ export default function SecurityPanel() {
       toast.success("Configuración VPN cifrada y guardada en tu bóveda soberana.");
       setMsg({
         kind: "ok",
-        text: `Config «${name}» guardada en la bóveda. El túnel se establece a nivel de dispositivo / servidor del cerebro.`,
+        text: `Config «${name}» guardada en la bóveda. StarSeed OS todavía no la enciende: úsala en la app de tu VPN.`,
       });
     } else {
       toast.error(res.error || "No se pudo guardar en la bóveda.");
@@ -289,7 +290,7 @@ export default function SecurityPanel() {
 Ámbito objetivo: ${scopeLabel}${scope !== "account" ? ` (ref: ${scopeRef || "sin especificar"})` : ""}.
 Config actual: ${JSON.stringify(config)}.
 Niveles disponibles: básico, reforzado, máximo. Proveedores DNS: Cloudflare (1.1.1.1), Quad9, NextDNS, personalizado (DoH). VPN: wireguard/openvpn/none. VPS: tlsOnly, allowedPorts, firewall, fail2ban. Cifrado: messagesE2E, atRest.
-Recuerda la honestidad técnica: StarSeed guarda y aplica la política; el túnel VPN y la imposición de DNS ocurren a nivel de dispositivo / servidor del cerebro (no es una VPN de sistema por sí sola).
+Recuerda la honestidad técnica: StarSeed OS solo guarda estas preferencias; hoy no enciende ninguna VPN, no cambia el DNS ni configura el servidor. Eso se hace en cada aparato o servidor.
 Propón en español, breve y accionable (máx. 6 líneas), la configuración de seguridad recomendada para este ámbito y por qué. Sugiere un nivel (básico/reforzado/máximo) y los ajustes clave de DNS, VPN, VPS y cifrado.`;
       const messages: ChatMessage[] = [{ role: "user", content }];
       const r = await chat({ messages, temperature: 0.5 });
@@ -344,11 +345,10 @@ Propón en español, breve y accionable (máx. 6 líneas), la configuración de 
       <div className="flex items-start gap-2 rounded-xl border border-amber-500/25 bg-amber-950/15 px-3 py-2.5">
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
         <div className="text-[11px] leading-relaxed text-amber-100/85">
-          <span className="font-semibold text-amber-200">Nota honesta.</span> StarSeed{" "}
-          <b>guarda y aplica</b> esta política. El <b>túnel VPN</b> y la <b>imposición de DNS</b> ocurren a nivel del{" "}
-          <b>dispositivo o del servidor del cerebro</b>, que lee esta configuración y la aplica. No es una VPN de
-          sistema por sí sola: aquí defines la política y la referencia a tus credenciales (guardadas cifradas en tu
-          bóveda soberana).
+          <span className="font-semibold text-amber-200">Nota honesta.</span> Esta pantalla <b>guarda tus
+          preferencias</b>, pero hoy ningún programa de StarSeed OS las aplica: no enciende una VPN, no cambia el DNS y
+          no configura tu servidor. Para eso usa los ajustes del aparato o la app de tu VPN. Tus credenciales sí quedan
+          cifradas en tu bóveda soberana.
         </div>
       </div>
 
@@ -531,9 +531,10 @@ Propón en español, breve y accionable (máx. 6 líneas), la configuración de 
         <div className="mb-3 flex items-center gap-2 text-[11px] uppercase tracking-widest text-violet-300/60">
           <Network className="h-3.5 w-3.5" /> VPN
         </div>
+        <AvisoVpn siempre className="mb-3" />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="flex flex-col gap-1">
-            <span className="text-xs text-white/50">Estado</span>
+            <span className="text-xs text-white/50">Preferencia</span>
             <div className="flex h-9 items-center gap-2 rounded-md border border-white/15 bg-black/20 px-3">
               <Switch
                 checked={config.vpn.enabled}
@@ -541,7 +542,7 @@ Propón en español, breve y accionable (máx. 6 líneas), la configuración de 
                   patchVpn({ enabled: v, type: v && config.vpn.type === "none" ? "wireguard" : config.vpn.type })
                 }
               />
-              <span className="text-xs text-white/70">{config.vpn.enabled ? "Activada" : "Desactivada"}</span>
+              <span className="text-xs text-white/70">{config.vpn.enabled ? "Quiero usar VPN" : "Sin VPN"}</span>
             </div>
           </label>
           <label className="flex flex-col gap-1">
@@ -590,7 +591,7 @@ Propón en español, breve y accionable (máx. 6 líneas), la configuración de 
                 <KeyRound className="h-4 w-4" /> {savingVault ? "Guardando…" : "Guardar config en bóveda"}
               </Button>
               <span className="text-[11px] text-white/40">
-                «Conectar» establece el túnel a nivel de dispositivo / servidor del cerebro usando esta referencia.
+                Se guarda para tenerla a mano en tus aparatos. Encenderla se hace en la app de tu VPN.
               </span>
             </div>
           </div>

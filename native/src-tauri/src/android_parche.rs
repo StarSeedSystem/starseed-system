@@ -585,10 +585,11 @@ mod pruebas {
     fn kotlin_apunta_si_la_red_tiene_limite() {
         let arranque = KOTLIN.iter().find(|(n, _)| *n == "ArranqueStarSeed.kt").unwrap().1;
         assert!(arranque.contains("RedMedida.vigilar(app)") && arranque.contains("NET_CAPABILITY_NOT_METERED"));
+        assert!(arranque.contains("NetworkCapabilities.TRANSPORT_VPN")); // VPN1223A
         assert!(PERMISOS.contains(&"android.permission.ACCESS_NETWORK_STATE"));
         let puerta = include_str!("../../servidor-local/puerta.cjs");
         for t in [arranque, puerta] {
-            assert!(t.contains("\"red.json\"") && t.contains("medida"));
+            assert!(t.contains("\"red.json\"") && t.contains("medida") && t.contains("vpn"));
         }
     }
 

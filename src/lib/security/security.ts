@@ -7,9 +7,9 @@
  * cuenta). "Auto inteligente" = Astraura proposes secure, open-source-first
  * defaults; per-scope settings override the global (account) fallback.
  *
- * IMPORTANT (honest scope): StarSeed STORES and APPLIES the policy. VPN tunneling
- * and DNS enforcement happen at the device / brain-server level — the brain server
- * reads this policy and enforces it. This is NOT a system-wide VPN by itself.
+ * IMPORTANT (honest scope): StarSeed only STORES these preferences. Today nothing
+ * reads them to bring up a VPN, change DNS or configure a server (VPN1223A), so the
+ * UI must never say that they are applied.
  *
  * Secrets (VPN configs / credential blobs) are NOT stored here: they live in the
  * sovereign bot vault and are referenced by name (configRef / keyRef).
@@ -265,12 +265,12 @@ export function explain(config: SecurityConfig): string {
 
   if (c.vpn.enabled && c.vpn.type !== "none") {
     lines.push(
-      `VPN: ${c.vpn.type === "wireguard" ? "WireGuard" : "OpenVPN"} activada${
+      `VPN: ${c.vpn.type === "wireguard" ? "WireGuard" : "OpenVPN"} elegida${
         c.vpn.configRef ? ` (config «${c.vpn.configRef}» en tu bóveda)` : " (falta cargar la configuración)"
-      }. El túnel se aplica a nivel de dispositivo / servidor del cerebro.`,
+      }. Se enciende en la app de tu VPN, no desde aquí.`,
     );
   } else {
-    lines.push("VPN: desactivada.");
+    lines.push("VPN: sin elegir.");
   }
 
   const ports = c.vps.allowedPorts.length ? c.vps.allowedPorts.join(", ") : "ninguno";

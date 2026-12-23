@@ -190,6 +190,47 @@ async function conexionMedida(so = process.platform, correrUna = correr, leer = 
   return null;
 }
 
+// VPN1223A · Nombres que ponen a su interfaz las VPN corrientes. En macOS todas usan `utun`, y el sistema también las suyas (sin IPv4).
+const NOMBRE_TUNEL = /^(u?tun|tap|wg|wt\d|tailscale|zt|zerotier|nordlynx|proton|mullvad|ipsec|vti|gpd|cscotun|cloudflarewarp|nebula)/i;
+const ADAPTADOR_TUNEL = /TAP-|Wintun|WireGuard|OpenVPN|Tailscale|ZeroTier|NordLynx|Proton|Mullvad|AnyConnect|PANGP|Fortinet|WARP|\bVPN\b/i;
+
+/**
+ * VPN1223A · ¿Hay una VPN encendida en esta máquina? `salida`: internet sale por ella (true / false / null si el sistema no
+ * lo dice). `privada`: hay una red privada (Tailscale, WireGuard entre nodos…) aunque internet no vaya por ahí.
+ * Se pregunta por dónde se llega a una dirección de fuera y no por la ruta por defecto: WireGuard y OpenVPN la dejan como
+ * estaba y añaden las suyas. Android lo escribe la app (`red.json`). Un módem también usa `ppp`: ahí no se afirma nada.
+ */
+async function vpnActiva(so = process.platform, correrUna = correr, leer = (r) => fs.readFileSync(r, "utf8"), interfaces = () => os.networkInterfaces()) {
+  const ejecutar = async (programa, args) => (await correrUna(programa, args)) || correrUna(programa, args);
+  if (so === "android") {
+    try {
+      const v = JSON.parse(leer(path.join(os.homedir(), "starseed", "red.json"))).vpn;
+      return { salida: typeof v === "boolean" ? v : null, privada: false };
+    } catch {
+      return { salida: null, privada: false };
+    }
+  }
+  const hayPrivada = (menos) => Object.entries(interfaces() || {}).some(([n, l]) => n !== menos && NOMBRE_TUNEL.test(n) && (l || []).some((i) => (i.family === "IPv4" || i.family === 4) && !i.internal));
+  if (so === "win32") {
+    const orden = "$i=(Find-NetRoute -RemoteIPAddress 1.1.1.1 -ErrorAction Stop | Select-Object -First 1).InterfaceIndex; [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces() | ForEach-Object { try { if($_.GetIPProperties().GetIPv4Properties().Index -eq $i){ [string][int]$_.NetworkInterfaceType+'|'+$_.Name+'|'+$_.Description } } catch {} }";
+    const [tipo, nombre, texto] = ((await ejecutar("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", orden])).trim().split(/\r?\n/)[0] || "").split("|");
+    if (!tipo) return { salida: null, privada: hayPrivada() };
+    const tunel = tipo === "53" || tipo === "131" || NOMBRE_TUNEL.test(nombre || "") || ADAPTADOR_TUNEL.test(texto || "");
+    return { salida: tunel ? true : tipo === "23" ? null : false, privada: hayPrivada(nombre) };
+  }
+  let dev = "";
+  if (so === "linux") dev = ((await ejecutar("ip", ["-4", "route", "get", "1.1.1.1"])).match(/ dev (\S+)/) || [])[1] || "";
+  else if (so === "darwin") dev = ((await ejecutar("route", ["-n", "get", "1.1.1.1"])).match(/interface: (\S+)/) || [])[1] || "";
+  if (!dev) return { salida: null, privada: hayPrivada() };
+  let tunel = NOMBRE_TUNEL.test(dev);
+  if (!tunel && so === "linux") {
+    // Con otro nombre, el núcleo dice si es un túnel de programa o de WireGuard.
+    const hay = (archivo, marca) => { try { return marca.test(leer(`/sys/class/net/${dev}/${archivo}`)); } catch { return false; } };
+    tunel = hay("tun_flags", /./) || hay("uevent", /DEVTYPE=wireguard/);
+  }
+  return { salida: tunel ? true : /^ppp/.test(dev) ? null : false, privada: hayPrivada(dev) };
+}
+
 // INT1222-C · Lo mismo que emite cualquier nodo (deploy/internet-gratuito/nodo-linux.sh): por eso basta con mirar la dirección propia.
 const WIFI_GRATUITO = { nombre: "StarSeed Internet Libre", puerta: "10.83.0.1", red: /^10\.83\./ };
 
@@ -691,6 +732,11 @@ function crearPuertaLocal(opts) {
   // INT1222-P · Un «no se sabe» caduca antes: mientras dura, esta neurona no ofrece internet.
   const enWindows = process.platform === "win32";
   let medida = { en: -Infinity, dura: 0, valor: Promise.resolve(null) };
+  let vpn = { en: -Infinity, valor: null }; // VPN1223A
+  const vpnReciente = () => {
+    if (Date.now() - vpn.en > (enWindows ? 60_000 : 15_000)) vpn = { en: Date.now(), valor: (o.vpnActiva || vpnActiva)().catch(() => ({ salida: null, privada: false })) };
+    return vpn.valor;
+  };
   const medidaReciente = () => {
     if (Date.now() - medida.en > medida.dura) {
       const esta = { en: Date.now(), dura: enWindows ? 60_000 : 15_000, valor: null };
@@ -756,6 +802,7 @@ function crearPuertaLocal(opts) {
       if (accion === "estado") return json(resp, 200, { activo, proxy: puertoProxy || null, tuberias: tuberias.size, pagina: hayPaginaViva(), subredes: subredesLocales(o.interfaces).slice(0, 8) /* PTA1108C */, ia: await puertosIaVivos() /* PTA1110A */ });
       if (accion === "antenas") return json(resp, 200, await antenasDelNodo()); // INT1222-I
       if (accion === "conexion") return json(resp, 200, { medida: await medidaReciente() }); // INT1222-E
+      if (accion === "vpn") return json(resp, 200, await vpnReciente()); // VPN1223A
       if (accion === "portal") {
         // INT1222-C
         ponerGratuito(JSON.parse((await leerCuerpo(req, 1024)).toString("utf8") || "{}").activo === true);
@@ -998,4 +1045,4 @@ function habilitada(env) {
   return !(env && String(env.STARSEED_PUERTA) === "0");
 }
 
-module.exports = { PREFIJO, antenasDelNodo, conexionMedida, entrarWifiGratuito, pedirPortal, recordarWifiGratuito, recibeYEmite, ipInterna, resolverSeguro, dentroDeConcesion, subredesLocales, concesionLimpia, crearPuertaLocal, habilitada };
+module.exports = { PREFIJO, antenasDelNodo, conexionMedida, vpnActiva, entrarWifiGratuito, pedirPortal, recordarWifiGratuito, recibeYEmite, ipInterna, resolverSeguro, dentroDeConcesion, subredesLocales, concesionLimpia, crearPuertaLocal, habilitada };

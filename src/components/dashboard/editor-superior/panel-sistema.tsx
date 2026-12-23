@@ -1,15 +1,17 @@
 "use client";
 /**
  * Panel «Sistema»: lo que antes abría la barra lateral en tarjetas flotantes (perfiles, memoria,
- * inteligencia, conexiones, servidores y VPN, ubicación), ahora como un menú en lista vertical
- * con su contenido al lado (debajo, en el móvil). Mismo estado y mismas acciones que antes.
+ * inteligencia, conexiones, red y VPN, ubicación), ahora como un menú en lista vertical
+ * con su contenido al lado (debajo, en el móvil). «Red y VPN» enseña lo que hay de verdad: los interruptores de VPN, Tor y
+ * ZKP y el botón de sincronizar que tuvo no hacían nada (VPN1223A).
  */
 import * as React from "react";
-import { Cpu, Database, Globe, HardDrive, Lock, MapPin, RefreshCw, Shield, User, Wifi, Zap, GitBranch, type LucideIcon } from "lucide-react";
-import { motion } from "framer-motion";
+import Link from "next/link";
+import { ChevronRight, Cpu, Database, Globe, HardDrive, MapPin, RefreshCw, Shield, User, Wifi, Zap, GitBranch, type LucideIcon } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { AvisoVpn } from "@/components/connectivity/aviso-vpn";
 import { cn } from "@/lib/utils";
 import { pildoraFantasma } from "./ui-editor";
 
@@ -40,28 +42,17 @@ export interface PropsSistema {
     onAgente: (a: string) => void;
     servicios: Record<ServicioConexion, boolean>;
     onServicio: (s: ServicioConexion, v: boolean) => void;
-    servidores: string[];
-    onServidor: (id: string) => void;
-    vpn: boolean;
-    onVpn: (v: boolean) => void;
-    tor: boolean;
-    onTor: (v: boolean) => void;
-    zkp: boolean;
-    onZkp: (v: boolean) => void;
-    sincronizando: boolean;
-    progreso: number;
-    onSincronizar: () => void;
     onUbicacion: () => void;
 }
 
-type Seccion = "perfiles" | "memoria" | "ia" | "conexiones" | "servidores";
+type Seccion = "perfiles" | "memoria" | "ia" | "conexiones" | "red";
 
 const SECCIONES: { id: Seccion; etiqueta: string; ayuda: string; icono: LucideIcon; acento: string }[] = [
     { id: "perfiles", etiqueta: "Perfiles", ayuda: "Con qué faceta actúas", icono: User, acento: "#22D3EE" },
     { id: "memoria", etiqueta: "Memoria", ayuda: "Lo que tu Exocórtex recuerda", icono: HardDrive, acento: "#10B981" },
     { id: "ia", etiqueta: "Inteligencia", ayuda: "Proveedor, temperatura y agente", icono: Cpu, acento: "#007FFF" },
     { id: "conexiones", etiqueta: "Conexiones", ayuda: "Servicios enlazados", icono: Wifi, acento: "#7C5CFF" },
-    { id: "servidores", etiqueta: "Servidores y VPN", ayuda: "Por dónde viaja tu tablero", icono: Globe, acento: CARMESI },
+    { id: "red", etiqueta: "Red y VPN", ayuda: "Por dónde sale este aparato", icono: Globe, acento: CARMESI },
 ];
 
 const fila = "flex items-center justify-between gap-3 rounded-xl px-3 py-2.5";
@@ -207,49 +198,30 @@ export function PanelSistema(p: PropsSistema) {
                     </div>
                 )}
 
-                {seccion === "servidores" && (
+                {seccion === "red" && (
                     <div className="space-y-3">
+                        <AvisoVpn siempre className="text-white" />
                         <div className="space-y-1.5">
-                            {[
-                                { id: "vercel", etiqueta: "Servidor principal Vercel" },
-                                { id: "supabase", etiqueta: "Supabase redundante" },
-                                { id: "ipfs", etiqueta: "Nodo IPFS akáshico" },
-                            ].map((s) => {
-                                const activo = p.servidores.includes(s.id);
+                            {([
+                                { ruta: "/servidores", etiqueta: "Servidor de tu cuenta", ayuda: "Dónde se guardan tus preferencias", icono: Database },
+                                { ruta: "/sincronizacion", etiqueta: "Sincronizar archivos", ayuda: "Entre tus aparatos, sin nube", icono: RefreshCw },
+                                { ruta: "/seguridad", etiqueta: "Seguridad", ayuda: "Preferencias de DNS, VPN y cifrado", icono: Shield },
+                            ]).map((s) => {
+                                const Icono = s.icono;
                                 return (
-                                    <button key={s.id} type="button" aria-pressed={activo} onClick={() => p.onServidor(s.id)} className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[13.5px] cursor-pointer transition-colors duration-200 hover:bg-white/[0.05]" style={activo ? pildoraFantasma(CARMESI) : filaEstilo}>
-                                        <span className={cn("size-2 rounded-full", activo ? "bg-red-400 shadow-[0_0_8px_#f87171]" : "bg-white/20")} aria-hidden />
-                                        <span className={activo ? "text-white" : "text-white/65"}>{s.etiqueta}</span>
-                                    </button>
+                                    <Link key={s.ruta} href={s.ruta} className={cn(fila, "cursor-pointer transition-colors duration-200 hover:bg-white/[0.05]")} style={filaEstilo}>
+                                        <span className="flex min-w-0 items-center gap-2.5">
+                                            <Icono className="size-4 shrink-0 text-red-300" aria-hidden />
+                                            <span className="min-w-0">
+                                                <span className="block text-[13.5px] text-white/85">{s.etiqueta}</span>
+                                                <span className="block text-[12px] text-white/55">{s.ayuda}</span>
+                                            </span>
+                                        </span>
+                                        <ChevronRight className="size-4 shrink-0 text-white/40" aria-hidden />
+                                    </Link>
                                 );
                             })}
                         </div>
-                        {([
-                            { etiqueta: "VPN / túnel", icono: Lock, valor: p.vpn, cambiar: p.onVpn },
-                            { etiqueta: "Red Tor / Onion", icono: Globe, valor: p.tor, cambiar: p.onTor },
-                            { etiqueta: "Cifrado ZKP", icono: Shield, valor: p.zkp, cambiar: p.onZkp },
-                        ]).map((o) => {
-                            const Icono = o.icono;
-                            return (
-                                <label key={o.etiqueta} className={cn(fila, "cursor-pointer")} style={filaEstilo}>
-                                    <span className="flex items-center gap-2 text-[13.5px] text-white/85"><Icono className="size-4 text-red-300" aria-hidden /> {o.etiqueta}</span>
-                                    <Switch checked={o.valor} onCheckedChange={o.cambiar} aria-label={o.etiqueta} />
-                                </label>
-                            );
-                        })}
-                        <button
-                            type="button" disabled={p.sincronizando} onClick={p.onSincronizar}
-                            className="ss-redondo inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-full px-4 text-[13px] font-semibold text-white cursor-pointer disabled:cursor-wait"
-                            style={{ background: "linear-gradient(90deg, #DC143Ccc, #FFBF00aa)" }}
-                        >
-                            <RefreshCw className={cn("size-4", p.sincronizando && "animate-spin")} aria-hidden />
-                            {p.sincronizando ? `Sincronizando… ${p.progreso}%` : "Sincronizar y fusionar"}
-                        </button>
-                        {p.sincronizando && (
-                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuenow={p.progreso} aria-valuemin={0} aria-valuemax={100}>
-                                <motion.div className="h-full bg-gradient-to-r from-red-500 to-amber-400" initial={{ width: 0 }} animate={{ width: `${p.progreso}%` }} transition={{ duration: 0.15 }} />
-                            </div>
-                        )}
                     </div>
                 )}
             </section>

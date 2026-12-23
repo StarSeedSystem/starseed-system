@@ -4684,3 +4684,9 @@ su palabra. Contrato: `architecture/reparto-modelos-malla-1222.md` §7 y §8.
 - 11 plantillas de iconos nuevas, 12 estilos para los cuatro menús (juntos o cada uno el suyo), 6 transparencias, 6 tonos oscuros y 6 claros. Cada uno se personaliza, se crea con Astraura, se guarda en la Biblioteca, se publica en la Librería y se importa o exporta como archivo.
 - Lo predeterminado no cambia. Se apoya en la rama `claude/estilos-comun-1222`.
 - Aprendizaje: los paneles leen el estilo por `EstilosContext`; leer `AppearanceContext` directamente rompía las pruebas que simulan la apariencia.
+
+## 2026-12-23 · VPN1223A · Interruptores de VPN honestos y aviso de VPN activa (rama `claude/vpn1223-avisos`)
+
+- Los interruptores de VPN, Tor y ZKP del tablero y su botón de sincronizar no hacían nada: fuera. Seguridad y Navegador dicen que solo guardan la preferencia.
+- La app mide si hay una VPN encendida (`puerta.cjs`, acción `vpn`; Android en `red.json`) y avisa de que puede esconder las neuronas de la misma red. Pide versión nueva de la app; los textos son solo web.
+- Contrato: `architecture/vpn-y-malla-1223.md`.

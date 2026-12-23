@@ -178,7 +178,7 @@ const GROUPS: FeatureGroup[] = [
       { label: "Syncthing", route: "/sincronizacion", blurb: "Sincronización de archivos P2P.", icon: RefreshCw },
       { label: "Proveedor MCP/API", route: "/proveedor", blurb: "Expón tus servicios como proveedor.", icon: Globe },
       { label: "Habilidades", route: "/habilidades", blurb: "Catálogo de habilidades.", icon: Zap },
-      { label: "Seguridad DNS/VPN/VPS", route: "/seguridad", blurb: "Protege tu infraestructura.", icon: ShieldCheck },
+      { label: "Seguridad DNS/VPN/VPS", route: "/seguridad", blurb: "Tus preferencias de seguridad.", icon: ShieldCheck },
     ],
   },
   {
