@@ -6,7 +6,12 @@
     "Ninguna ficha se preinstala: el Linux integrado ya viene dentro del OS y los demás se instalan en el sistema.",
     "apple/container, dockur/windows y budtmo/docker-android ya tenían ficha: no se duplican.",
     "De los programas GPL solo se usa su orden de terminal; el Linux integrado reparte su receta de construcción y los enlaces a sus fuentes (public/otros-sistemas/LICENCIAS.txt).",
-    "WSA-Next no entra: depende de piezas de Microsoft sin mantenimiento."
+    "WSA-Next no entra: depende de piezas de Microsoft sin mantenimiento.",
+    "Lista de Maggasukha del 23-12: omacom/omarchy, atomsprout/vphone-windows, tiann/iDroid y anshpay/simbox ya tenían ficha; Wine, Waydroid y Winlator estaban en esta tanda.",
+    "QEMU se conecta a la app de escritorio. Termux, iSH, UTM, Winlator y Darling se recomiendan como apps aparte. Las demás quedan solo como ficha, con su motivo.",
+    "macOS no se automatiza en aparatos que no son de Apple, porque su licencia no lo permite. Los sistemas que se instalan borrando el aparato (Brunch, LineageOS, GrapheneOS) tampoco.",
+    "BlissOS no tiene un repositorio principal que seguir: queda sin ficha. Su imagen .iso para ordenador puede abrirse con QEMU (sin probar).",
+    "wasmdroid (tanda 1213) es el candidato para abrir .apk dentro de la página en cualquier sistema: falta medir peso y velocidad."
   ],
   "licencias_verificadas": {
     "copy/v86": "BSD-2-Clause (archivo de licencia del repo en 3d290f2, leído el 2026-12-23)",
@@ -14,7 +19,30 @@
     "wine-mirror/wine": "LGPL-2.1-or-later (archivo de licencia del repo en 8233e7e, leído el 2026-12-23)",
     "waydroid/waydroid": "GPL-3.0 (archivo de licencia del repo en 1.6.3, leído el 2026-12-23)",
     "brunodev85/winlator": "LGPL-2.1 (archivo de licencia del repo en v11.3.0, leído el 2026-12-23)",
-    "danoon2/Boxedwine": "GPL-2.0 (archivo de licencia del repo en 3835636, leído el 2026-12-23)"
+    "danoon2/Boxedwine": "GPL-2.0 (archivo de licencia del repo en 3835636, leído el 2026-12-23)",
+    "qemu/qemu": "GPL-2.0 (leído en el repo en 096b068, 2026-12-23)",
+    "utmapp/UTM": "Apache-2.0 (leído en el repo en v5.0.9-2, 2026-12-23)",
+    "ish-app/ish": "GPL-3.0 (leído en el repo en 35bf43d, 2026-12-23)",
+    "termux/termux-app": "GPL-3.0-only (leído en el repo en v0.118.3, 2026-12-23)",
+    "termux/proot-distro": "GPL-3.0 (leído en el repo en v5.12.0, 2026-12-23)",
+    "darlinghq/darling": "GPL-3.0 (leído en el repo en v0.1.20260608, 2026-12-23)",
+    "bottlesdevs/Bottles": "GPL-3.0 (leído en el repo en d91af85, 2026-12-23)",
+    "ValveSoftware/Proton": "BSD-3-Clause (leído en el repo en proton-11.0-3, 2026-12-23)",
+    "ptitSeb/box64": "MIT (leído en el repo en v0.4.5-2, 2026-12-23)",
+    "winapps-org/winapps": "Licencias mezcladas (leído en el repo en a8daa90, 2026-12-23)",
+    "microsoft/WSL": "MIT (leído en el repo en 3.1.0, 2026-12-23)",
+    "89luca89/distrobox": "GPL-3.0 (leído en el repo en 1.8.2.6, 2026-12-23)",
+    "containers/toolbox": "Apache-2.0 (leído en el repo en 0.4, 2026-12-23)",
+    "lxc/incus": "Apache-2.0 (leído en el repo en v7.8.0, 2026-12-23)",
+    "alpinelinux/aports": "Sin licencia declarada en la raíz del repo (v20261128, revisado el 2026-12-23)",
+    "sebanc/brunch": "GPL-3.0 (leído en el repo en r154-stable-20261010, 2026-12-23)",
+    "LineageOS/android": "Sin licencia declarada en la raíz del repo (8f999e2, revisado el 2026-12-23)",
+    "GrapheneOS/platform_manifest": "Sin licencia declarada en la raíz del repo (93619cb, revisado el 2026-12-23)",
+    "ntdevlabs/tiny11builder": "Sin licencia declarada en la raíz del repo (38f7ab6, revisado el 2026-12-23)",
+    "Atlas-OS/Atlas": "GPL-3.0 (leído en el repo en v0.6.2, 2026-12-23)",
+    "dockur/macos": "MIT (leído en el repo en v3.12, 2026-12-23)",
+    "kholia/OSX-KVM": "Sin licencia declarada en la raíz del repo (4c378a4, revisado el 2026-12-23)",
+    "acidanthera/OpenCorePkg": "BSD-3-Clause (leído en el repo en 1.0.8, 2026-12-23)"
   },
   "paquetes": [
     {
@@ -282,6 +310,986 @@
         "ram_gb": null,
         "vram_gb": null,
         "fuente": "README y licencia del repo."
+      }
+    },
+    {
+      "id": "lib-qemu-qemu",
+      "repo": "qemu/qemu",
+      "nombre": "QEMU",
+      "titulo": "Un ordenador simulado para arrancar otro sistema entero",
+      "kind": "tool",
+      "icono": "Monitor",
+      "grupo": "compatibilidad",
+      "canal": "commits",
+      "licencia": "GPL-2.0",
+      "version_actual": "096b068",
+      "fecha_version": "2026-12-22",
+      "estado": "activo",
+      "actividad": "Repo leído el 2026-12-23 · 096b068 (2026-12-22) · GPL-2.0",
+      "area": [
+        "compatibilidad",
+        "apps",
+        "libreria",
+        "sistemas"
+      ],
+      "efecto": "HERRAMIENTA-AGENTE",
+      "preinstalar": "manual",
+      "claude": false,
+      "gratis": true,
+      "gratis_motivo": "Código libre (GPL-2.0).",
+      "corre_aqui": false,
+      "que_es": "Simula un ordenador completo y arranca en él Linux, Windows u otros sistemas desde una imagen. GitHub: https://github.com/qemu/qemu",
+      "nota": "En la app de StarSeed OS para Mac, Windows y Linux abre imágenes .iso, .img y .qcow2 en una ventana aparte, sin internet y sin modificar la imagen.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace. QEMU se instala en el aparato; la app lo encuentra sola y solo usa su orden de terminal. Sin aceleración del procesador va lento, por ejemplo con un sistema de Intel en un Mac con chip Apple.",
+      "requisitos": {
+        "so": [
+          "Linux",
+          "macOS",
+          "Windows"
+        ],
+        "arquitecturas": [
+          "arm64",
+          "x86_64"
+        ],
+        "ram_gb": null,
+        "vram_gb": null,
+        "fuente": "README, licencia y prueba propia de las tres clases de imagen con QEMU 8.2.2."
+      }
+    },
+    {
+      "id": "lib-utmapp-utm",
+      "repo": "utmapp/UTM",
+      "nombre": "UTM",
+      "titulo": "Ordenadores simulados con ventanas y botones, en Mac, iPhone y iPad",
+      "kind": "tool",
+      "icono": "Monitor",
+      "grupo": "compatibilidad",
+      "canal": "releases",
+      "licencia": "Apache-2.0",
+      "version_actual": "v5.0.9-2",
+      "fecha_version": "2026-11-18",
+      "estado": "activo",
+      "actividad": "Repo leído el 2026-12-23 · v5.0.9-2 (2026-11-18) · Apache-2.0",
+      "area": [
+        "compatibilidad",
+        "apps",
+        "libreria",
+        "sistemas",
+        "ios"
+      ],
+      "efecto": "HERRAMIENTA-AGENTE",
+      "preinstalar": "manual",
+      "claude": false,
+      "gratis": true,
+      "gratis_motivo": "Código libre (Apache-2.0).",
+      "corre_aqui": false,
+      "que_es": "Interfaz sencilla sobre QEMU para crear y abrir máquinas virtuales. GitHub: https://github.com/utmapp/UTM",
+      "nota": "StarSeed OS la recomienda para abrir imágenes de sistema en iPhone y iPad (UTM SE, en la tienda de Apple) y como alternativa a QEMU en Mac.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace. Es una app aparte: la imagen se abre desde ella. En iPhone y iPad va lenta, porque Apple no deja acelerar la simulación.",
+      "requisitos": {
+        "so": [
+          "macOS",
+          "iOS",
+          "iPadOS"
+        ],
+        "arquitecturas": [
+          "arm64",
+          "x86_64"
+        ],
+        "ram_gb": null,
+        "vram_gb": null,
+        "fuente": "README y archivos de licencia del repo."
+      }
+    },
+    {
+      "id": "lib-ish-app-ish",
+      "repo": "ish-app/ish",
+      "nombre": "iSH",
+      "titulo": "Una terminal de Linux en iPhone y iPad",
+      "kind": "tool",
+      "icono": "Terminal",
+      "grupo": "compatibilidad",
+      "canal": "commits",
+      "licencia": "GPL-3.0",
+      "version_actual": "35bf43d",
+      "fecha_version": "2026-12-05",
+      "estado": "activo",
+      "actividad": "Repo leído el 2026-12-23 · 35bf43d (2026-12-05) · GPL-3.0",
+      "area": [
+        "compatibilidad",
+        "apps",
+        "libreria",
+        "linux",
+        "ios"
+      ],
+      "efecto": "HERRAMIENTA-AGENTE",
+      "preinstalar": "manual",
+      "claude": false,
+      "gratis": true,
+      "gratis_motivo": "Código libre (GPL-3.0).",
+      "corre_aqui": false,
+      "que_es": "Terminal de Alpine Linux que emula un procesador de Intel de 32 bits dentro de una app de la tienda de Apple. GitHub: https://github.com/ish-app/ish",
+      "nota": "StarSeed OS la recomienda en iPhone y iPad para quien quiera conservar programas de Linux instalados. Para abrir un archivo suelto ya está el Linux integrado.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace. Es una app aparte, solo de terminal.",
+      "requisitos": {
+        "so": [
+          "iOS",
+          "iPadOS"
+        ],
+        "arquitecturas": [
+          "arm64"
+        ],
+        "ram_gb": null,
+        "vram_gb": null,
+        "fuente": "README y archivos de licencia del repo."
+      }
+    },
+    {
+      "id": "lib-termux-termux-app",
+      "repo": "termux/termux-app",
+      "nombre": "Termux",
+      "titulo": "Una terminal de Linux en Android, a velocidad completa",
+      "kind": "tool",
+      "icono": "Terminal",
+      "grupo": "compatibilidad",
+      "canal": "releases",
+      "licencia": "GPL-3.0-only",
+      "version_actual": "v0.118.3",
+      "fecha_version": "2026-12-20",
+      "estado": "activo",
+      "actividad": "Repo leído el 2026-12-23 · v0.118.3 (2026-12-20) · GPL-3.0-only",
+      "area": [
+        "compatibilidad",
+        "apps",
+        "libreria",
+        "linux",
+        "android"
+      ],
+      "efecto": "HERRAMIENTA-AGENTE",
+      "preinstalar": "manual",
+      "claude": false,
+      "gratis": true,
+      "gratis_motivo": "Código libre (GPL-3.0-only).",
+      "corre_aqui": false,
+      "que_es": "Terminal con cientos de programas de Linux preparados para Android, sin permisos de administrador. GitHub: https://github.com/termux/termux-app",
+      "nota": "StarSeed OS la recomienda en Android para programas de Linux de 64 bits hechos para el chip del teléfono.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace. Es una app aparte. Un programa de Linux cualquiera puede no funcionar si no se preparó para Android.",
+      "requisitos": {
+        "so": [
+          "Android 7+"
+        ],
+        "arquitecturas": [
+          "arm64",
+          "x86_64"
+        ],
+        "ram_gb": null,
+        "vram_gb": null,
+        "fuente": "README y archivos de licencia del repo."
+      }
+    },
+    {
+      "id": "lib-termux-proot-distro",
+      "repo": "termux/proot-distro",
+      "nombre": "PRoot Distro",
+      "titulo": "Debian, Ubuntu o Alpine dentro de Termux",
+      "kind": "tool",
+      "icono": "Terminal",
+      "grupo": "compatibilidad",
+      "canal": "releases",
+      "licencia": "GPL-3.0",
+      "version_actual": "v5.12.0",
+      "fecha_version": "2026-12-22",
+      "estado": "activo",
+      "actividad": "Repo leído el 2026-12-23 · v5.12.0 (2026-12-22) · GPL-3.0",
+      "area": [
+        "compatibilidad",
+        "apps",
+        "libreria",
+        "linux",
+        "android"
+      ],
+      "efecto": "HERRAMIENTA-AGENTE",
+      "preinstalar": "manual",
+      "claude": false,
+      "gratis": true,
+      "gratis_motivo": "Código libre (GPL-3.0).",
+      "corre_aqui": false,
+      "que_es": "Instala distribuciones de Linux dentro de Termux sin permisos de administrador. GitHub: https://github.com/termux/proot-distro",
+      "nota": "Complemento de Termux para los programas de Linux que no funcionan directamente en Android.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace. Necesita Termux. StarSeed OS no lo llama: se usa desde su terminal.",
+      "requisitos": {
+        "so": [
+          "Android con Termux"
+        ],
+        "arquitecturas": [
+          "arm64",
+          "x86_64"
+        ],
+        "ram_gb": null,
+        "vram_gb": null,
+        "fuente": "README y archivos de licencia del repo."
+      }
+    },
+    {
+      "id": "lib-darlinghq-darling",
+      "repo": "darlinghq/darling",
+      "nombre": "Darling",
+      "titulo": "Programas de Mac de terminal en Linux, sin usar macOS",
+      "kind": "tool",
+      "icono": "Terminal",
+      "grupo": "compatibilidad",
+      "canal": "releases",
+      "licencia": "GPL-3.0",
+      "version_actual": "v0.1.20260608",
+      "fecha_version": "2026-12-23",
+      "estado": "activo",
+      "actividad": "Repo leído el 2026-12-23 · v0.1.20260608 (2026-12-23) · GPL-3.0",
+      "area": [
+        "compatibilidad",
+        "apps",
+        "libreria",
+        "mac",
+        "linux"
+      ],
+      "efecto": "HERRAMIENTA-AGENTE",
+      "preinstalar": "manual",
+      "claude": false,
+      "gratis": true,
+      "gratis_motivo": "Código libre (GPL-3.0).",
+      "corre_aqui": false,
+      "que_es": "Traduce lo que pide un programa de Mac a lo que entiende Linux, como Wine con los de Windows. GitHub: https://github.com/darlinghq/darling",
+      "nota": "StarSeed OS lo recomienda en Linux cuando el archivo es de Mac (.dmg o .pkg).",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace. Las apps de Mac con ventanas aún casi no funcionan. Cada programa sigue teniendo su propia licencia.",
+      "requisitos": {
+        "so": [
+          "Linux"
+        ],
+        "arquitecturas": [
+          "arm64",
+          "x86_64"
+        ],
+        "ram_gb": null,
+        "vram_gb": null,
+        "fuente": "README y archivos de licencia del repo."
+      }
+    },
+    {
+      "id": "lib-bottlesdevs-bottles",
+      "repo": "bottlesdevs/Bottles",
+      "nombre": "Bottles",
+      "titulo": "Programas de Windows en Linux, cada uno en su espacio",
+      "kind": "tool",
+      "icono": "AppWindow",
+      "grupo": "compatibilidad",
+      "canal": "commits",
+      "licencia": "GPL-3.0",
+      "version_actual": "d91af85",
+      "fecha_version": "2026-12-22",
+      "estado": "activo",
+      "actividad": "Repo leído el 2026-12-23 · d91af85 (2026-12-22) · GPL-3.0",
+      "area": [
+        "compatibilidad",
+        "apps",
+        "libreria",
+        "windows"
+      ],
+      "efecto": "HERRAMIENTA-AGENTE",
+      "preinstalar": "manual",
+      "claude": false,
+      "gratis": true,
+      "gratis_motivo": "Código libre (GPL-3.0).",
+      "corre_aqui": false,
+      "que_es": "Interfaz para preparar Wine y Proton con lo que necesita cada programa. GitHub: https://github.com/bottlesdevs/Bottles",
+      "nota": "Alternativa cuando un programa de Windows no abre con Wine tal cual.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace. StarSeed OS no lo llama: abre los .exe con Wine directamente. Se usa por su cuenta.",
+      "requisitos": {
+        "so": [
+          "Linux"
+        ],
+        "arquitecturas": [
+          "x86_64"
+        ],
+        "ram_gb": null,
+        "vram_gb": null,
+        "fuente": "README y archivos de licencia del repo."
+      }
+    },
+    {
+      "id": "lib-valvesoftware-proton",
+      "repo": "ValveSoftware/Proton",
+      "nombre": "Proton",
+      "titulo": "Juegos de Windows en Linux con Steam",
+      "kind": "tool",
+      "icono": "Gamepad2",
+      "grupo": "compatibilidad",
+      "canal": "releases",
+      "licencia": "BSD-3-Clause",
+      "version_actual": "proton-11.0-3",
+      "fecha_version": "2026-11-20",
+      "estado": "activo",
+      "actividad": "Repo leído el 2026-12-23 · proton-11.0-3 (2026-11-20) · BSD-3-Clause",
+      "area": [
+        "compatibilidad",
+        "apps",
+        "libreria",
+        "windows",
+        "juegos"
+      ],
+      "efecto": "HERRAMIENTA-AGENTE",
+      "preinstalar": "manual",
+      "claude": false,
+      "gratis": true,
+      "gratis_motivo": "Código libre (BSD-3-Clause).",
+      "corre_aqui": false,
+      "que_es": "Versión de Wine de Valve, con los gráficos adaptados para juegos. GitHub: https://github.com/ValveSoftware/Proton",
+      "nota": "Para juegos de Windows que Wine no mueve bien.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace. Está pensado para usarse desde Steam: StarSeed OS no lo llama. Sus piezas tienen varias licencias (LICENSE.proton).",
+      "requisitos": {
+        "so": [
+          "Linux"
+        ],
+        "arquitecturas": [
+          "x86_64"
+        ],
+        "ram_gb": null,
+        "vram_gb": null,
+        "fuente": "README y archivos de licencia del repo."
+      }
+    },
+    {
+      "id": "lib-ptitseb-box64",
+      "repo": "ptitSeb/box64",
+      "nombre": "Box64",
+      "titulo": "Programas de Linux de Intel en procesadores ARM",
+      "kind": "tool",
+      "icono": "Binary",
+      "grupo": "compatibilidad",
+      "canal": "releases",
+      "licencia": "MIT",
+      "version_actual": "v0.4.5-2",
+      "fecha_version": "2026-12-22",
+      "estado": "activo",
+      "actividad": "Repo leído el 2026-12-23 · v0.4.5-2 (2026-12-22) · MIT",
+      "area": [
+        "compatibilidad",
+        "apps",
+        "libreria",
+        "linux"
+      ],
+      "efecto": "HERRAMIENTA-AGENTE",
+      "preinstalar": "manual",
+      "claude": false,
+      "gratis": true,
+      "gratis_motivo": "Código libre (MIT).",
+      "corre_aqui": false,
+      "que_es": "Traduce sobre la marcha los programas de Linux de 64 bits de Intel para procesadores ARM. GitHub: https://github.com/ptitSeb/box64",
+      "nota": "Es la pieza con la que Winlator abre programas de Windows en teléfonos. Útil también en nodos con chip ARM.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace. StarSeed OS no lo llama: se usa dentro de Winlator o en un Linux ARM.",
+      "requisitos": {
+        "so": [
+          "Linux ARM64"
+        ],
+        "arquitecturas": [
+          "arm64"
+        ],
+        "ram_gb": null,
+        "vram_gb": null,
+        "fuente": "README y archivos de licencia del repo."
+      }
+    },
+    {
+      "id": "lib-winapps-org-winapps",
+      "repo": "winapps-org/winapps",
+      "nombre": "WinApps",
+      "titulo": "Apps de Windows en ventanas sueltas dentro de Linux",
+      "kind": "tool",
+      "icono": "AppWindow",
+      "grupo": "compatibilidad",
+      "canal": "commits",
+      "licencia": "Licencias mezcladas",
+      "version_actual": "a8daa90",
+      "fecha_version": "2026-11-26",
+      "estado": "activo",
+      "actividad": "Repo leído el 2026-12-23 · a8daa90 (2026-11-26) · Licencias mezcladas",
+      "area": [
+        "compatibilidad",
+        "apps",
+        "libreria",
+        "windows"
+      ],
+      "efecto": "HERRAMIENTA-AGENTE",
+      "preinstalar": "manual",
+      "claude": false,
+      "gratis": true,
+      "gratis_motivo": "Se descarga gratis; no todo su código es libre.",
+      "corre_aqui": false,
+      "que_es": "Enseña en Linux las apps de un Windows que corre en una máquina virtual. GitHub: https://github.com/winapps-org/winapps",
+      "nota": "Solo como referencia: es la vía para programas que Wine no abre, como los de oficina recientes.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace. Necesita un Windows completo con su licencia en una máquina virtual. Parte del código original no es software libre, así que StarSeed OS no lo integra.",
+      "requisitos": {
+        "so": [
+          "Linux"
+        ],
+        "arquitecturas": [
+          "x86_64"
+        ],
+        "ram_gb": null,
+        "vram_gb": null,
+        "fuente": "README y archivos de licencia del repo."
+      }
+    },
+    {
+      "id": "lib-microsoft-wsl",
+      "repo": "microsoft/WSL",
+      "nombre": "WSL",
+      "titulo": "Linux dentro de Windows, hecho por Microsoft",
+      "kind": "tool",
+      "icono": "Container",
+      "grupo": "compatibilidad",
+      "canal": "releases",
+      "licencia": "MIT",
+      "version_actual": "3.1.0",
+      "fecha_version": "2026-12-23",
+      "estado": "activo",
+      "actividad": "Repo leído el 2026-12-23 · 3.1.0 (2026-12-23) · MIT",
+      "area": [
+        "compatibilidad",
+        "apps",
+        "libreria",
+        "linux",
+        "windows"
+      ],
+      "efecto": "HERRAMIENTA-AGENTE",
+      "preinstalar": "manual",
+      "claude": false,
+      "gratis": true,
+      "gratis_motivo": "Código libre (MIT).",
+      "corre_aqui": false,
+      "que_es": "Corre Linux y sus contenedores dentro de Windows. GitHub: https://github.com/microsoft/WSL",
+      "nota": "Trae el contenedor que usa la app de StarSeed OS en Windows para abrir programas de Linux.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace. Se activa una vez en el aparato, desde la terminal: «wsl --install».",
+      "requisitos": {
+        "so": [
+          "Windows 10",
+          "Windows 11"
+        ],
+        "arquitecturas": [
+          "arm64",
+          "x86_64"
+        ],
+        "ram_gb": null,
+        "vram_gb": null,
+        "fuente": "README y archivos de licencia del repo."
+      }
+    },
+    {
+      "id": "lib-89luca89-distrobox",
+      "repo": "89luca89/distrobox",
+      "nombre": "Distrobox",
+      "titulo": "Cualquier distribución de Linux dentro de la tuya",
+      "kind": "tool",
+      "icono": "Boxes",
+      "grupo": "compatibilidad",
+      "canal": "releases",
+      "licencia": "GPL-3.0",
+      "version_actual": "1.8.2.6",
+      "fecha_version": "2026-12-15",
+      "estado": "activo",
+      "actividad": "Repo leído el 2026-12-23 · 1.8.2.6 (2026-12-15) · GPL-3.0",
+      "area": [
+        "compatibilidad",
+        "apps",
+        "libreria",
+        "linux",
+        "contenedores"
+      ],
+      "efecto": "HERRAMIENTA-AGENTE",
+      "preinstalar": "manual",
+      "claude": false,
+      "gratis": true,
+      "gratis_motivo": "Código libre (GPL-3.0).",
+      "corre_aqui": false,
+      "que_es": "Crea contenedores de otras distribuciones, integrados con tu escritorio. GitHub: https://github.com/89luca89/distrobox",
+      "nota": "Para tener de forma permanente programas de otra distribución, también con ventanas.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace. Comparte tu carpeta personal con el contenedor: no aísla. Por eso StarSeed OS usa Podman directamente para abrir archivos.",
+      "requisitos": {
+        "so": [
+          "Linux"
+        ],
+        "arquitecturas": [
+          "arm64",
+          "x86_64"
+        ],
+        "ram_gb": null,
+        "vram_gb": null,
+        "fuente": "README y archivos de licencia del repo."
+      }
+    },
+    {
+      "id": "lib-containers-toolbox",
+      "repo": "containers/toolbox",
+      "nombre": "Toolbx",
+      "titulo": "Entornos de Linux de quita y pon para trabajar",
+      "kind": "tool",
+      "icono": "Boxes",
+      "grupo": "compatibilidad",
+      "canal": "releases",
+      "licencia": "Apache-2.0",
+      "version_actual": "0.4",
+      "fecha_version": "2026-11-24",
+      "estado": "activo",
+      "actividad": "Repo leído el 2026-12-23 · 0.4 (2026-11-24) · Apache-2.0",
+      "area": [
+        "compatibilidad",
+        "apps",
+        "libreria",
+        "linux",
+        "contenedores"
+      ],
+      "efecto": "HERRAMIENTA-AGENTE",
+      "preinstalar": "manual",
+      "claude": false,
+      "gratis": true,
+      "gratis_motivo": "Código libre (Apache-2.0).",
+      "corre_aqui": false,
+      "que_es": "Entornos de terminal sobre Podman, para probar herramientas sin tocar el sistema. GitHub: https://github.com/containers/toolbox",
+      "nota": "Para quien desarrolla en Fedora y similares.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace. Accede a tu carpeta personal y no promete seguridad: StarSeed OS no lo usa para abrir archivos.",
+      "requisitos": {
+        "so": [
+          "Linux"
+        ],
+        "arquitecturas": [
+          "arm64",
+          "x86_64"
+        ],
+        "ram_gb": null,
+        "vram_gb": null,
+        "fuente": "README y archivos de licencia del repo."
+      }
+    },
+    {
+      "id": "lib-lxc-incus",
+      "repo": "lxc/incus",
+      "nombre": "Incus",
+      "titulo": "Contenedores y máquinas virtuales para servidores",
+      "kind": "tool",
+      "icono": "Server",
+      "grupo": "compatibilidad",
+      "canal": "releases",
+      "licencia": "Apache-2.0",
+      "version_actual": "v7.8.0",
+      "fecha_version": "2026-12-21",
+      "estado": "activo",
+      "actividad": "Repo leído el 2026-12-23 · v7.8.0 (2026-12-21) · Apache-2.0",
+      "area": [
+        "compatibilidad",
+        "apps",
+        "libreria",
+        "linux",
+        "contenedores"
+      ],
+      "efecto": "HERRAMIENTA-AGENTE",
+      "preinstalar": "manual",
+      "claude": false,
+      "gratis": true,
+      "gratis_motivo": "Código libre (Apache-2.0).",
+      "corre_aqui": false,
+      "que_es": "Administra sistemas completos en contenedores o máquinas virtuales, con red y copias. GitHub: https://github.com/lxc/incus",
+      "nota": "Candidato para los nodos: un nodo con Incus podría prestar sistemas enteros a las demás neuronas.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace. Pide administrador y configuración de servidor: demasiado para abrir un archivo. No está integrado.",
+      "requisitos": {
+        "so": [
+          "Linux"
+        ],
+        "arquitecturas": [
+          "arm64",
+          "x86_64"
+        ],
+        "ram_gb": null,
+        "vram_gb": null,
+        "fuente": "README y archivos de licencia del repo."
+      }
+    },
+    {
+      "id": "lib-alpinelinux-aports",
+      "repo": "alpinelinux/aports",
+      "nombre": "Alpine Linux",
+      "titulo": "El Linux más ligero: recetas de todos sus programas",
+      "kind": "tool",
+      "icono": "Package",
+      "grupo": "compatibilidad",
+      "canal": "releases",
+      "licencia": "Sin licencia declarada",
+      "version_actual": "v20261128",
+      "fecha_version": "2026-12-23",
+      "estado": "activo",
+      "actividad": "Repo leído el 2026-12-23 · v20261128 (2026-12-23) · Sin licencia declarada",
+      "area": [
+        "compatibilidad",
+        "apps",
+        "libreria",
+        "linux"
+      ],
+      "efecto": "HERRAMIENTA-AGENTE",
+      "preinstalar": "manual",
+      "claude": false,
+      "gratis": true,
+      "gratis_motivo": "Se puede leer y usar gratis; el repo no declara una licencia general.",
+      "corre_aqui": false,
+      "que_es": "Recetas con las que se construyen los programas de Alpine Linux, una distribución mínima. GitHub: https://github.com/alpinelinux/aports",
+      "nota": "La base ligera de referencia. Una imagen .iso de Alpine se abre con QEMU desde StarSeed OS.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace. El repo no trae una licencia general: cada programa tiene la suya.",
+      "requisitos": {
+        "so": [
+          "Linux"
+        ],
+        "arquitecturas": [
+          "arm64",
+          "x86_64"
+        ],
+        "ram_gb": null,
+        "vram_gb": null,
+        "fuente": "README y archivos de licencia del repo."
+      }
+    },
+    {
+      "id": "lib-sebanc-brunch",
+      "repo": "sebanc/brunch",
+      "nombre": "Brunch",
+      "titulo": "ChromeOS en ordenadores que no lo traen",
+      "kind": "tool",
+      "icono": "HardDrive",
+      "grupo": "compatibilidad",
+      "canal": "releases",
+      "licencia": "GPL-3.0",
+      "version_actual": "r154-stable-20261010",
+      "fecha_version": "2026-10-10",
+      "estado": "activo",
+      "actividad": "Repo leído el 2026-12-23 · r154-stable-20261010 (2026-10-10) · GPL-3.0",
+      "area": [
+        "compatibilidad",
+        "apps",
+        "libreria",
+        "sistemas"
+      ],
+      "efecto": "HERRAMIENTA-AGENTE",
+      "preinstalar": "manual",
+      "claude": false,
+      "gratis": true,
+      "gratis_motivo": "Código libre (GPL-3.0).",
+      "corre_aqui": false,
+      "que_es": "Prepara la imagen de ChromeOS para arrancar en ordenadores corrientes. GitHub: https://github.com/sebanc/brunch",
+      "nota": "Solo como referencia para revivir ordenadores: no sirve para abrir archivos.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace. Se instala en un disco o en una partición y puede borrar datos. StarSeed OS no lo automatiza.",
+      "requisitos": {
+        "so": [
+          "Ordenador con UEFI"
+        ],
+        "arquitecturas": [
+          "x86_64"
+        ],
+        "ram_gb": null,
+        "vram_gb": null,
+        "fuente": "README y archivos de licencia del repo."
+      }
+    },
+    {
+      "id": "lib-lineageos-android",
+      "repo": "LineageOS/android",
+      "nombre": "LineageOS",
+      "titulo": "Android libre para teléfonos y tabletas",
+      "kind": "tool",
+      "icono": "Package",
+      "grupo": "compatibilidad",
+      "canal": "commits",
+      "licencia": "Sin licencia declarada",
+      "version_actual": "8f999e2",
+      "fecha_version": "2026-12-12",
+      "estado": "activo",
+      "actividad": "Repo leído el 2026-12-23 · 8f999e2 (2026-12-12) · Sin licencia declarada",
+      "area": [
+        "compatibilidad",
+        "apps",
+        "libreria",
+        "android",
+        "sistemas"
+      ],
+      "efecto": "HERRAMIENTA-AGENTE",
+      "preinstalar": "manual",
+      "claude": false,
+      "gratis": true,
+      "gratis_motivo": "Se puede leer y usar gratis; el repo no declara una licencia general.",
+      "corre_aqui": false,
+      "que_es": "Lista de piezas para construir LineageOS, un Android libre y sin apps añadidas. GitHub: https://github.com/LineageOS/android",
+      "nota": "El Android de Waydroid se basa en él: es lo que corre al abrir un .apk en Linux.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace. Instalarlo en un teléfono cambia su sistema y borra sus datos: StarSeed OS no lo automatiza. Este repo es solo la lista de piezas y no declara una licencia general.",
+      "requisitos": {
+        "so": [
+          "Android"
+        ],
+        "arquitecturas": [
+          "arm64",
+          "x86_64"
+        ],
+        "ram_gb": null,
+        "vram_gb": null,
+        "fuente": "README y archivos de licencia del repo."
+      }
+    },
+    {
+      "id": "lib-grapheneos-platform-manifest",
+      "repo": "GrapheneOS/platform_manifest",
+      "nombre": "GrapheneOS",
+      "titulo": "Android reforzado en privacidad y seguridad",
+      "kind": "tool",
+      "icono": "ShieldCheck",
+      "grupo": "compatibilidad",
+      "canal": "commits",
+      "licencia": "Sin licencia declarada",
+      "version_actual": "93619cb",
+      "fecha_version": "2026-12-20",
+      "estado": "activo",
+      "actividad": "Repo leído el 2026-12-23 · 93619cb (2026-12-20) · Sin licencia declarada",
+      "area": [
+        "compatibilidad",
+        "apps",
+        "libreria",
+        "android",
+        "sistemas"
+      ],
+      "efecto": "HERRAMIENTA-AGENTE",
+      "preinstalar": "manual",
+      "claude": false,
+      "gratis": true,
+      "gratis_motivo": "Se puede leer y usar gratis; el repo no declara una licencia general.",
+      "corre_aqui": false,
+      "que_es": "Lista de piezas para construir GrapheneOS. GitHub: https://github.com/GrapheneOS/platform_manifest",
+      "nota": "Solo como referencia para quien quiera un teléfono más privado.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace. Solo para teléfonos Pixel. Instalarlo borra el teléfono: StarSeed OS no lo automatiza. Este repo es solo la lista de piezas y no declara una licencia general.",
+      "requisitos": {
+        "so": [
+          "Teléfonos Pixel"
+        ],
+        "arquitecturas": [
+          "arm64"
+        ],
+        "ram_gb": null,
+        "vram_gb": null,
+        "fuente": "README y archivos de licencia del repo."
+      }
+    },
+    {
+      "id": "lib-ntdevlabs-tiny11builder",
+      "repo": "ntdevlabs/tiny11builder",
+      "nombre": "tiny11 builder",
+      "titulo": "Crear un Windows 11 más ligero desde la imagen oficial",
+      "kind": "tool",
+      "icono": "HardDrive",
+      "grupo": "compatibilidad",
+      "canal": "commits",
+      "licencia": "Sin licencia declarada",
+      "version_actual": "38f7ab6",
+      "fecha_version": "2026-10-30",
+      "estado": "activo",
+      "actividad": "Repo leído el 2026-12-23 · 38f7ab6 (2026-10-30) · Sin licencia declarada",
+      "area": [
+        "compatibilidad",
+        "apps",
+        "libreria",
+        "windows",
+        "sistemas"
+      ],
+      "efecto": "HERRAMIENTA-AGENTE",
+      "preinstalar": "manual",
+      "claude": false,
+      "gratis": true,
+      "gratis_motivo": "Se puede leer y usar gratis; el repo no declara una licencia general.",
+      "corre_aqui": false,
+      "que_es": "Guion que quita apps de la imagen oficial de Windows 11 para que ocupe menos. GitHub: https://github.com/ntdevlabs/tiny11builder",
+      "nota": "La imagen que crea puede abrirse con QEMU desde StarSeed OS.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace. Necesitas tu propia licencia de Windows. La variante «Core» quita las actualizaciones y el antivirus: solo para pruebas. El repo no declara licencia, así que StarSeed OS solo enlaza.",
+      "requisitos": {
+        "so": [
+          "Windows 11"
+        ],
+        "arquitecturas": [
+          "arm64",
+          "x86_64"
+        ],
+        "ram_gb": null,
+        "vram_gb": null,
+        "fuente": "README y archivos de licencia del repo."
+      }
+    },
+    {
+      "id": "lib-atlas-os-atlas",
+      "repo": "Atlas-OS/Atlas",
+      "nombre": "Atlas",
+      "titulo": "Windows ajustado para ir más rápido",
+      "kind": "tool",
+      "icono": "Gauge",
+      "grupo": "compatibilidad",
+      "canal": "releases",
+      "licencia": "GPL-3.0",
+      "version_actual": "v0.6.2",
+      "fecha_version": "2026-12-01",
+      "estado": "activo",
+      "actividad": "Repo leído el 2026-12-23 · v0.6.2 (2026-12-01) · GPL-3.0",
+      "area": [
+        "compatibilidad",
+        "apps",
+        "libreria",
+        "windows",
+        "sistemas"
+      ],
+      "efecto": "HERRAMIENTA-AGENTE",
+      "preinstalar": "manual",
+      "claude": false,
+      "gratis": true,
+      "gratis_motivo": "Código libre (GPL-3.0).",
+      "corre_aqui": false,
+      "que_es": "Ajustes para un Windows ya instalado: menos procesos de fondo y menos datos enviados. GitHub: https://github.com/Atlas-OS/Atlas",
+      "nota": "Solo como referencia para aligerar un ordenador con Windows.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace. Necesitas tu licencia de Windows y permite desactivar protecciones como el antivirus. Cambia el sistema entero: StarSeed OS no lo automatiza.",
+      "requisitos": {
+        "so": [
+          "Windows 10",
+          "Windows 11"
+        ],
+        "arquitecturas": [
+          "arm64",
+          "x86_64"
+        ],
+        "ram_gb": null,
+        "vram_gb": null,
+        "fuente": "README y archivos de licencia del repo."
+      }
+    },
+    {
+      "id": "lib-dockur-macos",
+      "repo": "dockur/macos",
+      "nombre": "macOS en un contenedor",
+      "titulo": "macOS en una máquina virtual dentro de Docker",
+      "kind": "tool",
+      "icono": "Container",
+      "grupo": "compatibilidad",
+      "canal": "releases",
+      "licencia": "MIT",
+      "version_actual": "v3.12",
+      "fecha_version": "2026-09-28",
+      "estado": "activo",
+      "actividad": "Repo leído el 2026-12-23 · v3.12 (2026-09-28) · MIT",
+      "area": [
+        "compatibilidad",
+        "apps",
+        "libreria",
+        "mac",
+        "contenedores"
+      ],
+      "efecto": "HERRAMIENTA-AGENTE",
+      "preinstalar": "manual",
+      "claude": false,
+      "gratis": true,
+      "gratis_motivo": "Código libre (MIT).",
+      "corre_aqui": false,
+      "que_es": "Descarga macOS y lo arranca en una máquina virtual dentro de un contenedor. GitHub: https://github.com/dockur/macos",
+      "nota": "Solo como referencia para quien tenga un aparato de Apple con Linux.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace. La licencia de macOS solo permite usarlo en aparatos de Apple: StarSeed OS no lo ofrece en los demás. Necesita Linux con KVM.",
+      "requisitos": {
+        "so": [
+          "Linux con KVM"
+        ],
+        "arquitecturas": [
+          "x86_64"
+        ],
+        "ram_gb": null,
+        "vram_gb": null,
+        "fuente": "README y archivos de licencia del repo."
+      }
+    },
+    {
+      "id": "lib-kholia-osx-kvm",
+      "repo": "kholia/OSX-KVM",
+      "nombre": "OSX-KVM",
+      "titulo": "Guía para macOS en una máquina virtual de Linux",
+      "kind": "tool",
+      "icono": "Monitor",
+      "grupo": "compatibilidad",
+      "canal": "commits",
+      "licencia": "Sin licencia declarada",
+      "version_actual": "4c378a4",
+      "fecha_version": "2026-01-26",
+      "estado": "activo",
+      "actividad": "Repo leído el 2026-12-23 · 4c378a4 (2026-01-26) · Sin licencia declarada",
+      "area": [
+        "compatibilidad",
+        "apps",
+        "libreria",
+        "mac",
+        "sistemas"
+      ],
+      "efecto": "HERRAMIENTA-AGENTE",
+      "preinstalar": "manual",
+      "claude": false,
+      "gratis": true,
+      "gratis_motivo": "Se puede leer y usar gratis; el repo no declara una licencia general.",
+      "corre_aqui": false,
+      "que_es": "Instrucciones y archivos para arrancar macOS con QEMU en Linux. GitHub: https://github.com/kholia/OSX-KVM",
+      "nota": "Solo como referencia para quien tenga un aparato de Apple con Linux.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace. La licencia de macOS solo permite usarlo en aparatos de Apple: StarSeed OS no lo ofrece en los demás. El repo no declara licencia.",
+      "requisitos": {
+        "so": [
+          "Linux con KVM"
+        ],
+        "arquitecturas": [
+          "x86_64"
+        ],
+        "ram_gb": null,
+        "vram_gb": null,
+        "fuente": "README y archivos de licencia del repo."
+      }
+    },
+    {
+      "id": "lib-acidanthera-opencorepkg",
+      "repo": "acidanthera/OpenCorePkg",
+      "nombre": "OpenCore",
+      "titulo": "Arranque para macOS",
+      "kind": "tool",
+      "icono": "HardDrive",
+      "grupo": "compatibilidad",
+      "canal": "releases",
+      "licencia": "BSD-3-Clause",
+      "version_actual": "1.0.8",
+      "fecha_version": "2026-12-22",
+      "estado": "activo",
+      "actividad": "Repo leído el 2026-12-23 · 1.0.8 (2026-12-22) · BSD-3-Clause",
+      "area": [
+        "compatibilidad",
+        "apps",
+        "libreria",
+        "mac",
+        "sistemas"
+      ],
+      "efecto": "HERRAMIENTA-AGENTE",
+      "preinstalar": "manual",
+      "claude": false,
+      "gratis": true,
+      "gratis_motivo": "Código libre (BSD-3-Clause).",
+      "corre_aqui": false,
+      "que_es": "Programa de arranque que prepara un ordenador o una máquina virtual para iniciar macOS. GitHub: https://github.com/acidanthera/OpenCorePkg",
+      "nota": "Útil para alargar la vida de Macs antiguos; es también la pieza de arranque de las máquinas virtuales de macOS.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace. La licencia de macOS solo permite usarlo en aparatos de Apple. Una mala configuración puede dejar el ordenador sin arrancar: StarSeed OS no lo automatiza.",
+      "requisitos": {
+        "so": [
+          "macOS"
+        ],
+        "arquitecturas": [
+          "x86_64"
+        ],
+        "ram_gb": null,
+        "vram_gb": null,
+        "fuente": "README y archivos de licencia del repo."
       }
     }
   ]

@@ -19,10 +19,18 @@ pub enum Motor {
     Docker,
     Wine,
     Waydroid,
+    Qemu,
 }
 
-pub const MOTORES: [Motor; 6] =
-    [Motor::ContenedorApple, Motor::ContenedorWindows, Motor::Podman, Motor::Docker, Motor::Wine, Motor::Waydroid];
+pub const MOTORES: [Motor; 7] = [
+    Motor::ContenedorApple,
+    Motor::ContenedorWindows,
+    Motor::Podman,
+    Motor::Docker,
+    Motor::Wine,
+    Motor::Waydroid,
+    Motor::Qemu,
+];
 
 impl Motor {
     pub fn id(self) -> &'static str {
@@ -33,6 +41,7 @@ impl Motor {
             Motor::Docker => "docker",
             Motor::Wine => "wine",
             Motor::Waydroid => "waydroid",
+            Motor::Qemu => "qemu",
         }
     }
 
@@ -58,6 +67,9 @@ impl Motor {
             ],
             (Motor::Wine, "linux") => &["/usr/bin/wine", "/usr/local/bin/wine", "/opt/wine-stable/bin/wine"],
             (Motor::Waydroid, "linux") => &["/usr/bin/waydroid"],
+            (Motor::Qemu, "macos") => &["/opt/homebrew/bin/qemu-system-x86_64", "/usr/local/bin/qemu-system-x86_64"],
+            (Motor::Qemu, "linux") => &["/usr/bin/qemu-system-x86_64", "/usr/local/bin/qemu-system-x86_64"],
+            (Motor::Qemu, "windows") => &["C:\\Program Files\\qemu\\qemu-system-x86_64.exe"],
             _ => &[],
         }
     }
@@ -69,7 +81,13 @@ impl Motor {
 
     /// ¿Se le corta la red al programa? `container` de Apple no documenta cómo hacerlo, así que no se promete.
     pub fn sin_red(self) -> bool {
-        matches!(self, Motor::Podman | Motor::Docker | Motor::ContenedorWindows)
+        matches!(self, Motor::Podman | Motor::Docker | Motor::ContenedorWindows | Motor::Qemu)
+    }
+
+    /// ¿Abre el archivo donde está, en vez de una copia? Una imagen de sistema pesa varios GB: QEMU la usa solo
+    /// para leer y lo que cambie dentro se descarta al cerrar.
+    pub fn sin_copia(self) -> bool {
+        self == Motor::Qemu
     }
 }
 
@@ -114,8 +132,31 @@ pub fn arquitectura_elf(b: &[u8]) -> Option<&'static str> {
     }
 }
 
+/// El archivo de imagen tal y como lo entiende QEMU. Lleva siempre el formato escrito: si QEMU lo adivinara, una
+/// imagen podría hacerse pasar por otro formato y señalar a otros archivos del aparato.
+fn unidad_qemu(ruta: &str, cabecera: &[u8]) -> Result<String, String> {
+    let archivo = ruta.replace(',', ",,");
+    if termina(ruta, ".iso") {
+        return Ok(format!("file={archivo},format=raw,media=cdrom,readonly=on"));
+    }
+    if termina(ruta, ".img") {
+        return Ok(format!("file={archivo},format=raw,snapshot=on"));
+    }
+    if !(termina(ruta, ".qcow2") && cabecera.len() >= 72 && cabecera.starts_with(b"QFI\xfb")) {
+        return Err("QEMU solo abre imágenes de sistema (.iso, .img y .qcow2).".into());
+    }
+    let base = cabecera[8..16].iter().any(|b| *b != 0);
+    // Bit 2 de las características incompatibles (versión 3): los datos están en otro archivo.
+    let datos_fuera = cabecera[7] >= 3 && cabecera.get(79).map_or(true, |b| b & 4 != 0);
+    if base || datos_fuera {
+        return Err("Esta imagen depende de otro archivo del aparato y no se abre por seguridad.".into());
+    }
+    Ok(format!("file={archivo},format=qcow2,snapshot=on"))
+}
+
 /// Las órdenes que se lanzan, en orden, sin pasar nunca por una terminal: el nombre del archivo viaja siempre
 /// como un argumento suelto. `carpeta` es la de intercambio de ESTA apertura, lo único que ve el contenedor.
+/// Con los motores `sin_copia`, `nombre` es la ruta completa del archivo.
 pub fn ordenes(motor: Motor, carpeta: &str, nombre: &str, cabecera: &[u8]) -> Result<Vec<Vec<String>>, String> {
     let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
     match motor {
@@ -134,6 +175,15 @@ pub fn ordenes(motor: Motor, carpeta: &str, nombre: &str, cabecera: &[u8]) -> Re
             }
             let ruta = format!("{}/{}", carpeta.trim_end_matches('/'), nombre);
             Ok(vec![s(&["app", "install", &ruta]), s(&["show-full-ui"])])
+        }
+        Motor::Qemu => {
+            let unidad = unidad_qemu(nombre, cabecera)?;
+            // Prueba la aceleración de cada sistema y, si no la hay, emula el procesador.
+            Ok(vec![s(&[
+                "-name", "StarSeed OS", "-machine", "q35", "-accel", "kvm", "-accel", "hvf", "-accel",
+                "whpx,kernel-irqchip=off", "-accel", "tcg", "-cpu", "max", "-m", "2048", "-nic", "none", "-usb",
+                "-device", "usb-tablet", "-drive", &unidad,
+            ])])
         }
         _ => {
             let arq = arquitectura_elf(cabecera);
@@ -172,11 +222,12 @@ pub fn aviso(motor: Motor, origen: &str, sistema: &str) -> String {
     let que = match motor {
         Motor::Wine => "Wine traduce el programa de Windows para este aparato. No lo aísla: podrá leer y cambiar tus archivos, como cualquier programa que instales.",
         Motor::Waydroid => "La app se instala en el Android de Waydroid, aparte de este sistema.",
+        Motor::Qemu => "El sistema de la imagen arranca en un ordenador simulado, sin ver tus archivos. La imagen no se modifica: lo que hagas dentro se pierde al cerrar la ventana.",
         _ => "El programa corre en un Linux aparte y solo ve una copia de este archivo.",
     };
     let red = if motor.sin_red() { " No tendrá internet." } else { " Podrá usar internet." };
     let baja = match motor {
-        Motor::Wine | Motor::Waydroid => "",
+        Motor::Wine | Motor::Waydroid | Motor::Qemu => "",
         Motor::ContenedorApple if sistema == "macos" => "\n\nLa primera vez se descargan el Linux de Debian y su núcleo.",
         _ => "\n\nLa primera vez se descarga el Linux de Debian (unos 30 MB).",
     };
@@ -257,6 +308,32 @@ mod pruebas {
         assert!(ordenes(Motor::Waydroid, "/x", "a.apk", b"no").is_err());
         assert_eq!(ordenes(Motor::Waydroid, "/x/", "a.apk", b"PK\x03\x04").unwrap()[0], ["app", "install", "/x/a.apk"]);
         assert!(ordenes(Motor::Docker, "/x", "g", b"#!/bin/sh\n").is_ok());
+    }
+
+    #[test]
+    fn qemu_arranca_la_imagen_sin_red_sin_tocarla_y_sin_adivinar_el_formato() {
+        let o = ordenes(Motor::Qemu, "/x", "/iso/a, b.iso", b"").unwrap();
+        assert_eq!(o[0].last().unwrap(), "file=/iso/a,, b.iso,format=raw,media=cdrom,readonly=on");
+        assert!(o[0].windows(2).any(|w| w == ["-nic", "none"]));
+        assert!(ordenes(Motor::Qemu, "/x", "/d.IMG", b"").unwrap()[0].last().unwrap().ends_with("format=raw,snapshot=on"));
+        assert!(ordenes(Motor::Qemu, "/x", "/a.exe", b"MZ").is_err());
+        assert!(Motor::Qemu.sin_copia() && !Motor::Podman.sin_copia());
+        assert!(aviso(Motor::Qemu, "a.iso", "macos").contains("No tendrá internet"));
+    }
+
+    #[test]
+    fn qemu_rechaza_un_qcow2_que_senala_a_otro_archivo() {
+        let mut q = vec![0u8; 80];
+        q[..8].copy_from_slice(b"QFI\xfb\0\0\0\x03");
+        let abre = |b: &[u8]| ordenes(Motor::Qemu, "/x", "/d.qcow2", b);
+        assert!(abre(&q).unwrap()[0].last().unwrap().ends_with("format=qcow2,snapshot=on"));
+        assert!(abre(&q[..75]).is_err());
+        assert!(abre(b"otra cosa").is_err());
+        let mut base = q.clone();
+        base[14] = 2;
+        assert!(abre(&base).is_err());
+        q[79] = 4;
+        assert!(abre(&q).is_err());
     }
 
     #[test]

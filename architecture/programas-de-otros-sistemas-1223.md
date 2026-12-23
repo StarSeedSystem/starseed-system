@@ -12,7 +12,7 @@ Código: `src/lib/compat/` (puerta única `formasDeAbrir` y `abrirConForma`), `s
 1. **Linux integrado** (de fábrica, en todas las versiones y en la web). Un PC de Intel de 32 bits emulado con v86 en
    WebAssembly, dentro de la página. No instala nada, no tiene internet y solo ve el archivo que se abre. Se descarga la
    primera vez que se usa (unos 5 MB; 8,6 MB más si es Python) y se guarda para usarlo sin conexión.
-2. **Motores del aparato** (app de escritorio). Si la persona tiene un contenedor de Linux, Wine o Waydroid, la app los
+2. **Motores del aparato** (app de escritorio). Si la persona tiene un contenedor de Linux, Wine, Waydroid o QEMU, la app los
    encuentra y los usa. No los instala: enseña la página oficial y la orden exacta.
 
 ## 2 · Qué se puede en cada sistema
@@ -21,18 +21,20 @@ Código: `src/lib/compat/` (puerta única `formasDeAbrir` y `abrirConForma`), `s
 |---|---|---|---|---|---|---|
 | Guion de terminal o de Python | Integrado | Integrado | Integrado | Integrado | Integrado | Integrado |
 | Linux, de terminal, 32 bits Intel | Integrado | Integrado | Ya es suyo | Integrado | Integrado | Integrado |
+| Linux, de terminal, para el chip del teléfono | — | — | — | App Termux, aparte | App iSH, aparte (32 bits) | — |
 | Linux, de terminal, 64 bits | Contenedor de Apple (macOS 26, chip Apple), Podman o Docker | Contenedor de WSL, Podman o Docker | Ya es suyo | No | No | No |
 | Linux con ventanas (AppImage, .deb…) | No | No | Ya es suyo | No | No | No |
 | Windows (.exe, .msi) | Wine | Ya es suyo | Wine | App Winlator, aparte | No | No |
 | Android (.apk) | No | No | Waydroid | Ya es suyo | No | No |
-| Mac (.dmg, .pkg) | Ya es suyo | No | No | No | No | No |
+| Mac (.dmg, .pkg) | Ya es suyo | No | App Darling, aparte (solo terminal) | No | No | No |
 | iPhone (.ipa) | No | No | No | No | Solo su tienda | No |
+| Sistema entero (.iso, .img, .qcow2) | QEMU, o UTM aparte | QEMU | QEMU | No | App UTM SE, aparte | No |
 
 Donde dice «No», queda una salida: si otra neurona de la cuenta tiene el sistema del programa, se ofrece abrirlo allí.
 
 Por qué no:
 - **iPhone y iPad:** Apple no deja que una app ejecute programas nativos ajenos; sí deja emular, y eso hace el integrado.
-- **Programas y apps de Mac fuera de un Mac:** lo prohíbe la licencia de Apple.
+- **macOS fuera de aparatos de Apple:** lo prohíbe su licencia. Darling no usa macOS, por eso sí se recomienda.
 - **Android en Windows:** Microsoft retiró su subsistema; WSA-Next depende de piezas sin mantenimiento.
 - **Android en Mac:** el simulador de Google (`apksim`) es experimental. Revisar cuando sea estable.
 - **Un contenedor no da acceso a la antena Wi-Fi interna** en ningún sistema: no sirve para emitir el Wi-Fi gratis.
@@ -41,7 +43,9 @@ Por qué no:
 
 - Nada se abre sin que la persona lo pida. En la app nativa, además, «acceso al equipo» y un «sí» nativo cada vez, que
   dice qué motor es, si aísla el programa y si tendrá internet.
-- Siempre sobre una copia. Lo que el programa cambie se ofrece aparte; el original no se toca.
+- **Imágenes de sistema (QEMU):** no se copian (pesan varios GB); se abren solo para leer y lo que cambie dentro se
+  descarta al cerrar. Van sin red. El formato va siempre escrito y se rechaza un `.qcow2` que apunte a otro archivo.
+- Lo demás, siempre sobre una copia. Lo que el programa cambie se ofrece aparte; el original no se toca.
 - El contenedor solo ve la carpeta de esa apertura y va sin red (Podman, Docker, WSL). El de Apple no documenta cómo
   cortar la red: el aviso lo dice. **Wine no aísla**: también lo dice.
 - Ninguna orden pasa por una terminal con el nombre del archivo dentro.
@@ -52,6 +56,8 @@ Por qué no:
 
 - El integrado va lento frente a un contenedor, no abre ventanas y admite archivos de hasta 48 MB.
 - En los contenedores el programa no recibe lo que se escribe: sirven para programas que no preguntan nada.
+- QEMU usa 2 GB de memoria y arranque clásico (BIOS): una imagen que solo arranque con UEFI, o hecha para ARM, no abre.
+  No sirve para instalar un sistema, porque no guarda cambios. La orden se probó con QEMU 8.2.2 y los tres formatos.
 - La parte nativa necesita una versión nueva de la app y **no se ha probado aún en ningún aparato**.
 
 ## 5 · Con quién encaja
@@ -64,6 +70,8 @@ Por qué no:
 
 - **Boxedwine** (GPL-2.0, WebAssembly): .exe antiguos de 16 y 32 bits en cualquier sistema, también iPhone. Falta medir
   peso y velocidad en un teléfono.
+- **wasmdroid** (MIT, WebAssembly): Android en la página, para abrir `.apk` en cualquier sistema. Falta medirlo.
+- **Incus** en los nodos: prestar sistemas enteros a las demás neuronas.
 - **Programas con ventanas en el integrado:** v86 puede dibujar pantalla; pide un sistema base mayor.
 
 ## 7 · Rehacer el Linux integrado

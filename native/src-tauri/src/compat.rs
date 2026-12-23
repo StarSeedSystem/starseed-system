@@ -1,9 +1,9 @@
 //! (CMP1223A) Abre un programa de otro sistema con el motor que haya instalado en este aparato (contenedor de
-//! Linux, Wine o Waydroid). Solo escritorio. En los teléfonos y en la web trabaja el Linux integrado, que corre
+//! Linux, Wine, Waydroid o QEMU). Solo escritorio. En los teléfonos y en la web trabaja el Linux integrado, que corre
 //! dentro de la página y no pasa por aquí.
 //!
 //! Reglas: exige «acceso al equipo» y un «sí» nativo cada vez; el programa recibe una COPIA en una carpeta propia
-//! de esa apertura, nunca la carpeta personal; no instala motores; no pasa por una terminal.
+//! de esa apertura, nunca la carpeta personal (una imagen de sistema se abre donde está, solo para leer); no instala motores; no pasa por una terminal.
 //! Lo puro está en `compat_logica.rs`. Contrato: architecture/programas-de-otros-sistemas-1223.md.
 
 use crate::compat_logica as l;
@@ -17,6 +17,7 @@ use std::process::Stdio;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, Manager};
+use tauri_plugin_dialog::DialogExt;
 
 pub const EVENTO_SALIDA: &str = "starseed://compat-salida";
 
@@ -174,7 +175,8 @@ fn raiz(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(app.path().app_local_data_dir().map_err(|e| e.to_string())?.join("otros-sistemas"))
 }
 
-/// Abre `nombre` con `motor`. Llega por `ruta` (un archivo del aparato) o por `datos` (base64, de la web).
+/// Abre `nombre` con `motor`. Llega por `ruta` (un archivo del aparato) o por `datos` (base64, de la web). Si es una
+/// imagen de sistema elegida en la web, sin ruta, la persona la señala en el selector del sistema.
 #[tauri::command]
 pub async fn compat_abrir(
     app: AppHandle,
@@ -189,6 +191,14 @@ pub async fn compat_abrir(
     let motor = l::Motor::de(&motor).ok_or("StarSeed no conoce esa forma de abrirlo.")?;
     let programa = l::buscar(motor, sistema(), Path::is_file).ok_or("Ese programa no está instalado en este aparato.")?;
     let nombre = l::nombre_limpio(&nombre);
+    let ruta = if motor.sin_copia() && ruta.is_none() {
+        let dialogo = app.dialog().file().set_title(format!("Señala la imagen «{nombre}»"));
+        let elegida = tauri::async_runtime::spawn_blocking(move || dialogo.blocking_pick_file()).await.map_err(|e| e.to_string())?;
+        let elegida = elegida.ok_or("No elegiste ninguna imagen.")?.into_path().map_err(|e| e.to_string())?;
+        Some(elegida.to_string_lossy().to_string())
+    } else {
+        ruta
+    };
 
     let marca = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
     let carpeta = raiz(&app)?.join(format!("apertura-{marca}"));
@@ -196,6 +206,12 @@ pub async fn compat_abrir(
     std::fs::create_dir_all(&carpeta).map_err(|e| e.to_string())?;
     let preparado = (|| -> Result<(String, Vec<Vec<String>>), String> {
         let visible = match (&ruta, &datos) {
+            (Some(r), _) if motor.sin_copia() => {
+                if !Path::new(r).is_absolute() || !Path::new(r).is_file() {
+                    return Err("El archivo ya no está ahí.".into());
+                }
+                r.clone()
+            }
             (Some(r), _) => {
                 if !Path::new(r).is_file() {
                     return Err("El archivo ya no está ahí.".into());
@@ -213,9 +229,11 @@ pub async fn compat_abrir(
             }
             (None, None) => return Err("Falta el archivo.".into()),
         };
-        let mut cabecera = [0u8; 64];
-        let n = std::fs::File::open(&destino).and_then(|mut f| f.read(&mut cabecera)).map_err(|e| e.to_string())?;
-        Ok((visible, l::ordenes(motor, &carpeta.to_string_lossy(), &nombre, &cabecera[..n])?))
+        let (abierto, en_orden) = if motor.sin_copia() { (PathBuf::from(&visible), visible.as_str()) } else { (destino.clone(), nombre.as_str()) };
+        let mut cabecera = [0u8; 80];
+        let n = std::fs::File::open(&abierto).and_then(|mut f| f.read(&mut cabecera)).map_err(|e| e.to_string())?;
+        let ordenes = l::ordenes(motor, &carpeta.to_string_lossy(), en_orden, &cabecera[..n])?;
+        Ok((visible, ordenes))
     })();
     let (visible, ordenes) = match preparado {
         Ok(p) => p,

@@ -31,6 +31,22 @@ describe("formas de abrir", () => {
     expect(resumen("a.exe", "windows")).toEqual([]);
   });
 
+  it("un sistema entero: QEMU en ordenadores, UTM en iPhone, y un no claro en Android y en la web", () => {
+    expect(resumen("alpine.iso", "linux", ["qemu"])).toEqual(["qemu:listo"]);
+    expect(resumen("disco.qcow2", "windows")).toEqual(["qemu:instalable"]);
+    expect(resumen("alpine.iso", "macos")).toEqual(["qemu:instalable", "utm:instalable"]);
+    expect(resumen("alpine.iso", "ios")).toEqual(["utm:instalable"]);
+    expect(resumen("alpine.iso", "android")).toEqual(["ninguno:no-posible"]);
+    expect(resumen("alpine.iso", "web")).toEqual(["ninguno:no-posible"]);
+  });
+
+  it("recomienda la app aparte que sirve en cada sistema, después de lo integrado", () => {
+    expect(resumen("a.elf", "android")).toEqual(["linux-integrado:listo", "termux:instalable"]);
+    expect(resumen("a.elf", "ios")).toEqual(["linux-integrado:listo", "ish:instalable"]);
+    expect(resumen("a.pkg", "linux")).toEqual(["darling:instalable"]);
+    expect(resumen("a.pkg", "windows")).toEqual(["ninguno:no-posible"]);
+  });
+
   it("lo que ya funciona va antes que lo que hay que instalar", () => {
     expect(resumen("a.elf", "macos")).toEqual(["linux-integrado:listo", "contenedor-apple:instalable"]);
     expect(resumen("a.elf", "macos", ["contenedor-apple"])).toEqual(["contenedor-apple:listo", "linux-integrado:listo"]);
@@ -44,7 +60,7 @@ describe("formas de abrir", () => {
   });
 
   it("toda forma explica su motivo, y toda instalable enlaza a su página oficial", () => {
-    for (const s of SISTEMAS) for (const e of ["py", "elf", "appimage", "deb", "exe", "msi", "apk", "dmg", "ipa"]) {
+    for (const s of SISTEMAS) for (const e of ["py", "elf", "appimage", "deb", "exe", "msi", "apk", "dmg", "ipa", "iso", "qcow2"]) {
       for (const f of planificarFormas({ nombre: `x.${e}`, sistema: s })) {
         expect(f.motivo.length).toBeGreaterThan(10);
         if (f.estado === "instalable") expect(f.enlace).toMatch(/^https:\/\//);
@@ -127,7 +143,7 @@ describe("app nativa", () => {
 
   it("los motores de las formas nativas existen en Rust", () => {
     const rust = readFileSync("native/src-tauri/src/compat_logica.rs", "utf8");
-    for (const id of ["contenedor-apple", "contenedor-windows", "podman", "docker", "wine", "waydroid"]) expect(rust).toContain(`"${id}"`);
+    for (const id of ["contenedor-apple", "contenedor-windows", "podman", "docker", "wine", "waydroid", "qemu"]) expect(rust).toContain(`"${id}"`);
   });
 
   it("distingue los sistemas, también un iPad que se presenta como Mac", () => {

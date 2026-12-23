@@ -15,7 +15,9 @@ export type ClasePrograma =
   | "programa-windows"
   | "app-android"
   | "app-mac"
-  | "app-ios";
+  | "app-ios"
+  /** Un sistema entero: disco o instalador (.iso, .img, .qcow2). */
+  | "imagen-sistema";
 
 export type IdMotor =
   | "linux-integrado"
@@ -26,6 +28,11 @@ export type IdMotor =
   | "wine"
   | "waydroid"
   | "winlator"
+  | "qemu"
+  | "utm"
+  | "termux"
+  | "ish"
+  | "darling"
   | "otra-neurona"
   | "ninguno";
 

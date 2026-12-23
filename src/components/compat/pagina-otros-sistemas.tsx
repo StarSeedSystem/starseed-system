@@ -59,7 +59,7 @@ export function PaginaOtrosSistemas() {
     <div className="mx-auto w-full max-w-3xl space-y-6 p-4 pb-32 sm:p-8" data-testid="pagina-otros-sistemas">
       <header className="space-y-2">
         <h1 className="flex items-center gap-2 text-2xl font-semibold"><Boxes className="h-6 w-6 text-[#10B981]" aria-hidden />Programas de otros sistemas</h1>
-        <p className="text-sm text-muted-foreground">Elige un programa hecho para otro sistema. StarSeed OS te dice si puede abrirlo en este aparato y cómo. Siempre trabaja con una copia: tu archivo no se toca.</p>
+        <p className="text-sm text-muted-foreground">Elige un programa hecho para otro sistema. StarSeed OS te dice si puede abrirlo en este aparato y cómo. Tu archivo original no se toca.</p>
       </header>
 
       <div
@@ -72,7 +72,7 @@ export function PaginaOtrosSistemas() {
           <Button type="button" className="cursor-pointer" onClick={() => selector.current?.click()}><FileUp className="mr-2 h-4 w-4" aria-hidden />Elegir archivo</Button>
           <Button type="button" variant="outline" className="cursor-pointer" onClick={() => void elegir(new File([EJEMPLO], "ejemplo.py", { type: "text/x-python" }))}><Terminal className="mr-2 h-4 w-4" aria-hidden />Probar con un ejemplo</Button>
         </div>
-        <p className="text-xs text-muted-foreground">O suéltalo aquí. Programas de Linux, Windows y Android, y guiones de terminal y de Python.</p>
+        <p className="text-xs text-muted-foreground">O suéltalo aquí. Programas de Linux, Windows y Android, guiones de terminal y de Python, y sistemas enteros (.iso, .img, .qcow2).</p>
       </div>
 
       {archivo && formas && (

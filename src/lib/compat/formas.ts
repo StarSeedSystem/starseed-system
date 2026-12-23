@@ -27,6 +27,9 @@ const POR_EXTENSION: Record<string, ClasePrograma> = {
   dmg: "app-mac",
   pkg: "app-mac",
   ipa: "app-ios",
+  iso: "imagen-sistema",
+  img: "imagen-sistema",
+  qcow2: "imagen-sistema",
 };
 
 const POR_MIME: Record<string, ClasePrograma> = {
@@ -39,6 +42,9 @@ const POR_MIME: Record<string, ClasePrograma> = {
   "application/vnd.microsoft.portable-executable": "programa-windows",
   "application/x-msi": "programa-windows",
   "application/vnd.android.package-archive": "app-android",
+  "application/x-iso9660-image": "imagen-sistema",
+  "application/x-cd-image": "imagen-sistema",
+  "application/x-qemu-disk": "imagen-sistema",
 };
 
 /** Clase del archivo por su extensión y, si no la tiene, por su tipo. null = no es un programa que conozcamos. */
@@ -63,6 +69,7 @@ const SISTEMA_NATAL: Record<ClasePrograma, SistemaCompat | null> = {
   "app-android": "android",
   "app-mac": "macos",
   "app-ios": "ios",
+  "imagen-sistema": null,
 };
 
 const NOMBRE: Record<SistemaCompat, string> = {
@@ -118,6 +125,33 @@ const WAYDROID: MotorNativo = {
   enlace: "https://docs.waydro.id/usage/install-on-desktops",
 };
 
+const QEMU_COMUN = {
+  id: "qemu", titulo: "Ordenador simulado (QEMU)",
+  instalar: "Hace falta QEMU, libre. Arranca otro sistema entero en una ventana, sin tocar el tuyo.",
+} as const;
+
+const QEMU: Partial<Record<SistemaCompat, MotorNativo>> = {
+  macos: {
+    ...QEMU_COMUN, listo: "Arranca el sistema en una ventana aparte, sin internet y sin guardar cambios. En un Mac con chip Apple va lento.",
+    enlace: "https://www.qemu.org/download/#macos", orden: "brew install qemu",
+  },
+  windows: {
+    ...QEMU_COMUN, listo: "Arranca el sistema en una ventana aparte, sin internet y sin guardar cambios.",
+    enlace: "https://www.qemu.org/download/#windows", orden: "winget install SoftwareFreedomConservancy.QEMU",
+  },
+  linux: {
+    ...QEMU_COMUN, listo: "Arranca el sistema en una ventana aparte, sin internet y sin guardar cambios.",
+    enlace: "https://www.qemu.org/download/#linux", orden: "sudo apt install qemu-system-x86 qemu-system-gui",
+  },
+};
+
+/** Una app que se instala aparte: StarSeed OS la recomienda, y el archivo se abre desde ella. */
+function appAparte(motor: IdMotor, titulo: string, motivo: string, enlace: string): FormaDeAbrir {
+  return { motor, titulo, estado: "instalable", motivo: `${motivo} Se instala aparte y el archivo se abre desde ella.`, enlace };
+}
+
+const UTM_SE = "https://apps.apple.com/app/utm-se-retro-pc-emulator/id1564628856";
+
 function nativo(m: MotorNativo | undefined, instalados: ReadonlySet<string>): FormaDeAbrir[] {
   if (!m) return [];
   if (instalados.has(m.id)) return [{ motor: m.id, titulo: m.titulo, estado: "listo", motivo: m.listo }];
@@ -165,6 +199,11 @@ export function planificarFormas(p: PeticionFormas): FormaDeAbrir[] {
         .filter((id) => instalados.has(id) && !propios.some((f) => f.motor === id))
         .map((id): FormaDeAbrir => ({ motor: id, titulo: id === "podman" ? "Podman" : "Docker", estado: "listo", motivo: "Corre en un Linux aparte y sin internet." }));
       formas.push(...propios, ...otros, integrado(p, clase));
+      if (p.sistema === "android") {
+        formas.push(appAparte("termux", "Termux", "Una terminal de Linux libre, a velocidad completa, para programas hechos para el chip de tu teléfono.", "https://github.com/termux/termux-app/releases"));
+      } else if (p.sistema === "ios") {
+        formas.push(appAparte("ish", "iSH", "Una terminal de Linux libre, para programas de Intel de 32 bits que quieras conservar instalados.", "https://apps.apple.com/us/app/ish-shell/id1436902243"));
+      }
       break;
     }
     case "appimage":
@@ -174,11 +213,7 @@ export function planificarFormas(p: PeticionFormas): FormaDeAbrir[] {
     case "programa-windows":
       if (WINE[p.sistema]) formas.push(...nativo(WINE[p.sistema], instalados));
       else if (p.sistema === "android") {
-        formas.push({
-          motor: "winlator", titulo: "Winlator", estado: "instalable",
-          motivo: "App libre que abre programas de Windows en teléfonos potentes. Se instala aparte y el archivo se abre desde ella.",
-          enlace: "https://github.com/brunodev85/winlator/releases",
-        });
+        formas.push(appAparte("winlator", "Winlator", "App libre que abre programas de Windows en teléfonos potentes.", "https://github.com/brunodev85/winlator/releases"));
       } else {
         formas.push(noPosible(p.sistema === "ios"
           ? "Apple no deja que una app de iPhone o iPad ejecute programas de Windows."
@@ -196,10 +231,26 @@ export function planificarFormas(p: PeticionFormas): FormaDeAbrir[] {
       }
       break;
     case "app-mac":
-      formas.push(noPosible("La licencia de Apple solo permite macOS y sus apps en aparatos de Apple."));
+      formas.push(p.sistema === "linux"
+        ? appAparte("darling", "Darling", "Traduce programas de Mac de terminal, sin usar macOS. Los que tienen ventanas aún casi no funcionan.", "https://github.com/darlinghq/darling/releases")
+        : noPosible("Las apps de Mac necesitan macOS, y la licencia de Apple solo lo permite en aparatos de Apple."));
       break;
     case "app-ios":
       formas.push(noPosible("Las apps de iPhone solo se instalan desde la tienda de Apple y en sus aparatos."));
+      break;
+    case "imagen-sistema":
+      if (QEMU[p.sistema]) {
+        formas.push(...nativo(QEMU[p.sistema], instalados));
+        if (p.sistema === "macos" && !instalados.has("qemu")) {
+          formas.push(appAparte("utm", "UTM", "App libre con ventanas y botones para crear ordenadores simulados.", "https://github.com/utmapp/UTM/releases"));
+        }
+      } else if (p.sistema === "ios") {
+        formas.push(appAparte("utm", "UTM SE", "App libre que simula un ordenador. Va lenta: sirve para sistemas ligeros o antiguos.", UTM_SE));
+      } else {
+        formas.push(noPosible(p.sistema === "android"
+          ? "En Android StarSeed OS aún no arranca sistemas enteros: ábrelo en un ordenador con la app."
+          : "El navegador no puede arrancar un sistema entero: usa la app de StarSeed OS en un ordenador."));
+      }
       break;
   }
 
