@@ -32,11 +32,13 @@ describe("puente nativo", () => {
     const p = crearPuente(f.tauri);
     expect(p.disponible).toBe(true);
     await p.fondoFijar(true);
+    await p.fondoCompartir(true, false);
     await p.carpetasNas("/x", true);
     await p.serieAbrir("/dev/ttyACM0");
     await p.serieEscribir(new Uint8Array([1, 2, 255]));
     expect(f.llamadas).toEqual([
       { cmd: "fondo_fijar", args: { activo: true } },
+      { cmd: "fondo_compartir", args: { activo: true, usando: false } },
       { cmd: "carpetas_nas", args: { ruta: "/x", activo: true } },
       { cmd: "serie_abrir", args: { ruta: "/dev/ttyACM0", baudios: null } },
       { cmd: "serie_escribir", args: { datos: [1, 2, 255] } },

@@ -56,6 +56,8 @@ export interface PuenteNativo {
   antenasConfigurar(config: ConfigAntenas): Promise<Resultado<EstadoAntenas>>;
   fondoEstado(): Promise<Resultado<EstadoFondo>>;
   fondoFijar(activo: boolean): Promise<Resultado<EstadoFondo>>;
+  /** INT1222-R: si comparte internet y si alguien lo usa. `true` solo en Android, donde la app decide si no duerme. */
+  fondoCompartir(activo: boolean, usando: boolean): Promise<Resultado<boolean>>;
   fondoArranque(activo: boolean): Promise<Resultado<EstadoFondo>>;
   fondoPedirBateria(): Promise<Resultado<EstadoFondo>>;
   carpetasListar(): Promise<Resultado<CarpetaConcedida[]>>;
@@ -148,6 +150,7 @@ export function crearPuente(tauri: TauriMinimo | null | undefined): PuenteNativo
     antenasConfigurar: (config) => llamar("antenas_configurar", { config }),
     fondoEstado: () => llamar("fondo_estado"),
     fondoFijar: (activo) => llamar("fondo_fijar", { activo }),
+    fondoCompartir: (activo, usando) => llamar("fondo_compartir", { activo, usando }),
     fondoArranque: (activo) => llamar("fondo_arranque", { activo }),
     fondoPedirBateria: () => llamar("fondo_pedir_bateria"),
     carpetasListar: () => llamar("carpetas_listar"),
