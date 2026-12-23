@@ -25,6 +25,20 @@
   "guias": 24,
   "verificar": 24
  },
+ "cerebro": {
+  "descripcion": "Respaldo vivo de StarSeed OS, Audiomorphic, Omnifrecuencias, MetaGenesis y Google Drive en una memoria USB. Se actualiza sola al conectarse a la Mac.",
+  "carpetas": [
+   {"ruta": "1-StarSeed-OS", "que": "Código con toda su historia, copias por día e instaladores de cada sistema", "tambien_en": ["GitHub", "Mac"], "trabajos": ["repos", "codigo", "instaladores"]},
+   {"ruta": "2-Audiomorphic", "que": "Código, instaladores y carpeta de trabajo de Audiomorphic", "tambien_en": ["GitHub", "Mac"], "trabajos": ["repos", "codigo", "instaladores", "carpetas"]},
+   {"ruta": "3-Omnifrecuencias", "que": "Código, instaladores y carpeta de trabajo de Omnifrecuencias", "tambien_en": ["GitHub", "Maggabox"], "trabajos": ["repos", "codigo", "instaladores", "carpetas"]},
+   {"ruta": "4-Otros-proyectos", "que": "Los demás repositorios, documentos y medios", "tambien_en": ["GitHub", "Mac"], "trabajos": ["repos", "carpetas"]},
+   {"ruta": "5-MetaGenesis", "que": "La memoria de trabajo de MetaGenesis", "tambien_en": ["Mac", "Google Drive"], "trabajos": ["memoria", "carpetas"]},
+   {"ruta": "6-Boveda-cifrada", "que": "Claves, ajustes y base de datos, siempre cifrados", "tambien_en": ["Maggabox", "Google Drive"], "trabajos": ["estado", "base"]},
+   {"ruta": "7-Google-Drive", "que": "Copia de las carpetas de los proyectos en Google Drive", "tambien_en": ["Google Drive"], "trabajos": ["drive"]},
+   {"ruta": "8-Archivo-de-la-Mac", "que": "Lo que venía en la USB de 32 GB y lo pesado que ya no cabe en la Mac", "tambien_en": [], "trabajos": []},
+   {"ruta": "9-Archivo-del-A1", "que": "Lo que no cabe en el servidor A1 y no necesita para funcionar", "tambien_en": ["Maggabox"], "trabajos": []}
+  ]
+ },
  "cuentas_github": [
   "StarSeedSystem",
   "alexbordongarrigos"

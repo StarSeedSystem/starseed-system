@@ -160,6 +160,31 @@ class EnDisco(unittest.TestCase):
 
 
 class Vinculos(unittest.TestCase):
+    def test_el_cerebro_de_la_cuenta_conserva_lo_que_eligio_la_persona(self):
+        cfg = U.leer_json(U.CONFIG)
+        estado = {"cuenta": "u1", "conectada": True, "ultima_conexion": 90,
+                  "trabajos": {t: {"resultado": "bien", "ultimo_bien": 50} for t in ("repos", "codigo", "instaladores")}}
+        llamadas = []
+
+        def pedir(metodo, ruta, cuerpo=None, extra=""):
+            llamadas.append((metodo, cuerpo))
+            return [{"config": {"otra": 1, "almacenPreferencias": {"pausado": True}}}] if metodo == "GET" else None
+
+        self.assertEqual(U.sincronizar_cerebro(cfg, estado, 100, pedir), {"pausado": True})
+        config = llamadas[1][1]["config"]
+        self.assertEqual((config["otra"], config["almacenPreferencias"]), (1, {"pausado": True}))
+        por_ruta = {c["ruta"]: c["estado"] for c in config["almacen"]["carpetas"]}
+        self.assertEqual(por_ruta["1-StarSeed-OS"], "al-dia")
+        self.assertEqual(por_ruta["6-Boveda-cifrada"], "pendiente")
+        self.assertEqual(por_ruta["8-Archivo-de-la-Mac"], "archivo")
+        self.assertNotIn("/Users", str(config))
+
+    def test_si_borra_el_cerebro_de_su_cuenta_no_reaparece(self):
+        estado = {"cuenta": "u1"}
+        metodos = []
+        U.sincronizar_cerebro(U.leer_json(U.CONFIG), estado, 1, lambda m, *a: metodos.append(m) or [])
+        self.assertEqual((metodos, estado["cuenta"]), (["GET"], None))
+
     def test_la_configuracion_y_las_guias_son_coherentes(self):
         cfg = U.leer_json(U.CONFIG)
         self.assertEqual(set(cfg["cada_horas"]), set(U.ORDEN))
