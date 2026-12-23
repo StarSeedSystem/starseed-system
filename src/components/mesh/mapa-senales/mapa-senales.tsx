@@ -23,7 +23,7 @@
 import { useEffect, useState, useMemo, useCallback } from "react";
 import dynamic from "next/dynamic";
 import { useReducedMotion } from "framer-motion";
-import { Loader2, Radar, Signal } from "lucide-react";
+import { List, Loader2, Radar, Signal } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { webglDisponible } from "@/lib/senales/webgl";
 import {
@@ -132,21 +132,32 @@ export function MapaSenales({ className, onOpenMesh, compacto: compactoForzado, 
           </h3>
           {!compacto && (
             <p className="mt-0.5 max-w-2xl text-[10px] leading-snug text-white/45">
-              Tú en el centro y cada aparato una vez, donde lo ponen sus medidas (GPS, potencia recibida, ida y vuelta o saltos), con
+              Tú en el centro y cada aparato una vez, donde lo ponen sus medidas (ubicación, potencia recibida, enlace directo, ida y vuelta o saltos), con
               sus antenas, vínculos y lo que ofrece. Cada marca dice de dónde sale su posición; lo que no se puede medir se dice.
             </p>
           )}
         </div>
         <div className="flex max-w-full flex-wrap items-center gap-1.5">
-          {soloPlano ? null : (
+          {soloPlano || (prefs.ocultarRadar && !vistaEspectro) ? null : (
             <SelectorVista
               vista={en3d || (quiere3d && webgl === null) ? "3d" : prefs.vista === "radar" ? "radar" : "plano"}
               onVista={(vista) => {
                 setFallo(null);
                 setVistaEspectro(false);
-                cambiar({ vista, vistaElegida: true });
+                cambiar({ vista, vistaElegida: true, ocultarRadar: false });
               }}
             />
+          )}
+          {!vistaEspectro && (
+            <button
+              type="button"
+              onClick={() => cambiar({ ocultarRadar: !prefs.ocultarRadar })}
+              className="inline-flex max-w-full shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-white/10 bg-white/[0.03] px-2 py-1 text-[10px] font-medium text-white/70 transition-colors duration-200 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
+              title={prefs.ocultarRadar ? "Volver a ver el radar junto a la lista" : "Quitar el radar y dejar solo la lista de aparatos"}
+            >
+              {prefs.ocultarRadar ? <Radar className="h-3 w-3 shrink-0" /> : <List className="h-3 w-3 shrink-0" />}
+              {prefs.ocultarRadar ? "Mostrar radar" : "Ocultar radar"}
+            </button>
           )}
           <button
             type="button"

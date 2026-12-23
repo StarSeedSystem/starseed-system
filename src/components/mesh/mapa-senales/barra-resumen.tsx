@@ -22,6 +22,8 @@ export interface BarraResumenProps {
   /** Aparatos con un medio abierto a la vista ahora. */
   activos?: number;
   vivo: ResumenVivo;
+  /** (RAD1222) Aparatos colocados por su enlace directo cercano (Bluetooth o red local). */
+  cerca?: number;
   /** Medios abiertos ahora en todos los aparatos. */
   medios: number;
   compacto: boolean;
@@ -74,7 +76,12 @@ export function BarraResumen(p: BarraResumenProps) {
           <span className={cn(CHIP, "border-sky-400/30 bg-sky-500/10 text-sky-200")} title="Distancia estimada por radiofrecuencia, rumbo desconocido">
             {resumen.rf} por radiofrecuencia
           </span>
-          <span className={cn(CHIP, "border-amber-400/30 bg-amber-500/10 text-amber-200")} title="Sin posición: solo el sector de su antena">
+          {!!p.cerca && (
+            <span className={cn(CHIP, "border-cyan-400/30 bg-cyan-500/10 text-cyan-200")} title="Conectados directamente por Bluetooth o por tu red local: están cerca, a una distancia típica de ese medio">
+              {p.cerca} por enlace directo
+            </span>
+          )}
+          <span className={cn(CHIP, "border-amber-400/30 bg-amber-500/10 text-amber-200")} title="Sin ninguna medida que lo sitúe">
             {resumen.sector} sin posición
           </span>
         </>

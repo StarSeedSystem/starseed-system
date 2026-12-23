@@ -234,3 +234,19 @@ Gestión centralizada solo dentro de `puertas-internet.ts` y `oferta.ts`: interr
 ### 13.5 Lo que sigue y no está hecho
 - Escaneo nativo de Wi-Fi y de celda por plataforma.
 - Receptor SDR real.
+
+---
+
+## 14. Posiciones reales en todos los radares y «Ocultar radar» (RAD1222 · 22-12-2026)
+
+**Qué fallaba.** El radar principal nunca recibía la ubicación de este aparato ni la de las demás neuronas; el canal privado solo se abría con la pestaña «Mapa» a la vista; un enlace directo por Bluetooth o por la red local no contaba para colocar (un aparato de la misma habitación salía fuera del anillo de 10 km); y el radar pequeño repartía cada antena por el sector de su medio.
+
+**Orden de las fuentes** (`src/lib/malla/senales/posiciones-radar.ts`): GPS calculado de la malla › ubicación de los dos extremos (si la separación supera la precisión combinada y no la contradice un enlace local vivo; una ubicación de más de 24 h no cuenta) › potencia recibida › **«red local»** (enlace directo por Bluetooth o misma red: distancia típica del medio, rotulada como estimación) › ida y vuelta › saltos › sin medir. Solo la ubicación da un ángulo real; arriba es el norte.
+
+**Un solo contexto.** `useContextoRadar()` (`src/components/mesh/mapa-senales/use-contexto-radar.ts`) da `{ miGps, posiciones, enlacesDirectos, relevos, ahora }`, que es lo que piden `colocarAparatos` y `RadarAparatos2D`. Todo radar nuevo lo usa: así ninguno coloca distinto.
+
+**Canal compartido.** `src/lib/senales/geo/posiciones-vivas.ts` abre un único canal `pos:<uid>` para todas las vistas. `iniciarPosicionDeCuenta` (montado en `malla-neuronas-mount.tsx`, carga perezosa) mide cada 5 min aunque no haya ningún radar abierto, **solo** con el permiso de ubicación ya concedido y el interruptor de compartir encendido; nunca pregunta. El permiso se pide con el botón «Usar mi ubicación».
+
+**Depende de §12.1.** Sin `20261114180000_senales_posicion_privada.sql` aplicada el canal se rechaza: las demás neuronas se colocan por enlace directo, señal o red, y el radar lo dice.
+
+**Ocultar el radar.** `ocultarRadar` en `starseed.mapa-senales.v1` (Señales) y `radar-expandido` (radar pequeño): se quita el lienzo y queda la lista de aparatos.
