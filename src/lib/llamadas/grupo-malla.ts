@@ -16,8 +16,11 @@
  *
  * `uid` de un enlace es lo que DICE el otro aparato: sirve para enrutar, nunca para dar permisos.
  * Un aparato que no dice de quién es no recibe la invitación de un grupo.
+ * (NEN1222G) Un nodo de encuentro (`architecture/nodo-encuentro-1222.md`) puede unir a quienes no tienen enlace entre
+ * sí: su invitación viaja en `llg.inv` y cada uno dice en `llg.res` si de verdad entró en él.
  * Módulo PURO: sin red, sin DOM, sin `node:*`.
  */
+import { leerInvitacionNodo, type InvitacionNodo } from "@/lib/nodos-encuentro/nodos";
 
 /** Aparatos en una llamada de grupo sin servidor, contándome (cada uno manda su audio a todos). */
 export const MAX_GRUPO_MALLA = 6;
@@ -146,8 +149,12 @@ export function decidirMediosGrupo(
     return { video: true, avisos };
 }
 
-/** «Mesh · Sin internet · malla completa · 3 aparatos · solo voz». Pura. */
-export function textoViaGrupo(aparatos: number, video: boolean): string {
+/**
+ * «Mesh · Sin internet · malla completa · 3 aparatos · solo voz». Pura.
+ * Con `nodo` (su nombre) solo dice lo medido: que contestó. No cuenta aparatos: por el nodo entran otros que aquí no se ven.
+ */
+export function textoViaGrupo(aparatos: number, video: boolean, nodo?: string): string {
+    if (nodo) return `Mesh · enlaces directos · el nodo «${nodo}» contesta · ${video ? "voz y vídeo" : "solo voz"}`;
     return `Mesh · Sin internet · malla completa · ${aparatos} ${aparatos === 1 ? "aparato" : "aparatos"} · ${video ? "voz y vídeo" : "solo voz"}`;
 }
 
@@ -276,6 +283,8 @@ export interface InvitacionGrupo {
     de: { uid: string; nombre: string };
     miembros: string[];
     titulo?: string;
+    /** (NEN1222G) Nodo de encuentro que ofrece quien llama. Lleva un pase, nunca el token. */
+    nodo?: InvitacionNodo;
     ts: number;
 }
 
@@ -287,6 +296,8 @@ export interface RespuestaGrupo {
     de: { uid: string; nombre: string };
     /** Miembros con los que este aparato tiene enlace abierto (para decir qué parejas no se verán). */
     alcanza: string[];
+    /** (NEN1222G) Este aparato entró en el nodo de la invitación (lo confirmó el nodo). */
+    nodo?: true;
     motivo?: string;
 }
 
@@ -346,6 +357,7 @@ export function leerMensajeGrupo(data: unknown, ahora: number): MensajeGrupo | n
         if (!h || !tipo || !tc || !miembros || ts === null) return null;
         if (ahora - ts > FRESCURA_INVITACION_MS || ts - ahora > ADELANTO_MAX_MS) return null;
         const titulo = texto(m.titulo, 80);
+        const nodo = leerInvitacionNodo(m.nodo); // mal formado: se descarta y la llamada sigue por los enlaces
         return {
             t: "llg.inv",
             v: 1,
@@ -357,6 +369,7 @@ export function leerMensajeGrupo(data: unknown, ahora: number): MensajeGrupo | n
             de: { uid: deUid, nombre: texto(de?.nombre, 60) ?? "Alguien" },
             miembros,
             ...(titulo ? { titulo } : {}),
+            ...(nodo ? { nodo } : {}),
             ts,
         };
     }
@@ -364,7 +377,7 @@ export function leerMensajeGrupo(data: unknown, ahora: number): MensajeGrupo | n
         const alcanza = listaUids(m.alcanza ?? []);
         if (!alcanza || typeof m.si !== "boolean") return null;
         const motivo = texto(m.motivo, 200);
-        return { t: "llg.res", v: 1, s: m.s, si: m.si, de: { uid: deUid, nombre: texto(de?.nombre, 60) ?? "Alguien" }, alcanza, ...(motivo ? { motivo } : {}) };
+        return { t: "llg.res", v: 1, s: m.s, si: m.si, de: { uid: deUid, nombre: texto(de?.nombre, 60) ?? "Alguien" }, alcanza, ...(m.nodo === true ? { nodo: true as const } : {}), ...(motivo ? { motivo } : {}) };
     }
     if (m.t === "llg.fin") return { t: "llg.fin", v: 1, s: m.s, de: { uid: deUid } };
     return null;
@@ -386,13 +399,13 @@ export function admitirInvitacion(inv: InvitacionGrupo, ctx: { miUid: string | n
 /**
  * Parejas de participantes que NO tienen enlace entre sí (no se verán ni oirán entre ellas).
  * `alcanza` de cada uno: miembros con los que tiene enlace abierto (de su `llg.res`, o los míos).
- * Una pareja cuenta como enlazada si cualquiera de los dos dice alcanzar al otro. Pura.
+ * Una pareja cuenta como enlazada si cualquiera de los dos dice alcanzar al otro, o si los DOS entraron en el nodo. Pura.
  * Si un participante aparece dos veces (p. ej. enlace local + neurona), se deduplica por uid.
  */
-export function paresSinEnlace(participantes: Array<{ uid: string; nombre: string; alcanza: string[] }>): Array<[string, string]> {
+export function paresSinEnlace(participantes: Array<{ uid: string; nombre: string; alcanza: string[]; nodo?: boolean }>): Array<[string, string]> {
     const out: Array<[string, string]> = [];
     // Deduplicar por uid: mantener la primera ocurrencia
-    const porUid = new Map<string, { uid: string; nombre: string; alcanza: string[] }>();
+    const porUid = new Map<string, (typeof participantes)[number]>();
     for (const p of participantes) {
         if (!porUid.has(p.uid)) porUid.set(p.uid, p);
     }
@@ -401,6 +414,7 @@ export function paresSinEnlace(participantes: Array<{ uid: string; nombre: strin
         for (let j = i + 1; j < lista.length; j += 1) {
             const a = lista[i];
             const b = lista[j];
+            if (a.nodo && b.nodo) continue;
             if (!a.alcanza.includes(b.uid) && !b.alcanza.includes(a.uid)) out.push([a.nombre, b.nombre]);
         }
     }

@@ -339,6 +339,8 @@ export class MotorLlamada {
     private canales: CanalMotor[] = [];
     /** Canal por el que llegó la última señal de cada par (ruta que ya se sabe que funciona). */
     private readonly rutaPar = new Map<string, CanalMotor>();
+    /** (NEN1222G) Quién colgó y su hora de entrada: otro canal aún puede darlo por presente. Si vuelve, trae otra hora. */
+    private readonly idos = new Map<string, number>();
     /** Último tema que el servidor dijo que toca (para detectar mudanzas). */
     private temaActual: string | null = null;
     private revisando: Promise<boolean> | null = null;
@@ -1004,7 +1006,7 @@ export class MotorLlamada {
     private presenciaUnida(): MetaPresencia[] {
         if (this.canales.length === 1) return this.canales[0].presencia;
         const porId = new Map<string, MetaPresencia>();
-        for (const c of this.canales) for (const p of c.presencia) if (!porId.has(p.id)) porId.set(p.id, p);
+        for (const c of this.canales) for (const p of c.presencia) if (!porId.has(p.id) && this.idos.get(p.id) !== p.unido) porId.set(p.id, p);
         return Array.from(porId.values()).sort((a, b) => a.unido - b.unido || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
     }
 
@@ -1412,6 +1414,8 @@ export class MotorLlamada {
                 anotarLlamada("colgar-ignorado", this.vozDatosPara(s.de)?.neurona ?? null, `de=${s.de} via=${via} motivo=no-es-de-esta-llamada`);
                 return;
             }
+            const entrada = c?.presencia.find((p) => p.id === s.de)?.unido;
+            if (entrada !== undefined) this.idos.set(s.de, entrada);
             this.cerrarPar(s.de);
             const antes = this.presentes.length;
             this.presentes = this.presentes.filter((p) => p.id !== s.de);

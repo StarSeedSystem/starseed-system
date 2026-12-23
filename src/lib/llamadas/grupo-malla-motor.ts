@@ -15,6 +15,9 @@
  * Voz por datos por par (mapa `vozDatosDe(parId)` en el motor).
  * Bluetooth: solo voz, máx. 3 aparatos (se avisa).
  *
+ * (NEN1222G) Con un nodo de encuentro elegido, cada uno AÑADE el canal del nodo a los de sus enlaces: dos invitados sin
+ * enlace entre sí se ven por él. El aviso de parejas solo se calla cuando los dos entraron de verdad en el nodo.
+ *
  * La sala (`malla-grupo:<hilo>:<aleatorio>`) la comparten todos: cada canal por enlace filtra por
  * ella. El timbre suena con la tarjeta global de llamadas entrantes (Aceptar / Solo voz /
  * Rechazar); nada se contesta solo. Nunca lanza hacia fuera.
@@ -44,6 +47,8 @@ import {
 } from "./grupo-malla";
 import { alRegistrarEnlaceLocal, enlaceLocal, enlacesLocalesVivos, type EnlaceLocalVivo } from "@/lib/malla/registro-enlaces-locales";
 import type { ConexionCanal } from "./senalizacion";
+import { conNodo, ESPERA_NODO_MS, nodoDeInvitacion, prepararNodoLlamada } from "@/lib/nodos-encuentro/extras-llamada";
+import { leerServidorSesion, listarNodos } from "@/lib/nodos-encuentro/nodos";
 
 export interface ResultadoGrupoMalla {
     ok: boolean;
@@ -141,6 +146,25 @@ function vozDatosDe(parId: string, neurona: string | undefined): OpcionesVozDato
     };
 }
 
+/** (NEN1222G) ¿Entré en el nodo? Lo dice su canal al quedar dentro, no que se haya pedido. Sin respuesta a tiempo, no. */
+function entroEnNodo(canal: ConexionCanal | null): Promise<boolean> {
+    if (!canal || canal.suscrito()) return Promise.resolve(!!canal);
+    if (canal.estado() === "denegado") return Promise.resolve(false);
+    return new Promise((listo) => {
+        const bajas: Array<() => void> = [];
+        const fin = (si: boolean) => {
+            clearTimeout(tope);
+            for (const b of bajas) b();
+            listo(si);
+        };
+        const tope = setTimeout(() => fin(false), ESPERA_NODO_MS);
+        bajas.push(
+            canal.onSuscrito((ok) => ok && fin(true)),
+            canal.onEstado((e) => e === "denegado" && fin(false)),
+        );
+    });
+}
+
 function mandar(enlaceId: string, m: MensajeGrupo): boolean {
     const e = enlaceLocal(enlaceId);
     if (!e) return false;
@@ -158,7 +182,7 @@ interface Saliente {
     plan: PlanGrupoMalla;
     yo: { uid: string; nombre: string };
     pendientes: Set<string>;
-    alcanza: Map<string, { uid: string; nombre: string; alcanza: string[] }>;
+    alcanza: Map<string, { uid: string; nombre: string; alcanza: string[]; nodo?: boolean }>;
     motor: MotorLlamada;
 }
 
@@ -199,8 +223,12 @@ export async function empezarLlamadaGrupoMalla(o: {
         const invitadosNeurona = plan.invitados.filter((i) => i.enlaceId.startsWith("neurona:"));
         const enlaces = invitadosLocal.map((i) => enlaceLocal(i.enlaceId)).filter((e): e is EnlaceLocalVivo => !!e && safeAbierto(e));
 
-        const medios = await obtenerMedios({ audio: true, video: plan.video });
+        const [medios, nodo] = await Promise.all([obtenerMedios({ audio: true, video: plan.video }), prepararNodoLlamada(leerServidorSesion("llamada"), listarNodos())]);
         if (!medios.stream) return { ok: false, motivo: medios.error ?? "No se pudo usar el micrófono." };
+        if (nodo?.soloNodo && !nodo.invitacion) {
+            pararStream(medios.stream);
+            return { ok: false, motivo: nodo.texto };
+        }
         const sala = salaGrupoMalla(o.hiloId, aleatorio());
         const miembros = Array.from(new Set([...o.miembros, yo.uid]));
 
@@ -244,14 +272,11 @@ export async function empezarLlamadaGrupoMalla(o: {
             sesionId: sala,
             yo,
             colgarAlQuedarSolo: false,
-            iceServers: [],
-            hayTurn: false,
-            tema: null,
-            canalesDirectos,
+            ...conNodo({ iceServers: [], hayTurn: false, tema: null, canalesDirectos }, nodo, sala, clavePestana(yo.base)),
             vozDatos: (parId: string) => vozDatosMap.get(parId) ?? null,
         });
         await motor.prepararMedios({ audio: true, video: plan.video, stream: medios.stream });
-        const avisos = [plan.motivoMedios, medios.aviso, ...plan.avisos].filter(Boolean);
+        const avisos = [nodo?.invitacion ? null : nodo?.texto, plan.motivoMedios, medios.aviso, ...plan.avisos].filter(Boolean);
         if (avisos.length) motor.avisar(avisos.join(" "));
         const s: Saliente = {
             sala,
@@ -274,7 +299,7 @@ export async function empezarLlamadaGrupoMalla(o: {
             unoAUno: false,
             motor,
             minimizada: false,
-            via: plan.texto,
+            via: nodo?.invitacion ? textoViaGrupo(plan.invitados.length + 1, plan.video, nodo.invitacion.n) : plan.texto,
         });
         if (!motor.entrar()) {
             salientes.delete(sala);
@@ -292,6 +317,7 @@ export async function empezarLlamadaGrupoMalla(o: {
             de: { uid: yo.uid, nombre: yo.nombre },
             miembros,
             ...(o.titulo ? { titulo: o.titulo.slice(0, 80) } : {}),
+            ...(nodo?.invitacion ? { nodo: nodo.invitacion } : {}),
             ts: Date.now(),
         };
         let sonando = 0;
@@ -372,8 +398,13 @@ export async function unirseAGrupoMalla(t: TimbreEntrante, opciones: { camara?: 
 
         const aparatos = Math.min(MAX_GRUPO_MALLA, decision.invitados.length + 1);
         const medios0 = decidirMediosGrupo(malla.video && opciones.camara !== false ? "video" : "audio", aparatos, decision.invitados);
-        const medios = await obtenerMedios({ audio: true, video: medios0.video });
+        const [medios, nodo] = await Promise.all([obtenerMedios({ audio: true, video: medios0.video }), nodoDeInvitacion(t.nodo)]);
         if (!medios.stream && !medios.error) return { ok: false, motivo: "No se pudo usar el micrófono." };
+        if (nodo?.soloNodo && !nodo.invitacion) {
+            if (medios.stream) pararStream(medios.stream);
+            await rechazarGrupoMalla(t, "su aparato no llega al nodo de esta llamada");
+            return { ok: false, motivo: nodo.texto };
+        }
         const sala = t.sesionId;
 
         // Precargar módulos de voz-datos para funciones síncronas
@@ -412,14 +443,14 @@ export async function unirseAGrupoMalla(t: TimbreEntrante, opciones: { camara?: 
             ...canalesNeurona,
         ];
 
+        // Se guarda el canal del nodo para poder decir, con su respuesta, si entré en él.
+        let canalNodo: ConexionCanal | null = null;
+        const conCanal = nodo?.invitacion ? { ...nodo, canal: (id: string, clave: string) => (canalNodo = nodo.canal(id, clave)) } : null;
         const motor = new MotorLlamada({
             sesionId: sala,
             yo,
             colgarAlQuedarSolo: false,
-            iceServers: [],
-            hayTurn: false,
-            tema: null,
-            canalesDirectos,
+            ...conNodo({ iceServers: [], hayTurn: false, tema: null, canalesDirectos }, conCanal, sala, clavePestana(yo.base)),
             vozDatos: (parId: string) => vozDatosMap.get(parId) ?? null,
         });
         if (medios.stream) await motor.prepararMedios({ audio: true, video: medios0.video, stream: medios.stream });
@@ -427,7 +458,7 @@ export async function unirseAGrupoMalla(t: TimbreEntrante, opciones: { camara?: 
             const r = await motor.prepararMedios({ audio: true, video: false });
             if (!r.audio && r.error) motor.avisar(`${r.error} Entras sin micrófono: puedes escuchar y activarlo luego.`);
         }
-        const avisos = [medios0.motivo, medios.aviso, ...medios0.avisos].filter(Boolean);
+        const avisos = [nodo?.invitacion ? null : nodo?.texto, medios0.motivo, medios.aviso, ...medios0.avisos].filter(Boolean);
         if (avisos.length) motor.avisar(avisos.join(" "));
         acciones.activarLlamada({
             sesionId: sala,
@@ -441,19 +472,19 @@ export async function unirseAGrupoMalla(t: TimbreEntrante, opciones: { camara?: 
             unoAUno: false,
             motor,
             minimizada: false,
-            via: textoViaGrupo(aparatos, medios0.video),
+            via: textoViaGrupo(aparatos, medios0.video, nodo?.invitacion?.n),
         });
         motor.entrar();
 
         // Responder al timbre: por enlace local O por neurona (no los dos)
         const alcanza = Array.from(new Set(decision.invitados.map((i) => i.uid)));
+        const enNodo = await entroEnNodo(canalNodo);
+        const res: MensajeGrupo = { t: "llg.res", v: 1, s: sala, si: true, de: { uid: yo.uid, nombre: yo.nombre }, alcanza, ...(enNodo ? { nodo: true as const } : {}) };
         if (esNeurona) {
             const invitado = decision.invitados.find((i) => i.enlaceId === malla.enlaceId);
-            if (invitado?.neurona) {
-                await mandarPorNeurona(invitado.neurona, { t: "llg.res", v: 1, s: sala, si: true, de: { uid: yo.uid, nombre: yo.nombre }, alcanza });
-            }
+            if (invitado?.neurona) await mandarPorNeurona(invitado.neurona, res);
         } else {
-            mandar(malla.enlaceId, { t: "llg.res", v: 1, s: sala, si: true, de: { uid: yo.uid, nombre: yo.nombre }, alcanza });
+            mandar(malla.enlaceId, res);
         }
         return { ok: true, sala };
     } catch {
@@ -521,6 +552,7 @@ async function recibir(origen: OrigenGrupo, data: unknown): Promise<void> {
             silenciado: false,
             llegada: Date.now(),
             malla: { enlaceId: origen.enlaceId, miembros: msg.miembros, video: msg.video },
+            ...(msg.nodo ? { nodo: msg.nodo } : {}),
         });
         const previa = caducidades.get(msg.s);
         if (previa) clearTimeout(previa);
@@ -544,7 +576,7 @@ async function recibir(origen: OrigenGrupo, data: unknown): Promise<void> {
     if (origen.tipo === "local" && origen.enlace.par.uid && origen.enlace.par.uid !== msg.de.uid) return;
     s.pendientes.delete(origen.enlaceId);
     if (msg.si) {
-        s.alcanza.set(origen.enlaceId, { uid: msg.de.uid, nombre: msg.de.nombre, alcanza: msg.alcanza });
+        s.alcanza.set(origen.enlaceId, { uid: msg.de.uid, nombre: msg.de.nombre, alcanza: msg.alcanza, nodo: msg.nodo });
         avisarTopologia(s);
         return;
     }
