@@ -205,7 +205,8 @@ los datos móviles, y entonces el nodo no emite.
 
 - **Sin cable, por Bluetooth.** `nodo-linux.sh --vincular` busca el teléfono y a la vez se deja ver hasta tres minutos: en
   el teléfono, «Vincular dispositivo nuevo» y tocar el nombre del nodo. Dice su dirección. Después, `--activar --auto --telefono-bluetooth <dirección>` y «Anclaje de Bluetooth» en
-  el teléfono. Da de 1 a 2 Mb/s: vale para mensajes y páginas, no para video.
+  el teléfono. En la Maggabox caben de 130 a 290 kb/s: vale para mensajes y páginas sencillas, no para video. Con el
+  teléfono a uno o dos metros pasa más.
 - **Por USB.** `--activar --auto --telefono-wifi` y «Anclaje de USB». Más rápido.
 - `--minutos N` lo apaga solo y no vuelve al reiniciar. Mientras emite, un nodo de una sola antena no está en la red de casa.
 
@@ -214,11 +215,22 @@ los datos móviles, y entonces el nodo no emite.
 - Al activar, con la antena todavía en el Wi-Fi de casa, el nodo aprende su camino a internet: el router y el siguiente
   que contesta detrás. Las dos cosas, porque `192.168.0.1` es también la dirección de otras muchas redes.
 - El teléfono vale mientras su camino sea ese mismo. El portal lo mira en cada vuelta (3 s). Una respuesta distinta corta a
-  los invitados en el acto; un silencio se vuelve a preguntar hasta cuatro veces antes de cortar, porque por radio se
-  pierden paquetes. El nodo suelta después el teléfono y su antena vuelve al Wi-Fi de siempre.
+  los invitados en el acto. **Callar no es contestar otra cosa:** si nadie contesta, sigue lo que ya se compartía hasta
+  20 s y después se pausa, sin apagar la red. Para empezar a compartir sí hace falta una respuesta buena.
+- El nodo suelta el teléfono y vuelve al Wi-Fi de siempre solo si la respuesta dice que está en datos móviles, o tras unos
+  cinco minutos sin saber nada de él.
 - Sin ese permiso, un teléfono cuenta siempre como datos limitados, aunque el sistema no lo diga.
 
 Una antena que no declara Wi-Fi 4 (la de la Maggabox) emite como Wi-Fi g.
+
+**El Bluetooth no se deja llenar (INT1222-U, `enlace.mjs`).** El 22-12 la red aparecía y desaparecía: lo que bajaban los
+invitados y el propio nodo llenaba la radio, las comprobaciones se perdían y el nodo creía que el teléfono había salido del
+Wi-Fi. Ahora:
+
+- El nodo mide cuánto tarda el teléfono en contestar y deja pasar un poco menos de lo que cabe. Baja si las respuestas se
+  retrasan dos veces seguidas y sube despacio cerca de donde se llenó.
+- Pasan primero las cosas pequeñas (comprobaciones, nombres, abrir una página, voz). El resto va a medias entre el nodo y
+  los invitados, y lo que uno no usa es del otro. Es la única conexión en que también se frena lo del propio nodo.
 
 ### La elección en la guía de introducción (INT1222-J)
 
@@ -245,6 +257,11 @@ el Wi-Fi normal**. La guía termina en instalar o crear cuenta.
 
 - **Respaldo:** el nodo solo salta si la página está publicada y el propio aparato alcanza la web (2,5 s como mucho). Si
   no, se queda su copia local (`pagina.mjs`), con el mismo símbolo, fondo y opciones.
+- **Con internet por Bluetooth no salta (INT1222-U):** la completa tardaría minutos. La copia local se abre en el acto, dice que
+  el internet es lento y tiene los mismos botones.
+- **Se abre aunque el nodo esté sin internet (INT1222-U, `nombres.mjs`).** Para abrir la ventana el sistema del aparato
+  necesita que su página de prueba tenga dirección. A quien no ha aceptado le contesta el nodo: si internet tarda o falta,
+  le da una dirección que no es de nadie (`192.0.2.1`), válida solo para esa vez, y la petición acaba en la ventana.
 - **Vuelta al nodo:** una página con candado no puede enviarle un formulario al nodo sin aviso del navegador. Vuelve con
   un enlace a `http://10.83.0.1/aceptar` y una **ficha** de un solo uso ligada a ese aparato, que viaja en el fragmento
   de la dirección y no llega al servidor web.
@@ -362,7 +379,7 @@ Por eso **el Wi-Fi abierto lo levantan nodos y routers**, y los teléfonos y ord
 | Reparto justo entre neuronas y peso por lo aportado (INT1222-D, §2) | Hecho; medido por Wi-Fi entre la Mac y la Maggabox sin la app (§9): 1.660 y 1.655 kb/s |
 | Navegar por varias neuronas a la vez (INT1222-G, §2.6) | Hecho; medido igual: páginas enteras por dos neuronas y, al apagar una, las siguientes salen por la otra |
 | Tarjeta «Internet gratuito» en Conexiones › Internet | Hecha |
-| Portal y nodo Linux | Hecho; probado en red simulada con dos nodos y dos aparatos (`prueba-red-simulada.sh`), **sin probar con una antena real** |
+| Portal y nodo Linux | Hecho; probado en red simulada con dos nodos y dos aparatos (`prueba-red-simulada.sh`) y, el 22-12, con la antena de la Maggabox y una tableta |
 | Caminar entre nodos sin cortes: misma dirección, llamadas y descargas siguen (INT1222-H, §3) | Hecho; probado en red simulada con tres nodos, cada uno con su salida, **sin probar con antenas reales** |
 | Router doméstico como antena (`--cable`) | Hecho; mismo camino que la prueba simulada, **sin probar con un router** |
 | Botones de `/internet` antes de que cargue el sistema (INT1222-O, §4) | Hecho, con pruebas y en Chromium con el resto del código bloqueado. Solo web |
@@ -373,7 +390,8 @@ Por eso **el Wi-Fi abierto lo levantan nodos y routers**, y los teléfonos y ord
 | Límite de datos leído del sistema (INT1222-E) | Hecho; comprobado con lo que contestan la Mac y la Maggabox. Pide una versión nueva de la app |
 | Si el sistema tarda o deja de decir si hay límite (INT1222-P) | Hecho. La app pregunta otra vez en segundos; el nodo Linux no presta mientras lo último que supo sea «con límite». La parte de la app pide una versión nueva |
 | La app entra sola en el Wi-Fi gratuito (INT1222-C) | Hecho; la app de escritorio entra en el nodo de verdad en la red simulada. En Android compila y el nodo admite su firma, **sin probar en un teléfono**. Pide una versión nueva |
-| Emitir con internet de un teléfono, sin tocar sus datos móviles (INT1222-S, §3) | Hecho; en red simulada, al pasar a datos corta en 0,3 s (allí con vueltas de 0,5 s). Por cable, la Maggabox emitió 73 s el 22-12 y se paró por una lectura perdida, ya corregido. **Por Bluetooth, sin probar con un teléfono** |
+| Emitir con internet de un teléfono, sin tocar sus datos móviles (INT1222-S, §3) | Hecho; en red simulada, al pasar a datos corta en 0,3 s (allí con vueltas de 0,5 s). Por cable, la Maggabox emitió 73 s el 22-12 y se paró por una lectura perdida, ya corregido. Por Bluetooth, una tableta navegó el 22-12 con cortes cada pocos minutos; corregidos en INT1222-U, **falta repetirlo** |
+| El enlace por Bluetooth no se llena y un silencio no apaga la red (INT1222-U, §3 y §4) | Hecho; en red simulada con 300 kb/s, nodo y aparato descargando a la vez: ningún corte y una página pequeña en unos 2 s |
 | Reparto por aparato en el nodo, la casa primero y una sola cuenta (INT1222-T, §2) | Hecho; medido en red simulada, **sin medir con una antena real**. Que la app firme después de aceptar en la ventana pide una versión nueva |
 | Antenas detectadas, modo automático y sugerencias (INT1222-I) | Hecho; el modo automático se probó con antenas simuladas. Leer las antenas en una neurona pide una versión nueva de la app |
 
@@ -383,6 +401,7 @@ ella misma emita el Wi-Fi abierto le hace falta un cable hasta el router o una a
 detecta y empieza sola. También sirve un teléfono, por Bluetooth o por cable (§3).
 
 En el nodo Linux el límite de lo ofrecido se aplica al Wi-Fi gratuito; lo que el propio nodo usa no se frena.
+Con internet de un teléfono por Bluetooth sí se frena, porque comparten su radio (§3).
 El primer segundo de cada descarga puede pasar del tope por aparato, nunca del total del nodo.
 
 El cortafuegos de un nodo Linux (ufw o firewalld) deja fuera a las demás neuronas de la misma red. `--activar` abre los dos
@@ -405,7 +424,7 @@ Siguiente, por orden:
 6. Apagar el Wi-Fi del teléfono dos minutos y volver: la ventana aparece otra vez.
 7. Con dos nodos: caminar de uno a otro con una llamada y una descarga. Ni ventana, ni cambio de IP, ni corte de más de
    un segundo. Apagar el primero: lo que salía por él se corta y se reabre en unos 15 s.
-8. Con internet de un teléfono (Bluetooth o cable): apagar el Wi-Fi del teléfono. El Wi-Fi gratuito se pausa solo y el
+8. Con internet de un teléfono (Bluetooth o cable): la red sigue visible diez minutos aunque se descargue algo grande. Apagar el Wi-Fi del teléfono. El Wi-Fi gratuito se pausa solo y el
    teléfono no gasta datos.
 9. Dos aparatos en el Wi-Fi gratuito bajando a la vez: reciben parecido (±10 %). Uno instala StarSeed OS: pasa al doble.
    Alguien ve un video en el Wi-Fi de casa: el registro del portal dice «ofrece X de Y kb/s» con X más bajo.

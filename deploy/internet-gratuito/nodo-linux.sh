@@ -30,7 +30,10 @@ JARDIN=starseed-os.vercel.app,nxstilnyidvkqeosofuh.supabase.co # lo mismo que `j
 decir() { printf '%s\n' "$*"; }
 morir() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 tiene() { command -v "$1" >/dev/null 2>&1; }
-leer() { node -e 'const c=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));const v=process.argv[2].split(".").reduce((o,k)=>o?.[k],c);process.stdout.write(v==null?"":String(v))' "$1" "$2"; }
+# En un nodo sin memoria, arrancar Node cuesta segundos: `servir` lee toda la configuración de una vez y aquí se busca en ella.
+PLANA=""
+aplanar() { node -e 'const f=(o,p)=>Object.entries(o).flatMap(([k,v])=>v&&typeof v=="object"&&!Array.isArray(v)?f(v,p+k+"."):v==null?[]:[p+k+"="+v]);console.log(f(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")),"").join("\n"))' "$1"; }
+leer() { if [ -n "$PLANA" ]; then sed -n "s/^${2//./\\.}=//p" <<<"$PLANA"; return; fi; node -e 'const c=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));const v=process.argv[2].split(".").reduce((o,k)=>o?.[k],c);process.stdout.write(v==null?"":String(v))' "$1" "$2"; }
 faltan() { local f=() x; for x in ip nft tc dnsmasq node iw hostapd; do tiene "$x" || f+=("$x"); done; echo "${f[*]:-}"; }
 salida_actual() { ip -4 route show default 2>/dev/null | sed -n '1s/.* dev \([^ ]*\).*/\1/p'; }
 
@@ -151,6 +154,7 @@ vincular() {
   fi
   bluetoothctl trust "$m" >/dev/null 2>&1 || true
   decir "Teléfono vinculado: $m"
+  decir "Déjalo a uno o dos metros de este nodo: de lejos pasa muy poco internet."
 }
 # Lo que suben los invitados pasa por aquí para poder repartirlo igual que lo que bajan. Sin `ifb` quedan los topes de nftables.
 # Se desvía en la antena y no en el puente: con Docker en el nodo (br_netfilter), en el puente se pierde el seguimiento de la conexión.
@@ -173,9 +177,9 @@ colas() { # interfaz antena
 }
 soltar_antena() { ! tiene nmcli || nmcli device set "$1" managed "$2" >/dev/null 2>&1 || true; }
 
-reglas() { # interfaz malla puerto kbpsInvitado kbpsInstalado
+reglas() { # interfaz malla puerto kbpsInvitado kbpsInstalado puertoNombres
   # El tope de cada aparato lo pone su cola (reparto.mjs). Estos van un 10 % por encima, por si una cola faltara.
-  local g="$1" m="$2" p="$3" bi=$(( $4 * 1100 / 8 )) bs=$(( $5 * 1100 / 8 ))
+  local g="$1" m="$2" p="$3" n="$6" bi=$(( $4 * 1100 / 8 )) bs=$(( $5 * 1100 / 8 ))
   cat <<NFT
 table inet starseed_gratis
 delete table inet starseed_gratis
@@ -237,6 +241,8 @@ table inet starseed_gratis {
     type nat hook prerouting priority dstnat - 5; policy accept;
     iifname != "$g" return
     ip daddr $PUERTA tcp dport 80 redirect to :$p
+    # Quien no ha aceptado pregunta los nombres a nombres.mjs: siempre contesta, y sin respuesta no se abriría la ventana.
+    ether saddr . ip saddr != @aceptados udp dport 53 redirect to :$n
     meta l4proto { tcp, udp } th dport 53 redirect to :53
     ether saddr . ip saddr @aceptados return
     tcp dport 80 tcp flags & (syn | ack) == syn redirect to :$p
@@ -245,7 +251,7 @@ table inet starseed_gratis {
     type filter hook input priority filter - 5; policy accept;
     iifname != "$g" return
     ct state established,related accept
-    udp dport { 53, 67 } accept
+    udp dport { 53, 67, $n } accept
     tcp dport { 53, $p } accept
     icmp type echo-request limit rate 20/second accept
     drop
@@ -306,6 +312,8 @@ ${m:+    ether saddr . ip saddr @aceptados jump anotar}
   chain postrouting {
     type nat hook postrouting priority srcnat - 5; policy accept;
     ct mark & 0xffffff00 == 0x5300 return
+    # Salen siempre por estos puertos, que el sistema no usa para sí: así se les reconoce también a la vuelta (enlace.mjs).
+    ip saddr $RED oifname != "$g" meta l4proto { tcp, udp } masquerade to :61440-65535
     ip saddr $RED oifname != "$g" masquerade
     ${m:+iifname "$m" oifname != "$m" masquerade}
   }
@@ -314,9 +322,10 @@ NFT
 }
 
 servir() {
-  local c="$1" radio malla ipmalla puerto ki ks g=ss-gratis tmp pids=() adelante
+  local c="$1" radio malla ipmalla puerto nombres ki ks g=ss-gratis tmp pids=() adelante
+  PLANA="$(aplanar "$c")"
   radio="$(leer "$c" radio)"; malla="$(leer "$c" malla.interfaz)"; ipmalla="$(leer "$c" malla.ip)"
-  puerto="$(leer "$c" puerto)"; puerto="${puerto:-8380}"
+  puerto="$(leer "$c" puerto)"; puerto="${puerto:-8380}"; nombres="$(leer "$c" puertoNombres)"; nombres="${nombres:-8353}"
   ki="$(leer "$c" kbpsInvitado)"; ki="${ki:-4000}"; ks="$(leer "$c" kbpsInstalado)"; ks="${ks:-$((ki * 2))}"
   local auto modo="" propia="" elegido="" bt; auto="$(leer "$c" auto)"; bt="$(leer "$c" bluetooth)"
   if [ "$auto" = true ]; then
@@ -357,6 +366,9 @@ servir() {
     ip link del "$g" 2>/dev/null || true
     tc qdisc del dev "$radio" ingress 2>/dev/null || true
     ip link del ssg-sube 2>/dev/null || true
+    # Antes el desvío que su destino: al revés, el teléfono se quedaría sin dejar pasar nada.
+    [ ! -s "$tmp/enlace" ] || tc qdisc del dev "$(cat "$tmp/enlace")" clsact 2>/dev/null || true
+    ip link del ssg-tel 2>/dev/null || true
     [ -z "$propia" ] || iw dev "$propia" del 2>/dev/null || true
     # En automático la antena vuelve al sistema: si se fue el cable, recupera el Wi-Fi de siempre.
     [ "$modo" != libre ] || soltar_antena "$radio" yes
@@ -382,7 +394,7 @@ servir() {
   ip addr add "$PUERTA/16" dev "$g"
   ip link set "$g" up
   # Las reglas entran ANTES de abrir el paso y de que nadie pueda asociarse.
-  reglas "$g" "$malla" "$puerto" "$ki" "$ks" | nft -f -
+  reglas "$g" "$malla" "$puerto" "$ki" "$ks" "$nombres" | nft -f -
   colas "$g" "$radio"
   if tiene iptables; then # ufw y Docker cierran por defecto; lo nuestro lo filtra la tabla de arriba
     iptables -I INPUT -i "$g" -j ACCEPT; iptables -I FORWARD -i "$g" -j ACCEPT; iptables -I FORWARD -o "$g" -j ACCEPT
@@ -435,11 +447,14 @@ HOST
   decir "Wi-Fi gratuito en marcha por $radio${ipmalla:+ · malla $malla $ipmalla}"
   if [ "$auto" = true ]; then
     ( distintos=0 # tres miradas seguidas distintas: un parpadeo no apaga la red
+      # Por Bluetooth se corta y vuelve a menudo. La red sigue unos cinco minutos sin internet, con su ventana, mientras se
+      # recupera: quitarla y ponerla cada vez se ve en los aparatos como una red que aparece y desaparece.
+      aguanta=3; [ -z "$bt" ] || aguanta=12
       while sleep 20; do
         [ -z "$bt" ] || tel_subir
         ahora="$(plan "$c")" # sin el motivo: cambia al pasar de elegir el teléfono a salir ya por él
-        case "$ahora" in "${elegido%|*}|"*) distintos=0 ;; datos\|*) [ -z "$bt" ] || tel_bajar; distintos=3 ;; *) distintos=$((distintos + 1)) ;; esac
-        [ "$distintos" -lt 3 ] || { decir "cambió la conexión o la antena: se elige otra vez"; exit 0; }
+        case "$ahora" in "${elegido%|*}|"*) distintos=0 ;; datos\|*) [ -z "$bt" ] || tel_bajar; distintos=$aguanta ;; *) distintos=$((distintos + 1)) ;; esac
+        [ "$distintos" -lt "$aguanta" ] || { decir "cambió la conexión o la antena: se elige otra vez (${ahora##*|})"; exit 0; }
       done ) &
     pids+=($!)
   fi
@@ -496,7 +511,7 @@ activar() {
   fi
   mkdir -p "$DESTINO" /etc/starseed /var/lib/starseed
   [ -z "$casa" ] || echo "$casa" >"$CASA"
-  install -m 755 "$AQUI/nodo-linux.sh" "$DESTINO/"; install -m 644 "$AQUI"/{portal,sesiones,direcciones,itinerancia,pagina,simbolo,antenas,reparto,ritmo}.mjs "$DESTINO/"
+  install -m 755 "$AQUI/nodo-linux.sh" "$DESTINO/"; install -m 644 "$AQUI"/{portal,sesiones,direcciones,itinerancia,pagina,simbolo,antenas,reparto,ritmo,enlace,nombres}.mjs "$DESTINO/"
   # El servicio es de root: su Node no puede ser uno que una persona sin permisos pueda cambiar.
   case "$(readlink -f "$(command -v node)")" in /usr/*) ;; *) install -m 755 "$(readlink -f "$(command -v node)")" "$DESTINO/node" ;; esac
   # Mitad para el nodo y mitad para la malla, sobre el 60 % de la capacidad (contrato §2).
@@ -513,6 +528,12 @@ Wants=network-online.target
 ExecStart=$DESTINO/nodo-linux.sh --servir $CONF
 Restart=always
 RestartSec=10
+# Lo que hace es poco, pero tarde no sirve: en un nodo cargado, o sin memoria para todo, tiene que pasar delante.
+Nice=-5
+CPUWeight=1000
+IOWeight=1000
+MemoryMin=200M
+MemorySwapMax=0
 [Install]
 WantedBy=multi-user.target
 UNIT

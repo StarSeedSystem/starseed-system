@@ -85,6 +85,10 @@ describe("INT1222-T · un teléfono por Bluetooth", () => {
     expect((despues as { canal?: number }).canal).toBe((antes as { canal?: number }).canal);
     expect(plan("bnep0", { telefono: "fuera" })).toMatchObject({ modo: "datos", antena: "bnep0" });
   });
+  it("si el teléfono no contesta, espera: ni empieza a compartir ni lo da por perdido (INT1222-U)", () => {
+    expect(plan("wlp3s0b1", { bluetooth: "duda" })).toMatchObject({ modo: "esperar" });
+    expect(plan("bnep0", { telefono: "duda" })).toMatchObject({ modo: "esperar" });
+  });
   it("un salto que calla no es un salto distinto", () => {
     const casa: [number, string[]][] = [[1, ["192.168.0.1"]], [2, ["10.4.96.1"]]];
     const ve = (...x: [number, string[]][]) => esElCamino(casa, new Map(x));
