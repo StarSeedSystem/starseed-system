@@ -1,6 +1,6 @@
 # Genesis · contexto compartido de los cuatro entornos
 
-> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-22 18:36:12 desde Genesis vivo.
+> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-22 22:11:27 desde Genesis vivo.
 > **No lo edites a mano: se regenera.** Lo permanente va en `metagenesis.md` y en `AGENTS.md`.
 
 Este archivo es el primer mensaje del chat principal en **Claude (Cowork)**, **Codex**,
@@ -12,19 +12,44 @@ mismo canal, así que ninguno necesita que otro le resuma nada.
 | | |
 |---|---|
 | Genesis | **encendido** en http://127.0.0.1:9002/mando |
-| Ola arriba | Ola A-desbloqueo · publicacion-7bc92543e |
-| Agentes escribiendo | **0** |
-| En esta ola | integradas 1 · en curso 0 · esperando aprobación 0 · pendientes 0 |
-| Últimas 4 olas | en curso 0 · pendientes 1 · integradas 2 |
-| HEAD | `9d49ea91fd chore(memoria): aprendizaje de la ola auto-1222-183141` |
-| Sin publicar | 66 commits |
+| Ola arriba | FF1222 |
+| Agentes escribiendo | **2** |
+| En esta ola | integradas 5 · en curso 1 · esperando aprobación 0 · pendientes 1 |
+| Últimas 6 olas | en curso 2 · pendientes 4 · integradas 16 |
+| HEAD | `6854e4af3f FF1222 · FFL1222B: Live del orbe: conversación local con interrupciones` |
+| Sin publicar | 29 commits |
 | Árbol | limpio |
 
-## Quién escribe ahora (latido de `cola-auto-1222-183141.json`, hace 22s)
+## Quién escribe ahora (latido de `cola-auto-1222-183629.json`, hace 43s)
 
 | tarea | fase | modelo | lleva | quieto | bytes |
 |---|---|---|---|---|---|
-| `REAPLICAR-20261206-001153-d1b` | hecho |  | 3 min | 197 s | 319600 |
+| `NEN1222G` | escribiendo | claude/opus | 6 min | 45 s | 678 |
+| `FFM1222B` | escribiendo | nvidia/nvidia/nemotron-3-ultra-550 | 13 min | 151 s | 5315 |
+| `FFL1222B` | hecho | claude/opus | 7 min | 417 s | 40174 |
+| `ENT-agentes-referencias-diseno-agentes-re-f24cfa-v1` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 10 min | 624 s | 789 |
+| `NEN1222F` | hecho | claude/opus | 14 min | 841 s | 31650 |
+| `FGU1221E` | hecho | claude/opus | 42 min | 2493 s | 173495 |
+| `ENT-agentes-referencias-diseno-agentes-re-d35161-v1` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 48 min | 2908 s | 788 |
+| `NEN1222E` | hecho | claude/opus | 54 min | 3230 s | 25843 |
+| `NEN1222M` | hecho | freellmapi/auto | 65 min | 3909 s | 77038 |
+| `ENT-agentes-reimaginada-agentes-reimagina-2a82f1-v3` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 80 min | 4777 s | 789 |
+| `RIM-agentes-reimaginada-agentes-referenci-348734-v3` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 92 min | 5547 s | 684 |
+| `ENT-agentes-referencias-diseno-agentes-re-8d703d-v1` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 93 min | 5602 s | 672 |
+| `ENT-agentes-referencias-diseno-agentes-re-0a212e-v1` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 94 min | 5665 s | 788 |
+| `ENT-agentes-referencias-diseno-agentes-re-0180b1-v1` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 100 min | 6026 s | 2459 |
+| `FFV1222B` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 102 min | 6125 s | 70824 |
+| `RIM-agentes-referencias-diseno-agentes-re-932162-v2` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 123 min | 7380 s | 2250 |
+| `RIM-agentes-referencias-diseno-agentes-re-ce71ed-v2` | hecho | groq/openai/gpt-oss-120b | 139 min | 8335 s | 671 |
+| `IRD12223` | hecho | groq/openai/gpt-oss-120b | 139 min | 8342 s | 855 |
+| `FFP1222B` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 143 min | 8566 s | 236514 |
+| `IRD12221` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 144 min | 8660 s | 1449 |
+| `FRE1221F` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 155 min | 9287 s | 126685 |
+| `FGU1221D` | hecho | claude/opus | 184 min | 11016 s | 26191 |
+| `FPR1221G` | hecho | claude/opus | 200 min | 11971 s | 9641 |
+| `A5DA7C9DC` | hecho | claude/opus | 211 min | 12642 s | 17434 |
+| `FRE1221Db` | hecho | claude/sonnet | 213 min | 12763 s | 2123 |
+| `REAPLICAR-20261206-001153-d1b` | hecho |  | 214 min | 12819 s | 319600 |
 
 **Estar quieta no es estar colgada:** un escritor gratuito puede pensar 5-15 min sin escribir un byte.
 El orquestador ya corta él solo la que se cuelga y pasa al siguiente escritor: no la sueltes a mano.
