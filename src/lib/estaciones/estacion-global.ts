@@ -127,21 +127,33 @@ class EstacionGlobal {
     this.bajas.push(sesion.suscribir(() => this.emitir()));
     for (const c of this.extras) sesion.agregarCanal(c);
 
-    const internet = await crearCanalInternet(ficha.id, ficha.privada ? token : null).catch(() => null);
+    const internet = (await crearCanalInternet(ficha.id, ficha.privada ? token : null).catch(() => null)) ?? null;
     if (this.sesion !== sesion) {
       internet?.cerrar();
       return { ok: false, motivo: "Se cambió de estación mientras conectaba." };
     }
-    if (internet) sesion.agregarCanal(internet);
-    // Relé propio (opcional y aditivo): solo si hay dirección configurada y válida. No sustituye a
-    // Supabase; lo que llegue por los dos caminos es idempotente (`aplicarAccion` une por `n`).
-    const urlRele = leerUrlRele();
     let rele: CanalEstacion | null = null;
-    if (urlRele) {
+    // Con solo-nodo: no hay canal de internet
+    if (leido.nodo?.m === "solo-nodo") {
       const temaRele = ficha.privada && token ? await temaPrivado(ficha.id, token) : temaPublico(ficha.id);
       if (this.sesion !== sesion) return { ok: false, motivo: "Se cambió de estación mientras conectaba." };
-      rele = crearCanalRele(temaRele, { url: urlRele });
+      rele = crearCanalRele(temaRele, { url: "", nodo: { url: leido.nodo.u, pase: leido.nodo.p, modo: leido.nodo.m } });
       sesion.agregarCanal(rele);
+    } else {
+      if (internet) sesion.agregarCanal(internet);
+      // Relé propio (opcional y aditivo): solo si hay dirección configurada y válida. No sustituye a
+      // Supabase; lo que llegue por los dos caminos es idempotente (`aplicarAccion` une por `n`).
+      const urlRele = leerUrlRele();
+      if (urlRele || leido.nodo) {
+        const temaRele = ficha.privada && token ? await temaPrivado(ficha.id, token) : temaPublico(ficha.id);
+        if (this.sesion !== sesion) return { ok: false, motivo: "Se cambió de estación mientras conectaba." };
+        if (leido.nodo) {
+          rele = crearCanalRele(temaRele, { url: "", nodo: { url: leido.nodo.u, pase: leido.nodo.p, modo: leido.nodo.m } });
+        } else {
+          rele = crearCanalRele(temaRele, { url: urlRele });
+        }
+        if (rele) sesion.agregarCanal(rele);
+      }
     }
     const bajaLocal = await engancharEnlacesLocales(
       (c) => sesion.agregarCanal(c),
