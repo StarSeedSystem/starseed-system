@@ -300,16 +300,18 @@ def _repos(ctx: Contexto) -> List[Dict[str, Any]]:
     """Todos los repositorios de las cuentas, con su carpeta. Si GitHub no responde, los que ya están en la USB."""
     propios = {p["repo"]: p for p in ctx.cfg["programas"]}
     salida: Dict[str, Dict[str, Any]] = {}
+    cuentas = {c.lower() for c in ctx.cfg["cuentas_github"]}
+    # Las tres rutas se suman: la pública de una cuenta no enseña sus repositorios privados.
+    vias = ["user/repos?affiliation=owner,collaborator,organization_member&"]
     for cuenta in ctx.cfg["cuentas_github"]:
+        vias += ["orgs/%s/repos?" % cuenta, "users/%s/repos?" % cuenta]
+    for via in vias:
         for pagina in range(1, 6):
-            lote: Any = []
-            for via in ("user/repos?affiliation=owner&", "orgs/%s/repos?" % cuenta, "users/%s/repos?" % cuenta):
-                r = orden(["gh", "api", "%sper_page=100&page=%d" % (via, pagina)], 60)
-                if r.returncode == 0:
-                    lote = [x for x in json.loads(r.stdout) if x["owner"]["login"].lower() == cuenta.lower()]
-                    if lote:
-                        break
+            r = orden(["gh", "api", "%sper_page=100&page=%d" % (via, pagina)], 60)
+            lote: Any = json.loads(r.stdout) if r.returncode == 0 else []
             for x in lote:
+                if x["owner"]["login"].lower() not in cuentas:
+                    continue
                 p = propios.get(x["full_name"], {})
                 salida[x["full_name"]] = {
                     "repo": x["full_name"], "rama": x.get("default_branch") or "main", "local": p.get("local"), "programa": bool(p),
@@ -318,6 +320,9 @@ def _repos(ctx: Contexto) -> List[Dict[str, Any]]:
                 break
     if not salida:
         raise RuntimeError("GitHub no dio la lista de repositorios")
+    faltan = sorted(set(propios) - set(salida))
+    if faltan:
+        raise RuntimeError("no aparece en GitHub: %s (¿cambió de dueño o de nombre?)" % ", ".join(faltan))
     escribir_json(os.path.join(ctx.viva, ".starseed", "repositorios.json"), sorted(salida.values(), key=lambda x: x["repo"]))
     return list(salida.values())
 
