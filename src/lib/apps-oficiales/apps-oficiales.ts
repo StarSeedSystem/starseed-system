@@ -54,7 +54,7 @@ function asset(repo: string, tag: string, nombre: string, mb: number): AssetRele
     return { nombre, url: gh(repo, tag, nombre), bytes: Math.round(mb * 1024 * 1024) };
 }
 
-const AUDIOMORPHIC_REPO = "StarSeedSystem/Audiomorphic-AR-app";
+const AUDIOMORPHIC_REPO = "alexbordongarrigos/Audiomorphic-AR-app";
 const OMNI_REPO = "alexbordongarrigos/omnifrecuencias";
 const ASTRAURA_REPO = "StarSeedSystem/astraura";
 export const OS_REPO = "StarSeedSystem/starseed-system";

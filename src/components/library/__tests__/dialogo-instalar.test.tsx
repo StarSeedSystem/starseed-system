@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AppearanceProvider } from "@/context/appearance-context";
+import { APPS_OFICIALES } from "@/lib/apps-oficiales/apps-oficiales";
 import type { DestinoInstalacion } from "@/lib/instalaciones/destinos";
 import { NATIVE_TAG, NATIVE_VERSION } from "@/lib/version/os-release";
 import type { AccionInstalacion } from "@/lib/instalaciones/plan";
@@ -144,7 +145,7 @@ describe("DialogoInstalar", () => {
             ["neurona", "mac", "pedida", "Arte"],
         ]);
         expect(est.guardados[2].pedidaDesde).toBe("Móvil de Alex");
-        expect(est.guardados.every((d) => d.version === "v2.2.0")).toBe(true);
+        expect(est.guardados.every((d) => d.version === APPS_OFICIALES.omnifrecuencias.respaldo.tag)).toBe(true);
         expect(onOpenChange).toHaveBeenCalledWith(false);
     });
 

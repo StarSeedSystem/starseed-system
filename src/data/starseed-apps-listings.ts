@@ -206,12 +206,12 @@ export const STARSEED_APP_LISTINGS: StarSeedAppListing[] = [
         author: "StarSeedSystem",
         web: "https://audiomorphic.vercel.app",
         route: "/audiomorphic",
-        repo: "https://github.com/StarSeedSystem/Audiomorphic-AR-app",
+        repo: "https://github.com/alexbordongarrigos/Audiomorphic-AR-app",
         tags: ["audio", "visualizador", "ar", "matemáticas", "gratis"],
         links: [
             { label: "Web oficial", url: "https://audiomorphic.vercel.app" },
-            { label: "Código fuente (GitHub)", url: "https://github.com/StarSeedSystem/Audiomorphic-AR-app" },
-            { label: "Descargas (última versión)", url: "https://github.com/StarSeedSystem/Audiomorphic-AR-app/releases/latest" },
+            { label: "Código fuente (GitHub)", url: "https://github.com/alexbordongarrigos/Audiomorphic-AR-app" },
+            { label: "Descargas (última versión)", url: "https://github.com/alexbordongarrigos/Audiomorphic-AR-app/releases/latest" },
         ],
     },
     {
