@@ -29,6 +29,7 @@ export function leerPhy(texto) {
 /**
  * Con qué emitir, de mejor a peor: una antena que no da internet, o la misma que lo recibe si sabe hacer las dos cosas.
  * `telefono`: null, «casa», «fuera» o «sin-permiso». `cableConInternet`: antes de quitarle la red a una antena hay que saber que la otra salida funciona.
+ * @param {{ salida: string | null, cableConInternet: boolean, antenas: any[], canalLibre?: number, telefono?: string | null }} nodo
  */
 export function elegirPlan({ salida, cableConInternet, antenas, canalLibre = 6, telefono = null }) {
   if (telefono === "fuera") return { modo: "datos", antena: salida, motivo: "El teléfono conectado por cable no está en el Wi-Fi de casa. Para no gastar sus datos móviles, no se comparte." };
