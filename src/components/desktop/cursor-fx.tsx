@@ -441,8 +441,6 @@ export function CursorFxHost(): React.ReactElement | null {
     const resuelto = resolverAjustesCursor(almacen, idAparato);
     const cfg = cursorFxEfectivo(cfgCuenta, resuelto);
     const ajustes = resuelto.ajustes;
-    // CUR1222A: al llegar a otra ruta se acaba el «cargando» del enlace pulsado.
-    const ruta = usePathname();
     const reduced = useReducedMotionPref();
     // El diseño activo del Mausbot puede cambiar por su propio evento (panel, orbe,
     // realtime): sin esto, el cursor «mausbot» quedaría pintando el diseño viejo.
@@ -529,13 +527,18 @@ export function CursorFxHost(): React.ReactElement | null {
     return (
         <div aria-hidden data-cursor-fx-capa style={CONTAINER_STYLE}>
             <style>{CLICK_FX_CSS}</style>
-            {vivo && <CursorStarseedVivo parpadeaAlClic={cfg.click !== "none"} ajustes={ajustes} ruta={ruta} />}
+            {vivo && <CursorVivoConRuta parpadeaAlClic={cfg.click !== "none"} ajustes={ajustes} />}
             {ajustes.clicCentral !== "ninguna" && <AccionClicCentralHost accion={ajustes.clicCentral} />}
             {effects.map((fx) => (
                 <ClickFxNode key={fx.id} fx={fx} />
             ))}
         </div>
     );
+}
+
+/** CUR1222A: al llegar a otra ruta se acaba el «cargando» del enlace pulsado. Solo el cursor vivo pide la ruta. */
+function CursorVivoConRuta(props: Omit<React.ComponentProps<typeof CursorStarseedVivo>, "ruta">): React.ReactElement {
+    return <CursorStarseedVivo {...props} ruta={usePathname()} />;
 }
 
 /** El clic central (la rueda) lanza la acción elegida en vez de su comportamiento de siempre. */
