@@ -14,6 +14,7 @@ QUÉ HAY EN CADA CARPETA
   6-Boveda-cifrada     Claves, ajustes y base de datos. Cerrada con contraseña.
   7-Google-Drive       Las carpetas de los proyectos que están en Google Drive.
   8-Archivo-de-la-Mac  Lo que ya no cabía en la Mac.
+  9-Archivo-del-A1     Lo que no cabe en el servidor A1 y no le hace falta.
   ESTADO.txt           Cuándo se actualizó cada cosa y si algo falló.
 
 LA OTRA PARTE DE LA MEMORIA

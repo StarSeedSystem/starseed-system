@@ -7,6 +7,7 @@ Contrato: architecture/usb-viva.md. Qué guarda y cada cuánto: config/usb-viva.
   usb_viva.py pasada            hace los trabajos que tocan (lo lanza launchd al conectar y cada 30 min)
   usb_viva.py ahora <trabajo>…  hace esos trabajos aunque no toquen
   usb_viva.py estado            dice si está conectada y cómo va cada trabajo
+  usb_viva.py vincular <correo> crea su cerebro en esa cuenta de StarSeed y lo anota en la USB
   usb_viva.py preguntar "…"     un modelo ligero guardado en la propia USB explica el estado
 
 Reglas: la USB se reconoce por el identificador de su volumen, nunca por el nombre; si no está,
@@ -32,6 +33,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import uuid
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -809,6 +811,107 @@ def avisar(estado: Dict[str, Any], ahora: float, publicar: Optional[Callable[[st
     return texto
 
 
+# ── El cerebro de la cuenta ──────────────────────────────────────────────────
+
+def id_cerebro(uuid_volumen: str) -> str:
+    """El mismo volumen es siempre el mismo cerebro, se conecte donde se conecte."""
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, "starseed-almacen:" + uuid_volumen.upper()))
+
+
+def _supabase(metodo: str, ruta: str, cuerpo: Any = None, extra: str = "") -> Any:
+    entorno: Dict[str, str] = {}
+    with open(os.path.join(REPO, ".env.local"), encoding="utf-8") as f:
+        for linea in f:
+            nombre, _, valor = linea.strip().partition("=")
+            entorno[nombre.replace("export ", "")] = valor.strip("\"'")
+    llave = entorno["SUPABASE_SERVICE_ROLE_KEY"]
+    cabeceras = {"apikey": llave, "Authorization": "Bearer " + llave, "Content-Type": "application/json"}
+    if extra:
+        cabeceras["Prefer"] = extra
+    pet = urllib.request.Request(entorno["NEXT_PUBLIC_SUPABASE_URL"].rstrip("/") + ruta, method=metodo, headers=cabeceras,
+                                 data=None if cuerpo is None else json.dumps(cuerpo).encode())
+    with urllib.request.urlopen(pet, timeout=20) as r:
+        datos = r.read()
+    return json.loads(datos) if datos else None
+
+
+def ficha_cerebro(cfg: Dict[str, Any], estado: Dict[str, Any], ahora: float) -> Dict[str, Any]:
+    """Lo que StarSeed OS enseña de esta memoria en la cuenta. Sin rutas de la Mac ni datos de claves."""
+    vol, trabajos = estado.get("volumenes") or {}, estado.get("trabajos") or {}
+    viva, kit = vol.get("viva") or {}, vol.get("kit") or {}
+    carpetas = []
+    for c in cfg["cerebro"]["carpetas"]:
+        hechos = [trabajos.get(t) or {} for t in c["trabajos"]]
+        fallos = [h for h in hechos if h.get("resultado") == "falló"]
+        bien = [float(h["ultimo_bien"]) for h in hechos if h.get("ultimo_bien")]
+        carpetas.append({"ruta": c["ruta"], "que": c["que"], "tambienEn": c["tambien_en"],
+                         "estado": "archivo" if not hechos else "fallo" if fallos else "al-dia" if len(bien) == len(hechos) else "pendiente",
+                         "ultimaCopiaMs": int(min(bien) * 1000) if bien else None})
+    return {"version": 1, "idVolumen": cfg["volumenes"]["viva"]["uuid"], "nombre": "USB StarSeed Viva", "tipo": "extraible",
+            "modalidad": "respaldo-vivo", "enLinea": bool(estado.get("conectada")), "neurona": "Mac de Maggasukha",
+            "actualizadoMs": int(ahora * 1000), "ultimaConexionMs": int(float(estado.get("ultima_conexion") or 0) * 1000),
+            "totalBytes": int(float(viva.get("total_gb") or 0) * GB), "libreBytes": int(float(viva.get("libre_gb") or 0) * GB),
+            "kitTotalBytes": int(float(kit.get("total_gb") or 0) * GB), "kitLibreBytes": int(float(kit.get("libre_gb") or 0) * GB),
+            "haciendo": estado.get("haciendo"), "carpetas": carpetas}
+
+
+def sincronizar_cerebro(cfg: Dict[str, Any], estado: Dict[str, Any], ahora: float, pedir: Callable[..., Any] = _supabase) -> Dict[str, Any]:
+    """Escribe la ficha en el cerebro de la cuenta y devuelve lo que la persona eligió allí (pausar, copiar ahora)."""
+    if not estado.get("cuenta"):
+        return {}
+    ruta = "/rest/v1/brains?id=eq." + id_cerebro(cfg["volumenes"]["viva"]["uuid"])
+    filas = pedir("GET", ruta + "&select=config")
+    if not filas:  # lo borró de su cuenta: no se vuelve a crear sin «vincular»
+        estado["cuenta"] = None
+        return {}
+    config = filas[0].get("config") or {}
+    pedir("PATCH", ruta, {"config": {**config, "almacen": ficha_cerebro(cfg, estado, ahora)},
+                          "updated_at": dt.datetime.now(dt.timezone.utc).isoformat()}, "return=minimal")
+    prefs = config.get("almacenPreferencias")
+    return prefs if isinstance(prefs, dict) else {}
+
+
+def _con_la_cuenta(cfg: Dict[str, Any], estado: Dict[str, Any]) -> Dict[str, Any]:
+    """Sin internet la copia sigue igual: la cuenta se pone al día en la próxima pasada."""
+    try:
+        return sincronizar_cerebro(cfg, estado, time.time())
+    except (OSError, KeyError, ValueError) as e:
+        print("usb-viva: la cuenta no respondió (%s); sigo" % type(e).__name__)
+        return {}
+
+
+def vincular(correo: str) -> int:
+    """Crea el cerebro de esta memoria en la cuenta y lo anota en la ficha de la propia USB."""
+    cfg, estado = leer_json(CONFIG), leer_json(ESTADO_LOCAL, {}) or {}
+    personas = _supabase("GET", "/auth/v1/admin/users?per_page=1000")["users"]
+    dueno = next((p["id"] for p in personas if (p.get("email") or "").lower() == correo.lower()), None)
+    if not dueno:
+        print("usb-viva: no hay ninguna cuenta con ese correo")
+        return 1
+    rutas = localizar(cfg["volumenes"])
+    if "viva" not in rutas:
+        print("usb-viva: no está conectada")
+        return 1
+    uid_vol = cfg["volumenes"]["viva"]["uuid"]
+    cerebro = id_cerebro(uid_vol)
+    if not _supabase("GET", "/rest/v1/brains?id=eq." + cerebro + "&select=id"):
+        _supabase("POST", "/rest/v1/brains", {
+            "id": cerebro, "owner": dueno, "name": "USB StarSeed Viva", "scope": "account", "description": cfg["cerebro"]["descripcion"],
+            "config": {}, "includes": {}, "servers": [{"id": "usb-viva", "kind": "local", "name": "USB StarSeed Viva",
+                                                       "notes": "Memoria externa conectada a la Mac. Se reconoce por su identificador."}]}, "return=minimal")
+    otros = [f["id"] for f in _supabase("GET", "/rest/v1/brains?owner=eq." + dueno + "&select=id") if f["id"] != cerebro]
+    estado.update(cuenta=dueno, conectada="kit" in rutas, volumenes=medir(cfg, rutas))
+    sincronizar_cerebro(cfg, estado, time.time())
+    escribir_json(ESTADO_LOCAL, estado)
+    ruta = os.path.join(rutas["viva"], MANIFIESTO)
+    ficha = leer_json(ruta, {}) or {}
+    ficha.update(cerebros=[cerebro] + otros, partes={c["ruta"]: cerebro for c in cfg["cerebro"]["carpetas"]},
+                 fechaActualizacion=dt.datetime.now(dt.timezone.utc).isoformat())
+    escribir_json(ruta, ficha)
+    print("usb-viva: vinculada como cerebro %s" % cerebro)
+    return 0
+
+
 def pasada(forzados: Optional[List[str]] = None) -> int:
     cfg = leer_json(CONFIG)
     if not cfg:
@@ -825,6 +928,9 @@ def pasada(forzados: Optional[List[str]] = None) -> int:
     rutas = localizar(cfg["volumenes"])
     estado["conectada"] = "viva" in rutas and "kit" in rutas
     if not estado["conectada"]:
+        if not estado.get("cuenta_sabe_que_falta"):
+            _con_la_cuenta(cfg, estado)
+            estado["cuenta_sabe_que_falta"] = True
         avisar(estado, time.time())
         escribir_json(ESTADO_LOCAL, estado)
         print("usb-viva: no está conectada")
@@ -833,8 +939,16 @@ def pasada(forzados: Optional[List[str]] = None) -> int:
         print("usb-viva: falta la ficha %s; no escribo en una memoria sin identificar" % MANIFIESTO)
         return 1
     estado["ultima_conexion"] = time.time()
+    estado["cuenta_sabe_que_falta"] = False
     os.nice(10)
+    prefs = _con_la_cuenta(cfg, estado)
     lista = forzados or tocan(estado, cfg["cada_horas"], time.time())
+    if not forzados and prefs.get("pausado"):
+        lista = []
+        print("usb-viva: en pausa desde StarSeed OS")
+    elif not forzados and float(prefs.get("pedirAhoraMs") or 0) > float(estado.get("pedido_atendido_ms") or 0):
+        lista = list(ORDEN)
+        estado["pedido_atendido_ms"] = float(prefs["pedirAhoraMs"])
     codigo = 0
     for nombre in lista:
         ctx, inicio = Contexto(cfg, rutas), time.time()
@@ -862,6 +976,9 @@ def pasada(forzados: Optional[List[str]] = None) -> int:
     estado.pop("haciendo", None)
     if estado["conectada"]:
         estado["volumenes"] = medir(cfg, rutas)
+    if lista:
+        _con_la_cuenta(cfg, estado)
+    if estado["conectada"]:
         escribir_json(os.path.join(rutas["viva"], ".starseed", "estado.json"), estado)
         escribir(os.path.join(rutas["viva"], "ESTADO.txt"), "Actualizado: %s\n\n%s\n" % (time.strftime("%Y-%m-%d %H:%M"), resumen(estado, time.time())))
     avisar(estado, time.time())
@@ -903,6 +1020,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         return pasada(args[1:])
     if accion == "preguntar" and args[1:]:
         return preguntar(" ".join(args[1:]))
+    if accion == "vincular" and len(args) == 2:
+        return vincular(args[1])
     if accion == "estado":
         print(resumen(leer_json(ESTADO_LOCAL, {}) or {}, time.time()))
         return 0
