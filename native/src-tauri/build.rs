@@ -29,6 +29,8 @@ mod ubicacion_parche;
 // (NFC1126B) El NFC de las neuronas en Android: permiso, servicio HCE con el AID de StarSeed y NfcStarSeed.kt.
 #[path = "src/nfc_logica.rs"]
 mod nfc_logica;
+#[path = "src/abrir_con_parche.rs"]
+mod abrir_con_parche;
 #[path = "src/nfc_parche.rs"]
 mod nfc_parche;
 // ORD1114T: el indicador nativo del control entre neuronas en Android (permisos, servicio y Kotlin).
@@ -154,6 +156,12 @@ const COMANDOS_APP: &[&str] = &[
     "avisos_estado",
     "avisos_pedir_permiso",
     "avisos_pendiente",
+    // (ABR1223) «Abrir con StarSeed OS»: la web solo lee, por id, lo que la persona abrió desde fuera.
+    "archivos_abiertos_lista",
+    "archivos_abiertos_leer",
+    "archivos_abiertos_descartar",
+    "archivos_abiertos_estado",
+    "archivos_abiertos_menu",
     "origen_local_estado",
     "rescate_origen_exportar",
     "rescate_origen_estado",
@@ -282,6 +290,7 @@ fn main() {
     proxy_puerta_android(); // (PTA1108B)
     ubicacion_android(); // (UBI1114K) ANTES que el Bluetooth: su bloque declara la ubicación fina sin tope de versión.
     nfc_android(); // NFC1126B
+    abrir_con_android(); // ABR1223
     control_neuronas_android(); // ORD1114T
     control_entrada_android(); // AND1115K
     // (BLE1108A) Siempre el último: su bloque del manifiesto va detrás de los otros (mismo orden, mismo archivo).
@@ -637,6 +646,38 @@ fn nfc_android() {
         }
         // Falla en alto: un APK que dice llevar NFC y no lo lleva sería una ilusión.
         Err(e) => panic!("[starseed] No se pudo inyectar el NFC en Android: {e}. Para compilar sin él: STARSEED_SIN_NFC_ANDROID=1"),
+    }
+}
+
+// ABR1223: «Abrir con StarSeed OS» y «Compartir» de Android (actividad propia que copia lo recibido).
+fn abrir_con_android() {
+    for f in ["src/abrir_con_parche.rs", "android/AbrirConStarSeed.kt"] {
+        println!("cargo:rerun-if-changed={f}");
+    }
+    println!("cargo:rerun-if-env-changed=STARSEED_SIN_ABRIR_CON_ANDROID");
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("android") {
+        return;
+    }
+    let paquete = std::env::var("TAURI_ANDROID_PACKAGE_UNESCAPED").or_else(|_| std::env::var("WRY_ANDROID_PACKAGE")).unwrap_or_default();
+    let apagado = abrir_con_parche::apagado(std::env::var("STARSEED_SIN_ABRIR_CON_ANDROID").ok().as_deref());
+    if apagado || !abrir_con_parche::aplica(&paquete) {
+        if apagado {
+            println!("cargo:warning=[starseed] STARSEED_SIN_ABRIR_CON_ANDROID: el APK sale SIN «Abrir con StarSeed OS».");
+        }
+        return;
+    }
+    let Some(proyecto) = std::env::var_os("TAURI_ANDROID_PROJECT_PATH").map(std::path::PathBuf::from) else {
+        println!("cargo:warning=[starseed] Sin TAURI_ANDROID_PROJECT_PATH: el APK sale SIN «Abrir con StarSeed OS».");
+        return;
+    };
+    match abrir_con_parche::aplicar(&proyecto) {
+        Ok(cambiados) => {
+            for c in cambiados {
+                println!("cargo:warning=[starseed] Abrir con: escrito {}", c.display());
+            }
+        }
+        // Falla en alto: un APK que dice abrir archivos y no los abre sería una ilusión.
+        Err(e) => panic!("[starseed] No se pudo inyectar «Abrir con StarSeed OS» en Android: {e}. Para compilar sin él: STARSEED_SIN_ABRIR_CON_ANDROID=1"),
     }
 }
 

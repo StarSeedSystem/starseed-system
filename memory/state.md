@@ -4660,3 +4660,9 @@ su palabra. Contrato: `architecture/reparto-modelos-malla-1222.md` §7 y §8.
 - (22-12, rama `claude/red-local-abierta-1222`) INT1222-N. La red local entre neuronas deja la conexión abierta en vez de abrir una por trama (`malla_local.rs`); se entiende con apps anteriores. En la prueba con un 4 % de pérdidas la descarga va al doble y no falla ningún envío. Es nativo: entra en la próxima versión.
 - (22-12, rama `claude/internet-ventana-rapida-1222`) INT1222-O. `/internet` responde al primer toque aunque el resto de StarSeed OS no haya cargado. Visto en la web publicada: un trozo de JavaScript se atascó dos minutos y mientras tanto ningún botón hacía nada; quien viene de un nodo no veía ni «Conectarme gratis». Ahora lo atiende un guion dentro del HTML (`ventana-arranque.ts`) hasta que React toma el relevo. Solo web.
 - (22-12, rama `claude/internet-medida-firme-1222`) INT1222-P. Saber si la conexión tiene límite de datos aguanta un sistema lento o que deja de contestar. App (`puerta.cjs`): se insiste una vez y un «no se sabe» caduca a los 5 s; antes la Maggabox cargada estaba un minuto sin ofrecer. Nodo Linux (`portal.mjs`): si NetworkManager callaba, una conexión con límite pasaba a prestarse; ahora vale lo último que dijo. La app pide versión nueva; el nodo, no.
+
+## 2026-12-23 · ABR1223 · «Abrir con StarSeed OS» desde el botón derecho de cualquier sistema (rama `claude/abrir-con-starseed-1223`)
+
+- Contrato: `architecture/abrir-con-starseed-os-1223.md`. Ventana `/abrir-con`: ver, guardar en la Biblioteca de un cerebro, compartir u otras formas de abrirlo. Lo nativo pide una versión nueva de la app, que solo aprueba Maggasukha.
+- **Aprendido:** en Linux, declarar un tipo en la carpeta de la persona pone el programa POR DEFECTO si el sistema no trae otro fijado. `tipos_seguros` solo declara lo que no le quita el sitio a nadie.
+- **Pendiente:** probarlo en aparatos reales; menú principal de Windows 11 y extensión de iOS, que piden firma.

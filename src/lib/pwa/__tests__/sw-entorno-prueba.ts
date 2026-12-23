@@ -218,8 +218,8 @@ export function montarSW(op: { servidor: Servidor; host?: string; conexion?: Rec
       await terminar(await despachar(tipo, {}));
     },
     /** Una petición como la haría la página. Devuelve la respuesta o `null` si el SW no la tocó. */
-    async pedir(ruta: string, init: { modo?: RequestMode; cabeceras?: Record<string, string>; metodo?: string } = {}) {
-      const request = new Request(new URL(ruta, origen).href, { method: init.metodo ?? "GET", headers: init.cabeceras });
+    async pedir(ruta: string, init: { modo?: RequestMode; cabeceras?: Record<string, string>; metodo?: string; cuerpo?: BodyInit } = {}) {
+      const request = new Request(new URL(ruta, origen).href, { method: init.metodo ?? "GET", headers: init.cabeceras, body: init.cuerpo });
       Object.defineProperty(request, "mode", { value: init.modo ?? "cors" });
       const ev = await despachar("fetch", { request });
       const res = ev.respuesta ? await ev.respuesta : null;

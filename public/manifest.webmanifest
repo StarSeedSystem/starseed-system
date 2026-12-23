@@ -29,6 +29,31 @@
       "icons": [{ "src": "/starseed-symbol-192.png", "sizes": "192x192" }]
     }
   ],
+  "file_handlers": [
+    {
+      "action": "/abrir-con",
+      "accept": {
+        "image/*": [".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".bmp", ".svg", ".ico", ".heic", ".tif", ".tiff", ".psd"],
+        "video/*": [".mp4", ".webm", ".mov", ".mkv", ".m4v", ".ogv", ".avi"],
+        "audio/*": [".mp3", ".wav", ".ogg", ".flac", ".m4a", ".aac", ".opus"],
+        "application/pdf": [".pdf"],
+        "text/*": [".txt", ".md", ".markdown", ".csv", ".tsv", ".html", ".htm", ".json", ".xml", ".yaml", ".yml", ".log"],
+        "model/gltf-binary": [".glb"],
+        "application/octet-stream": [".docx", ".xlsx", ".pptx", ".odt", ".ods", ".odp", ".epub", ".rtf", ".gltf", ".stl", ".obj", ".blend", ".kra", ".xcf", ".ai", ".dwg", ".dxf"]
+      }
+    }
+  ],
+  "share_target": {
+    "action": "/abrir-con/recibir",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url",
+      "files": [{ "name": "archivos", "accept": ["*/*"] }]
+    }
+  },
   "icons": [
     {
       "src": "/starseed-symbol-192.png",
