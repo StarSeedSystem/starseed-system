@@ -222,6 +222,57 @@ ESTADOS_HUMANOS = {
 #: La firma es la respuesta del servidor que se le enseñó: si la pasarela cambia de respuesta, se vuelve a preguntar.
 RETIRADAS = os.path.join(RAIZ, "starseed_memory_root", "mando", "pasarelas-retiradas.json")
 
+#: SUP1222F: cuándo se guardó cada clave (`{VARIABLE: "AAAA-MM-DD HH:MM"}`), nunca su valor. Lo escribe
+#: guardar-clave.sh; con el `dias_clave` del catálogo sale el aviso de «caduca pronto» en «Te toca a ti».
+CLAVES_GUARDADAS = os.path.expanduser("~/.starseed/claves-guardadas.json")
+AVISO_CADUCA_DIAS = 3
+
+
+def leer_claves_guardadas(ruta=None):
+    try:
+        with open(ruta or CLAVES_GUARDADAS, encoding="utf-8") as f:
+            datos = json.load(f)
+        return datos if isinstance(datos, dict) else {}
+    except Exception:
+        return {}
+
+
+def accion_caducidad(clave, info, variable, guardada, ahora=None, aviso_dias=AVISO_CADUCA_DIAS):
+    """SUP1222F (pura): tarjeta «renueva antes de que caduque» si a la clave le quedan `aviso_dias` o menos.
+
+    `guardada` es la fecha en que se guardó la clave («AAAA-MM-DD HH:MM»). Sin `dias_clave` en el catálogo, sin
+    fecha o con una fecha que no se entiende, no hay tarjeta: no se inventa una caducidad.
+    """
+    from datetime import datetime, timedelta
+    dias = (info or {}).get("dias_clave")
+    if not dias or not guardada or not variable:
+        return None
+    try:
+        desde = datetime.strptime(str(guardada)[:16], "%Y-%m-%d %H:%M")
+    except ValueError:
+        return None
+    ahora = ahora or datetime.now()
+    caduca = desde + timedelta(days=int(dias))
+    quedan = (caduca - ahora).total_seconds() / 86400.0
+    if quedan > aviso_dias:
+        return None
+    nombre = (info or {}).get("nombre", clave)
+    cuando = caduca.strftime("%d-%m-%Y")
+    return {
+        "id": "pasarela-%s-caduca" % clave,
+        "titulo": "%s: la clave caduca el %s" % (nombre, cuando) if quedan > 0 else "%s: la clave caducó el %s" % (nombre, cuando),
+        "por_que": ("la clave de %d días se guardó el %s; sin otra nueva, el enjambre se queda sin %s"
+                    % (int(dias), desde.strftime("%d-%m-%Y"), nombre)),
+        "urgencia": "media" if quedan > 1 else "alta",
+        "comando": PREFIJO + "bash scripts/puente/guardar-clave.sh %s --ambos" % variable,
+        "enlace": (info or {}).get("enlace", ""),
+        "como_hacerlo": ("1) Abre el enlace y crea una clave nueva%s. 2) Abre Terminal en la Mac, pega el comando y "
+                         "pulsa Enter. 3) Pega la clave cuando la pida (no se verá) y pulsa Enter."
+                         % (" de %d días" % int(dias))),
+        "por_que_no_lo_hago_yo": "Claude no teclea claves de terceros; el guion las pide sin que se vean",
+        "detalle": "%s · guardada %s · caduca %s" % (variable, str(guardada)[:16], caduca.strftime("%Y-%m-%d %H:%M")),
+    }
+
 #: Qué desbloquea pagar en cada pasarela que hoy pide recarga. Solo hechos medidos o publicados por ellas.
 DESBLOQUEA_RECARGA = {
     "apinex": "una recarga ÚNICA de 5 $ o más desbloquea 25 M de tokens gratis al día para siempre (lo dice su propia API)",
@@ -628,7 +679,7 @@ def resolver_compilacion(id_accion, aprobada, por="Maggasukha (MetaGenesis)", ca
 
 
 def construir_acciones(pasarelas, secretos_repo, catalogo=None, entorno=None, a1_tiene_token=None, ahora=None,
-                       cuentas_google=None, retiradas=None, uso=None, compilaciones=None):
+                       cuentas_google=None, retiradas=None, uso=None, compilaciones=None, guardadas=None):
     """Función PURA: la lista de acciones, ordenada por urgencia. Sin red, sin disco.
 
     `a1_tiene_token` llega ya medido (True/False/None): aquí no se sale a la red. Con None
@@ -731,6 +782,16 @@ def construir_acciones(pasarelas, secretos_repo, catalogo=None, entorno=None, a1
             "por_que_no_lo_hago_yo": "mueve valores de claves tuyas a un tercero: esa decisión es tuya",
             "detalle": "faltan %d: %s" % (len(faltan), ", ".join(faltan)),
         })
+
+    # SUP1222F: «caduca pronto», una por pasarela, y solo si esa pasarela no tiene ya otra tarjeta suya.
+    caducidades = {}
+    for p in pasarelas or []:
+        clave_p = str(p.get("clave") or "")
+        info_p = catalogo.get(clave_p) or {}
+        if clave_p and p.get("variable") and info_p.get("humano") is not False:
+            aviso = accion_caducidad(clave_p, info_p, p.get("variable"), (guardadas or {}).get(p.get("variable")), ahora=ahora)
+            if aviso:
+                caducidades[clave_p] = aviso
 
     for p in pasarelas or []:
         estado = str(p.get("estado") or "")
@@ -871,6 +932,10 @@ def construir_acciones(pasarelas, secretos_repo, catalogo=None, entorno=None, a1
                 })
         except Exception:
             pass
+
+    for clave_p, aviso in caducidades.items():
+        if not any(str(a.get("id") or "").startswith("pasarela-%s-" % clave_p) for a in acciones):
+            acciones.append(aviso)
 
     orden = {"alta": 0, "media": 1, "baja": 2}
     acciones.sort(key=lambda a: (orden.get(a["urgencia"], 9), a["id"]))
@@ -1103,6 +1168,7 @@ def verificar(id_accion=None, pasarelas=None, secretos_repo=None, entorno=None, 
         cuentas_google=cuentas,
         retiradas=leer_retiradas() if real else None,
         uso=uso_por_pasarela() if real else None,
+        guardadas=leer_claves_guardadas() if real else None,
     )
     por_id = {a["id"]: a for a in vivas}
     momento = __import__("time").strftime("%Y-%m-%d %H:%M:%S")
@@ -1335,7 +1401,7 @@ def _resolver_higgsfield(id_accion, aprobada, por="Maggasukha (MetaGenesis)", mo
         vivas = registrar_pedido_diario(
             construir_acciones(_pasarelas(), _secretos(), entorno=_entorno_con_env(),
                                a1_tiene_token=a1_tiene_clave(), cuentas_google=_cuentas_google(),
-                               retiradas=leer_retiradas(), uso=uso_por_pasarela(), compilaciones=leer_compilaciones()))
+                               retiradas=leer_retiradas(), uso=uso_por_pasarela(), compilaciones=leer_compilaciones(), guardadas=leer_claves_guardadas()))
         guardar_lista(vivas)
         quedan = len(vivas)
     return {
@@ -1385,7 +1451,7 @@ def rechazar_accion(id_accion, por="Alex (MetaGenesis)", motivo="Rechazada por A
         if regenerar:
             vivas = registrar_pedido_diario(
                 construir_acciones(_pasarelas(), _secretos(), entorno=_entorno_con_env(), a1_tiene_token=a1_tiene_clave(),
-                                   cuentas_google=_cuentas_google(), retiradas=leer_retiradas(), uso=uso_por_pasarela(), compilaciones=leer_compilaciones()))
+                                   cuentas_google=_cuentas_google(), retiradas=leer_retiradas(), uso=uso_por_pasarela(), compilaciones=leer_compilaciones(), guardadas=leer_claves_guardadas()))
             guardar_lista(vivas)
             quedan = len(vivas)
         return {"ok": True, "id": id_accion, "estado": "retirada", "por": por, "cuando": anotada["cuando"], "quedan": quedan}
@@ -1418,7 +1484,7 @@ def main():
     acciones = registrar_pedido_diario(
         construir_acciones(_pasarelas(), _secretos(), entorno=_entorno_con_env(),
                            a1_tiene_token=a1_tiene_clave(), cuentas_google=_cuentas_google(),
-                           retiradas=leer_retiradas(), uso=uso_por_pasarela(), compilaciones=leer_compilaciones()))
+                           retiradas=leer_retiradas(), uso=uso_por_pasarela(), compilaciones=leer_compilaciones(), guardadas=leer_claves_guardadas()))
     acciones = _final(acciones)
     datos = {"generado": __import__("time").strftime("%Y-%m-%d %H:%M"), "acciones": acciones}
     os.makedirs(os.path.dirname(SALIDA), exist_ok=True)

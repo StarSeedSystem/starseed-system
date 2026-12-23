@@ -24,6 +24,7 @@ import { decidirPareja } from "@/lib/malla/matriz-enlaces";
 import { comoNeuronaLanas, lanasDeVecina, lanasPropiasYa } from "@/lib/malla/lanas-propias";
 import type { MedioDePrueba } from "./medio-estado";
 import { fuentePedidaValida, type FuentePedida } from "./fuente-pantalla";
+import { fotoEstacionRemota } from "./sintonizar-estacion";
 
 /** Evento que la banda (montada en el layout, con el enrutador de Next) atiende para abrir una ruta. */
 export const EVENTO_ABRIR_RUTA = "starseed:control-abrir-ruta";
@@ -281,6 +282,22 @@ export async function ejecutarEnApp(
             if (typeof window === "undefined") throw new Error("sin-ventana");
             window.dispatchEvent(new CustomEvent(EVENTO_ABRIR_RUTA, { detail: { ruta: String(args.ruta) } }));
             return { ruta: args.ruta };
+        }
+        case "sintonizar-estacion": {
+            // EST1222A · el enlace ya viene validado (niveles.ts); su clave no se devuelve ni se anota.
+            const { estacionGlobal } = await import("@/lib/estaciones/estacion-global");
+            const r = await estacionGlobal().sintonizar(String(args.enlace));
+            if (!r.ok) throw new Error("no-sintoniza");
+            return fotoEstacionRemota(estacionGlobal().sesionActual()?.foto() ?? null);
+        }
+        case "leer-estacion": {
+            const { estacionGlobal } = await import("@/lib/estaciones/estacion-global");
+            return fotoEstacionRemota(estacionGlobal().sesionActual()?.foto() ?? null);
+        }
+        case "salir-estacion": {
+            const { estacionGlobal } = await import("@/lib/estaciones/estacion-global");
+            estacionGlobal().salir();
+            return { fuera: true };
         }
         case "simular-corte-ip":
         case "simular-vuelve-ip": {

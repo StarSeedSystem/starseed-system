@@ -201,6 +201,29 @@ class Subcomando(unittest.TestCase):
         self.assertTrue(callable(PM.construir_parser().parse_args(["catalogo", "resumen"]).func))
 
 
+class ModoBleBan1222e(unittest.TestCase):
+    PH = "2f497ab2-7abc-4e2e-9b94-ff3337e6984b"
+    TB = "e0b9faf2-b6d8-44c2-9d6c-a99f000178f7"
+
+    def test_el_ultimo_modo_de_cada_enlace_y_los_numeros_reusados(self):
+        lineas = [
+            f"2026-12-22T21:00:00Z web 2026-12-22T21:00:00Z · llamada · b1 · neurona {self.PH} · inicio paso=identidad ok",
+            f"2026-12-22T21:00:01Z ble ble-enlace-llamada enlace=b3 neurona={self.TB} · n=1",
+            "2026-12-22T21:00:02Z ble l2cap-kbps enlace=b1 · kbps=27",
+            "2026-12-22T21:00:03Z ble l2cap-kbps enlace=b3 neurona=x · kbps=200",
+            f"2026-12-22T21:00:04Z web (Maggaphone) 2026-12-22T21:00:04Z · nativa · l2cap-cerrado · b1 · neurona {self.TB} · cerrado",
+            f"2026-12-22T21:00:05Z web 2026-12-22T21:00:05Z · canal-rapido · b3 · neurona {self.TB} · canal rápido cerrado: sigue por GATT",
+        ]
+        self.assertEqual(MP.parsear_modos_ble(lineas, {}), {self.PH: "ble-l2cap", self.TB: "ble-gatt"})
+
+    def test_la_matriz_pide_bluetooth_en_su_modo_actual(self):
+        ids = {"mac": MAC, "phone": self.PH}
+        m = MP.generar(origen=MAC, ids=ids, directos={(self.PH, "ble-gatt"), (self.PH, "lan-tcp")}, tabla=set(), puertas=set(),
+                       historial=[], ahora=T0, max_ordenes=1000, max_bytes=10**10, modos_ble={self.PH: "ble-l2cap"})
+        carriles = {e["carril"] for e in m["entradas"] if e["destino"] == self.PH and e["carga"] == "mensaje"}
+        self.assertEqual(carriles, {"ble-l2cap", "lan-tcp"})
+
+
 if __name__ == "__main__":
     unittest.main()
 

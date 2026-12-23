@@ -43,6 +43,10 @@ _PESO_CARGA = {"mensaje": 0, "archivo": 1, "llamada": 2, "internet": 3}
 _RE_UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.I)
 _RE_TABLA = re.compile(r"\btabla (\S+) (releva|no-releva) alcanza=(\S+)")
 _RE_ALCANZA = re.compile(r"^(.+)\(([a-z]+)\)$")
+# BAN1222E · el modo del enlace Bluetooth de la Mac con cada neurona (GATT o canal rápido L2CAP) cambia solo.
+_RE_B_NEURONA = re.compile(r"(?:· (b\d+) · neurona|enlace=(b\d+) neurona=)\s*([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})", re.I)
+_RE_B_L2CAP = re.compile(r"\s(?:ble l2cap-kbps|ble l2cap-prueba-ok|ble l2cap-listo) enlace=(b\d+)")
+_RE_B_GATT = re.compile(r"\b(b\d+)\b.*canal rápido (?:cerrado|L2CAP cerrado)")
 _RE_FIN_OK = re.compile(r"prueba-fin id=\S+ resultado=ok\b.*?\bdestino=([0-9a-f]{8})\b.*?\bvia=([a-z-]+)")
 
 
@@ -80,6 +84,29 @@ def parsear_tabla_relevo(lineas: list[str], ids: dict[str, str]) -> set[tuple[st
                     filas.add((vecina, destino, carril))
         ultima[vecina] = filas  # un anuncio nuevo sustituye entero al anterior
     return set().union(*ultima.values()) if ultima else set()
+
+
+def parsear_modos_ble(lineas: list[str], ids: dict[str, str]) -> dict[str, str]:
+    """BAN1222E · neurona → «ble-l2cap»/«ble-gatt» según lo ÚLTIMO que dijo la Mac de su enlace Bluetooth con ella.
+
+    Solo las líneas de la propia Mac (no las espejadas de otras neuronas). Los números de enlace (b1, b2…) se reusan al
+    reconectar: se recorre en orden y cada línea con neurona actualiza a quién es ese número ahora."""
+    del ids  # la neurona sale del propio registro
+    quien: dict[str, str] = {}
+    modos: dict[str, str] = {}
+    for ln in lineas:
+        if " (Magga" in ln or "web (" in ln:
+            continue
+        for m in _RE_B_NEURONA.finditer(ln):
+            quien[m.group(1) or m.group(2)] = m.group(3).lower()
+        m = _RE_B_L2CAP.search(ln)
+        if m and m.group(1) in quien:
+            modos[quien[m.group(1)]] = "ble-l2cap"
+            continue
+        m = _RE_B_GATT.search(ln)
+        if m and m.group(1) in quien:
+            modos[quien[m.group(1)]] = "ble-gatt"
+    return modos
 
 
 def parsear_enlaces_probados(lineas: list[str], ids: dict[str, str]) -> set[tuple[str, str]]:
@@ -123,7 +150,7 @@ def _porque(ultimo: dict[str, Any] | None) -> str:
 def generar(
     *, origen: str, ids: dict[str, str], directos: set[tuple[str, str]], tabla: set[tuple[str, str, str]],
     puertas: set[str], historial: list[dict[str, Any]], ahora: float,
-    max_ordenes: int = TOPE_ORDENES, max_bytes: int = TOPE_BYTES,
+    max_ordenes: int = TOPE_ORDENES, max_bytes: int = TOPE_BYTES, modos_ble: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """La matriz con origen en la Mac. Determinista. `historial`: líneas {clave, estado, t (s)}; vale la más reciente."""
     origen = origen.lower()
@@ -152,7 +179,10 @@ def generar(
         }
 
     for d in cuenta:
-        carriles = sorted(c for dd, c in directos if dd == d)
+        # BAN1222E · Bluetooth es UN enlace: se pide en el modo en que está ahora (el 22-12 «ble-gatt» daba
+        # «carril-no-disponible» porque el enlace ya iba por L2CAP). Sin dato del modo, el que se probó.
+        modo = (modos_ble or {}).get(d)
+        carriles = sorted({(modo if modo and c in ("ble-gatt", "ble-l2cap") else c) for dd, c in directos if dd == d})
         for c in carriles:
             for carga in ("mensaje", "archivo"):
                 meter(d, c, None, False, carga)

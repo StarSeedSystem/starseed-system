@@ -3,9 +3,9 @@
 """director_contactos · Director de Contactos y Difusión (CON1206D).
 
 Lee el hilo `contactos.jsonl`, clasifica cada mensaje nuevo, abre/continúa casos,
-arma equipos de especialistas autogenerados, encarga el trabajo a la flota
-vía `cola-suenos-alcance.json` (nunca lanza un orquestador) y publica un parte
-corto por caso en el hilo. Nunca envía nada a nadie.
+arma equipos de especialistas autogenerados, hace su trabajo aquí mismo
+(`contactos_especialista`), monta el borrador y lo enseña en todos los medios del
+canal para que una persona decida. Nunca envía nada a nadie.
 """
 from __future__ import annotations
 
@@ -24,18 +24,21 @@ REPO = os.path.dirname(os.path.dirname(AQUI))
 if AQUI not in sys.path:
     sys.path.insert(0, AQUI)
 
+import contactos_borrador as CB  # noqa: E402
+import contactos_canal as CC  # noqa: E402
+import contactos_enrutar as CEN  # noqa: E402
+import contactos_especialista as CES  # noqa: E402
+import contactos_ordenes as CO  # noqa: E402
 import contactos_recogida as CR  # noqa: E402
+import alcance_objetivos as AO  # noqa: E402
 import director_contactos_logica as DCL  # noqa: E402
-import director_chat as DC  # noqa: E402
-import suenos as S  # noqa: E402
 from alcance_objetivos import ruta_almacen  # noqa: E402
 
 # ── Rutas ──
 HiloContactos = os.path.join(REPO, "starseed_memory_root", "mando", "director", "contactos.jsonl")
 CASA = os.environ.get("STARSEED_DIRECTOR_CONTACTOS") or os.path.expanduser("~/.starseed/contactos")
 ESTADO = os.path.join(CASA, "estado.json")
-OLAS = os.path.join(REPO, "starseed_memory_root", "olas")
-COLA_ALCANCE = "cola-suenos-alcance.json"
+PASOS_POR_PASADA = 6  # encargos seguidos antes de soltar el turno
 
 
 def _leer_json(ruta: str, defecto: Any = None) -> Any:
@@ -55,60 +58,20 @@ def _escribir_json(ruta: str, datos: Any) -> None:
 
 
 def _cargar_estado() -> dict[str, Any]:
-    return _leer_json(ESTADO, {"ultimo_procesado": 0, "casos_procesados": {}})
+    return _leer_json(ESTADO, {"vistos": [], "casos_procesados": {}})
 
 
 def _guardar_estado(estado: dict[str, Any]) -> None:
     _escribir_json(ESTADO, estado)
 
 
-def _leer_hilo_nuevos(desde_id: int) -> list[dict]:
-    """Lee mensajes nuevos del hilo contactos.jsonl desde el último ID procesado."""
-    if not os.path.exists(HiloContactos):
-        return []
-    mensajes = []
-    with open(HiloContactos, encoding="utf-8") as f:
-        fcntl.flock(f, fcntl.LOCK_SH)
-        try:
-            for linea in f:
-                linea = linea.strip()
-                if not linea:
-                    continue
-                try:
-                    msg = json.loads(linea)
-                    # Extraer timestamp numérico del id (formato md-<epoch_ms>-<hex>)
-                    msg_id = msg.get("id", "")
-                    if msg_id.startswith("md-"):
-                        try:
-                            epoch_ms = int(msg_id.split("-")[1])
-                            if epoch_ms > desde_id:
-                                mensajes.append(msg)
-                        except (IndexError, ValueError):
-                            pass
-                except json.JSONDecodeError:
-                    continue
-        finally:
-            fcntl.flock(f, fcntl.LOCK_UN)
-    return mensajes
-
-
-def _encargar_por_flota(tareas: list[dict]) -> dict:
-    """Funde tareas en cola-suenos-alcance.json (vía suenos.fundir_tareas). Nunca lanza orquestador."""
-    ruta_cola = os.path.join(OLAS, COLA_ALCANCE)
-    previas = S._leer_json(ruta_cola, [])
-    lista = previas if isinstance(previas, list) else (previas.get("tareas") or []) if isinstance(previas, dict) else []
-    S._escribir_json(ruta_cola, S.fundir_tareas(lista, tareas))
-    return {
-        "ok": True,
-        "accion": "cola_lista",
-        "cola": f"{OLAS}/{COLA_ALCANCE}",
-        "tareas": [t["id"] for t in tareas],
-        "mensaje": "Cola de contactos lista (nunca lanza un orquestador).",
-    }
+def _leer_hilo_nuevos(vistos: list[str]) -> list[dict]:
+    """Lo que ha escrito una persona (o reenvió otro canal) y aún no se ha atendido."""
+    return CC.nuevos(CEN._leer_jsonl(HiloContactos), vistos)
 
 
 def _crear_tarea_especialista(caso: dict, especialista: dict, ahora: datetime, home: str | None = None) -> dict:
-    """Crea una tarea para la flota a partir de un especialista."""
+    """Deja el encargo de un especialista en el almacén privado y devuelve su ficha."""
     caso_id = caso["id"]
     rol = especialista["rol"]
     almacen_dir = ruta_almacen(home)
@@ -147,97 +110,180 @@ def _crear_tarea_especialista(caso: dict, especialista: dict, ahora: datetime, h
     }
 
 
-def _publicar_parte(caso: dict, accion: str, raiz: str | None = None) -> dict:
-    """Publica un parte corto en el hilo del canal contactos."""
-    texto = DCL.formatear_parte_caso(caso)
-    if accion:
-        texto += f"\n🔧 Acción: {accion}"
-    return DC.publicar(
-        texto=texto,
-        de="director-contactos",
-        rol="director",
-        tipo="informe",
-        canal="contactos",
-        raiz=raiz,
-    )
+AYUDA = ("Esto lo puedo hacer en este canal: mándame el enlace de una persona o proyecto y abro su caso (ficha, medios de "
+         "contacto y borrador). Escribe «casos» para ver cómo va cada uno. Nada se envía sin tu aprobación.")
+PALABRAS_ACCION = {
+    "investigar": "buscar quién es y qué publica",
+    "analizar_contexto": "entender en qué coincide con StarSeed",
+    "redactar_borrador": "escribir el borrador",
+    "verificar": "revisar el borrador",
+    "seguimiento_respuesta": "mirar si respondió",
+    "continuar_conversacion": "preparar la respuesta",
+    "mantener_relacion": "mantener el contacto",
+}
+
+
+def _resumen_casos() -> str:
+    casos = estado_director()["casos"]
+    if not casos:
+        return "Todavía no hay casos abiertos. Mándame el enlace de una persona o proyecto."
+    borradores = {b["caso"]: b for b in CB.todos()}
+    lineas = ["Casos del canal:"]
+    for c in casos:
+        b = borradores.get(c["id"])
+        extra = f" · borrador {b['huella'][:8]} ({b['estado'].replace('-', ' ')})" if b else ""
+        lineas.append(f"• {b['destinatario'] if b else c['id']}: {c['estado']}{extra}")
+    return "\n".join(lineas)
+
+
+def _encargar(caso: dict, ahora: datetime) -> tuple[str | None, list[dict]]:
+    """Los encargos que tocan ahora. No se repite uno que ya tiene resultado o sigue pendiente."""
+    accion = DCL.siguiente_accion_para_caso(caso)
+    carpeta = Path(ruta_almacen()) / "casos" / caso["id"]
+    tareas = []
+    for esp in caso.get("equipo", []):
+        rol = esp["rol"]
+        if _rol_relevante_para_accion(rol, accion or "", caso.get("estado")) and not (carpeta / f"{rol}.json").exists():
+            tareas.append(_crear_tarea_especialista(caso, esp, ahora))
+    return accion, tareas
+
+
+def _atender_mensaje(msg: dict, ahora: datetime, seco: bool, raiz: str | None) -> dict[str, Any]:
+    texto = str(msg.get("texto") or "")
+    ident = msg.get("id", "")
+    orden = CO.interpretar(texto)
+    if orden is not None:
+        if seco:
+            return {"mensaje": ident, "accion": "orden", "caso": None}
+        r = CO.atender(msg)
+        b = r.get("borrador") or {}
+        for i, respuesta in enumerate(r["respuestas"]):
+            ultimo = i == len(r["respuestas"]) - 1
+            botones = None
+            if ultimo and b.get("estado") == CB.ESPERA:
+                botones = CC.botones_de(b["huella"])
+            elif ultimo and b.get("estado") == "aprobado":
+                botones = CC.boton_enviado(b["huella"])
+            CC.publicar(respuesta, botones, raiz=raiz)
+        if b:
+            caso = DCL._leer_caso(CASA, b["caso"])
+            if caso:  # manda el vínculo, que es donde quedó la decisión
+                caso["estado"] = CR.ESTADO_CASO.get(AO.obtener_vinculo(b["vinculo"], b["lista"])["estado"], caso["estado"])
+                DCL._guardar_caso(CASA, caso)
+        return {"mensaje": ident, "accion": "orden", "caso": b.get("caso"), "ok": r["ok"]}
+    if texto.strip().lower().rstrip("?¿.!") in ("casos", "/casos", "lista", "/lista", "estado", "/estado"):
+        if not seco:
+            CC.publicar(_resumen_casos(), raiz=raiz)
+        return {"mensaje": ident, "accion": "lista", "caso": None}
+    # Una charla suelta no abre un caso: hace falta un enlace o una petición de contacto.
+    if not DCL.RE_URL.search(texto) and not CEN.es_peticion_de_contactos(texto):
+        if not seco:
+            CC.publicar(AYUDA, raiz=raiz)
+        return {"mensaje": ident, "accion": "sin_vinculo", "caso": None}
+    if seco:
+        return {"mensaje": ident, "accion": "caso", "caso": DCL.identificar_vinculo(texto)}
+    caso = DCL.abrir_o_continuar_caso(msg, CASA)
+    if not caso:
+        CC.publicar(AYUDA, raiz=raiz)
+        return {"mensaje": ident, "accion": "sin_vinculo", "caso": None}
+    accion, tareas = _encargar(caso, ahora)
+    haciendo = PALABRAS_ACCION.get(accion or "", "esperar tu decisión")
+    CC.publicar(f"Caso abierto: {caso['id']} · {caso['estado']}.\nAhora toca {haciendo}. "
+                "Cuando haya un borrador te lo enseño aquí para que decidas.", raiz=raiz)
+    return {"mensaje": ident, "caso": caso["id"], "estado": caso.get("estado"), "accion": accion,
+            "tareas_encargadas": len(tareas)}
+
+
+def _avanzar(recogida: list[dict], ahora: datetime) -> int:
+    """Un caso que acaba de recibir un resultado sigue solo: se encarga el paso siguiente, sin esperar a nadie."""
+    n = 0
+    for parte in recogida:
+        caso = DCL._leer_caso(CASA, parte["caso"]) if parte.get("recogidos") else None
+        if caso:
+            n += len(_encargar(caso, ahora)[1])
+    return n
 
 
 def pasada(seco: bool = False, raiz: str | None = None) -> dict[str, Any]:
-    """Una pasada del director: lee hilo, procesa mensajes, encarga trabajo, publica partes."""
+    """Una pasada del director: recoge resultados, atiende lo que se ha escrito y contesta en el canal."""
+    os.makedirs(CASA, mode=0o700, exist_ok=True)
+    with open(os.path.join(CASA, "pasada.lock"), "w") as cerrojo:
+        try:
+            fcntl.flock(cerrojo, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            return {"ok": True, "mensaje": "Ya hay una pasada en marcha", "procesados": 0}
+        return _pasada(seco, raiz)
+
+
+def _atender_nuevos(seco: bool, raiz: str | None, ahora: datetime) -> list[dict]:
+    estado = _cargar_estado()
+    vistos = list(estado.get("vistos") or [])
+    resultados = []
+    for msg in _leer_hilo_nuevos(vistos):
+        if not seco:
+            # Se apunta ANTES de atenderlo: si algo se corta a medias, una orden no se cumple dos veces.
+            vistos.append(str(msg["id"]))
+            estado["vistos"] = vistos[-CC.VISTOS_MAX:]
+            _guardar_estado(estado)
+        try:
+            resultados.append(_atender_mensaje(msg, ahora, seco, raiz))
+        except Exception as e:  # noqa: BLE001 — un mensaje roto no deja sin respuesta a los demás
+            resultados.append({"mensaje": msg.get("id"), "error": f"{type(e).__name__}: {e}"[:200]})
+            CC.publicar("No pude atender ese mensaje por un fallo mío. No se envió ni se aprobó nada.", raiz=raiz)
+    return resultados
+
+
+def _casos_abiertos() -> list[dict]:
+    casos = (DCL._leer_caso(CASA, f.stem) for f in sorted((Path(CASA) / "casos").glob("*.json")))
+    return [c for c in casos if c and c.get("estado") not in CR.CERRADOS]
+
+
+def _avisar_una_vez(caso: dict, clave: str, texto: str, raiz: str | None) -> None:
+    if clave not in caso.setdefault("avisos", []):
+        CC.publicar(texto, raiz=raiz)
+        caso["avisos"].append(clave)
+        DCL._guardar_caso(CASA, caso)
+
+
+def _recoger_y_montar(raiz: str | None, ahora: datetime) -> list[dict]:
+    """Pasa los resultados a cada caso, encarga lo siguiente y enseña el borrador que esté listo."""
+    recogida = CR.recoger_todos(CASA)
+    _avanzar(recogida, ahora)
+    for caso in _casos_abiertos():
+        for rol in ("investigador", "analista", "redactor"):
+            if CES.agotado(caso["id"], rol):
+                _avisar_una_vez(caso, f"parado:{rol}", f"El caso {caso['id']} está parado: el {rol} lo intentó "
+                                f"{CES.INTENTOS_MAX} veces y no salió bien. Nada se envió.", raiz)
+        try:
+            r = CES.montar_borrador(caso) if "sin-medio" not in caso.get("avisos", []) else None
+        except Exception as e:  # noqa: BLE001 — un caso roto no para a los demás
+            print(f"[contactos] {caso['id']}: {type(e).__name__}: {e}", file=sys.stderr)
+            continue
+        if r and r["ok"]:
+            CC.publicar(CB.tarjeta(r["borrador"]), CC.botones_de(r["borrador"]["huella"]), raiz=raiz)
+        elif r:
+            _avisar_una_vez(caso, "sin-medio", f"El mensaje de {caso['id']} está escrito, pero no puedo enseñarlo como "
+                            "borrador:\n" + "\n".join(r["fallos"]), raiz)
+    return recogida
+
+
+def _pasada(seco: bool, raiz: str | None) -> dict[str, Any]:
     ahora = datetime.now()
     # Primero lo que ya entregaron los especialistas: el caso se encarga con su estado al día (CON1222B)
-    recogida = [] if seco else CR.recoger_todos(CASA)
-    estado = _cargar_estado()
-    ultimo = estado.get("ultimo_procesado", 0)
-
-    # Leer mensajes nuevos
-    nuevos = _leer_hilo_nuevos(ultimo)
-    if not nuevos:
-        return {"ok": True, "mensaje": "Sin mensajes nuevos", "procesados": 0, "recogida": recogida}
-
-    resultados = []
-    max_id = ultimo
-
-    for msg in nuevos:
-        msg_id = msg.get("id", "")
-        if msg_id.startswith("md-"):
-            try:
-                epoch_ms = int(msg_id.split("-")[1])
-                max_id = max(max_id, epoch_ms)
-            except (IndexError, ValueError):
-                pass
-
-        # Clasificar y abrir/continuar caso
-        caso = DCL.abrir_o_continuar_caso(msg, CASA)
-        if not caso:
-            # Mensaje sin vínculo identificable: solo registrar
-            resultados.append({"mensaje": msg_id, "accion": "sin_vinculo", "caso": None})
-            continue
-
-        # Determinar qué especialistas necesitan trabajar según el estado
-        accion_estado = DCL.siguiente_accion_para_caso(caso)
-        tareas_nuevas = []
-
-        if accion_estado and accion_estado != "esperar_aprobacion_humana" and accion_estado != "mantener_relacion":
-            # Crear tareas para los especialistas relevantes
-            for esp in caso.get("equipo", []):
-                rol = esp["rol"]
-                # Solo encargar trabajo a roles relevantes para la acción actual
-                if _rol_relevante_para_accion(rol, accion_estado, caso.get("estado")):
-                    tarea = _crear_tarea_especialista(caso, esp, ahora)
-                    tareas_nuevas.append(tarea)
-
-        # Encargar a la flota (vía cola de sueños/alcance)
-        encargo_result = {"ok": True, "tareas": []}
-        if tareas_nuevas and not seco:
-            encargo_result = _encargar_por_flota(tareas_nuevas)
-
-        # Publicar parte en el hilo
-        if not seco:
-            _publicar_parte(caso, accion_estado or "sin acción", raiz)
-
-        resultados.append({
-            "mensaje": msg_id,
-            "caso": caso["id"],
-            "estado": caso.get("estado"),
-            "accion": accion_estado,
-            "tareas_encargadas": len(tareas_nuevas),
-            "encargo": encargo_result,
-        })
-
-    # Actualizar estado
-    if not seco:
-        estado["ultimo_procesado"] = max_id
-        estado["casos_procesados"] = {
-            k: v for k, v in estado.get("casos_procesados", {}).items()
-            if ahora.timestamp() - datetime.fromisoformat(v).timestamp() < 7 * 86400  # limpiar > 7 días
-        }
-        for r in resultados:
-            if r.get("caso"):
-                estado["casos_procesados"][r["caso"]] = ahora.isoformat()
-        _guardar_estado(estado)
-
-    return {"ok": True, "procesados": len(nuevos), "resultados": resultados, "recogida": recogida}
+    recogida = [] if seco else _recoger_y_montar(raiz, ahora)
+    resultados = _atender_nuevos(seco, raiz, ahora)
+    hechos = 0
+    while not seco and hechos < PASOS_POR_PASADA:
+        casos = _casos_abiertos()
+        toca = CES.pendiente([c["id"] for c in casos])
+        if not toca:
+            break
+        CES.trabajar(next(c for c in casos if c["id"] == toca[0]), toca[1])
+        hechos += 1
+        recogida += _recoger_y_montar(raiz, ahora)
+        resultados += _atender_nuevos(seco, raiz, ahora)  # quien escribe no espera a que acabe todo
+    return {"ok": True, "procesados": len(resultados), "resultados": resultados, "recogida": recogida,
+            "especialistas": hechos, **({} if resultados else {"mensaje": "Sin mensajes nuevos"})}
 
 
 def _rol_relevante_para_accion(rol: str, accion: str, estado: str) -> bool:
@@ -278,7 +324,7 @@ def estado_director() -> dict[str, Any]:
                 pass
     return {
         "ok": True,
-        "ultimo_procesado": estado.get("ultimo_procesado"),
+        "atendidos": len(estado.get("vistos") or []),
         "casos": casos,
         "total_casos": len(casos),
     }

@@ -117,3 +117,43 @@ describe("plantillas de pisos y edificios por defecto", () => {
     expect(edf1.id).toBe(edf2.id);
   });
 });
+
+
+// (SUP1222E) Edificios por entidad (fase E5) con ids completos.
+import { edificioDeEntidad, idEdificioDeEntidad } from "../plantillas";
+import { AMBITOS_ENTIDAD } from "../tipos";
+import { validarEdificio } from "../modelo";
+import { serializarEdificio, deserializarEdificio } from "../guardado";
+
+describe("edificioDeEntidad (fase E5)", () => {
+  it("cada ámbito de entidad da un edificio válido con tres pisos", () => {
+    for (const ambito of AMBITOS_ENTIDAD) {
+      const e = edificioDeEntidad(ambito, "x1", "Mi " + ambito, "dueno-1", 1000);
+      expect(validarEdificio(e)).toEqual([]);
+      expect(e.pisos.map((p) => p.nombre)).toEqual(["Lo público", "Quienes participan", "Lo interno"]);
+    }
+  });
+
+  it("los ids son deterministas y no chocan entre entidades distintas", () => {
+    const a = edificioDeEntidad("grupo", "abc", "A", "d", 1);
+    const b = edificioDeEntidad("grupo", "abc", "A", "d", 999);
+    expect(a.id).toBe(b.id);
+    expect(a.id).toBe(idEdificioDeEntidad("grupo", "abc"));
+    const ids = new Set<string>();
+    for (const ambito of AMBITOS_ENTIDAD) for (let i = 0; i < 2000; i++) ids.add(edificioDeEntidad(ambito, "e" + i, "n", "d", 1).id);
+    expect(ids.size).toBe(AMBITOS_ENTIDAD.length * 2000);
+    const pisos = new Set(a.pisos.map((p) => p.id));
+    expect(pisos.size).toBe(3);
+  });
+
+  it("ida y vuelta por el guardado conserva el ámbito", () => {
+    const e = edificioDeEntidad("evento", "ev-9", "Fiesta", "d", 1);
+    const r = deserializarEdificio(serializarEdificio(e));
+    expect(r?.ambito).toBe("evento");
+    expect(r?.id).toBe(e.id);
+  });
+
+  it("un ámbito que no es de entidad lanza", () => {
+    expect(() => edificioDeEntidad("libre" as never, "x", "n", "d", 1)).toThrow();
+  });
+});

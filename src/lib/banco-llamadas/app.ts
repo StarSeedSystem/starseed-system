@@ -23,6 +23,7 @@ import type { MensajeMalla } from "@/lib/mensajeria/neuronas/bandeja";
 import type { ViaMensaje } from "@/lib/mensajeria/medios/tipos";
 import type { ResultadoArchivoNeurona } from "@/lib/mensajeria/neuronas/archivos-neurona";
 import type { Args } from "@/lib/control-remoto/niveles";
+import type { EnlaceLocalVivo } from "@/lib/malla/registro-enlaces-locales";
 
 let actor: ActorBanco | null = null;
 let reloj: ReturnType<typeof setInterval> | null = null;
@@ -186,6 +187,36 @@ function iso(t: number): string {
 
 function marcarBanco(detalle: string, neurona: string | null): void {
     void import("@/lib/llamadas/voz-datos/diagnostico").then((m) => m.anotarLlamada("banco", neurona, detalle)).catch(() => undefined);
+}
+
+/** BAN1222F: ¿es esta la ventana de arriba? Una copia de la app dentro de un marco no tiene el puente nativo. */
+export function marcoDeLaPagina(w: { top?: unknown; self?: unknown } | undefined = typeof window === "undefined" ? undefined : window): "top" | "marco" {
+    try {
+        return !w || w.top === w.self ? "top" : "marco";
+    } catch {
+        return "marco"; // un marco de otro origen ni deja leer `top`
+    }
+}
+
+/**
+ * BAN1222F: toma la orden en el servidor de la Mac antes de ejecutarla; solo la página que la crea la ejecuta.
+ * Un servidor sin la toma (400) deja seguir, como antes; ya-tomada o un fallo de red, no.
+ */
+export async function tomarOrden(id: string, f: typeof fetch = fetch, marco = marcoDeLaPagina()): Promise<boolean> {
+    try {
+        const r = await f("/api/banco-llamadas", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ tipo: "tomar-orden", id, marco }),
+            cache: "no-store",
+        });
+        if (r.status === 400) return true;
+        if (!r.ok) return false;
+        const j = (await r.json()) as { ok?: unknown };
+        return j.ok === true;
+    } catch {
+        return false;
+    }
 }
 
 /** BAN1130M: escribe el resultado de una orden de prueba como `<id>.resultado.json` (mismo POST que prueba-control). */
@@ -404,6 +435,9 @@ export function mundoMallaReal(d: DepsMundoMalla = {}): MundoMalla {
         hacerLlamada: async (destino, duracionMs) => {
             // BAN1221A: marcar, esperar a que la OTRA punta conteste (lo dice el motor), mantener y colgar.
             const { llamadaDeBanco } = await import("./llamada-malla");
+            // BAN1222D · con la ventana de la Mac oculta, medios de prueba (WebKit no abre micro ni cámara sin verse).
+            const mb = await import("@/lib/llamadas/medios-banco");
+            mb.permitirMediosSinteticos(60_000);
             const r = await llamadaDeBanco(
                 {
                     local,
@@ -420,14 +454,137 @@ export function mundoMallaReal(d: DepsMundoMalla = {}): MundoMalla {
                 },
                 destino,
                 duracionMs,
-            );
+            ).finally(() => mb.cerrarMediosSinteticos());
             if (r.durContestadaS !== undefined || r.contestoTrasS !== undefined) {
                 const { anotarLlamada } = await import("@/lib/llamadas/voz-datos/diagnostico");
                 anotarLlamada("banco", destino, `llamada-malla contesto_tras_s=${r.contestoTrasS ?? "-"} dur_contestada_s=${r.durContestadaS ?? "-"} ok=${r.ok ? "si" : "no"}${r.motivo ? ` motivo=${r.motivo}` : ""}`);
             }
             return { ok: r.ok, medio: r.medio, audio: r.audio, video: r.video, reanudacionMs: r.reanudacionMs, ...(r.motivo ? { motivo: r.motivo } : {}) };
         },
+        hacerLlamadaGrupo: async (destinos, duracionMs, plan) => {
+            // GRP1222A · llamada de grupo sin servidor con esas neuronas; cada una contesta por orden de control (o a mano).
+            const { llamadaGrupoDeBanco } = await import("./llamada-grupo-banco");
+            const mb = await import("@/lib/llamadas/medios-banco");
+            mb.permitirMediosSinteticos(120_000);
+            const leer = async () => (await import("@/lib/llamadas/store")).leerLlamadas().activa;
+            try {
+                return await llamadaGrupoDeBanco(
+                    {
+                        empezar: async (pedidas) => {
+                            const { enlacesLocalesVivos } = await import("@/lib/malla/registro-enlaces-locales");
+                            const gm = await import("@/lib/llamadas/grupo-malla");
+                            const motor = await import("@/lib/llamadas/grupo-malla-motor");
+                            const { uidActual } = await import("@/lib/consumo/usuario");
+                            const uid = await uidActual();
+                            if (!uid) return { ok: false, motivo: "sin-cuenta", invitadas: [] };
+                            const todos = enlacesLocalesVivos();
+                            const elegidos = enlacesGrupoBanco(todos, pedidas, plan.via);
+                            if (!elegidos.length) return { ok: false, motivo: `sin-enlace-local vivos=${todos.length}`, invitadas: [] };
+                            const p = gm.planGrupoMalla({ miembros: [uid], miUid: uid, enlaces: motor.enlacesParaGrupo(elegidos), pedido: "video" });
+                            const neuronaDe = new Map(elegidos.map((e) => [e.id, String(e.par.neuronDeviceId ?? "").toLowerCase()]));
+                            const r = await motor.empezarLlamadaGrupoMalla({ hiloId: "cerebro-banco-grupo", tipoChat: "grupo", tipo: "video", titulo: "Prueba de grupo", miembros: [uid], plan: p });
+                            const invitadas = p.invitados.map((i) => neuronaDe.get(i.enlaceId) ?? "").filter(Boolean);
+                            return r.ok ? { ok: true, invitadas } : { ok: false, motivo: r.motivo ?? "no-marca", invitadas };
+                        },
+                        pedirContestar: async (neurona) => {
+                            let s = sesiones.get(neurona);
+                            if (!s) {
+                                s = new SesionHacia(neurona);
+                                sesiones.set(neurona, s);
+                            }
+                            const r = await conTope(s.orden("contestar", { camara: true }), 10_000, null);
+                            return r ? { ok: r.ok, motivo: r.motivo } : { ok: false, motivo: "orden-sin-respuesta" };
+                        },
+                        estado: async () => {
+                            const a = await leer();
+                            if (!a) return { activa: false, otros: 0 };
+                            const e = a.motor.estado();
+                            return { activa: true, otros: (e.participantes ?? []).filter((p) => !p.yo).length, camara: !!e.camara };
+                        },
+                        colgar: async () => {
+                            if (await leer()) (await import("@/lib/llamadas/acciones")).colgarLlamada("orden");
+                        },
+                        ahora: () => Date.now(),
+                        dormir,
+                        anotar: (detalle) => marcarBanco(detalle, destinos[0] ?? null),
+                    },
+                    destinos,
+                    duracionMs,
+                );
+            } finally {
+                mb.cerrarMediosSinteticos();
+            }
+        },
+        hacerEstacion: async (destinos, duracionMs) => {
+            // EST1222A · estación PRIVADA de prueba emitida desde esta Mac; las neuronas la sintonizan por orden de control.
+            const { estacionDeBanco } = await import("./estacion-banco");
+            const eg = async () => (await import("@/lib/estaciones/estacion-global")).estacionGlobal();
+            return estacionDeBanco(
+                {
+                    crear: async () => {
+                        const { crearSesionEnVivo } = await import("@/lib/estaciones/crear-sesion");
+                        const r = await crearSesionEnVivo({
+                            fuente: "omnifrecuencias",
+                            titulo: "Prueba de estación del banco",
+                            enlace: "/estaciones",
+                            params: { tipo: "omnifrecuencias", entonacion: { osciladores: [{ id: "banco", f: 432, onda: "sine", vol: 0.05, x: 0, y: 0, z: 0 }], volumen: 0.1 } },
+                            privada: true,
+                        });
+                        if (!r.ok) return { ok: false, motivo: r.error };
+                        const s = await (await eg()).sintonizar(r.enlaceControl);
+                        return s.ok ? { ok: true, enlace: r.enlace } : { ok: false, motivo: s.motivo ?? "no-sintoniza-anfitrion" };
+                    },
+                    orden: async (neurona, nombre, args) => {
+                        let s = sesiones.get(neurona);
+                        if (!s) {
+                            s = new SesionHacia(neurona);
+                            sesiones.set(neurona, s);
+                        }
+                        const r = await conTope(s.orden(nombre, args as Args), 15_000, null);
+                        return r ? { ok: r.ok, motivo: r.motivo, resultado: r.resultado } : { ok: false, motivo: "orden-sin-respuesta" };
+                    },
+                    miFoto: async () => {
+                        const f = (await eg()).sesionActual()?.foto();
+                        return f ? { oyentes: f.oyentes, canales: f.canales.map((c) => ({ tipo: c.tipo, abierto: c.abierto })) } : null;
+                    },
+                    salir: async () => (await eg()).salir(),
+                    ahora: () => Date.now(),
+                    dormir,
+                    anotar: (detalle) => marcarBanco(detalle, destinos[0] ?? null),
+                },
+                destinos,
+                duracionMs,
+            );
+        },
     };
+}
+
+/**
+ * GRP1222A · un enlace local vivo por neurona pedida (el de menor ida y vuelta), del carril pedido si la orden trae uno:
+ * BLE si pide «ble-*», red local si pide «lan-tcp». Puro salvo leer el enlace.
+ */
+export function enlacesGrupoBanco(vivos: EnlaceLocalVivo[], pedidas: string[], via: string): EnlaceLocalVivo[] {
+    const quiere = new Set(pedidas.map((p) => p.toLowerCase()));
+    const esBle = (e: EnlaceLocalVivo) => /ble|blue/i.test(`${e.id} ${e.par.plataforma ?? ""}`);
+    const mejor = new Map<string, { e: EnlaceLocalVivo; rtt: number }>();
+    for (const e of vivos) {
+        const n = String(e.par.neuronDeviceId ?? "").toLowerCase();
+        if (!n || !quiere.has(n)) continue;
+        let abierto = false;
+        let rtt = Number.POSITIVE_INFINITY;
+        try {
+            abierto = e.abierto();
+            rtt = e.rttMs() ?? Number.POSITIVE_INFINITY;
+        } catch {
+            abierto = false;
+        }
+        if (!abierto) continue;
+        if (via.startsWith("ble-") && !esBle(e)) continue;
+        if (via === "lan-tcp" && esBle(e)) continue;
+        const antes = mejor.get(n);
+        if (!antes || rtt < antes.rtt) mejor.set(n, { e, rtt });
+    }
+    return Array.from(mejor.values(), (x) => x.e);
 }
 
 const hechasMalla = new Set<string>();
@@ -448,6 +605,7 @@ async function sondearOrdenMalla(): Promise<void> {
     const o = leerOrdenMalla(orden);
     if (!o || hechasMalla.has(o.id)) return;
     hechasMalla.add(o.id);
+    if (!(await tomarOrden(o.id))) return; // BAN1222F: otra página de la Mac ya la tiene
     try {
         const res = await ejecutarOrdenMalla(o, mundoMallaReal());
         await escribirResultadoPrueba(o.id, { ok: res.ok, motivo: res.motivo });

@@ -95,7 +95,7 @@ export async function GET(req: Request) {
         const tipo = (ordenRaw as Record<string, unknown>).tipo;
         if (tipo === "prueba-control") {
             orden = leerOrdenPruebaControl(ordenRaw); // null si inválida, la orden validada si ok
-        } else if (tipo === "prueba-mensaje" || tipo === "prueba-archivo" || tipo === "prueba-llamada" || tipo === "prueba-internet") {
+        } else if (tipo === "prueba-mensaje" || tipo === "prueba-archivo" || tipo === "prueba-llamada" || tipo === "prueba-internet" || tipo === "prueba-estacion") {
             orden = leerOrdenMalla(ordenRaw); // BAN1130M: órdenes hermanas de la malla · LAB1220D: prueba-internet
         }
     }
@@ -113,6 +113,23 @@ export async function POST(req: Request) {
     }
     if (!cuerpo || typeof cuerpo !== "object") return Response.json({ ok: false }, { status: 400, headers: { "cache-control": "no-store" } });
     const o = cuerpo as Record<string, unknown>;
+    // BAN1222F: una orden de la malla la ejecuta UNA sola página. El primero que la toma crea `<id>.tomada` (exclusivo);
+    // los demás reciben ya-tomada. Había dos ejecutores en la Mac y el segundo, sin motor de relevo ni enlaces,
+    // contestaba «relevo-apagado» o «carril-no-disponible» y pisaba (o adelantaba) el resultado bueno.
+    if (o.tipo === "tomar-orden") {
+        const id = validarIdResultado(o.id);
+        const marco = o.marco === "top" || o.marco === "marco" ? o.marco : null;
+        if (!id || !marco || Object.keys(o).some((k) => k !== "tipo" && k !== "id" && k !== "marco")) return Response.json({ ok: false }, { status: 400, headers: { "cache-control": "no-store" } });
+        const dir = await carpetaDelBanco();
+        if (!dir) return Response.json({ ok: false, motivo: "sin-carpeta" }, { status: 404, headers: { "cache-control": "no-store" } });
+        try {
+            await fs.writeFile(path.join(dir, `${id}.tomada`), JSON.stringify({ v: 1, t: Date.now(), marco }), { encoding: "utf8", flag: "wx" });
+        } catch (e) {
+            if ((e as { code?: unknown })?.code === "EEXIST") return Response.json({ ok: false, motivo: "ya-tomada" }, { headers: { "cache-control": "no-store" } });
+            return Response.json({ ok: false }, { status: 500, headers: { "cache-control": "no-store" } });
+        }
+        return Response.json({ ok: true }, { headers: { "cache-control": "no-store" } });
+    }
     // PRU1128A: tipo 'resultado-prueba'
     if (o.tipo === "resultado-prueba") {
         const id = validarIdResultado(o.id);

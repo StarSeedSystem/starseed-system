@@ -28,7 +28,6 @@ class TestRecogida(unittest.TestCase):
         for p in (mock.patch.dict(os.environ, {"HOME": tmp.name}),
                   mock.patch.object(D, "CASA", self.casa),
                   mock.patch.object(D, "ESTADO", os.path.join(self.casa, "estado.json")),
-                  mock.patch.object(D, "OLAS", os.path.join(tmp.name, "olas")),
                   mock.patch.object(D, "HiloContactos", os.path.join(tmp.name, "hilo.jsonl"))):
             p.start()
             self.addCleanup(p.stop)

@@ -123,7 +123,27 @@ def resumen(pasos):
 REPARACIONES = ("Genesis reiniciado", "disco con", "capacidad:", "capacidad fuera de la Mac", "servicios:")
 
 
-def estado_autocuracion(r):
+#: (2026-12-22, SUP1222B) Por debajo de esto el enjambre no arranca tareas nuevas (guardia_disco, «poco disco»).
+#: El 22-12 MetaGenesis decía «5 bien» con 0 agentes trabajando y el disco en 3,6–5,6 GB: nadie veía por qué.
+DISCO_SIN_TAREAS_GB = 6.0
+
+
+def umbral_disco_gb():
+    try:
+        sys.path.insert(0, os.path.join(RAIZ, "scripts", "enjambre"))
+        import guardia_disco
+        return float(guardia_disco.umbrales_gb()[0])
+    except Exception:
+        return DISCO_SIN_TAREAS_GB
+
+
+def disco_frena_enjambre(r, umbral_gb=DISCO_SIN_TAREAS_GB):
+    """PURA (SUP1222B). ¿El disco libre está por debajo del umbral con el que el enjambre deja de arrancar tareas?"""
+    libre = (r or {}).get("libre_gb")
+    return isinstance(libre, (int, float)) and libre < umbral_gb
+
+
+def estado_autocuracion(r, umbral_gb=DISCO_SIN_TAREAS_GB):
     """PURA. Estado del paso a partir de lo que devolvió `autocuracion_mando.revisar`."""
     hechos = [str(h) for h in (r or {}).get("hechos") or []]
     if not (r or {}).get("responde"):
@@ -132,6 +152,8 @@ def estado_autocuracion(r):
            for h in hechos):
         return "reparado"
     if any(h.startswith("no pude") for h in hechos) or any(h.startswith("enjambre:") for h in hechos):
+        return "aviso"
+    if disco_frena_enjambre(r, umbral_gb):
         return "aviso"
     return "ok"
 
@@ -299,8 +321,12 @@ def paso_autocuracion(forzar=True):
     if enj:
         detalle.append("enjambre: %d trabajando, %d esperando proveedor" % (
             enj.get("trabajando", 0), enj.get("esperando", 0)))
+    umbral = umbral_disco_gb()
+    if disco_frena_enjambre(r, umbral):
+        detalle.insert(0, "el enjambre no arranca tareas nuevas: el disco tiene %.1f GB libres y necesita %.0f GB"
+                       % (r["libre_gb"], umbral))
     detalle += hechos
-    estado = estado_autocuracion(r)
+    estado = estado_autocuracion(r, umbral)
     return {"paso": "Directores de autocuración", "estado": estado, "detalle": " · ".join(detalle)}
 
 

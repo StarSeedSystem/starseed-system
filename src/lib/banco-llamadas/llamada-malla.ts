@@ -63,8 +63,9 @@ export async function llamadaDeBanco(io: IoLlamadaBanco, destino: string, duraci
     try {
         // BAN1222C · el porqué de no marcar viaja en el motivo («sin-marcar:otra-llamada»): el 22-12 dos pruebas salieron
         // «sin-marcar» en 11 s sin una pista. Y `llamar` puede responder { ok:false, motivo } sin lanzar: eso tampoco es marcar.
+        const llamar = io.local("llamar", { neurona: destino, tipo: "video" });
         const marcar = await io.conTope<string>(
-            io.local("llamar", { neurona: destino, tipo: "video" }).then(
+            llamar.then(
                 (r) => {
                     const o = r as { ok?: unknown; motivo?: unknown } | null | undefined;
                     return o && typeof o === "object" && o.ok === false ? `no-marca-${limpiarMotivo(o.motivo)}` : "";
@@ -75,6 +76,9 @@ export async function llamadaDeBanco(io: IoLlamadaBanco, destino: string, duraci
             "tope",
         );
         if (marcar) {
+            // BAN1222D · Si se rindió por tope, la llamada puede empezar DESPUÉS (el 22-12 dos marcaron a los 5 min, al
+            // volver la ventana, y la siguiente prueba salió «otra-llamada»): en cuanto termine de marcar, se cuelga.
+            if (marcar === "tope") void llamar.then(colgar, () => undefined);
             await colgar();
             return { ok: false, ...nada, motivo: `sin-marcar:${marcar}` };
         }

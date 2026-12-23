@@ -405,8 +405,9 @@ pub fn apk_instalar(app: AppHandle) -> Result<EstadoApk, String> {
     }
 }
 
-/// Android: busca sola cada 6 h (sin abrir el instalador). Si encuentra una versión nueva, Kotlin la
-/// descarga, la verifica y deja una notificación; la web enseña la ventana al abrir la app.
+/// Android: busca sola cada 6 h (cada 30 min en el canal de pruebas), sin abrir el instalador. Si encuentra una
+/// versión nueva, Kotlin la descarga, la verifica y deja una notificación (con datos limitados solo avisa); la web
+/// enseña la ventana al abrir la app.
 pub fn iniciar(app: &AppHandle) {
     #[cfg(target_os = "android")]
     {
@@ -423,7 +424,7 @@ pub fn iniciar(app: &AppHandle) {
                         let _ = logica::escribir_peticion(&dir, &logica::peticion_buscar(&manifiestos, false, ahora_ms()));
                     }
                 }
-                std::thread::sleep(std::time::Duration::from_secs(logica::INTERVALO_SEGUNDOS));
+                std::thread::sleep(std::time::Duration::from_secs(logica::intervalo_android(&app.package_info().version.to_string())));
             }
         });
     }

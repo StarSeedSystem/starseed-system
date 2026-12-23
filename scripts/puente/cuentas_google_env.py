@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Helpers puros de cuentas_google: archivos de entorno (patrón guardar-clave.sh) y piezas OAuth.
 `pedir_http` y `esperar_codigo` son costuras inyectables; los valores de claves jamás se imprimen."""
-import base64, hashlib, http.server, json, os, re
+import base64, hashlib, http.server, json, os, re, sys, tempfile
 import urllib.parse, urllib.request
 
 SCOPES = ("https://www.googleapis.com/auth/gmail.readonly", "https://www.googleapis.com/auth/drive.readonly",
@@ -105,9 +105,31 @@ def esperar_codigo(puerto):  # sirve UNA petición en 127.0.0.1:puerto y devuelv
 
 
 def escribir_json(destino, ficha):  # escritura atómica con permisos 0600 (tokens y fichas de cuenta)
-    con_tmp = destino + ".tmp"
-    open(con_tmp, "w", encoding="utf-8").write(json.dumps(ficha, ensure_ascii=False))
-    os.chmod(con_tmp, 0o600); os.replace(con_tmp, destino)
+    # Temporal único y volcado al disco: con un «.tmp» fijo, dos procesos a la vez dejaron una ficha mezclada (19-12-2026).
+    fd, con_tmp = tempfile.mkstemp(dir=os.path.dirname(destino) or ".", prefix=".ficha-")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(ficha, f, ensure_ascii=False)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(con_tmp, destino)
+    except BaseException:
+        os.unlink(con_tmp)
+        raise
+
+
+def leer_ficha(ruta):
+    """La ficha de una cuenta; None si no está o está rota (se dice, sin enseñar nada de dentro)."""
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            ficha = json.load(f)
+        return ficha if isinstance(ficha, dict) else None
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError):
+        print("[google] la ficha %s no se puede leer: hay que volver a iniciar sesión o recuperar su copia"
+              % os.path.basename(ruta), file=sys.stderr, flush=True)
+        return None
 
 
 def correo_de(respuesta):  # el correo va en el id_token (JWT de tres trozos); nunca se imprime el token
