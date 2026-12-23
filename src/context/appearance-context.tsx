@@ -24,6 +24,7 @@ import { appliedTheme, applyTheme as applyThemePack, applyThemeTokens } from "@/
 import { curatedPresets } from "@/lib/themes/curated-presets";
 import { registrarAdaptadoresApariencia } from "@/lib/variaciones/adaptadores/apariencia";
 import type { SeleccionEstilos } from "@/lib/estilos/seleccion";
+import { EstilosContext } from "@/lib/estilos/contexto";
 // Petición a la Protomolécula (Ola 1026P · P3): solo la constante del aviso (módulo sin dependencias).
 import { EVENTO_APLICAR_ESTILO, leerDetalleEstilo, seleccionCon } from "@/lib/widgets/estilos/aplicar";
 import { EVENTO_APLICAR_FONDO } from "@/lib/protomolecula/peticion/fondo-evento";
@@ -814,6 +815,7 @@ interface AppearanceContextType {
     canUndo: boolean;
 }
 
+/** Se exporta para piezas que también se montan sin proveedor (vistas previas, pruebas). */
 const AppearanceContext = createContext<AppearanceContextType | undefined>(undefined);
 
 export function AppearanceProvider({ children }: { children: React.ReactNode }) {
@@ -1624,7 +1626,7 @@ export function AppearanceProvider({ children }: { children: React.ReactNode }) 
                 papel={usaDisplayEditorial ? "display-editorial" : "cuerpo"}
                 tema={resolvedTheme ?? theme}
             />
-            {children}
+            <EstilosContext.Provider value={resolvedConfig.estilos}>{children}</EstilosContext.Provider>
         </AppearanceContext.Provider>
     );
 }

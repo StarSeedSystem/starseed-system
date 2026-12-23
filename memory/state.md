@@ -4678,3 +4678,9 @@ su palabra. Contrato: `architecture/reparto-modelos-malla-1222.md` §7 y §8.
 
 ### Pendiente / Próximos pasos
 - Probar en una cuenta y aparatos reales, y la creación con Astraura contra un modelo real.
+## 2026-12-23 · EST1222B · Estilos de iconos, menús, transparencias y tonos (carril Claude, rama `claude/estilos-menus-iconos-1222`)
+
+- Contrato: `architecture/estilos-menus-iconos-1222.md`. Ventana «Estilos» (Ajustes de la cuenta, Centro de Control y mantener pulsado un icono del dock).
+- 11 plantillas de iconos nuevas, 12 estilos para los cuatro menús (juntos o cada uno el suyo), 6 transparencias, 6 tonos oscuros y 6 claros. Cada uno se personaliza, se crea con Astraura, se guarda en la Biblioteca, se publica en la Librería y se importa o exporta como archivo.
+- Lo predeterminado no cambia. Se apoya en la rama `claude/estilos-comun-1222`.
+- Aprendizaje: los paneles leen el estilo por `EstilosContext`; leer `AppearanceContext` directamente rompía las pruebas que simulan la apariencia.

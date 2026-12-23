@@ -54,6 +54,9 @@ import { BotonE, MenuE, PestanasE, RaizE, VacioE, tintaE, type OpcionMenuE } fro
 import { buscarApps, moverEnRejilla, nombreCategoria, ordenarParaLanzador, rejillaPara, useLanzadorLocal } from "./paquete-e/lanzador";
 import { conAlfa } from "@/components/widgets-libres/acentos-categoria";
 import { mezclar } from "@/components/widgets-libres/familias/comun";
+import { usePerfilIconos } from "@/lib/dock/iconos/almacen";
+import { disenoDeApp } from "@/lib/dock/iconos/diseno-app";
+import { IconoDock } from "@/components/layout/dock/iconos/icono-dock";
 
 // ── Icono de app: un objeto de cristal con la luz de su acento ─────────
 
@@ -64,6 +67,18 @@ function oscuro(hex: string, t: number) {
 function IconoAplicacion({ app, lado, forma, estilo }: { app: StarseedApp; lado: number; forma: IconShape; estilo: IconStyle }) {
     const Icono = app.icon;
     const a = app.accent;
+    const perfilIconos = usePerfilIconos();
+    const diseno = useMemo(() => disenoDeApp(app, perfilIconos), [app, perfilIconos]);
+    if (diseno) {
+        return (
+            <span aria-hidden className="relative block shrink-0" style={{ width: lado, height: lado }}>
+                <IconoDock diseno={diseno} icono={Icono} />
+                {app.status === "soon" && (
+                    <span className="absolute inset-x-0 bottom-0 rounded-full bg-amber-400/90 text-center font-bold uppercase leading-[11px] text-black" style={{ fontSize: Math.max(8, lado * 0.16) }}>pronto</span>
+                )}
+            </span>
+        );
+    }
     const fondo: React.CSSProperties =
         estilo === "solid" ? { background: a }
             : estilo === "outline" ? { background: "rgba(10,12,30,.35)", boxShadow: `inset 0 0 0 2px ${a}` }
