@@ -27,6 +27,11 @@ import { EjecutorDom, type CodigoEjecucion as CodigoDom, type PoliticaEnlaces, t
 import { EstadoSostenido, Mapeo, OrdenesVistas, SinMapeo, mapeoRejilla, mapeoViewport, planificarEventos, type EventoSO, type GeometriaPantalla } from "./mapeo";
 import { focoDom, type OpcionesTablaDom } from "./tabla-elementos";
 import { codigoDeMotivoNativo } from "./puerta-propia";
+import { ejecutarAnclajeGesto, esAnclajeVisual, type OpcionesAnclajeGesto, type ResultadoAnclajeGesto } from "./anclaje-gestos";
+import { resolverPunto, type OpcionesAnclaje, type MotorAnclaje, type TurnoAnclaje } from "./anclaje";
+import type { CapturaAnclaje, TablaAnclaje } from "./anclaje-privacidad";
+import type { AjustesAnclaje } from "./anclaje";
+import { ajustesPorDefecto } from "./perfil";
 
 export type { CodigoFreefall,CodigoStarSeed, Via, PoliticaEnlaces, TablaPublicada, ResultadoAccion } from "./ejecutor-dom";
 export { viaFreefall, publicarTablaDom, ALMACEN_DOM, tipoDeAbrir } from "./ejecutor-dom";
@@ -80,6 +85,20 @@ export interface OpcionesOrden {
    * externo con «pedir» y un foco real distinto del previsto siguen preguntando.
    */
   permitidaPorSesion?: boolean;
+  /** Para anclaje visual (`point "instrucción"`): captura de pantalla codificada. */
+  capturaAnclaje?: CapturaAnclaje | null;
+  /** Para anclaje visual: tabla de elementos del turno. */
+  tablaAnclaje?: TablaAnclaje | null;
+  /** Para anclaje visual: motores de visión inyectados. */
+  motoresAnclaje?: readonly MotorAnclaje[];
+  /** Para anclaje visual: ajustes con límites. */
+  ajustesAnclaje?: AjustesAnclaje;
+  /** Para anclaje visual: turno compartido (plazo y pulsaciones). */
+  turnoAnclaje?: TurnoAnclaje;
+  /** Para anclaje visual: función para señalar con el compañero. */
+  senalarCompanero?: (punto: { x: number; y: number }, etiqueta?: string) => Promise<ResultadoEjecucion>;
+  /** Para anclaje visual: función para comparar la pantalla. */
+  pantallaCambio?: () => Promise<boolean>;
 }
 
 export interface ResultadoEjecucion extends Omit<ResultadoAccion, "codigo"> {
@@ -411,6 +430,8 @@ export class EjecutorControl {
   private puertos: PuertosEjecucion;
   /** La otra neurona retiró el control: en esta sesión no se vuelve a pedir ni a mandar nada. */
   private retirado: string | null = null;
+  /** Opciones de la orden en curso (para anclaje visual). */
+  private opcionesActuales: OpcionesOrden | null = null;
 
   constructor(ctx: ContextoEjecucion, puertos?: PuertosEjecucion) {
     this.ctx = ctx;
@@ -489,97 +510,102 @@ export class EjecutorControl {
   }
 
   private async ejecutarSinMedir(orden: Orden, opciones: OpcionesOrden): Promise<ResultadoEjecucion> {
-    const ctx = this.ctx;
-    const base = { orden, destino: ctx.destino };
-    const fallo = (codigo: CodigoEjecucion, motivo: string): ResultadoEjecucion => ({ ...base, ok: false, ejecutado: false, via: "none", codigo, motivo });
+    this.opcionesActuales = opciones;
+    try {
+      const ctx = this.ctx;
+      const base = { orden, destino: ctx.destino };
+      const fallo = (codigo: CodigoEjecucion, motivo: string): ResultadoEjecucion => ({ ...base, ok: false, ejecutado: false, via: "none", codigo, motivo });
 
-    if (!orden || orden.tipo !== "orden") return fallo("bad_command", "bad_command: no es una orden de la gramática");
-    const modo = validarModo(ctx.modo);
-    const nivel = validarNivelDestino(ctx.nivelDestino);
-    if (!modo || !nivel) return fallo("bad_command", `Modo o nivel destino inválido: modo=${ctx.modo}, nivel=${ctx.nivelDestino}`);
+      if (!orden || orden.tipo !== "orden") return fallo("bad_command", "bad_command: no es una orden de la gramática");
+      const modo = validarModo(ctx.modo);
+      const nivel = validarNivelDestino(ctx.nivelDestino);
+      if (!modo || !nivel) return fallo("bad_command", `Modo o nivel destino inválido: modo=${ctx.modo}, nivel=${ctx.nivelDestino}`);
 
-    if (opciones.id !== undefined && !this.vistas.tomar(opciones.id)) {
-      return { ...base, ok: true, ejecutado: false, via: "none", repetida: true, motivo: `la orden ${opciones.id} ya se tomó: no se ejecuta otra vez` };
-    }
-
-    // Fuera del OS, lo que el destino no puede hacer se dice antes de preguntar nada a la persona: una
-    // orden que el canal remoto no sabe expresar, o esta neurona sin la puerta nativa.
-    if (!VERBOS_SIN_ENTRADA.has(orden.verbo) && !ctx.dobleEscActivo && !ctx.entradaUsuarioActiva) {
-      if (ctx.destino === "otra-neurona" && orden.verbo !== "wait") {
-        const plan = ordenesRemotas(orden, cuadroEfectivo(ctx));
-        if ("codigo" in plan && plan.codigo !== "no_frame_mapping") return fallo(plan.codigo, plan.motivo);
-      } else if (ctx.destino === "neurona-propia" && !(await this.hayPuertaPropia())) {
-        return this.enNeuronaPropia(orden, modo === "ensayo");
+      if (opciones.id !== undefined && !this.vistas.tomar(opciones.id)) {
+        return { ...base, ok: true, ejecutado: false, via: "none", repetida: true, motivo: `la orden ${opciones.id} ya se tomó: no se ejecuta otra vez` };
       }
-    }
 
-    // Dentro del OS, el teclado nunca va al orbe, al compañero ni a un panel del control directo:
-    // eso no se pregunta, se rechaza antes de la compuerta.
-    const previsto = ctx.compuerta?.foco;
-    let foco = previsto;
-    let focoDistinto = false;
-    if (ctx.destino === "os") {
-      // El foco real se mira siempre (ALTA-1): el previsto por la sesión nunca lo tapa.
-      const f = focoDom();
-      const alTeclado = VERBOS_TECLADO.has(orden.verbo) && !(orden.verbo === "hold" && orden.args.key === "mouse");
-      if (f.propia && alTeclado) {
-        return fallo("off_target_element", "el foco está en el orbe, el compañero o un panel del control directo: no se teclea ahí");
+      // Fuera del OS, lo que el destino no puede hacer se dice antes de preguntar nada a la persona: una
+      // orden que el canal remoto no sabe expresar, o esta neurona sin la puerta nativa.
+      if (!VERBOS_SIN_ENTRADA.has(orden.verbo) && !ctx.dobleEscActivo && !ctx.entradaUsuarioActiva) {
+        if (ctx.destino === "otra-neurona" && orden.verbo !== "wait") {
+          const plan = ordenesRemotas(orden, cuadroEfectivo(ctx));
+          if ("codigo" in plan && plan.codigo !== "no_frame_mapping") return fallo(plan.codigo, plan.motivo);
+        } else if (ctx.destino === "neurona-propia" && !(await this.hayPuertaPropia())) {
+          return this.enNeuronaPropia(orden, modo === "ensayo");
+        }
       }
-      if (previsto === undefined) foco = f.info;
-      else if (alTeclado && !mismoElemento(previsto, f.info)) {
-        foco = f.info;
-        focoDistinto = true;
-      }
-    }
 
-    // Compuerta (defensa en profundidad: la sesión ya la pasó, con el decisor y el contexto completo).
-    // Con el foco real cuando no es el previsto.
-    const accion = opciones.accion ?? (await import("./sesion")).accionDeOrden(orden);
-    const d = pasarCompuerta(accion, {
-      ...(ctx.compuerta ?? {}),
-      ...(ctx.destino !== "os" ? { focoRemoto: true } : {}),
-      foco,
-      modo,
-      nivelDestino: nivel,
-      confirmacionPorDestino: ctx.confirmacionPorDestino,
-      dobleEscActivo: ctx.dobleEscActivo,
-      entradaUsuarioActiva: ctx.entradaUsuarioActiva,
-    });
-    const ensayo = modo === "ensayo";
-    if (ensayo && (ctx.dobleEscActivo || ctx.entradaUsuarioActiva)) return fallo(ctx.dobleEscActivo ? "stopped" : "input_nack", d.motivo ?? "parada");
-    if (!ensayo) {
-      // Lo que la sesión ya evaluó no se pregunta otra vez, salvo que el foco real no sea el previsto.
-      const yaEvaluada = opciones.permitidaPorSesion === true && !focoDistinto;
-      if (d.requiereConfirmacion && focoDistinto && opciones.confirmado && previsto) {
-        // La persona confirmó la línea sobre otro foco: no vale para este.
-        return fallo("target_changed", `el foco real (${describirFoco(foco)}) no es el previsto (${describirFoco(previsto)}): ${d.motivo ?? "requiere confirmación"}`);
+      // Dentro del OS, el teclado nunca va al orbe, al compañero ni a un panel del control directo:
+      // eso no se pregunta, se rechaza antes de la compuerta.
+      const previsto = ctx.compuerta?.foco;
+      let foco = previsto;
+      let focoDistinto = false;
+      if (ctx.destino === "os") {
+        // El foco real se mira siempre (ALTA-1): el previsto por la sesión nunca lo tapa.
+        const f = focoDom();
+        const alTeclado = VERBOS_TECLADO.has(orden.verbo) && !(orden.verbo === "hold" && orden.args.key === "mouse");
+        if (f.propia && alTeclado) {
+          return fallo("off_target_element", "el foco está en el orbe, el compañero o un panel del control directo: no se teclea ahí");
+        }
+        if (previsto === undefined) foco = f.info;
+        else if (alTeclado && !mismoElemento(previsto, f.info)) {
+          foco = f.info;
+          focoDistinto = true;
+        }
       }
-      if (d.requiereConfirmacion && !opciones.confirmado && !yaEvaluada) {
-        const motivo = focoDistinto ? `El foco real (${describirFoco(foco)}) no es el previsto. ${d.motivo ?? "Requiere confirmación del usuario"}` : (d.motivo ?? "Requiere confirmación del usuario");
-        return { ...base, ok: true, ejecutado: false, via: "none", codigo: "needs_confirmation", requiereConfirmacion: true, motivo };
-      }
-      if (!d.ejecutar && !(d.requiereConfirmacion && (opciones.confirmado || yaEvaluada))) {
-        if (ctx.dobleEscActivo) return fallo("stopped", d.motivo ?? "Parada de emergencia");
-        if (ctx.entradaUsuarioActiva) return fallo("input_nack", d.motivo ?? "Tu entrada gana");
-        if (/contraseña|seguro/i.test(d.motivo ?? "")) return fallo("secure_field", d.motivo ?? "campo seguro");
-        if (modo === "guia") return fallo("guide_mode", "guide_mode: Guide never acts; point, circle or say instead");
-        return fallo("level_denied", d.motivo ?? "la compuerta no deja ejecutar");
-      }
-    }
 
-    if (VERBOS_SIN_ENTRADA.has(orden.verbo)) {
-      return { ...base, ok: true, ejecutado: false, via: ensayo ? "dry-run" : "noop", motivo: "sin entrada de pantalla: lo atiende la sesión" };
-    }
+      // Compuerta (defensa en profundidad: la sesión ya la pasó, con el decisor y el contexto completo).
+      // Con el foco real cuando no es el previsto.
+      const accion = opciones.accion ?? (await import("./sesion")).accionDeOrden(orden);
+      const d = pasarCompuerta(accion, {
+        ...(ctx.compuerta ?? {}),
+        ...(ctx.destino !== "os" ? { focoRemoto: true } : {}),
+        foco,
+        modo,
+        nivelDestino: nivel,
+        confirmacionPorDestino: ctx.confirmacionPorDestino,
+        dobleEscActivo: ctx.dobleEscActivo,
+        entradaUsuarioActiva: ctx.entradaUsuarioActiva,
+      });
+      const ensayo = modo === "ensayo";
+      if (ensayo && (ctx.dobleEscActivo || ctx.entradaUsuarioActiva)) return fallo(ctx.dobleEscActivo ? "stopped" : "input_nack", d.motivo ?? "parada");
+      if (!ensayo) {
+        // Lo que la sesión ya evaluó no se pregunta otra vez, salvo que el foco real no sea el previsto.
+        const yaEvaluada = opciones.permitidaPorSesion === true && !focoDistinto;
+        if (d.requiereConfirmacion && focoDistinto && opciones.confirmado && previsto) {
+          // La persona confirmó la línea sobre otro foco: no vale para este.
+          return fallo("target_changed", `el foco real (${describirFoco(foco)}) no es el previsto (${describirFoco(previsto)}): ${d.motivo ?? "requiere confirmación"}`);
+        }
+        if (d.requiereConfirmacion && !opciones.confirmado && !yaEvaluada) {
+          const motivo = focoDistinto ? `El foco real (${describirFoco(foco)}) no es el previsto. ${d.motivo ?? "Requiere confirmación del usuario"}` : (d.motivo ?? "Requiere confirmación del usuario");
+          return { ...base, ok: true, ejecutado: false, via: "none", codigo: "needs_confirmation", requiereConfirmacion: true, motivo };
+        }
+        if (!d.ejecutar && !(d.requiereConfirmacion && (opciones.confirmado || yaEvaluada))) {
+          if (ctx.dobleEscActivo) return fallo("stopped", d.motivo ?? "Parada de emergencia");
+          if (ctx.entradaUsuarioActiva) return fallo("input_nack", d.motivo ?? "Tu entrada gana");
+          if (/contraseña|seguro/i.test(d.motivo ?? "")) return fallo("secure_field", d.motivo ?? "campo seguro");
+          if (modo === "guia") return fallo("guide_mode", "guide_mode: Guide never acts; point, circle or say instead");
+          return fallo("level_denied", d.motivo ?? "la compuerta no deja ejecutar");
+        }
+      }
 
-    switch (ctx.destino) {
-      case "os":
-        return this.enOS(orden, accion, ensayo, opciones.confirmado === true);
-      case "neurona-propia":
-        return this.enNeuronaPropia(orden, ensayo);
-      case "otra-neurona":
-        return this.enOtraNeurona(orden, ensayo);
-      default:
-        return fallo("no_target_app", `Destino desconocido: ${String(ctx.destino)}`);
+      if (VERBOS_SIN_ENTRADA.has(orden.verbo)) {
+        return { ...base, ok: true, ejecutado: false, via: ensayo ? "dry-run" : "noop", motivo: "sin entrada de pantalla: lo atiende la sesión" };
+      }
+
+      switch (ctx.destino) {
+        case "os":
+          return this.enOS(orden, accion, ensayo, opciones.confirmado === true);
+        case "neurona-propia":
+          return this.enNeuronaPropia(orden, ensayo);
+        case "otra-neurona":
+          return this.enOtraNeurona(orden, ensayo);
+        default:
+          return fallo("no_target_app", `Destino desconocido: ${String(ctx.destino)}`);
+      }
+    } finally {
+      this.opcionesActuales = null;
     }
   }
 
@@ -596,6 +622,56 @@ export class EjecutorControl {
         eventos = undefined;
       }
     }
+
+    // Anclaje visual: `point "instrucción"` (FFS1221-07)
+    if (esAnclajeVisual(orden) && !ensayo) {
+      const ops = this.opcionesActuales;
+      if (ops?.capturaAnclaje && ops.motoresAnclaje?.length) {
+        const senalar = async (punto: { x: number; y: number }, etiqueta?: string) => {
+          // Señalar con el compañero usando `point_at`
+          const ordenSenal: Orden = {
+            tipo: "orden",
+            verbo: "point_at",
+            args: { x: punto.x, y: punto.y, label: etiqueta },
+            raw: `point ${punto.x} ${punto.y}${etiqueta ? ` ${JSON.stringify(etiqueta)}` : ""}`,
+            indice: 0,
+          };
+          return this.dom.ejecutar(ordenSenal, { cuadro, ensayo: false, modo: ctx.modo, moverCursor: true });
+        };
+        const pulsar = async (punto: { x: number; y: number }) => {
+          const ordenClick: Orden = {
+            tipo: "orden",
+            verbo: "click",
+            args: { x: punto.x, y: punto.y, button: "left", count: 1 },
+            raw: `click ${punto.x} ${punto.y}`,
+            indice: 0,
+          };
+          return this.dom.ejecutar(ordenClick, { cuadro, ensayo: false, modo: ctx.modo, moverCursor: ctx.modo !== "fondo" });
+        };
+        const pantallaCambio = ops.pantallaCambio ?? (async () => false);
+
+        const resAnclaje = await ejecutarAnclajeGesto({
+          instruccion: orden.args.text,
+          tabla: ops.tablaAnclaje ?? null,
+          captura: ops.capturaAnclaje,
+          motores: ops.motoresAnclaje,
+          ajustes: ops.ajustesAnclaje ?? { ...ajustesPorDefecto(), anclaje: { segundos: 20, pulsaciones: 2, confianzaMinima: 0.6, motor: null } },
+          senal: ops.senal,
+          reloj: ops.reloj,
+          turno: ops.turnoAnclaje,
+          ctxEjecucion: ctx,
+          senalar,
+          pantallaCambio,
+          pulsar,
+        });
+
+        if (!resAnclaje.ok) {
+          return { ...base, ok: false, ejecutado: false, via: "none", codigo: "bad_command", motivo: resAnclaje.motivo ?? "anclaje visual falló", eventos };
+        }
+        return { ...base, ok: true, ejecutado: true, via: "dom-events", cursor: resAnclaje.punto, eventos, observado: { fuente: resAnclaje.fuente, confianza: String(resAnclaje.confianza ?? 0), intentos: String(resAnclaje.intentos) } };
+      }
+    }
+
     if (MUTANTES.has(orden.verbo) && !ensayo) {
       const mausbot = this.puertos.mausbot;
       if (!mausbot) return { ...base, ok: false, ejecutado: false, via: "none", codigo: "no_port", motivo: "Puerto Mausbot no disponible: sin él no se comprueban los permisos de la neurona" };
