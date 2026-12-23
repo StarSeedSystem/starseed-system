@@ -12,6 +12,11 @@ vi.mock("@/utils/supabase/client", () => ({
   },
 }));
 
+// Mock del transporte de neurona para que no cree canal en estas pruebas (solo probamos el relé)
+vi.mock("@/lib/estaciones/canal-neurona", () => ({
+  crearCanalNeurona: vi.fn().mockResolvedValue(null),
+}));
+
 import { crearLlaves, crearToken, idDeLlave, temaPrivado, temaPublico } from "../cripto-estacion";
 import { estacionGlobal } from "../estacion-global";
 import { enlaceDeSesion, type FichaSesion } from "../transmision-parametrica";

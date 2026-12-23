@@ -13,7 +13,7 @@
 
 import { useSyncExternalStore } from "react";
 import { importarPrivada, llaveCasaConId, publicaDePrivada, temaPrivado, temaPublico } from "./cripto-estacion";
-import { crearCanalInternet, engancharEnlacesLocales } from "./canales-estacion";
+import { crearCanalInternet, crearCanalNeuronaWrapper, engancharEnlacesLocales } from "./canales-estacion";
 import { crearCanalRele, leerUrlRele } from "./canal-rele";
 import { guardarControlImportado, llaveDe, registroDe } from "./llaves-locales";
 import { MotorSonido, type EstadoMotor } from "./motor-estacion";
@@ -160,6 +160,12 @@ class EstacionGlobal {
       (c) => sesion.quitarCanal(c),
     );
     this.bajas.push(bajaLocal);
+    // Canal por transporte de neurona (Bluetooth, red local nativa, malla)
+    const neurona = await crearCanalNeuronaWrapper(ficha.id, ficha.privada, token, llave ?? undefined);
+    if (neurona) {
+      sesion.agregarCanal(neurona);
+      this.bajas.push(() => neurona.cerrar());
+    }
     sesion.arrancar();
     this.motor.seguir(() => (this.sesion ? { estado: this.sesion.foto().estado, ahora: this.sesion.ahora() } : null));
     this.bajas.push(this.latirFila(sesion));

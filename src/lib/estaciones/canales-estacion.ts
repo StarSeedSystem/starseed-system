@@ -11,8 +11,15 @@
  *   · local    → cada enlace P2P emparejado SIN internet que esté vivo en esta pestaña
  *     (`registro-enlaces-locales.ts`, el mismo registro que usa el transporte universal). Por ahí
  *     la ida y vuelta es de pocos ms, así que el reloj común baja a ±1 ms. Coste cero.
+ *   · neurona  → transporte de la neurona (Bluetooth directo, red local nativa, malla de la cuenta).
+ *     Lleva solo sobres firmados {"t":"est"…}, nunca audio. Se abre al sintonizar hacia las
+ *     neuronas propias o vinculadas que el transporte declara alcanzables. A una estación privada
+ *     solo entra quien ya tiene su ficha y su token; este canal no los reparte. Si con una neurona
+ *     ya hay enlace WebRTC local, no se duplica. Si el anfitrión pierde una antena, el canal pasa
+ *     a la otra sin cortar la estación. Por Bluetooth el estado completo se manda al entrar y al
+ *     cambiar, no en bucle.
  *
- * Los dos se importan perezosos: este módulo solo baja cuando alguien sintoniza una estación.
+ * Los tres se importan perezosos: este módulo solo baja cuando alguien sintoniza una estación.
  *
  * S1010-ES2 (2026-10-17): el canal de internet dice por qué no conecta. Guarda el último estado
  * de la suscripción y el motivo (saneado: sin direcciones, claves ni el tema de la estación) y,
@@ -23,6 +30,7 @@
 
 import { temaPrivado, temaPublico } from "./cripto-estacion";
 import type { CanalEstacion } from "./sesion-en-vivo";
+import { crearCanalNeurona, type OpcionesCanalNeurona } from "./canal-neurona";
 
 const PREFIJO_SOBRE = '{"t":"est"';
 
@@ -268,3 +276,20 @@ export async function engancharEnlacesLocales(
     envueltos.clear();
   };
 }
+
+/** Canal de estación por el transporte de la neurona (Bluetooth, red local nativa, malla). */
+export async function crearCanalNeuronaWrapper(
+  id: string,
+  privada: boolean,
+  token: string | null,
+  fichaPk?: CryptoKey | null,
+  opciones: OpcionesCanalNeurona = {},
+): Promise<CanalEstacion | null> {
+  try {
+    return await crearCanalNeurona(id, privada, token, fichaPk, opciones);
+  } catch {
+    return null;
+  }
+}
+
+export type { OpcionesCanalNeurona } from "./canal-neurona";
