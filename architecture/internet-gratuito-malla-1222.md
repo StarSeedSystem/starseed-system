@@ -232,6 +232,25 @@ Wi-Fi. Ahora:
 - Pasan primero las cosas pequeñas (comprobaciones, nombres, abrir una página, voz). El resto va a medias entre el nodo y
   los invitados, y lo que uno no usa es del otro. Es la única conexión en que también se frena lo del propio nodo.
 
+### Encenderlo al instalar la neurona (INT1222-V)
+
+Emitir ya no pide una terminal. Lo que cada sistema deja hacer está en la lista de permisos que se abre al instalar la app,
+y después en Ajustes › Neurona y en la tarjeta de Red Mesh.
+
+| Sistema | Qué ofrece |
+|---|---|
+| Linux con Wi-Fi | «Emitir el Wi-Fi gratis»: enseña los términos si aún no se aceptaron, pide la contraseña de administrador en el diálogo del sistema, instala lo que falte y enciende el modo automático. «Vincular un teléfono» sale solo si su única antena trae el internet |
+| Android | «Compartir tu Wi-Fi por Bluetooth»: abre las pantallas de Bluetooth y de anclaje a red. Es opcional: solo hace falta con un nodo Linux sin cable cerca |
+| macOS, Windows, iOS | Nada: el sistema no deja que una app abra un Wi-Fi sin clave (§5) |
+
+- **Android no deja a una app encender «Anclaje de Bluetooth»**: el interruptor lo pulsa la persona. Tampoco dice si está
+  encendido; la lista pone «Concedido» solo mientras hay un nodo conectado.
+- La app lleva dentro `deploy/internet-gratuito/` y ejecuta ese mismo guion (`wifi_gratis.rs`). La página web solo manda sí
+  o no y una dirección Bluetooth, que Rust comprueba. El administrador copia los archivos a una carpeta suya y compara su
+  huella con la que trae la app antes de ejecutar nada.
+- Si la app trae un nodo más nuevo que el instalado, el panel ofrece «Actualizar el nodo».
+- Una app anterior no enseña nada de esto. Los nodos sin la app siguen con la terminal.
+
 ### La elección en la guía de introducción (INT1222-J)
 
 Pedido de Maggasukha (22-12): quien llega nuevo entiende la malla en la guía y ahí mismo elige.
@@ -393,6 +412,7 @@ Por eso **el Wi-Fi abierto lo levantan nodos y routers**, y los teléfonos y ord
 | Emitir con internet de un teléfono, sin tocar sus datos móviles (INT1222-S, §3) | Hecho; en red simulada, al pasar a datos corta en 0,3 s (allí con vueltas de 0,5 s). Por cable, la Maggabox emitió 73 s el 22-12 y se paró por una lectura perdida, ya corregido. Por Bluetooth, una tableta navegó el 22-12 con cortes cada pocos minutos; corregidos en INT1222-U, **falta repetirlo** |
 | El enlace por Bluetooth no se llena y un silencio no apaga la red (INT1222-U, §3 y §4) | Hecho; en red simulada con 300 kb/s, nodo y aparato descargando a la vez: ningún corte y una página pequeña en unos 2 s |
 | Reparto por aparato en el nodo, la casa primero y una sola cuenta (INT1222-T, §2) | Hecho; medido en red simulada, **sin medir con una antena real**. Que la app firme después de aceptar en la ventana pide una versión nueva |
+| Encenderlo desde la lista de permisos de cada neurona (INT1222-V, §3) | Hecho, con pruebas; el diálogo de administrador y las pantallas de Android están **sin probar en un aparato**. Pide una versión nueva de la app |
 | Antenas detectadas, modo automático y sugerencias (INT1222-I) | Hecho; el modo automático se probó con antenas simuladas. Leer las antenas en una neurona pide una versión nueva de la app |
 
 Maggabox (mirada el 2026-12-22, sin cambiar nada): su Wi-Fi (BCM4331, controlador `b43`) puede emitir, pero no a la vez

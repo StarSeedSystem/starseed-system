@@ -111,6 +111,8 @@ mod almacenes_formatear;
 mod energia;
 // (ENC1222A) «Encenderse solo tras un corte de luz» (architecture/encendido-tras-corte.md).
 mod encendido;
+// (INT1222-V) «Emitir el Wi-Fi gratis» en un nodo Linux (architecture/internet-gratuito-malla-1222.md).
+mod wifi_gratis;
 // (WFD1108A) Enlace Wi-Fi directo entre neuronas, sin router (architecture/wifi-directo.md).
 mod enlace_wifi;
 mod enlace_wifi_logica;
@@ -1030,6 +1032,9 @@ macro_rules! registrar_comandos {
                 encendido::encendido_estado,
                 encendido::encendido_fijar,
                 encendido::encendido_abrir,
+                wifi_gratis::wifi_gratis_estado,
+                wifi_gratis::wifi_gratis_vincular,
+                wifi_gratis::wifi_gratis_fijar,
                 permisos_sistema::permisos_sistema_abrir,
                 recursos_ia::recursos_ia_detectar,
                 energia::energia_estado, // EFI1119B

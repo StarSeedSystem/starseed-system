@@ -5,6 +5,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { gratuitoActivo, GRATUITO_APAGADO, TERMINOS } from "@/lib/malla/internet-gratuito/ajustes";
 import type { Antena, LimiteAntena, OfertaInternet } from "@/lib/malla/internet-gratuito/limites-antena";
+import { PanelWifiGratis } from "@/components/neurona/panel-wifi-gratis";
 import { activarInternetGratuito, cambiarGratuito, estadoPuerta, suscribirPuerta } from "@/lib/malla/puerta/servicio";
 
 const NOMBRE: Record<Antena, string> = {
@@ -141,6 +142,7 @@ export function TarjetaInternetGratuito() {
         </>
       )}
 
+      {encendido && s.nativo && <PanelWifiGratis />}
       {encendido && (
         <details className="text-[11px] text-white/80">
           <summary className="cursor-pointer text-white/90">Compartir también datos limitados{g.limitada ? ` · hasta ${g.limitada.mbDia} MB al día` : " · no"}</summary>

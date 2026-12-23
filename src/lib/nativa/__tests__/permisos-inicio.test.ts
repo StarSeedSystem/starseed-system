@@ -60,6 +60,7 @@ describe("qué se pide en cada sistema (PER1111S)", () => {
   it("Android: todos los permisos accionables se piden al instalar", () => {
     expect(ids(permisosPendientes("android", GUARDADO_VACIO))).toEqual([
       "cercanos",
+      "compartir-wifi",
       "notificaciones",
       "microfono",
       "camara",
@@ -80,7 +81,10 @@ describe("qué se pide en cada sistema (PER1111S)", () => {
       for (const d of colaDe(s, GUARDADO_VACIO)) expect(d.fase, `${s}/${d.id}`).toBeLessThanOrEqual(FASE_ACTUAL);
     }
   });
-  it("Windows y Linux: solo «abrir al iniciar sesión» (y, en Linux, encenderse solo); lo demás o no se pide o lo pregunta el sistema al usarlo", () => {    for (const s of ["windows", "linux-x11", "linux-wayland"] as const) expect(ids(permisosPendientes(s, GUARDADO_VACIO))).toEqual(s === "windows" ? ["arranque"] : ["arranque", "encendido"]);
+  it("Windows y Linux: solo «abrir al iniciar sesión» (y, en Linux, emitir el Wi-Fi gratis y encenderse solo); lo demás o no se pide o lo pregunta el sistema al usarlo", () => {
+    for (const s of ["windows", "linux-x11", "linux-wayland"] as const) {
+      expect(ids(permisosPendientes(s, GUARDADO_VACIO))).toEqual(s === "windows" ? ["arranque"] : ["emitir-wifi", "arranque", "encendido"]);
+    }
   });
   it("hay lista en los cuatro sistemas; Linux distingue X11 de Wayland", () => {
     expect(sistemaDeAsistente("macos")).toBe("macos");
@@ -146,6 +150,7 @@ describe("versión: solo se vuelve a abrir por permisos nuevos", () => {
     expect(ids(permisosPendientes("macos", VISTO_V2_MACOS))).toEqual(["pantalla", "accesibilidad", "monitor-entrada", "arranque", "encendido", "disco-completo"]);
     // En Android esta actualización añade los accesos especiales (fase <= 6): se preguntan una sola vez.
     expect(ids(permisosPendientes("android", VISTO_V2_ANDROID))).toEqual([
+      "compartir-wifi",
       "accesibilidad",
       "superposicion",
       "todos-archivos",
@@ -164,11 +169,11 @@ describe("versión: solo se vuelve a abrir por permisos nuevos", () => {
   it("desde los ajustes de la neurona se repasa todo lo pedible aún sin conceder, también lo omitido", () => {
     const e = aplicar(abrirAsistente("android", GUARDADO_VACIO), { t: "omitir-todo" });
     const g = guardadoTras(GUARDADO_VACIO, e);
-    expect(abrirAsistente("android", g, true).cola).toHaveLength(12);
-    expect(abrirAsistente("android", g, true, { cercanos: "concedido" }).cola).toHaveLength(11);
+    expect(abrirAsistente("android", g, true).cola).toHaveLength(13);
+    expect(abrirAsistente("android", g, true, { cercanos: "concedido" }).cola).toHaveLength(12);
   });
   it("desde Ajustes con todo concedido: la lista se enseña igual (resumen), no se oculta", () => {
-    const e = abrirAsistente("linux", GUARDADO_VACIO, true, { arranque: "concedido", encendido: "concedido" });
+    const e = abrirAsistente("linux", GUARDADO_VACIO, true, { "emitir-wifi": "concedido", arranque: "concedido", encendido: "concedido" });
     expect(e.fase).toBe("resumen");
     expect(e.lista.length).toBeGreaterThan(5);
   });

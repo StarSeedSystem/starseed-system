@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Wi-Fi gratuito de la malla en un nodo Linux (INT1222) · contrato: architecture/internet-gratuito-malla-1222.md
 #   nodo-linux.sh --estado                      mira y no cambia nada
+#   nodo-linux.sh --datos                       lo mismo para la app: una línea clave=valor por dato
 #   sudo nodo-linux.sh --activar --auto [...]   elige la antena, y la cambia sola si conectas un cable u otra antena
 #   sudo nodo-linux.sh --activar --radio wlan1 [--capacidad KBPS] [--malla IFAZ] [--limitada KBPS:MB_DIA] [--canal N] [--pais ES]
 #   sudo nodo-linux.sh --activar --cable eth1 [...]   la antena es un router cualquiera en modo punto de acceso, sin clave
 #       [--telefono-wifi]   el internet llega por un teléfono con cable USB: vale solo mientras esté en el Wi-Fi de casa
 #       [--telefono-bluetooth MAC]   lo mismo sin cable, con un teléfono ya vinculado (mira --vincular)
 #       [--minutos N]       se apaga solo a los N minutos y no vuelve al reiniciar
+#       [--instalar]        instala los programas que falten con el gestor de paquetes del sistema
 #   sudo nodo-linux.sh --desactivar             lo deja como estaba
 #   sudo nodo-linux.sh --puertos                solo deja pasar a las demás neuronas por el cortafuegos (también lo hace --activar)
 #   nodo-linux.sh --vincular                    vincula por Bluetooth el teléfono que tenga abiertos sus ajustes de Bluetooth
@@ -25,6 +27,7 @@ SSID="StarSeed Internet Libre"
 PUERTA=10.83.0.1
 MAC_PUERTA=02:53:53:83:00:01
 RED=10.83.0.0/16
+MODULOS="portal sesiones direcciones itinerancia pagina simbolo antenas reparto ritmo enlace nombres"
 JARDIN=starseed-os.vercel.app,nxstilnyidvkqeosofuh.supabase.co # lo mismo que `jardin` en portal.mjs
 
 decir() { printf '%s\n' "$*"; }
@@ -43,7 +46,7 @@ PATH="$PATH:/usr/sbin:/sbin"
 con_node() {
   [ ! -x "$AQUI/node" ] || PATH="$AQUI:$PATH"
   tiene node && return
-  local casa n; casa="$(getent passwd "${SUDO_USER:-$(id -un)}" | cut -d: -f6)"
+  local casa n; casa="$(getent passwd "${SUDO_USER:-${PKEXEC_UID:-$(id -un)}}" | cut -d: -f6)"
   for n in "$casa"/.local/*/bin/node "$casa"/.local/bin/node "$casa"/.nvm/versions/node/*/bin/node; do
     [ ! -x "$n" ] || { PATH="$PATH:$(dirname "$n")"; return; }
   done
@@ -83,6 +86,33 @@ estado() {
 }
 
 plan() { node "$AQUI/antenas.mjs" --plan "$1"; } # config
+# INT1222-V · Lo que enseña la app en «Permisos de tu neurona» (wifi_gratis.rs). Sin sudo y sin cambiar nada.
+datos() {
+  local x bt=no dia=si conf="" usa=""
+  ! tiene bluetoothctl || [ -z "$(ls /sys/class/bluetooth 2>/dev/null)" ] || ! systemctl is-active --quiet bluetooth 2>/dev/null || bt=si
+  for x in $MODULOS; do cmp -s "$AQUI/$x.mjs" "$DESTINO/$x.mjs" || dia=no; done
+  cmp -s "$AQUI/nodo-linux.sh" "$DESTINO/nodo-linux.sh" || dia=no
+  if [ -r "$CONF" ]; then conf="$CONF"; usa="$(sed -n 's/^ *"bluetooth": "\(.*\)".*/\1/p' "$CONF")"; fi
+  decir "faltan=$(faltan)"
+  decir "bluetooth=$bt"
+  decir "telefono=${usa:-$([ "$bt" = no ] || telefonos Paired | head -n1)}"
+  decir "usa_telefono=$([ -z "$usa" ] && echo no || echo si)"
+  decir "al_dia=$dia"
+  decir "encendido=$(if systemctl is-active --quiet "$SERVICIO" 2>/dev/null; then echo si; else echo no; fi)"
+  ! tiene node || decir "plan=$(plan "$conf")"
+}
+# Solo con --instalar. La app ya ha dicho qué se instala antes de pedir la contraseña.
+instalar() {
+  decir "Instalo lo que falta: $1"
+  if tiene apt-get; then
+    local p="hostapd dnsmasq-base nftables iproute2 iw"
+    export DEBIAN_FRONTEND=noninteractive
+    # shellcheck disable=SC2086  # son varios paquetes
+    apt-get install -y --no-install-recommends $p >&2 || { apt-get update >&2 && apt-get install -y --no-install-recommends $p >&2; } || true
+  elif tiene dnf; then dnf install -y hostapd dnsmasq nftables iproute-tc iw >&2 || true
+  elif tiene pacman; then pacman -S --noconfirm --needed hostapd dnsmasq nftables iproute2 iw >&2 || true
+  fi
+}
 con_n() { iw phy "phy$(iw dev "$1" info 2>/dev/null | sed -n 's/.*wiphy //p')" info 2>/dev/null | grep -qE '^[[:space:]]*HT20(/HT40)?$'; } # ¿es Wi-Fi 4 o más?
 # INT1222-T · El teléfono por Bluetooth entra siempre detrás del Wi-Fi de casa (métrica 900): el nodo no lo usa hasta que su
 # antena deja el Wi-Fi para emitir, y eso solo pasa si el teléfono está en ese mismo Wi-Fi.
@@ -465,9 +495,9 @@ HOST
 }
 
 activar() {
-  local radio="" cable="" auto="" cap=20000 malla="" limitada="" canal=6 pais="" telefono="" bt="" casa="" minutos=0
+  local radio="" cable="" auto="" cap=20000 malla="" limitada="" canal=6 pais="" telefono="" bt="" casa="" minutos=0 instalar=""
   while [ $# -gt 0 ]; do
-    case "$1" in --auto) auto=1; shift; continue ;; --telefono-wifi) telefono=1; shift; continue ;; esac
+    case "$1" in --auto) auto=1; shift; continue ;; --telefono-wifi) telefono=1; shift; continue ;; --instalar) instalar=1; shift; continue ;; esac
     [ $# -ge 2 ] || morir "falta el valor de $1"
     case "$1" in
       --radio) radio="$2" ;; --cable) cable="$2" ;; --capacidad) cap="$2" ;; --malla) malla="$2" ;; --limitada) limitada="$2" ;; --canal) canal="$2" ;; --pais) pais="$2" ;; --minutos) minutos="$2" ;;
@@ -485,6 +515,7 @@ activar() {
     tiene nmcli || morir "para el teléfono por Bluetooth hace falta NetworkManager"
   fi
   local f; f="$(faltan)"
+  [ -z "$instalar" ] || [ -z "$f" ] || { instalar "$f"; f="$(faltan)"; }
   [ -z "$cable" ] || f="$(for x in $f; do [ "$x" = hostapd ] || [ "$x" = iw ] || printf '%s ' "$x"; done)"
   [ -z "$f" ] || morir "faltan programas: $f. En Debian/Ubuntu: sudo apt install hostapd dnsmasq-base nftables iproute2 iw"
   if [ -n "$cable" ]; then
@@ -511,7 +542,7 @@ activar() {
   fi
   mkdir -p "$DESTINO" /etc/starseed /var/lib/starseed
   [ -z "$casa" ] || echo "$casa" >"$CASA"
-  install -m 755 "$AQUI/nodo-linux.sh" "$DESTINO/"; install -m 644 "$AQUI"/{portal,sesiones,direcciones,itinerancia,pagina,simbolo,antenas,reparto,ritmo,enlace,nombres}.mjs "$DESTINO/"
+  install -m 755 "$AQUI/nodo-linux.sh" "$DESTINO/"; for f in $MODULOS; do install -m 644 "$AQUI/$f.mjs" "$DESTINO/"; done
   # El servicio es de root: su Node no puede ser uno que una persona sin permisos pueda cambiar.
   case "$(readlink -f "$(command -v node)")" in /usr/*) ;; *) install -m 755 "$(readlink -f "$(command -v node)")" "$DESTINO/node" ;; esac
   # Mitad para el nodo y mitad para la malla, sobre el 60 % de la capacidad (contrato §2).
@@ -566,10 +597,11 @@ desactivar() {
 con_node
 case "${1:---estado}" in
   --estado) estado ;;
+  --datos) datos ;;
   --activar) shift; activar "$@" ;;
   --desactivar) desactivar ;;
   --puertos) [ "$(id -u)" = 0 ] || morir "hace falta sudo"; [ -n "$(cortafuegos)" ] || decir "No hay cortafuegos que abrir."; puertos abrir ;;
   --vincular) vincular ;;
   --servir) servir "${2:-$CONF}" ;;
-  *) sed -n '2,14p' "$0"; exit 2 ;;
+  *) sed -n '2,16p' "$0"; exit 2 ;;
 esac

@@ -63,10 +63,12 @@ pub fn panel(plataforma: &str, id: &str) -> Option<&'static str> {
 }
 
 /// Pantallas de Android que Kotlin sabe abrir con `panel:<id>` (ArranqueStarSeed.kt › abrirPanel).
-pub const PANELES_ANDROID: [&str; 11] = [
+pub const PANELES_ANDROID: [&str; 13] = [
     "accesibilidad", "superposicion", "no-molestar", "escribir-ajustes", "todos-archivos", "notificaciones", "bateria", "app",
     // FAC1116: «instalar» y «llamadas» tienen su pantalla propia; «ajustes-restringidos» es la ficha de la app (el ajuste vive en su menú ⋮).
     "instalar", "llamadas", "ajustes-restringidos",
+    // INT1222-V: «Anclaje de Bluetooth» y la pantalla de Bluetooth, para el nodo que emite el Wi-Fi gratis sin cable.
+    "compartir-wifi", "vincular-bluetooth",
 ];
 
 /// La acción que se escribe en `peticion.json` para abrir una pantalla de Android. Pura.
@@ -154,6 +156,9 @@ pub fn estados_android(s: Option<&crate::android::ServicioAndroid>) -> BTreeMap<
             m.insert(id.into(), b(v));
         }
     }
+    if let Some(v) = s.comparte_bluetooth {
+        m.insert("compartir-wifi".into(), if v { "concedido" } else { "desconocido" }.into());
+    }
     m
 }
 
@@ -163,11 +168,11 @@ fn comunes(m: &mut BTreeMap<String, String>) {
 }
 
 fn paneles_de(plataforma: &str) -> Vec<String> {
-    const IDS: [&str; 23] = [
+    const IDS: [&str; 25] = [
         "accesibilidad", "pantalla", "monitor-entrada", "automatizacion", "disco-completo", "bluetooth", "microfono",
         "camara", "ubicacion-wifi", "red-local", "notificaciones", "arranque", "superposicion", "no-molestar",
         "escribir-ajustes", "todos-archivos", "bateria", "app", "instalar", "ubicacion",
-        "carpetas", "llamadas", "ajustes-restringidos",
+        "carpetas", "llamadas", "ajustes-restringidos", "compartir-wifi", "vincular-bluetooth",
     ];
     IDS.iter().filter(|id| panel(plataforma, id).is_some()).map(|s| s.to_string()).collect()
 }
@@ -733,6 +738,17 @@ mod pruebas {
         // Un APK anterior no lo mide: no se inventa un «no» (la web lo completa con las llamadas nativas).
         let s: crate::android::ServicioAndroid = serde_json::from_str(r#"{"vivo":true}"#).unwrap();
         assert!(!estados_android(Some(&s)).contains_key("llamadas"));
+    }
+
+    #[test]
+    fn android_dice_si_un_nodo_recibe_su_wifi_por_bluetooth_int1222v() {
+        let lee = |j: &str| estados_android(Some(&serde_json::from_str(j).unwrap())).get("compartir-wifi").cloned();
+        assert_eq!(lee(r#"{"comparte_bluetooth":true}"#).as_deref(), Some("concedido"));
+        // Sin nadie conectado no se sabe si el anclaje está encendido: no se dice que «no».
+        assert_eq!(lee(r#"{"comparte_bluetooth":false}"#).as_deref(), Some("desconocido"));
+        assert_eq!(lee(r#"{"vivo":true}"#), None);
+        assert!(paneles_de("android").contains(&"compartir-wifi".to_string()));
+        assert!(!paneles_de("linux").contains(&"compartir-wifi".to_string()));
     }
 
     #[test]

@@ -28,7 +28,7 @@ describe("INT1222-I · --auto elige la antena", () => {
   const a = (nombre: string, x = {}) => ({ nombre, usb: false, emite: true, aLaVez: false, canales: [1, 6, 11], canal: 11, ...x });
   const plan = (salida: string | null, cableConInternet: boolean, ...antenas: unknown[]) => elegirPlan({ salida, cableConInternet, antenas });
   it("la Maggabox espera por Wi-Fi y emite en cuanto el cable da internet", () => {
-    expect(plan("wlp3s0b1", false, a("wlp3s0b1"))).toMatchObject({ modo: "esperar" });
+    expect(plan("wlp3s0b1", false, a("wlp3s0b1"))).toMatchObject({ modo: "esperar", antena: "wlp3s0b1" });
     expect(plan("enp2s0f0", false, a("wlp3s0b1"))).toMatchObject({ modo: "esperar" });
     expect(plan("enp2s0f0", true, a("wlp3s0b1"))).toMatchObject({ modo: "libre", antena: "wlp3s0b1", canal: 6 });
   });
@@ -41,6 +41,7 @@ describe("INT1222-I · --auto elige la antena", () => {
   });
   it("sin internet propio no toca nada", () => {
     expect(plan(null, false, a("wlan0"))).toMatchObject({ modo: "esperar" });
+    expect(plan(null, false, a("wlan0")).antena).toBeUndefined();
   });
 });
 

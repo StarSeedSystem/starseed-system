@@ -49,8 +49,9 @@ export function elegirPlan({ salida, cableConInternet, antenas, canalLibre = 6, 
     return { modo: "misma", antena: deSalida.nombre, canal: deSalida.canal, motivo: `${deSalida.nombre} recibe y reparte a la vez, a media velocidad.` };
   if (deSalida?.emite && deSalida.aLaVez) return { modo: "esperar", motivo: `${deSalida.nombre} no puede emitir en el canal ${deSalida.canal ?? "actual"} del router. Pon el router en un canal del 1 al 11.` };
   if (deSalida?.emite && bluetooth === "casa") return { modo: "libre", antena: deSalida.nombre, canal: canalDe(deSalida), motivo: `Un teléfono pasa el Wi-Fi de casa por Bluetooth y ${deSalida.nombre} lo reparte.` };
-  if (deSalida?.emite && bluetooth) return { modo: "esperar", motivo: bluetooth === "fuera" ? FUERA : bluetooth === "duda" ? DUDA : "Busco el teléfono por Bluetooth. Tenlo cerca, en el Wi-Fi de casa y con «Anclaje de Bluetooth» encendido." };
-  if (deSalida?.emite) return { modo: "esperar", motivo: `${deSalida.nombre} recibe internet y no sabe emitir a la vez. Al conectar un cable de red al router, o una antena USB, el Wi-Fi gratuito se enciende solo.` };
+  // Con `antena` en «esperar»: emitiría esa si el internet le llegara por otro lado. La app ofrece ahí el teléfono (INT1222-V).
+  if (deSalida?.emite && bluetooth) return { modo: "esperar", antena: deSalida.nombre, motivo: bluetooth === "fuera" ? FUERA : bluetooth === "duda" ? DUDA : "Busco el teléfono por Bluetooth. Tenlo cerca, en el Wi-Fi de casa y con «Anclaje de Bluetooth» encendido." };
+  if (deSalida?.emite) return { modo: "esperar", antena: deSalida.nombre, motivo: `${deSalida.nombre} recibe internet y no sabe emitir a la vez. Al conectar un cable de red al router, o una antena USB, el Wi-Fi gratuito se enciende solo.` };
   return { modo: "esperar", motivo: "Ninguna antena libre de este nodo puede emitir. Añade una antena USB que admita punto de acceso." };
 }
 

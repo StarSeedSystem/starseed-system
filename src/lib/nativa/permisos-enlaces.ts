@@ -77,6 +77,10 @@ const ANDROID: Partial<Record<IdPermiso, Enlace>> = {
   cercanos: f("Pulsa «Permisos» › «Dispositivos cercanos» › «Permitir»."),
   ubicacion: f("Pulsa «Permisos» › «Ubicación» › «Permitir solo mientras la app está en uso» (y «Usar ubicación precisa» si quieres el punto exacto)."),
   nfc: nada("NFC no pide permiso: basta con que esté encendido en el aparato."),
+  "compartir-wifi": l(
+    "Ajustes › Conexiones › Módem y anclaje a red (en otras marcas: Red e internet › Zona Wi-Fi y compartir internet)",
+    "Activa «Anclaje de Bluetooth» (o «Compartir internet por Bluetooth»). Deja el Wi-Fi encendido y los datos móviles apagados.",
+  ),
   notificaciones: d(AND_APP + " › Notificaciones", "Activa «Permitir notificaciones»."),
   microfono: f("Pulsa «Permisos» › «Micrófono» › «Permitir solo mientras la app está en uso»."),
   camara: f("Pulsa «Permisos» › «Cámara» › «Permitir solo mientras la app está en uso»."),
@@ -99,6 +103,7 @@ const LINUX_COMUN = "Linux no tiene una pantalla de permisos única: cada escrit
 const LINUX_X11: Partial<Record<IdPermiso, Enlace>> = {
   bluetooth: nada("BlueZ no pide permiso a la app; solo hace falta que el Bluetooth esté encendido."),
   "red-local": nada("Linux no pide permiso para la red local."),
+  "emitir-wifi": av("Linux pide la contraseña de administrador: escríbela y pulsa «Autenticar»."),
   notificaciones: nada("Linux no pide permiso para las notificaciones."),
   microfono: sin("Los ajustes de sonido de tu escritorio", LINUX_COMUN + "Si la app no oye, mira Sonido › Entrada y que el micrófono no esté silenciado."),
   camara: sin("Los ajustes de privacidad de tu escritorio", LINUX_COMUN + "Si la cámara no sale, comprueba que no la use otra app."),
