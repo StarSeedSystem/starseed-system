@@ -118,7 +118,7 @@ export function BotonCompartirPantalla({
     variante = compartiendo ? "acento" : "normal",
     aria,
 }: PropsCompartirPantalla) {
-    const deshabilitado = !compartiendo && (quienComparte || motivo);
+    const deshabilitado: boolean = !compartiendo && !!(quienComparte || motivo);
     const etiqueta = compartiendo
         ? "Dejar de compartir la pantalla"
         : quienComparte
@@ -172,7 +172,7 @@ export function crearOpcionCompartirPantalla(p: {
     onElegir: () => void;
     color?: string;
 }): OpcionMas {
-    const deshabilitado = !p.compartiendo && (p.quienComparte || p.motivo);
+    const deshabilitado: boolean = !p.compartiendo && !!(p.quienComparte || p.motivo);
     const etiqueta = p.compartiendo
         ? "Dejar de compartir la pantalla"
         : p.quienComparte

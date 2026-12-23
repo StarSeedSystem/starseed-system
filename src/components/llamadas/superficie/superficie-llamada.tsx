@@ -11,11 +11,12 @@ import { cn } from "@/lib/utils";
 import { hayGrabacion, textoIndicador, GRABACION_INICIAL } from "@/lib/llamadas/superficie/grabacion";
 import { puedeCambiarTipo, textoEstado, tamanosPermitidos, type TipoSuperficie } from "@/lib/llamadas/superficie/maquina";
 import { formatearDuracion, iniciales } from "@/lib/llamadas/formato";
-import type { AccionesLlamada, VistaLlamada } from "@/lib/llamadas/superficie/vista";
+import type { AccionesLlamada, VistaLlamada, ParticipanteVista } from "@/lib/llamadas/superficie/vista";
 import { EMOJIS_REACCION } from "@/lib/llamadas/superficie/senales-app";
 import { accionDeTecla, AYUDA_ATAJOS } from "@/lib/llamadas/superficie/atajos";
 import { Barras, BotonControl, Cronometro, ImagenRemota, Pista, useSalidasAudio } from "./piezas";
 import { PestanaAstraura, PestanaCalidad, PestanaChat, PestanaGente, PestanaGrabar, PestanaInvitar, PestanaMedio } from "./pestanas";
+import { BotonCompartirPantalla } from "../controles";
 import estilos from "../llamadas.module.css";
 import { useMovimientoReducido, useSuperficie } from "./use-superficie";
 import { vigilarVisibilidad } from "@/lib/llamadas/superficie/visibilidad";
@@ -412,7 +413,12 @@ export function SuperficieLlamada({ vista: v, acciones: a, tamanoInicial, carril
                 <BotonControl icono={v.micro ? <Mic className={ic} /> : <MicOff className={ic} />} etiqueta={v.micro ? "Silenciar micrófono" : "Activar micrófono"} activo={!v.micro} onClick={a.alternarMicro} motivo="no disponible" />
                 <BotonControl icono={v.camara ? <Video className={ic} /> : <VideoOff className={ic} />} etiqueta={a.alternarCamara ? (v.camara ? "Apagar cámara" : "Encender cámara") : v.camara ? "Cámara encendida" : "Cámara apagada"} activo={!v.camara} onClick={a.alternarCamara} deshabilitado={!v.camara && !!v.motivos?.camara} motivo={v.motivos?.camara ?? (v.tipo === "voz" ? "esta llamada es de voz; para añadir vídeo pulsa «Vídeo» o «Encender cámara»" : "esta llamada no permite cambiar la cámara desde aquí")} />
                 {(v.camaras ?? 0) > 1 && <BotonControl icono={<SwitchCamera className={ic} />} etiqueta="Girar cámara (frontal/trasera)" onClick={a.girarCamara} deshabilitado={!!v.motivos?.["girar-camara"]} motivo={v.motivos?.["girar-camara"]} />}
-                <BotonControl icono={v.compartiendoPantalla ? <MonitorOff className={ic} /> : <Monitor className={ic} />} etiqueta={v.compartiendoPantalla ? "Dejar de compartir pantalla" : "Compartir pantalla (elige ventana o pantalla)"} activo={v.compartiendoPantalla} onClick={a.alternarPantalla} deshabilitado={!v.compartiendoPantalla && !!v.motivos?.pantalla} motivo={v.motivos?.pantalla ?? "no disponible en esta llamada"} />
+                <BotonCompartirPantalla
+                  compartiendo={v.compartiendoPantalla}
+                  quienComparte={v.participantes?.find((p) => !p.yo && (p as ParticipanteVista & { pantalla?: boolean }).pantalla)?.nombre ?? null}
+                  motivo={v.motivos?.pantalla}
+                  onClick={a.alternarPantalla ?? (() => {})}
+                />
                 <BotonControl icono={s.estado === "en-espera" ? <Play className={ic} /> : <Pause className={ic} />} etiqueta={s.estado === "en-espera" ? "Reanudar llamada" : "Poner en espera"} activo={s.estado === "en-espera"} onClick={a.alternarEspera} motivo="la llamada directa aún no admite espera" />
                 {(s.tipo === "video" || s.tipo === "grupo") && <BotonControl icono={<Users className={ic} />} etiqueta={rejilla ? "Vista de orador" : "Vista en rejilla"} activo={rejilla} onClick={() => setRejilla((x) => !x)} />}
                 {(conVideoRemoto || !!v.motivos?.pip) && <BotonControl icono={<PictureInPicture2 className={ic} />} etiqueta="Imagen en imagen" onClick={pip} deshabilitado={!!v.motivos?.pip} motivo={v.motivos?.pip} />}

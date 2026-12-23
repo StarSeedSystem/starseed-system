@@ -46,12 +46,13 @@ import { disposicionLlamada, esquinaMasCercana, posicionEsquina, type Esquina } 
 import { formatearDuracion, TEXTO_TIPO, textoPersonas } from "@/lib/llamadas/formato";
 import { ETIQUETA_CALIDAD, peorCalidad } from "@/lib/llamadas/calidad";
 import { soportaPantalla } from "@/lib/llamadas/medios";
+import { decidirPantallaGrupo } from "@/lib/llamadas/grupo-malla";
 import { crearTono, type Tono } from "@/lib/llamadas/sonido";
 import type { CalidadConexion, EstadoLlamada, ParticipanteLlamada } from "@/lib/llamadas/tipos";
 import { SuperficieMotor } from "./superficie/superficie-motor";
 import { AvatarLlamada } from "./avatar-llamada";
 import { AudiosRemotos, MosaicoParticipante, VideoStream } from "./mosaico";
-import { BotonRedondo, MenuMas, PanelDispositivos, type OpcionMas } from "./controles";
+import { BotonRedondo, BotonCompartirPantalla, MenuMas, PanelDispositivos, type OpcionMas, crearOpcionCompartirPantalla } from "./controles";
 import estilos from "./llamadas.module.css";
 
 /**
@@ -310,6 +311,9 @@ function PantallaCompleta({ activa, estado, onInvitar }: { activa: LlamadaActiva
     const finalizada = estado.fase === "terminada" || estado.fase === "llena" || estado.fase === "error";
     const pantallaPosible = soportaPantalla();
     const esSala = activa.tipo === "sala-vr" || activa.tipo === "sala-ar";
+    const quienComparte = otros.find((p) => p.pantalla)?.nombre ?? null;
+    const decisionPantalla = decidirPantallaGrupo(activa.sesionId, estado);
+    const motivoPantalla = decisionPantalla.ok ? undefined : decisionPantalla.motivo;
 
     useEffect(() => {
         if (fijado && !estado.participantes.some((p) => p.id === fijado)) setFijado(null);
@@ -361,14 +365,12 @@ function PantallaCompleta({ activa, estado, onInvitar }: { activa: LlamadaActiva
     const opcionesMas: OpcionMas[] = [
         ...(pantallaPosible
             ? [
-                  {
-                      id: "pantalla",
-                      icono: MonitorUp,
-                      etiqueta: estado.pantalla ? "Dejar de compartir la pantalla" : "Compartir pantalla",
-                      ayuda: "Enseña una ventana o toda tu pantalla",
-                      color: "#007FFF",
+                  crearOpcionCompartirPantalla({
+                      compartiendo: estado.pantalla,
+                      quienComparte,
+                      motivo: motivoPantalla,
                       onElegir: alPantalla,
-                  },
+                  }),
               ]
             : []),
         { id: "dispositivos", icono: Settings2, etiqueta: "Audio y vídeo", ayuda: "Micrófono, cámara y altavoz", color: "#14B8A6", onElegir: () => setHoja("dispositivos") },
@@ -590,11 +592,10 @@ function PantallaCompleta({ activa, estado, onInvitar }: { activa: LlamadaActiva
                         tam={tamBoton}
                     />
                     {!estrecho && pantallaPosible && (
-                        <BotonRedondo
-                            icono={MonitorUp}
-                            etiqueta="Pantalla"
-                            aria={estado.pantalla ? "Dejar de compartir la pantalla" : "Compartir pantalla"}
-                            variante={estado.pantalla ? "acento" : "normal"}
+                        <BotonCompartirPantalla
+                            compartiendo={estado.pantalla}
+                            quienComparte={quienComparte}
+                            motivo={motivoPantalla}
                             onClick={alPantalla}
                             tam={tamBoton}
                         />
