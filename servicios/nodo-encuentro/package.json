@@ -1,0 +1,18 @@
+{
+  "name": "starseed-nodo-encuentro",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Nodo de encuentro de StarSeed OS: une las señales de las llamadas y las estaciones, y da acceso al TURN propio",
+  "type": "module",
+  "main": "servidor.mjs",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node servidor.mjs",
+    "check": "node --check servidor.mjs && node --check pases.mjs && node --check salas-llamada.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.19.0"
+  }
+}
