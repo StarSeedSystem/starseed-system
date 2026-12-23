@@ -197,6 +197,47 @@ describe("leerEstadosSistema (PER1111S)", () => {
     expect(await pedirPermisoInicio("encendido", "linux-x11", falsos({}, { encendido_fijar: [true] }).d)).toBe("concedido");
     expect(await pedirPermisoInicio("encendido", "linux-x11", falsos({}, { encendido_fijar: [false] }).d)).toBe("omitido");
   });
+  it("emitir el Wi-Fi gratis (INT1222-V): se pide en un nodo con antena; sin ella o con una app anterior no aplica", async () => {
+    const leer = async (valor?: unknown) => (await leerEstadosSistema("linux-x11", falsos({}, valor === undefined ? {} : { wifi_gratis_estado: [valor] }).d)).estados["emitir-wifi"];
+    expect(await leer({ activo: false, antena: true })).toBe("no-concedido");
+    expect(await leer({ activo: true, antena: true })).toBe("concedido");
+    expect(await leer({ activo: false, antena: false })).toBe("no-aplica");
+    expect(await leer()).toBe("no-aplica");
+  });
+  it("emitir el Wi-Fi gratis: sin aceptar los términos no se toca el nodo", async () => {
+    for (const aceptarGratuito of [undefined, null, async () => false]) {
+      const { d, llamadas } = falsos({ aceptarGratuito }, { wifi_gratis_fijar: [true] });
+      expect(await pedirPermisoInicio("emitir-wifi", "linux-x11", d)).toBe("omitido");
+      expect(llamadas).toEqual([]);
+    }
+  });
+  it("emitir el Wi-Fi gratis: aceptados, enciende el nodo con su teléfono; cerrar la contraseña es «ahora no»", async () => {
+    const TELEFONO = "AA:BB:CC:DD:EE:01";
+    const pedir = async (fijar: unknown) => {
+      const args: unknown[] = [];
+      const d: DepsEjecutor = {
+        ...falsos({ aceptarGratuito: async () => true }).d,
+        llamar: async (c, a) => {
+          if (c === "wifi_gratis_fijar") {
+            args.push(a);
+            return fijar as never;
+          }
+          return { ok: true, valor: { activo: false, antena: true, detalle: { telefono: TELEFONO, sirve_telefono: true } } as never };
+        },
+      };
+      return [await pedirPermisoInicio("emitir-wifi", "linux-wayland", d), args];
+    };
+    expect(await pedir({ ok: true, valor: true })).toEqual(["concedido", [{ activo: true, telefono: TELEFONO }]]);
+    expect((await pedir({ ok: true, valor: false }))[0]).toBe("omitido");
+    expect((await pedir({ ok: false, motivo: "x" }))[0]).toBe("no-disponible");
+  });
+  it("Android (INT1222-V): compartir el Wi-Fi por Bluetooth solo se pide si la app sabe abrir esa pantalla", async () => {
+    const leer = async (valor: unknown) => (await leerEstadosSistema("android", falsos({}, { permisos_sistema_estado: [valor] }).d)).estados["compartir-wifi"];
+    expect(await leer({ estados: {}, paneles: ["bateria"] })).toBe("no-aplica");
+    expect(await leer({ estados: {}, paneles: ["bateria", "compartir-wifi"] })).toBeUndefined();
+    expect(await leer({ estados: { "compartir-wifi": "concedido" }, paneles: ["compartir-wifi"] })).toBe("concedido");
+    expect(panelAndroid("compartir-wifi")).toBe("compartir-wifi");
+  });
   it("Linux devuelve su sesión", async () => {
     const { d } = falsos({}, { permisos_sistema_estado: [{ plataforma: "linux", sesion: "wayland", estados: {} }] });
     expect((await leerEstadosSistema("linux-wayland", d)).sesion).toBe("wayland");

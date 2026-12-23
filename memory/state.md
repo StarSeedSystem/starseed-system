@@ -4660,6 +4660,15 @@ su palabra. Contrato: `architecture/reparto-modelos-malla-1222.md` §7 y §8.
 - (22-12, rama `claude/red-local-abierta-1222`) INT1222-N. La red local entre neuronas deja la conexión abierta en vez de abrir una por trama (`malla_local.rs`); se entiende con apps anteriores. En la prueba con un 4 % de pérdidas la descarga va al doble y no falla ningún envío. Es nativo: entra en la próxima versión.
 - (22-12, rama `claude/internet-ventana-rapida-1222`) INT1222-O. `/internet` responde al primer toque aunque el resto de StarSeed OS no haya cargado. Visto en la web publicada: un trozo de JavaScript se atascó dos minutos y mientras tanto ningún botón hacía nada; quien viene de un nodo no veía ni «Conectarme gratis». Ahora lo atiende un guion dentro del HTML (`ventana-arranque.ts`) hasta que React toma el relevo. Solo web.
 - (22-12, rama `claude/internet-medida-firme-1222`) INT1222-P. Saber si la conexión tiene límite de datos aguanta un sistema lento o que deja de contestar. App (`puerta.cjs`): se insiste una vez y un «no se sabe» caduca a los 5 s; antes la Maggabox cargada estaba un minuto sin ofrecer. Nodo Linux (`portal.mjs`): si NetworkManager callaba, una conexión con límite pasaba a prestarse; ahora vale lo último que dijo. La app pide versión nueva; el nodo, no.
+- (22 y 23-12, rama `claude/nodo-telefono-cable-1222`, PR #32) INT1222-S, T y U. Un nodo de una sola antena recibe el Wi-Fi de casa por el Bluetooth o el USB de un teléfono y emite con la suya, sin tocar los datos móviles. Reparte por aparato según su IP y cede ante la casa. La primera emisión real se caía cada pocos minutos: lo que bajaban los invitados llenaba el Bluetooth y el nodo tomaba el silencio por «se fue del Wi-Fi». Ahora el enlace no se llena (`enlace.mjs`) y callar no es contestar otra cosa.
+- (23-12, rama `claude/permisos-wifi-gratis-1223`, PR #44) INT1222-V. Emitir se enciende desde la lista de permisos que se abre al instalar la app: en Linux con el diálogo de administrador (`wifi_gratis.rs` lleva dentro el guion y el administrador compara las huellas antes de ejecutar); en Android, enlaces a Bluetooth y a anclaje a red, porque el sistema no deja que una app encienda el anclaje. Pide una versión nueva de la app; sin probar en un aparato.
+
+## 2026-12-23 · ABR1223 · «Abrir con StarSeed OS» desde el botón derecho de cualquier sistema (rama `claude/abrir-con-starseed-1223`)
+
+- Contrato: `architecture/abrir-con-starseed-os-1223.md`. Ventana `/abrir-con`: ver, guardar en la Biblioteca de un cerebro, compartir u otras formas de abrirlo. Lo nativo pide una versión nueva de la app, que solo aprueba Maggasukha.
+- «Otras formas» usa `src/lib/compat`: un guion de Python abierto en la ventana corre en el Linux integrado y el archivo que crea vuelve a ella (visto en Chromium).
+- **Aprendido:** en Linux, declarar un tipo en la carpeta de la persona pone el programa POR DEFECTO si el sistema no trae otro fijado. `tipos_seguros` solo declara lo que no le quita el sitio a nadie.
+- **Pendiente:** probarlo en aparatos reales; menú principal de Windows 11 y extensión de iOS, que piden firma.
 
 ## 2026-12-23 · EST1222W · Estilos de los widgets y radar nuevo (rama `claude/estilos-widgets-1222`)
 
@@ -4684,6 +4693,22 @@ su palabra. Contrato: `architecture/reparto-modelos-malla-1222.md` §7 y §8.
 - 11 plantillas de iconos nuevas, 12 estilos para los cuatro menús (juntos o cada uno el suyo), 6 transparencias, 6 tonos oscuros y 6 claros. Cada uno se personaliza, se crea con Astraura, se guarda en la Biblioteca, se publica en la Librería y se importa o exporta como archivo.
 - Lo predeterminado no cambia. Se apoya en la rama `claude/estilos-comun-1222`.
 - Aprendizaje: los paneles leen el estilo por `EstilosContext`; leer `AppearanceContext` directamente rompía las pruebas que simulan la apariencia.
+
+## 2026-12-23 · PRE1222A · Estilo al crear la cuenta y temas completos (rama `claude/presets-bienvenida-1222`)
+
+- Último paso de la guía y Ajustes › Apariencia › Galería: el diseño actual (primero y predeterminado) y cinco presets más: Calma, Comunidad viva, Neón creativo, Enfoque y Explorador cósmico.
+- Un tema completo (`src/lib/estilos/tema-completo.ts`) lleva fondo, letra, estilos de widgets y menús, transparencias, iconos, cursor y widgets del Inicio. «Mis temas» los guarda, comparte e instala; lo que llega de fuera se sanea y se enseña antes de aceptarlo.
+- Los estilos propios de cada área viajan dentro por `registrarPieza` (`src/lib/estilos/piezas-tema.ts`): un área nueva se apunta ahí.
+- Un Inicio que la persona cambió se conserva; se ofrece poner el del tema.
+- Arreglo: el fondo elegido en el primer paso de la guía se guardaba y nunca se aplicaba.
+- Arreglo: el telón fijo (`PerfStaticBackdrop`, opaco) tapaba los fondos de color, degradado, imagen y vivos; ahora los pinta o se pone detrás (`src/lib/appearance/telon-fondo.ts`). El Spline actual sigue igual.
+- Arreglo: sin internet, la escena Spline del fondo actual tumbaba el OS entero («error al cargar»); `LimiteSpline` deja el fondo estático y reintenta al volver la conexión.
+- (23-12, rama `claude/programas-otros-sistemas-1223`) CMP1223A. Programas de otros sistemas: página `/otros-sistemas` y puerta `src/lib/compat`. Trae un Linux integrado (v86, WebAssembly) que abre guiones y programas de Linux de 32 bits en todas las versiones, sin instalar nada; probado en Chromium. La app de escritorio usa además contenedor de Apple, WSL, Podman, Docker, Wine, Waydroid o QEMU (sistemas enteros: .iso, .img, .qcow2) si están instalados: es nativo, pide versión nueva y no se ha probado en aparatos. La lista de repositorios de Maggasukha (23-12) está en la Librería: 23 fichas nuevas en `config/repos-libreria-1223.json`. Contrato: `architecture/programas-de-otros-sistemas-1223.md`.
+
+## 2026-12-23 · CAP1223 · Nivelador de la capa del fondo (rama `claude/capa-fondo-1223`)
+
+- «Capa sobre el fondo», en Cuenta › Apariencia y en el Estudio de Diseño › Fondo: opacidad, latido y ocho texturas con fuerza y tamaño (`src/lib/appearance/capa-fondo.ts`). De fábrica todo se ve igual.
+- Spline, WebGL y vídeo parten de una capa al 100 % (`opacidad`); los demás fondos, de 0 % (`velo`). La capa viaja en los temas y elegir un estilo no hereda la anterior.
 
 ## 2026-12-23 · VPN1223A · Interruptores de VPN honestos y aviso de VPN activa (rama `claude/vpn1223-avisos`)
 

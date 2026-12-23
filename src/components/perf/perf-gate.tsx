@@ -14,6 +14,9 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useAppearance } from "@/context/appearance-context";
+import { ajusteDeCapa, estiloTextura, normalizarCapa } from "@/lib/appearance/capa-fondo";
+import { telonDe } from "@/lib/appearance/telon-fondo";
 import {
   applyPerf,
   aplicarModoElegidoAlArrancar,
@@ -85,11 +88,19 @@ export function PerfHeavyOnly({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+const TELON =
+  "radial-gradient(120% 90% at 15% 10%, color-mix(in srgb, var(--primary, #7C3AED) 22%, transparent), transparent 55%)," +
+  "radial-gradient(120% 100% at 85% 20%, color-mix(in srgb, #06B6D4 18%, transparent), transparent 55%)," +
+  "radial-gradient(140% 120% at 50% 100%, color-mix(in srgb, #DC143C 12%, transparent), transparent 60%)," +
+  "linear-gradient(180deg, #0A0712, #070510)";
+
 /**
  * Fondo cristalino estático StarSeed: gradiente vivo por CSS (sin coste de GPU
  * continuo), siempre presente. Usa variables del tema para casar con la marca.
+ * Si la persona eligió un color, un degradado o una imagen, pinta eso (`telonDe`).
  */
 export function PerfStaticBackdrop() {
+  const { config } = useAppearance();
   const [applied, setApplied] = useState<PerfApplied>("high");
   useEffect(() => {
     const evaluate = () => {
@@ -103,19 +114,52 @@ export function PerfStaticBackdrop() {
     return () => window.removeEventListener(PERF_CHANGED_EVENT, evaluate);
   }, []);
 
+  const { background } = config;
+  const { propio, detras } = telonDe(background);
+  const capa = normalizarCapa(background.capa);
+  const textura = estiloTextura(capa);
+  const delante = ajusteDeCapa(background.type) === "opacidad";
+  // En eco no animamos; en mid/high un latido lento y barato (opacidad).
+  const telon = {
+    background: TELON,
+    animation: applied === "eco" || !capa.latido ? "none" : "ssPerfBreathe 14s ease-in-out infinite",
+  };
+  const animacion = background.animation;
+
   return (
-    <div
-      aria-hidden
-      className="fixed inset-0 -z-20 pointer-events-none"
-      style={{
-        background:
-          "radial-gradient(120% 90% at 15% 10%, color-mix(in srgb, var(--primary, #7C3AED) 22%, transparent), transparent 55%)," +
-          "radial-gradient(120% 100% at 85% 20%, color-mix(in srgb, #06B6D4 18%, transparent), transparent 55%)," +
-          "radial-gradient(140% 120% at 50% 100%, color-mix(in srgb, #DC143C 12%, transparent), transparent 60%)," +
-          "linear-gradient(180deg, #0A0712, #070510)",
-        // En eco no animamos; en mid/high un latido lento y barato (opacidad).
-        animation: applied === "eco" ? "none" : "ssPerfBreathe 14s ease-in-out infinite",
-      }}
-    />
+    <>
+      {propio ? (
+        <div
+          aria-hidden
+          data-telon="elegido"
+          className={`fixed inset-0 -z-20 pointer-events-none${animacion && animacion !== "none" ? ` animate-bg-${animacion}` : ""}`}
+          style={propio}
+        />
+      ) : delante ? (
+        <>
+          {/* Con la capa aclarada, el telón sigue debajo de la escena por si no carga o no se monta. */}
+          {capa.opacidad < 1 && (
+            <div aria-hidden data-telon="fondo" className="fixed inset-0 -z-[60] pointer-events-none" style={{ background: TELON }} />
+          )}
+          <div aria-hidden data-telon="base" className="fixed inset-0 -z-20 pointer-events-none" style={{ opacity: capa.opacidad }}>
+            <div className="absolute inset-0" style={telon} />
+          </div>
+        </>
+      ) : (
+        <div
+          aria-hidden
+          data-telon={detras ? "detras" : "base"}
+          className={`fixed inset-0 pointer-events-none ${detras ? "-z-[45]" : "-z-20"}`}
+          style={telon}
+        />
+      )}
+      {/* -9: por encima de cualquier fondo base y por debajo de las capas de la persona, que se montan después. */}
+      {!delante && capa.velo > 0 && (
+        <div aria-hidden data-telon="velo" className="fixed inset-0 -z-[9] pointer-events-none" style={{ opacity: capa.velo }}>
+          <div className="absolute inset-0" style={telon} />
+        </div>
+      )}
+      {textura && <div aria-hidden data-telon="textura" className="fixed inset-0 -z-[9] pointer-events-none" style={textura} />}
+    </>
   );
 }

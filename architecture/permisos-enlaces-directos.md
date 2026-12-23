@@ -36,13 +36,15 @@ pantalla fiable, la interfaz lo DICE y no abre otra distinta.
 - **Android con enlace directo:** Notificaciones, Superposición, Modificar ajustes del sistema, Acceso a todos los archivos,
   Instalar apps desconocidas, Notificaciones a pantalla completa (14+) y Batería (diálogo del sistema). **Lista:**
   Accesibilidad (intenta la ficha del propio servicio con `ACCESSIBILITY_DETAILS_SETTINGS`; si el aparato no la tiene,
-  la lista de Accesibilidad — sin comprobar en un aparato, ¿?) y No molestar. **Sin pantalla propia (ficha de la app):**
+  la lista de Accesibilidad — sin comprobar en un aparato, ¿?), No molestar y Compartir tu Wi-Fi por Bluetooth (la
+  pantalla de anclaje a red; INT1222-V). **Sin pantalla propia (ficha de la app):**
   Micrófono, Cámara, Ubicación, Dispositivos cercanos y «Permitir ajustes restringidos» — este último vive en el menú ⋮
   de la ficha y Android solo lo muestra después de un primer intento de activar el servicio.
 - **Windows:** enlace directo para Bluetooth, Ubicación, Notificaciones, Micrófono, Cámara y Aplicaciones de inicio
   (`ms-settings:`). **Sin enlace:** Red local (el Firewall pregunta solo). Pantalla y entrada no se piden.
 - **Linux:** no hay enlace para nada (cada escritorio pone sus ajustes y la app no sabe cuál es). X11 no pide
-  permisos; Wayland pregunta con su portal en cada sesión.
+  permisos; Wayland pregunta con su portal en cada sesión. Encenderse solo y emitir el Wi-Fi gratis piden la contraseña
+  de administrador con el diálogo del sistema.
 
 ## La tabla (una fila por permiso y sistema)
 
@@ -74,6 +76,7 @@ pantalla fiable, la interfaz lo DICE y no abre otra distinta.
 | `android/cercanos` | ficha de la app | Información de la app StarSeed OS | Pulsa «Permisos» › «Dispositivos cercanos» › «Permitir». |
 | `android/ubicacion` | ficha de la app | Información de la app StarSeed OS | Pulsa «Permisos» › «Ubicación» › «Permitir solo mientras la app está en uso» (y «Usar ubicación precisa» si quieres el punto exacto). |
 | `android/nfc` | no se pide | — | NFC no pide permiso: basta con que esté encendido en el aparato. |
+| `android/compartir-wifi` | lista | Ajustes › Conexiones › Módem y anclaje a red (en otras marcas: Red e internet › Zona Wi-Fi y compartir internet) | Activa «Anclaje de Bluetooth» (o «Compartir internet por Bluetooth»). Deja el Wi-Fi encendido y los datos móviles apagados. |
 | `android/notificaciones` | **directo** | Ajustes › Aplicaciones › StarSeed OS › Notificaciones | Activa «Permitir notificaciones». |
 | `android/microfono` | ficha de la app | Información de la app StarSeed OS | Pulsa «Permisos» › «Micrófono» › «Permitir solo mientras la app está en uso». |
 | `android/camara` | ficha de la app | Información de la app StarSeed OS | Pulsa «Permisos» › «Cámara» › «Permitir solo mientras la app está en uso». |
@@ -110,6 +113,7 @@ pantalla fiable, la interfaz lo DICE y no abre otra distinta.
 |---|---|---|---|
 | `linux-x11/bluetooth` | no se pide | — | BlueZ no pide permiso a la app; solo hace falta que el Bluetooth esté encendido. |
 | `linux-x11/red-local` | no se pide | — | Linux no pide permiso para la red local. |
+| `linux-x11/emitir-wifi` | aviso del sistema | Aviso del sistema | Linux pide la contraseña de administrador: escríbela y pulsa «Autenticar». |
 | `linux-x11/notificaciones` | no se pide | — | Linux no pide permiso para las notificaciones. |
 | `linux-x11/microfono` | **sin enlace** | Los ajustes de sonido de tu escritorio | Linux no tiene una pantalla de permisos única: cada escritorio (GNOME, KDE…) pone la suya y la app no puede saber cuál es, así que no abre ninguna. Si la app no oye, mira Sonido › Entrada y que el micrófono no esté silenciado. |
 | `linux-x11/camara` | **sin enlace** | Los ajustes de privacidad de tu escritorio | Linux no tiene una pantalla de permisos única: cada escritorio (GNOME, KDE…) pone la suya y la app no puede saber cuál es, así que no abre ninguna. Si la cámara no sale, comprueba que no la use otra app. |
@@ -125,6 +129,7 @@ pantalla fiable, la interfaz lo DICE y no abre otra distinta.
 |---|---|---|---|
 | `linux-wayland/bluetooth` | no se pide | — | BlueZ no pide permiso a la app; solo hace falta que el Bluetooth esté encendido. |
 | `linux-wayland/red-local` | no se pide | — | Linux no pide permiso para la red local. |
+| `linux-wayland/emitir-wifi` | aviso del sistema | Aviso del sistema | Linux pide la contraseña de administrador: escríbela y pulsa «Autenticar». |
 | `linux-wayland/notificaciones` | no se pide | — | Linux no pide permiso para las notificaciones. |
 | `linux-wayland/microfono` | **sin enlace** | Los ajustes de sonido de tu escritorio | Linux no tiene una pantalla de permisos única: cada escritorio (GNOME, KDE…) pone la suya y la app no puede saber cuál es, así que no abre ninguna. Si la app no oye, mira Sonido › Entrada y que el micrófono no esté silenciado. |
 | `linux-wayland/camara` | **sin enlace** | Los ajustes de privacidad de tu escritorio | Linux no tiene una pantalla de permisos única: cada escritorio (GNOME, KDE…) pone la suya y la app no puede saber cuál es, así que no abre ninguna. Si la cámara no sale, comprueba que no la use otra app. |
@@ -146,6 +151,7 @@ pantalla fiable, la interfaz lo DICE y no abre otra distinta.
 
 ## Qué necesita una compilación nativa para comprobarse
 
-Lo de Kotlin (`abrirPanel`, `abrirAjuste`) y los intentos `ACCESSIBILITY_DETAILS_SETTINGS` y
-`MANAGE_APP_USE_FULL_SCREEN_INTENT` solo se compilan en la CI y solo se ven en un aparato; el resto (tabla, textos,
+Lo de Kotlin (`abrirPanel`, `abrirAjuste`) y los intentos `ACCESSIBILITY_DETAILS_SETTINGS`,
+`MANAGE_APP_USE_FULL_SCREEN_INTENT` y `TETHER_SETTINGS` (no es público: si el aparato no lo tiene, se prueba la pantalla de
+Ajustes de Android y después Conexiones) solo se compilan en la CI y solo se ven en un aparato; el resto (tabla, textos,
 paneles de macOS y Windows, lista de paneles de Android) está probado en vitest y en `cargo test`.

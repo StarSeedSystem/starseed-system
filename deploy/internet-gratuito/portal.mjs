@@ -11,18 +11,20 @@ import { createSocket } from "node:dgram";
 import { promises as dns } from "node:dns";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { promisify } from "node:util";
-import { porTelefono, telefonoEnCasa } from "./antenas.mjs";
+import { porBluetooth, porTelefono, telefonoEnCasa } from "./antenas.mjs";
 import { crearDirecciones, ipDeInvitado } from "./direcciones.mjs";
 import { crearItinerancia } from "./itinerancia.mjs";
 import { crearSesiones, estadoCaptivo, macValida } from "./sesiones.mjs";
 import { paginaBienvenida, paginaConectado } from "./pagina.mjs";
 import { crearReparto } from "./reparto.mjs";
 import { crearRitmo } from "./ritmo.mjs";
+import { crearEnlace, INTERFAZ, ordenesEnlace } from "./enlace.mjs";
+import { crearNombres } from "./nombres.mjs";
 
 const orden = promisify(execFile);
 const cfg = {
-  puerta: "10.83.0.1", puerto: 8380, interfaz: "ss-gratis", malla: null, puertoMalla: 8381, web: "https://starseed-os.vercel.app/",
-  abrirApp: "starseed://malla/internet-gratuito", totalKbps: 6000, kbpsInvitado: 4000, kbpsInstalado: 8000, graciaMs: 60_000, cicloMs: 3000, limitada: null, telefonoWifi: null,
+  puerta: "10.83.0.1", puerto: 8380, puertoNombres: 8353, interfaz: "ss-gratis", malla: null, puertoMalla: 8381, web: "https://starseed-os.vercel.app/",
+  abrirApp: "starseed://malla/internet-gratuito", totalKbps: 6000, kbpsInvitado: 4000, kbpsInstalado: 8000, graciaMs: 60_000, cicloMs: 3000, dudaMs: 20_000, limitada: null, telefonoWifi: null,
   jardin: ["starseed-os.vercel.app", "nxstilnyidvkqeosofuh.supabase.co"], usoEn: "/var/lib/starseed/internet-gratuito-uso.json", tabla: "starseed_gratis",
   subida: "ssg-sube", sonda: ["1.1.1.1", "9.9.9.9"],
   ...JSON.parse(readFileSync(process.argv[2] ?? "/etc/starseed/internet-gratuito.json", "utf8")),
@@ -191,6 +193,8 @@ async function heredar(mac, ip) {
 
 /* ── Conexión propia: si es limitada no se presta, salvo permiso escrito a mano ── */
 const teniaLimite = new Map();
+/** Cuándo se vio por última vez que el teléfono sale por el Wi-Fi de casa, y por qué conexión. */
+let enCasa = { dev: "", t: 0 };
 async function salidaPropia() {
   let dev;
   try {
@@ -211,10 +215,17 @@ async function salidaPropia() {
     /* Sin NetworkManager vale el nombre de la interfaz. Si solo ha dejado de contestar, sigue valiendo lo último que dijo. */
     if (teniaLimite.get(dev)) limitada = true;
   }
-  // Con permiso escrito a mano, un teléfono vale mientras vaya por el Wi-Fi de casa. Se mira en cada vuelta.
-  if (telefono && cfg.telefonoWifi && (await telefonoEnCasa(dev, cfg.telefonoWifi))) limitada = false;
+  // Con permiso escrito a mano, un teléfono vale mientras vaya por el Wi-Fi de casa. Se mira en cada vuelta. Si calla, la
+  // última respuesta clara sigue valiendo unos segundos: por Bluetooth se pierden preguntas sin que haya cambiado nada.
+  let donde = null;
+  if (telefono && cfg.telefonoWifi) {
+    donde = await telefonoEnCasa(dev, cfg.telefonoWifi);
+    if (donde !== "duda") enCasa = { dev, t: donde === "casa" ? Date.now() : 0 };
+    if (donde === "casa" || (donde === "duda" && enCasa.dev === dev && Date.now() - enCasa.t < cfg.dudaMs)) limitada = false;
+  }
   if (!limitada) return { presta: true, kbps: cfg.totalKbps, limitada, dev };
-  if (!cfg.limitada && telefono && cfg.telefonoWifi) return { presta: false, motivo: "El teléfono del nodo ha salido del Wi-Fi, y sus datos móviles no se comparten." };
+  if (!cfg.limitada && donde === "duda") return { presta: false, motivo: "El teléfono que da internet a este nodo no contesta bien ahora mismo. Se vuelve a probar solo." };
+  if (!cfg.limitada && donde) return { presta: false, motivo: "El teléfono del nodo ha salido del Wi-Fi, y sus datos móviles no se comparten." };
   if (!cfg.limitada) return { presta: false, motivo: "El nodo está usando datos móviles limitados, que no se comparten." };
   if (uso.bytes >= cfg.limitada.mbDia * 1024 ** 2) return { presta: false, motivo: "Se alcanzó el límite de datos compartidos de hoy." };
   return { presta: true, kbps: Math.min(cfg.totalKbps, cfg.limitada.kbps), limitada, dev };
@@ -306,13 +317,53 @@ async function repartir(propia) {
     salidaDe = propia.dev;
     ritmo.olvidar();
   }
-  sondear();
   const maximo = propia.presta ? propia.kbps : cfg.totalKbps;
-  const kbps = ritmo.ofrece(maximo, prestado);
+  // Por Bluetooth lo que se llena es su radio, mucho antes que la conexión de la casa, y sus tiempos bailan demasiado para el ritmo.
+  const porTel = enlace !== null && (propia.dev ?? enlace.dev) === enlace.dev;
+  if (!porTel) sondear();
+  const kbps = porTel ? enlace.cuenta.ofrece(maximo) : ritmo.ofrece(maximo, prestado);
   await ponerTotal(kbps);
-  if (Math.abs(kbps - contado.kbps) < maximo / 5 || Date.now() - contado.t < 10_000) return;
+  if (Math.abs(kbps - contado.kbps) < Math.max(kbps, contado.kbps) / 4 || Date.now() - contado.t < 10_000) return;
   contado = { kbps, t: Date.now() };
   log(`ofrece ${kbps} de ${maximo} kb/s a ${colas.size} aparatos`);
+}
+
+/* ── Si el internet llega por Bluetooth, la fila se hace aquí y no en su radio (enlace.mjs) ── */
+let enlace = null;
+const pasado = (dev) => ["rx", "tx"].reduce((n, x) => n + Number(readFileSync(`/sys/class/net/${dev}/statistics/${x}_bytes`, "utf8")), 0);
+/** Corre aparte del ciclo: comprobar el teléfono puede tardar, y es justo cuando hay que frenar. */
+async function cuidarEnlace() {
+  const { stdout } = await orden("ip", ["-4", "route", "show", "default"]);
+  const l = stdout.split("\n").find((x) => x && !x.includes("metric 9000")) ?? "";
+  const dev = /\bdev (\S+)/.exec(l)?.[1];
+  const por = /\bvia (\S+)/.exec(l)?.[1];
+  if (!dev || !por || !(porBluetooth(dev) || dev === cfg.comoBluetooth)) {
+    enlace = null;
+    return;
+  }
+  // Al volver a unirse, el teléfono entra con el mismo nombre pero es otra conexión, sin nada puesto.
+  const id = readFileSync(`/sys/class/net/${dev}/ifindex`, "utf8");
+  if (enlace?.id !== id) {
+    // `totalKbps` es el 30 % de lo que da la conexión (contrato §2). Lo que se frena aquí es la conexión entera.
+    const cuenta = crearEnlace({ maximo: Math.round(cfg.totalKbps / 0.3) });
+    if (process.env.SG_TMP) writeFileSync(`${process.env.SG_TMP}/enlace`, dev);
+    await orden("ip", ["link", "add", INTERFAZ, "type", "ifb"]).catch(() => undefined);
+    await orden("ip", ["link", "set", INTERFAZ, "up"]).catch(() => undefined);
+    // `fq_codel` no deja que una descarga haga esperar a lo demás. Donde no lo haya, una fila corta.
+    let fallo = await tc(ordenesEnlace.poner(dev, cuenta.tope(), "fq_codel limit 300 target 100ms interval 500ms quantum 300"));
+    if (/kind is unknown/.test(fallo)) fallo = await tc(["10", "20", "30"].map((n) => `qdisc replace dev ${INTERFAZ} parent 1:${n} pfifo limit 20`));
+    if (fallo) log("enlace:", fallo.trim().slice(0, 200));
+    enlace = { id, dev, cuenta, puesto: cuenta.tope(), t: Date.now(), total: pasado(dev), invitados: pasado(cfg.interfaz) };
+    return;
+  }
+  const ms = await orden("ping", ["-n", "-q", "-c3", "-i0.3", "-W2", "-I", dev, por]).then(({ stdout: s }) => Number(/ = ([\d.]+)\//.exec(s)?.[1] ?? NaN), () => NaN);
+  const [t, total, invitados] = [Date.now(), pasado(dev), pasado(cfg.interfaz)];
+  const kbps = (a, b) => (Math.max(0, a - b) * 8) / Math.max(1, t - enlace.t);
+  const tope = enlace.cuenta.anotar(Number.isFinite(ms) ? ms : null, kbps(total, enlace.total), kbps(invitados, enlace.invitados));
+  Object.assign(enlace, { t, total, invitados });
+  if (Math.abs(tope - enlace.puesto) < enlace.puesto / 20) return;
+  await tc(ordenesEnlace.cambiar(tope));
+  enlace.puesto = tope;
 }
 
 /* ── Sin salida propia, la de un nodo vecino ── */
@@ -461,7 +512,7 @@ async function atender(req, res) {
     const nonce = randomBytes(16).toString("base64");
     // La ficha va en el fragmento: no sale del aparato hacia el servidor de la web.
     const destino = webLista && !pausado ? `${WEB}/internet#ficha=${fichaDe(mac)}&kbps=${cfg.kbpsInvitado}` : null;
-    return enviar(res, codigo, paginaBienvenida({ ...cfg, aviso, pausado, destino, nonce }), undefined, {
+    return enviar(res, codigo, paginaBienvenida({ ...cfg, aviso, pausado, destino, lento: enlace !== null, nonce }), undefined, {
       "content-security-policy": `default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'; img-src ${new URL(WEB).origin}; form-action 'self' ${new URL(WEB).origin}; frame-ancestors 'none'`,
     });
   };
@@ -515,7 +566,9 @@ async function atender(req, res) {
     }
     if (pausado) return json(res, 503, { ok: false, motivo: "pausado" });
     if (!pruebaInstalado(o, mac)) return json(res, 403, { ok: false, motivo: "firma" });
-    return json(res, 200, { ok: await admitir(mac, ip, "instalado") });
+    const ok = await admitir(mac, ip, "instalado");
+    if (ok) log("entró solo, con StarSeed OS:", mac.slice(0, 8) + "…");
+    return json(res, 200, { ok });
   }
   return enviar(res, 302, "", "text/plain", { location: PORTAL });
 }
@@ -542,7 +595,14 @@ if (cfg.malla) {
     return json(res, 200, await nodos.ceder(o.mac, o.ip, nodo));
   }).listen(cfg.puertoMalla, cfg.malla.ip);
 }
+crearNombres({ direccion: cfg.puerta, puerto: cfg.puertoNombres, sinInternet: () => pausado !== null, log });
 process.on("SIGTERM", () => process.exit(0));
+void (async () => {
+  for (;;) {
+    await cuidarEnlace().catch((e) => log("enlace:", String(e.message).slice(0, 200)));
+    await new Promise((r) => setTimeout(r, Math.min(2000, cfg.cicloMs)));
+  }
+})();
 for (let fallos = 0; ; ) {
   try {
     await ciclo();

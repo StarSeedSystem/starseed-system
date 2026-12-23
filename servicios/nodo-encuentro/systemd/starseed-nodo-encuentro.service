@@ -1,0 +1,25 @@
+# Unidad systemd de USUARIO del nodo de encuentro (servicios/nodo-encuentro, NEN1222).
+# La instala systemd/instalar.sh: ahí se sustituyen la ruta del repo y el node absoluto.
+# Host, puerto, token y secretos viven en ~/.starseed/nodo-encuentro.env, fuera del repo.
+[Unit]
+Description=StarSeed · nodo de encuentro (llamadas y estaciones)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/starseed-system/servicios/nodo-encuentro
+# systemd no lee el perfil de la sesión: aquí van las carpetas donde puede estar node.
+Environment=PATH=%h/.local/node22/bin:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+EnvironmentFile=-%h/.starseed/nodo-encuentro.env
+ExecStart=/usr/bin/env node %h/starseed-system/servicios/nodo-encuentro/servidor.mjs
+Restart=on-failure
+RestartSec=30
+# Solo necesita su carpeta, su archivo de entorno y la red; nada más de la máquina.
+NoNewPrivileges=yes
+PrivateTmp=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=default.target

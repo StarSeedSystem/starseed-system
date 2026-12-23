@@ -57,7 +57,7 @@ Los sitios de StarSeed → la regla más concreta → lo local → lo general. C
 ### Si el corte deja sin fondo 3D
 
 Una escena de Spline que no se descarga lanzaba su error al pintar y tumbaba el OS entero (pasa sin internet y con la VPN
-cortada). `src/components/ui/escena-spline-segura.tsx` la deja en su color y reintenta cada minuto.
+cortada). `src/components/ui/limite-spline.tsx` la deja sin escena y reintenta cada minuto.
 
 ### Claves
 

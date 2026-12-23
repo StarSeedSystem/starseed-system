@@ -11,8 +11,9 @@
  * (`crearControlDirecto`) se carga al primer uso; nada pesado al importar. Nunca lanza.
  */
 
-import { EntradaUsuario, type ModoCompuerta } from "./compuerta";
+import { EntradaUsuario, ParadaEmergencia, type ModoCompuerta } from "./compuerta";
 import type { ControlDirecto, OpcionesControlDirecto } from "./crear-control";
+import type { DepsLive, EstadoLive, EventoLive, Live, OidoLive } from "./live";
 import { canalRemotoReal, ejecutorSesionDe, publicarTablaDom, type EjecutorControl, type PuertoCanalRemoto, type PuertoMausbot, type PuertosEjecucion } from "./ejecutor";
 import { mapeoViewport } from "./mapeo";
 import type { RectViewport } from "./objetivo-linea";
@@ -71,7 +72,23 @@ export interface LineaPlanUI extends LineaPlan {
   objetivo: RectViewport | null;
 }
 
+/** La conversación hablada, tal como la enseña la caja (FFL1222C). */
+export interface VistaLive {
+  /** El de la máquina de `live.ts`, más el rato en que se abre el micrófono. */
+  estado: EstadoLive | "abriendo";
+  /** La última frase entendida. */
+  entendida: string | null;
+  /** La empresa que está recibiendo la voz AHORA (medido, no lo elegido); `null`: la voz no sale de aquí. */
+  empresa: string | null;
+  /** Qué más puede salir al pensar, según los ajustes; `null`: nada. */
+  salida: string | null;
+  /** Por qué no se abrió o por qué se cerró. */
+  aviso: string | null;
+}
+
 export interface EstadoControlUI {
+  /** Ausente hasta que se usa por primera vez. */
+  live?: VistaLive;
   abierta: boolean;
   origen: OrigenControl | null;
   estado: EstadoCompanero;
@@ -126,6 +143,30 @@ export interface DependenciasControlUI {
   intervaloAnuncioMs?: number;
   /** Oído, voz y corte de voz (por defecto, los de esta neurona). */
   voz?: DepsVozControl;
+  /** Piezas de la conversación hablada, por encima de las de esta neurona. */
+  live?: Partial<Pick<DepsLive, "voz" | "juicio" | "planificador" | "externo">>;
+}
+
+/** Lo que decide `preparar` para una sesión. `privado`: solo se comparte una sección del OS. */
+interface Preparada {
+  modo: ModoCompuerta;
+  primerEnsayo: boolean;
+  privado: boolean;
+}
+
+/** Una conversación encendida. `esc` cuenta los Escape también mientras aún se abre. */
+interface ConversacionLive {
+  live: Live | null;
+  control: ControlDirecto | null;
+  esc: ParadaEmergencia;
+}
+
+/** Por qué no se pudo abrir el oído, con lo que la persona puede hacer. */
+function porQueNoOye(e: unknown): string {
+  const { name, message } = e instanceof Error || e instanceof DOMException ? e : { name: "", message: "" };
+  if (name === "NotAllowedError" || name === "SecurityError") return "No has dado permiso para usar el micrófono. Permítelo en los ajustes de esta página, en el navegador o en el sistema, y vuelve a pulsar.";
+  if (name === "NotFoundError") return "No encuentro ningún micrófono en este aparato. Conecta uno y vuelve a pulsar.";
+  return name === "SinOido" ? message : "No he podido abrir el micrófono de este aparato. Mira si lo está usando otro programa.";
 }
 
 const ESTADO_DE_FINAL: Readonly<Record<EstadoFinal, EstadoCompanero>> = {
@@ -143,8 +184,8 @@ const ESTADO_DE_FINAL: Readonly<Record<EstadoFinal, EstadoCompanero>> = {
 const AVISO_QUIETO = "En pausa: sigues tú. Continúo cuando dejes el ratón 1,5 s";
 
 /** La entrada de la persona cuenta mientras corre y en pausa (ahí reinicia la espera). */
-export function admiteEntrada(s: Pick<EstadoControlUI, "corriendo" | "final">): boolean {
-  return s.corriendo || s.final === "paused";
+export function admiteEntrada(s: Pick<EstadoControlUI, "corriendo" | "final" | "live">): boolean {
+  return s.corriendo || s.final === "paused" || s.live?.estado === "actuando";
 }
 
 function relojPorDefecto(): number {
@@ -184,6 +225,7 @@ export class ControladorControlUI {
   /** Motivo por el que no se pudo guardar el registro (`null`: guardado o nada que guardar). */
   private guardado: Promise<string | null> = Promise.resolve(null);
   private voz: VozControl;
+  private conversacion: ConversacionLive | null = null;
   /** Registro local de las sesiones del orbe y del dock: nunca se envía; al cerrar se guarda cifrado. */
   readonly registro = registroDeEventos({ tokens: () => this.control?.resultado?.tokens ?? NaN });
 
@@ -313,6 +355,7 @@ export class ControladorControlUI {
   /** Cierra la caja. Si algo corre, lo para antes (nada sigue actuando sin estar a la vista). */
   cerrar(): void {
     this.olvidarEspera();
+    this.apagarLive();
     if (this.viva()) this.detener("Cerrada la caja del control directo");
     this.poner({ abierta: false, origen: null, objetivo: null, estado: "inactivo", avisoSalida: false });
   }
@@ -320,6 +363,8 @@ export class ControladorControlUI {
   /** Cambia el modo de la siguiente petición (sin tocar el guardado). */
   cambiarModo(modo: ModoCompuerta): void {
     if (this.estado.corriendo) return;
+    // La conversación actúa con el modo con que se encendió: nunca se enseña otro.
+    this.apagarLive("Has cambiado el modo. Vuelve a pulsar para seguir hablando.");
     const a = this.ajustes();
     this.poner({ modo: modoEfectivo(a, { pedido: modo }) });
   }
@@ -374,16 +419,8 @@ export class ControladorControlUI {
     }
   }
 
-  /**
-   * Empieza una tarea (escrita o dictada). En el primer uso, siempre en ensayo. Con `porVoz` (o sin
-   * «pulsar para hablar») el oído local sigue atento a «para», «sí» y «no» mientras la sesión viva.
-   */
-  async pedir(texto: string, opciones?: { neuronaDestino?: string; porVoz?: boolean }): Promise<ResultadoSesion | null> {
-    const peticion = (texto ?? "").trim();
-    const neuronaDestino = opciones?.neuronaDestino;
-    if (!peticion || this.estado.corriendo) return null;
-    await this.voz.callar();
-    const a = this.ajustes();
+  /** Lo que se mira antes de empezar, escrito o hablado. `null`: no se empieza, y la caja dice por qué. */
+  private async preparar(a: AjustesControlDirecto, peticion: string, porVoz: boolean): Promise<Preparada | null> {
     if (receptoresSinConsentimiento(a).length > 0) {
       this.poner({ abierta: true, avisoSalida: true, peticion });
       return null;
@@ -402,7 +439,6 @@ export class ControladorControlUI {
     const primerEnsayo = a.primerUso === "pendiente";
     const modo = primerEnsayo ? "ensayo" : modoEfectivo(a, { pedido: this.estado.modo });
     const destino = (this.deps.extra?.destino ?? "os") as DestinoEjecucion;
-    const porVoz = opciones?.porVoz ?? !a.voz.pulsarParaHablar;
     const comprobacion = await comprobarPreparacionPedir({ modo, destino, porVoz });
     if (!comprobacion.ok) {
       const mensaje = comprobacion.mensaje ?? "No se pudo empezar la petición.";
@@ -410,6 +446,59 @@ export class ControladorControlUI {
       this.anunciar(mensaje);
       return null;
     }
+    return { modo, primerEnsayo, privado };
+  }
+
+  /** Las opciones de una sesión, escrita o hablada: mismos límites, compuerta, sección compartida e historial. */
+  private opcionesSesion(
+    a: AjustesControlDirecto,
+    base: Partial<OpcionesControlDirecto>,
+    { modo, privado }: Preparada,
+    propio: () => ControlDirecto | null,
+    vigente: () => boolean,
+    alEvento: (e: EventoSesion) => void,
+  ): OpcionesControlDirecto {
+    const inyectado = this.deps.extra ?? {};
+    const extra = privado ? { ...inyectado, ...soloSeccion(a.privacidad.seccion, inyectado, propio) } : inyectado;
+    return {
+      ...base,
+      ...extra,
+      modo,
+      reloj: this.deps.reloj ?? extra.reloj,
+      alEvento: (e) => {
+        if (vigente()) alEvento(e);
+        if (a.historial.guardar) {
+          this.registro.alEvento(e);
+          if (e.tipo === "final") this.guardarSesion(a.historial);
+        }
+        try {
+          extra.alEvento?.(e);
+        } catch {
+          /* noop */
+        }
+      },
+      puertos: puertosConCompanero(extra.puertos, modo, (acc) => {
+        if (!vigente()) return;
+        this.poner({ objetivo: { ...acc.rect }, estado: "apuntando" });
+        this.anunciar(`Apuntando a ${acc.etiqueta}`);
+      }),
+    };
+  }
+
+  /**
+   * Empieza una tarea (escrita o dictada). En el primer uso, siempre en ensayo. Con `porVoz` (o sin
+   * «pulsar para hablar») el oído local sigue atento a «para», «sí» y «no» mientras la sesión viva.
+   */
+  async pedir(texto: string, opciones?: { neuronaDestino?: string; porVoz?: boolean }): Promise<ResultadoSesion | null> {
+    const peticion = (texto ?? "").trim();
+    const neuronaDestino = opciones?.neuronaDestino;
+    if (!peticion || this.estado.corriendo) return null;
+    this.apagarLive("He cerrado la conversación para hacer lo que has pedido en la caja.");
+    await this.voz.callar();
+    const a = this.ajustes();
+    const lista = await this.preparar(a, peticion, opciones?.porVoz ?? !a.voz.pulsarParaHablar);
+    if (!lista) return null;
+    const { modo, primerEnsayo } = lista;
     const gen = ++this.generacion;
     this.olvidarEspera();
     this.poner({
@@ -439,32 +528,8 @@ export class ControladorControlUI {
       const motor = await this.cargarMotor();
       const base = await motor.opcionesPorAjustes(a);
       let propio: ControlDirecto | null = null;
-      const inyectado = this.deps.extra ?? {};
-      const extra = privado ? { ...inyectado, ...soloSeccion(seccion, inyectado, () => propio) } : inyectado;
-      const opciones: OpcionesControlDirecto = {
-        ...base,
-        ...extra,
-        modo,
-        neuronaDestino,
-        reloj: this.deps.reloj ?? extra.reloj,
-        alEvento: (e) => {
-          if (gen === this.generacion) this.alEvento(e);
-          if (a.historial.guardar) {
-            this.registro.alEvento(e);
-            if (e.tipo === "final") this.guardarSesion(a.historial);
-          }
-          try {
-            extra.alEvento?.(e);
-          } catch {
-            /* noop */
-          }
-        },
-        puertos: puertosConCompanero(extra.puertos, modo, (acc) => {
-          if (gen !== this.generacion) return;
-          this.poner({ objetivo: { ...acc.rect }, estado: "apuntando" });
-          this.anunciar(`Apuntando a ${acc.etiqueta}`);
-        }),
-      };
+      const vigente = (): boolean => gen === this.generacion;
+      const opciones = { ...this.opcionesSesion(a, base, lista, () => propio, vigente, (e) => this.alEvento(e)), neuronaDestino };
       this.control = propio = await motor.crear(opciones);
       resultado = await this.control.ejecutar(peticion);
       if (gen === this.generacion) this.aplicarResultado(resultado);
@@ -568,10 +633,147 @@ export class ControladorControlUI {
     });
   }
 
+  // ── Hablar y mirar (FFL1222C) ───────────────────────────────────────────────
+
+  private ponerLive(parche: Partial<VistaLive>): void {
+    const antes = this.estado.live ?? { estado: "cerrado", entendida: null, empresa: null, salida: null, aviso: null };
+    this.poner({ live: { ...antes, ...parche } });
+  }
+
+  /**
+   * Enciende la conversación hablada; llámalo solo con el gesto de la persona. `true` con el micrófono abierto
+   * de verdad. Lo que haga va por las herramientas de Live: la misma sesión y la misma compuerta que lo escrito.
+   */
+  async encenderLive(oido: OidoLive): Promise<boolean> {
+    if (this.conversacion || this.viva()) return false;
+    const yo: ConversacionLive = { live: null, control: null, esc: new ParadaEmergencia() };
+    this.conversacion = yo;
+    const sigue = (): boolean => this.conversacion === yo;
+    this.ponerLive({ estado: "abriendo", entendida: null, empresa: null, salida: null, aviso: null });
+    try {
+      const a = this.ajustes();
+      const lista = await this.preparar(a, "", true);
+      if (!sigue()) return false;
+      if (!lista) {
+        this.apagarLive(this.estado.avisoSalida ? "Mira antes qué saldría de este aparato. Después, vuelve a pulsar." : null);
+        return false;
+      }
+      let fallo: unknown = null;
+      const live = await this.montarLive(yo, a, lista, { abrir: (x) => oido.abrir(x).catch((e: unknown) => ((fallo = e), null)) });
+      if (!sigue()) return false;
+      this.poner({ plan: [], pendiente: null, dicho: null, final: null, mensaje: "", modo: lista.modo, primerEnsayo: lista.primerEnsayo });
+      yo.live = live;
+      if (await live.iniciar()) return sigue();
+      if (sigue()) this.apagarLive(porQueNoOye(fallo));
+    } catch {
+      if (sigue()) this.apagarLive("No he podido encender la conversación. Mira la conexión y vuelve a pulsar.");
+    }
+    return false;
+  }
+
+  /** Arma Live con las piezas de esta neurona. Todo se carga aquí, al pulsar: nada pesa en el arranque. */
+  private async montarLive(yo: ConversacionLive, a: AjustesControlDirecto, lista: Preparada, oido: OidoLive): Promise<Live> {
+    const [motor, { crearLive, vozDeSiempre }, { crearHerramientasLive }, { crearDecisor }, { crearPlanificador }, { NADA_SALE, queSeEnvia }] = await Promise.all([
+      this.cargarMotor(), import("./live"), import("./live-herramientas"), import("./decisor"), import("./planificador"), import("./privacidad"),
+    ]);
+    const base = await motor.opcionesPorAjustes(a);
+    const sigue = (): boolean => this.conversacion === yo;
+    const leer = (): AjustesControlDirecto => this.ajustes();
+    const contarSalida = (ahora: AjustesControlDirecto): void => {
+      const { frase } = queSeEnvia(ahora, [{ rol: "decisor" }, { rol: "planificador" }]);
+      this.ponerLive({ salida: frase === NADA_SALE ? null : frase });
+    };
+    const { externo, ...piezas } = this.deps.live ?? {};
+    const herramientas = crearHerramientasLive({
+      control: this.opcionesSesion(a, base, lista, () => yo.control, sigue, (e) => this.alEventoSesionLive(e)),
+      ajustes: leer,
+      mostrar: (dicho) => { if (sigue()) this.poner({ dicho }); },
+    });
+    yo.control = herramientas.control;
+    const live = crearLive({
+      oido,
+      voz: vozDeSiempre(() => leer().voz),
+      juicio: crearDecisor(base.opcionesDecisor),
+      planificador: {
+        // Los ajustes se releen en cada turno: retirar un permiso a media conversación vale desde el siguiente.
+        turno: async function* (...args) {
+          const ahora = leer();
+          contarSalida(ahora);
+          if (receptoresSinConsentimiento(ahora).length > 0) return;
+          yield* crearPlanificador((await motor.opcionesPorAjustes(ahora)).opcionesPlanificador).turno(...args);
+        },
+      },
+      ...piezas,
+      herramientas,
+      ajustes: leer,
+      externo: externo && {
+        receptor: externo.receptor,
+        nombre: externo.nombre,
+        abrir: async (x) => {
+          const s = await externo.abrir(x);
+          return { audio: (m, f) => { if (sigue()) this.vozVaA(externo.nombre); s.audio(m, f); }, callar: () => s.callar(), soltar: () => s.soltar() };
+        },
+      },
+      avisar: (e) => {
+        if (this.conversacion && !sigue()) return; // de una conversación anterior
+        if (live.motor === "local") this.vozVaA(null);
+        this.alEventoLive(e);
+      },
+    });
+    if (sigue()) contarSalida(a);
+    return live;
+  }
+
+  private vozVaA(empresa: string | null): void {
+    if ((this.estado.live?.empresa ?? null) !== empresa) this.ponerLive({ empresa });
+  }
+
+  private alEventoLive(e: EventoLive): void {
+    if (e.tipo === "aviso") return this.ponerLive({ aviso: e.texto });
+    if (e.tipo === "texto") {
+      if (e.quien === "astraura") this.poner({ dicho: e.texto });
+      else if (e.final) this.ponerLive({ entendida: e.texto, aviso: null });
+    }
+    if (e.tipo !== "estado") return;
+    if (e.estado === "cerrado") return void this.apagarLive(); // se cerró sola, por silencio
+    this.ponerLive({ estado: e.estado });
+    if (e.estado === "actuando") this.poner({ pendiente: null }); // contestó «sí» de viva voz
+    // El compañero no tiene «hablando»: mientras Astraura habla, el micrófono sigue escuchando.
+    if (!this.estado.pendiente) this.poner({ estado: e.estado === "pensando" || e.estado === "actuando" ? e.estado : "escuchando" });
+  }
+
+  /** Lo que pasa en la sesión que mueve Live: sus pasos y su pastilla, en la caja de siempre. */
+  private alEventoSesionLive(e: EventoSesion): void {
+    if (e.tipo === "turno") {
+      if (e.turno === 1) this.poner({ plan: [] });
+    } else if (e.tipo !== "final") this.alEvento(e);
+    else if (e.final !== "needs_confirmation") this.poner({ pendiente: null, mensaje: e.final === "done" ? "" : e.mensaje });
+  }
+
+  /** Para lo que haga, suelta el micrófono y cierra la conversación. `false`: no había ninguna. */
+  apagarLive(aviso: string | null = null): boolean {
+    const yo = this.conversacion;
+    if (!yo) return false;
+    this.conversacion = null;
+    yo.live?.cerrar();
+    this.ponerLive({ estado: "cerrado", empresa: null, aviso });
+    if (yo.live) this.poner({ pendiente: null, corriendo: false, objetivo: null, estado: "inactivo" });
+    return true;
+  }
+
   // ── Confirmar, parar, pausar ────────────────────────────────────────────────
 
   /** Pastilla de confirmación: Aceptar (`true`) o No (`false`). */
   async confirmar(aceptada: boolean): Promise<ResultadoSesion | null> {
+    const hablada = this.conversacion?.control;
+    if (hablada) {
+      if (!this.estado.pendiente) return null;
+      this.poner({ corriendo: true, pendiente: null, estado: aceptada ? "actuando" : "pensando" });
+      this.anunciar(aceptada ? "Aceptado" : "No: no se hace");
+      const r = await hablada.confirmar(aceptada).catch(() => null);
+      if (this.conversacion?.control === hablada) this.poner({ corriendo: false, ...(this.estado.pendiente ? {} : { estado: "escuchando" as const }) });
+      return r;
+    }
     const c = this.control;
     if (!c || !this.estado.pendiente || this.estado.corriendo) return null;
     const gen = this.generacion;
@@ -626,6 +828,7 @@ export class ControladorControlUI {
 
   /** Botón Parar: la línea en curso termina y no sale ninguna más. */
   detener(motivo = "Parada pedida por la persona"): void {
+    if (this.apagarLive("He parado y he cerrado la conversación. El micrófono está apagado.")) return;
     const c = this.control;
     this.olvidarEspera();
     void this.voz.callar();
@@ -650,6 +853,10 @@ export class ControladorControlUI {
 
   /** Un Esc de la persona; dos en menos de un segundo paran. Siempre activo, en cualquier modo. */
   registrarEsc(ahoraMs?: number): boolean {
+    if (this.conversacion) {
+      if (!this.conversacion.esc.registrarEsc(ahoraMs ?? this.ahora())) return false;
+      return this.apagarLive("He parado con Esc dos veces. El micrófono está apagado.");
+    }
     const c = this.control;
     if (!c) return false;
     const t = ahoraMs ?? this.ahora();
@@ -675,6 +882,9 @@ export class ControladorControlUI {
 
   /** Tecla o ratón de la persona (no del agente): pausa la sesión hasta 1,5 s quieta. */
   registrarEntradaUsuario(ahoraMs?: number): void {
+    const hablada = this.conversacion?.control;
+    if (hablada?.enCurso) hablada.registrarEntradaUsuario(ahoraMs ?? this.ahora());
+    if (this.conversacion) return;
     const c = this.control;
     if (!c || !admiteEntrada(this.estado)) return;
     const t = ahoraMs ?? this.ahora();
@@ -685,6 +895,7 @@ export class ControladorControlUI {
 
   /** Para pruebas y desmontaje. */
   destruir(): void {
+    this.apagarLive();
     this.olvidarEspera();
     this.voz.dejarDeEscuchar();
     void this.voz.callar();
@@ -709,12 +920,19 @@ export class ControladorControlUI {
  * cadena del planificador y motores del decisor que deja la política de cada capa.
  */
 export async function opcionesDeAjustes(a: AjustesControlDirecto, destino: OpcionesControlDirecto["destino"] = "os"): Promise<Partial<OpcionesControlDirecto>> {
-  const { fuentesPlanPermitidas, motoresDecisorPermitidos, tipoDestinoDe } = await import("./perfil");
-  const [{ CADENA_PLAN_POR_DEFECTO }, dec, { transporteVigilado }] = await Promise.all([import("./planificador"), import("./decisor"), import("./privacidad")]);
-  // Salida de datos (FPR1221B): todo fetch de la sesión pasa por la lista de destinos.
-  const vigilado = transporteVigilado((entrada, init) => fetch(entrada, init), a);
+  const { URL_BASE_POR_DEFECTO, fuentesPlanPermitidas, leerUrlsBase, motoresDecisorPermitidos, raizServidor, tipoDestinoDe } = await import("./perfil");
+  const [{ CADENA_PLAN_POR_DEFECTO, urlBaseValida }, dec, { transporteVigilado }] = await Promise.all([import("./planificador"), import("./decisor"), import("./privacidad")]);
   const soloLocal = a.privacidad.soloLocal;
   const fuentes = new Set(fuentesPlanPermitidas(a.capas.planificador));
+  // Direcciones de los servidores locales de ESTA neurona (FPV1221H).
+  const urls = leerUrlsBase(urlBaseValida);
+  // Salida de datos (FPR1221B): todo fetch de la sesión pasa por la lista de destinos. Un servidor de fuera solo
+  // vale para el planificador, y si su capa admite externos: el decisor no los tiene, y `queSeEnvia` así lo dice.
+  const salir: typeof fetch = (entrada, init) => fetch(entrada, init);
+  const sinExternos: AjustesControlDirecto = { ...a, consentimiento: { ...a.consentimiento, receptores: [] } };
+  const vigilado = transporteVigilado(salir, sinExternos);
+  const vigiladoPlan = transporteVigilado(salir, fuentes.has("externo-gratis") ? a : sinExternos);
+  const aLaya: typeof fetch = (_url, init) => vigilado(`${urls.laya || URL_BASE_POR_DEFECTO.laya}/systemone`, init);
   // El enrutador y la nube no pasan por `vigilado` de punta a punta: con «solo local» no entran.
   const cadena = CADENA_PLAN_POR_DEFECTO.filter((e) => fuentes.has(e.fuente) && (!soloLocal || e.fuente === "local"));
   const motores = motoresDecisorPermitidos(a.capas.decisor);
@@ -723,14 +941,14 @@ export async function opcionesDeAjustes(a: AjustesControlDirecto, destino: Opcio
     .map((m) => {
       const motor =
         m === "bitnet"
-          ? dec.motorBitNet({ fetch: vigilado })
+          ? dec.motorBitNet({ url: raizServidor("bitnet", urls.bitnet), fetch: vigilado })
           : m === "needle-wasm"
             ? dec.motorNeedleWasm()
             : m === "needle-servidor"
               ? dec.motorNeedleServidor({ destino: "local", transporte: vigilado })
               : m === "needle-nube"
                 ? dec.motorNeedleServidor({ destino: "nube", transporte: vigilado })
-                : dec.motorJev({ fetch: vigilado });
+                : dec.motorJev({ fetch: aLaya });
       return { motor, plazoMs: dec.PLAZOS_DECISOR_MS[motor.nombre] };
     });
   const tipo = tipoDestinoDe(destino);
@@ -741,7 +959,7 @@ export async function opcionesDeAjustes(a: AjustesControlDirecto, destino: Opcio
     nivelDestino: nivelDestino === "ninguno" ? undefined : nivelDestino,
     limites: { turnos: a.limites.turnos, segundos: a.limites.segundos },
     confirmacionPorDestino: a.confirmaciones[tipo],
-    opcionesPlanificador: { cadena, permitirPago: a.capas.planificador === "pago", fetch: vigilado },
+    opcionesPlanificador: { cadena, permitirPago: a.capas.planificador === "pago", fetch: vigiladoPlan, urls },
     opcionesDecisor: { eslabones },
     opcionesCompuerta: { umbral: a.umbralDecisor, confirmaciones: a.confirmaciones[tipo] },
   };

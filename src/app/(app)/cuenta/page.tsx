@@ -46,6 +46,7 @@ import { DesignSettingsPanel } from "@/components/settings/appearance/design-set
 import { Button } from "@/components/ui/button";
 import { abrirEstilos } from "@/components/estilos/abrir-estilos";
 import { GuideButtonToggle } from "@/components/settings/appearance/guide-button-toggle";
+import { CapaFondoPanel } from "@/components/settings/appearance/capa-fondo-panel";
 import { CursorConfigurador } from "@/components/desktop/cursor-configurador";
 import { PrivacyPanel } from "@/components/settings/privacy/privacy-panel";
 import { NeuronsPanel } from "@/components/settings/neurons/neurons-panel";
@@ -1081,6 +1082,8 @@ function CuentaContent() {
           <p className="text-xs text-muted-foreground mb-3">El cursor, la animación del clic y sus ajustes, en todas tus neuronas o en cada una.</p>
           <CursorConfigurador />
         </div>
+        {/* Capa sobre el fondo de pantalla: opacidad y texturas (CAP1223) */}
+        <CapaFondoPanel />
         {/* Estudio Universal de Diseño: importar / temas en carpetas / exportar (Adenda 72 C1) */}
         <div style={card}>
           <ConClave clave={claveDeAjuste("tema-apariencia")}>

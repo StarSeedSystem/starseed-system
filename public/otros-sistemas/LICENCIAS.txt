@@ -1,0 +1,18 @@
+Linux integrado de StarSeed OS · licencias y fuentes
+
+Esta carpeta se construye con scripts/compat/linux-integrado/construir.sh (en el repositorio público
+https://github.com/StarSeedSystem/starseed-system), que baja cada fuente de su sitio oficial.
+manifiesto.json dice la versión y la huella de cada archivo.
+
+libv86.mjs, v86.wasm   v86 0.5.494 · BSD-2-Clause · https://github.com/copy/v86
+seabios.bin, vgabios.bin   SeaBIOS y VGABIOS · LGPL-3.0 y LGPL-2.1 · https://www.seabios.org · https://www.nongnu.org/vgabios
+nucleo.bin             Linux 6.12.50 · GPL-2.0 · https://github.com/gregkh/linux/tree/v6.12.50
+                       configuración: scripts/compat/linux-integrado/nucleo.config
+base.cpio.xz           BusyBox · GPL-2.0 · https://busybox.net
+                       musl · MIT · https://musl.libc.org
+                       tal como los empaqueta Alpine Linux · https://gitlab.alpinelinux.org/alpine/aports
+python.sqsh            Python 3.14 · PSF-2.0 · https://github.com/python/cpython
+                       y sus bibliotecas de Alpine: SQLite (dominio público), zlib (Zlib), bzip2, XZ, libffi (MIT),
+                       ncurses (MIT), readline (GPL-3.0), expat (MIT), libuuid (BSD), zstd (BSD)
+
+Quien quiera las fuentes exactas de las partes GPL y LGPL puede pedirlas en ese mismo repositorio.

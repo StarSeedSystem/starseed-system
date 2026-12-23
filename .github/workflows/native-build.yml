@@ -1148,6 +1148,18 @@ jobs:
       - name: Inicializar iOS
         working-directory: native
         run: cargo tauri ios init ${{ steps.cfg.outputs.flag }}
+      # (ABR1223) «Abrir con StarSeed OS»: los tipos de archivo van en el Info.plist que acaba de generar Tauri
+      # (aquí se compila con xcodebuild a secas, que no mezcla Info.ios.plist). Solo StarSeed OS.
+      - name: Archivos que abre la app
+        if: matrix.system == 'os'
+        working-directory: native/src-tauri
+        shell: bash
+        run: |
+          set -euo pipefail
+          PL=$(find gen/apple -maxdepth 2 -name Info.plist -path '*_iOS*' | head -1)
+          test -n "$PL"
+          /usr/libexec/PlistBuddy -c "Merge Info.ios.plist" "$PL"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleDocumentTypes:0:LSItemContentTypes:0" "$PL" | grep -qx public.data
       # Igual que en Android: los iconos de iOS se escriben dentro de gen/apple tras `ios init`.
       - name: Iconos (${{ matrix.system }})
         working-directory: native/src-tauri

@@ -96,6 +96,9 @@ mod canal_actualizacion_red;
 mod avisos_mensajes;
 // (INT1222-M) Los enlaces `starseed://` que abren la app (lista cerrada → ruta fija).
 mod enlaces_app;
+// (ABR1223) «Abrir con StarSeed OS» desde el botón derecho, «Compartir» o «Abrir con» de cada sistema.
+mod archivos_abiertos;
+mod archivos_abiertos_logica;
 // (PENA1 · parte 2) Latido del banco de llamadas con la ventana en otro escritorio: el hilo vive en
 // `banco_latido` y solo macOS lo lanza; en el resto de plataformas el comando contesta «sin-soporte».
 mod banco_latido;
@@ -111,6 +114,8 @@ mod almacenes_formatear;
 mod energia;
 // (ENC1222A) «Encenderse solo tras un corte de luz» (architecture/encendido-tras-corte.md).
 mod encendido;
+// (INT1222-V) «Emitir el Wi-Fi gratis» en un nodo Linux (architecture/internet-gratuito-malla-1222.md).
+mod wifi_gratis;
 // (WFD1108A) Enlace Wi-Fi directo entre neuronas, sin router (architecture/wifi-directo.md).
 mod enlace_wifi;
 mod enlace_wifi_logica;
@@ -166,6 +171,11 @@ mod recursos_ia;
 // (MOD1110B) Instalación guiada de Ollama: descarga del instalador OFICIAL a Descargas y apertura (escritorio).
 #[cfg(desktop)]
 mod ollama_instalador;
+// (CMP1223A) Programas de otros sistemas: contenedor de Linux, Wine o Waydroid si están instalados (escritorio).
+#[cfg(any(desktop, test))]
+mod compat_logica;
+#[cfg(desktop)]
+mod compat;
 #[cfg(desktop)]
 mod instancia_unica;
 #[cfg(desktop)]
@@ -323,6 +333,9 @@ mod ubicacion_parche;
 // (NFC1126B) Lo usa build.rs (permiso NFC, servicio HCE con el AID de StarSeed y los Kotlin); aquí solo sus pruebas.
 #[cfg(test)]
 mod nfc_parche;
+// (ABR1223) Lo usa build.rs (la actividad «Abrir con StarSeed OS» de Android); aquí solo sus pruebas.
+#[cfg(test)]
+mod abrir_con_parche;
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Actualización automática INTELIGENTE del shell nativo (SOLO escritorio).
@@ -929,6 +942,8 @@ pub fn run() {
             // (INT1222-M) «Ya lo tengo: abrir StarSeed OS», desde la ventana del Wi-Fi gratuito.
             if nativa::es_starseed_os(app.handle()) {
                 enlaces_app::iniciar(app.handle());
+                // (ABR1223) Archivos con los que se abrió la app y su entrada en el menú del botón derecho.
+                archivos_abiertos::iniciar(app.handle());
             }
             // (PTA1108B) Estado del proxy de la puerta de internet (la página lo fija con `puerta_proxy_local`).
             puerta_proxy::iniciar(app.handle());
@@ -1030,6 +1045,9 @@ macro_rules! registrar_comandos {
                 encendido::encendido_estado,
                 encendido::encendido_fijar,
                 encendido::encendido_abrir,
+                wifi_gratis::wifi_gratis_estado,
+                wifi_gratis::wifi_gratis_vincular,
+                wifi_gratis::wifi_gratis_fijar,
                 permisos_sistema::permisos_sistema_abrir,
                 recursos_ia::recursos_ia_detectar,
                 energia::energia_estado, // EFI1119B
@@ -1081,6 +1099,11 @@ macro_rules! registrar_comandos {
                 avisos_mensajes::avisos_estado,
                 avisos_mensajes::avisos_pedir_permiso,
                 avisos_mensajes::avisos_pendiente,
+                archivos_abiertos::archivos_abiertos_lista, // ABR1223
+                archivos_abiertos::archivos_abiertos_leer, // ABR1223
+                archivos_abiertos::archivos_abiertos_descartar, // ABR1223
+                archivos_abiertos::archivos_abiertos_estado, // ABR1223
+                archivos_abiertos::archivos_abiertos_menu, // ABR1223
                 origen_local::origen_local_estado,
                 origen_local::rescate_origen_exportar,
                 origen_local::rescate_origen_estado,
@@ -1202,6 +1225,7 @@ macro_rules! registrar_comandos {
         prestamo_ventana::prestamo_ventana_iniciar, // SEG1111T
         prestamo_ventana::prestamo_ventana_parar, // SEG1111T
         prestamo_ventana::prestamo_ventana_estado, // SEG1111T
+        prestamo_ventana::prestamo_apps_abiertas, // UNI1223A
         servidor_local::servidor_local_estado,
         servidor_local::servidor_local_actualizar,
         servidor_local::servidor_local_buscar, // AND1114L
@@ -1213,6 +1237,9 @@ macro_rules! registrar_comandos {
         ollama_instalador::ollama_instalador_descargar, // MOD1110B
         ollama_instalador::ollama_instalador_cancelar, // MOD1110B
         ollama_instalador::ollama_instalador_abrir, // MOD1110B
+        compat::compat_estado, // CMP1223A
+        compat::compat_abrir, // CMP1223A
+        compat::compat_parar, // CMP1223A
     ]);
     #[cfg(all(not(desktop), not(all(target_os = "android", starseed_servidor_android))))]
     registrar_comandos!(builder []);
@@ -1235,6 +1262,13 @@ macro_rules! registrar_comandos {
                     prestamo_ventana::al_salir(_app); // SEG1111T
                     instancia_unica::soltar();
                     servidor_local::apagar();
+                }
+            }
+            // (ABR1223) macOS e iOS entregan aquí los archivos que la persona abre con StarSeed OS.
+            #[cfg(any(target_os = "macos", target_os = "ios"))]
+            {
+                if let tauri::RunEvent::Opened { urls } = &_evento {
+                    archivos_abiertos::al_abrir_urls(_app, urls);
                 }
             }
             // macOS: con la ventana oculta, un clic en el icono del Dock la devuelve.

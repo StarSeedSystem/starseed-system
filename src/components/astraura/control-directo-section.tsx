@@ -24,21 +24,29 @@ import {
   ETIQUETA_DESTINO,
   ETIQUETA_MODO,
   ETIQUETA_POLITICA,
+  ETIQUETA_SERVIDOR,
   EVENTO_AJUSTES_CONTROL,
   MODOS_CONTROL,
   NIVELES_DESTINO_AJUSTE,
   NOTA_MODO,
   POLITICAS_CAPA,
+  SERVIDORES_LOCALES,
   TIPOS_DESTINO_CONTROL,
   TRANSPORTES_CONTROL,
+  URL_BASE_POR_DEFECTO,
   aceptarReceptores,
   aplicarParcheControl,
   exportarPerfilControl,
   guardarAjustesControl,
+  guardarUrlsBase,
   importarPerfilControl,
   leerAjustesControl,
+  leerUrlsBase,
+  raizServidor,
   receptoresDe,
   receptoresSinConsentimiento,
+  revisarUrlBase,
+  urlSondaServidor,
   type AjustesControlDirecto,
   type AjustesEntradaControl,
   type AjustesVozControl,
@@ -46,9 +54,12 @@ import {
   type CapaControl,
   type ParcheAjustesControl,
   type PoliticaCapa,
+  type ServidorLocal,
   type ToleranciaEntrada,
   type VelocidadEntrada,
 } from "@/lib/control-directo/perfil";
+import { transporteVigilado, urlPermitida } from "@/lib/control-directo/privacidad";
+import { urlBaseValida } from "@/lib/control-directo/planificador";
 import {
   revisarCapas,
   arreglosPara,
@@ -97,6 +108,73 @@ function Seccion({ titulo, nota, children }: { titulo: string; nota?: string; ch
   );
 }
 
+type AvisoServidor = { tono: "bien" | "mal" | "espera"; texto: string; invalida?: boolean };
+
+/** Dirección de un servidor local de esta neurona. «Probar» la guarda y la llama, con la misma lista de destinos que la sesión. */
+function FilaServidor({ servidor, base, ajustes, alGuardar }: { servidor: ServidorLocal; base: string; ajustes: AjustesControlDirecto; alGuardar: (url: string) => void }) {
+  const id = useId();
+  const nombre = ETIQUETA_SERVIDOR[servidor];
+  const [texto, setTexto] = useState(base);
+  const [aviso, setAviso] = useState<AvisoServidor | null>(null);
+  /** Solo cuenta la última prueba: escribir o probar otra vez descarta la anterior. */
+  const turno = useRef(0);
+  const guardar = (): string | null => {
+    const r = revisarUrlBase(texto, urlBaseValida);
+    if (!r.ok) {
+      setAviso({ tono: "mal", texto: r.motivo, invalida: true });
+      return null;
+    }
+    setTexto(r.url);
+    if (r.url !== base) {
+      alGuardar(r.url);
+      setAviso({ tono: "bien", texto: "Guardada en este aparato." });
+    }
+    return r.url;
+  };
+  const probar = async () => {
+    const mio = ++turno.current;
+    const url = guardar();
+    if (url === null) return;
+    const sonda = urlSondaServidor(servidor, url);
+    if (!urlPermitida(sonda, ajustes)) {
+      setAviso({ tono: "mal", texto: "Guardada, pero sin probar: está fuera de este aparato y tus ajustes no permiten enviarle nada." });
+      return;
+    }
+    setAviso({ tono: "espera", texto: "Probando…" });
+    let fin: AvisoServidor;
+    try {
+      const t0 = performance.now();
+      const r = await fetch(sonda, { signal: AbortSignal.timeout(3000) });
+      fin = r.ok ? { tono: "bien", texto: `Responde en ${Math.round(performance.now() - t0)} ms.` } : { tono: "mal", texto: `Contesta con el error ${r.status}. Revisa la dirección.` };
+    } catch {
+      fin = { tono: "mal", texto: "No contesta. Puede estar apagado o no aceptar llamadas desde esta página." };
+    }
+    if (mio === turno.current) setAviso(fin);
+  };
+  return (
+    <div className="space-y-1">
+      <label htmlFor={id} className="block">Dirección de {nombre}</label>
+      <div className="flex flex-wrap gap-2">
+        <input
+          id={id}
+          type="url"
+          autoComplete="off"
+          spellCheck={false}
+          className={cn(CONTROL, "min-w-0 flex-1 basis-48")}
+          value={texto}
+          placeholder={URL_BASE_POR_DEFECTO[servidor]}
+          aria-invalid={aviso?.invalida}
+          aria-describedby={aviso ? `${id}-aviso` : undefined}
+          onChange={(e) => { turno.current++; setTexto(e.target.value); setAviso(null); }}
+          onBlur={guardar}
+        />
+        <button type="button" className={cn(CONTROL, "cursor-pointer px-3")} aria-label={`Probar ${nombre}`} onClick={() => void probar()}>Probar</button>
+      </div>
+      {aviso && <p id={`${id}-aviso`} role="status" className={cn("break-words text-xs", aviso.tono === "bien" ? "text-emerald-300" : aviso.tono === "mal" ? "text-amber-300" : "opacity-75")}>{aviso.texto}</p>}
+    </div>
+  );
+}
+
 /** Lee un archivo como texto (FileReader cuando `Blob.text` no existe). */
 function leerArchivo(f: File): Promise<string> {
   if (typeof f.text === "function") return f.text();
@@ -138,16 +216,18 @@ export function ControlDirectoSection({ compact, ahora, alExportar, alHablar, in
   /** Introducción abierta (con el paso donde empieza), y la que espera a que se cierre Diagnóstico. */
   const [guia, setGuia] = useState<Partial<EstadoGuiaControl> | null>(null);
   const [guiaEnEspera, setGuiaEnEspera] = useState<EstadoGuiaControl | null>(null);
+  /** Direcciones de los servidores locales: son de esta neurona, no viajan con la cuenta. */
+  const [urlsBase, setUrlsBase] = useState(() => leerUrlsBase(urlBaseValida));
   const archivoRef = useRef<HTMLInputElement>(null);
   const fecha = useCallback(() => (ahora ? ahora() : new Date().toISOString()), [ahora]);
 
   const capasDiagnostico = useMemo<CapaDiagnostico[]>(() => [
-    { nombre: "BitNet", url: "http://127.0.0.1:8790", objetivoMs: 100 },
+    { nombre: "BitNet", url: raizServidor("bitnet", urlsBase.bitnet), objetivoMs: 100 },
     { nombre: "Needle WASM", url: "http://127.0.0.1:4470", objetivoMs: 100 },
-    { nombre: "Laya", url: "http://127.0.0.1:4470", objetivoMs: 200 },
+    { nombre: "Laya", url: raizServidor("laya", urlsBase.laya), objetivoMs: 200 },
     { nombre: "Jev", url: "http://127.0.0.1:8080", objetivoMs: 500 },
     { nombre: "Bonsai", url: "http://127.0.0.1:3001", objetivoMs: 150 },
-  ], []);
+  ], [urlsBase]);
 
   const abrirDiagnostico = useCallback(async () => {
     setDiagnosticoCargando(true);
@@ -157,7 +237,7 @@ export function ControlDirectoSection({ compact, ahora, alExportar, alHablar, in
         try {
           const control = new AbortController();
           const timeout = setTimeout(() => control.abort(), 500);
-          await fetch(url.replace(/\/+$/, "") + "/health", { signal: control.signal, method: "HEAD" });
+          await transporteVigilado(fetch, a)(url.replace(/\/+$/, "") + "/health", { signal: control.signal, method: "HEAD" });
           clearTimeout(timeout);
           return true;
         } catch {
@@ -186,7 +266,7 @@ export function ControlDirectoSection({ compact, ahora, alExportar, alHablar, in
     } finally {
       setDiagnosticoCargando(false);
     }
-  }, [capasDiagnostico, a.modo]);
+  }, [capasDiagnostico, a]);
 
   /** Si Diagnóstico se abrió desde la introducción, al cerrarlo se vuelve al mismo paso. */
   const cerrarDiagnostico = () => {
@@ -468,6 +548,12 @@ export function ControlDirectoSection({ compact, ahora, alExportar, alHablar, in
             <span>Umbral de riesgo del decisor: {a.umbralDecisor.toFixed(2)} (más bajo pregunta más)</span>
             <input type="range" min={0.2} max={0.95} step={0.05} value={a.umbralDecisor} aria-label="Umbral de riesgo del decisor" onChange={(e) => guardar({ umbralDecisor: Number(e.target.value) })} className="min-h-11" />
           </label>
+        </Seccion>
+
+        <Seccion titulo="Servidores locales" nota="Dónde está cada servidor de IA de este aparato. Vacío: la dirección de fábrica. No viaja con tu cuenta ni con los perfiles. Astraura la usa desde tu próxima petición. Si está fuera de este aparato, solo la usa el planificador, y solo si le permites proveedores externos. La de vLLM, por ahora, solo la usa «Probar».">
+          {SERVIDORES_LOCALES.map((s) => (
+            <FilaServidor key={s} servidor={s} base={urlsBase[s]} ajustes={a} alGuardar={(url) => setUrlsBase(guardarUrlsBase({ [s]: url }, urlBaseValida))} />
+          ))}
         </Seccion>
 
         <Seccion titulo="Qué sale de este aparato" nota="Quién recibe qué con los ajustes de ahora. Nunca se envían claves.">

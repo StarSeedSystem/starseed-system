@@ -68,7 +68,7 @@ const nodoElegido = () => prepararNodoLlamada(leerServidorSesion("llamada"), lis
 
 /* ── (LLA1108E) Señalización y voz por CUALQUIER enlace con la neurona (Bluetooth, red local nativa, Wi-Fi directo…) ── */
 
-interface ExtrasNeurona {
+export interface ExtrasNeurona {
     neurona: string;
     abrirCanal(sesionId: string, clave: string): ConexionCanal;
     voz: OpcionesVozDatos;
@@ -79,7 +79,7 @@ interface ExtrasNeurona {
  * un canal de señalización por el transporte universal y la voz por enlace de datos como respaldo de WebRTC.
  * Sin neurona conocida, o sin app/enlaces, devuelve null y la llamada va como siempre. Nunca lanza.
  */
-async function extrasDeNeurona(neurona: string | null | undefined, nombreAparato?: string | null): Promise<ExtrasNeurona | null> {
+export async function extrasDeNeurona(neurona: string | null | undefined, nombreAparato?: string | null): Promise<ExtrasNeurona | null> {
     if (!neurona) return null;
     try {
         const [ct, vt, aw, cv, esc, ew] = await Promise.all([
@@ -267,7 +267,7 @@ function enlacesParaDecidir(vivos: EnlaceLocalVivo[]): EnlaceLlamadaChat[] {
         } catch {
             /* sin medidas: «sin medir» */
         }
-        return { id: e.id, nombre: e.par.nombre || "Aparato vinculado", abierto, ...(e.par.uid ? { uid: e.par.uid } : {}), capacidadKbps, rttMs };
+        return { id: e.id, nombre: e.par.nombre || "Aparato vinculado", abierto, ...(e.par.uid ? { uid: e.par.uid } : {}), ...(e.par.neuronDeviceId ? { neurona: e.par.neuronDeviceId } : {}), capacidadKbps, rttMs };
     });
 }
 
@@ -299,6 +299,8 @@ export async function empezarLlamada(o: {
     // con aparatos de este chat), llamada directa por el enlace sin internet, o el motivo de que no.
     const tipoChat = o.tipoChat ?? (new Set(o.miembros).size <= 2 ? "dm" : "grupo");
     const vivos = enlacesLocalesVivos();
+    // (GRP1223B) Un grupo sin servidor también suena por Bluetooth o red local nativa.
+    const enlacesNeurona = async () => (tipoChat === "grupo" ? (await import("@/lib/llamadas/grupo-malla-motor")).enlacesNeuronaAhora().catch(() => []) : []);
     const plan = planLlamadaChat({
         preferencias: preferenciasEfectivas(claveChat(tipoChat, o.hiloId)),
         internet: enLinea(),
@@ -306,6 +308,7 @@ export async function empezarLlamada(o: {
         miembros: o.miembros,
         miUid: yo?.uid ?? null,
         enlaces: enlacesParaDecidir(vivos),
+        enlacesNeurona: await enlacesNeurona(),
         tipoLlamada: o.tipo,
     });
     const directa = async (otroUid: string): Promise<boolean> => {
@@ -375,6 +378,7 @@ export async function empezarLlamada(o: {
             miembros: o.miembros,
             miUid: yo.uid ?? null,
             enlaces: enlacesParaDecidir(enlacesLocalesVivos()),
+            enlacesNeurona: await enlacesNeurona(),
             tipoLlamada: o.tipo,
         });
         if (sinServidor.via === "enlace-local" && sinServidor.otroUid) return directa(sinServidor.otroUid);

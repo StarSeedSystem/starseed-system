@@ -21,13 +21,19 @@
  * (`Brain.run`, `_turn`, `_dispatch`), `clock.py`, `safety/acting.py` y `providers/fake.py`.
  */
 
+import { limitesAnclaje, MOTIVO_ANCLAJE, TurnoAnclaje, type AjustesAnclaje, type MotorAnclaje } from "./anclaje";
+import { ejecutarAnclajeGesto, esAnclajeVisual, esModoGuia } from "./anclaje-gestos";
+import type { CapturaAnclaje, TablaAnclaje } from "./anclaje-privacidad";
 import type { ModoCompuerta, NivelDestino, AccionControl, ContextoCompuerta, ParadaEmergencia, EntradaUsuario, VeredictoCompuerta } from "./compuerta";
 import { textoDelCuadro } from "./decisor";
 import type { CuadroDecisor } from "./decisor-motores";
 import { ejecutorDeSesion, type ContextoEjecucion } from "./ejecutor";
 import {
+  MAX_CARACTERES_ETIQUETA,
   MUTANTES,
   ParserLineas,
+  crearOrden,
+  entrecomillar,
   parsearLinea,
   parsearTodo,
   verboVisible,
@@ -54,6 +60,8 @@ import { FocoPrevisto, type PlanLinea } from "./foco-previsto";
 import { pareceClave } from "./campo-seguro";
 import { memoriaParaControl, type FuenteHechos } from "./memoria-control";
 import { ALMACEN, agregarNota, limpiarNota } from "./notas-app";
+import { leerAjustesControl } from "./perfil";
+import type { InfoElemento } from "./tabla-elementos";
 import { TAREAS_NEURONA, type AlmacenTareas } from "./tareas";
 import { BLOQUEOS_NEURONA, MENSAJE_OTRO_AGENTE, MENSAJE_OTRO_AGENTE_EN, modoActua, type RegistroBloqueos, type SoltarBloqueo } from "./bloqueo-agente";
 import {
@@ -386,7 +394,21 @@ function notaSegura(texto: string): string {
   return limpiarNota(texto).split(/\s+/).filter((p) => p && !pareceClave(p)).join(" ");
 }
 
+/** Lo que usa `point "instrucción"` además de la tabla del turno. Sin motores, solo busca en la tabla. */
+export interface AnclajeSesion {
+  motores?: readonly MotorAnclaje[];
+  /** Captura de AHORA para los motores, con las contraseñas ya tapadas. */
+  capturar?: () => Promise<CapturaAnclaje | null>;
+  /** Topes y permisos (por defecto, los ajustes de esta neurona). */
+  ajustes?: () => AjustesAnclaje;
+}
+
+/** Lo que se deja reaccionar a la pantalla antes de dar una pulsación por fallida, si no hay `esperarPantalla`. */
+const ESPERA_REACCION_MS = 400;
+
 export interface ConfiguracionSesion {
+  /** Anclaje visual de la orden `point "instrucción"`. */
+  anclaje?: AnclajeSesion;
   planificador: Planificador;
   decisor: DecisorFn;
   compuerta: CompuertaFn;
@@ -1085,6 +1107,8 @@ export class SesionControl {
       appObservada,
       foco: plan ? plan.foco : this.focoObservado(),
       objetivos: plan ? (plan.objetivos.length || !(o ?? accion.orden) ? plan.objetivos : this.objetivosDe(o ?? accion.orden)) : this.objetivosDe(o ?? accion.orden),
+      // Un clic solo trae texto si sale de `point "…"`: la compuerta ve también lo que se pidió pulsar.
+      bajo: o?.verbo === "click" && accion.texto ? accion.texto : extra.bajo,
       ...(plan && plan.retenidas.length ? { retenidas: plan.retenidas } : {}),
       ...(destino === "otra-neurona" || destino === "neurona-propia" ? { focoRemoto: true } : {}),
       contexto: `Task: ${this.peticion}\nRecent: ${this.confirmadas.slice(-4).join("; ")}`,
@@ -1340,6 +1364,7 @@ export class SesionControl {
     const sistema = promptSistema({
       espacio,
       elementos: !!obs.elementos?.length,
+      puntero: !!this.config.anclaje?.motores?.length,
       modo: this.config.modo,
       plataforma: this.config.plataforma,
       idioma: this.config.idioma,
@@ -1875,6 +1900,10 @@ export class SesionControl {
       } else if (accion.tipo === "dock" && this.config.funcionesDock) {
         const r = await this.config.funcionesDock(accion.objetivo as AccionDockReflejo);
         resultado = r.ok ? { ok: true } : { ok: false, codigo: "dock_failed", motivo: `El dock no pudo hacer «${accion.objetivo}»` };
+      } else if (o && esAnclajeVisual(o)) {
+        const r = await this.anclar(o, origen, turno, op.resto ?? []);
+        if (!r) return; // la sesión ya quedó esperando, en pausa o parada
+        resultado = r;
       } else {
         resultado = await this.ejecutor(accion, opciones); // lanzar es un error de la sesión
       }
@@ -1947,6 +1976,99 @@ export class SesionControl {
       this.esperandoRespuesta.push({ marcas, entrada, tiempos, firma: this.obs.firma });
     }
     if (o?.verbo === "scroll") this.ultimoScroll = { t: this.ahora(), dx: o.args.dx, dy: o.args.dy };
+  }
+
+  /**
+   * `point "instrucción"` (FFV1222B): encuentra el punto, lo señala y lo pulsa con una línea `click X Y` que pasa
+   * por `procesarLinea` (decisor, compuerta, confirmación y ejecutor), como si la hubiera escrito el modelo. En
+   * guía solo señala. `null`: la sesión ya quedó esperando, en pausa o parada.
+   */
+  private async anclar(
+    o: Extract<Orden, { verbo: "point" }>,
+    origen: "reflejo" | "planificador",
+    turno: EstadoTurno,
+    resto: Parseado[],
+  ): Promise<ResultadoEjecutorSesion | null> {
+    const { motores = [], capturar, ajustes: leer = leerAjustesControl } = this.config.anclaje ?? {};
+    const texto = o.args.text;
+    const parado = () => this.parado();
+    const entradaActiva = () => this.entradaActiva();
+    // Tu entrada y la parada abortan esta señal (`cortarTurno`): la búsqueda se corta en el acto.
+    const corte = (this.abortoTurno ??= new AbortController());
+    const ajustes = leer();
+    const limites = new TurnoAnclaje(limitesAnclaje(ajustes));
+    // Las líneas anteriores del turno pueden haber cambiado la pantalla: se busca y se juzga sobre la de ahora.
+    const cambio = async (): Promise<boolean> => {
+      const antes = this.obs.firma;
+      this.obsSiguiente = null;
+      await this.observarTurno();
+      this.previsto = this.nuevoPrevisto();
+      return this.obs.firma !== antes;
+    };
+    await cambio();
+    const { infos, ancho, alto, recortada } = this.obs;
+    const tabla: TablaAnclaje | null = infos ? { entradas: infos.map((info) => ({ info: info as InfoElemento })), recortada: recortada === true, cuadro: { ancho, alto } } : null;
+    const captura = motores.length && capturar ? await capturar().catch(() => null) : null;
+
+    let pulsadas = 0;
+    const correr = async (orden: Orden): Promise<{ ok: boolean; motivo?: string }> => {
+      const accion = accionDeOrden(orden);
+      if (esModoGuia(orden)) {
+        // Señalar no cambia nada: va directo al destino, que repite la compuerta.
+        return this.ejecutor(accion, { permitidaPorSesion: true, compuerta: this.contextoCompuerta(accion, orden, null), dobleEscActivo: parado(), entradaUsuarioActiva: entradaActiva() });
+      }
+      const desde = this.plan.length;
+      await this.procesarLinea({ ...accion, texto }, orden, origen, turno, { resto });
+      const linea = this.plan[desde];
+      if (linea?.ejecutada) pulsadas += 1;
+      return { ok: linea?.ejecutada === true, motivo: linea?.motivo };
+    };
+    const etiqueta = Array.from(texto).slice(0, MAX_CARACTERES_ETIQUETA).join("");
+
+    const r = await ejecutarAnclajeGesto({
+      instruccion: texto,
+      tabla,
+      captura,
+      motores,
+      ajustes,
+      senal: corte.signal,
+      turno: limites,
+      ctxEjecucion: {
+        get dobleEscActivo() { return parado(); },
+        get entradaUsuarioActiva() { return entradaActiva(); },
+      },
+      soloSenalar: this.config.modo === "guia",
+      senalar: ({ x, y }) => correr(crearOrden("point_at", { x, y, label: etiqueta }, `point ${x} ${y} ${entrecomillar(etiqueta)}`, o.indice)),
+      pulsar: async ({ x, y }) => {
+        // Buscar tarda: si mientras tanto cambió la pantalla, ese punto ya no es de fiar.
+        if (await cambio()) return { ok: false, motivo: "target_changed" };
+        return correr(crearOrden("click", { x, y, button: "left", count: 1 }, `click ${x} ${y}`, o.indice));
+      },
+      pantallaCambio: async () => {
+        await (this.config.esperarPantalla?.() ?? new Promise<void>((listo) => setTimeout(listo, ESPERA_REACCION_MS))).catch(() => undefined);
+        // Sin firma no se puede comparar: no se pulsa otra vez a ciegas.
+        return (await cambio()) || this.obs.firma === undefined;
+      },
+    });
+
+    const interrumpida = r.motivo === "interrumpido" || r.motivo === "cancelado";
+    if (!this.final && parado()) {
+      this.anotarPlan({ turno: turno.numero, linea: o.raw, origen, veredicto: "denegar", motivo: this.motivoParada(), ejecutada: false, simulada: false, codigo: "stopped" });
+      this.terminar("stopped", this.motivoParada());
+    } else if (!this.final && interrumpida) {
+      this.soltarMantenidas();
+      this.anotarPlan({ turno: turno.numero, linea: o.raw, origen, veredicto: "denegar", motivo: PAUSA_ENTRADA, ejecutada: false, simulada: false, codigo: "input_nack" });
+      this.terminar("paused", PAUSA_ENTRADA);
+    }
+    if (this.final === "paused") {
+      // Al reanudar se vuelve a buscar: el punto de antes puede no valer. Si ya se pulsó, no se repite.
+      this.pendiente = pulsadas ? null : { motivo: "pausa", linea: o.raw, orden: o, accion: accionDeOrden(o), origen, turno: turno.numero, razon: PAUSA_ENTRADA, resto };
+    }
+    if (this.final) return null;
+    if (r.ok) return { ok: true };
+    // El motivo es un código del anclaje, o la frase con la que la compuerta o la persona dijeron que no.
+    const motivo = r.motivo ?? "not_run";
+    return { ok: false, codigo: /^[a-z_]+$/.test(motivo) ? motivo : "not_run", motivo: MOTIVO_ANCLAJE[motivo as keyof typeof MOTIVO_ANCLAJE] ?? motivo };
   }
 
   private construirResultado(): ResultadoSesion {

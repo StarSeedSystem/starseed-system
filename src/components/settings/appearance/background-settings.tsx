@@ -55,6 +55,7 @@ import { cn, applyAlpha } from "@/lib/utils";
 import { useAppearance } from "@/context/appearance-context";
 import { addLayer, normalizeLayers } from "@/lib/appearance/background-layers";
 import { BackgroundLayersPanel } from "./background-layers-panel";
+import { CapaFondoPanel } from "./capa-fondo-panel";
 import { FondosShadersPanel } from "./fondos-shaders-panel";
 import { FondosSetsPanel } from "./fondos-sets-panel";
 import { RedisenoFondoPanel } from "./rediseno-fondo-panel";
@@ -718,6 +719,7 @@ export function BackgroundSettings() {
     return (
         <ConClave clave={claveDeAjuste("fondo")}>
             <div className="mt-4 space-y-4">
+                <CapaFondoPanel />
                 {/* Capas de fondo: pila ordenada, opacidad, mezcla, ámbito. Va PRIMERO
                     porque es el modelo nuevo; el fondo base se elige debajo. */}
                 <BackgroundLayersPanel />

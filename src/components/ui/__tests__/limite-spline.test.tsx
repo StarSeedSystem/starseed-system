@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { EscenaSplineSegura } from "../escena-spline-segura";
+import { LimiteSpline } from "../limite-spline";
 
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
-it("una escena que no carga deja el resto en pie y vuelve sola cuando hay red", () => {
+it("una escena que no carga deja el resto en pie y vuelve sola al minuto, sin evento «online»", () => {
   vi.useFakeTimers();
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -20,11 +20,11 @@ it("una escena que no carga deja el resto en pie y vuelve sola cuando hay red", 
   render(
     <div>
       <p>sistema</p>
-      <EscenaSplineSegura respaldo={<p>fondo</p>}><Escena /></EscenaSplineSegura>
+      <LimiteSpline><Escena /></LimiteSpline>
     </div>,
   );
   expect(screen.getByText("sistema")).toBeTruthy();
-  expect(screen.getByText("fondo")).toBeTruthy();
+  expect(screen.queryByText("escena")).toBeNull();
   hayRed = true;
   act(() => { vi.advanceTimersByTime(60_000); });
   expect(screen.getByText("escena")).toBeTruthy();

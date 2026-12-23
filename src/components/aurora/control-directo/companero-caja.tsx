@@ -15,6 +15,7 @@
  */
 
 import { Check, ChevronDown, Mic, MousePointer2, Play, Repeat, Send, Settings2, ShieldAlert, ShieldCheck, Square, X } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useRef, useState, FormEvent, MouseEvent } from "react";
 import { toast } from "sonner";
@@ -25,16 +26,23 @@ import {
   ETIQUETA_MODO,
   EVENTO_AJUSTES_CONTROL,
   NOTA_MODO,
+  URL_BASE_POR_DEFECTO,
   leerAjustesControl,
+  leerUrlsBase,
   receptoresSinConsentimiento,
   type AjustesControlDirecto,
   tipoDestinoDe,
 } from "@/lib/control-directo/perfil";
-import { NADA_SALE, queSeEnvia, type CapaUsada } from "@/lib/control-directo/privacidad";
+import { NADA_SALE, queSeEnvia, urlPermitida, type CapaUsada } from "@/lib/control-directo/privacidad";
 import type { ModoCompuerta } from "@/lib/control-directo/compuerta";
+import type { OidoLive } from "@/lib/control-directo/live";
 import { colorDe } from "@/lib/neurons/color-publico";
 import { HistorialControl, sesionEnMemoria } from "./historial";
+import type { LiveOrbeProps } from "./live-orbe";
 import { TareasCaja } from "./tareas-caja";
+
+/** «Hablar y mirar» se carga al abrir la caja. Si no llega (sin red), la caja sigue entera sin ese botón. */
+const LiveOrbe = dynamic<LiveOrbeProps>(() => import("./live-orbe").then((m) => m.LiveOrbe).catch(() => () => null), { ssr: false });
 
 const ETIQUETA_VEREDICTO: Record<LineaPlanUI["veredicto"], { texto: string; clase: string }> = {
   permitir: { texto: "haría", clase: "border-emerald-400/40 bg-emerald-500/15 text-emerald-100" },
@@ -95,8 +103,9 @@ async function sondearPlanificador(url: string): Promise<boolean> {
     const r = await fetch(`${url}/models`, { signal: AbortSignal.timeout(800) });
     if (!r.ok) return false;
     const { data } = (await r.json()) as { data?: Array<{ id?: string }> };
-    const { MODELO_LOCAL_POR_DEFECTO } = await import("@/lib/control-directo/planificador");
-    return !!data?.length && (!url.includes(":11434") || data.some((m) => m.id === MODELO_LOCAL_POR_DEFECTO));
+    const { MODELO_LOCAL_POR_DEFECTO, urlBaseValida } = await import("@/lib/control-directo/planificador");
+    const ollama = leerUrlsBase(urlBaseValida).ollama || URL_BASE_POR_DEFECTO.ollama;
+    return !!data?.length && (url !== ollama || data.some((m) => m.id === MODELO_LOCAL_POR_DEFECTO));
   } catch {
     return false;
   }
@@ -106,13 +115,16 @@ async function sondearPlanificador(url: string): Promise<boolean> {
 async function hayPlanificadorReal(a: AjustesControlDirecto, sondear: (url: string) => Promise<boolean>): Promise<boolean> {
   const soloLocal = a.privacidad.soloLocal || a.capas.planificador === "local";
   if (!soloLocal && navigator.onLine) return true;
-  const [{ ESPECS_LOCALES_POR_DEFECTO, resolverEspec }, { revisarCapas }] = await Promise.all([
+  const [{ ESPECS_LOCALES_POR_DEFECTO, resolverEspec, urlBaseValida }, { revisarCapas }] = await Promise.all([
     import("@/lib/control-directo/planificador"),
     import("@/lib/control-directo/diagnostico"),
   ]);
+  const urls = leerUrlsBase(urlBaseValida);
+  // Aquí solo cuenta lo que está en este aparato: una dirección de fuera ni se sondea.
+  const enCasa = { ...a, privacidad: { ...a.privacidad, soloLocal: true } };
   const capas = ESPECS_LOCALES_POR_DEFECTO.flatMap((spec) => {
-    const d = resolverEspec(spec).destino;
-    return d.tipo === "local" ? [{ nombre: spec, url: d.baseUrl, objetivoMs: 800 }] : [];
+    const d = resolverEspec(spec, urls).destino;
+    return d.tipo === "local" && urlPermitida(d.baseUrl, enCasa) ? [{ nombre: spec, url: d.baseUrl, objetivoMs: 800 }] : [];
   });
   const revision = await revisarCapas(capas, { transporte: { ping: (url: string) => sondear(url) }, reloj: () => Date.now() });
   return Object.values(revision).some((x) => x.responde);
@@ -125,9 +137,11 @@ export interface CompaneroCajaProps {
   confiarSinteticos?: boolean;
   /** Pruebas: cómo se comprueba que un planificador local responde. */
   sondear?: (url: string) => Promise<boolean>;
+  /** Pruebas: el oído de «Hablar y mirar» (por defecto, el de esta neurona). */
+  oidoLive?: OidoLive;
 }
 
-export function CompaneroCaja({ estado: s, controlador: c, confiarSinteticos = false, sondear = sondearPlanificador }: CompaneroCajaProps) {
+export function CompaneroCaja({ estado: s, controlador: c, confiarSinteticos = false, sondear = sondearPlanificador, oidoLive }: CompaneroCajaProps) {
   const [soloDemo, setSoloDemo] = useState(false);
   const [verHistorial, setVerHistorial] = useState(false);
   const [texto, setTexto] = useState("");
@@ -153,6 +167,15 @@ export function CompaneroCaja({ estado: s, controlador: c, confiarSinteticos = f
   }, [s.abierta]);
 
   useEffect(() => () => reconocedor.current?.stop(), []);
+
+  // Un solo micrófono a la vez: al hablar con Astraura se corta el dictado del navegador, que sí puede sacar la voz.
+  const conversando = !!s.live && s.live.estado !== "cerrado";
+  useEffect(() => {
+    if (!conversando) return;
+    setDictada(false);
+    if (reconocedor.current) reconocedor.current.onresult = null;
+    reconocedor.current?.stop();
+  }, [conversando]);
 
   // Sin planificador real se dice siempre. Se revisa al abrir, al acabar, al volver y al cambiar ajustes o red.
   useEffect(() => {
@@ -307,6 +330,11 @@ export function CompaneroCaja({ estado: s, controlador: c, confiarSinteticos = f
         </div>
       )}
 
+      {/* Fuera de la zona que se desplaza: «Parar» queda siempre a la vista. */}
+      <div className="shrink-0 px-3.5 pt-2.5">
+        <LiveOrbe estado={s} controlador={c} oido={oidoLive} confiarSinteticos={confiarSinteticos} />
+      </div>
+
       <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto px-3.5 pb-3.5 pt-2.5">
         {soloDemo && (
           <div role="region" aria-label="Oferta de modelo real" className="space-y-2 rounded-xl border border-amber-400/40 bg-amber-500/10 p-2.5 text-[11.5px] leading-snug">
@@ -410,7 +438,7 @@ export function CompaneroCaja({ estado: s, controlador: c, confiarSinteticos = f
           <button
             type="button"
             onClick={dictar}
-            disabled={!puedeDictar || s.corriendo}
+            disabled={!puedeDictar || s.corriendo || conversando}
             aria-pressed={escuchando}
             aria-label={escuchando ? "Dejar de escuchar" : "Mantén para hablar"}
             title={puedeDictar ? "Dictar la petición" : "Este navegador no deja dictar aquí: escribe la petición"}

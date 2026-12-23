@@ -3,7 +3,7 @@
 import React, { Suspense, forwardRef, useEffect, useRef, useImperativeHandle } from "react";
 import Spline from "@splinetool/react-spline";
 import { Application } from "@splinetool/runtime";
-import { EscenaSplineSegura } from "@/components/ui/escena-spline-segura";
+import { LimiteSpline } from "@/components/ui/limite-spline";
 import { gobernarFondoSpline } from "@/lib/perf/fondo-vivo";
 
 export interface SplineBackgroundProps {
@@ -128,16 +128,16 @@ export const SplineBackground = forwardRef<Application | null, SplineBackgroundP
 
     return (
         <div className={`absolute inset-0 -z-10 overflow-hidden ${className}`}>
-            <EscenaSplineSegura respaldo={<div className="absolute inset-0" style={{ backgroundColor: fallbackColor, transition: 'opacity 0.5s' }} />}>
-            <Suspense fallback={<div className="absolute inset-0" style={{ backgroundColor: fallbackColor, transition: 'opacity 0.5s' }} />}>
-                <Spline
-                    scene={url}
-                    onLoad={handleLoad}
-                    className="w-full h-full pointer-events-none"
-                    style={{ pointerEvents: 'none' }}
-                />
-            </Suspense>
-            </EscenaSplineSegura>
+            <LimiteSpline>
+                <Suspense fallback={<div className="absolute inset-0" style={{ backgroundColor: fallbackColor, transition: 'opacity 0.5s' }} />}>
+                    <Spline
+                        scene={url}
+                        onLoad={handleLoad}
+                        className="w-full h-full pointer-events-none"
+                        style={{ pointerEvents: 'none' }}
+                    />
+                </Suspense>
+            </LimiteSpline>
             {/* Máscara que cubre el logotipo "Built with Spline" (esquina inferior
                 derecha) por si el runtime lo reinyecta dentro de su shadow DOM y
                 la limpieza por selector no lo alcanza. Funde con el fondo. */}
