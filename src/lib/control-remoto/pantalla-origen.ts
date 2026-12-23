@@ -26,6 +26,7 @@ import { leerSonda, motivoMalla } from "./modo-pantalla";
 import { marcarOcupado } from "@/lib/actualizaciones/momento-navegador";
 import { añadirCuadro, añadirAcuse, actualizarMedio, calcularMetricas, EstadoCalidad, lineaRegistro, marcarRegistro, tocaRegistro, type AcuseOrden, type CuadroRecibido, type MetricasCalidad, type TipoMedio, INTERVALO_REGISTRO_MS } from "./calidad";
 import { instantaneaMedio } from "./medio-estado";
+import { CANAL_MOVIMIENTO } from "./entrada-rapida"; // CTL1223A
 
 export const LADO_MAX_DEFECTO = 1280;
 export const CALIDAD_DEFECTO = 60;
@@ -72,6 +73,7 @@ export function abytes(x: unknown): Uint8Array | null {
 // ── lo que se inyecta (en las pruebas son falsos) ────────────────────────────────────────────
 
 export interface CanalLike {
+    label?: string;
     readyState?: string;
     onmessage: ((e: { data: unknown }) => void) | null;
     onclose: (() => void) | null;
@@ -149,6 +151,8 @@ interface Activa {
     pintor: Pintor;
     peer: PeerLike | null;
     canal: CanalLike | null;
+    /** CTL1223A: el canal sin reenvíos de los movimientos; sus órdenes pasan por la misma puerta. */
+    canalMovimiento: CanalLike | null;
     fuente: FuenteReal;
     /** CTL1118F: lo que dijo `control_pantalla_iniciar` (para contestar a un «mantener» sin reabrir nada). */
     ancho: number;
@@ -311,6 +315,7 @@ export class OrigenPantalla {
             pintor: this.d.crearPintor(),
             peer: null,
             canal: null,
+            canalMovimiento: null,
             fuente,
             ancho,
             alto,
@@ -373,6 +378,7 @@ export class OrigenPantalla {
             // espera ese cuadro hasta 30 s en vez de dar la pantalla por perdida). Con el cuadro ya servido no se manda nada: lo de siempre.
             ...(r.estado === "iniciandose" ? { estado: "iniciandose" as const } : {}),
             webrtc,
+            canal_movimiento: true, // CTL1223A: este lado distingue los dos canales
             capacidades: esObjeto(capacidades) ? capacidades : null,
         };
     }
@@ -822,9 +828,10 @@ export class OrigenPantalla {
             canal.close();
             return;
         }
-        a.canal = canal;
+        const cual = canal.label === CANAL_MOVIMIENTO ? "canalMovimiento" : "canal"; // CTL1223A
+        a[cual] = canal;
         canal.onclose = () => {
-            if (a.canal === canal) a.canal = null;
+            if (a[cual] === canal) a[cual] = null;
         };
         canal.onmessage = (e) => {
             const t = e.data;
@@ -844,7 +851,7 @@ export class OrigenPantalla {
                 const r = await this.d.recibirSobre(sobre);
                 const tAcuse = this.d.ahora();
                 try {
-                    if (!a.parado && a.canal === canal) canal.send(JSON.stringify(r));
+                    if (!a.parado && a[cual] === canal) canal.send(JSON.stringify(r));
                 } catch {
                     /* el canal se cerró: la orden ya se cumplió o se rechazó y quedó en el registro */
                 }
@@ -930,6 +937,7 @@ export class OrigenPantalla {
         this.d.anotar(`pantalla parada motivo=${RE_MOTIVO.test(motivo) ? motivo : "parada"} cuadros=${a.cuadros}`);
         try {
             a.canal?.close();
+            a.canalMovimiento?.close();
         } catch {
             /* ya cerrado */
         }

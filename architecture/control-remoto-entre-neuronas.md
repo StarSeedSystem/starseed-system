@@ -681,3 +681,14 @@ Alex (18-11, literal): «hice pruebas en la 53 tratando de controlar esta mac de
 - `leer-estacion` (ver): id, privada, canales abiertos por tipo, oyentes y si ya se oyó al anfitrión. `salir-estacion` (controlar).
 - Ni las respuestas ni el registro llevan el enlace: el de una privada lleva su clave. En pausa local las tres quedan frenadas (no están en `ORDENES_QUE_PASAN_EN_PAUSA`).
 - Las usa la orden `prueba-estacion` del banco (`src/lib/banco-llamadas/estacion-banco.ts`).
+
+## CTL1223A · control más fluido, solo web (23-12)
+
+Primera etapa de lo aprovechable de [tailremote](https://github.com/LewisOrton/tailremote) (AGPL-3.0). Se toman las ideas; el código es propio.
+
+- **Segundo canal de datos `movimiento`** (`ordered: false`, `maxRetransmits: 0`) para los trozos intermedios de un arrastre: mismos dedos, abajo antes y después. Apoyar, levantar, teclas, texto, volumen y brillo siguen por `entrada`. El aparato lo anuncia con `canal_movimiento: true` en la respuesta de `pantalla-iniciar`; sin ese campo no se crea, porque un aparato anterior lo confundiría con el primero.
+- **La puerta no cambia:** mismas firmas, `seq`, nonce, sesión y nivel. Como lo nativo rechaza un `seq` menor que el último cumplido, un movimiento solo usa el canal nuevo si ninguna orden fiable espera su acuse. Uno rechazado por viejo no se repite.
+- **Asiento:** si el último movimiento queda sin acuse y no sale nada detrás, su posición se repite por el canal fiable. Con pérdidas, el recorrido puede perder puntos intermedios (quedan unidos en línea recta), nunca el final.
+- **Espera del vídeo** (`bufer-video.ts`): mínimo de 0, 30 o 50 ms según la ida y vuelta. El navegador lo sube solo si la red llega a saltos. Registro: `control-video paso=bufer`.
+- **Vídeo congelado** (`vigia-video.ts`): si llegan cuadros y el elemento no los pinta en 3 s, se vuelve a enganchar el flujo (3 veces como mucho). No reabre la sesión: en Android obligaría a aceptar otra vez la pantalla.
+- **Sin medir en aparatos.** No cambia los cuadros por segundo: ese límite está en la captura JPEG nativa (etapa 2, sin aprobar).

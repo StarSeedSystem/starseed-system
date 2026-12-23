@@ -16,6 +16,7 @@ import { GestorToque } from "./gestor-toque";
 import { trocear } from "./texto";
 import { SelectorFuente } from "./selector-fuente";
 import { rotuloVia } from "@/lib/control-remoto/cuadro-malla";
+import { VigiaVideo } from "@/lib/control-remoto/vigia-video";
 import {
     ESPERA_PRIMER_CUADRO_MS,
     SILENCIO_CUADRO_MS,
@@ -266,6 +267,29 @@ function Pantalla({ p, activo, gestor }: { p: PropsVentanaControl; activo: boole
         if (p.flujo) void v.play?.().catch?.(() => undefined);
     }, [p.flujo, p.lienzo]);
 
+    // CTL1223A: llegan cuadros pero el vídeo no los pinta → se vuelve a enganchar el flujo, sin tocar la sesión.
+    const fpsRef = useRef(0);
+    fpsRef.current = p.estado === "en-vivo" ? (p.fps ?? 0) : 0;
+    const [congelado, setCongelado] = useState(false);
+    useEffect(() => {
+        setCongelado(false);
+        const flujo = p.flujo;
+        if (!flujo || p.lienzo) return;
+        const vigia = new VigiaVideo();
+        const i = setInterval(() => {
+            const v = video.current;
+            if (!v) return;
+            const pintados = v.getVideoPlaybackQuality?.().totalVideoFrames;
+            const r = vigia.mirar({ ahora: Date.now(), fps: fpsRef.current, pintados: typeof pintados === "number" ? pintados : null, oculta: document.hidden });
+            setCongelado(r === "rendido");
+            if (r !== "reenganchar") return;
+            v.srcObject = null;
+            v.srcObject = flujo;
+            void v.play?.().catch?.(() => undefined);
+        }, 1000);
+        return () => clearInterval(i);
+    }, [p.flujo, p.lienzo]);
+
     /** Caja de la imagen en coordenadas del cliente, medida en el momento (la ventana se mueve). */
     const imagenCliente = useCallback((): Caja => {
         const r = caja.current?.getBoundingClientRect();
@@ -340,7 +364,7 @@ function Pantalla({ p, activo, gestor }: { p: PropsVentanaControl; activo: boole
     };
     const alPerder = (e: React.PointerEvent<HTMLDivElement>) => gestor.levantar(clave(e));
 
-    const mensaje = mensajeSobrePantalla(p);
+    const mensaje = mensajeSobrePantalla(p) ?? (congelado ? "La imagen llega, pero esta ventana no consigue pintarla. Ciérrala y vuelve a abrirla." : null);
 
     return (
         <div
