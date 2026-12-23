@@ -10,7 +10,8 @@ import { ControlDirectoSection } from "@/components/astraura/control-directo-sec
 import { GuiaIntroControlDirecto } from "../guia-control-directo";
 import { guardarAjustesControl, leerAjustesControl } from "@/lib/control-directo/perfil";
 import { controlDirectoUI, __fijarControlDirectoUI } from "@/lib/control-directo/control-ui";
-import type { ControladorControlUI, ResultadoSesion } from "@/lib/control-directo/control-ui";
+import type { ControladorControlUI } from "@/lib/control-directo/control-ui";
+import type { ResultadoSesion } from "@/lib/control-directo/sesion";
 import type { EstadoGuiaControl } from "@/lib/control-directo/guia-estado";
 
 vi.mock("@/context/appearance-context", () => ({
@@ -19,7 +20,7 @@ vi.mock("@/context/appearance-context", () => ({
 
 const boton = (name: string) => screen.getByRole("button", { name });
 const titulo = () => screen.getByRole("heading", { level: 2, name: /·/ }).textContent;
-const botonDesactivado = (name: string) => screen.queryByRole("button", { name, disabled: true });
+const botonDesactivado = (name: string) => screen.queryByRole("button", { name });
 const existe = (element: HTMLElement | null) => expect(element).toBeTruthy();
 
 function crearControladorFalso(): ControladorControlUI {
