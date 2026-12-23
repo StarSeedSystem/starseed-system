@@ -130,6 +130,12 @@ def rama_pedida(tid, fecha_aaaammdd):
     return "nube/cc-%s/ola/%s" % (fecha_aaaammdd, tid)
 
 
+def rama_parada(tid, ahora):
+    """(CAP1222D) La rama con la que una sesión avisa de que no puede empezar. Una por lanzamiento, y fuera de `nube/`:
+    ahí `traer_nube` la tomaría por trabajo; bajo `claude/` ni Vercel ni la CI la compilan."""
+    return "claude/parada/cc-%d/%s" % (int(ahora), tid)
+
+
 def orden_cli(modelo, descripcion):
     """La orden exacta: `--cloud` toma un valor opcional, así que va la última con su descripción."""
     modelo = str(modelo or "").strip()
@@ -140,7 +146,7 @@ def orden_cli(modelo, descripcion):
     return ["claude", "--model", nivelador_claude.id_modelo(modelo), "--cloud", descripcion]
 
 
-def brief(plantilla, tarea, fecha):
+def brief(plantilla, tarea, fecha, parada=""):
     """Sustituye {ID}, {TITULO}, {FECHA}, {ARCHIVOS} y, la última, {PROMPT}: las llaves que traiga
     el prompt de la tarea no se tocan."""
     tarea = tarea if isinstance(tarea, dict) else {}
@@ -149,7 +155,7 @@ def brief(plantilla, tarea, fecha):
         archivos = [archivos]
     texto = str(plantilla or "")
     for clave, valor in (("{ID}", tarea.get("id") or ""), ("{TITULO}", tarea.get("titulo") or ""),
-                         ("{FECHA}", fecha), ("{ARCHIVOS}", ", ".join(str(a) for a in archivos))):
+                         ("{FECHA}", fecha), ("{PARADA}", parada), ("{ARCHIVOS}", ", ".join(str(a) for a in archivos))):
         texto = texto.replace(clave, str(valor))
     return texto.replace("{PROMPT}", str(tarea.get("prompt") or ""))
 
@@ -185,7 +191,7 @@ def abiertas(registro):
 
 
 def seguir(registro, ramas_remotas, progreso, ahora, gracia_h=8):
-    """{tarea: «traer» | «devolver» | «esperar» | «olvidar»} por cada sesión abierta del registro."""
+    """{tarea: «traer» | «parada» | «devolver» | «esperar» | «olvidar»} por cada sesión abierta del registro."""
     salida = {}
     for s in abiertas(registro):
         tid = str(s["tarea"])
@@ -193,6 +199,8 @@ def seguir(registro, ramas_remotas, progreso, ahora, gracia_h=8):
             salida[tid] = "olvidar"
         elif s.get("rama_pedida") in ramas_remotas:
             salida[tid] = "traer"
+        elif s.get("rama_parada") and s["rama_parada"] in ramas_remotas:
+            salida[tid] = "parada"
         elif ahora - float(s.get("t") or 0) > gracia_h * 3600:
             salida[tid] = "devolver"
         else:
@@ -248,10 +256,17 @@ def _t(h):
 
 
 def bloqueadas_por_historial(historial, ahora, repetir_h=REPETIR_TRAS_H, maximo=MAX_LANZAMIENTOS_TAREA):
-    """Ids que NO se relanzan: lanzadas hace menos de `repetir_h` horas o ya `maximo` veces."""
-    por_tarea = {}
+    """Ids que NO se relanzan: lanzadas hace menos de `repetir_h` horas o ya `maximo` veces.
+
+    (CAP1222D) El primer lanzamiento que acabó en parada (le faltaba una pieza y no escribió nada) no cuenta."""
+    por_tarea, perdonadas = {}, set()
     for h in _historial(historial):
-        por_tarea.setdefault(str(h["tarea"]), []).append(_t(h))
+        tid = str(h["tarea"])
+        por_tarea.setdefault(tid, [])
+        if h.get("parada") and tid not in perdonadas:
+            perdonadas.add(tid)
+            continue
+        por_tarea[tid].append(_t(h))
     return {tid for tid, ts in por_tarea.items()
             if len(ts) >= maximo or any(ahora - t < repetir_h * 3600 for t in ts)}
 
@@ -294,6 +309,31 @@ def _dependencia_cumplida(tid, progreso, vistas):
     return vistas[tid]
 
 
+def dependencias_de(colas):
+    """PURA (CAP1222D). {id: dependencias} sumando TODAS las colas donde sale la tarea. Las colas de relevo la copian
+    con `depende: []`: mirando solo la más reciente, NEN1222E y FFL1222A salieron el 22-12 sin su pieza."""
+    salida = {}
+    for _nombre, tareas in colas:
+        for t in tareas or []:
+            if isinstance(t, dict) and t.get("id"):
+                d = t.get("depende") or []
+                salida.setdefault(str(t["id"]), set()).update(str(x) for x in ([d] if isinstance(d, str) else d))
+    return salida
+
+
+def faltan_en_github(depende, progreso, sin_publicar, en_main):
+    """PURA (CAP1222D). Dependencias que una sesión en la nube no encontraría: clona el main de GitHub, no el de la Mac.
+    `sin_publicar` y `en_main`: asuntos de los commits de la Mac que GitHub aún no tiene, y de todo el main de la Mac."""
+    faltan = []
+    for tid in sorted(depende or ()):
+        busca = re.compile(r"(?<![A-Za-z0-9-])%s(?![A-Za-z0-9-])" % re.escape(tid)).search
+        e = (progreso or {}).get(tid)
+        de_la_nube = isinstance(e, dict) and e.get("medio") == "nube"
+        if any(busca(a) for a in sin_publicar) or (de_la_nube and not any(busca(a) for a in en_main)):
+            faltan.append(tid)
+    return faltan
+
+
 def candidatas(colas, progreso, registro, historial=None, ahora=None):
     """Tareas que el carril puede tomar, en su orden: [(tarea, nombre de la cola)].
 
@@ -303,7 +343,7 @@ def candidatas(colas, progreso, registro, historial=None, ahora=None):
     ≥ 3 archivos, ya fallidas y, al final, antigüedad en su cola."""
     progreso = progreso if isinstance(progreso, dict) else {}
     vistas, en_registro, filas = set(), {str(s["tarea"]) for s in _sesiones(registro)}, []
-    dependencias = {}
+    dependencias, depende_de = {}, dependencias_de(colas)
     if historial is not None:
         en_registro |= bloqueadas_por_historial(historial, ahora if ahora is not None else 0.0)
     for nombre, tareas in colas:
@@ -325,10 +365,7 @@ def candidatas(colas, progreso, registro, historial=None, ahora=None):
             # (1103 · Z) Los sueños (`tipo: analisis`) son para los modelos gratuitos: nunca una sesión de Claude.
             if str(t.get("tipo") or "").strip().lower() == "analisis":
                 continue
-            depende = t.get("depende") or []
-            if isinstance(depende, str):
-                depende = [depende]
-            if any(not _dependencia_cumplida(str(d), progreso, dependencias) for d in depende):
+            if any(not _dependencia_cumplida(d, progreso, dependencias) for d in depende_de[tid]):
                 continue
             if capaz:
                 t = dict(t, alta_capacidad=True)  # piden un escritor capaz: `modelo_para` les da Opus

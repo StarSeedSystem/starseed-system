@@ -106,6 +106,18 @@ def anotar_historial(fila):
                            ensure_ascii=False) + "\n")
 
 
+def marcar_parada(sesion):
+    """(CAP1222D) Anota en el historial que esa sesión no pudo empezar: la tarea se puede relanzar sin esperar 24 h."""
+    filas = leer_historial()
+    if not sesion or not any(h.get("sesion") == sesion for h in filas):
+        return
+    tmp = "%s.tmp-%d" % (HISTORIAL, os.getpid())
+    with open(tmp, "w", encoding="utf-8") as f:
+        for h in filas:
+            f.write(json.dumps(dict(h, parada=True) if h.get("sesion") == sesion else h, ensure_ascii=False) + "\n")
+    os.replace(tmp, HISTORIAL)
+
+
 def max_dia():
     try:
         return max(0, int(os.environ.get("STARSEED_ALTA_NUBE_DIA") or L.MAX_LANZAMIENTOS_DIA))
@@ -224,11 +236,26 @@ def sesion_cli_real():
 
 
 def ramas_remotas_real():
-    r = subprocess.run(["git", "ls-remote", "origin", "refs/heads/nube/cc-*"], cwd=traer_nube.RAIZ,
+    r = subprocess.run(["git", "ls-remote", "origin", "refs/heads/nube/cc-*", "refs/heads/claude/parada/*"], cwd=traer_nube.RAIZ,
                        capture_output=True, text=True, timeout=120)
     if r.returncode != 0:
         raise RuntimeError("git ls-remote falló: %s" % (r.stderr or "").strip()[:200])
     return ramas_de_ls_remote(r.stdout)
+
+
+def asuntos_main_real():
+    """(sin publicar, todo main): asuntos de los commits de la Mac, o None si git no contesta."""
+    def asuntos(*rango):
+        r = subprocess.run(["git", "log", "--format=%s"] + list(rango), cwd=traer_nube.RAIZ, capture_output=True,
+                           text=True, timeout=60)
+        if r.returncode != 0:
+            raise RuntimeError((r.stderr or "").strip()[:200])
+        return r.stdout.splitlines()
+
+    try:
+        return asuntos("origin/main..main"), asuntos("-n", "4000", "main")
+    except (OSError, RuntimeError, subprocess.TimeoutExpired):
+        return None
 
 
 def ramas_de_ls_remote(texto):
@@ -252,7 +279,8 @@ def _lanzar_una(t, cola, modelo, ahora, seco, lanzador, decir, reservada=False):
     tid = str(t["id"])
     fecha = fecha_de(ahora)
     rama = L.rama_pedida(tid, fecha)
-    texto = L.brief(plantilla(), t, fecha)
+    parada = L.rama_parada(tid, ahora)
+    texto = L.brief(plantilla(), t, fecha, parada)
     ruta_brief = os.path.join(BRIEFS, tid + ".md")
     os.makedirs(BRIEFS, exist_ok=True)
     with open(ruta_brief, "w", encoding="utf-8") as f:
@@ -288,7 +316,7 @@ def _lanzar_una(t, cola, modelo, ahora, seco, lanzador, decir, reservada=False):
         decir("%s: no salió ninguna sesión del CLI; vuelve a pendiente" % tid)
         return None
     fila = {"tarea": tid, "sesion": sesion["sesion"], "url": sesion["url"], "titulo": sesion["titulo"],
-            "rama_pedida": rama, "modelo": modelo, "coste_usd": coste, "t": ahora, "cola": cola}
+            "rama_pedida": rama, "rama_parada": parada, "modelo": modelo, "coste_usd": coste, "t": ahora, "cola": cola}
     reg = leer_registro()
     reg["sesiones"].append(fila)
     _escribir_json(REGISTRO, reg)
@@ -386,7 +414,7 @@ def _preguntar(detalle, gasto):
 
 
 def lanzar(ids=None, modelo=None, seco=False, auto=False, maximo=None, ahora=None,
-           lanzador=lanzador_real, decir=print, fuera_de_otros=None, sesion_cli=None):
+           lanzador=lanzador_real, decir=print, fuera_de_otros=None, sesion_cli=None, asuntos=None):
     """Lanza las tareas pedidas (o las que elige `--auto`). Devuelve las filas anotadas.
 
     (2026-11-02, SUP0211S) En automático, antes de elegir nada se pregunta si el CLI tiene sesión de
@@ -433,6 +461,19 @@ def lanzar(ids=None, modelo=None, seco=False, auto=False, maximo=None, ahora=Non
                 decir("no lanzo en automático: sin la foto de la tanda de la Mac")
                 return []
             cands = [c for c in L.candidatas(lista, progreso, reg, historial, ahora) if str(c[0].get("id")) not in fuera]
+            if asuntos is None and lanzador is lanzador_real:
+                asuntos = asuntos_main_real
+            commits = asuntos() if asuntos else None
+            if commits:
+                depende_de, listas = L.dependencias_de(lista), []
+                for c in cands:
+                    tid = str(c[0]["id"])
+                    faltan = L.faltan_en_github(depende_de.get(tid), progreso, *commits)
+                    if faltan:
+                        decir("%s: espera a que se publique %s (la sesión clona GitHub)" % (tid, ", ".join(faltan)))
+                    else:
+                        listas.append(c)
+                cands = listas
             # (1103 · U) Potenciado: el presupuesto de hoy es lo gastado MÁS todo lo que queda sobre la reserva.
             plan = L.elegir_auto(cands, vivas, tope, (hoy + gastado) if pot else hoy, gastado, maximo,
                                  lanzadas_hoy=lanzadas_hoy, max_dia=dia_tope)
@@ -497,6 +538,10 @@ def seguir(aplicar=False, ahora=None, ramas=ramas_remotas_real, traer=traer_real
         s = por_tarea[tid]
         if accion == "traer":
             cambios[tid] = {"estado": "pendiente", "medio": "", "nota": "traída del carril en la nube (%s)" % s.get("url")}
+        elif accion == "parada":
+            cambios[tid] = {"estado": "pendiente", "medio": "",
+                            "nota": "la sesión en la nube no pudo empezar (%s)" % s.get("url")}
+            marcar_parada(s.get("sesion"))
         elif accion == "devolver":
             horas = int((ahora - float(s.get("t") or 0)) // 3600) if s.get("t") else None
             cambios[tid] = {"estado": "pendiente", "medio": "",
@@ -514,8 +559,8 @@ def seguir(aplicar=False, ahora=None, ramas=ramas_remotas_real, traer=traer_real
         accion = acciones.get(tid) if not s.get("final") else None
         if accion == "olvidar":
             continue
-        if accion in ("traer", "devolver"):
-            s = dict(s, final="traida" if accion == "traer" else "devuelta", t_final=ahora)
+        if accion in ("traer", "parada", "devolver"):
+            s = dict(s, final={"traer": "traida", "parada": "parada"}.get(accion, "devuelta"), t_final=ahora)
         nuevas.append(s)
     reg["sesiones"] = nuevas
     _escribir_json(REGISTRO, reg)
