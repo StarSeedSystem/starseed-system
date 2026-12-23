@@ -1,0 +1,12 @@
+#!/bin/sh
+# correr <archivo>: abre el archivo y avisa a la página (por la segunda línea serie) de cómo acabó y qué cambió.
+# Compara huellas y no fechas: la carpeta compartida lleva el reloj del navegador, no el de este Linux.
+huellas() { find /host -type f ! -name python.sqsh -exec md5sum {} + 2>/dev/null; }
+huellas > /tmp/.antes
+abrir "$@"
+c=$?
+{
+  huellas | awk 'NR == FNR { antes[$0]; next } !($0 in antes) { print "@archivo " substr($0, 41) }' /tmp/.antes -
+  echo "@fin $c"
+} > /dev/ttyS1
+exit $c

@@ -1,0 +1,288 @@
+{
+  "ola": "Ola CMP1223 · programas de otros sistemas",
+  "fecha": "2026-12-23",
+  "principio": "Un programa hecho para otro sistema se abre con el motor más ligero que haya en ese aparato. El Linux integrado viene en todas las versiones; los demás se usan si la persona los instala. Mismo contrato de fichas que las tandas 1025–1222.",
+  "decisiones": [
+    "Ninguna ficha se preinstala: el Linux integrado ya viene dentro del OS y los demás se instalan en el sistema.",
+    "apple/container, dockur/windows y budtmo/docker-android ya tenían ficha: no se duplican.",
+    "De los programas GPL solo se usa su orden de terminal; el Linux integrado reparte su receta de construcción y los enlaces a sus fuentes (public/otros-sistemas/LICENCIAS.txt).",
+    "WSA-Next no entra: depende de piezas de Microsoft sin mantenimiento."
+  ],
+  "licencias_verificadas": {
+    "copy/v86": "BSD-2-Clause (archivo de licencia del repo en 3d290f2, leído el 2026-12-23)",
+    "containers/podman": "Apache-2.0 (archivo de licencia del repo en v6.2.1, leído el 2026-12-23)",
+    "wine-mirror/wine": "LGPL-2.1-or-later (archivo de licencia del repo en 8233e7e, leído el 2026-12-23)",
+    "waydroid/waydroid": "GPL-3.0 (archivo de licencia del repo en 1.6.3, leído el 2026-12-23)",
+    "brunodev85/winlator": "LGPL-2.1 (archivo de licencia del repo en v11.3.0, leído el 2026-12-23)",
+    "danoon2/Boxedwine": "GPL-2.0 (archivo de licencia del repo en 3835636, leído el 2026-12-23)"
+  },
+  "paquetes": [
+    {
+      "id": "lib-copy-v86",
+      "repo": "copy/v86",
+      "nombre": "v86",
+      "titulo": "Un PC completo dentro de la página, en WebAssembly",
+      "kind": "tool",
+      "icono": "Terminal",
+      "grupo": "compatibilidad",
+      "canal": "commits",
+      "licencia": "BSD-2-Clause",
+      "version_actual": "3d290f2",
+      "fecha_version": "2026-11-27",
+      "estado": "activo",
+      "actividad": "Repo leído el 2026-12-23 · 3d290f2 (2026-11-27) · BSD-2-Clause",
+      "area": [
+        "compatibilidad",
+        "apps",
+        "libreria",
+        "linux",
+        "webassembly"
+      ],
+      "efecto": "HERRAMIENTA-AGENTE",
+      "preinstalar": "manual",
+      "claude": false,
+      "gratis": true,
+      "gratis_motivo": "Código libre (BSD-2-Clause).",
+      "corre_aqui": true,
+      "que_es": "Emulador de un ordenador de Intel de 32 bits que corre en cualquier navegador moderno. GitHub: https://github.com/copy/v86",
+      "nota": "Es el motor del Linux integrado: viene dentro de StarSeed OS (versión 0.5.494 de npm, sin instalar nada) y abre guiones de terminal, de Python y programas de Linux de 32 bits en todos los sistemas. Está en «Programas de otros sistemas».",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace. El Linux integrado ya viene puesto y no depende de esta ficha. Emula el procesador: va bastante más lento que un contenedor y no abre programas con ventanas.",
+      "requisitos": {
+        "so": [
+          "Navegador con WebAssembly",
+          "Android",
+          "iOS",
+          "macOS",
+          "Windows",
+          "Linux"
+        ],
+        "arquitecturas": [
+          "arm64",
+          "x86_64"
+        ],
+        "ram_gb": null,
+        "vram_gb": null,
+        "fuente": "README, package.json 0.5.494 y prueba propia en Chromium."
+      }
+    },
+    {
+      "id": "lib-containers-podman",
+      "repo": "containers/podman",
+      "nombre": "Podman",
+      "titulo": "Contenedores de Linux sin servicio de fondo ni administrador",
+      "kind": "tool",
+      "icono": "Container",
+      "grupo": "compatibilidad",
+      "canal": "releases",
+      "licencia": "Apache-2.0",
+      "version_actual": "v6.2.1",
+      "fecha_version": "2026-11-24",
+      "estado": "activo",
+      "actividad": "Repo leído el 2026-12-23 · v6.2.1 (2026-11-24) · Apache-2.0",
+      "area": [
+        "compatibilidad",
+        "apps",
+        "libreria",
+        "linux",
+        "contenedores"
+      ],
+      "efecto": "HERRAMIENTA-AGENTE",
+      "preinstalar": "manual",
+      "claude": false,
+      "gratis": true,
+      "gratis_motivo": "Código libre (Apache-2.0).",
+      "corre_aqui": false,
+      "que_es": "Ejecuta programas de Linux en contenedores aislados, sin un servicio siempre encendido. GitHub: https://github.com/containers/podman",
+      "nota": "En la app de StarSeed OS para Linux abre los programas de Linux en un contenedor aparte, sin internet y con una copia del archivo.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace. Podman se instala en el aparato (en Debian y Ubuntu, «sudo apt install podman»); la app lo encuentra sola.",
+      "requisitos": {
+        "so": [
+          "Linux",
+          "macOS",
+          "Windows"
+        ],
+        "arquitecturas": [
+          "arm64",
+          "x86_64"
+        ],
+        "ram_gb": null,
+        "vram_gb": null,
+        "fuente": "README y licencia de v6.2.1."
+      }
+    },
+    {
+      "id": "lib-wine-mirror-wine",
+      "repo": "wine-mirror/wine",
+      "nombre": "Wine",
+      "titulo": "Programas de Windows en Linux y Mac sin instalar Windows",
+      "kind": "tool",
+      "icono": "AppWindow",
+      "grupo": "compatibilidad",
+      "canal": "commits",
+      "licencia": "LGPL-2.1-or-later",
+      "version_actual": "8233e7e",
+      "fecha_version": "2026-12-21",
+      "estado": "activo",
+      "actividad": "Repo leído el 2026-12-23 · 8233e7e (2026-12-21) · LGPL-2.1-or-later",
+      "area": [
+        "compatibilidad",
+        "apps",
+        "libreria",
+        "windows"
+      ],
+      "efecto": "HERRAMIENTA-AGENTE",
+      "preinstalar": "manual",
+      "claude": false,
+      "gratis": true,
+      "gratis_motivo": "Código libre (LGPL-2.1-or-later).",
+      "corre_aqui": false,
+      "que_es": "Traduce lo que un programa de Windows pide a lo que entiende Linux o Mac. No es un emulador ni necesita una copia de Windows. GitHub: https://github.com/wine-mirror/wine",
+      "nota": "En la app de StarSeed OS para Mac y Linux abre archivos .exe y .msi con una carpeta de Windows propia para cada programa.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace. Wine se instala en el aparato. No aísla el programa de tus archivos: abre solo lo que conozcas. Muchos programas funcionan, no todos.",
+      "requisitos": {
+        "so": [
+          "Linux",
+          "macOS"
+        ],
+        "arquitecturas": [
+          "x86_64",
+          "arm64 con Rosetta (Mac)"
+        ],
+        "ram_gb": null,
+        "vram_gb": null,
+        "fuente": "LICENSE del espejo oficial en GitHub y guía de WineHQ."
+      }
+    },
+    {
+      "id": "lib-waydroid-waydroid",
+      "repo": "waydroid/waydroid",
+      "nombre": "Waydroid",
+      "titulo": "Android completo dentro de un Linux",
+      "kind": "tool",
+      "icono": "Boxes",
+      "grupo": "compatibilidad",
+      "canal": "releases",
+      "licencia": "GPL-3.0",
+      "version_actual": "1.6.3",
+      "fecha_version": "2026-05-28",
+      "estado": "activo",
+      "actividad": "Repo leído el 2026-12-23 · 1.6.3 (2026-05-28) · GPL-3.0",
+      "area": [
+        "compatibilidad",
+        "apps",
+        "libreria",
+        "android",
+        "contenedores"
+      ],
+      "efecto": "HERRAMIENTA-AGENTE",
+      "preinstalar": "manual",
+      "claude": false,
+      "gratis": true,
+      "gratis_motivo": "Código libre (GPL-3.0).",
+      "corre_aqui": false,
+      "que_es": "Corre Android en un contenedor que comparte el núcleo de tu Linux, así que va casi a velocidad completa. GitHub: https://github.com/waydroid/waydroid",
+      "nota": "En la app de StarSeed OS para Linux instala y abre archivos .apk.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace. Waydroid se instala en el aparato y necesita un escritorio Wayland. StarSeed OS solo lo llama: no incluye su código.",
+      "requisitos": {
+        "so": [
+          "Linux con Wayland"
+        ],
+        "arquitecturas": [
+          "arm64",
+          "x86_64"
+        ],
+        "ram_gb": null,
+        "vram_gb": null,
+        "fuente": "README y licencia de 1.6.3."
+      }
+    },
+    {
+      "id": "lib-brunodev85-winlator",
+      "repo": "brunodev85/winlator",
+      "nombre": "Winlator",
+      "titulo": "Programas de Windows en teléfonos Android potentes",
+      "kind": "tool",
+      "icono": "AppWindow",
+      "grupo": "compatibilidad",
+      "canal": "releases",
+      "licencia": "LGPL-2.1",
+      "version_actual": "v11.3.0",
+      "fecha_version": "2026-11-02",
+      "estado": "activo",
+      "actividad": "Repo leído el 2026-12-23 · v11.3.0 (2026-11-02) · LGPL-2.1",
+      "area": [
+        "compatibilidad",
+        "apps",
+        "libreria",
+        "windows",
+        "android"
+      ],
+      "efecto": "HERRAMIENTA-AGENTE",
+      "preinstalar": "manual",
+      "claude": false,
+      "gratis": true,
+      "gratis_motivo": "Código libre (LGPL-2.1).",
+      "corre_aqui": false,
+      "que_es": "App de Android que junta Wine y Box64 para abrir programas y juegos de Windows. GitHub: https://github.com/brunodev85/winlator",
+      "nota": "StarSeed OS la recomienda en Android cuando el archivo es de Windows.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace. Es una app aparte: se instala desde su página y el archivo se abre desde ella, no desde StarSeed OS.",
+      "requisitos": {
+        "so": [
+          "Android 9+"
+        ],
+        "arquitecturas": [
+          "arm64"
+        ],
+        "ram_gb": null,
+        "vram_gb": null,
+        "fuente": "README y licencia de v11.3.0."
+      }
+    },
+    {
+      "id": "lib-danoon2-boxedwine",
+      "repo": "danoon2/Boxedwine",
+      "nombre": "Boxedwine",
+      "titulo": "Programas antiguos de Windows en el navegador",
+      "kind": "tool",
+      "icono": "AppWindow",
+      "grupo": "compatibilidad",
+      "canal": "commits",
+      "licencia": "GPL-2.0",
+      "version_actual": "3835636",
+      "fecha_version": "2026-12-22",
+      "estado": "activo",
+      "actividad": "Repo leído el 2026-12-23 · 3835636 (2026-12-22) · GPL-2.0",
+      "area": [
+        "compatibilidad",
+        "apps",
+        "libreria",
+        "windows",
+        "webassembly"
+      ],
+      "efecto": "HERRAMIENTA-AGENTE",
+      "preinstalar": "manual",
+      "claude": false,
+      "gratis": true,
+      "gratis_motivo": "Código libre (GPL-2.0).",
+      "corre_aqui": false,
+      "que_es": "Wine sobre un procesador emulado: abre programas de Windows de 16 y 32 bits, también en WebAssembly. GitHub: https://github.com/danoon2/Boxedwine",
+      "nota": "Candidato para abrir .exe antiguos dentro de StarSeed OS en cualquier sistema, también iPhone. Aún no está integrado.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace. No viene dentro de StarSeed OS: falta medir cuánto pesa y a qué velocidad va en un teléfono.",
+      "requisitos": {
+        "so": [
+          "Navegador con WebAssembly",
+          "Windows",
+          "macOS",
+          "Linux"
+        ],
+        "arquitecturas": [
+          "arm64",
+          "x86_64"
+        ],
+        "ram_gb": null,
+        "vram_gb": null,
+        "fuente": "README y licencia del repo."
+      }
+    }
+  ]
+}

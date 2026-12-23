@@ -1,0 +1,4 @@
+stty sane 2>/dev/null
+PS1="starseed:\w\$ "
+# La primera terminal avisa a la página cuando ya se puede escribir en ella.
+[ -f /tmp/.listo ] || { : > /tmp/.listo; ( (sleep 0.2; echo "@listo" > /dev/ttyS1) & ); }

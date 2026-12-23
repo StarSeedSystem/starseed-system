@@ -106,6 +106,7 @@ import { FICHAS_REPOS_1221 } from "./repos-1221";
 import { FICHAS_REPOS_1222 } from "./repos-1222";
 // (REP1222A) Magnitude: motor de IA local que reparte un modelo entre procesadores y almacenes.
 import { FICHAS_REPOS_1222B } from "./repos-1222b";
+import { FICHAS_REPOS_1223 } from "./repos-1223";
   // Tanda del 2026-12-13 (Ola LIB1213): 354 repos de la colección «programación» de Instagram.
   // Contrato en architecture. Carga perezosa: NO entra estático aquí
   // (el JSON pesa ~500 KB y no cuelga del layout raíz). Se cablea en LIB1213B:
@@ -440,6 +441,13 @@ const CORE_ROUTE_PACKAGES: LibraryPackage[] = [
     icon: "FileText", tags: ["app", "en-vivo", "documentos", "presentaciones", "colaborativo"], version: "1.0.0",
     author: "StarSeed Core", sourceRepoId: "starseed-core", free: true,
     payload: { route: "/documentos" },
+  },
+  {
+    id: "app-otros-sistemas", kind: "app", name: "Programas de otros sistemas",
+    description: "Abre en este aparato programas hechos para otro: guiones y programas de Linux sin instalar nada, y los de Windows y Android con el motor que tengas.",
+    icon: "Boxes", tags: ["app", "compatibilidad", "linux", "windows", "android", "contenedores"], version: "1.0.0",
+    author: "StarSeed Core", sourceRepoId: "starseed-core", free: true,
+    payload: { route: "/otros-sistemas" },
   },
   {
     id: "app-tablas", kind: "app", name: "Tablas de datos",
@@ -1137,6 +1145,8 @@ const LABS_PACKAGES: LibraryPackage[] = [
     ...FICHAS_REPOS_1222,
     /* ── REP1222A · Magnitude ── */
     ...FICHAS_REPOS_1222B,
+    /* ── CMP1223A · motores para programas de otros sistemas, ninguno preinstalado ── */
+    ...FICHAS_REPOS_1223,
     /* ── Tanda del 2026-12-13 (Ola LIB1213): 354 repos de la colección «programación» de Instagram ── */
     /* Carga perezosa en LIB1213B: no entra estático en packages.ts (JSON ~500 KB).
        La ruta de actualizaciones y la Librería la piden con await import() dinámico. */
