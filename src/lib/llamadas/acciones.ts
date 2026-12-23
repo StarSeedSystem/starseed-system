@@ -55,9 +55,16 @@ import {
 import { MAX_PARTICIPANTES, type AdjuntoLlamadaRegistro } from "@/lib/llamadas/tipos";
 // (LLA1110D) Llamar desde una neurona sin internet: id local, identidad conocida y registro del servidor más tarde.
 import { anotarLlamada } from "@/lib/llamadas/voz-datos/diagnostico";
-import { anadirPendiente, decidirInicio, guardarIdentidadLocal, idSesionLocal, intentarServidor, leerIdentidadLocal, leerPendientes, quitarPendiente } from "@/lib/llamadas/inicio-sin-servidor";
+// (NEN1222F) «Servidor de la sesión»: el nodo propio añade un canal y su TURN; «solo-nodo» quita el servidor global.
+import { abrirCanalLlamadaPorNodo } from "@/lib/nodos-encuentro/canal-llamada-nodo";
+import { conNodo, nodoDeInvitacion, prepararNodoLlamada } from "@/lib/nodos-encuentro/extras-llamada";
+import { leerServidorSesion, listarNodos, type InvitacionNodo } from "@/lib/nodos-encuentro/nodos";
+import { anadirPendiente,decidirInicio, guardarIdentidadLocal, idSesionLocal, intentarServidor, leerIdentidadLocal, leerPendientes, quitarPendiente } from "@/lib/llamadas/inicio-sin-servidor";
 
 const PAUSA_RESUMEN_MS = 2400;
+
+/** (NEN1222F) El nodo elegido para las llamadas en este aparato (null: ninguno, todo como siempre). */
+const nodoElegido = () => prepararNodoLlamada(leerServidorSesion("llamada"), listarNodos());
 
 /* ── (LLA1108E) Señalización y voz por CUALQUIER enlace con la neurona (Bluetooth, red local nativa, Wi-Fi directo…) ── */
 
@@ -210,7 +217,8 @@ function activar(a: LlamadaActiva) {
         // privado denegado…): así la tarjeta del chat deja de escuchar y nadie entra a una vacía.
         if (a.esCreador && (s.fase === "terminada" || (s.fase === "error" && !res.contestada))) {
             if (a.mensajeId && a.adjunto) {
-                void registrarFinLlamada(a.mensajeId, a.adjunto, { fin: new Date(), duracionMs: res.duracionMs, contestada: res.contestada });
+                // (NEN1222F) Al acabar, la clave y el pase del nodo ya no hacen falta en el chat.
+                void registrarFinLlamada(a.mensajeId, { ...a.adjunto, nodo: undefined }, { fin: new Date(), duracionMs: res.duracionMs, contestada: res.contestada });
             }
             // (GRP1107A) Una sala de grupo por la malla no existe en el servidor: no hay nada que cerrar.
             if (res.otrosDentro === 0 && !esSalaGrupoMalla(a.sesionId)) void terminarSesion(a.sesionId).catch(() => null);
@@ -337,10 +345,18 @@ export async function empezarLlamada(o: {
         return false;
     }
     const conVideo = o.tipo === "video";
-    const [medios, ice] = await Promise.all([obtenerMedios({ audio: true, video: conVideo }), obtenerIceServidores()]);
+    const [medios, ice, nodo] = await Promise.all([obtenerMedios({ audio: true, video: conVideo }), obtenerIceServidores(), nodoElegido()]);
     if (!medios.stream) {
         avisarFalloMedios(medios.error ?? "No se pudo usar el micrófono.", medios.ajustes);
         return false;
+    }
+    if (nodo && !nodo.invitacion) {
+        if (nodo.soloNodo) {
+            pararStream(medios.stream);
+            toast.error(nodo.texto);
+            return false;
+        }
+        toast.message(nodo.texto);
     }
     const { sesion, error } = await crearSesion({
         tipo: `llamada:${o.tipo}`,
@@ -372,7 +388,7 @@ export async function empezarLlamada(o: {
     const hayRedSupabase = true;
     const enlaces = vivos.filter((e) => plan.directos.includes(e.id));
     const decision = canalesParaLlamada({ hayRedSupabase, enlaces, tema: temaLlamada(sesion.id) });
-    const adjunto = crearAdjuntoLlamada(o.tipo, sesion.id);
+    const adjunto: AdjuntoLlamadaRegistro = { ...crearAdjuntoLlamada(o.tipo, sesion.id), ...(nodo?.invitacion ? { nodo: nodo.invitacion } : {}) };
     const msg = await sendMessage(o.hiloId, { body: TEXTO_TIPO[o.tipo].nombre, attachments: [adjunto] });
     if (!msg) {
         pararStream(medios.stream);
@@ -392,14 +408,15 @@ export async function empezarLlamada(o: {
         sesionId,
         yo,
         colgarAlQuedarSolo: unoAUno,
-        iceServers: iceServidores,
-        hayTurn: ice.turn && tipoCanal !== "directo",
-        tema: temaLlamada(sesionId),
-        resolverTema: () => resolverTemaSesion("llamada", sesionId, { fresco: true }),
-        canalesDirectos: decision.enlaces.length > 0
-            ? () => decision.enlaces.map((e) => abrirCanalLlamadaPorEnlace(e, sesionId, clavePestana(yo.base)))
-            : undefined,
-
+        ...conNodo({
+            iceServers: iceServidores,
+            hayTurn: ice.turn && tipoCanal !== "directo",
+            tema: temaLlamada(sesionId),
+            resolverTema: () => resolverTemaSesion("llamada", sesionId, { fresco: true }),
+            canalesDirectos: decision.enlaces.length > 0
+                ? () => decision.enlaces.map((e) => abrirCanalLlamadaPorEnlace(e, sesionId, clavePestana(yo.base)))
+                : undefined,
+        }, nodo, sesionId, clavePestana(yo.base)),
     });
     await motor.prepararMedios({ audio: true, video: conVideo, stream: medios.stream });
     if (medios.aviso) motor.avisar(medios.aviso);
@@ -433,7 +450,8 @@ export async function empezarLlamadaSinChat(o: {
     /** Otras cuentas que pueden entrar (vacío = solo tu cuenta). */
     invitados: string[];
     pistaPantalla?: MediaStreamTrack | null;
-    avisar: (sesionId: string) => Promise<boolean | "enviado">;
+    /** (NEN1222F) `nodo`: la invitación al nodo propio, para que viaje en el timbre. */
+    avisar: (sesionId: string, nodo?: InvitacionNodo) => Promise<boolean | "enviado">;
     /** (LLA1108E) Neurona a la que se llama: con ella, la señalización y la voz pueden ir por Bluetooth u otro enlace sin IP. */
     neurona?: string | null;
     /** (LLA1110D) No hay internet (o el plan ya lo sabe): la llamada va por el enlace directo con un id local, sin el servidor. */
@@ -470,11 +488,20 @@ export async function empezarLlamadaSinChat(o: {
     }
     const conVideo = o.tipo === "video" && !o.pistaPantalla;
     const sinIce = { iceServers: [] as RTCIceServer[], turn: false, fuente: "stun" as FuenteIce };
-    const [medios, ice] = await Promise.all([obtenerMedios({ audio: true, video: conVideo }), conServidorPosible ? obtenerIceServidores() : Promise.resolve(sinIce)]);
+    const [medios, ice, nodo] = await Promise.all([obtenerMedios({ audio: true, video: conVideo }), conServidorPosible ? obtenerIceServidores() : Promise.resolve(sinIce), nodoElegido()]);
     paso("medios", !!medios.stream, medios.stream ? `video=${conVideo ? "si" : "no"}` : `error=${medios.error ?? "?"}`);
     if (!medios.stream) {
         soltarPantalla();
         return { ok: false, motivo: medios.error ?? "No se pudo usar el micrófono.", ajustes: medios.ajustes ?? null };
+    }
+    if (nodo) paso("nodo", !!nodo.invitacion, `solo=${nodo.soloNodo ? "si" : "no"} turn=${nodo.iceServers.length ? "si" : "no"}`);
+    if (nodo && !nodo.invitacion) {
+        if (nodo.soloNodo) {
+            pararStream(medios.stream);
+            soltarPantalla();
+            return { ok: false, motivo: nodo.texto };
+        }
+        toast.message(nodo.texto);
     }
     if (o.pistaPantalla) {
         try {
@@ -538,18 +565,20 @@ export async function empezarLlamadaSinChat(o: {
         sesionId,
         yo,
         colgarAlQuedarSolo: true,
-        iceServers: tipoCanal === "directo" || sinServidor ? [] : ice.iceServers,
-        hayTurn: ice.turn && tipoCanal !== "directo" && !sinServidor,
-        // (LLA1110D) Sin servidor no hay canal privado de Supabase: solo el canal por el enlace directo.
-        tema: sinServidor ? null : temaLlamada(sesionId),
-        resolverTema: sinServidor ? undefined : () => resolverTemaSesion("llamada", sesionId, { fresco: true }),
-        canalesDirectos: unirCanales(
-            decision.enlaces.length > 0 ? () => decision.enlaces.map((e) => abrirCanalLlamadaPorEnlace(e, sesionId, clavePestana(yo.base))) : undefined,
-            extra,
-            decision.enlaces,
-            sesionId,
-            clavePestana(yo.base),
-        ),
+        ...conNodo({
+            iceServers: tipoCanal === "directo" || sinServidor ? [] : ice.iceServers,
+            hayTurn: ice.turn && tipoCanal !== "directo" && !sinServidor,
+            // (LLA1110D) Sin servidor no hay canal privado de Supabase: solo el canal por el enlace directo.
+            tema: sinServidor ? null : temaLlamada(sesionId),
+            resolverTema: sinServidor ? undefined : () => resolverTemaSesion("llamada", sesionId, { fresco: true }),
+            canalesDirectos: unirCanales(
+                decision.enlaces.length > 0 ? () => decision.enlaces.map((e) => abrirCanalLlamadaPorEnlace(e, sesionId, clavePestana(yo.base))) : undefined,
+                extra,
+                decision.enlaces,
+                sesionId,
+                clavePestana(yo.base),
+            ),
+        }, nodo, sesionId, clavePestana(yo.base)),
         vozDatos: extra?.voz,
     });
     await motor.prepararMedios({ audio: true, video: conVideo || !!o.pistaPantalla, stream: medios.stream });
@@ -581,7 +610,7 @@ export async function empezarLlamadaSinChat(o: {
     const timbre = await timbreConCola({
         avisar: async () => {
             try {
-                return await o.avisar(sesionId);
+                return await o.avisar(sesionId, nodo?.invitacion ?? undefined);
             } catch {
                 return false;
             }
@@ -673,6 +702,8 @@ export async function unirseALlamada(o: {
     unoAUno?: boolean;
     /** (LLA1108E) Neurona que llama: con ella se puede entrar sin internet (señalización y voz por el enlace de datos). */
     neurona?: string | null;
+    /** (NEN1222F) Nodo propio que ofrece quien llama (del timbre o del adjunto). */
+    nodo?: InvitacionNodo;
 }): Promise<string | null> {
     const actual = llamadaEnCurso();
     if (actual) {
@@ -686,10 +717,18 @@ export async function unirseALlamada(o: {
     const yo = o.identidad ?? (await miIdentidad());
     if (!yo) return "Inicia sesión (o entra con un enlace público) para unirte.";
     const conVideo = o.camara ?? o.tipo === "video";
-    const [ice, tema] = await Promise.all([obtenerIceServidores(), resolverTemaSesion("llamada", o.sesionId, { token: o.token, fresco: true })]);
+    const [ice, tema, nodo] = await Promise.all([
+        obtenerIceServidores(),
+        o.nodo?.m === "solo-nodo" ? null : resolverTemaSesion("llamada", o.sesionId, { token: o.token, fresco: true }),
+        nodoDeInvitacion(o.nodo),
+    ]);
+    if (nodo && !nodo.invitacion) {
+        if (nodo.soloNodo) return nodo.texto;
+        toast.message(nodo.texto);
+    }
     // (LLA1108E) Sin internet no se puede preguntar al servidor qué canal toca: con la neurona que llama se entra igualmente
     // por el enlace de datos (antes se quedaba en «conectando» para siempre o decía que el enlace no era válido).
-    if (!tema && !o.neurona) return "Este enlace de llamada no es válido.";
+    if (!tema && !o.neurona && !nodo?.invitacion) return "Este enlace de llamada no es válido.";
     const extra = await extrasDeNeurona(o.neurona, o.titulo);
     // (NEU1107A) Sin TURN la fuente ICE es «stun» aunque haya internet: eso no quiere decir que
     // falte la red (si no, con un enlace local se quitaba hasta el STUN y fallaba por internet).
@@ -702,17 +741,19 @@ export async function unirseALlamada(o: {
         sesionId: o.sesionId,
         yo,
         colgarAlQuedarSolo: !!o.unoAUno,
-        iceServers: iceServidores,
-        hayTurn: ice.turn && tipoCanal !== "directo",
-        tema,
-        resolverTema: () => resolverTemaSesion("llamada", o.sesionId, { token: o.token, fresco: true }),
-        canalesDirectos: unirCanales(
-            decision.enlaces.length > 0 ? () => decision.enlaces.map((e) => abrirCanalLlamadaPorEnlace(e, o.sesionId, clavePestana(yo.base))) : undefined,
-            extra,
-            decision.enlaces,
-            o.sesionId,
-            clavePestana(yo.base),
-        ),
+        ...conNodo({
+            iceServers: iceServidores,
+            hayTurn: ice.turn && tipoCanal !== "directo",
+            tema,
+            resolverTema: () => resolverTemaSesion("llamada", o.sesionId, { token: o.token, fresco: true }),
+            canalesDirectos: unirCanales(
+                decision.enlaces.length > 0 ? () => decision.enlaces.map((e) => abrirCanalLlamadaPorEnlace(e, o.sesionId, clavePestana(yo.base))) : undefined,
+                extra,
+                decision.enlaces,
+                o.sesionId,
+                clavePestana(yo.base),
+            ),
+        }, nodo, o.sesionId, clavePestana(yo.base)),
         vozDatos: extra?.voz,
     });
     if (o.stream) {
@@ -759,6 +800,7 @@ export async function aceptarTimbre(t: TimbreEntrante, opciones: { camara?: bool
         camara: opciones.camara ?? t.tipo === "video",
         unoAUno: t.tipoHilo === "dm",
         neurona: t.neurona ?? null,
+        nodo: t.nodo,
     });
     if (error) toast.error(error);
 }
@@ -790,8 +832,10 @@ export async function rechazarTimbre(t: TimbreEntrante): Promise<void> {
         }
         return;
     }
-    const [tema, yo] = await Promise.all([resolverTemaSesion("llamada", t.sesionId), miIdentidad()]);
-    const canal = tema ? abrirCanalLlamada(t.sesionId, { tema }) : null;
+    // (NEN1222F) Con «solo-nodo» quien llama no escucha en el servidor global: el rechazo va por su nodo.
+    const [tema, yo] = await Promise.all([t.nodo?.m === "solo-nodo" ? null : resolverTemaSesion("llamada", t.sesionId), miIdentidad()]);
+    const porNodo = () => (t.nodo ? abrirCanalLlamadaPorNodo({ invitacion: t.nodo, sesionId: t.sesionId, clave: clavePestana(yo?.base ?? "anon") }) : null);
+    const canal = tema ? abrirCanalLlamada(t.sesionId, { tema }) : porNodo();
     if (!canal) return;
     canal.enviar({ tipo: "rechazo", de: clavePestana(yo?.base ?? "anon"), uid: yo?.uid ?? null, nombre: yo?.nombre ?? "Alguien" });
     let soltado = false;
@@ -890,6 +934,7 @@ export async function prepararTimbre(
         llamante: { uid: msg.sender, nombre, avatar },
         silenciado,
         llegada: Date.now(),
+        ...(adjunto.nodo ? { nodo: adjunto.nodo } : {}),
     };
 }
 

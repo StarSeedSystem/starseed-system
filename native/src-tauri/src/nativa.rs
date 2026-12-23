@@ -213,6 +213,26 @@ pub fn fondo_fijar(app: AppHandle, activo: bool) -> Result<EstadoFondo, String> 
     Ok(fondo(&app))
 }
 
+/// (INT1222-R) La página dice si comparte internet y si alguien lo usa. `false`: aquí no hace falta (solo Android duerme la app).
+#[tauri::command]
+pub fn fondo_compartir(app: AppHandle, activo: bool, usando: bool) -> Result<bool, String> {
+    if !es_starseed_os(&app) {
+        return Ok(false);
+    }
+    #[cfg(target_os = "android")]
+    {
+        let dir = crate::android::dir_datos().ok_or("Este APK no trae el servicio de antenas.")?;
+        let ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0);
+        crate::android::decir_compartir(&dir, activo, usando, ms)?;
+        return Ok(true);
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = (activo, usando);
+        Ok(false)
+    }
+}
+
 #[tauri::command]
 pub fn fondo_arranque(app: AppHandle, activo: bool) -> Result<EstadoFondo, String> {
     #[cfg(desktop)]

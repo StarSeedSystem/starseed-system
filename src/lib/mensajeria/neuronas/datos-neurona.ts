@@ -15,6 +15,7 @@
  * Nada se inventa: lo que no se midió es «sin medir».
  */
 
+import { leerInvitacionNodo, type InvitacionNodo } from "@/lib/nodos-encuentro/nodos";
 import { mediosParaEnviar, medioDeEnlace, normalizarPreferencias, servidorDeMedio } from "@/lib/mensajeria/medios/medios";
 import {
     INFO_MEDIOS,
@@ -383,6 +384,8 @@ export interface LlamadaNeurona {
     tipo: "audio" | "video";
     pantalla?: boolean;
     via: ViaLlamada;
+    /** (NEN1222F) Nodo propio por el que también se puede contestar. Una versión anterior lo ignora. */
+    nodo?: InvitacionNodo;
 }
 
 /** Una transmisión en vivo anunciada en un mensaje de neurona. */
@@ -432,7 +435,8 @@ export function leerLlamada(x: unknown): LlamadaNeurona | null {
     if (!tipo || !via) return null;
     const sesion = texto(o.sesion, 80);
     if (via === "sistema-llamadas" && !sesion) return null;
-    return { tipo, via, ...(sesion ? { sesion } : {}), ...(o.pantalla === true ? { pantalla: true } : {}) };
+    const nodo = leerInvitacionNodo(o.nodo);
+    return { tipo, via, ...(sesion ? { sesion } : {}), ...(o.pantalla === true ? { pantalla: true } : {}), ...(nodo ? { nodo } : {}) };
 }
 
 export function leerFlujoRef(x: unknown): FlujoNeuronaRef | null {

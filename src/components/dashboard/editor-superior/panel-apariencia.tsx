@@ -11,6 +11,7 @@ import { Switch } from "@/components/ui/switch";
 import { useAppearance } from "@/context/appearance-context";
 import { curatedPresets } from "@/lib/themes/curated-presets";
 import { cn } from "@/lib/utils";
+import { EstiloDelTablero } from "@/components/widgets-estilos/accesos-estilo";
 import type { EstiloBarra } from "./tipos";
 import { Seccion, Segmentado, pildoraFantasma } from "./ui-editor";
 
@@ -69,6 +70,9 @@ export function PanelApariencia({ pantallaCompleta, onPantallaCompleta, estiloBa
                             { valor: "clasico", etiqueta: "Clásico", ayuda: "La tarjeta de cristal de siempre", icono: Frame },
                         ]}
                     />
+                </Seccion>
+                <Seccion titulo="Estilo de los widgets" ayuda="Colores, texturas, bordes y letra para todo el tablero. Cada widget puede llevar el suyo desde su engranaje.">
+                    <EstiloDelTablero />
                 </Seccion>
                 <Seccion titulo="Densidad">
                     <Segmentado

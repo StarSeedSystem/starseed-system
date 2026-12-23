@@ -30,6 +30,7 @@ import { useArrastrePanel } from "@/hooks/use-arrastre-panel";
 import { useModalA11y } from "@/hooks/use-modal-a11y";
 import { sesionBordeActiva, type BordeTrinity, type Lado } from "@/lib/gestos";
 import { movimientoDe, type RegistroMovimiento } from "@/lib/design/registros-movimiento";
+import { CapaMenu, useEstiloMenu } from "@/components/estilos/capa-menu";
 import estilos from "./panel-cortina.module.css";
 
 interface ContextoPanelCortina {
@@ -85,6 +86,9 @@ export function PanelCortina({
     testId,
     id,
 }: PanelCortinaProps) {
+    // Estilo elegido para este menú (EST1222B); sin él, el diseño de siempre.
+    const vestido = useEstiloMenu(borde);
+    const color = vestido?.acento ?? acento;
     const panelRef = useRef<HTMLDivElement | null>(null);
     const lateral = lado === "izquierda" || lado === "derecha";
     const [entradaCss] = useState(() => !sesionBordeActiva(borde, typeof performance !== "undefined" ? performance.now() : undefined));
@@ -135,6 +139,7 @@ export function PanelCortina({
                 data-entrada-css={entradaCss ? "" : undefined}
                 data-testid={testId}
                 data-lado={lado}
+                {...vestido?.atributos}
                 className={cn("outline-none", estilos.panel, estilos[`lado_${lado}`], className)}
                 style={{
                     transform: arrastre.transform,
@@ -143,9 +148,11 @@ export function PanelCortina({
                     ["--cortina-curva-entrada" as string]: movimiento.entrada.curva,
                     ["--cortina-salida-ms" as string]: `${movimiento.salida.ms}ms`,
                     ["--cortina-curva-salida" as string]: movimiento.salida.curva,
+                    ...vestido?.variables,
                 }}
                 {...arrastre.manejadores}
             >
+                {vestido && <CapaMenu />}
                 {children}
 
                 <button
@@ -165,7 +172,7 @@ export function PanelCortina({
                         lado === "izquierda" && estilos.tiradorDerecha,
                         lado === "derecha" && estilos.tiradorIzquierda,
                     )}
-                    style={{ ["--cc" as string]: acento }}
+                    style={{ ["--cc" as string]: color }}
                 >
                     <span className={estilos.pildora} />
                 </button>
@@ -173,7 +180,7 @@ export function PanelCortina({
                 {botonCerrar === "esquina" && (
                     <BotonCerrar
                         etiqueta={`Cerrar ${etiqueta}`}
-                        acento={acento}
+                        acento={color}
                         atajo="Esc"
                         posicion={esquina}
                         className={claseBotonCerrar}

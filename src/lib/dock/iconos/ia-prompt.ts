@@ -54,7 +54,7 @@ const SISTEMA = [
     "Respondes SOLO con las variaciones pedidas, sin explicaciones fuera de ellas.",
     "Cada variación tiene este formato exacto:",
     "### Variación N: nombre corto",
-    "forma: circulo | cuadrado-suave | gota | hexagono | flor | rombo | escudo",
+    `forma: ${FORMAS_ICONO.join(" | ")}`,
     "fondo: cristal #rrggbb 0.6 | color #rrggbb | degradado #rrggbb #rrggbb",
     "colorGlifo: #rrggbb",
     "brillo: 0.0 a 1.0",

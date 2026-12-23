@@ -4,8 +4,12 @@
 #   sudo nodo-linux.sh --activar --auto [...]   elige la antena, y la cambia sola si conectas un cable u otra antena
 #   sudo nodo-linux.sh --activar --radio wlan1 [--capacidad KBPS] [--malla IFAZ] [--limitada KBPS:MB_DIA] [--canal N] [--pais ES]
 #   sudo nodo-linux.sh --activar --cable eth1 [...]   la antena es un router cualquiera en modo punto de acceso, sin clave
+#       [--telefono-wifi]   el internet llega por un teléfono con cable USB: vale solo mientras esté en el Wi-Fi de casa
+#       [--telefono-bluetooth MAC]   lo mismo sin cable, con un teléfono ya vinculado (mira --vincular)
+#       [--minutos N]       se apaga solo a los N minutos y no vuelve al reiniciar
 #   sudo nodo-linux.sh --desactivar             lo deja como estaba
 #   sudo nodo-linux.sh --puertos                solo deja pasar a las demás neuronas por el cortafuegos (también lo hace --activar)
+#   nodo-linux.sh --vincular                    vincula por Bluetooth el teléfono que tenga abiertos sus ajustes de Bluetooth
 #   nodo-linux.sh --servir CONFIG.json          lo que ejecuta el servicio (primer plano)
 set -euo pipefail
 
@@ -13,6 +17,8 @@ AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SERVICIO=starseed-internet-gratuito
 CONF=/etc/starseed/internet-gratuito.json
 DESTINO=/opt/starseed/internet-gratuito
+CASA=/var/lib/starseed/router-de-casa
+TELEFONO=starseed-telefono # la conexión de NetworkManager con el teléfono vinculado
 PUERTOS=/etc/starseed/puertos-neuronas # existe si los abrió este guion
 SSID="StarSeed Internet Libre"
 # Iguales en TODOS los nodos: para el aparato, cambiar de nodo es seguir en la misma red.
@@ -28,6 +34,8 @@ leer() { node -e 'const c=JSON.parse(require("fs").readFileSync(process.argv[1],
 faltan() { local f=() x; for x in ip nft tc dnsmasq node iw hostapd; do tiene "$x" || f+=("$x"); done; echo "${f[*]:-}"; }
 salida_actual() { ip -4 route show default 2>/dev/null | sed -n '1s/.* dev \([^ ]*\).*/\1/p'; }
 
+# Sin sudo, Debian no busca en sbin y `--estado` diría que falta todo.
+PATH="$PATH:/usr/sbin:/sbin"
 # El servicio y sudo no ven el Node instalado en la carpeta de una persona.
 con_node() {
   [ ! -x "$AQUI/node" ] || PATH="$AQUI:$PATH"
@@ -71,16 +79,112 @@ estado() {
   [ -z "$cf" ] || [ -f "$PUERTOS" ] || decir "El cortafuegos ($cf) está puesto y puede dejar fuera a las demás neuronas. Para dejarlas pasar: sudo nodo-linux.sh --puertos"
 }
 
-plan() { node "$AQUI/antenas.mjs" --plan; }
+plan() { node "$AQUI/antenas.mjs" --plan "$1"; } # config
+con_n() { iw phy "phy$(iw dev "$1" info 2>/dev/null | sed -n 's/.*wiphy //p')" info 2>/dev/null | grep -qE '^[[:space:]]*HT20(/HT40)?$'; } # ¿es Wi-Fi 4 o más?
+# INT1222-T · El teléfono por Bluetooth entra siempre detrás del Wi-Fi de casa (métrica 900): el nodo no lo usa hasta que su
+# antena deja el Wi-Fi para emitir, y eso solo pasa si el teléfono está en ese mismo Wi-Fi.
+tel_puesto() { LC_ALL=C nmcli -t -f GENERAL.STATE connection show "$TELEFONO" 2>/dev/null | grep -q ':activated$'; }
+tel_subir() {
+  local d
+  tel_puesto || nmcli -w 30 connection up "$TELEFONO" >/dev/null 2>&1 || return 0
+  # Con el filtro estricto (ufw lo pone) se tirarían las respuestas de la comprobación: el Wi-Fi de casa aún va por delante.
+  for d in /sys/class/net/*; do ! grep -qs '^DEVTYPE=bluetooth$' "$d/uevent" || echo 2 >"/proc/sys/net/ipv4/conf/${d##*/}/rp_filter"; done
+}
+tel_bajar() { nmcli connection down "$TELEFONO" >/dev/null 2>&1 || true; }
+telefonos() { # Paired | (nada: todos los que se ven)
+  local m
+  for m in $(bluetoothctl devices ${1:+"$1"} 2>/dev/null | sed -n 's/^Device \([0-9A-F:]*\) .*/\1/p'); do
+    ! bluetoothctl info "$m" 2>/dev/null | grep -q 'Icon: phone' || echo "$m"
+  done
+}
+# Se puede empezar desde los dos lados: el nodo busca el teléfono y a la vez se deja ver, porque muchos Android solo se
+# dejan encontrar en «Vincular dispositivo nuevo», y ahí es más fácil tocar el nombre del nodo. Todo va en UNA sesión de
+# bluetoothctl: con dos, la confirmación podía llegarle a otra o al aviso del escritorio (blueman), que nadie está mirando.
+# Si no sale a la primera se repite sola; la última vez, comparando un código. Deja su registro para saber qué falló.
+vincular() {
+  tiene bluetoothctl || morir "falta bluetoothctl. En Debian/Ubuntu: sudo apt install bluez"
+  local m="" visto="" fin i lista yo reg cola sesion desde=0 marca=0 intentos=0 fallo="" orden vueltas=${VINCULAR_S:-180}
+  dato() { bluetoothctl info "$1" 2>/dev/null | sed -n "s/^[[:space:]]*$2: //p" | head -n1; }
+  m="$(telefonos Paired | head -n1)"
+  if [ -z "$m" ]; then
+    yo="$(bluetoothctl show 2>/dev/null | sed -n 's/^[[:space:]]*Name: //p' | head -n1)"
+    reg="${XDG_STATE_HOME:-$HOME/.local/state}/starseed"; mkdir -p "$reg"; reg="$reg/vincular.log"; : >"$reg"
+    cola="$(mktemp -d)"; mkfifo "$cola/f"
+    bluetoothctl --agent NoInputNoOutput <"$cola/f" >"$reg" 2>&1 & sesion=$!
+    exec 9>"$cola/f"; rm -r "$cola"
+    # Antes de «Agent registered» no acepta órdenes sobre quién confirma, y entonces confirma el escritorio (blueman).
+    for ((i = 0; i < 10; i++)); do ! grep -aq 'Agent registered' "$reg" || break; sleep 1; done
+    printf '%s\n' "power on" default-agent "pairable on" "discoverable on" "menu scan" "transport bredr" back "scan on" >&9
+    decir "En el teléfono abre «Vincular dispositivo nuevo» y toca «${yo:-este nodo}» en cuanto salga. Yo también lo busco…"
+    for ((i = 0; i < vueltas; i++)); do
+      sleep 1; kill -0 "$sesion" 2>/dev/null || break
+      ! tail -c 200 "$reg" | grep -aq '(yes/no)' || echo yes >&9
+      m="$(telefonos Paired | head -n1)"; [ -z "$m" ] || break
+      if [ -z "$visto" ]; then
+        lista="$(telefonos)"; [ -n "$lista" ] || continue
+        visto="$(head -n1 <<<"$lista")"
+        if [ "$(wc -l <<<"$lista")" -gt 1 ] && [ -t 0 ]; then
+          decir "Veo varios teléfonos. ¿Cuál es el tuyo?"
+          fin=0; while read -r visto; do fin=$((fin + 1)); decir "  $fin. $(dato "$visto" Name)"; done <<<"$lista"
+          read -r -p "  Número: " fin; [[ "$fin" =~ ^[0-9]+$ ]] || fin=1
+          visto="$(sed -n "${fin}p" <<<"$lista")"
+        fi
+        decir "Veo «$(dato "$visto" Name)». Acepta «Vincular» en el teléfono cuando te pregunte."
+        echo "scan off" >&9; desde=$((i + 5)); continue # unos segundos por si ya lo está pidiendo el teléfono
+      fi
+      if [ "$marca" -gt 0 ]; then # hay una petición nuestra en marcha
+        fallo="$(tail -c "+$marca" "$reg" | sed -n 's/.*Failed to pair: \([A-Za-z.]*\).*/\1/p' | tail -n1)"
+        [ -n "$fallo" ] || [ $((i - desde)) -ge 45 ] || continue
+        marca=0; desde=$((i + 5)); [ "$intentos" -lt 3 ] || break
+        decir "No ha salido (${fallo:-sin respuesta del teléfono}). Lo intento otra vez: acepta en el teléfono."
+        if [ "$intentos" -ge 2 ]; then
+          for orden in "agent off" "agent KeyboardDisplay" default-agent; do echo "$orden" >&9; sleep 1; done
+        fi
+      elif [ "$i" -ge "$desde" ]; then
+        if [ "$(dato "$visto" Connected)" = yes ] && [ "$i" -lt $((desde + 20)) ]; then continue; fi # lo pide el teléfono
+        intentos=$((intentos + 1)); marca=$(($(stat -c %s "$reg") + 1)); desde=$i; echo "pair $visto" >&9
+      fi
+    done
+    printf '%s\n' "scan off" "discoverable off" quit >&9; exec 9>&-; sleep 1; kill "$sesion" 2>/dev/null || true
+    [ -n "$m$visto" ] || morir "no veo ningún teléfono. Abre en él «Vincular dispositivo nuevo» y deja esa pantalla abierta."
+    [ -n "$m" ] || morir "no se pudo vincular (${fallo:-sin respuesta del teléfono}). Si «${yo:-este nodo}» ya sale en la lista de Bluetooth del teléfono, tócalo, elige «Olvidar» o «Desvincular» y repite."
+  fi
+  bluetoothctl trust "$m" >/dev/null 2>&1 || true
+  decir "Teléfono vinculado: $m"
+}
+# Lo que suben los invitados pasa por aquí para poder repartirlo igual que lo que bajan. Sin `ifb` quedan los topes de nftables.
+# Se desvía en la antena y no en el puente: con Docker en el nodo (br_netfilter), en el puente se pierde el seguimiento de la conexión.
+# `tbf` aquí no frena nada: parte los paquetes que el núcleo junta de 64 KB en 64 KB, que falsean los turnos entre aparatos.
+cola() {
+  tc qdisc del dev "$1" root 2>/dev/null || true
+  if tc qdisc add dev "$1" root handle 2: tbf rate 1gbit burst 2000 limit 100000 2>/dev/null; then tc qdisc add dev "$1" parent 2:1 handle 1: htb default 2
+  else tc qdisc add dev "$1" root handle 1: htb default 2; fi
+}
+colas() { # interfaz antena
+  cola "$1"
+  ip link del ssg-sube 2>/dev/null || true
+  if ip link add ssg-sube type ifb 2>/dev/null; then
+    ip link set ssg-sube up
+    cola ssg-sube
+    tc qdisc del dev "$2" ingress 2>/dev/null || true
+    tc qdisc add dev "$2" handle ffff: ingress
+    tc filter add dev "$2" parent ffff: protocol ip u32 match u32 0 0 action mirred egress redirect dev ssg-sube 2>/dev/null || ip link del ssg-sube
+  fi
+}
 soltar_antena() { ! tiene nmcli || nmcli device set "$1" managed "$2" >/dev/null 2>&1 || true; }
 
 reglas() { # interfaz malla puerto kbpsInvitado kbpsInstalado
-  local g="$1" m="$2" p="$3" bi=$(( $4 * 1000 / 8 )) bs=$(( $5 * 1000 / 8 ))
+  # El tope de cada aparato lo pone su cola (reparto.mjs). Estos van un 10 % por encima, por si una cola faltara.
+  local g="$1" m="$2" p="$3" bi=$(( $4 * 1100 / 8 )) bs=$(( $5 * 1100 / 8 ))
   cat <<NFT
 table inet starseed_gratis
 delete table inet starseed_gratis
 table inet starseed_gratis {
   counter compartido { }
+  counter app_baja { }
+  counter app_sube { }
+  counter nodos_baja { }
+  counter nodos_sube { }
   set aceptados { type ether_addr . ipv4_addr; size 4096; }
   set instalados { type ether_addr . ipv4_addr; size 4096; }
   set ip_instalados { type ipv4_addr; flags dynamic,timeout; timeout 2m; size 4096; }
@@ -100,6 +204,11 @@ table inet starseed_gratis {
   set privadas { type ipv4_addr; flags interval; elements = { 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16, 224.0.0.0/3 } }
 
   chain subida { }
+  chain bajada { }
+
+  # Lo que este mismo nodo da a otras neuronas por la app (47071): sale de la misma conexión y se descuenta (ritmo.mjs).
+  chain app_entra { type filter hook input priority filter - 6; policy accept; iifname != "lo" tcp dport 47071 counter name app_sube; }
+  chain app_sale { type filter hook output priority filter; policy accept; oifname != "lo" tcp sport 47071 counter name app_baja; }
 
   # Caminar entre nodos (INT1222-H, itinerancia.mjs): lo que ya estaba abierto sigue saliendo por el nodo donde empezó.
   chain marcar {
@@ -149,6 +258,7 @@ table inet starseed_gratis {
     iifname "$g" jump de_invitados
     oifname "$g" jump a_invitados
     iifname "${m:-sin-malla}" jump de_nodos
+    oifname "${m:-sin-malla}" ct state established,related counter name nodos_baja jump bajada
     oifname "${m:-sin-malla}" ct state established,related counter name compartido accept
   }
   chain vetos {
@@ -178,8 +288,6 @@ ${m:+    ether saddr . ip saddr @aceptados jump anotar}
     ct state != { established, related } ct mark & 0xffffff00 != 0x5300 drop
     ip daddr @ip_instalados update @baja_i { ip daddr limit rate over $bs bytes/second burst 65536 bytes } drop
     ip daddr != @ip_instalados update @baja { ip daddr limit rate over $bi bytes/second burst 65536 bytes } drop
-    ip daddr @ip_instalados meta priority set 1:10
-    ip daddr != @ip_instalados meta priority set 1:20
     counter name compartido accept
   }
   chain de_cedidos {
@@ -188,6 +296,7 @@ ${m:+    ether saddr . ip saddr @aceptados jump anotar}
     counter name compartido accept
   }
   chain de_nodos {
+    counter name nodos_sube
     ip saddr @cedidos ct state established jump de_cedidos
     ip saddr != @nodos drop
     jump vetos
@@ -209,13 +318,17 @@ servir() {
   radio="$(leer "$c" radio)"; malla="$(leer "$c" malla.interfaz)"; ipmalla="$(leer "$c" malla.ip)"
   puerto="$(leer "$c" puerto)"; puerto="${puerto:-8380}"
   ki="$(leer "$c" kbpsInvitado)"; ki="${ki:-4000}"; ks="$(leer "$c" kbpsInstalado)"; ks="${ks:-$((ki * 2))}"
-  local auto modo="" propia="" elegido=""; auto="$(leer "$c" auto)"
+  local auto modo="" propia="" elegido="" bt; auto="$(leer "$c" auto)"; bt="$(leer "$c" bluetooth)"
   if [ "$auto" = true ]; then
     local antes="" motivo canal_plan
     while :; do
-      elegido="$(plan)"; IFS='|' read -r modo radio canal_plan motivo <<<"$elegido"
+      # Sin otra salida no se conecta: el nodo gastaría lo del teléfono antes de saber si son sus datos móviles.
+      [ -z "$bt" ] || [ -z "$(salida_actual)" ] || tel_subir
+      elegido="$(plan "$c")"; IFS='|' read -r modo radio canal_plan motivo <<<"$elegido"
       [ "$motivo" = "$antes" ] || { decir "$motivo"; antes="$motivo"; }
-      [ "$modo" = esperar ] || break
+      # Con el teléfono suelto, tampoco el propio nodo gasta sus datos. Vuelve al quitar y poner el cable.
+      [ "$modo" != datos ] || ! tiene nmcli || { tel_bajar; nmcli device disconnect "$radio" >/dev/null 2>&1 || true; }
+      [ "$modo" = esperar ] || [ "$modo" = datos ] || break
       sleep 20
     done
   fi
@@ -242,6 +355,8 @@ servir() {
     ip route flush table 1083 2>/dev/null || true
     ip route del default metric 9000 2>/dev/null || true
     ip link del "$g" 2>/dev/null || true
+    tc qdisc del dev "$radio" ingress 2>/dev/null || true
+    ip link del ssg-sube 2>/dev/null || true
     [ -z "$propia" ] || iw dev "$propia" del 2>/dev/null || true
     # En automático la antena vuelve al sistema: si se fue el cable, recupera el Wi-Fi de siempre.
     [ "$modo" != libre ] || soltar_antena "$radio" yes
@@ -253,6 +368,8 @@ servir() {
 
   if [ "$modo" = libre ]; then
     soltar_antena "$radio" no
+    # Al soltarla se queda con la dirección y la ruta del Wi-Fi que acaba de dejar, y el nodo seguiría saliendo por ahí.
+    ip addr flush dev "$radio" 2>/dev/null || true
   elif [ "$modo" = misma ]; then # una segunda interfaz sobre la misma antena, en el canal del router
     iw dev ssg0 del 2>/dev/null || true
     iw dev "$radio" interface add ssg0 type __ap addr "$(sed 's/^../06/' "/sys/class/net/$radio/address")"
@@ -266,7 +383,7 @@ servir() {
   ip link set "$g" up
   # Las reglas entran ANTES de abrir el paso y de que nadie pueda asociarse.
   reglas "$g" "$malla" "$puerto" "$ki" "$ks" | nft -f -
-  tc qdisc replace dev "$g" root handle 1: htb default 20
+  colas "$g" "$radio"
   if tiene iptables; then # ufw y Docker cierran por defecto; lo nuestro lo filtra la tabla de arriba
     iptables -I INPUT -i "$g" -j ACCEPT; iptables -I FORWARD -i "$g" -j ACCEPT; iptables -I FORWARD -o "$g" -j ACCEPT
   fi
@@ -301,7 +418,7 @@ driver=nl80211
 ssid=$SSID
 hw_mode=$( [ "${canal:-6}" -gt 14 ] && echo a || echo g )
 channel=${canal:-6}
-ieee80211n=1
+ieee80211n=$(con_n "$radio" && echo 1 || echo 0)
 wmm_enabled=1
 ap_isolate=1
 max_num_sta=60
@@ -319,7 +436,9 @@ HOST
   if [ "$auto" = true ]; then
     ( distintos=0 # tres miradas seguidas distintas: un parpadeo no apaga la red
       while sleep 20; do
-        if [ "$(plan)" = "$elegido" ]; then distintos=0; else distintos=$((distintos + 1)); fi
+        [ -z "$bt" ] || tel_subir
+        ahora="$(plan "$c")" # sin el motivo: cambia al pasar de elegir el teléfono a salir ya por él
+        case "$ahora" in "${elegido%|*}|"*) distintos=0 ;; datos\|*) [ -z "$bt" ] || tel_bajar; distintos=3 ;; *) distintos=$((distintos + 1)) ;; esac
         [ "$distintos" -lt 3 ] || { decir "cambió la conexión o la antena: se elige otra vez"; exit 0; }
       done ) &
     pids+=($!)
@@ -331,19 +450,25 @@ HOST
 }
 
 activar() {
-  local radio="" cable="" auto="" cap=20000 malla="" limitada="" canal=6 pais=""
+  local radio="" cable="" auto="" cap=20000 malla="" limitada="" canal=6 pais="" telefono="" bt="" casa="" minutos=0
   while [ $# -gt 0 ]; do
-    [ "$1" != --auto ] || { auto=1; shift; continue; }
+    case "$1" in --auto) auto=1; shift; continue ;; --telefono-wifi) telefono=1; shift; continue ;; esac
     [ $# -ge 2 ] || morir "falta el valor de $1"
     case "$1" in
-      --radio) radio="$2" ;; --cable) cable="$2" ;; --capacidad) cap="$2" ;; --malla) malla="$2" ;; --limitada) limitada="$2" ;; --canal) canal="$2" ;; --pais) pais="$2" ;;
+      --radio) radio="$2" ;; --cable) cable="$2" ;; --capacidad) cap="$2" ;; --malla) malla="$2" ;; --limitada) limitada="$2" ;; --canal) canal="$2" ;; --pais) pais="$2" ;; --minutos) minutos="$2" ;;
+      --telefono-bluetooth) bt="$2"; telefono=1 ;;
       *) morir "no conozco $1" ;;
     esac
     shift 2
   done
   [ "$(id -u)" = 0 ] || morir "hace falta sudo"
-  [[ "$cap" =~ ^[0-9]+$ && "$canal" =~ ^[0-9]+$ ]] || morir "--capacidad y --canal son números"
+  [[ "$cap" =~ ^[0-9]+$ && "$canal" =~ ^[0-9]+$ && "$minutos" =~ ^[0-9]+$ ]] || morir "--capacidad, --canal y --minutos son números"
   [[ -z "$limitada" || "$limitada" =~ ^[1-9][0-9]*:[1-9][0-9]*$ ]] || morir "--limitada va como KBPS:MB_DIA, por ejemplo 1000:200"
+  if [ -n "$bt" ]; then
+    [ -n "$auto" ] || morir "--telefono-bluetooth va con --auto"
+    [[ "$bt" =~ ^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$ ]] || morir "--telefono-bluetooth necesita la dirección que da --vincular"
+    tiene nmcli || morir "para el teléfono por Bluetooth hace falta NetworkManager"
+  fi
   local f; f="$(faltan)"
   [ -z "$cable" ] || f="$(for x in $f; do [ "$x" = hostapd ] || [ "$x" = iw ] || printf '%s ' "$x"; done)"
   [ -z "$f" ] || morir "faltan programas: $f. En Debian/Ubuntu: sudo apt install hostapd dnsmasq-base nftables iproute2 iw"
@@ -361,14 +486,23 @@ activar() {
   fi
   local ipm=""
   [ -z "$malla" ] || { ipm="$(ip -4 -o addr show dev "$malla" 2>/dev/null | sed -n '1s/.*inet \([0-9.]*\).*/\1/p')"; [ -n "$ipm" ] || morir "$malla no tiene dirección IPv4"; }
+  if [ -n "$telefono" ]; then
+    casa="$(node "$AQUI/antenas.mjs" --router-de-casa)"; casa="${casa:-$(cat "$CASA" 2>/dev/null || true)}"
+    [ -n "$casa" ] || morir "no se reconoce el camino de tu Wi-Fi, así que no se puede saber si el teléfono usa Wi-Fi o datos móviles. Conecta este nodo al Wi-Fi de casa y repite."
+  fi
+  if [ -n "$bt" ]; then
+    nmcli connection delete "$TELEFONO" >/dev/null 2>&1 || true
+    nmcli connection add type bluetooth con-name "$TELEFONO" ifname '*' autoconnect no addr "$bt" bt-type panu ipv4.route-metric 900 ipv6.method disabled >/dev/null || morir "NetworkManager no acepta el teléfono"
+  fi
   mkdir -p "$DESTINO" /etc/starseed /var/lib/starseed
-  install -m 755 "$AQUI/nodo-linux.sh" "$DESTINO/"; install -m 644 "$AQUI"/{portal,sesiones,direcciones,itinerancia,pagina,simbolo,antenas}.mjs "$DESTINO/"
+  [ -z "$casa" ] || echo "$casa" >"$CASA"
+  install -m 755 "$AQUI/nodo-linux.sh" "$DESTINO/"; install -m 644 "$AQUI"/{portal,sesiones,direcciones,itinerancia,pagina,simbolo,antenas,reparto,ritmo}.mjs "$DESTINO/"
   # El servicio es de root: su Node no puede ser uno que una persona sin permisos pueda cambiar.
   case "$(readlink -f "$(command -v node)")" in /usr/*) ;; *) install -m 755 "$(readlink -f "$(command -v node)")" "$DESTINO/node" ;; esac
   # Mitad para el nodo y mitad para la malla, sobre el 60 % de la capacidad (contrato §2).
-  RADIO="$radio" CABLE="$cable" AUTO="$auto" TOTAL=$(( cap * 6 / 10 / 2 )) MALLA="$malla" IPM="$ipm" LIM="$limitada" CANAL="$canal" PAIS="$pais" node -e '
+  RADIO="$radio" CABLE="$cable" AUTO="$auto" TOTAL=$(( cap * 6 / 10 / 2 )) MALLA="$malla" IPM="$ipm" LIM="$limitada" CANAL="$canal" PAIS="$pais" CASA="$casa" BT="$bt" node -e '
     const e=process.env,[k,m]=e.LIM.split(":").map(Number),t=+e.TOTAL;
-    process.stdout.write(JSON.stringify({auto:!!e.AUTO,radio:e.RADIO,sinRadio:!!e.CABLE,canal:+e.CANAL,pais:e.PAIS||null,totalKbps:t,kbpsInvitado:Math.min(4000,t),kbpsInstalado:Math.min(8000,t),malla:e.MALLA?{interfaz:e.MALLA,ip:e.IPM}:null,limitada:e.LIM?{kbps:k,mbDia:m}:null},null,2)+"\n")' >"$CONF"
+    process.stdout.write(JSON.stringify({auto:!!e.AUTO,radio:e.RADIO,sinRadio:!!e.CABLE,canal:+e.CANAL,pais:e.PAIS||null,totalKbps:t,kbpsInvitado:Math.min(4000,t),kbpsInstalado:Math.min(8000,t),malla:e.MALLA?{interfaz:e.MALLA,ip:e.IPM}:null,limitada:e.LIM?{kbps:k,mbDia:m}:null,telefonoWifi:e.CASA||null,bluetooth:e.BT||null},null,2)+"\n")' >"$CONF"
   [ -n "$auto" ] || soltar_antena "$radio" no
   cat >"/etc/systemd/system/$SERVICIO.service" <<UNIT
 [Unit]
@@ -384,18 +518,24 @@ WantedBy=multi-user.target
 UNIT
   puertos abrir
   systemctl daemon-reload
-  systemctl enable "$SERVICIO"
+  systemctl stop "$SERVICIO-fin.timer" 2>/dev/null || true
+  if [ "$minutos" -gt 0 ]; then
+    systemctl disable "$SERVICIO" 2>/dev/null || true
+    systemd-run --quiet --collect --unit="$SERVICIO-fin" --on-active="${minutos}min" "$DESTINO/nodo-linux.sh" --desactivar
+  else systemctl enable "$SERVICIO"; fi
   systemctl restart "$SERVICIO"
   sleep 4
   systemctl is-active --quiet "$SERVICIO" || morir "no arrancó: journalctl -u $SERVICIO -n 40"
-  if [ -z "$auto" ]; then decir "Encendido. Busca «$SSID» en cualquier aparato."; else decir "Encendido en automático. $(plan | cut -d'|' -f4)"; fi
+  if [ -z "$auto" ]; then decir "Encendido. Busca «$SSID» en cualquier aparato."; else decir "Encendido en automático. $(plan "$CONF" | cut -d'|' -f4)"; fi
 }
 
 desactivar() {
   [ "$(id -u)" = 0 ] || morir "hace falta sudo"
   local radio=""; [ ! -f "$CONF" ] || radio="$(leer "$CONF" radio)"
+  systemctl stop "$SERVICIO-fin.timer" 2>/dev/null || true
   systemctl disable --now "$SERVICIO" 2>/dev/null || true
   rm -f "/etc/systemd/system/$SERVICIO.service" "$CONF"
+  ! tiene nmcli || nmcli connection delete "$TELEFONO" >/dev/null 2>&1 || true
   systemctl daemon-reload
   puertos cerrar
   [ -z "$radio" ] || soltar_antena "$radio" yes
@@ -408,6 +548,7 @@ case "${1:---estado}" in
   --activar) shift; activar "$@" ;;
   --desactivar) desactivar ;;
   --puertos) [ "$(id -u)" = 0 ] || morir "hace falta sudo"; [ -n "$(cortafuegos)" ] || decir "No hay cortafuegos que abrir."; puertos abrir ;;
+  --vincular) vincular ;;
   --servir) servir "${2:-$CONF}" ;;
-  *) sed -n '2,10p' "$0"; exit 2 ;;
+  *) sed -n '2,14p' "$0"; exit 2 ;;
 esac

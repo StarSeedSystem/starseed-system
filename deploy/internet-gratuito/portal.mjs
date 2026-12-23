@@ -9,18 +9,22 @@ import { execFile } from "node:child_process";
 import { createPublicKey, randomBytes, verify } from "node:crypto";
 import { createSocket } from "node:dgram";
 import { promises as dns } from "node:dns";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { promisify } from "node:util";
+import { porTelefono, telefonoEnCasa } from "./antenas.mjs";
 import { crearDirecciones, ipDeInvitado } from "./direcciones.mjs";
 import { crearItinerancia } from "./itinerancia.mjs";
 import { crearSesiones, estadoCaptivo, macValida } from "./sesiones.mjs";
 import { paginaBienvenida, paginaConectado } from "./pagina.mjs";
+import { crearReparto } from "./reparto.mjs";
+import { crearRitmo } from "./ritmo.mjs";
 
 const orden = promisify(execFile);
 const cfg = {
   puerta: "10.83.0.1", puerto: 8380, interfaz: "ss-gratis", malla: null, puertoMalla: 8381, web: "https://starseed-os.vercel.app/",
-  abrirApp: "starseed://malla/internet-gratuito", totalKbps: 6000, kbpsInvitado: 4000, graciaMs: 60_000, cicloMs: 3000, limitada: null,
+  abrirApp: "starseed://malla/internet-gratuito", totalKbps: 6000, kbpsInvitado: 4000, kbpsInstalado: 8000, graciaMs: 60_000, cicloMs: 3000, limitada: null, telefonoWifi: null,
   jardin: ["starseed-os.vercel.app", "nxstilnyidvkqeosofuh.supabase.co"], usoEn: "/var/lib/starseed/internet-gratuito-uso.json", tabla: "starseed_gratis",
+  subida: "ssg-sube", sonda: ["1.1.1.1", "9.9.9.9"],
   ...JSON.parse(readFileSync(process.argv[2] ?? "/etc/starseed/internet-gratuito.json", "utf8")),
 };
 // En automático la antena la elige `nodo-linux.sh`, no la configuración.
@@ -50,12 +54,14 @@ async function nft(accion, conjunto, mac, ip) {
 const cerrarPaso = async (mac, ip, cortar = false) => {
   await nft("delete", "aceptados", mac, ip);
   await nft("delete", "instalados", mac, ip);
+  await quitarCola(ip);
   if (cortar) await echado("add", ip);
 };
 const echado = (accion, ip) => orden("nft", [accion, "element", "inet", cfg.tabla, "echados", `{ ${ip} }`]).catch(() => undefined);
 async function abrirPaso(mac, ip, nivel) {
   if (!(await nft("add", "aceptados", mac, ip))) return false;
   if (nivel === "instalado") await nft("add", "instalados", mac, ip);
+  await ponerCola(ip, nivel);
   await echado("delete", ip);
   return true;
 }
@@ -194,7 +200,8 @@ async function salidaPropia() {
     return { presta: false, motivo: "No se pudo comprobar la conexión del nodo." };
   }
   if (!dev) return { presta: false, motivo: "El nodo se ha quedado sin internet." };
-  let limitada = /^(wwan|ppp|rmnet|usb)/.test(dev) || (cfg.limitadas ?? []).includes(dev);
+  const telefono = porTelefono(dev) || (cfg.telefonos ?? []).includes(dev);
+  let limitada = telefono || /^(wwan|ppp|rmnet|usb|bnep)/.test(dev) || (cfg.limitadas ?? []).includes(dev);
   try {
     const { stdout } = await orden("nmcli", ["-g", "GENERAL.METERED", "device", "show", dev]);
     const conLimite = /^yes/.test(stdout.trim());
@@ -204,10 +211,13 @@ async function salidaPropia() {
     /* Sin NetworkManager vale el nombre de la interfaz. Si solo ha dejado de contestar, sigue valiendo lo último que dijo. */
     if (teniaLimite.get(dev)) limitada = true;
   }
-  if (!limitada) return { presta: true, kbps: cfg.totalKbps, limitada };
+  // Con permiso escrito a mano, un teléfono vale mientras vaya por el Wi-Fi de casa. Se mira en cada vuelta.
+  if (telefono && cfg.telefonoWifi && (await telefonoEnCasa(dev, cfg.telefonoWifi))) limitada = false;
+  if (!limitada) return { presta: true, kbps: cfg.totalKbps, limitada, dev };
+  if (!cfg.limitada && telefono && cfg.telefonoWifi) return { presta: false, motivo: "El teléfono del nodo ha salido del Wi-Fi, y sus datos móviles no se comparten." };
   if (!cfg.limitada) return { presta: false, motivo: "El nodo está usando datos móviles limitados, que no se comparten." };
   if (uso.bytes >= cfg.limitada.mbDia * 1024 ** 2) return { presta: false, motivo: "Se alcanzó el límite de datos compartidos de hoy." };
-  return { presta: true, kbps: Math.min(cfg.totalKbps, cfg.limitada.kbps), limitada };
+  return { presta: true, kbps: Math.min(cfg.totalKbps, cfg.limitada.kbps), limitada, dev };
 }
 
 /** Lo prestado hoy por conexión limitada. Va al disco: reiniciar el nodo no devuelve el tope del día. */
@@ -217,12 +227,19 @@ try {
 } catch {
   /* primera vez */
 }
-let contadorPrevio = null;
+/** Bytes por contador en la vuelta anterior, y cuándo se miraron. */
+let antes = { t: 0, bytes: {} };
+/** Lo que este nodo da por otras vías: a la app de otras neuronas y a los nodos vecinos. */
+let prestado = 0;
 async function contarUso(limitada) {
-  const { stdout } = await orden("nft", ["-j", "list", "counter", "inet", cfg.tabla, "compartido"]);
-  const n = JSON.parse(stdout).nftables.find((x) => x.counter).counter.bytes;
-  const d = contadorPrevio === null || n < contadorPrevio ? 0 : n - contadorPrevio;
-  contadorPrevio = n;
+  const { stdout } = await orden("nft", ["-j", "list", "counters", "table", "inet", cfg.tabla]);
+  const bytes = Object.fromEntries(JSON.parse(stdout).nftables.filter((x) => x.counter).map((x) => [x.counter.name, x.counter.bytes]));
+  const nuevo = (c) => (antes.t && bytes[c] >= antes.bytes[c] ? bytes[c] - antes.bytes[c] : 0);
+  const t = Date.now();
+  const kbps = (...c) => (c.reduce((n, x) => n + nuevo(x), 0) * 8) / Math.max(1, t - antes.t);
+  prestado = (prestado + Math.max(kbps("app_baja", "nodos_baja"), kbps("app_sube", "nodos_sube"))) / 2;
+  const d = nuevo("compartido");
+  antes = { t, bytes };
   const dia = new Date().toLocaleDateString("sv");
   if (uso.dia !== dia) Object.assign(uso, { dia, bytes: 0 });
   if (!limitada || !d) return;
@@ -230,19 +247,72 @@ async function contarUso(limitada) {
   writeFileSync(cfg.usoEn, JSON.stringify(uso));
 }
 
-/* ── Velocidad total: los aparatos con StarSeed OS tienen dos tercios garantizados; lo que sobra se presta ── */
+/* ── Reparto: una cola por aparato, y entre todas lo que el nodo ofrece en este momento ── */
+/** Varias órdenes en un solo proceso. Una que falle no para las demás: quedan los topes de nftables. */
+const tc = (lineas) => new Promise((listo) => {
+  const p = execFile("tc", ["-force", "-batch", "-"], (e, _, err) => listo(e ? String(err).trim() : ""));
+  p.stdin.on("error", () => undefined).end(lineas.join("\n") + "\n");
+});
+let reparto = null;
+/** ip → nivel de los que tienen cola. */
+const colas = new Map();
+async function ponerCola(ip, nivel) {
+  if (!reparto || colas.get(ip) === nivel) return;
+  await quitarCola(ip);
+  colas.set(ip, nivel);
+  const fallo = await tc(reparto.abrir(ip, nivel));
+  if (fallo) log("cola:", fallo.slice(0, 200));
+}
+async function quitarCola(ip) {
+  if (colas.delete(ip)) await tc(reparto.cerrar(ip));
+}
 let totalPuesto = 0;
 async function ponerTotal(kbps) {
   if (kbps === totalPuesto) return;
-  const k = (f) => `${Math.max(8, Math.round(kbps * f))}kbit`;
-  const clase = (padre, id, rate, prio) => orden("tc", ["class", "replace", "dev", cfg.interfaz, "parent", padre, "classid", id, "htb", "rate", rate, "ceil", k(1), "prio", String(prio)]);
-  await clase("1:", "1:1", k(1), 0);
-  await clase("1:1", "1:10", k(2 / 3), 0);
-  await clase("1:1", "1:20", k(1 / 3), 1);
-  for (const c of ["10", "20"]) await orden("tc", ["qdisc", "replace", "dev", cfg.interfaz, "parent", `1:${c}`, "handle", `${c}:`, "fq_codel"]).catch(() => undefined); // reparte entre conexiones; sin él, el límite sigue valiendo
-  const bytes = Math.max(1000, Math.round((kbps * 1000) / 8));
-  await orden("nft", [`flush chain inet ${cfg.tabla} subida; add rule inet ${cfg.tabla} subida limit rate over ${bytes} bytes/second burst 65536 bytes drop`]);
+  if (!reparto) {
+    const por = { bajada: cfg.interfaz, subida: existsSync(`/sys/class/net/${cfg.subida}`) ? cfg.subida : null };
+    const de = (hoja) => crearReparto(por, { invitado: cfg.kbpsInvitado, instalado: cfg.kbpsInstalado, hoja });
+    // Dentro de cada aparato, sus propias conexiones también se reparten si el sistema sabe (fq_codel).
+    const mejor = de("fq_codel");
+    reparto = (await tc([...mejor.total(kbps), ...mejor.base()])) ? de() : mejor;
+    if (reparto !== mejor) await tc(reparto.base());
+  } else await tc(reparto.total(kbps));
+  // Para lo que va y viene de otros nodos, que no pasa por esas colas. Un poco más alto: a los de aquí ya los frena la suya.
+  const bytes = Math.max(1000, Math.round((kbps * 1100) / 8));
+  await orden("nft", [["subida", "bajada"].map((c) => `flush chain inet ${cfg.tabla} ${c}; add rule inet ${cfg.tabla} ${c} limit rate over ${bytes} bytes/second burst 65536 bytes drop`).join("; ")]);
   totalPuesto = kbps;
+}
+
+/* ── Primero la casa: si su conexión se llena, el nodo ofrece menos ── */
+const ritmo = crearRitmo();
+let sondeando = false;
+let sondeoEn = 0;
+/** No espera la respuesta: la vuelta sigue con lo último que se supo. */
+function sondear() {
+  if (sondeando || (!aqui.length && Date.now() - sondeoEn < 60_000)) return;
+  sondeando = true;
+  sondeoEn = Date.now();
+  const uno = (d) => orden("ping", ["-n", "-q", "-c3", "-i0.2", "-W1", d]).then(({ stdout }) => Number(/ = ([\d.]+)\//.exec(stdout)?.[1] ?? NaN), () => NaN);
+  void Promise.all(cfg.sonda.map(uno)).then((r) => {
+    const ms = r.filter(Number.isFinite);
+    ritmo.anotar(ms.length ? Math.min(...ms) : null);
+    sondeando = false;
+  });
+}
+let salidaDe = null;
+let contado = { kbps: 0, t: 0 };
+async function repartir(propia) {
+  if (propia.dev && propia.dev !== salidaDe) {
+    salidaDe = propia.dev;
+    ritmo.olvidar();
+  }
+  sondear();
+  const maximo = propia.presta ? propia.kbps : cfg.totalKbps;
+  const kbps = ritmo.ofrece(maximo, prestado);
+  await ponerTotal(kbps);
+  if (Math.abs(kbps - contado.kbps) < maximo / 5 || Date.now() - contado.t < 10_000) return;
+  contado = { kbps, t: Date.now() };
+  log(`ofrece ${kbps} de ${maximo} kb/s a ${colas.size} aparatos`);
 }
 
 /* ── Sin salida propia, la de un nodo vecino ── */
@@ -303,7 +373,7 @@ async function ciclo() {
   const por = propia.presta ? null : (vecinos.has(rutaPor) && vecinos.get(rutaPor).salida ? rutaPor : ([...vecinos].find(([, v]) => v.salida)?.[0] ?? null));
   await encaminar(por);
   await ponerNodos();
-  await ponerTotal(propia.presta ? propia.kbps : cfg.totalKbps);
+  await repartir(propia);
   anunciar();
   await nodos.repasar();
   void regarJardin();

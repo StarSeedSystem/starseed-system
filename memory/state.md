@@ -4660,4 +4660,38 @@ su palabra. Contrato: `architecture/reparto-modelos-malla-1222.md` §7 y §8.
 - (22-12, rama `claude/red-local-abierta-1222`) INT1222-N. La red local entre neuronas deja la conexión abierta en vez de abrir una por trama (`malla_local.rs`); se entiende con apps anteriores. En la prueba con un 4 % de pérdidas la descarga va al doble y no falla ningún envío. Es nativo: entra en la próxima versión.
 - (22-12, rama `claude/internet-ventana-rapida-1222`) INT1222-O. `/internet` responde al primer toque aunque el resto de StarSeed OS no haya cargado. Visto en la web publicada: un trozo de JavaScript se atascó dos minutos y mientras tanto ningún botón hacía nada; quien viene de un nodo no veía ni «Conectarme gratis». Ahora lo atiende un guion dentro del HTML (`ventana-arranque.ts`) hasta que React toma el relevo. Solo web.
 - (22-12, rama `claude/internet-medida-firme-1222`) INT1222-P. Saber si la conexión tiene límite de datos aguanta un sistema lento o que deja de contestar. App (`puerta.cjs`): se insiste una vez y un «no se sabe» caduca a los 5 s; antes la Maggabox cargada estaba un minuto sin ofrecer. Nodo Linux (`portal.mjs`): si NetworkManager callaba, una conexión con límite pasaba a prestarse; ahora vale lo último que dijo. La app pide versión nueva; el nodo, no.
+
+## 2026-12-23 · EST1222W · Estilos de los widgets y radar nuevo (rama `claude/estilos-widgets-1222`)
+
+- 28 estilos de fábrica para los widgets, con ventana para elegir, personalizar, crear con Astraura y compartir por la Librería, la Biblioteca o un archivo. Reloj, clima, tareas, eventos y accesos tienen además otras composiciones. Nada viene puesto: el tablero de cada persona sigue igual hasta que elija.
+- «Radar de internet» y «Radar Mesh» usan las posiciones de RAD1222, con seis dibujos y «Solo lista».
+- Un estilo es un dato de vocabulario cerrado, nunca código. Contrato: `architecture/estilos-widgets-1222.md`.
+- **Pendiente:** composiciones propias para el resto de widgets.
+
+## 2026-12-23 — Composiciones para todos los widgets (EST1222W)
+**Sesión por:** Claude (carril de Claude)
+**Resumen ejecutivo:** los estilos de widget ya cambian también el interior de los demás widgets predeterminados, no solo de cinco.
+
+### Hecho
+- Ocho composiciones generales de cabecera y once diseños propios (actividad, avisos, estado del sistema y notas). Contrato: `architecture/estilos-widgets-1222.md` §1.
+- Dentro de un estilo, el marco común usa su acento ya compensado: en los tonos claros el acento sin compensar salía casi blanco sobre blanco.
+
+### Pendiente / Próximos pasos
+- Probar en una cuenta y aparatos reales, y la creación con Astraura contra un modelo real.
+## 2026-12-23 · EST1222B · Estilos de iconos, menús, transparencias y tonos (carril Claude, rama `claude/estilos-menus-iconos-1222`)
+
+- Contrato: `architecture/estilos-menus-iconos-1222.md`. Ventana «Estilos» (Ajustes de la cuenta, Centro de Control y mantener pulsado un icono del dock).
+- 11 plantillas de iconos nuevas, 12 estilos para los cuatro menús (juntos o cada uno el suyo), 6 transparencias, 6 tonos oscuros y 6 claros. Cada uno se personaliza, se crea con Astraura, se guarda en la Biblioteca, se publica en la Librería y se importa o exporta como archivo.
+- Lo predeterminado no cambia. Se apoya en la rama `claude/estilos-comun-1222`.
+- Aprendizaje: los paneles leen el estilo por `EstilosContext`; leer `AppearanceContext` directamente rompía las pruebas que simulan la apariencia.
+
+## 2026-12-23 · PRE1222A · Estilo al crear la cuenta y temas completos (rama `claude/presets-bienvenida-1222`)
+
+- Último paso de la guía y Ajustes › Apariencia › Galería: el diseño actual (primero y predeterminado) y cinco presets más: Calma, Comunidad viva, Neón creativo, Enfoque y Explorador cósmico.
+- Un tema completo (`src/lib/estilos/tema-completo.ts`) lleva fondo, letra, estilos de widgets y menús, transparencias, iconos, cursor y widgets del Inicio. «Mis temas» los guarda, comparte e instala; lo que llega de fuera se sanea y se enseña antes de aceptarlo.
+- Los estilos propios de cada área viajan dentro por `registrarPieza` (`src/lib/estilos/piezas-tema.ts`): un área nueva se apunta ahí.
+- Un Inicio que la persona cambió se conserva; se ofrece poner el del tema.
+- Arreglo: el fondo elegido en el primer paso de la guía se guardaba y nunca se aplicaba.
+- Arreglo: el telón fijo (`PerfStaticBackdrop`, opaco) tapaba los fondos de color, degradado, imagen y vivos; ahora los pinta o se pone detrás (`src/lib/appearance/telon-fondo.ts`). El Spline actual sigue igual.
+- Arreglo: sin internet, la escena Spline del fondo actual tumbaba el OS entero («error al cargar»); `LimiteSpline` deja el fondo estático y reintenta al volver la conexión.
 - (23-12, rama `claude/programas-otros-sistemas-1223`) CMP1223A. Programas de otros sistemas: página `/otros-sistemas` y puerta `src/lib/compat`. Trae un Linux integrado (v86, WebAssembly) que abre guiones y programas de Linux de 32 bits en todas las versiones, sin instalar nada; probado en Chromium. La app de escritorio usa además contenedor de Apple, WSL, Podman, Docker, Wine, Waydroid o QEMU (sistemas enteros: .iso, .img, .qcow2) si están instalados: es nativo, pide versión nueva y no se ha probado en aparatos. La lista de repositorios de Maggasukha (23-12) está en la Librería: 23 fichas nuevas en `config/repos-libreria-1223.json`. Contrato: `architecture/programas-de-otros-sistemas-1223.md`.

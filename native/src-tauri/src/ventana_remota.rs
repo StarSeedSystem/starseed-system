@@ -14,7 +14,7 @@
 use crate::prestamo_ventana as prestamo;
 use crate::prestamo_ventana_logica as pl;
 use base64::Engine as _;
-use enigo::{Button, Coordinate, Direction, Enigo, Keyboard, Mouse, Settings};
+use enigo::{Button, Coordinate, Direction, Enigo, Key, Keyboard, Mouse, Settings};
 use serde::Serialize;
 use std::collections::HashSet;
 use tauri::AppHandle;
@@ -57,6 +57,11 @@ fn listar_todas() -> Result<Vec<VentanaInfo>, String> {
 pub fn listar_de_apps(apps: &[String]) -> Result<Vec<VentanaInfo>, String> {
     let apps_set: HashSet<&String> = apps.iter().collect();
     Ok(listar_todas()?.into_iter().filter(|w| apps_set.contains(&w.app_name)).collect())
+}
+
+/// (UNI1223A) Nombres de las apps con ventana, sin títulos (lo usa `prestamo_apps_abiertas` tras el «sí»).
+pub fn nombres_de_apps() -> Result<Vec<String>, String> {
+    Ok(pl::nombres_de_apps(listar_todas()?.into_iter().map(|w| w.app_name)))
 }
 
 /// Ids de las ventanas que existen ahora (lo usa el vigilante del préstamo).
@@ -122,8 +127,9 @@ fn limite<T>(r: xcap::XCapResult<T>) -> Result<T, String> {
 }
 
 /// Entrada remota (teclado y ratón) sobre una ventana prestada, con enigo 0.6.
-/// `tipo` es `"click"` (necesita `x`, `y` en coordenadas absolutas de pantalla)
-/// o `"texto"` (necesita `texto`). (SEG1111T) Antes de tocar nada:
+/// `tipo` es `"click"` (`x`, `y` en coordenadas absolutas de pantalla), `"click-ventana"` (UNI1223A:
+/// `x`, `y` en diezmilésimas de la ventana, lo que manda otra neurona), `"texto"` (necesita `texto`)
+/// o `"tecla"` (UNI1223A: `texto` es una de la lista cerrada de `tecla_permitida`). (SEG1111T) Antes de tocar nada:
 /// - la sesión de préstamo, el token, el origen y la ventana (`prestamo::exigir`);
 /// - la entrada segura del sistema apagada (ningún campo de contraseña con el foco);
 /// - clic: el punto dentro de la ventana prestada y ninguna otra ventana encima en ese punto
@@ -155,12 +161,18 @@ pub fn entrada_ventana(
     }
 
     match tipo.as_str() {
-        "click" => {
+        "click" | "click-ventana" => {
             let (Some(px), Some(py)) = (x, y) else {
                 return Err("El clic necesita las coordenadas x e y".into());
             };
             let (wx, wy) = (limite(ventana.x())?, limite(ventana.y())?);
             let (ancho, alto) = (limite(ventana.width())?, limite(ventana.height())?);
+            let (px, py) = if tipo == "click-ventana" {
+                pl::punto_absoluto(px, py, &pl::Rect { x: wx, y: wy, ancho, alto })
+                    .ok_or_else(|| format!("El punto ({px}, {py}) cae fuera de la ventana {id}"))?
+            } else {
+                (px, py)
+            };
             if !punto_dentro(px, py, wx, wy, ancho, alto) {
                 return Err(format!("El punto ({px}, {py}) cae fuera de la ventana {id}"));
             }
@@ -189,6 +201,30 @@ pub fn entrada_ventana(
             enigo
                 .text(&t)
                 .map_err(|e| format!("No se pudo escribir el texto: {e}"))?;
+        }
+        "tecla" => {
+            let nombre = texto.unwrap_or_default();
+            let tecla = match pl::tecla_permitida(&nombre) {
+                Some(pl::TeclaPermitida::Intro) => Key::Return,
+                Some(pl::TeclaPermitida::Borrar) => Key::Backspace,
+                Some(pl::TeclaPermitida::Suprimir) => Key::Delete,
+                Some(pl::TeclaPermitida::Tabulador) => Key::Tab,
+                Some(pl::TeclaPermitida::Escape) => Key::Escape,
+                Some(pl::TeclaPermitida::Arriba) => Key::UpArrow,
+                Some(pl::TeclaPermitida::Abajo) => Key::DownArrow,
+                Some(pl::TeclaPermitida::Izquierda) => Key::LeftArrow,
+                Some(pl::TeclaPermitida::Derecha) => Key::RightArrow,
+                None => return Err("Esa tecla no se puede mandar a una ventana prestada".into()),
+            };
+            // Como el texto: sin foco, la tecla iría a otra app.
+            if !ventana.is_focused().unwrap_or(false) {
+                return Err(format!("prestamo:sin-foco · la ventana {id} no tiene el foco; haz clic en ella primero"));
+            }
+            let mut enigo = Enigo::new(&Settings::default())
+                .map_err(|e| format!("No se pudo abrir la entrada del sistema: {e}"))?;
+            enigo
+                .key(tecla, Direction::Click)
+                .map_err(|e| format!("No se pudo pulsar la tecla: {e}"))?;
         }
         otro => return Err(format!("Tipo de entrada no soportado: «{otro}»")),
     }

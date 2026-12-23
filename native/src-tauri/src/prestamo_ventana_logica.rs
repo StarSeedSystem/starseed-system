@@ -376,6 +376,65 @@ pub fn tapada(px: i32, py: i32, z_prestada: i32, otras: &[(i32, Rect)]) -> bool 
     otras.iter().any(|(z, r)| *z > z_prestada && r.contiene(px, py))
 }
 
+/// (UNI1223A) Escala de los clics que llegan de otra neurona: diezmilésimas del ancho y del alto de la
+/// ventana. Quien mira solo conoce la imagen, no dónde está la ventana en esta pantalla.
+pub const ESCALA_CLIC: i32 = 10_000;
+
+/// Punto absoluto de pantalla para un clic en diezmilésimas de la ventana; `None` si cae fuera.
+pub fn punto_absoluto(dx: i32, dy: i32, ventana: &Rect) -> Option<(i32, i32)> {
+    if !(0..=ESCALA_CLIC).contains(&dx) || !(0..=ESCALA_CLIC).contains(&dy) || ventana.ancho == 0 || ventana.alto == 0 {
+        return None;
+    }
+    // El borde (10000) cae en el último píxel de dentro, no en el primero de fuera.
+    let en = |d: i32, largo: u32| ((d as i64 * largo as i64) / ESCALA_CLIC as i64).min(largo as i64 - 1);
+    let x = ventana.x as i64 + en(dx, ventana.ancho);
+    let y = ventana.y as i64 + en(dy, ventana.alto);
+    Some((i32::try_from(x).ok()?, i32::try_from(y).ok()?))
+}
+
+/// (UNI1223A) Teclas sin letra que se pueden mandar a la ventana prestada. Lista cerrada: ni
+/// modificadores ni teclas del sistema, que saldrían de la ventana.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TeclaPermitida {
+    Intro,
+    Borrar,
+    Suprimir,
+    Tabulador,
+    Escape,
+    Arriba,
+    Abajo,
+    Izquierda,
+    Derecha,
+}
+
+/// Nombre de tecla del navegador (`KeyboardEvent.key`) → tecla permitida.
+pub fn tecla_permitida(nombre: &str) -> Option<TeclaPermitida> {
+    Some(match nombre {
+        "Enter" => TeclaPermitida::Intro,
+        "Backspace" => TeclaPermitida::Borrar,
+        "Delete" => TeclaPermitida::Suprimir,
+        "Tab" => TeclaPermitida::Tabulador,
+        "Escape" => TeclaPermitida::Escape,
+        "ArrowUp" => TeclaPermitida::Arriba,
+        "ArrowDown" => TeclaPermitida::Abajo,
+        "ArrowLeft" => TeclaPermitida::Izquierda,
+        "ArrowRight" => TeclaPermitida::Derecha,
+        _ => return None,
+    })
+}
+
+/// (UNI1223A) Nombres de app sin repetir, sin vacíos y en orden; nunca títulos de ventana.
+pub fn nombres_de_apps(apps: impl IntoIterator<Item = String>) -> Vec<String> {
+    let unicos: std::collections::BTreeSet<String> =
+        apps.into_iter().filter(|a| !a.trim().is_empty() && a != "desconocido").collect();
+    unicos.into_iter().collect()
+}
+
+/// (UNI1223A) Texto del diálogo que deja a la página saber QUÉ apps están abiertas (solo nombres).
+pub const TEXTO_VER_APPS: &str = "La página de StarSeed OS pide los nombres de las apps abiertas en este aparato, \
+    para que elijas cuáles se pueden usar desde tus otras neuronas.\n\nSolo recibirá los nombres de las apps, \
+    no los títulos de sus ventanas ni lo que hay en ellas. Prestar una ventana se sigue preguntando cada vez.";
+
 /// Texto que se puede escribir: no vacío, acotado.
 pub fn texto_valido(t: &str) -> Result<(), String> {
     if t.is_empty() {
@@ -536,6 +595,35 @@ mod pruebas {
         assert!(t.contains("No prestar"));
         assert_eq!(limpiar_destino("   "), "otra neurona sin nombre");
         assert_eq!(limpiar_destino(&"x".repeat(200)).chars().count(), MAX_DESTINO);
+    }
+
+    #[test]
+    fn clic_en_diezmilesimas_cae_siempre_dentro_de_la_ventana() {
+        let v = Rect { x: -100, y: 50, ancho: 800, alto: 600 };
+        assert_eq!(punto_absoluto(0, 0, &v), Some((-100, 50)));
+        assert_eq!(punto_absoluto(5_000, 5_000, &v), Some((300, 350)));
+        assert_eq!(punto_absoluto(10_000, 10_000, &v), Some((699, 649)));
+        let (x, y) = punto_absoluto(10_000, 10_000, &v).unwrap();
+        assert!(v.contiene(x, y));
+        assert_eq!(punto_absoluto(-1, 0, &v), None);
+        assert_eq!(punto_absoluto(0, 10_001, &v), None);
+        assert_eq!(punto_absoluto(0, 0, &Rect { x: 0, y: 0, ancho: 0, alto: 10 }), None);
+    }
+
+    #[test]
+    fn solo_las_teclas_de_la_lista() {
+        assert_eq!(tecla_permitida("Enter"), Some(TeclaPermitida::Intro));
+        assert_eq!(tecla_permitida("ArrowLeft"), Some(TeclaPermitida::Izquierda));
+        for no in ["Meta", "Control", "Alt", "F4", "a", "", "enter"] {
+            assert_eq!(tecla_permitida(no), None, "{no}");
+        }
+    }
+
+    #[test]
+    fn los_nombres_de_apps_van_sin_repetir_ni_vacios() {
+        let v = nombres_de_apps(["Safari", "Blender", "Safari", " ", "desconocido"].map(String::from));
+        assert_eq!(v, vec!["Blender".to_string(), "Safari".to_string()]);
+        assert!(TEXTO_VER_APPS.contains("no los títulos"));
     }
 
     #[test]

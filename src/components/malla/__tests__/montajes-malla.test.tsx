@@ -19,8 +19,9 @@ preparaDom();
 const estado = vi.hoisted(() => ({ recibos: [] as DeliveryReceipt[] }));
 
 vi.mock("@/lib/consumo/usuario", () => ({ uidActual: async () => "yo" }));
-vi.mock("@/components/mesh/signals-radar", () => ({
-  SignalsRadar: () => <div data-testid="radar-senales" />,
+vi.mock("@/components/widgets-estilos/radar/zona-radar", () => ({
+  useRadarOculto: () => [false, () => undefined],
+  ZonaRadar: () => <div data-testid="radar-senales" />,
 }));
 vi.mock("@/ai/astraura/mesh", () => ({
   useMeshState: () => ({

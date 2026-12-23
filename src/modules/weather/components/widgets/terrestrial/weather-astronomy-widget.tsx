@@ -15,7 +15,7 @@ import { alturaSol, COLOR_ELEMENTO, faseLunar, horasDelSol, proximaFase, proximo
 import { formateadores, useReloj, useUbicacionClima } from '@/modules/weather/datos/hooks';
 import { LunaFase } from '../_clima/cielo';
 import { ArcoSolar } from '../_clima/graficas';
-import { LugarClima, MarcoClima, MenuClima, MicroDato, RotuloClima, SinUbicacion, estilosClima as s, type InfoMarco } from '../_clima/piezas';
+import { CabeceraClima, LugarClima, MarcoClima, MenuClima, MicroDato, SinUbicacion, textoLugar, estilosClima as s, type InfoMarco } from '../_clima/piezas';
 import { Encajar, PilaAjustable, Prescindible } from '@/components/dashboard/kit/pila-ajustable';
 
 /** Horas doradas del día: el Sol entre −4° y 6° (mañana y tarde), por barrido de 5 min. */
@@ -83,11 +83,10 @@ function Contenido({ info }: { info: InfoMarco }) {
     );
     const menu = <MenuClima info={info} conUnidades={false} ruta="/atmosphere" rutaEtiqueta="Abrir el cielo y el clima espacial" />;
     const cabecera = (
-        <div className="flex min-w-0 items-center gap-2">
-            <MoonStar aria-hidden className="size-4 shrink-0" style={{ color: info.acento }} />
-            <div className="min-w-0 flex-1"><RotuloClima>Sol y Luna</RotuloClima>{base !== 's' && <LugarClima nombre={ubicacion.nombre} elegida={ubicacion.elegida} className="text-[11px]" />}</div>
-            {menu}
-        </div>
+        <CabeceraClima
+            info={info} titulo="Sol y Luna" icono={MoonStar} subtitulo={textoLugar(ubicacion)} acciones={menu}
+            detalle={base !== 's' && <LugarClima nombre={ubicacion.nombre} elegida={ubicacion.elegida} className="text-[11px]" />}
+        />
     );
     const ortoOcaso = (
         <p className={`${s.cifra} text-[12px] text-white/80`} aria-label={orto && ocaso ? `Sale el sol a las ${fmt.hora(orto)} y se pone a las ${fmt.hora(ocaso)}` : 'Sin orto ni ocaso hoy'}>

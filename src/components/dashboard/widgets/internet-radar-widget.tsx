@@ -15,7 +15,7 @@
 // 2 min) solo cuando la persona pulsa.
 //
 // micro = el anillo de bandas con las neuronas cercanas · s = + la última
-// transmisión · m = anillo + bandas · l = radar de señales + bandas con
+// transmisión · m = radar + bandas · l = radar de señales + bandas con
 // configuración rápida · xl = radar + bandas + cercanas + actividad ·
 // panorámico = las tres zonas en fila. Estados: cargando (orbe mientras se
 // resuelve la sesión local), vacío honesto con acción en «Cerca» y en
@@ -30,7 +30,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { uidActual } from '@/lib/consumo/usuario';
-import { SignalsRadar } from '@/components/mesh/signals-radar';
+import { ZonaRadar, useRadarOculto } from '@/components/widgets-estilos/radar/zona-radar';
 import {
     useMeshState, useNearbyBeacons, useDeliveryReceipts,
     describeBands, hasRelayKey, applyModemPreset, recommendPreset, getActiveModemPreset,
@@ -64,7 +64,14 @@ const ESTADO_ENVIO: Record<DeliveryStatus, { icono: LucideIcon; color: string; e
 
 type Vista = 'bandas' | 'cerca' | 'actividad';
 
-export function InternetRadarWidget() {
+/** Props opcionales: sin ellas (vistas previas) lo de ocultar el radar vale mientras el widget esté montado. */
+export interface RadarWidgetProps {
+    ajustes?: Record<string, unknown>;
+    onAjustes?: (patch: Record<string, unknown>) => void;
+}
+
+export function InternetRadarWidget({ ajustes, onAjustes }: RadarWidgetProps = {}) {
+    const [radarOculto, setRadarOculto] = useRadarOculto(ajustes, onAjustes);
     const mesh = useMeshState();
     const cercanas = useNearbyBeacons();
     const envios = useDeliveryReceipts();
@@ -152,6 +159,9 @@ export function InternetRadarWidget() {
             ) : null}
         >
             {(t) => {
+                const zona = (ancho: number, alto: number, conLista = false) => (
+                    <ZonaRadar tipo="INTERNET_RADAR" ancho={ancho} alto={alto} acento={t.acento} tactil={t.tactil} oculto={radarOculto} onOculto={setRadarOculto} conLista={conLista} descripcion={resumen} />
+                );
                 if (t.base === 'micro') {
                     return (
                         <Link href="/red-mesh" aria-label={resumen} className="flex h-full cursor-pointer items-center justify-center">
@@ -162,7 +172,9 @@ export function InternetRadarWidget() {
                 if (t.base === 's') {
                     return (
                         <div className="flex h-full min-h-0 flex-col items-center justify-center gap-2" aria-label={resumen}>
-                            <AnilloBandas t={t} bandas={bandas} cercanas={cercanas.length} lado={Math.max(64, Math.min(t.ancho, t.alto - 34))} />
+                            {t.alto >= 130
+                                ? <div className="min-h-0 w-full flex-1">{zona(t.ancho, t.alto - 34)}</div>
+                                : <AnilloBandas t={t} bandas={bandas} cercanas={cercanas.length} lado={Math.max(64, Math.min(t.ancho, t.alto - 34))} />}
                             {ultimo ? <FilaEnvio r={ultimo} denso /> : <span className="text-[11px] text-white/55">{activas}/{bandas.length} bandas activas</span>}
                         </div>
                     );
@@ -173,7 +185,7 @@ export function InternetRadarWidget() {
                         <div className="flex h-full min-h-0 gap-4" aria-label={resumen}>
                             <div className="shrink-0" style={{ width: Math.min(radarAlto, t.ancho * 0.3) }}>
                                 {t.alto >= 180
-                                    ? <SignalsRadar height={Math.min(radarAlto, t.ancho * 0.3)} compact showLegend={false} />
+                                    ? zona(Math.min(radarAlto, t.ancho * 0.3), t.alto)
                                     : <AnilloBandas t={t} bandas={bandas} cercanas={cercanas.length} lado={Math.min(radarAlto, t.ancho * 0.3)} />}
                             </div>
                             <div className="min-w-0 flex-1">
@@ -196,7 +208,9 @@ export function InternetRadarWidget() {
                 if (t.base === 'm') {
                     return (
                         <div className="flex h-full min-h-0 items-center gap-3" aria-label={resumen}>
-                            <AnilloBandas t={t} bandas={bandas} cercanas={cercanas.length} lado={Math.max(80, Math.min(t.alto, t.ancho * 0.45))} />
+                            {t.alto >= 130
+                                ? <div className="h-full shrink-0" style={{ width: t.ancho * 0.5 }}>{zona(t.ancho * 0.5, t.alto)}</div>
+                                : <AnilloBandas t={t} bandas={bandas} cercanas={cercanas.length} lado={Math.max(80, Math.min(t.alto, t.ancho * 0.45))} />}
                             <ul className="flex min-w-0 flex-1 flex-col gap-1.5" aria-label="Bandas">
                                 {bandas.map((b) => {
                                     const m = bandaDe(b.id);
@@ -214,12 +228,10 @@ export function InternetRadarWidget() {
                 }
                 // l y xl
                 const grande = t.base === 'xl';
-                const alturaRadar = Math.max(120, Math.min(grande ? 300 : 210, t.alto - (grande ? 20 : 40)));
+                const anchoRadar = (t.ancho - 16) * (grande ? 5 / 11 : 1 / 2.1);
                 return (
                     <div className={cn('grid h-full min-h-0 gap-4', grande ? 'grid-cols-[minmax(0,5fr)_minmax(0,6fr)]' : 'grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]')} aria-label={resumen}>
-                        <div className="flex min-h-0 flex-col items-center justify-center gap-1">
-                            <SignalsRadar height={alturaRadar} compact showLegend={false} />
-                        </div>
+                        <div className="min-h-0">{zona(anchoRadar, t.alto, grande)}</div>
                         <div className="flex min-h-0 flex-col gap-2">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <Segmentos<Vista> etiqueta="Qué ver" acento={t.acento} tactil={t.tactil} valor={vista} onCambio={setVista}

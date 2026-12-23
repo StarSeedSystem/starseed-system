@@ -22,7 +22,7 @@ import { ExternalLink, Loader2, Hammer } from "lucide-react";
 import { OSWindow } from "./os-window";
 import type { OpenMode, StarseedApp } from "./launcher-types";
 import { comoAbrir, type ModoApertura } from "@/lib/recursos/modos-app";
-import type { ResultadoPlanificacion } from "@/lib/recursos/bolsa";
+import { useAppsRemotas } from "@/lib/apps-remotas/use-apps-remotas";
 import { ofertaDesdeAsignaciones } from "@/lib/recursos-ia/oferta-desde-asignaciones";
 import { useRecursosIa } from "@/lib/recursos-ia/use-recursos-ia";
 import { useInventarioRecursos } from "@/components/recursos-ia/piezas";
@@ -32,10 +32,6 @@ const EMBED_TIMEOUT_MS = 6000;
 
 type ActiveWindow = { app: StarseedApp; soon: boolean };
 
-/** Sin plan vivo de la bolsa (ola 1017A) el plan de red está vacío: las que
- * piden algo de la red caen al suelo honesto de `comoAbrir` (§4 y §5). */
-const PLAN_VACIO: ResultadoPlanificacion = { porParte: {} };
-
 /** ¿Hace falta consultar `comoAbrir`? Solo si la app declara modos de malla
  * más allá de local o pide requisitos; las demás se abren como siempre. */
 function requiereConsulta(app: StarseedApp): boolean {
@@ -43,7 +39,7 @@ function requiereConsulta(app: StarseedApp): boolean {
 }
 
 // ── AppWindow ────────────────────────────────────────────────────
-function AppWindow({ app, soon, apertura, onClose }: { app: StarseedApp; soon: boolean; apertura?: ModoApertura; onClose: () => void }) {
+function AppWindow({ app, soon, apertura, enOtra, onClose }: { app: StarseedApp; soon: boolean; apertura?: ModoApertura; enOtra?: { nombre: string; abrir: () => void }; onClose: () => void }) {
     const [loaded, setLoaded] = useState(false);
     const [stuck, setStuck] = useState(false);
     const href = app.open.href;
@@ -65,6 +61,15 @@ function AppWindow({ app, soon, apertura, onClose }: { app: StarseedApp; soon: b
             icon={app.icon}
             accent={app.accent}
             onClose={onClose}
+            toolbar={enOtra ? (
+                <div className="flex flex-wrap items-center gap-3 px-4 py-2 text-xs text-muted-foreground">
+                    <span className="min-w-0 flex-1">A este aparato le falta algo para esta app, y {enOtra.nombre} la tiene.</span>
+                    <button type="button" onClick={enOtra.abrir}
+                        className="inline-flex min-h-9 cursor-pointer items-center rounded-full border border-border/60 px-3 font-semibold text-foreground transition-colors hover:bg-accent/60">
+                        Usarla en {enOtra.nombre}
+                    </button>
+                </div>
+            ) : undefined}
             actions={href ? (
                 <button type="button" onClick={openTab} title="Abrir en pestaña nueva" aria-label="Abrir en pestaña nueva"
                     className="grid place-items-center size-8 rounded-full text-muted-foreground/70 hover:text-foreground hover:bg-white/10 transition-colors cursor-pointer">
@@ -154,6 +159,8 @@ export function useAppLauncher(): UseAppLauncher {
     // El inventario de esta neurona solo se detecta cuando una app lo necesita (§5).
     const { inv, detectar } = useInventarioRecursos(estado.almacenesDeclarados, false);
     const [aperturas, setAperturas] = useState<Record<string, ModoApertura>>({});
+    const remotas = useAppsRemotas();
+    const { planDe } = remotas;
 
     useEffect(() => setMounted(true), []);
 
@@ -162,15 +169,21 @@ export function useAppLauncher(): UseAppLauncher {
     // neurona. La ventana abre igual mientras llega la medida: el suelo es
     // «nunca nada», abrir y decir qué falta.
     useEffect(() => {
-        if (!active || aperturas[active.app.id] || !requiereConsulta(active.app)) return;
+        if (!active || !requiereConsulta(active.app)) return;
         if (!inv) { void detectar(); return; }
         try {
             const oferta = ofertaDesdeAsignaciones(inv, estado);
-            setAperturas((prev) => ({ ...prev, [active.app.id]: comoAbrir(active.app, oferta, PLAN_VACIO) }));
+            const { id } = active.app;
+            // El plan sale de las neuronas conectadas ahora: si una llega o se va, se vuelve a decidir.
+            const nueva = comoAbrir(active.app, oferta, planDe(id));
+            setAperturas((prev) => {
+                const a = prev[id];
+                return a && a.modo === nueva.modo && a.destino === nueva.destino && a.motivo === nueva.motivo ? prev : { ...prev, [id]: nueva };
+            });
         } catch {
             /* sin oferta legible: se abre en local, como siempre */
         }
-    }, [active, inv, detectar, estado, aperturas]);
+    }, [active, inv, detectar, estado, planDe]);
 
     const launch = useCallback((app: StarseedApp, modeOverride?: OpenMode) => {
         const { open, status } = app;
@@ -204,9 +217,13 @@ export function useAppLauncher(): UseAppLauncher {
         }
     }, [router]);
 
+    const apertura = active ? aperturas[active.app.id] : undefined;
+    const enOtra = active && apertura?.modo === "transmitida"
+        ? { nombre: remotas.nombreDe(apertura.destino), abrir: () => { if (remotas.abrir(active.app.id, apertura.destino)) setActive(null); } }
+        : undefined;
     const windowEl = mounted && active
         ? createPortal(
-            <AppWindow app={active.app} soon={active.soon} apertura={aperturas[active.app.id]} onClose={() => setActive(null)} />,
+            <AppWindow app={active.app} soon={active.soon} apertura={apertura} enOtra={enOtra} onClose={() => setActive(null)} />,
             document.body
         )
         : null;

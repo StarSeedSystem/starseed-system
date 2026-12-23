@@ -21,7 +21,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, LayoutGrid, Pin, PinOff, Search, Settings2, X, History, ExternalLink, AppWindow, Route, Loader2 } from "lucide-react";
+import { Check, LayoutGrid, Pin, PinOff, Search, Settings2, X, History, ExternalLink, AppWindow, Route, Loader2, MonitorSmartphone } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { DashboardWidget } from "../dashboard-types";
 import {
@@ -38,14 +38,16 @@ import {
     type LauncherDensity,
     type StarseedApp,
 } from "../apps/launcher-types";
-import { resolveApps, APP_CATALOG, APP_COLLECTIONS } from "../apps/app-catalog";
+import { getApp, resolveApps, APP_CATALOG, APP_COLLECTIONS } from "../apps/app-catalog";
 import { useAppLauncher } from "../apps/app-launch";
 // «Abrir en…» del contrato architecture/apps-en-la-malla.md §12: qué opciones hay
 // para abrir cada app en la red y por qué. La ficha de ESTA neurona sale del
-// inventario de Recursos de IA (`ofertaDesdeAsignaciones`); las ofertas de otras
-// neuronas llegarán por la bolsa cuando exista su cableado (tarea C).
+// inventario de Recursos de IA (`ofertaDesdeAsignaciones`); las de otras neuronas, de
+// las que están conectadas por la malla y ofrecen apps (`useAppsRemotas`).
 import { AbrirEnMenu } from "../apps/abrir-en-menu";
 import type { AppAbrir } from "@/lib/recursos/opciones-abrir";
+import type { AppDeNeurona } from "@/lib/recursos/ofertas-malla";
+import { useAppsRemotas } from "@/lib/apps-remotas/use-apps-remotas";
 import { ofertaDesdeAsignaciones } from "@/lib/recursos-ia/oferta-desde-asignaciones";
 import { useRecursosIa } from "@/lib/recursos-ia/use-recursos-ia";
 import { seguro, useInventarioRecursos } from "@/components/recursos-ia/piezas";
@@ -54,6 +56,9 @@ import { BotonE, MenuE, PestanasE, RaizE, VacioE, tintaE, type OpcionMenuE } fro
 import { buscarApps, moverEnRejilla, nombreCategoria, ordenarParaLanzador, rejillaPara, useLanzadorLocal } from "./paquete-e/lanzador";
 import { conAlfa } from "@/components/widgets-libres/acentos-categoria";
 import { mezclar } from "@/components/widgets-libres/familias/comun";
+import { usePerfilIconos } from "@/lib/dock/iconos/almacen";
+import { disenoDeApp } from "@/lib/dock/iconos/diseno-app";
+import { IconoDock } from "@/components/layout/dock/iconos/icono-dock";
 
 // ── Icono de app: un objeto de cristal con la luz de su acento ─────────
 
@@ -64,6 +69,18 @@ function oscuro(hex: string, t: number) {
 function IconoAplicacion({ app, lado, forma, estilo }: { app: StarseedApp; lado: number; forma: IconShape; estilo: IconStyle }) {
     const Icono = app.icon;
     const a = app.accent;
+    const perfilIconos = usePerfilIconos();
+    const diseno = useMemo(() => disenoDeApp(app, perfilIconos), [app, perfilIconos]);
+    if (diseno) {
+        return (
+            <span aria-hidden className="relative block shrink-0" style={{ width: lado, height: lado }}>
+                <IconoDock diseno={diseno} icono={Icono} />
+                {app.status === "soon" && (
+                    <span className="absolute inset-x-0 bottom-0 rounded-full bg-amber-400/90 text-center font-bold uppercase leading-[11px] text-black" style={{ fontSize: Math.max(8, lado * 0.16) }}>pronto</span>
+                )}
+            </span>
+        );
+    }
     const fondo: React.CSSProperties =
         estilo === "solid" ? { background: a }
             : estilo === "outline" ? { background: "rgba(10,12,30,.35)", boxShadow: `inset 0 0 0 2px ${a}` }
@@ -475,14 +492,33 @@ function PanelAjustes({ ajustes, cambiar, onCerrar, acento }: { ajustes: AppLaun
 
 type Vista = "inicio" | "fijadas" | "recientes" | string;
 
-/** Los pocos datos que el catálogo cuenta a `opcionesAbrir` (§5): id y nombre. */
-const aAppAbrir = (a: StarseedApp): AppAbrir => ({ id: a.id, nombre: a.name });
+/** Lo que el catálogo cuenta a `opcionesAbrir` (§5). */
+const aAppAbrir = (a: StarseedApp): AppAbrir => ({ id: a.id, nombre: a.name, ejecucion: a.ejecucion, requisitos: a.requisitos });
+
+/** Una app que solo está en otra neurona, como una app más del lanzador (se busca, se fija y se abre igual). */
+const comoAppDelLanzador = (a: AppDeNeurona): StarseedApp => ({
+    id: a.id,
+    name: a.nombre,
+    description: `Está en ${a.neurona} y se usa desde aquí`,
+    icon: MonitorSmartphone,
+    accent: "#38bdf8",
+    category: "utilidad",
+    open: { primary: "window", allowed: [] },
+    status: "live",
+});
 
 export function AppLauncherWidget({ widget }: { widget: DashboardWidget }) {
     const { ref, lienzo } = useLienzoE();
     const [edits, setEdits] = useState<Partial<AppLauncherSettings>>({});
     const ajustes = useMemo(() => resolveLauncherSettings({ ...(widget.settings as Partial<AppLauncherSettings>), ...edits }), [widget.settings, edits]);
-    const coleccion = useMemo(() => resolveApps(ajustes.appIds, ajustes.collection), [ajustes.appIds, ajustes.collection]);
+    const remotas = useAppsRemotas();
+    const coleccion = useMemo(() => {
+        const propias = resolveApps(ajustes.appIds, ajustes.collection);
+        if (ajustes.variant === "single") return propias;
+        // Las que ya son del catálogo se abren en la otra neurona desde su menú; aquí solo se suman las demás.
+        const soloFuera = new Map(remotas.apps.filter((a) => !getApp(a.id)).map((a) => [a.id, comoAppDelLanzador(a)]));
+        return [...propias, ...soloFuera.values()];
+    }, [ajustes.appIds, ajustes.collection, ajustes.variant, remotas.apps]);
     const { launch, windowEl } = useAppLauncher();
     // «Abrir en…»: solo las variantes de una app detectan (la detección es por instancia;
     // cero peticiones si no hace falta, el `activo` de `useInventarioRecursos` la corta).
@@ -492,9 +528,6 @@ export function AppLauncherWidget({ widget }: { widget: DashboardWidget }) {
         () => (inv ? seguro(() => ofertaDesdeAsignaciones(inv, recursosIa), null) : null),
         [inv, recursosIa],
     );
-    const propia = ofertaPropia
-        ? { nodoId: ofertaPropia.nodoId, nucleos: ofertaPropia.computo.nucleos, ramLibreMb: ofertaPropia.computo.ramLibreMb }
-        : null;
     const local = useLanzadorLocal();
     const [q, setQ] = useState("");
     const [vista, setVista] = useState<Vista>("inicio");
@@ -520,8 +553,10 @@ export function AppLauncherWidget({ widget }: { widget: DashboardWidget }) {
         local.anotarReciente(app.id);
         setAbriendo(app.id);
         window.setTimeout(() => setAbriendo((x) => (x === app.id ? null : x)), 900);
-        launch(app, modo ?? ajustes.defaultOpen);
-    }, [launch, ajustes.defaultOpen, local]);
+        const fuera = getApp(app.id) ? undefined : remotas.apps.find((a) => a.id === app.id);
+        if (fuera) remotas.abrir(fuera.id, fuera.destino);
+        else launch(app, modo ?? ajustes.defaultOpen);
+    }, [launch, ajustes.defaultOpen, local, remotas]);
 
     const ordenadas = useMemo(() => ordenarParaLanzador(coleccion, local.fijadas, local.recientes), [coleccion, local.fijadas, local.recientes]);
     const fijadasApps = useMemo(() => ordenadas.filter((a) => local.fijadas.includes(a.id)), [ordenadas, local.fijadas]);
@@ -541,6 +576,12 @@ export function AppLauncherWidget({ widget }: { widget: DashboardWidget }) {
         return [
             { id: "abrir", etiqueta: "Abrir", icono: AppWindow, alElegir: () => abrir(app) },
             { id: "fijar", etiqueta: fijada ? "Quitar de fijadas" : "Fijar arriba", icono: fijada ? PinOff : Pin, alElegir: () => local.fijar(app.id) },
+            ...remotas.apps.filter((a) => a.id === app.id).map<OpcionMenuE>((a) => ({
+                id: `neurona-${a.destino}`,
+                etiqueta: `Abrir en ${a.neurona}`,
+                icono: MonitorSmartphone,
+                alElegir: () => { remotas.abrir(a.id, a.destino); },
+            })),
             ...modos.filter((o) => o.id !== `modo-${app.open.primary}` || app.open.allowed.length > 1),
             ...(local.recientes.some((r) => r.id === app.id) ? [{ id: "olvidar", etiqueta: "Quitar de recientes", icono: History, alElegir: () => local.olvidarReciente(app.id) }] : []),
         ];
@@ -619,12 +660,14 @@ export function AppLauncherWidget({ widget }: { widget: DashboardWidget }) {
                     </button>
                     {base !== "micro" && <span className="max-w-full truncate text-[13px] font-semibold text-white/90">{app.name}</span>}
                     {(base === "l" || base === "xl") && <span className="line-clamp-2 max-w-[34ch] text-center text-[12px] text-white/60">{app.description}</span>}
-                    {propia && base !== "micro" && (
+                    {ofertaPropia && base !== "micro" && (
                         <AbrirEnMenu
                             app={aAppAbrir(app)}
-                            ofertas={[]}
-                            neuronaPropia={propia}
-                            onElegir={(opcion) => { if (opcion.destino === propia.nodoId) abrir(app); }}
+                            ofertas={remotas.ofertas}
+                            propia={ofertaPropia}
+                            plan={remotas.planDe(app.id)}
+                            nombreDe={remotas.nombreDe}
+                            onElegir={(opcion) => { if (opcion.modo === "transmitida") remotas.abrir(app.id, opcion.destino); else abrir(app); }}
                         />
                     )}
                     {abriendo === app.id && <Loader2 aria-label="Abriendo" className="size-4 animate-spin text-white/60" />}

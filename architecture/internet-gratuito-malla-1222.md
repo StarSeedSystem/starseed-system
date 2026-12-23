@@ -48,6 +48,30 @@ propio = malla = min(parte, límite escrito a mano)
 - **Puerta llena no es puerta rota:** se prueba otra y, si todas lo están, se espera hasta 9 s a que se libere un hueco.
   Antes contaba como fallo y dejaba de usarse un rato.
 
+### En un nodo que emite Wi-Fi: a partes iguales por aparato (INT1222-T)
+
+`deploy/internet-gratuito/{reparto,ritmo}.mjs` y `nodo-linux.sh`
+
+Pedido de Maggasukha (23-12): repartir la capacidad entre todo lo conectado, con un límite por aparato reconocido por su
+IP y respetando a quien usa directamente el Wi-Fi de casa.
+
+- **Un aparato, una parte.** El nodo reconoce a cada uno por la dirección que le dio (`10.83.x.x`). Abrir más conexiones
+  no da más. Lo que uno no usa es de los demás en el acto. Vale para bajar y para subir.
+- **Con StarSeed OS cuenta el doble** y su tope es mayor (8.000 kb/s frente a 4.000 de fábrica; se cambian con
+  `kbpsInstalado` y `kbpsInvitado`). Quien entró por la ventana y la instala después también: la app lo ve en
+  `starseed` de `/api/captivo` y firma aunque ya tenga paso.
+- **Quien no ha aceptado** comparte un hueco mínimo, justo para ver la ventana.
+- **Primero la casa.** El nodo mide cada pocos segundos cuánto tardan en contestar dos direcciones de internet. Si tardan
+  40 ms más que de costumbre dos veces seguidas, alguien está llenando la conexión: lo ofrecido baja a la mitad, y otra
+  vez si sigue. Cuando se despeja sube un 5 % por medición. Nunca baja a cero: queda un mínimo.
+- **Todo sale de la misma cuenta.** Lo que el nodo da por el Wi-Fi, a los nodos vecinos y por la malla de la app se suma,
+  y el total no pasa de lo ofrecido.
+
+Medido en la red simulada con 4.000 kb/s ofrecidos: dos aparatos, uno con ocho conexiones y otro con una, se quedan con el
+51 % y el 49 % al bajar y con la mitad cada uno al subir; uno solo usa 3.827 kb/s. Con la app gastando 2.469, al Wi-Fi le
+quedan 1.552. Al empezar una descarga en la casa, el Wi-Fi gratuito pasa de 7.439 a 867 kb/s y la casa se lleva 8.278 de
+sus 10.000; al acabar, vuelve.
+
 ## 2.5. Neuronas de cuentas distintas: se unen solas, solo para internet (INT1222-B)
 
 `src/lib/malla/internet-gratuito/{identidad-efimera,aduana-publica,vinculo-publico,transporte-publico,bluetooth-publico,vinculo-publico-real}.ts`
@@ -173,6 +197,29 @@ se gestiona solo.
 - **Avisos:** un aviso por situación y solo del propio aparato, en Notificaciones. Se apaga en la tarjeta. Los chats de
   grupos y páginas no reciben nada hasta que la persona marca cuáles; se publica en su nombre y sin el nombre del nodo.
 
+### Emitir hoy sin comprar nada: un teléfono (INT1222-S y T)
+
+Un nodo con una sola antena no puede recibir y emitir a la vez. Un teléfono puede recibir el Wi-Fi de casa y pasárselo
+por otra antena, y la del nodo queda libre para emitir. No todos los teléfonos comparten su Wi-Fi: algunos solo comparten
+los datos móviles, y entonces el nodo no emite.
+
+- **Sin cable, por Bluetooth.** `nodo-linux.sh --vincular` busca el teléfono y a la vez se deja ver hasta tres minutos: en
+  el teléfono, «Vincular dispositivo nuevo» y tocar el nombre del nodo. Dice su dirección. Después, `--activar --auto --telefono-bluetooth <dirección>` y «Anclaje de Bluetooth» en
+  el teléfono. Da de 1 a 2 Mb/s: vale para mensajes y páginas, no para video.
+- **Por USB.** `--activar --auto --telefono-wifi` y «Anclaje de USB». Más rápido.
+- `--minutos N` lo apaga solo y no vuelve al reiniciar. Mientras emite, un nodo de una sola antena no está en la red de casa.
+
+**Nunca se usan los datos móviles del teléfono:**
+
+- Al activar, con la antena todavía en el Wi-Fi de casa, el nodo aprende su camino a internet: el router y el siguiente
+  que contesta detrás. Las dos cosas, porque `192.168.0.1` es también la dirección de otras muchas redes.
+- El teléfono vale mientras su camino sea ese mismo. El portal lo mira en cada vuelta (3 s). Una respuesta distinta corta a
+  los invitados en el acto; un silencio se vuelve a preguntar hasta cuatro veces antes de cortar, porque por radio se
+  pierden paquetes. El nodo suelta después el teléfono y su antena vuelve al Wi-Fi de siempre.
+- Sin ese permiso, un teléfono cuenta siempre como datos limitados, aunque el sistema no lo diga.
+
+Una antena que no declara Wi-Fi 4 (la de la Maggabox) emite como Wi-Fi g.
+
 ### La elección en la guía de introducción (INT1222-J)
 
 Pedido de Maggasukha (22-12): quien llega nuevo entiende la malla en la guía y ahí mismo elige.
@@ -275,7 +322,7 @@ en el nodo Linux la prioridad por firma sigue siendo el doble para todas las app
 |---|---|---|---|
 | Router doméstico | Sí, como antena de un nodo por cable (`--cable`) | Con OpenWrt | Modo punto de acceso y red sin clave |
 | Nodo Linux | Sí, si su Wi-Fi admite modo AP | Sí | hostapd, dnsmasq, nftables, tc |
-| Android | No desde una app normal | Sí: Wi-Fi Direct, Aware, Bluetooth | `startTethering` pide un permiso de sistema; el punto local de una app sale con clave al azar y sin internet |
+| Android | No desde una app normal; desde Android 16, sí en un teléfono dedicado (gestionado desde fábrica) | Sí: Wi-Fi Direct, Aware, Bluetooth | `startTethering` pide un permiso de sistema; el punto local de una app sale con clave al azar y sin internet |
 | Windows | Solo con clave | Sí | La API de zona con cobertura no ofrece red sin clave |
 | macOS | Solo si la persona enciende «Compartir Internet» | Sí | Apple no ofrece forma admitida para que lo haga una app |
 | iPhone y iPad | No | Con la app abierta | Sin API pública |
@@ -325,16 +372,19 @@ Por eso **el Wi-Fi abierto lo levantan nodos y routers**, y los teléfonos y ord
 | Unión sola entre cuentas distintas, solo para internet (INT1222-B, §2.5) | Hecha; probada con enlaces simulados de red local y Bluetooth, **sin probar entre dos aparatos** |
 | Límite de datos leído del sistema (INT1222-E) | Hecho; comprobado con lo que contestan la Mac y la Maggabox. Pide una versión nueva de la app |
 | Si el sistema tarda o deja de decir si hay límite (INT1222-P) | Hecho. La app pregunta otra vez en segundos; el nodo Linux no presta mientras lo último que supo sea «con límite». La parte de la app pide una versión nueva |
+| Compartir con la pantalla apagada en Android (INT1222-R) | Hecho, con pruebas de la regla: no se duerme mientras esté enchufado o alguien lo use; con batería y sin nadie, duerme. **Sin probar en un aparato**. Pide una versión nueva de la app |
 | La app entra sola en el Wi-Fi gratuito (INT1222-C) | Hecho; la app de escritorio entra en el nodo de verdad en la red simulada. En Android compila y el nodo admite su firma, **sin probar en un teléfono**. Pide una versión nueva |
+| Emitir con internet de un teléfono, sin tocar sus datos móviles (INT1222-S, §3) | Hecho; en red simulada, al pasar a datos corta en 0,3 s (allí con vueltas de 0,5 s). Por cable, la Maggabox emitió 73 s el 22-12 y se paró por una lectura perdida, ya corregido. **Por Bluetooth, sin probar con un teléfono** |
+| Reparto por aparato en el nodo, la casa primero y una sola cuenta (INT1222-T, §2) | Hecho; medido en red simulada, **sin medir con una antena real**. Que la app firme después de aceptar en la ventana pide una versión nueva |
 | Antenas detectadas, modo automático y sugerencias (INT1222-I) | Hecho; el modo automático se probó con antenas simuladas. Leer las antenas en una neurona pide una versión nueva de la app |
 
 Maggabox (mirada el 2026-12-22, sin cambiar nada): su Wi-Fi (BCM4331, controlador `b43`) puede emitir, pero no a la vez
 que recibe, y es su única conexión. Tal como está sirve de relevo y de salida para aparatos con StarSeed OS. Para que
 ella misma emita el Wi-Fi abierto le hace falta un cable hasta el router o una antena USB; con `--activar --auto` lo
-detecta y empieza sola.
+detecta y empieza sola. También sirve un teléfono, por Bluetooth o por cable (§3).
 
 En el nodo Linux el límite de lo ofrecido se aplica al Wi-Fi gratuito; lo que el propio nodo usa no se frena.
-El primer segundo de cada descarga va sin freno por aparato (sí con el total del nodo): así cuenta nftables.
+El primer segundo de cada descarga puede pasar del tope por aparato, nunca del total del nodo.
 
 El cortafuegos de un nodo Linux (ufw o firewalld) deja fuera a las demás neuronas de la misma red. `--activar` abre los dos
 puertos de la malla (47070/udp y 47071/tcp) solo a direcciones locales y `--desactivar` los cierra. En un nodo que no emite
@@ -356,21 +406,24 @@ Siguiente, por orden:
 6. Apagar el Wi-Fi del teléfono dos minutos y volver: la ventana aparece otra vez.
 7. Con dos nodos: caminar de uno a otro con una llamada y una descarga. Ni ventana, ni cambio de IP, ni corte de más de
    un segundo. Apagar el primero: lo que salía por él se corta y se reabre en unos 15 s.
-8. Poner el nodo a salir por el teléfono con datos móviles: el Wi-Fi gratuito se pausa solo.
-9. `--desactivar`: la red desaparece y el nodo queda como estaba.
+8. Con internet de un teléfono (Bluetooth o cable): apagar el Wi-Fi del teléfono. El Wi-Fi gratuito se pausa solo y el
+   teléfono no gasta datos.
+9. Dos aparatos en el Wi-Fi gratuito bajando a la vez: reciben parecido (±10 %). Uno instala StarSeed OS: pasa al doble.
+   Alguien ve un video en el Wi-Fi de casa: el registro del portal dice «ofrece X de Y kb/s» con X más bajo.
+10. `--desactivar`: la red desaparece y el nodo queda como estaba.
 
 Con la app instalada y los términos aceptados (familia F17 del catálogo de pruebas). Cada aparato deja en `enlaces.log` una
 línea `internet-gratuito activo=… con-limite=… wifi=… ofrece=… otras-cuentas=… usadas-a-la-vez=…
 atendidas-a-la-vez=…` cada vez que algo cambia:
 
-10. En cada aparato, `con-limite` coincide con lo que dice su sistema. Con datos móviles limitados sale `si` y no ofrece nada.
-11. Dos aparatos de cuentas distintas, cerca y en el mismo Wi-Fi: en menos de un minuto `otras-cuentas=1` en los dos, sin
+11. En cada aparato, `con-limite` coincide con lo que dice su sistema. Con datos móviles limitados sale `si` y no ofrece nada.
+12. Dos aparatos de cuentas distintas, cerca y en el mismo Wi-Fi: en menos de un minuto `otras-cuentas=1` en los dos, sin
     preguntar. Se quita el Wi-Fi de uno: vuelve a salir por Bluetooth.
-12. El que se quedó sin internet abre una web por el otro. No ve su nombre, sus archivos ni sus otras neuronas.
-13. Dos aparatos de otras cuentas ofrecen internet y un tercero no tiene: al abrir una página con muchas imágenes, el
+13. El que se quedó sin internet abre una web por el otro. No ve su nombre, sus archivos ni sus otras neuronas.
+14. Dos aparatos de otras cuentas ofrecen internet y un tercero no tiene: al abrir una página con muchas imágenes, el
     tercero anota `usadas-a-la-vez=2` y cada uno de los otros `atendidas-a-la-vez=1`.
-14. Un aparato ofrece y dos descargan a la vez: los dos bajan a una velocidad parecida (±20 %) aunque uno abra más descargas.
-15. Cerca de un nodo, un teléfono con la app: se conecta y navega sin ventana (`wifi=dentro`), también con datos móviles.
+15. Un aparato ofrece y dos descargan a la vez: los dos bajan a una velocidad parecida (±20 %) aunque uno abra más descargas.
+16. Cerca de un nodo, un teléfono con la app: se conecta y navega sin ventana (`wifi=dentro`), también con datos móviles.
 
 ### Sin la app (`scripts/malla/neurona-sin-app.ts`)
 

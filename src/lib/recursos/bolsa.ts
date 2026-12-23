@@ -5,7 +5,8 @@ export type ClaseParte = "computo" | "bytes" | "ventana" | "relevo";
 export interface NecesidadesParte { ramMb?: number; gpu?: boolean; motor?: string; appId?: string; volumen?: number; kbps?: number; }
 export interface PartePeticion { clase: ClaseParte; necesita: NecesidadesParte; latenciaMaxMs?: number; }
 export interface ContextoPeticion { tipo: "cuenta" | "grupo" | "comunidad" | "publicacion" | "estacion"; id: string; privado: boolean; }
-export interface PeticionBolsa { id: string; contexto: ContextoPeticion; partes: PartePeticion[]; }
+/** `solicitanteId`: la neurona que va a usar el recurso. Las latencias de cada oferta se miran hacia ELLA. */
+export interface PeticionBolsa { id: string; solicitanteId?: string; contexto: ContextoPeticion; partes: PartePeticion[]; }
 export interface ResultadoParte { destino: string; fuentes?: string[]; enlace?: string; respaldo?: string; motivo: string; }
 export interface SueloPlan { destino: "local" | "nube"; motivo: string; falta: string[]; }
 export interface ResultadoPlanificacion { porParte: Record<string, ResultadoParte[]>; suelo?: SueloPlan; }
@@ -94,8 +95,9 @@ export function planificar(peticion: PeticionBolsa, ofertas: OfertaNeurona[], re
       if (!energiaSirve(oferta, umbral)) continue;
       if (!peticion.contexto.privado && reglas.permitirNubePublico === false && oferta.medio === "nube" && oferta.presta.publico) continue;
       if (latMax !== undefined) {
-        const latencias = Object.values(oferta.enlaces.latenciaMs ?? {});
-        if (!latencias.some((l) => l <= latMax)) continue;
+        // Vale la latencia con quien pide, no con cualquier otra neurona; sin medida no se da por buena.
+        const latencia = peticion.solicitanteId ? oferta.enlaces.latenciaMs?.[peticion.solicitanteId] : undefined;
+        if (latencia === undefined || latencia > latMax) continue;
       }
       candidatas.push({ oferta, prestable: capacidadPrestable(oferta) });
     }

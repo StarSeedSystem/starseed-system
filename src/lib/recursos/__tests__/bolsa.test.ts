@@ -324,4 +324,13 @@ describe("planificar", () => {
     expect(primero.respaldo).toBe("n2");
     expect(segundo.destino).toBe("n2");
   });
+
+  it("(UNI1223A) la latencia vale con quien pide, no con cualquier otra neurona", () => {
+    const pet = (solicitanteId?: string) => basePeticion({ solicitanteId, partes: [{ clase: "ventana", necesita: { appId: "app" }, latenciaMaxMs: 100 }] });
+    const ofertas = [baseOferta({ enlaces: { latenciaMs: { "otra": 5, "tableta": 400, "mac": 20 } } })];
+    expect(getResultados(planificar(pet("mac"), ofertas), "ventana")).toHaveLength(1);
+    expect(getResultados(planificar(pet("tableta"), ofertas), "ventana")).toHaveLength(0);
+    expect(getResultados(planificar(pet("sin-medir"), ofertas), "ventana")).toHaveLength(0);
+    expect(getResultados(planificar(pet(), ofertas), "ventana")).toHaveLength(0);
+  });
 });

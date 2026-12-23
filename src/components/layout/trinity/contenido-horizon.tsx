@@ -41,15 +41,15 @@ export function ContenidoHorizon({ ir, abrirEditor, abrirFragua, abrirPizarra }:
     return (
         <div className="relative w-full h-full flex flex-col">
             {/* Cristal + tinte esmeralda + flor de la vida (contenidos en el panel, fijos mientras se desplaza) */}
-            <div className="absolute inset-0 bg-black/80 backdrop-blur-xl" />
-            <div className="absolute inset-0 bg-gradient-to-br from-emerald-950/55 via-transparent to-emerald-900/10 pointer-events-none" />
-            <div aria-hidden="true" className="absolute inset-0 overflow-hidden pointer-events-none">
+            <div data-menu-fondo="" className="absolute inset-0 bg-black/80 backdrop-blur-xl" />
+            <div data-menu-fondo="" className="absolute inset-0 bg-gradient-to-br from-emerald-950/55 via-transparent to-emerald-900/10 pointer-events-none" />
+            <div data-menu-fondo="" aria-hidden="true" className="absolute inset-0 overflow-hidden pointer-events-none">
                 <FlorDeLaVida className="absolute -right-28 -top-24 h-[28rem] w-[28rem] text-emerald-300/[0.07] motion-safe:animate-[spin_240s_linear_infinite]" />
                 <FlorDeLaVida className="absolute -bottom-32 -left-32 h-[24rem] w-[24rem] text-lime-300/[0.05]" />
             </div>
 
             <div className="relative z-10 w-full flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scrollbar text-emerald-50 pt-16 md:pt-14 pb-[max(1.5rem,env(safe-area-inset-bottom))] pl-[max(1.25rem,env(safe-area-inset-left))] pr-5 md:px-8">
-                <div className="mx-auto flex w-full max-w-xl flex-col gap-5">
+                <div data-menu-cuerpo="" className="mx-auto flex w-full max-w-xl flex-col gap-5">
                     {/* Cabecera */}
                     <header className="flex flex-col items-center gap-3 text-center">
                         <div

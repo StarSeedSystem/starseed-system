@@ -100,8 +100,11 @@ export const SYNCED_KEYS = [
     "starseed.creacion.pestanas.v1",    // (CRE1218B) pestañas del Centro de Creación por cuenta — src/lib/creacion/pestanas.ts
     "starseed.aurora.chatlog.v1",        // registro de conversación con Aurora — aurora-chat-log.ts
     "starseed.dock.folders.v1",          // folders del OmniDock — dock-config.ts
+    "starseed.estilos.menus.v1",         // (EST1222B) estilos de menú creados o instalados por la persona — lib/estilos/menus/propios.ts
     "starseed.dock.iconos.v1",           // (Ola 1025U · V1b) plantilla de iconos del perfil (forma, fondo, glifo) — lib/dock/iconos/almacen.ts
+    "starseed.widgets.estilos.v1",       // (EST1222B) estilos de widget propios — lib/widgets/estilos/almacen.ts
     "starseed.aurora.orb.pos.v1",        // posición del orbe de Aurora en pantalla — aurora-orb-bus.ts
+    "starseed.temas.v1",                 // (PRE1222) temas completos guardados o instalados por la persona — lib/estilos/temas-almacen.ts
     "starseed.a11y.settings",            // accesibilidad (contraste, movimiento reducido…) — accessibility-settings.tsx
     // "starseed.perf.v1" — fuera de la sincronización de cuenta: el modo de rendimiento y los ajustes locales de pantalla son propios de cada neurona.
     // ── Perfiles múltiples + sync por perfiles (Adenda 65 · profiles.ts / sync-profiles-config.ts) ──

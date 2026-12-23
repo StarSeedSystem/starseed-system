@@ -12,7 +12,7 @@
  *
  * Pasos: Bienvenida (voz/texto) → Identidad (@handle único) → Correos y
  * recuperación (dirección StarSeed + externos + teléfono) → Permisos →
- * Cerebros → Astraura local → Guía de la red. La biografía y las fotos se
+ * Cerebros → Astraura local → Guía de la red → Tu estilo. La biografía y las fotos se
  * piden DESPUÉS, en la ventana de perfil (VentanaPerfilInicial).
  *
  * Usa la capa de datos de @/lib/onboarding/onboarding (RLS por owner/user, así
@@ -56,6 +56,9 @@ import { AreasExplicadas } from "@/components/onboarding/areas-explicadas";
 import { StarSeedLoader } from "@/components/ui/starseed-loader";
 import SelectorVozInicial from "@/components/onboarding/selector-voz-inicial";
 import ElegirFondoInicial, { CATALOGO_FONDOS, FONDOS_OFICIALES, type OpcionFondoInicial } from "@/components/onboarding/elegir-fondo-inicial";
+import { ElegirEstilo } from "@/components/estilos/elegir-estilo";
+import type { ConfigFondo } from "@/lib/appearance/alcance-fondos";
+import { EVENTO_APLICAR_FONDO, type DetalleAplicarFondo } from "@/lib/protomolecula/peticion/fondo-evento";
 import type { OrigenAnadirFondo } from "@/lib/onboarding/fondo-inicial";
 import { EXTENSION_SET, MAX_SET_BYTES, importarSet } from "@/lib/appearance/sets-fondo";
 import type { EfectoFondoId } from "@/lib/protomolecula/atomos/fondo-shader";
@@ -161,6 +164,7 @@ const STEP_NARRATION: Record<number, string> = {
   4: "Ahora tus cerebros y dónde viven sus memorias: enlazo solas las carpetas que acabas de vincular y elegimos el enrutamiento entre la nube StarSeed y esta neurona.",
   5: "Configuremos mi presencia en esta neurona: ya analicé tu equipo y elegí el motor y el modelo que mejor le sientan. Tú decides; todo se puede cambiar en Ajustes.",
   6: "Te muestro las áreas de la red: cómo vincular, conectar, crear, publicar y usar cada una.",
+  7: "Por último, elige tu estilo. El primero es el diseño de StarSeed; los otros cinco cambian el fondo, las formas, los iconos y los widgets de tu Inicio. Se ve al momento y puedes cambiarlo cuando quieras.",
 };
 
 const STEPS = [
@@ -176,6 +180,8 @@ const STEPS = [
   { key: "cerebros", label: "Memorias y almacenamiento", icon: Brain },
   { key: "neurona", label: "Astraura local", icon: Cpu },
   { key: "guia", label: "Guía de la red", icon: Compass },
+  // (PRE1222) Lo último: cómo se ve todo y con qué widgets empieza el Inicio.
+  { key: "estilo", label: "Tu estilo", icon: Palette },
 ] as const;
 
 export type AreaTip = {
@@ -429,8 +435,15 @@ export default function OnboardingWizard({ onClose }: { onClose?: () => void }) 
   // (FSH1018J) Elegir o aplazar el fondo deja rastro EN LA CUENTA: así el paso
   // aparece una sola vez y, cuando suba `VERSION_CATALOGO_FONDOS`, vuelve con
   // las novedades. Guardar nunca bloquea el rito.
-  const guardarFondo = useCallback(async () => {
+  const guardarFondo = useCallback(async (config: ConfigFondo) => {
     setMostrarFondo(false);
+    // (PRE1222) Se guardaba en la Biblioteca pero nunca llegaba a la pantalla: lo aplica el proveedor de apariencia.
+    const set = Object.values(config.perfil ?? {})[0];
+    if (set) {
+      window.dispatchEvent(new CustomEvent<DetalleAplicarFondo>(EVENTO_APLICAR_FONDO, {
+        cancelable: true, detail: { aplicar: () => set.capas.map((c) => ({ ...c })) },
+      }));
+    }
     setVersionFondoVista(VERSION_CATALOGO_FONDOS);
     await saveOnboarding({ steps: { fondoYaElegio: true, fondoVersionVista: VERSION_CATALOGO_FONDOS } });
   }, []);
@@ -1373,6 +1386,16 @@ export default function OnboardingWizard({ onClose }: { onClose?: () => void }) 
                 <Sparkles className="w-4 h-4 shrink-0" />
                 <span className="min-w-0">Puedes volver a esta guía cuando quieras desde <b>/bienvenida</b>. Aurora estará disponible en cualquier sección.</span>
               </div>
+            </div>
+          )}
+
+          {/* 7 · Tu estilo: el actual y cinco presets (PRE1222) */}
+          {step === 7 && (
+            <div className="space-y-3">
+              <p className="text-sm text-white/60">
+                Elige cómo se ve todo: el fondo, los elementos, los iconos, el cursor y los widgets de tu Inicio. Se aplica al tocarlo y lo cambias cuando quieras en Ajustes, en Apariencia.
+              </p>
+              <ElegirEstilo tono="oscuro" />
             </div>
           )}
           </PasoAnimado>

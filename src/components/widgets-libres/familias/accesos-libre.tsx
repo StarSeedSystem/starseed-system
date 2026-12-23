@@ -12,6 +12,8 @@
  *   (+ recientes; apaisado: al lado con «hace…») · l/xl → fijados, recientes, sugeridos,
  *   acciones y edición (xl: buscar) · panorámico → una fila · torre → una columna con nombres.
  */
+import { DisenoAccesos } from "@/components/widgets-estilos/disenos/accesos";
+import { useDisenoInterior } from "@/components/widgets-estilos/contexto-estilo";
 import * as React from "react";
 import Link from "next/link";
 import { Check, LogIn, Pencil, Pin, PinOff, Search } from "lucide-react";
@@ -73,6 +75,7 @@ export function AccesosLibre() {
     const [consulta, setConsulta] = React.useState("");
     const dispositivo = useDispositivo();
     const forzada = useClaseForzada();
+    const diseno = useDisenoInterior("QUICK_ACCESS");
     const k = escalaTipo(dispositivo), tactil = esTactil(dispositivo);
     const [ahora, setAhora] = React.useState(0);
     React.useEffect(() => setAhora(Date.now()), [estado]);
@@ -115,6 +118,12 @@ export function AccesosLibre() {
                 const clase = forzada ?? medida;
                 const { base: b, horizontal } = disenoDe(clase);
                 const lado = Math.min(ancho, alto);
+
+                // ── (EST1222B) diseño elegido en el widget o propuesto por su estilo; editar fijados usa el de siempre ──
+                if (diseno && !editando) {
+                    const conEditor = b === "l" || b === "xl";
+                    return <DisenoAccesos diseno={diseno} accesos={fijados} ancho={ancho} alto={alto} onAbrir={abrir} onEditar={conEditor ? () => setEditando(true) : undefined} entrar={entrar} />;
+                }
 
                 // ── micro: cuatro en cruz ──
                 if (b === "micro") {

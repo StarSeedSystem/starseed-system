@@ -1,5 +1,7 @@
 import type { EstadoPreparacion, PuertosNativo } from "./__tests__/preparacion-1221.types";
 
+export type { EstadoPreparacion, PuertosNativo };
+
 export function estadoPreparacion(puertos: PuertosNativo | null | undefined): EstadoPreparacion {
   if (puertos === null || puertos === undefined) {
     return {
