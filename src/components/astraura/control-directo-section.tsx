@@ -550,7 +550,7 @@ export function ControlDirectoSection({ compact, ahora, alExportar, alHablar, in
           </label>
         </Seccion>
 
-        <Seccion titulo="Servidores locales" nota="Dónde está cada servidor de IA de este aparato. Vacío: la dirección de fábrica. No viaja con tu cuenta ni con los perfiles. Por ahora la usan «Probar» y, en BitNet y Laya, el Diagnóstico; las peticiones a Astraura siguen con la de fábrica.">
+        <Seccion titulo="Servidores locales" nota="Dónde está cada servidor de IA de este aparato. Vacío: la dirección de fábrica. No viaja con tu cuenta ni con los perfiles. Astraura la usa desde tu próxima petición. Si está fuera de este aparato, solo la usa el planificador, y solo si le permites proveedores externos. La de vLLM, por ahora, solo la usa «Probar».">
           {SERVIDORES_LOCALES.map((s) => (
             <FilaServidor key={s} servidor={s} base={urlsBase[s]} ajustes={a} alGuardar={(url) => setUrlsBase(guardarUrlsBase({ [s]: url }, urlBaseValida))} />
           ))}
