@@ -54,6 +54,11 @@ Los sitios de StarSeed → la regla más concreta → lo local → lo general. C
 - WebRTC, Bluetooth, red local, faros, `fetch` de la malla y sincronización no pasan por aquí.
 - Al apagarse, el proxy sigue 20 s en directo para que el navegador tenga tiempo de soltarlo.
 
+### Si el corte deja sin fondo 3D
+
+Una escena de Spline que no se descarga lanzaba su error al pintar y tumbaba el OS entero (pasa sin internet y con la VPN
+cortada). `src/components/ui/escena-spline-segura.tsx` la deja en su color y reintenta cada minuto.
+
 ### Claves
 
 En `~/.starseed/vpn.json` (Android `~/starseed/vpn.json`), permisos 600, solo en ese aparato: no se sincronizan ni vuelven a la

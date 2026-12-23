@@ -479,6 +479,7 @@ export function SignalsCenter({ embedded = false, compact = false }: SignalsCent
         </button>
       </div>
 
+      {tab === "vpn" && <LimiteDeFallo seccion="senales/vpn"><PanelVpn /></LimiteDeFallo>}
       {tab === "antenas" && (
       <>
       {/* Radar unificado: TODAS las señales reales detectadas (nodos LoRa por RF,
@@ -744,7 +745,6 @@ export function SignalsCenter({ embedded = false, compact = false }: SignalsCent
         />
       )}
 
-      {tab === "vpn" && <LimiteDeFallo seccion="senales/vpn"><PanelVpn /></LimiteDeFallo>}
 
       {/* MAP1114B — pestaña «Mapa»: mis neuronas y las de mi cuenta sobre un mapa (fase 1). */}
       {tab === "mapa" && <LimiteDeFallo seccion="senales/pestana-mapa"><PestanaMapa compacto={compact || undefined} /></LimiteDeFallo>}
