@@ -26,21 +26,28 @@ export interface PropsDisenoClima {
 
 const COLINAS = ["M0 70C40 52 70 60 110 66S190 48 230 58 300 60 320 54V100H0Z", "M0 82C50 66 90 80 140 78S230 64 270 76 310 78 320 74V100H0Z", "M0 92C60 82 120 94 180 88S280 84 320 90V100H0Z"];
 
+// Los cantos se funden con el material: el dibujo no enseña su recuadro dentro del widget.
+const MASCARA = "linear-gradient(90deg, transparent, #000 14%, #000 88%, transparent)";
+
 function Paisaje({ cielo, altura, acento, acento2 }: Pick<PropsDisenoClima, "cielo" | "altura" | "acento" | "acento2">) {
   const noche = cielo.startsWith("luna") || (altura !== null && altura < -4);
   const y = altura === null ? 34 : Math.max(16, Math.min(66, 62 - altura * 0.8));
   const cubierto = /nubes|lluvia|tormenta|nieve|niebla/.test(cielo);
   return (
-    <svg aria-hidden className="absolute inset-0 h-full w-full" viewBox="0 0 320 100" preserveAspectRatio="xMidYMax slice">
-      <circle cx="236" cy={y} r="24" fill={noche ? "#e8ecff" : acento} opacity=".16" />
-      <circle cx="236" cy={y} r="13" fill={noche ? "#e8ecff" : acento} />
-      {noche && <circle cx="241" cy={y - 3} r="11" fill="#0b1024" opacity=".85" />}
-      {cubierto && <g fill="#fff" opacity=".55"><path d="M196 44a9 9 0 0 1 9-9 13 13 0 0 1 25-2 10 10 0 0 1 14 11Z" /><path d="M248 30a7 7 0 0 1 7-7 10 10 0 0 1 19-1 8 8 0 0 1 10 8Z" opacity=".7" /></g>}
-      {/lluvia|tormenta/.test(cielo) && <path d="M206 50l-4 10M218 50l-4 10M230 50l-4 10M242 50l-4 10" stroke={acento2} strokeWidth="1.8" strokeLinecap="round" />}
-      {cielo === "nieve" && [206, 218, 230, 242].map((x, i) => <circle key={x} cx={x} cy={i % 2 ? 58 : 52} r="1.7" fill="#fff" />)}
-      {COLINAS.map((d, i) => <path key={i} d={d} fill={[acento2, acento, "#0a0f1d"][i]} opacity={[0.35, 0.4, 0.5][i]} />)}
-      {cielo === "niebla" && <path d="M20 62H180M60 70H300M10 78H150" stroke="#fff" strokeOpacity=".5" strokeWidth="3" strokeLinecap="round" />}
-    </svg>
+    <>
+      <svg aria-hidden className="absolute right-0 top-[2%] h-[62%] w-[48%]" viewBox="190 8 100 74" preserveAspectRatio="xMaxYMid meet">
+        <circle cx="252" cy={y} r="22" fill={noche ? "#e8ecff" : acento} opacity=".16" />
+        <circle cx="252" cy={y} r="13" fill={noche ? "#e8ecff" : acento} />
+        {noche && <circle cx="257" cy={y - 3} r="11" fill="#0b1024" opacity=".85" />}
+        {cubierto && <g fill="#fff" opacity=".6" transform="translate(18 6)"><path d="M196 44a9 9 0 0 1 9-9 13 13 0 0 1 25-2 10 10 0 0 1 14 11Z" /><path d="M238 26a7 7 0 0 1 7-7 10 10 0 0 1 19-1 8 8 0 0 1 10 8Z" opacity=".7" /></g>}
+        {/lluvia|tormenta/.test(cielo) && <path d="M226 56l-4 10M238 56l-4 10M250 56l-4 10M260 56l-4 10" stroke={acento2} strokeWidth="1.8" strokeLinecap="round" />}
+        {cielo === "nieve" && [224, 236, 248, 260].map((x, i) => <circle key={x} cx={x} cy={i % 2 ? 64 : 58} r="1.7" fill="#fff" />)}
+      </svg>
+      <svg aria-hidden className="absolute inset-x-0 bottom-0 h-[36%] w-full" viewBox="0 46 320 54" preserveAspectRatio="none" style={{ maskImage: MASCARA, WebkitMaskImage: MASCARA }}>
+        {COLINAS.map((d, i) => <path key={i} d={d} fill={[acento2, acento, "#0a0f1d"][i]} opacity={[0.35, 0.4, 0.5][i]} />)}
+        {cielo === "niebla" && <path d="M20 62H180M60 70H300M10 78H150" stroke="#fff" strokeOpacity=".5" strokeWidth="3" strokeLinecap="round" />}
+      </svg>
+    </>
   );
 }
 

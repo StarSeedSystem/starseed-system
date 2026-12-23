@@ -37,6 +37,23 @@ export function cabenNombres(aparatos: number, ancho: number, alto: number): boo
   return Math.min(ancho, alto) >= 150 && aparatos * 95 * 15 * 2 <= ancho * alto;
 }
 
+const recorte = (nombre: string, letras: number) => (nombre.length > letras ? `${nombre.slice(0, letras - 1).trimEnd()}…` : nombre);
+
+/** Los nombres que se leen sin taparse entre ellos ni al centro; los demás salen al elegir el aparato (y en la lista). */
+export function nombresLibres(posiciones: ReturnType<typeof colocarAparatos>["posiciones"], centro: { x: number; y: number }, radioCentro: number): ReadonlySet<string> {
+  const cajas = [{ x: centro.x - radioCentro, y: centro.y - radioCentro, ancho: radioCentro * 2, alto: radioCentro * 2 }];
+  const marcas = posiciones.map((p) => ({ id: p.id, x: p.x - p.radioMarca, y: p.y - p.radioMarca, ancho: p.radioMarca * 2, alto: p.radioMarca * 2 }));
+  const pisa = (a: { x: number; y: number; ancho: number; alto: number }, b: typeof a) =>
+    a.x < b.x + b.ancho && b.x < a.x + a.ancho && a.y < b.y + b.alto - 2 && b.y < a.y + a.alto - 2;
+  const libres = new Set<string>();
+  for (const p of posiciones) {
+    if (cajas.some((c) => pisa(p.caja, c)) || marcas.some((m) => m.id !== p.id && pisa(p.caja, m))) continue;
+    libres.add(p.id);
+    cajas.push(p.caja);
+  }
+  return libres;
+}
+
 export function RadarAparatos({ grupos, contexto, piel, acento, ancho, alto, vivo, tactil = false, seleccionId, onSeleccionar, quieto = false, etiqueta }: RadarAparatosProps) {
   const uid = useId().replace(/:/g, "");
   const [nivel, setNivel] = useState(0);
@@ -50,10 +67,12 @@ export function RadarAparatos({ grupos, contexto, piel, acento, ancho, alto, viv
   const c = useMemo(() => {
     // Por debajo de 150 px el reparto (marcas de 7 px como mínimo) no cabe: se calcula al doble y se reduce.
     const escala = Math.min(lw, lh) < 150 ? 2 : 1;
-    const g = nombres ? grupos : grupos.map((x) => ({ ...x, nombre: "" }));
+    const letras = Math.max(9, Math.floor((lw * 0.42) / 6.2));
+    const g = grupos.map((x) => ({ ...x, nombre: nombres ? recorte(x.nombre, letras) : "" }));
     return { escala, ...colocarAparatos(g, { ancho: lw * escala, alto: lh * escala, margen: 8 }, contexto) };
   }, [grupos, contexto, lw, lh, nombres]);
 
+  const libres = useMemo(() => nombresLibres(c.posiciones, c.centro, c.radioCentro), [c]);
   const porId = useMemo(() => new Map(grupos.map((g) => [g.id, g])), [grupos]);
   const vw = w * c.escala;
   const vh = h * c.escala;
@@ -103,7 +122,7 @@ export function RadarAparatos({ grupos, contexto, piel, acento, ancho, alto, viv
               <circle cx={p.x} cy={p.y} r={p.radioMarca * 1.8} fill="none" stroke="#f8fafc" strokeWidth={2 * c.escala}
                 className={elegido ? undefined : "opacity-0 transition-opacity duration-150 group-hover:opacity-60 group-focus-visible:opacity-100"} aria-hidden />
               <MarcaRadar piel={piel} x={p.x} y={p.y} r={p.radioMarca} color={COLOR_FUENTE[p.fuente]} acomodada={acomodada} />
-              {nombres && (
+              {nombres && (libres.has(p.id) || elegido) && (
                 <text x={p.caja.x + (p.lado === "der" ? 0 : p.caja.ancho)} y={p.caja.y + p.caja.alto * 0.74} textAnchor={p.lado === "der" ? "start" : "end"}
                   fontSize={c.letra} fontWeight={elegido ? 700 : 500} fill="#f8fafc" paintOrder="stroke" stroke="#0b0f17" strokeOpacity={0.75} strokeWidth={2.5}>
                   {p.etiqueta}

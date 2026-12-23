@@ -38,7 +38,7 @@ function Opciones<T extends string>({ etiqueta, valores, valor, onCambiar, letra
   );
 }
 
-function Mando({ etiqueta, valor, min, max, paso, unidad = "", onCambiar }: { etiqueta: string; valor: number; min: number; max: number; paso: number; unidad?: string; onCambiar: (v: number) => void }) {
+function Deslizador({ etiqueta, valor, min, max, paso, unidad = "", onCambiar }: { etiqueta: string; valor: number; min: number; max: number; paso: number; unidad?: string; onCambiar: (v: number) => void }) {
   const texto = unidad === "%" ? `${Math.round(valor * 100)} %` : `${Math.round(valor * 10) / 10}${unidad}`;
   return (
     <label className="grid grid-cols-[8.5rem_1fr_3.2rem] items-center gap-3 text-[12.5px] text-white/80">
@@ -99,24 +99,24 @@ export function EditorEstilo({ estilo, original, acento, onCambiar }: {
         <p className="text-[12px] text-white/55">Si un fondo dejaría el texto difícil de leer, se ajusta solo hasta que se lea.</p>
       </Grupo>
       <Grupo titulo="Transparencia y luz">
-        <Mando etiqueta="Opacidad" valor={estilo.opacidad} min={0} max={1} paso={0.05} unidad="%" onCambiar={(opacidad) => poner({ opacidad })} />
-        <Mando etiqueta="Desenfoque" valor={estilo.desenfoque} min={0} max={40} paso={1} unidad=" px" onCambiar={(desenfoque) => poner({ desenfoque })} />
-        <Mando etiqueta="Luz del acento" valor={estilo.luz} min={0} max={1} paso={0.05} unidad="%" onCambiar={(luz) => poner({ luz })} />
-        <Mando etiqueta="Brillo de cristal" valor={estilo.brillo} min={0} max={1} paso={0.05} unidad="%" onCambiar={(brillo) => poner({ brillo })} />
+        <Deslizador etiqueta="Opacidad" valor={estilo.opacidad} min={0} max={1} paso={0.05} unidad="%" onCambiar={(opacidad) => poner({ opacidad })} />
+        <Deslizador etiqueta="Desenfoque" valor={estilo.desenfoque} min={0} max={40} paso={1} unidad=" px" onCambiar={(desenfoque) => poner({ desenfoque })} />
+        <Deslizador etiqueta="Luz del acento" valor={estilo.luz} min={0} max={1} paso={0.05} unidad="%" onCambiar={(luz) => poner({ luz })} />
+        <Deslizador etiqueta="Brillo de cristal" valor={estilo.brillo} min={0} max={1} paso={0.05} unidad="%" onCambiar={(brillo) => poner({ brillo })} />
       </Grupo>
       <Grupo titulo="Forma">
         <Opciones etiqueta="Forma" valores={FORMAS_ESTILO} valor={estilo.forma} onCambiar={(forma) => poner({ forma })} />
       </Grupo>
       <Grupo titulo="Borde">
         <Opciones etiqueta="Borde" valores={BORDES} valor={estilo.borde} onCambiar={(borde) => poner({ borde })} />
-        {estilo.borde !== "ninguno" && <Mando etiqueta="Grosor" valor={estilo.grosor} min={1} max={4} paso={0.5} unidad=" px" onCambiar={(grosor) => poner({ grosor })} />}
+        {estilo.borde !== "ninguno" && <Deslizador etiqueta="Grosor" valor={estilo.grosor} min={1} max={4} paso={0.5} unidad=" px" onCambiar={(grosor) => poner({ grosor })} />}
       </Grupo>
       <Grupo titulo="Sombra">
         <Opciones etiqueta="Sombra" valores={SOMBRAS} valor={estilo.sombra} onCambiar={(sombra) => poner({ sombra })} />
       </Grupo>
       <Grupo titulo="Textura">
         <Opciones etiqueta="Textura" valores={TEXTURAS} valor={estilo.textura} onCambiar={(textura) => poner({ textura })} />
-        {estilo.textura !== "ninguna" && <Mando etiqueta="Intensidad" valor={estilo.fuerzaTextura} min={0} max={1} paso={0.05} unidad="%" onCambiar={(fuerzaTextura) => poner({ fuerzaTextura })} />}
+        {estilo.textura !== "ninguna" && <Deslizador etiqueta="Intensidad" valor={estilo.fuerzaTextura} min={0} max={1} paso={0.05} unidad="%" onCambiar={(fuerzaTextura) => poner({ fuerzaTextura })} />}
       </Grupo>
       <Grupo titulo="Letra">
         <Opciones etiqueta="Letra" valores={LETRAS} valor={estilo.letra} onCambiar={(letra) => poner({ letra })} letra />
@@ -125,9 +125,9 @@ export function EditorEstilo({ estilo, original, acento, onCambiar }: {
         <Opciones etiqueta="Movimiento" valores={MOVIMIENTOS} valor={estilo.movimiento} onCambiar={(movimiento) => poner({ movimiento })} />
       </Grupo>
       <Grupo titulo="Color del contenido">
-        <Mando etiqueta="Saturación" valor={tinte.saturacion} min={0} max={1.8} paso={0.05} unidad="%" onCambiar={(v) => poner({ tinte: { ...tinte, saturacion: v } })} />
-        <Mando etiqueta="Giro de color" valor={tinte.matiz} min={-180} max={180} paso={5} unidad="°" onCambiar={(v) => poner({ tinte: { ...tinte, matiz: v } })} />
-        <Mando etiqueta="Calidez" valor={tinte.sepia} min={0} max={1} paso={0.05} unidad="%" onCambiar={(v) => poner({ tinte: { ...tinte, sepia: v } })} />
+        <Deslizador etiqueta="Saturación" valor={tinte.saturacion} min={0} max={1.8} paso={0.05} unidad="%" onCambiar={(v) => poner({ tinte: { ...tinte, saturacion: v } })} />
+        <Deslizador etiqueta="Giro de color" valor={tinte.matiz} min={-180} max={180} paso={5} unidad="°" onCambiar={(v) => poner({ tinte: { ...tinte, matiz: v } })} />
+        <Deslizador etiqueta="Calidez" valor={tinte.sepia} min={0} max={1} paso={0.05} unidad="%" onCambiar={(v) => poner({ tinte: { ...tinte, sepia: v } })} />
       </Grupo>
     </div>
   );

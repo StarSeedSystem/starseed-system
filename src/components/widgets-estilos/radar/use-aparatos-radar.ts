@@ -9,7 +9,7 @@ import { startBleScan, stopBleScan } from "@/ai/astraura/mesh/signals";
 import { useMapaVivo } from "@/components/mesh/mapa-senales/use-mapa-vivo";
 import { useAntenasPropias } from "@/components/mesh/mapa-senales/use-antenas-propias";
 import { usePerfilCentro } from "@/components/mesh/mapa-senales/use-perfil-centro";
-import { useRelevos } from "@/components/mesh/mapa-senales/use-relevos";
+import { useContextoRadar } from "@/components/mesh/mapa-senales/use-contexto-radar";
 import { medidasDeGrupo, separarVisibles, type colocarAparatos } from "@/lib/malla/senales/agrupar-aparatos";
 import { estimarPosicion, type PosicionEstimada } from "@/lib/malla/senales/posiciones-radar";
 import { agruparPorAparato, type GrupoAparato } from "@/lib/network/agrupar-por-aparato";
@@ -38,7 +38,7 @@ export function useAparatosRadar(): AparatosRadar {
   const { detected, senales, vivo, yo, ahora } = useMapaVivo({ verPublicos: prefs?.verPublicos ?? true });
   const perfil = usePerfilCentro();
   const fuentesAntenas = useAntenasPropias();
-  const relevos = useRelevos();
+  const base = useContextoRadar();
   const [verViejos, setVerViejos] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -60,7 +60,7 @@ export function useAparatosRadar(): AparatosRadar {
     [visibles, yo.neuronaId, yo.plataforma, vivo, nombreYo, ahora, perfil],
   );
   const { visibles: grupos, ocultas } = useMemo(() => separarVisibles(todos, { ahora, verDesconectados: verViejos }), [todos, ahora, verViejos]);
-  const contexto = useMemo<ContextoColocar>(() => ({ enlaces: vivo.enlaces, relevos }), [vivo.enlaces, relevos]);
+  const contexto = useMemo<ContextoColocar>(() => ({ enlaces: vivo.enlaces, ...base }), [vivo.enlaces, base]);
   const posicionDe = useMemo(
     () => new Map(grupos.filter((g) => !g.esYo).map((g) => [g.id, estimarPosicion(medidasDeGrupo(g, contexto), { gps: contexto.miGps ?? null })])),
     [grupos, contexto],

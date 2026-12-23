@@ -73,8 +73,8 @@ function Cuerpo({ size, estado, radar }: { size: ElementSize; estado: MallaNeuro
             ? <WidgetSkeleton variant="rings" />
             : (
                 <div className="flex h-full flex-col items-center justify-center gap-2 text-center" role="status">
-                    <RadarMini tipo="MESH_RADAR" lado={Math.min(120, Math.max(64, size.height - 80))} acento={lienzo.acento2} etiqueta="Buscando tu malla" />
-                    <p className="max-w-[28ch] text-[12px] text-white/60">Buscando tu malla… Si tarda, el motor de la malla no corre en esta vista.</p>
+                    <RadarMini tipo="MESH_RADAR" lado={Math.max(56, Math.min(240, size.width * 0.8, size.height - 64))} acento={lienzo.acento2} etiqueta="Buscando tu malla" />
+                    <p className="line-clamp-2 max-w-[34ch] text-[12px] text-white/60" title="Si tarda, el motor de la malla no corre en esta vista.">{size.height >= 240 ? "Buscando tu malla… Si tarda, el motor de la malla no corre en esta vista." : "Buscando tu malla…"}</p>
                 </div>
             );
     } else if (estado.misDispositivos.length <= 1 && estado.cercanas.length === 0) {

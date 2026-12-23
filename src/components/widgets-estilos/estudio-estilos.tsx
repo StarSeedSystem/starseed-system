@@ -13,7 +13,9 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AvisoSesion } from "@/components/auth/aviso-sesion";
 import { PublishDialog } from "@/components/library/finder/publish-dialog";
+import { abrirGuia } from "@/lib/onboarding/guia-acceso";
 import { readLibrarySnapshot, useMyLibraryDestinations, type SavedItem } from "@/lib/library/entity-library";
 import type { DashboardWidget } from "@/components/dashboard/dashboard-types";
 import { getManifest } from "@/components/dashboard/widget-manifest";
@@ -162,7 +164,7 @@ export function EstudioEstilos({ open, onOpenChange, widget, onAjustes, onAjuste
   };
   const aBiblioteca = async (): Promise<SavedItem | null> => {
     if (!nombrado) return null;
-    if (!yo) { toast.error("Inicia sesión para guardar en tu Biblioteca."); return null; }
+    if (!yo) { toast.error("Inicia sesión para guardar en tu Biblioteca.", { action: { label: "Conoce StarSeed", onClick: () => abrirGuia({ desde: "aviso" }) } }); return null; }
     setOcupado(true);
     try {
       const r = await guardarEnBiblioteca(yo, nombrado);
@@ -189,7 +191,9 @@ export function EstudioEstilos({ open, onOpenChange, widget, onAjustes, onAjuste
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="flex h-[min(88dvh,860px)] w-[min(96vw,1120px)] max-w-none flex-col gap-0 overflow-hidden rounded-2xl border border-white/10 bg-slate-950 p-0 text-white sm:max-w-none">
+        <DialogContent className="flex h-[min(88dvh,860px)] w-[min(96vw,1120px)] max-w-none flex-col gap-0 md:w-[min(96vw,1120px)] overflow-hidden rounded-2xl border border-white/10 bg-slate-950 p-0 text-white sm:max-w-none">
+          {/* DialogContent mete a los hijos en una caja con scroll: esta columna la llena entera. */}
+          <div className="flex h-full min-h-0 flex-col">
           <header className="shrink-0 px-5 pb-3 pt-4 pr-14">
             <DialogTitle className="text-[18px] font-semibold">Estilos de widget</DialogTitle>
             <DialogDescription className="text-[13px] text-white/60">{onAjustes ? `Pruébalos sobre tu widget «${nombreTipo}». Nada cambia hasta que apliques.` : "Pruébalos sobre un reloj. Nada cambia hasta que apliques."}</DialogDescription>
@@ -305,11 +309,12 @@ export function EstudioEstilos({ open, onOpenChange, widget, onAjustes, onAjuste
                   </section>
                   <section className="space-y-2.5">
                     <h3 className="text-[14px] font-semibold">En tu Biblioteca</h3>
-                    {!yo ? <Aviso>Inicia sesión para ver los estilos de tu Biblioteca.</Aviso> : mios === null ? <Aviso>Leyendo tu Biblioteca…</Aviso> : mios.length ? rejilla(mios.map((x) => ({ ...x.estilo, id: `${PREFIJO_PROPIO}biblioteca-${x.id}` }))) : <Aviso>Aún no has guardado estilos en tu Biblioteca.</Aviso>}
+                    {!yo ? <AvisoSesion compacto texto="Inicia sesión para ver los estilos de tu Biblioteca." /> : mios === null ? <Aviso>Leyendo tu Biblioteca…</Aviso> : mios.length ? rejilla(mios.map((x) => ({ ...x.estilo, id: `${PREFIJO_PROPIO}biblioteca-${x.id}` }))) : <Aviso>Aún no has guardado estilos en tu Biblioteca.</Aviso>}
                   </section>
                 </TabsContent>
               </div>
             </Tabs>
+          </div>
           </div>
         </DialogContent>
       </Dialog>

@@ -21,6 +21,8 @@ export interface OpcionesPintado {
 export interface PinturaEstilo {
   acento: string;
   acento2: string;
+  /** Los mismos acentos para usar DENTRO del contenido: en tono claro van girados, y el filtro los devuelve a su color. */
+  dentro: { acento: string; acento2: string };
   radio: string;
   material: CSSProperties | null;
   textura: CSSProperties | null;
@@ -92,6 +94,13 @@ export function filtroContenido(tono: EstiloWidget["tono"], t: TinteContenido): 
   return pasos.length ? pasos.join(" ") : undefined;
 }
 
+/** El color que, tras `invert(1) hue-rotate(180deg)`, se ve como `hex`. */
+export function acentoGirado(hex: string): string {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const giro = [-0.574 * r + 1.43 * g + 0.144 * b, 0.426 * r + 0.43 * g + 0.144 * b, 0.426 * r + 1.43 * g - 0.856 * b];
+  return `#${giro.map((v) => Math.round(255 * (1 - Math.max(0, Math.min(1, v)))).toString(16).padStart(2, "0")).join("")}`;
+}
+
 /** Los colores del estilo como fondo: liso con uno, degradado con dos o tres. */
 export function fondoDe(e: Pick<EstiloWidget, "fondo" | "opacidad">): string {
   const cs = e.fondo.map((c) => alfa(c, e.opacidad));
@@ -139,6 +148,7 @@ export function pintarEstilo(e: EstiloWidget, { acento, acento2, vivo }: Opcione
   const tex = fondoTextura(e.textura, alfa(claro && e.textura !== "manchas" ? tintaBorde : a, e.textura === "manchas" ? 0.5 : 1), alfa(a2, e.textura === "manchas" ? 0.5 : 1));
   return {
     acento: a, acento2: a2, radio,
+    dentro: claro ? { acento: acentoGirado(a), acento2: acentoGirado(a2) } : { acento: a, acento2: a2 },
     material: sinCaja ? null : {
       background: [...capas, base].join(", "),
       backdropFilter: desenfoque, WebkitBackdropFilter: desenfoque, boxShadow: sombra,

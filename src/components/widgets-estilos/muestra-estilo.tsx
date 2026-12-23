@@ -3,12 +3,13 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import type { EstiloWidget } from "@/lib/widgets/estilos/modelo";
+import { pintarEstilo } from "@/lib/widgets/estilos/pintar";
 import { acentoDeTipo } from "@/components/widgets-libres/acentos-categoria";
 import { MarcoEstilo } from "./marco-estilo";
 
 export function MuestraEstilo({ estilo, tipo, className }: { estilo: EstiloWidget; tipo: string; className?: string }) {
   const { acento, acento2 } = acentoDeTipo(tipo);
-  const a = estilo.acento ?? acento, a2 = estilo.acento2 ?? acento2;
+  const { acento: a, acento2: a2 } = pintarEstilo(estilo, { acento, acento2, vivo: false }).dentro;
   return (
     <div aria-hidden className={cn("pointer-events-none h-[84px] w-full p-2", className)}>
       <MarcoEstilo estilo={estilo} tipo={tipo} acento={acento} acento2={acento2} quieto>
@@ -41,7 +42,7 @@ export function TarjetaEstilo({ estilo, tipo, activo, onElegir, compacta }: {
       )}>
       <MuestraEstilo estilo={estilo} tipo={tipo} className={compacta ? "h-[66px] p-1.5" : undefined} />
       <span className={cn("block w-full truncate px-2.5 font-medium text-white", compacta ? "pb-1.5 text-[11.5px]" : "text-[13px]")}>{estilo.nombre}</span>
-      {!compacta && <span className="line-clamp-2 min-h-[2.6em] px-2.5 pb-2 text-[11.5px] leading-[1.3] text-white/60">{estilo.caracter}</span>}
+      {!compacta && <span className="mx-2.5 mb-2 line-clamp-2 min-h-[2.6em] text-[11.5px] leading-[1.3] text-white/60">{estilo.caracter}</span>}
     </button>
   );
 }

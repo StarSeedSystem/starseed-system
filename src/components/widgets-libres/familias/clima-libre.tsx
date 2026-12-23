@@ -96,7 +96,7 @@ function EscenaClima({ cielo, tam, fase, id, vivo }: { cielo: Cielo; tam: number
         </g>
     );
     return (
-        <svg width={tam} height={tam} viewBox="-50 -50 100 100" aria-hidden className="shrink-0 overflow-visible">
+        <svg width={tam} height={tam} viewBox="-50 -50 100 100" aria-hidden data-tal-cual="sombra" className="shrink-0 overflow-visible">
             {cielo === "sol" && sol(0, 0, 20)}
             {cielo === "luna" && <>{luna(0, 0, 21)}{[[-28, -22], [26, -26], [30, 18]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={1.1} fill="#fff" opacity={0.7} className={vivo && i === 1 ? "ss-respirar" : undefined} />)}</>}
             {cielo === "sol-nubes" && <>{sol(-12, -12, 15)}<g className={deriva} style={{ ["--ss-dur" as string]: "11s" }}><Nube x={8} y={10} s={0.95} id={id} /></g></>}

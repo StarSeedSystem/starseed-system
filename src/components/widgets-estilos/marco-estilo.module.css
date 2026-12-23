@@ -43,6 +43,11 @@
   filter: invert(1) hue-rotate(180deg);
 }
 
+/* Dibujos blancos (nubes, Luna) sobre papel claro: un borde de sombra para que no se pierdan. */
+.contenido[data-tono="claro"] [data-tal-cual="sombra"] {
+  filter: invert(1) hue-rotate(180deg) drop-shadow(0 1px 1.5px rgba(225, 215, 200, 0.75));
+}
+
 .letra :is(p, span, h1, h2, h3, h4, button, time, div, li, input, textarea, label, a, strong, em):not(code, kbd, pre, [data-tal-cual] *) {
   font-family: inherit;
 }

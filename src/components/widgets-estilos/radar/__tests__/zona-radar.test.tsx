@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { nombresLibres } from "../radar-aparatos";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { estimarPosicion } from "@/lib/malla/senales/posiciones-radar";
@@ -78,7 +79,7 @@ describe("radar de los widgets", () => {
 
   it("la leyenda filtra por fuente de la posición", () => {
     render(<Banco />);
-    fireEvent.click(screen.getByRole("button", { name: /sin medir 2/ }));
+    fireEvent.click(screen.getByRole("button", { name: /sin medir: 2/ }));
     expect(screen.queryByRole("button", { name: /^Tableta: posición/ })).toBeNull();
   });
 
@@ -87,5 +88,15 @@ describe("radar de los widgets", () => {
     expect(screen.getByTestId("radar-widget")).toHaveAttribute("data-piel", piel);
     expect(container.querySelectorAll("[data-aparato]")).toHaveLength(2);
     expect(container.innerHTML).not.toMatch(/NaN/);
+  });
+});
+
+describe("nombres sobre el radar", () => {
+  it("si dos nombres se tapan, se queda uno; el que cae en el centro no sale", () => {
+    const en = (id: string, x: number, y: number) => ({ id, x, y, radioMarca: 4, caja: { x: x + 6, y: y - 6, ancho: 40, alto: 12 } });
+    const libres = nombresLibres([en("a", 20, 20), en("b", 40, 24), en("c", 70, 100), en("d", 20, 160)] as never, { x: 100, y: 100 }, 14);
+    expect(libres.has("d")).toBe(true);
+    expect(libres.has("a") && libres.has("b")).toBe(false);
+    expect(libres.has("c")).toBe(false);
   });
 });

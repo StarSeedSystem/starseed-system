@@ -19,7 +19,7 @@ export function DisenoAccesos({ diseno, accesos, ancho, alto, onAbrir, onEditar,
   const minimo = teclas ? 58 : ancho < 200 ? 88 : 116;
   const columnas = Math.max(1, Math.floor((ancho + 8) / (minimo + 8)));
   const altoFila = teclas ? 58 : 46;
-  const filas = Math.max(1, Math.floor((alto - (onEditar ? 34 : 0) + 8) / (altoFila + 8)));
+  const filas = Math.max(1, Math.floor((alto - (onEditar || entrar ? 36 : 0) + 8) / (altoFila + 8)));
   const vistos = accesos.slice(0, columnas * filas);
   if (!vistos.length) return <div className="grid h-full place-items-center">{entrar}</div>;
   return (

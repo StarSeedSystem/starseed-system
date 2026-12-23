@@ -34,17 +34,17 @@ export function MarcoEstilo({ estilo, tipo, ajustes = null, acento, acento2, lib
   const vivo = presupuesto(useNivelRender()).halo === "vivo" && !quieto;
   const p = React.useMemo(() => pintarEstilo(estilo, { acento, acento2, vivo }), [estilo, acento, acento2, vivo]);
   const ctx = React.useMemo(
-    () => ({ tipo, estilo, ajustes, acento: p.acento, acento2: p.acento2 }),
-    [tipo, estilo, ajustes, p.acento, p.acento2],
+    () => ({ tipo, estilo, ajustes, ...p.dentro }),
+    [tipo, estilo, ajustes, p.dentro],
   );
   const mueve = quieto ? "ninguno" : estilo.movimiento;
   const variables = {
     borderRadius: p.radio,
-    ["--w-fn-accent"]: p.acento,
+    ["--w-fn-accent"]: p.dentro.acento,
     ["--mov-a"]: alfa(p.acento, 0.28),
     ["--mov-b"]: alfa(estilo.tono === "claro" ? "#ffffff" : p.acento, estilo.tono === "claro" ? 0.6 : 0.22),
-    ["--primary-hsl"]: tripleHsl(p.acento),
-    ["--primary-foreground-hsl"]: primerPlanoSobre(p.acento),
+    ["--primary-hsl"]: tripleHsl(p.dentro.acento),
+    ["--primary-foreground-hsl"]: primerPlanoSobre(p.dentro.acento),
   } as React.CSSProperties;
 
   return (

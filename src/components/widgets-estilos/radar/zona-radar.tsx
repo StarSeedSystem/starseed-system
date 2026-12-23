@@ -83,6 +83,8 @@ export function ZonaRadarVista({ datos, tipo, ancho, alto, acento, tactil = fals
   const libre = alto - (barra ? (tactil ? 46 : 32) : 0) - (leyenda ? 26 : 0) - (reparto === "radar" && barra ? 20 : 0);
   const anchoRadar = reparto === "lado" ? Math.min(libre * 1.25, ancho * 0.52) : ancho;
   const altoRadar = reparto === "columna" ? Math.min(libre * 0.55, ancho) : libre;
+  // Con la lista al lado, la leyenda puede ir en puntos y cifras: el nombre de cada fuente sale en la lista y al pasar.
+  const leyendaCorta = fuentes.size * 96 > anchoRadar;
   const etiqueta = `${otros.length} ${otros.length === 1 ? "aparato" : "aparatos"} alrededor de ${datos.nombreYo || "esta neurona"}`;
   const boton = `inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-white/[0.08] px-2.5 text-[11.5px] font-medium text-white/90 transition-colors duration-200 hover:bg-white/[0.16] disabled:cursor-default disabled:opacity-50 ${tactil ? "h-10" : "h-7"}`;
 
@@ -119,19 +121,19 @@ export function ZonaRadarVista({ datos, tipo, ancho, alto, acento, tactil = fals
             <RadarAparatos grupos={vistos} contexto={datos.contexto} piel={piel} acento={acento} ancho={anchoRadar} alto={altoRadar} vivo={vivo} tactil={tactil}
               seleccionId={seleccionId} onSeleccionar={setSeleccion} etiqueta={etiqueta} />
             {leyenda && (
-              <div className="flex max-w-full flex-wrap justify-center gap-1" style={{ width: anchoRadar }} role="group" aria-label="De dónde sale cada posición. Pulsa para ocultar o mostrar">
+              <div className="flex h-5 max-w-full items-center justify-center gap-1 overflow-hidden" style={{ width: anchoRadar }} role="group" aria-label="De dónde sale cada posición. Pulsa para ocultar o mostrar">
                 {[...fuentes].map(([f, cuantos]) => (
-                  <button key={f} type="button" aria-pressed={!apagadas.has(f)} title={`Posición por ${TEXTO_FUENTE[f]}`}
+                  <button key={f} type="button" aria-pressed={!apagadas.has(f)} aria-label={`${TEXTO_FUENTE[f]}: ${cuantos}`} title={`Posición por ${TEXTO_FUENTE[f]}`}
                     onClick={() => setApagadas((v) => { const s = new Set(v); if (!s.delete(f)) s.add(f); return s; })}
-                    className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-1.5 py-0.5 text-[10.5px] text-white/80 transition-colors duration-200 hover:bg-white/10 ${apagadas.has(f) ? "line-through opacity-50" : ""}`}>
-                    <span aria-hidden className="size-2 rounded-full" style={{ background: COLOR_FUENTE[f] }} />{TEXTO_FUENTE[f].replace(/ \(.*\)/, "")} {cuantos}
+                    className={`inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10.5px] tabular-nums text-white/80 transition-colors duration-200 hover:bg-white/10 ${apagadas.has(f) ? "line-through opacity-50" : ""}`}>
+                    <span aria-hidden className="size-2 rounded-full" style={{ background: COLOR_FUENTE[f] }} />{leyendaCorta ? "" : `${TEXTO_FUENTE[f].replace(/ \(.*\)/, "")} `}{cuantos}
                   </button>
                 ))}
               </div>
             )}
           </div>
         )}
-        {reparto !== "radar" ? <div className={`flex min-h-0 flex-1 flex-col ${reparto === "lado" ? "h-full" : "w-full"}`}>{lista}</div> : seleccion && (
+        {reparto !== "radar" ? <div className={`flex min-h-0 min-w-0 flex-1 flex-col ${reparto === "lado" ? "h-full" : "w-full"}`}>{lista}</div> : seleccion && (
           <p className="w-full shrink-0 truncate text-center text-[11.5px] text-white/85" role="status">
             <b className="font-semibold text-white">{seleccion.nombre}</b> · {datos.posicionDe.get(seleccion.id)?.detalle ?? "este aparato"}
           </p>

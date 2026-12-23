@@ -7,7 +7,7 @@ import { horaEnPalabras } from "../hora-palabras";
 import { leerRespuestaEstilos, variarEstilo } from "../ia";
 import { CONTRASTE_MINIMO, contraste, normalizarEstilo, TINTA, type EstiloWidget } from "../modelo";
 import { empaquetarEstilo, leerPaqueteEstilo } from "../paquete";
-import { pintarEstilo } from "../pintar";
+import { acentoGirado, pintarEstilo } from "../pintar";
 
 const base = CATALOGO_ESTILOS[0];
 const legible = (e: EstiloWidget) => e.opacidad < 0.5 || e.fondo.every((c) => contraste(c, TINTA[e.tono]) >= CONTRASTE_MINIMO);
@@ -130,5 +130,18 @@ describe("la hora en palabras", () => {
   ])("%i:%i", (h, m, frase) => {
     const p = horaEnPalabras(h, m);
     expect(`${p.inicio} ${p.hora} ${p.tramo} ${p.momento}`).toBe(frase);
+  });
+});
+
+describe("acento dentro de un estilo claro", () => {
+  // Lo que hace el navegador con `invert(1) hue-rotate(180deg)`.
+  const filtrar = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => 1 - parseInt(hex.slice(i, i + 2), 16) / 255);
+    return [-0.574 * r + 1.43 * g + 0.144 * b, 0.426 * r + 0.43 * g + 0.144 * b, 0.426 * r + 1.43 * g - 0.856 * b];
+  };
+  it("tras el filtro se ve el color elegido", () => {
+    for (const hex of ["#8a6a4a", "#5566aa", "#3f8f6a"]) {
+      filtrar(acentoGirado(hex)).forEach((v, i) => expect(v).toBeCloseTo(parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) / 255, 1));
+    }
   });
 });
