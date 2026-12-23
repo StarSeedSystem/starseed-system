@@ -9843,3 +9843,20 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `A5DA7C9DC` — otra cosa: prestada al carril en la nube (sonnet)
 - `FFL1222A` — otra cosa: prestada al carril en la nube (claude-opus-5-6)
 - `FFV1222B` — otra cosa: reasignada a la nube 20261222
+
+## 2026-12-22 18:36 · auto-1222-183141
+
+**Lo que se pidió.** Publicar
+
+**Resultado.** 0 de 5 integradas. 5 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 5 tareas se fueron por lo mismo — otra cosa (FGU1221D, A5DA7C9DC, FPR1221G, FRE1221F, REAPLICAR-20261206-001153-d1b). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 5 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `FGU1221D` — otra cosa: traída del carril en la nube (https://claude.ai/code/session_015VPPBYVHJR2gb5BVm4JSN6)
+- `A5DA7C9DC` — otra cosa: traída del carril en la nube (https://claude.ai/code/session_015VPPBZCEuEjCgjp8DDzt4A)
+- `FPR1221G` — otra cosa: traída del carril en la nube (https://claude.ai/code/session_015VPPBYrXV8CCMWDaGxF8xN)
+- `FRE1221F` — otra cosa: traída del carril en la nube (https://claude.ai/code/session_015VPPBWxFiMuPrWrXFqgQot)
+- `REAPLICAR-20261206-001153-d1b` — otra cosa: raíz Git no verificada: worktree conservado
