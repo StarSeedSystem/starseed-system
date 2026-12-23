@@ -4690,3 +4690,18 @@ su palabra. Contrato: `architecture/reparto-modelos-malla-1222.md` §7 y §8.
 - Los interruptores de VPN, Tor y ZKP del tablero y su botón de sincronizar no hacían nada: fuera. Seguridad y Navegador dicen que solo guardan la preferencia.
 - La app mide si hay una VPN encendida (`puerta.cjs`, acción `vpn`; Android en `red.json`) y avisa de que puede esconder las neuronas de la misma red. Pide versión nueva de la app; los textos son solo web.
 - Contrato: `architecture/vpn-y-malla-1223.md`.
+
+## 2026-12-23 — VPN propia dentro de StarSeed OS (VPN1223B)
+**Sesión por:** Claude, a petición de Maggasukha.
+**Resumen ejecutivo:** la VPN de WireGuard vive dentro de la app: perfiles, nodo propio, reglas por sitio, corte y automático, sin tocar la malla.
+
+### Hecho
+- Motor en WASM, túnel, gestor y panel en Señales › VPN y en el Centro de Control. Contrato: `architecture/vpn-y-malla-1223.md`.
+
+### Decisiones tomadas
+- Un `.wasm` igual para todos los sistemas en vez de una VPN del sistema: sin permisos de administrador y sin ocupar la única VPN de Android.
+- A StarSeed nunca lo corta la VPN.
+
+### Pendiente / Próximos pasos
+- Necesita versión nueva de la app (la aprueba Maggasukha). Probar en Mac, Windows, Android y el guion del nodo en un Linux real.
+- Sin aprobar: red privada entre nodos y VPN de todo el aparato.

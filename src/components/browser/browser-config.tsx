@@ -9,6 +9,7 @@
 // los aplica (VPN1223A). Cookies/cache se limpian a nivel de la propia
 // app (sessionStorage + caches SW). El historial es real (visitas registradas).
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -328,8 +329,8 @@ export default function BrowserConfig() {
                                 />
                                 <HonestNote>
                                     <Lock className="mr-1 inline h-3 w-3" />
-                                    Es solo una nota de tu preferencia: el navegador de StarSeed OS todavía no
-                                    enciende ninguna VPN. Enciéndela en la app de tu VPN.
+                                    Es solo una nota de tu preferencia y no enciende nada. La VPN de verdad está en{" "}
+                                    <Link href="/senales?ver=vpn" className="cursor-pointer underline">Señales › VPN</Link>, en la app instalada.
                                 </HonestNote>
                             </CardContent>
                         </Card>

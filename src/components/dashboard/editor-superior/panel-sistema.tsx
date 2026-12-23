@@ -203,6 +203,7 @@ export function PanelSistema(p: PropsSistema) {
                         <AvisoVpn siempre className="text-white" />
                         <div className="space-y-1.5">
                             {([
+                                { ruta: "/senales?ver=vpn", etiqueta: "VPN de StarSeed OS", ayuda: "Tus servidores, qué va por ella y cuándo", icono: Shield },
                                 { ruta: "/servidores", etiqueta: "Servidor de tu cuenta", ayuda: "Dónde se guardan tus preferencias", icono: Database },
                                 { ruta: "/sincronizacion", etiqueta: "Sincronizar archivos", ayuda: "Entre tus aparatos, sin nube", icono: RefreshCw },
                                 { ruta: "/seguridad", etiqueta: "Seguridad", ayuda: "Preferencias de DNS, VPN y cifrado", icono: Shield },

@@ -267,7 +267,7 @@ export function explain(config: SecurityConfig): string {
     lines.push(
       `VPN: ${c.vpn.type === "wireguard" ? "WireGuard" : "OpenVPN"} elegida${
         c.vpn.configRef ? ` (config «${c.vpn.configRef}» en tu bóveda)` : " (falta cargar la configuración)"
-      }. Se enciende en la app de tu VPN, no desde aquí.`,
+      }. No se enciende desde aquí: ${c.vpn.type === "wireguard" ? "añádela en Señales › VPN" : "hazlo en la app de tu VPN"}.`,
     );
   } else {
     lines.push("VPN: sin elegir.");

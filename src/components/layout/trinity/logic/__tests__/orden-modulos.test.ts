@@ -17,11 +17,11 @@ describe("resolverOrden", () => {
   it("un orden elegido por la persona se respeta y las secciones nuevas se añaden al final", () => {
     const elegido = ["notif", "quick", "home", "system", "conexiones"];
     expect(esOrdenDeFabricaAntiguo(elegido)).toBe(false);
-    expect(resolverOrden(elegido)).toEqual(["notif", "quick", "home", "system", "conexiones", "grabar"]);
+    expect(resolverOrden(elegido)).toEqual(["notif", "quick", "home", "system", "conexiones", "grabar", "vpn"]);
   });
 
   it("descarta ids desconocidos y repetidos", () => {
-    expect(resolverOrden(["grabar", "nada", "grabar", "quick"])).toEqual(["grabar", "quick", "home", "conexiones", "notif", "system"]);
+    expect(resolverOrden(["grabar", "nada", "grabar", "quick"])).toEqual(["grabar", "quick", "home", "conexiones", "vpn", "notif", "system"]);
   });
 
   it("tolera valores raros guardados", () => {

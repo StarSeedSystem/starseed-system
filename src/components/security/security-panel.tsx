@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/utils/supabase/client";
 import { chat } from "@/ai/client/chat";
@@ -268,7 +269,7 @@ export default function SecurityPanel() {
       toast.success("Configuración VPN cifrada y guardada en tu bóveda soberana.");
       setMsg({
         kind: "ok",
-        text: `Config «${name}» guardada en la bóveda. StarSeed OS todavía no la enciende: úsala en la app de tu VPN.`,
+        text: `Config «${name}» guardada en la bóveda. Desde aquí no se enciende: si es de WireGuard, añádela en Señales › VPN.`,
       });
     } else {
       toast.error(res.error || "No se pudo guardar en la bóveda.");
@@ -290,7 +291,7 @@ export default function SecurityPanel() {
 Ámbito objetivo: ${scopeLabel}${scope !== "account" ? ` (ref: ${scopeRef || "sin especificar"})` : ""}.
 Config actual: ${JSON.stringify(config)}.
 Niveles disponibles: básico, reforzado, máximo. Proveedores DNS: Cloudflare (1.1.1.1), Quad9, NextDNS, personalizado (DoH). VPN: wireguard/openvpn/none. VPS: tlsOnly, allowedPorts, firewall, fail2ban. Cifrado: messagesE2E, atRest.
-Recuerda la honestidad técnica: StarSeed OS solo guarda estas preferencias; hoy no enciende ninguna VPN, no cambia el DNS ni configura el servidor. Eso se hace en cada aparato o servidor.
+Recuerda la honestidad técnica: esta pantalla solo guarda preferencias; no enciende ninguna VPN, no cambia el DNS ni configura el servidor. La VPN de WireGuard de StarSeed OS se enciende en Señales › VPN, en la app instalada.
 Propón en español, breve y accionable (máx. 6 líneas), la configuración de seguridad recomendada para este ámbito y por qué. Sugiere un nivel (básico/reforzado/máximo) y los ajustes clave de DNS, VPN, VPS y cifrado.`;
       const messages: ChatMessage[] = [{ role: "user", content }];
       const r = await chat({ messages, temperature: 0.5 });
@@ -346,8 +347,8 @@ Propón en español, breve y accionable (máx. 6 líneas), la configuración de 
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
         <div className="text-[11px] leading-relaxed text-amber-100/85">
           <span className="font-semibold text-amber-200">Nota honesta.</span> Esta pantalla <b>guarda tus
-          preferencias</b>, pero hoy ningún programa de StarSeed OS las aplica: no enciende una VPN, no cambia el DNS y
-          no configura tu servidor. Para eso usa los ajustes del aparato o la app de tu VPN. Tus credenciales sí quedan
+          preferencias</b>, pero no las aplica: no enciende una VPN, no cambia el DNS y no configura tu servidor. La VPN de
+          StarSeed OS se enciende en <Link href="/senales?ver=vpn" className="cursor-pointer underline">Señales › VPN</Link>. Tus credenciales sí quedan
           cifradas en tu bóveda soberana.
         </div>
       </div>
@@ -591,7 +592,7 @@ Propón en español, breve y accionable (máx. 6 líneas), la configuración de 
                 <KeyRound className="h-4 w-4" /> {savingVault ? "Guardando…" : "Guardar config en bóveda"}
               </Button>
               <span className="text-[11px] text-white/40">
-                Se guarda para tenerla a mano en tus aparatos. Encenderla se hace en la app de tu VPN.
+                Se guarda para tenerla a mano en tus aparatos. Para encenderla, añádela en Señales › VPN (solo WireGuard).
               </span>
             </div>
           </div>

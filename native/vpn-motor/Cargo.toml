@@ -1,0 +1,32 @@
+# VPN1223B · Motor de la VPN de StarSeed OS: WireGuard (boringtun) y una pila TCP/IP propia (smoltcp) en un solo .wasm.
+# No crea interfaces ni pide permisos de administrador. Se construye con `construir.sh`. Contrato: architecture/vpn-y-malla-1223.md.
+[package]
+name = "starseed-vpn-motor"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-or-later"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+boringtun = { version = "=0.7.1", default-features = false }
+rand_core = { version = "0.6", features = ["getrandom"] }
+smoltcp = { version = "=0.14.0", default-features = false, features = [
+  "std", "medium-ip", "proto-ipv4", "proto-ipv6", "socket-tcp", "socket-tcp-cubic", "socket-udp", "socket-dns",
+  "dns-max-server-count-4", "dns-max-result-count-8", "assembler-max-segment-count-32",
+] }
+
+# boringtun no compila para wasm por una línea (qué reloj usar): `construir.sh` deja aquí la copia oficial con ese cambio.
+[patch.crates-io]
+boringtun = { path = "vendor/boringtun-0.7.1" }
+
+[profile.release]
+opt-level = 3
+lto = true
+panic = "abort"
+strip = true
+codegen-units = 1
+
+[workspace]
