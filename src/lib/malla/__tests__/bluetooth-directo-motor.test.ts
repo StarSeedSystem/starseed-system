@@ -11,6 +11,7 @@ import {
   cifrarSecretoEnlace,
   crearRedBle,
   descifrarSecretoEnlace,
+  motivoCifradoPendiente,
   type DepsBle,
   type RedBle,
 } from "@/lib/malla/bluetooth-directo-motor";
@@ -565,5 +566,13 @@ describe("Bluetooth directo · BLE1109B", () => {
     await Promise.all([datos, control]);
     const nuevos = aire.jsons.slice(antes);
     expect(nuevos.findIndex((j) => j.includes('"id":"c1"'))).toBeLessThan(nuevos.findIndex((j) => j.startsWith('{"t":"archivo.trozo"')));
+  });
+});
+
+describe("motivoCifradoPendiente (GRP1223C)", () => {
+  it("distingue un acuerdo en marcha de un aparato que ya no contesta", () => {
+    expect(motivoCifradoPendiente({ calladoMs: null })).toMatch(/aún no está listo/);
+    expect(motivoCifradoPendiente({ calladoMs: 5_000 })).toMatch(/aún no está listo/);
+    expect(motivoCifradoPendiente({ calladoMs: 90_000 })).toMatch(/no contesta por Bluetooth desde hace 90 s/);
   });
 });

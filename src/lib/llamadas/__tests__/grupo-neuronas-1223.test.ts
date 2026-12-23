@@ -49,6 +49,8 @@ const h = vi.hoisted(() => {
         MotorFalso,
         disponibles: [] as unknown[],
         enviados: [] as Array<{ a: unknown; cuerpo: { t: string; [k: string]: unknown } }>,
+        /** Neurona → por qué no sale lo que se le manda. */
+        fallan: new Map<string, string>(),
         oyentes: new Set<unknown>(),
         presencia: new Map<string, (p: Presente[]) => void>(),
     };
@@ -56,7 +58,9 @@ const h = vi.hoisted(() => {
 
 vi.mock("@/lib/malla/transporte-universal", () => ({
     enlacesDisponibles: async () => h.disponibles,
-    enviarMensaje: async (a: unknown, _canal: string, cuerpo: { t: string }) => {
+    enviarMensaje: async (a: { neuronDeviceId: string }, _canal: string, cuerpo: { t: string }) => {
+        const falla = h.fallan.get(a.neuronDeviceId);
+        if (falla) return { ok: false, intentos: [{ enlaceId: "ble:x", tipo: "ble", ok: false, detalle: falla }] };
         h.enviados.push({ a, cuerpo });
         return { ok: true };
     },
@@ -125,6 +129,7 @@ beforeEach(async () => {
     h.motores.length = 0;
     h.enviados.length = 0;
     h.presencia.clear();
+    h.fallan.clear();
     // La tableta es mía y su enlace no dice la cuenta: la da la lista de mis aparatos.
     h.disponibles = [disponible("ble:tab", "ble", "n-tab"), disponible("nativo:10.0.0.2", "nativo", "n-ana", "u-ana")];
     parar = iniciarGrupoMalla();
@@ -153,6 +158,37 @@ describe("quien llama", () => {
         expect((await llamar()).ok).toBe(true);
         expect(a("n-tab")).toHaveLength(1);
         expect(a("n-ana")[0]).toMatchObject({ t: "llg.inv", video: false });
+    });
+
+    it("si a una no le llega, sigue con la otra e insiste hasta que le llegue", async () => {
+        h.fallan.set("n-tab", "el cifrado aún no está listo");
+        vi.useFakeTimers();
+        try {
+            const p = llamar();
+            await vi.advanceTimersByTimeAsync(100);
+            expect((await p).ok).toBe(true);
+            expect(a("n-tab")).toHaveLength(0);
+            h.fallan.clear();
+            await vi.advanceTimersByTimeAsync(2_000);
+            expect(a("n-tab").map((c) => c.t)).toEqual(["llg.inv"]);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it("si no le llega a nadie, cuelga y dice por qué, sin mandar el aviso de fin", async () => {
+        h.fallan.set("n-tab", "el otro aparato no contesta").set("n-ana", "el otro aparato no contesta");
+        vi.useFakeTimers();
+        try {
+            const p = llamar();
+            await vi.advanceTimersByTimeAsync(20_000);
+            const r = await p;
+            expect(r.ok).toBe(false);
+            expect(h.motores[0].colgado).toMatch(/ningún enlace sin internet: el otro aparato no contesta\.$/);
+            expect(h.enviados).toHaveLength(0);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it("la voz por datos de cada par sale por la neurona de SU canal, aunque compartan cuenta", async () => {

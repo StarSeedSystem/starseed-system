@@ -151,15 +151,40 @@ export async function enlacesGrupoAhora(): Promise<EnlaceGrupo[]> {
 
 /* ══════════════════════════ Neurona transport para grupo ══════════════════════════ */
 
-/** Envía un mensaje de grupo por el transporte universal a una neurona. */
-async function mandarPorNeurona(neurona: string, msg: MensajeGrupo): Promise<boolean> {
+/** (GRP1223C) Cuánto se insiste con una invitación que no sale y cada cuánto: un enlace recién abierto tarda en cifrar. */
+const INSISTIR_INVITACION_MS = 15_000;
+const CADA_INTENTO_MS = 2_000;
+
+/** Envía un mensaje de grupo por el transporte universal a una neurona. Si no sale, dice por qué. */
+async function mandarPorNeurona(neurona: string, msg: MensajeGrupo): Promise<{ ok: boolean; motivo?: string }> {
     try {
         const tu = await cargarTransporte();
         const r = await tu.enviarMensaje({ neuronDeviceId: neurona }, "llamada-canal", msg, { esperarAcuseMs: 1500 });
-        return r.ok;
+        if (r.ok) return { ok: true };
+        const ultimo = r.intentos?.filter((x) => !x.ok).at(-1);
+        return { ok: false, motivo: ultimo?.detalle ?? r.motivo };
     } catch {
-        return false;
+        return { ok: false };
     }
+}
+
+/** (GRP1223C) Manda la invitación e insiste mientras la llamada siga abierta y quede plazo. */
+async function invitarPorNeurona(neurona: string, inv: InvitacionGrupo, sigue: () => boolean): Promise<{ ok: boolean; motivo?: string }> {
+    const limite = Date.now() + INSISTIR_INVITACION_MS;
+    for (;;) {
+        const r = await mandarPorNeurona(neurona, inv);
+        if (r.ok || !sigue() || Date.now() + CADA_INTENTO_MS > limite) return r;
+        await new Promise((listo) => setTimeout(listo, CADA_INTENTO_MS));
+        if (!sigue()) return r;
+    }
+}
+
+/** `true` en cuanto una invitación sale; `false` cuando ninguna salió. */
+function algunaSuena(intentos: Array<Promise<{ ok: boolean }>>): Promise<boolean> {
+    return new Promise((listo) => {
+        for (const i of intentos) void i.then((r) => r.ok && listo(true));
+        void Promise.all(intentos).then(() => listo(false));
+    });
 }
 
 interface NeuronasDeLlamada {
@@ -332,19 +357,11 @@ export async function empezarLlamadaGrupoMalla(o: {
             ...(nodo?.invitacion ? { nodo: nodo.invitacion } : {}),
             ts: Date.now(),
         };
-        let sonando = 0;
-        // Enviar por enlaces locales
-        for (const i of invitadosLocal) if (mandar(i.enlaceId, inv)) sonando += 1;
-        // Enviar por transporte de neurona
-        const porNeurona = await Promise.all(invitadosNeurona.map((i) => (i.neurona ? mandarPorNeurona(i.neurona, inv) : false)));
-        sonando += porNeurona.filter(Boolean).length;
-        if (!sonando) {
-            motor.colgar("No salió la invitación por ningún enlace sin internet.");
-            return { ok: false, motivo: "No salió la invitación por ningún enlace sin internet.", sala };
-        }
         // Si cuelgo antes de que contesten, que deje de sonar en los demás.
+        let viva = true;
         const baja = motor.suscribir(async (e) => {
             if (e.fase !== "terminada" && e.fase !== "error" && e.fase !== "llena") return;
+            viva = false;
             baja();
             const fin = { t: "llg.fin" as const, v: 1 as const, s: sala, de: { uid: yo.uid as string } };
             for (const id of s.pendientes) {
@@ -356,6 +373,20 @@ export async function empezarLlamadaGrupoMalla(o: {
             }
             salientes.delete(sala);
         });
+        // Enviar por enlaces locales
+        let sonando = 0;
+        for (const i of invitadosLocal) if (mandar(i.enlaceId, inv)) sonando += 1;
+        // Por neurona: basta con que suene en una para seguir; con las demás se insiste por detrás.
+        const intentos = invitadosNeurona.flatMap((i) => (i.neurona ? [invitarPorNeurona(i.neurona, inv, () => viva)] : []));
+        const suena = sonando > 0 || (await algunaSuena(intentos));
+        if (!viva) return { ok: false, motivo: "Se colgó antes de que sonara.", sala };
+        if (!suena) {
+            const detalle = (await Promise.all(intentos)).find((r) => r.motivo)?.motivo;
+            const motivo = `No salió la invitación por ningún enlace sin internet${detalle ? `: ${detalle}` : ""}.`;
+            s.pendientes.clear();
+            motor.colgar(motivo);
+            return { ok: false, motivo, sala };
+        }
         return { ok: true, sala };
     } catch {
         return { ok: false, motivo: "No se pudo llamar al grupo por la malla." };
