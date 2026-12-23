@@ -55,7 +55,7 @@ function asset(repo: string, tag: string, nombre: string, mb: number): AssetRele
 }
 
 const AUDIOMORPHIC_REPO = "StarSeedSystem/Audiomorphic-AR-app";
-const OMNI_REPO = "StarSeedSystem/generador_frecuencias";
+const OMNI_REPO = "alexbordongarrigos/omnifrecuencias";
 const ASTRAURA_REPO = "StarSeedSystem/astraura";
 export const OS_REPO = "StarSeedSystem/starseed-system";
 
@@ -151,15 +151,16 @@ export const APPS_OFICIALES: Record<string, AppOficial> = {
         web: "https://audiomorphic.vercel.app",
         permisos: "microphone; camera; xr-spatial-tracking; fullscreen; autoplay; clipboard-write; accelerometer; gyroscope; magnetometer",
         respaldo: {
-            tag: "v1.2.0",
-            publicado: "2026-09-15T05:24:51Z",
-            url: `https://github.com/${AUDIOMORPHIC_REPO}/releases/tag/v1.2.0`,
+            tag: "v1.6.2",
+            publicado: "2026-12-20T06:28:05Z",
+            url: `https://github.com/${AUDIOMORPHIC_REPO}/releases/tag/v1.6.2`,
             assets: [
-                asset(AUDIOMORPHIC_REPO, "v1.2.0", "Audiomorphic_v1.2.0.apk", 5.4),
-                asset(AUDIOMORPHIC_REPO, "v1.2.0", "Audiomorphic_v1.2.0_macOS_arm64.dmg", 213.2),
-                asset(AUDIOMORPHIC_REPO, "v1.2.0", "Audiomorphic_v1.2.0_Windows.zip", 134),
-                asset(AUDIOMORPHIC_REPO, "v1.2.0", "Audiomorphic_v1.2.0_Linux_x64.tar.gz", 773.7),
-                asset(AUDIOMORPHIC_REPO, "v1.2.0", "Audiomorphic_v1.2.0_Linux_arm64.tar.gz", 693.7),
+                asset(AUDIOMORPHIC_REPO, "v1.6.2", "Audiomorphic_v1.6.2.apk", 32.4),
+                asset(AUDIOMORPHIC_REPO, "v1.6.2", "Audiomorphic_v1.6.2_macOS_arm64.dmg", 148.8),
+                asset(AUDIOMORPHIC_REPO, "v1.6.2", "Audiomorphic_v1.6.2_macOS_Intel.dmg", 156.1),
+                asset(AUDIOMORPHIC_REPO, "v1.6.2", "Audiomorphic_v1.6.2_Windows.zip", 167.4),
+                asset(AUDIOMORPHIC_REPO, "v1.6.2", "Audiomorphic_v1.6.2_Linux_x64.tar.gz", 143.2),
+                asset(AUDIOMORPHIC_REPO, "v1.6.2", "Audiomorphic_v1.6.2_Linux_arm64.tar.gz", 143.3),
             ],
         },
     },
@@ -170,14 +171,16 @@ export const APPS_OFICIALES: Record<string, AppOficial> = {
         web: "https://omnifrecuencias.vercel.app",
         permisos: "microphone; fullscreen; autoplay; clipboard-write; xr-spatial-tracking",
         respaldo: {
-            tag: "v2.0.0",
-            publicado: "2026-09-22T19:46:49Z",
-            url: `https://github.com/${OMNI_REPO}/releases/tag/v2.0.0`,
+            tag: "v2.2.0",
+            publicado: "2026-12-23T05:02:51Z",
+            url: `https://github.com/${OMNI_REPO}/releases/tag/v2.2.0`,
             assets: [
-                asset(OMNI_REPO, "v2.0.0", "OmniFrequency.apk", 5.9),
-                asset(OMNI_REPO, "v2.0.0", "OmniFrequency.dmg", 120.5),
-                asset(OMNI_REPO, "v2.0.0", "OmniFrequency-Setup.exe", 195.8),
-                asset(OMNI_REPO, "v2.0.0", "OmniFrequency.AppImage", 127.3),
+                asset(OMNI_REPO, "v2.2.0", "OmniFrequency.apk", 5.1),
+                // Universal: Apple Silicon e Intel.
+                asset(OMNI_REPO, "v2.2.0", "OmniFrequency.dmg", 211.3),
+                asset(OMNI_REPO, "v2.2.0", "OmniFrequency-Setup.exe", 103.3),
+                asset(OMNI_REPO, "v2.2.0", "OmniFrequency-x86_64.AppImage", 126.1),
+                asset(OMNI_REPO, "v2.2.0", "OmniFrequency-arm64.AppImage", 126.4),
             ],
         },
     },
