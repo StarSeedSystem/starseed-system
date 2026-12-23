@@ -4,14 +4,12 @@
  * encargo. Máquina de Live, herramientas y compuerta reales; oído, voz y planificador falsos. Sin red.
  */
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { useSyncExternalStore } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { crearRegistroBloqueos } from "@/lib/control-directo/bloqueo-agente";
 import { ControladorControlUI, type DependenciasControlUI } from "@/lib/control-directo/control-ui";
 import type { LiveExterno, OidoLive } from "@/lib/control-directo/live";
 import { ajustesPorDefecto, aplicarParcheControl, type ParcheAjustesControl } from "@/lib/control-directo/perfil";
 import { CompaneroControl } from "../companero-control";
-import { LiveOrbe } from "../live-orbe";
 
 const stt = vi.hoisted(() => ({ transcribirTramo: vi.fn(async () => "qué tengo pendiente"), loadModel: vi.fn(async () => true), isModelReady: vi.fn(() => true), isOssSttListening: vi.fn(() => false) }));
 vi.mock("@/lib/aurora/stt-oss/oss-stt", () => stt);
@@ -40,7 +38,7 @@ function oidoFalso() {
   };
 }
 
-function montar(o: { live?: DependenciasControlUI["live"]; oido?: OidoLive | null; ajustes?: ParcheAjustesControl; confiar?: boolean } = {}) {
+const montar = async (o: { live?: DependenciasControlUI["live"]; oido?: OidoLive | null; ajustes?: ParcheAjustesControl; confiar?: boolean } = {}) => {
   const oido = oidoFalso();
   let a = aplicarParcheControl(ajustesPorDefecto(), { primerUso: "elegido", modo: "fondo", ...o.ajustes });
   c = new ControladorControlUI({
@@ -56,15 +54,12 @@ function montar(o: { live?: DependenciasControlUI["live"]; oido?: OidoLive | nul
       ...o.live,
     },
   });
-  const confiar = o.confiar ?? true;
-  function Vista() {
-    const s = useSyncExternalStore(c.subscribe, c.getSnapshot, c.getSnapshot);
-    return <><CompaneroControl controlador={c} confiarSinteticos />{s.abierta && <LiveOrbe estado={s} controlador={c} oido={o.oido === null ? undefined : (o.oido ?? oido)} confiarSinteticos={confiar} />}</>;
-  }
-  render(<Vista />);
+  // Como en el layout: solo el anfitrión. El botón lo tiene que poner la propia caja.
+  render(<CompaneroControl controlador={c} oidoLive={o.oido === null ? undefined : (o.oido ?? oido)} confiarSinteticos={o.confiar ?? true} />);
   act(() => c.abrir("orbe"));
+  await screen.findByRole("button", { name: "Hablar y mirar" }, { timeout: 15_000 });
   return { oido };
-}
+};
 
 describe("el micrófono solo con el gesto", () => {
   /** El oído de verdad con un micrófono de mentira. `sonar` manda bloques de ese nivel. */
@@ -80,7 +75,7 @@ describe("el micrófono solo con el gesto", () => {
 
   it("no lo pide al montar ni con un clic que no es de la persona", async () => {
     const { pedir } = microfono();
-    montar({ oido: null, confiar: false });
+    await montar({ oido: null, confiar: false });
     await pasar();
     fireEvent.click(boton());
     await pasar();
@@ -90,7 +85,7 @@ describe("el micrófono solo con el gesto", () => {
 
   it("con el gesto lo abre, transcribe cada frase aquí y al parar lo suelta", async () => {
     const { pedir, pista, sonar } = microfono();
-    montar({ oido: null });
+    await montar({ oido: null });
     await pulsar();
     expect(pedir).toHaveBeenCalledTimes(1);
     await sonar(0.2, 20);
@@ -105,15 +100,25 @@ describe("el micrófono solo con el gesto", () => {
 
   it("si el micrófono se desconecta, se apaga y lo dice", async () => {
     const { pista } = microfono();
-    montar({ oido: null });
+    await montar({ oido: null });
     await pulsar();
     act(() => pista.onended!());
     expect(encendido()).toBe(false);
     expect(screen.getByText(/micrófono se ha desconectado/)).toBeTruthy();
   });
 
+  it("al encenderlo corta el dictado del navegador: un solo micrófono", async () => {
+    const parar = vi.fn();
+    vi.stubGlobal("SpeechRecognition", class { start = vi.fn(); stop = parar; });
+    await montar();
+    fireEvent.click(screen.getByRole("button", { name: "Mantén para hablar" }));
+    await pulsar();
+    expect(parar).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "Dejar de escuchar" })).toHaveProperty("disabled", true);
+  });
+
   it("micrófono negado: lo explica y no queda encendido", async () => {
-    montar({ oido: { abrir: async () => { throw new DOMException("denied", "NotAllowedError"); } } });
+    await montar({ oido: { abrir: async () => { throw new DOMException("denied", "NotAllowedError"); } } });
     await pulsar();
     expect(screen.getByText(/No has dado permiso para usar el micrófono/)).toBeTruthy();
     expect(encendido()).toBe(false);
@@ -125,7 +130,7 @@ describe("lo que se ve es lo que hace", () => {
   it("escuchando, pensando y hablando, con la última frase entendida, anunciado con palabras", async () => {
     let escribir!: () => void;
     let callar!: () => void;
-    const { oido } = montar({ live: {
+    const { oido } = await montar({ live: {
       planificador: { turno: async function* () { await new Promise<void>((r) => { escribir = r; }); yield "Tienes dos notas\n"; } },
       voz: { hablar: (_t, alSonar) => { alSonar(); return new Promise((r) => { callar = () => r(true); }); }, callar: () => {} },
     } });
@@ -148,7 +153,7 @@ describe("lo que se ve es lo que hace", () => {
     const publicar = document.body.appendChild(Object.assign(document.createElement("button"), { textContent: "Publicar" }));
     const clic = vi.fn();
     publicar.addEventListener("click", clic);
-    const { oido } = montar({ live: { planificador: { turno: async function* () { yield '{"tool":"act","args":{"lines":["click @\\"Publicar\\""]}}\n'; } } } });
+    const { oido } = await montar({ live: { planificador: { turno: async function* () { yield '{"tool":"act","args":{"lines":["click @\\"Publicar\\""]}}\n'; } } } });
     await pulsar();
     await oido.decir("pulsa Publicar");
     fireEvent.click(await screen.findByRole("button", { name: "No" }));
@@ -167,7 +172,7 @@ describe("lo que se ve es lo que hace", () => {
   it("nombra a la empresa solo cuando ya recibe la voz", async () => {
     const externo: LiveExterno = { receptor: "empresa-x", nombre: "Empresa X", abrir: async () => ({ audio: () => {}, callar: () => {}, soltar: () => {} }) };
     const ajustes = { consentimiento: { receptores: ["empresa-x"], aceptadoEn: null }, voz: { soloLocal: false } };
-    const { oido } = montar({ ajustes, live: { externo } });
+    const { oido } = await montar({ ajustes, live: { externo } });
     await pulsar();
     expect(screen.getByText(/Tu voz no sale de este aparato/)).toBeTruthy();
     await oido.audio();
@@ -187,7 +192,7 @@ describe("apagar", () => {
     ["cerrar la caja", () => { fireEvent.click(screen.getByRole("button", { name: "Cerrar el control directo" })); }],
     ["otra petición escrita", () => { void act(() => void c.pedir("abre documentos")); }],
   ])("%s suelta el micrófono", async (_n, apagar) => {
-    const { oido } = montar();
+    const { oido } = await montar();
     await pulsar();
     expect(encendido()).toBe(true);
     apagar();
@@ -200,7 +205,7 @@ describe("apagar", () => {
     let llegar!: () => void;
     const soltar = vi.fn();
     const abrir = vi.fn(() => new Promise<{ soltar(): void }>((r) => { llegar = () => r({ soltar }); }));
-    montar({ oido: { abrir } });
+    await montar({ oido: { abrir } });
     fireEvent.click(boton());
     await vi.waitFor(() => expect(abrir).toHaveBeenCalled());
     expect(estadoVisible()).toBe("Abriendo el micrófono");
@@ -211,7 +216,7 @@ describe("apagar", () => {
   });
 
   it("si solo se comparte una sección que no está delante, no se abre el micrófono", async () => {
-    const { oido } = montar({ ajustes: { privacidad: { compartir: "seccion", seccion: "documentos" } } as ParcheAjustesControl });
+    const { oido } = await montar({ ajustes: { privacidad: { compartir: "seccion", seccion: "documentos" } } as ParcheAjustesControl });
     await pulsar();
     expect(oido.abrir).not.toHaveBeenCalled();
     expect(c.getSnapshot().mensaje).toMatch(/no está en esta página/);
