@@ -27,7 +27,7 @@ export interface SugerenciaAntenas {
   pasos: string[];
 }
 
-const ENCENDER = "En el nodo, ejecuta: sudo bash deploy/internet-gratuito/nodo-linux.sh --activar --auto";
+const ENCENDER = "En el nodo, enciéndelo en StarSeed OS › Red Mesh › «Emitir el Wi-Fi gratis» o, si no aparece, en su terminal: sudo bash deploy/internet-gratuito/nodo-linux.sh --activar --auto";
 
 export function sanearAntenas(crudo: unknown): AntenasNodo | null {
   const o = crudo as { so?: unknown; antenas?: unknown; cables?: unknown } | null;

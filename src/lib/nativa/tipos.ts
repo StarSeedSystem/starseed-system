@@ -72,6 +72,8 @@ export interface ServicioAndroid {
   ubicacion?: boolean | null;
   /** (PRM1221C) Notificaciones a pantalla completa (Android 14+; antes siempre true). */
   pantalla_completa?: boolean | null;
+  /** (INT1222-V) Hay un nodo recibiendo el Wi-Fi de este aparato por Bluetooth; ausente en un APK anterior. */
+  comparte_bluetooth?: boolean | null;
 }
 
 export interface EstadoFondo {
