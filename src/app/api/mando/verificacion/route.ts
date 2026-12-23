@@ -14,6 +14,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 
 import { guardianMando } from "@/lib/mando/guardian";
+import { leerEscritores } from "@/lib/mando/lector-local";
 import { raizDelProyecto } from "@/lib/mando/raiz";
 
 export const runtime = "nodejs";
@@ -50,8 +51,7 @@ async function orquestadoresVivos(): Promise<number> {
 }
 
 async function agentesVivos(): Promise<number> {
-    const salida = await sh("ps", ["-eo", "args"]);
-    return salida.split("\n").filter((l) => l.includes("opencode run")).length;
+    return Object.keys((await leerEscritores()) ?? {}).length;
 }
 
 export async function POST(peticion: Request): Promise<Response> {
