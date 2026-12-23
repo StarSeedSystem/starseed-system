@@ -34,6 +34,8 @@ leer() { node -e 'const c=JSON.parse(require("fs").readFileSync(process.argv[1],
 faltan() { local f=() x; for x in ip nft tc dnsmasq node iw hostapd; do tiene "$x" || f+=("$x"); done; echo "${f[*]:-}"; }
 salida_actual() { ip -4 route show default 2>/dev/null | sed -n '1s/.* dev \([^ ]*\).*/\1/p'; }
 
+# Sin sudo, Debian no busca en sbin y `--estado` diría que falta todo.
+PATH="$PATH:/usr/sbin:/sbin"
 # El servicio y sudo no ven el Node instalado en la carpeta de una persona.
 con_node() {
   [ ! -x "$AQUI/node" ] || PATH="$AQUI:$PATH"
