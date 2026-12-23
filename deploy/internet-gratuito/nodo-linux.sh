@@ -97,28 +97,41 @@ telefonos() { # Paired | (nada: todos los que se ven)
     ! bluetoothctl info "$m" 2>/dev/null | grep -q 'Icon: phone' || echo "$m"
   done
 }
+# Se puede empezar desde los dos lados: el nodo busca el teléfono y a la vez se deja ver, porque muchos Android solo se
+# dejan encontrar en «Vincular dispositivo nuevo», y ahí es más fácil tocar el nombre del nodo. Solo mientras dura la búsqueda.
+dejarse_ver() {
+  { printf '%s\n' "power on" "agent off" "agent NoInputNoOutput" default-agent "pairable on" "discoverable on"
+    for ((k = 0; k < 190; k++)); do sleep 1; echo yes || break; done; } | bluetoothctl >/dev/null 2>&1
+}
 vincular() {
   tiene bluetoothctl || morir "falta bluetoothctl. En Debian/Ubuntu: sudo apt install bluez"
-  local m="" i nombre lista
+  local m="" i nombre lista yo visible
   m="$(telefonos Paired | head -n1)"
   if [ -z "$m" ]; then
-    bluetoothctl power on >/dev/null 2>&1 || true
-    decir "Busco un teléfono con los ajustes de Bluetooth abiertos…"
-    for ((i = 0; i < 18; i++)); do
-      bluetoothctl --timeout 10 scan bredr >/dev/null 2>&1 || true
+    yo="$(bluetoothctl show 2>/dev/null | sed -n 's/^[[:space:]]*Name: //p' | head -n1)"
+    dejarse_ver & visible=$!
+    decir "En el teléfono abre «Vincular dispositivo nuevo» y toca «${yo:-este nodo}» en cuanto salga. Yo también lo busco…"
+    for ((i = 0; i < 24; i++)); do
+      bluetoothctl --timeout 6 scan bredr >/dev/null 2>&1 || true
+      m="$(telefonos Paired | head -n1)"; [ -z "$m" ] || break
       lista="$(telefonos)"; [ -z "$lista" ] || break
     done
-    m="$(head -n1 <<<"$lista")"
-    if [ "$(wc -l <<<"$lista")" -gt 1 ] && [ -t 0 ]; then
-      decir "Veo varios teléfonos. ¿Cuál es el tuyo?"
-      i=0; while read -r m; do i=$((i + 1)); decir "  $i. $(bluetoothctl info "$m" | sed -n 's/^[[:space:]]*Name: //p')"; done <<<"$lista"
-      read -r -p "  Número: " i; [[ "$i" =~ ^[0-9]+$ ]] || i=1
-      m="$(sed -n "${i}p" <<<"$lista")"
+    if [ -z "$m" ] && [ -n "${lista:-}" ]; then
+      m="$(head -n1 <<<"$lista")"
+      if [ "$(wc -l <<<"$lista")" -gt 1 ] && [ -t 0 ]; then
+        decir "Veo varios teléfonos. ¿Cuál es el tuyo?"
+        i=0; while read -r m; do i=$((i + 1)); decir "  $i. $(bluetoothctl info "$m" | sed -n 's/^[[:space:]]*Name: //p')"; done <<<"$lista"
+        read -r -p "  Número: " i; [[ "$i" =~ ^[0-9]+$ ]] || i=1
+        m="$(sed -n "${i}p" <<<"$lista")"
+      fi
+      nombre="$(bluetoothctl info "$m" | sed -n 's/^[[:space:]]*Name: //p')"
+      decir "Encontrado: ${nombre:-$m}. Pulsa «Vincular» en el teléfono."
+      bluetoothctl --agent NoInputNoOutput --timeout 60 pair "$m" 2>&1 | grep -aq 'Pairing successful' || true
     fi
-    [ -n "$m" ] || morir "no veo ningún teléfono. Abre en él Ajustes › Bluetooth y deja esa pantalla abierta."
-    nombre="$(bluetoothctl info "$m" | sed -n 's/^[[:space:]]*Name: //p')"
-    decir "Encontrado: ${nombre:-$m}. Acepta la vinculación en el teléfono."
-    bluetoothctl --agent NoInputNoOutput --timeout 60 pair "$m" 2>&1 | grep -aq 'Pairing successful' || bluetoothctl info "$m" | grep -q 'Paired: yes' || morir "el teléfono no aceptó la vinculación. Repite y pulsa «Vincular» en él."
+    pkill -P "$visible" 2>/dev/null || true; kill "$visible" 2>/dev/null || true
+    bluetoothctl discoverable off >/dev/null 2>&1 || true
+    [ -n "$m" ] || morir "no veo ningún teléfono. Abre en él «Vincular dispositivo nuevo» y deja esa pantalla abierta."
+    bluetoothctl info "$m" | grep -q 'Paired: yes' || morir "el teléfono no aceptó la vinculación. Repite y pulsa «Vincular» en él."
   fi
   bluetoothctl trust "$m" >/dev/null 2>&1 || true
   decir "Teléfono vinculado: $m"
