@@ -72,7 +72,7 @@ export function PaginaOtrosSistemas() {
           <Button type="button" className="cursor-pointer" onClick={() => selector.current?.click()}><FileUp className="mr-2 h-4 w-4" aria-hidden />Elegir archivo</Button>
           <Button type="button" variant="outline" className="cursor-pointer" onClick={() => void elegir(new File([EJEMPLO], "ejemplo.py", { type: "text/x-python" }))}><Terminal className="mr-2 h-4 w-4" aria-hidden />Probar con un ejemplo</Button>
         </div>
-        <p className="text-xs text-muted-foreground">O suéltalo aquí. Programas de Linux, Windows y Android, guiones de terminal y de Python, y sistemas enteros (.iso, .img, .qcow2).</p>
+        <p className="text-xs text-muted-foreground">O suéltalo aquí. Programas de Linux, Windows y Android, guiones de terminal y de Python, y sistemas enteros (.iso, .img, .qcow2, .vdi, .vhd, .ova).</p>
       </div>
 
       {archivo && formas && (

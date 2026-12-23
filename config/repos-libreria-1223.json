@@ -11,7 +11,8 @@
     "QEMU se conecta a la app de escritorio. Termux, iSH, UTM, Winlator y Darling se recomiendan como apps aparte. Las demás quedan solo como ficha, con su motivo.",
     "macOS no se automatiza en aparatos que no son de Apple, porque su licencia no lo permite. Los sistemas que se instalan borrando el aparato (Brunch, LineageOS, GrapheneOS) tampoco.",
     "BlissOS no tiene un repositorio principal que seguir: queda sin ficha. Su imagen .iso para ordenador puede abrirse con QEMU (sin probar).",
-    "wasmdroid (tanda 1213) es el candidato para abrir .apk dentro de la página en cualquier sistema: falta medir peso y velocidad."
+    "wasmdroid (tanda 1213) es el candidato para abrir .apk dentro de la página en cualquier sistema: falta medir peso y velocidad.",
+    "BoxCraft (pedido por Maggasukha el 23-12) se conecta a la app de escritorio junto a QEMU: QEMU prueba una imagen sin guardar nada y BoxCraft instala el sistema y lo conserva. Su servidor MCP y su acceso por SSH quedan como candidatos."
   ],
   "licencias_verificadas": {
     "copy/v86": "BSD-2-Clause (archivo de licencia del repo en 3d290f2, leído el 2026-12-23)",
@@ -42,7 +43,8 @@
     "Atlas-OS/Atlas": "GPL-3.0 (leído en el repo en v0.6.2, 2026-12-23)",
     "dockur/macos": "MIT (leído en el repo en v3.12, 2026-12-23)",
     "kholia/OSX-KVM": "Sin licencia declarada en la raíz del repo (4c378a4, revisado el 2026-12-23)",
-    "acidanthera/OpenCorePkg": "BSD-3-Clause (leído en el repo en 1.0.8, 2026-12-23)"
+    "acidanthera/OpenCorePkg": "BSD-3-Clause (leído en el repo en 1.0.8, 2026-12-23)",
+    "storytold/boxcraft": "MIT OR Apache-2.0 (leído en el repo en 03a3857, 2026-12-23)"
   },
   "paquetes": [
     {
@@ -339,7 +341,7 @@
       "gratis_motivo": "Código libre (GPL-2.0).",
       "corre_aqui": false,
       "que_es": "Simula un ordenador completo y arranca en él Linux, Windows u otros sistemas desde una imagen. GitHub: https://github.com/qemu/qemu",
-      "nota": "En la app de StarSeed OS para Mac, Windows y Linux abre imágenes .iso, .img y .qcow2 en una ventana aparte, sin internet y sin modificar la imagen.",
+      "nota": "En la app de StarSeed OS para Mac, Windows y Linux abre imágenes .iso, .img, .qcow2, .vdi (VirtualBox) y .vhd (Hyper-V) en una ventana aparte, sin internet y sin modificar la imagen.",
       "aviso": "Instalar en la Librería solo registra la ficha y el enlace. QEMU se instala en el aparato; la app lo encuentra sola y solo usa su orden de terminal. Sin aceleración del procesador va lento, por ejemplo con un sistema de Intel en un Mac con chip Apple.",
       "requisitos": {
         "so": [
@@ -353,7 +355,51 @@
         ],
         "ram_gb": null,
         "vram_gb": null,
-        "fuente": "README, licencia y prueba propia de las tres clases de imagen con QEMU 8.2.2."
+        "fuente": "README, licencia y prueba propia de las cinco clases de imagen con QEMU 8.2.2."
+      }
+    },
+    {
+      "id": "lib-storytold-boxcraft",
+      "repo": "storytold/boxcraft",
+      "nombre": "BoxCraft",
+      "titulo": "Máquinas virtuales para instalar otro sistema y conservarlo",
+      "kind": "tool",
+      "icono": "Monitor",
+      "grupo": "compatibilidad",
+      "canal": "commits",
+      "licencia": "MIT OR Apache-2.0",
+      "version_actual": "03a3857",
+      "fecha_version": "2026-12-23",
+      "estado": "activo",
+      "actividad": "Repo leído el 2026-12-23 · 03a3857 (2026-12-23) · MIT OR Apache-2.0",
+      "area": [
+        "compatibilidad",
+        "apps",
+        "libreria",
+        "sistemas"
+      ],
+      "efecto": "HERRAMIENTA-AGENTE",
+      "preinstalar": "manual",
+      "claude": false,
+      "gratis": true,
+      "gratis_motivo": "Código libre (MIT o Apache-2.0, a elegir).",
+      "corre_aqui": false,
+      "que_es": "Gestor de máquinas virtuales hecho en Rust: instala Linux, Windows y otros sistemas desde su imagen, guarda sus discos e instantáneas y trae orden de terminal y servidor MCP para agentes. GitHub: https://github.com/storytold/boxcraft",
+      "nota": "En la app de StarSeed OS para Mac, Windows y Linux instala sistemas desde una .iso y muestra máquinas exportadas de VirtualBox o VMware (.ova y .ovf) para importarlas. No arranca nada hasta que la persona lo dice. Complementa a QEMU, que solo prueba la imagen sin guardar cambios.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace. Está en desarrollo y aún no publica instaladores: hay que compilarlo con Rust. Sus autores avisan de que no sirve para aislar sistemas peligrosos. En Windows, su ventana todavía no importa máquinas.",
+      "requisitos": {
+        "so": [
+          "Linux",
+          "macOS",
+          "Windows"
+        ],
+        "arquitecturas": [
+          "arm64",
+          "x86_64"
+        ],
+        "ram_gb": null,
+        "vram_gb": null,
+        "fuente": "README, SECURITY.md, licencias y prueba propia compilado en Linux."
       }
     },
     {

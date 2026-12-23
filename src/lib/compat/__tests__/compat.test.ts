@@ -31,10 +31,20 @@ describe("formas de abrir", () => {
     expect(resumen("a.exe", "windows")).toEqual([]);
   });
 
+  it("BoxCraft: instala desde una .iso y recibe máquinas exportadas; los discos sueltos son de QEMU", () => {
+    expect(resumen("alpine.iso", "windows", ["boxcraft"])).toEqual(["boxcraft:listo", "qemu:instalable"]);
+    expect(resumen("alpine.iso", "windows", ["boxcraft", "qemu"])).toEqual(["qemu:listo", "boxcraft:listo"]);
+    expect(resumen("maquina.OVA", "linux", ["qemu"])).toEqual(["boxcraft:instalable"]);
+    expect(resumen("maquina.ovf", "macos", ["boxcraft"])).toEqual(["boxcraft:listo"]);
+    expect(resumen("disco.vdi", "macos", ["qemu", "boxcraft"])).toEqual(["qemu:listo"]);
+    expect(resumen("maquina.ova", "ios")).toEqual(["ninguno:no-posible"]);
+    expect(resumen("maquina.ova", "web")).toEqual(["ninguno:no-posible"]);
+  });
+
   it("un sistema entero: QEMU en ordenadores, UTM en iPhone, y un no claro en Android y en la web", () => {
-    expect(resumen("alpine.iso", "linux", ["qemu"])).toEqual(["qemu:listo"]);
+    expect(resumen("alpine.iso", "linux", ["qemu"])).toEqual(["qemu:listo", "boxcraft:instalable"]);
     expect(resumen("disco.qcow2", "windows")).toEqual(["qemu:instalable"]);
-    expect(resumen("alpine.iso", "macos")).toEqual(["qemu:instalable", "utm:instalable"]);
+    expect(resumen("alpine.iso", "macos")).toEqual(["qemu:instalable", "utm:instalable", "boxcraft:instalable"]);
     expect(resumen("alpine.iso", "ios")).toEqual(["utm:instalable"]);
     expect(resumen("alpine.iso", "android")).toEqual(["ninguno:no-posible"]);
     expect(resumen("alpine.iso", "web")).toEqual(["ninguno:no-posible"]);
@@ -143,7 +153,7 @@ describe("app nativa", () => {
 
   it("los motores de las formas nativas existen en Rust", () => {
     const rust = readFileSync("native/src-tauri/src/compat_logica.rs", "utf8");
-    for (const id of ["contenedor-apple", "contenedor-windows", "podman", "docker", "wine", "waydroid", "qemu"]) expect(rust).toContain(`"${id}"`);
+    for (const id of ["contenedor-apple", "contenedor-windows", "podman", "docker", "wine", "waydroid", "qemu", "boxcraft"]) expect(rust).toContain(`"${id}"`);
   });
 
   it("distingue los sistemas, también un iPad que se presenta como Mac", () => {

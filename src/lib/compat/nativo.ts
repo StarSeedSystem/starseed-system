@@ -56,7 +56,7 @@ export async function abrirConNativo(motor: IdMotor, a: ArchivoCompat): Promise<
   if (!p.disponible) return { ok: false, motivo: "Esta forma solo funciona en la app de StarSeed OS para ordenador." };
   if (!a.ruta && !a.blob) return { ok: false, motivo: "Falta el archivo." };
   // Una imagen de sistema pesa demasiado para mandarla como datos: la app pide señalarla en el selector del aparato.
-  const datos = a.ruta || motor === "qemu" ? undefined : await enBase64(a.blob as Blob);
+  const datos = a.ruta || motor === "qemu" || motor === "boxcraft" ? undefined : await enBase64(a.blob as Blob);
   const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const r = await conAccesoEquipo<ResultadoCompat>(p.llamar, "abrir programas de otros sistemas", () =>
     p.llamar<ResultadoCompat>(COMANDOS_COMPAT.abrir, { id, motor, nombre: a.nombre, ruta: a.ruta ?? null, datos: datos ?? null }));

@@ -8,7 +8,7 @@ import { LICENCIAS_VERIFICADAS_1223, TANDA_1223_FICHAS } from "../repos-1223";
 
 describe("Biblioteca · tanda 1223", () => {
   it("cada ficha está una sola vez en el catálogo, sin preinstalarse, con licencia comprobada", () => {
-    expect(TANDA_1223_FICHAS).toHaveLength(29);
+    expect(TANDA_1223_FICHAS).toHaveLength(30);
     for (const f of TANDA_1223_FICHAS) {
       expect(STARSEED_LABS_REPO.packages.filter((p) => p.id === f.id)).toHaveLength(1);
       expect(RECOMMENDED_PACKAGE_IDS).not.toContain(f.id);

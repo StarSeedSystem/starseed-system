@@ -1,5 +1,5 @@
 //! (CMP1223A) Abre un programa de otro sistema con el motor que haya instalado en este aparato (contenedor de
-//! Linux, Wine, Waydroid o QEMU). Solo escritorio. En los teléfonos y en la web trabaja el Linux integrado, que corre
+//! Linux, Wine, Waydroid, QEMU o BoxCraft). Solo escritorio. En los teléfonos y en la web trabaja el Linux integrado, que corre
 //! dentro de la página y no pasa por aquí.
 //!
 //! Reglas: exige «acceso al equipo» y un «sí» nativo cada vez; el programa recibe una COPIA en una carpeta propia
@@ -67,13 +67,17 @@ fn sistema() -> &'static str {
     std::env::consts::OS
 }
 
+fn buscar(app: &AppHandle, motor: l::Motor) -> Option<PathBuf> {
+    l::buscar(motor, sistema(), app.path().home_dir().ok().as_deref(), Path::is_file)
+}
+
 /// Qué motores hay instalados. Solo mira si existen: no ejecuta nada.
 #[tauri::command]
-pub fn compat_estado() -> EstadoCompat {
+pub fn compat_estado(app: AppHandle) -> EstadoCompat {
     let motores = l::MOTORES
         .into_iter()
         .filter(|m| !m.rutas(sistema()).is_empty())
-        .map(|m| MotorInstalado { id: m.id().into(), instalado: l::buscar(m, sistema(), Path::is_file).is_some(), aislado: m.aislado() })
+        .map(|m| MotorInstalado { id: m.id().into(), instalado: buscar(&app, m).is_some(), aislado: m.aislado() })
         .collect();
     EstadoCompat { sistema: sistema().into(), arquitectura: std::env::consts::ARCH.into(), motores }
 }
@@ -189,7 +193,7 @@ pub async fn compat_abrir(
 ) -> Result<ResultadoCompat, String> {
     let origen = acceso_equipo::exigir(&app, &webview, "abrir programa de otro sistema")?;
     let motor = l::Motor::de(&motor).ok_or("StarSeed no conoce esa forma de abrirlo.")?;
-    let programa = l::buscar(motor, sistema(), Path::is_file).ok_or("Ese programa no está instalado en este aparato.")?;
+    let programa = buscar(&app, motor).ok_or("Ese programa no está instalado en este aparato.")?;
     let nombre = l::nombre_limpio(&nombre);
     let ruta = if motor.sin_copia() && ruta.is_none() {
         let dialogo = app.dialog().file().set_title(format!("Señala la imagen «{nombre}»"));
