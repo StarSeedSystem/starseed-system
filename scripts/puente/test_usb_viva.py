@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """USV1223A · la USB StarSeed Viva: qué toca, qué se copia, qué se cifra y qué se avisa."""
 import importlib.util
+import hashlib
 import json
 import os
 import shutil
@@ -135,6 +136,42 @@ class EnDisco(unittest.TestCase):
         with open(destino, "rb") as f:
             self.assertNotIn(b"secreto", f.read())
         self.assertEqual(sorted(os.listdir(self.viva)), [".starseed", "x.gpg"])
+
+    def test_una_carpeta_lenta_sigue_luego_y_un_fallo_de_verdad_no_se_tapa(self):
+        self.ctx.cfg = dict(self.ctx.cfg, carpetas=[{"id": x, "origen": "nodo:" + x, "destino": x} for x in ("lenta", "otra")])
+        self.ctx.comprobar = lambda *a: None
+
+        def copia(origen, destino):
+            if origen.endswith("lenta"):
+                raise subprocess.TimeoutExpired("rsync", 1)
+            if falla:
+                raise RuntimeError("permiso denegado")
+        with mock.patch.object(U, "_rsync", copia):
+            falla = False
+            with self.assertRaisesRegex(RuntimeError, "próxima pasada con lenta"):
+                U.trabajo_carpetas(self.ctx)
+            falla = True
+            with self.assertRaises(RuntimeError) as e:
+                U.trabajo_carpetas(self.ctx)
+            self.assertNotIn("próxima pasada", str(e.exception))
+
+    def test_un_modelo_danado_no_frena_a_los_demas(self):
+        self.ctx.kit = self.tmp
+        self.ctx.comprobar = lambda *a: None
+        bien = hashlib.sha256(b"x").hexdigest()
+        self.ctx.cfg = dict(self.ctx.cfg, modelos=[{"archivo": a, "bytes": 1, "sha256": h, "url": "u"} for a, h in (("a", "0"), ("b", bien))])
+
+        def baja(o, *a, **k):
+            with open(o[o.index("-o") + 1], "w") as f:
+                f.write("x")
+            return subprocess.CompletedProcess(o, 0, "", "")
+        with mock.patch.object(U, "orden", baja), self.assertRaisesRegex(RuntimeError, "dañados: a$"):
+            U.trabajo_modelos(self.ctx)
+        self.assertEqual(os.listdir(os.path.join(self.tmp, "Modelos-de-IA")), ["b"])
+
+    def test_drive_encuentra_carpetas_con_acentos_en_dos_piezas(self):
+        self.assertTrue(U.mismo_nombre("Fundacio\u0301n", "Fundaci\u00f3n "))
+        self.assertFalse(U.mismo_nombre("Fundacion", "Fundaci\u00f3n"))
 
     def test_la_direccion_de_la_base_va_por_partes(self):
         e = U.entorno_pg("postgresql://ana.x:cl%40ve@" + "servidor.ejemplo:6543/postgres")

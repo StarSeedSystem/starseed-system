@@ -30,6 +30,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -45,7 +46,7 @@ DIR_LOCAL = os.path.join(HOME, ".starseed", "usb-viva")
 ESTADO_LOCAL = os.path.join(DIR_LOCAL, "estado.json")
 MANIFIESTO = os.path.join(".starseed", "almacen.json")
 GB = 1024 ** 3
-ORDEN = ("guias", "repos", "codigo", "instaladores", "memoria", "estado", "base", "carpetas", "modelos", "drive", "verificar")
+ORDEN = ("guias", "repos", "codigo", "instaladores", "memoria", "estado", "base", "modelos", "drive", "carpetas", "verificar")
 NOMBRES = {"guias": "Guías", "repos": "Repositorios de GitHub", "codigo": "Código de los programas", "instaladores": "Instaladores",
            "memoria": "Memoria de MetaGenesis", "estado": "Ajustes cifrados", "base": "Base de datos cifrada", "carpetas": "Carpetas de trabajo",
            "modelos": "Modelos de IA", "drive": "Google Drive", "verificar": "Comprobación de archivos"}
@@ -480,7 +481,7 @@ def trabajo_memoria(ctx: Contexto) -> str:
 
 
 def trabajo_carpetas(ctx: Contexto) -> str:
-    fallos, hechas = [], 0
+    fallos, lentas, hechas = [], [], 0
     for c in ctx.cfg["carpetas"]:
         ctx.comprobar()
         origen = c["origen"]
@@ -489,15 +490,19 @@ def trabajo_carpetas(ctx: Contexto) -> str:
         if not remoto and not os.path.isdir(origen):
             continue  # ya no está en la Mac: la copia de la USB se conserva
         if not ctx.queda_tiempo():
-            fallos.append("sin tiempo para %s" % c["id"])
-            break
+            lentas.append(c["id"])
+            continue
         try:
             _rsync(origen, os.path.join(ctx.viva, c["destino"]))
             hechas += 1
-        except (RuntimeError, subprocess.TimeoutExpired) as e:
+        except subprocess.TimeoutExpired:
+            lentas.append(c["id"])
+        except RuntimeError as e:
             fallos.append(str(e)[-160:])
     if fallos:
         raise RuntimeError("%d carpetas bien; %s" % (hechas, "; ".join(fallos[:3])))
+    if lentas:
+        raise RuntimeError("%d carpetas al día; sigue en la próxima pasada con %s" % (hechas, ", ".join(lentas)))
     return "%d carpetas al día" % hechas
 
 
@@ -582,10 +587,8 @@ class Drive:
                     raise
             time.sleep(2 ** intento * 3)
 
-    def hijos(self, carpeta: str, solo: str = "") -> List[Dict[str, Any]]:
+    def hijos(self, carpeta: str) -> List[Dict[str, Any]]:
         q = "'%s' in parents and trashed=false" % carpeta
-        if solo:
-            q += " and name='%s' and mimeType='%s'" % (solo.replace("\\", "\\\\").replace("'", "\\'"), CARPETA_DRIVE)
         salida, pagina = [], ""
         while True:
             with self.abrir("", q=q, pageSize=1000, fields="nextPageToken,files(id,name,mimeType,size,md5Checksum,modifiedTime)",
@@ -595,6 +598,11 @@ class Drive:
             pagina = d.get("nextPageToken") or ""
             if not pagina:
                 return salida
+
+
+def mismo_nombre(a: str, b: str) -> bool:
+    """Drive guarda algunos acentos en dos piezas (o + tilde): se ven iguales y para el ordenador no lo son."""
+    return unicodedata.normalize("NFC", a).strip() == unicodedata.normalize("NFC", b).strip()
 
 
 def trabajo_drive(ctx: Contexto) -> str:
@@ -607,7 +615,7 @@ def trabajo_drive(ctx: Contexto) -> str:
             api = Drive(d["cuenta"])
             raiz = "root"
             for parte in d["ruta"].split("/"):
-                hallado = api.hijos(raiz, parte)
+                hallado = [a for a in api.hijos(raiz) if a["mimeType"] == CARPETA_DRIVE and mismo_nombre(a["name"], parte)]
                 if not hallado:
                     raise RuntimeError("no encuentro «%s» en Google Drive" % d["ruta"])
                 raiz = hallado[0]["id"]
@@ -690,7 +698,7 @@ def _bajar_de_drive(api: Drive, a: Dict[str, Any], exporta: Optional[Tuple[str, 
 
 def trabajo_modelos(ctx: Contexto) -> str:
     """Los modelos ligeros de la lista, comprobados con su huella. Nunca se actualizan solos a otra versión."""
-    nuevos = 0
+    nuevos, malos = 0, []
     for m in ctx.cfg["modelos"]:
         destino = os.path.join(ctx.kit, m.get("carpeta") or "Modelos-de-IA", m["archivo"])
         if os.path.exists(destino) and os.path.getsize(destino) == m["bytes"]:
@@ -703,12 +711,15 @@ def trabajo_modelos(ctx: Contexto) -> str:
         else:
             exigir(orden(["curl", "-fsSL", "--retry", "3", "-C", "-", "-o", parcial, m["url"]], TOPE_TRABAJO_S * 2), m["archivo"])
         if huella(parcial) != m["sha256"]:
-            os.remove(parcial)
-            raise RuntimeError("%s llegó dañado" % m["archivo"])
+            os.remove(parcial)  # la próxima pasada lo baja entero otra vez
+            malos.append(m["archivo"])
+            continue
         if m.get("extraer_en"):
             _extraer(parcial, m["archivo"], os.path.join(ctx.kit, m["extraer_en"]))
         os.replace(parcial, destino)
         nuevos += 1
+    if malos:
+        raise RuntimeError("llegaron dañados: " + ", ".join(malos))
     return "%d modelos%s" % (len(ctx.cfg["modelos"]), ", %d nuevos" % nuevos if nuevos else ", al día")
 
 
