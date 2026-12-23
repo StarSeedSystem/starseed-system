@@ -880,8 +880,23 @@ def _con_la_cuenta(cfg: Dict[str, Any], estado: Dict[str, Any]) -> Dict[str, Any
         return {}
 
 
+def tomar_turno() -> Any:
+    """Una sola pasada a la vez: el estado se guarda entero. El turno se suelta al terminar el proceso."""
+    os.makedirs(DIR_LOCAL, exist_ok=True)
+    cerrojo = open(os.path.join(DIR_LOCAL, "pasada.lock"), "w")
+    try:
+        fcntl.flock(cerrojo, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return cerrojo
+    except OSError:
+        print("usb-viva: ya hay una pasada en marcha")
+        return None
+
+
 def vincular(correo: str) -> int:
     """Crea el cerebro de esta memoria en la cuenta y lo anota en la ficha de la propia USB."""
+    cerrojo = tomar_turno()
+    if cerrojo is None:
+        return 1
     cfg, estado = leer_json(CONFIG), leer_json(ESTADO_LOCAL, {}) or {}
     personas = _supabase("GET", "/auth/v1/admin/users?per_page=1000")["users"]
     dueno = next((p["id"] for p in personas if (p.get("email") or "").lower() == correo.lower()), None)
@@ -917,12 +932,8 @@ def pasada(forzados: Optional[List[str]] = None) -> int:
     if not cfg:
         print("usb-viva: no se puede leer %s" % CONFIG)
         return 1
-    os.makedirs(DIR_LOCAL, exist_ok=True)
-    cerrojo = open(os.path.join(DIR_LOCAL, "pasada.lock"), "w")
-    try:
-        fcntl.flock(cerrojo, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except OSError:
-        print("usb-viva: ya hay una pasada en marcha")
+    cerrojo = tomar_turno()
+    if cerrojo is None:
         return 0
     estado = leer_json(ESTADO_LOCAL, {}) or {}
     rutas = localizar(cfg["volumenes"])
