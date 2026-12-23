@@ -203,8 +203,8 @@ Un nodo con una sola antena no puede recibir y emitir a la vez. Un teléfono pue
 por otra antena, y la del nodo queda libre para emitir. No todos los teléfonos comparten su Wi-Fi: algunos solo comparten
 los datos móviles, y entonces el nodo no emite.
 
-- **Sin cable, por Bluetooth.** `sudo nodo-linux.sh --vincular` empareja el teléfono que tenga abierta su pantalla de
-  Bluetooth y dice su dirección. Después, `--activar --auto --telefono-bluetooth <dirección>` y «Anclaje de Bluetooth» en
+- **Sin cable, por Bluetooth.** `nodo-linux.sh --vincular` busca el teléfono y a la vez se deja ver hasta tres minutos: en
+  el teléfono, «Vincular dispositivo nuevo» y tocar el nombre del nodo. Dice su dirección. Después, `--activar --auto --telefono-bluetooth <dirección>` y «Anclaje de Bluetooth» en
   el teléfono. Da de 1 a 2 Mb/s: vale para mensajes y páginas, no para video.
 - **Por USB.** `--activar --auto --telefono-wifi` y «Anclaje de USB». Más rápido.
 - `--minutos N` lo apaga solo y no vuelve al reiniciar. Mientras emite, un nodo de una sola antena no está en la red de casa.
