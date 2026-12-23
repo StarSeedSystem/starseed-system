@@ -16,8 +16,13 @@
  *
  * `uid` de un enlace es lo que DICE el otro aparato: sirve para enrutar, nunca para dar permisos.
  * Un aparato que no dice de quién es no recibe la invitación de un grupo.
+ * (NEN1222G) Un nodo de encuentro (`architecture/nodo-encuentro-1222.md`) puede unir a quienes no tienen enlace entre
+ * sí: su invitación viaja en `llg.inv` y cada uno dice en `llg.res` si de verdad entró en él.
  * Módulo PURO: sin red, sin DOM, sin `node:*`.
  */
+import { leerInvitacionNodo, type InvitacionNodo } from "@/lib/nodos-encuentro/nodos";
+import { esCarrilBle } from "@/lib/llamadas/carriles";
+import type { EstadoLlamada } from "@/lib/llamadas/tipos";
 
 /** Aparatos en una llamada de grupo sin servidor, contándome (cada uno manda su audio a todos). */
 export const MAX_GRUPO_MALLA = 6;
@@ -146,8 +151,37 @@ export function decidirMediosGrupo(
     return { video: true, avisos };
 }
 
-/** «Mesh · Sin internet · malla completa · 3 aparatos · solo voz». Pura. */
-export function textoViaGrupo(aparatos: number, video: boolean): string {
+/**
+ * (NEN1222K) ¿Puedo empezar a compartir la pantalla en esta llamada de grupo sin servidor? Mira lo que hay AHORA (quién
+ * está, quién comparte y por dónde va la voz), no el plan del principio. Uno a la vez; en una llamada solo de voz, nadie.
+ * Quien ya comparte siempre puede parar. Una llamada con servidor no cambia. Pura.
+ */
+export function decidirPantallaGrupo(
+    sala: string,
+    e: Pick<EstadoLlamada, "participantes" | "pantalla" | "carriles">,
+): { ok: true } | { ok: false; motivo: string } {
+    if (e.pantalla || !esSalaGrupoMalla(sala)) return { ok: true };
+    const otros = e.participantes.filter((p) => !p.yo);
+    const aparatos = otros.length + 1;
+    if (aparatos > MAX_VIDEO_GRUPO_MALLA) {
+        return { ok: false, motivo: `Sois ${aparatos} aparatos: con más de ${MAX_VIDEO_GRUPO_MALLA} la llamada va solo con voz y la pantalla no cabe.` };
+    }
+    // Si la voz ya va por otro camino, tener además Bluetooth abierto no estorba.
+    const porBluetooth = otros.find((p) => e.carriles?.some((c) => c.parId === p.id && esCarrilBle(c.voz ?? c.datos)));
+    if (porBluetooth) {
+        return { ok: false, motivo: `El enlace con ${porBluetooth.nombre} va por Bluetooth: la llamada va solo con voz y la pantalla no cabe.` };
+    }
+    const comparte = otros.find((p) => p.pantalla);
+    if (comparte) return { ok: false, motivo: `${comparte.nombre} ya comparte su pantalla. Podrás compartir la tuya cuando termine.` };
+    return { ok: true };
+}
+
+/**
+ * «Mesh · Sin internet · malla completa · 3 aparatos · solo voz». Pura.
+ * Con `nodo` (su nombre) solo dice lo medido: que contestó. No cuenta aparatos: por el nodo entran otros que aquí no se ven.
+ */
+export function textoViaGrupo(aparatos: number, video: boolean, nodo?: string): string {
+    if (nodo) return `Mesh · enlaces directos · el nodo «${nodo}» contesta · ${video ? "voz y vídeo" : "solo voz"}`;
     return `Mesh · Sin internet · malla completa · ${aparatos} ${aparatos === 1 ? "aparato" : "aparatos"} · ${video ? "voz y vídeo" : "solo voz"}`;
 }
 
@@ -160,12 +194,17 @@ function compararEnlace(a: EnlaceGrupo, b: EnlaceGrupo): number {
     return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
+function esEnlaceLocal(id: string): boolean {
+    return id.startsWith("local:");
+}
+
 /**
  * planGrupoMalla — a quién suena una llamada de grupo sin servidor. Pura y determinista.
  * Suena en cada enlace ABIERTO con un aparato que dice ser de un miembro del chat (también los
  * otros aparatos de mi cuenta, como un teléfono que suena en todos). Hasta `MAX_GRUPO_MALLA − 1`.
  * Acepta enlaces WebRTC locales (id "local:…") y enlaces por transporte de neurona (id "neurona:…",
- * Bluetooth, red local nativa). Si un miembro tiene ambos, solo suena UNA vez (prefiere el local).
+ * Bluetooth, red local nativa). GRP1223B: cada APARATO suena una sola vez (se distingue por su neurona, no
+ * por la cuenta: dos aparatos de la misma cuenta son dos invitados) y, si hay los dos caminos, por el local.
  */
 export function planGrupoMalla(e: {
     miembros: string[];
@@ -178,8 +217,8 @@ export function planGrupoMalla(e: {
     const fuera: FueraGrupo[] = [];
     const candidatos: EnlaceGrupo[] = [];
     const vistos = new Set<string>();
-    // Para deduplicar por uid: guardamos el mejor enlace por uid (prefiere local sobre neurona)
-    const mejorPorUid = new Map<string, EnlaceGrupo>();
+    // Un enlace por aparato: por su neurona si la dice; si no, cada enlace local cuenta como un aparato.
+    const mejorPorAparato = new Map<string, EnlaceGrupo>();
     for (const l of e.enlaces) {
         if (vistos.has(l.id)) continue;
         vistos.add(l.id);
@@ -195,16 +234,21 @@ export function planGrupoMalla(e: {
             fuera.push({ enlaceId: l.id, nombre: l.nombre, uid: l.uid, motivo: "ese aparato es de alguien que no está en este chat" });
             continue;
         }
-        // Deduplicar por uid: prefiere enlace local (id empieza por "local:") sobre neurona
-        const actual = mejorPorUid.get(l.uid);
-        const esLocal = l.id.startsWith("local:");
-        const actualEsLocal = actual?.id.startsWith("local:") ?? false;
-        if (!actual || (esLocal && !actualEsLocal)) {
-            mejorPorUid.set(l.uid, l);
-        }
+        const aparato = l.neurona ? `n:${l.neurona.toLowerCase()}` : `e:${l.id}`;
+        const actual = mejorPorAparato.get(aparato);
+        const local = esEnlaceLocal(l.id);
+        const actualLocal = !!actual && esEnlaceLocal(actual.id);
+        if (!actual || (local && !actualLocal) || (local === actualLocal && compararEnlace(l, actual) < 0)) mejorPorAparato.set(aparato, l);
     }
-    // Convertir el mapa a array y ordenar
-    candidatos.push(...mejorPorUid.values());
+    // Un enlace local que no dice su neurona puede ser el mismo aparato que un «neurona:» de esa cuenta: no suena dos veces.
+    const localSinNeurona = new Set(Array.from(mejorPorAparato.values()).filter((l) => esEnlaceLocal(l.id) && !l.neurona).map((l) => l.uid));
+    for (const l of mejorPorAparato.values()) {
+        if (!esEnlaceLocal(l.id) && l.neurona && localSinNeurona.has(l.uid)) {
+            fuera.push({ enlaceId: l.id, nombre: l.nombre, uid: l.uid, motivo: "ya se le llama por el enlace directo de su cuenta, que no dice de qué aparato es" });
+            continue;
+        }
+        candidatos.push(l);
+    }
     candidatos.sort(compararEnlace);
     const cupo = MAX_GRUPO_MALLA - 1;
     const elegidos = candidatos.slice(0, cupo);
@@ -276,6 +320,8 @@ export interface InvitacionGrupo {
     de: { uid: string; nombre: string };
     miembros: string[];
     titulo?: string;
+    /** (NEN1222G) Nodo de encuentro que ofrece quien llama. Lleva un pase, nunca el token. */
+    nodo?: InvitacionNodo;
     ts: number;
 }
 
@@ -287,6 +333,8 @@ export interface RespuestaGrupo {
     de: { uid: string; nombre: string };
     /** Miembros con los que este aparato tiene enlace abierto (para decir qué parejas no se verán). */
     alcanza: string[];
+    /** (NEN1222G) Este aparato entró en el nodo de la invitación (lo confirmó el nodo). */
+    nodo?: true;
     motivo?: string;
 }
 
@@ -346,6 +394,7 @@ export function leerMensajeGrupo(data: unknown, ahora: number): MensajeGrupo | n
         if (!h || !tipo || !tc || !miembros || ts === null) return null;
         if (ahora - ts > FRESCURA_INVITACION_MS || ts - ahora > ADELANTO_MAX_MS) return null;
         const titulo = texto(m.titulo, 80);
+        const nodo = leerInvitacionNodo(m.nodo); // mal formado: se descarta y la llamada sigue por los enlaces
         return {
             t: "llg.inv",
             v: 1,
@@ -357,6 +406,7 @@ export function leerMensajeGrupo(data: unknown, ahora: number): MensajeGrupo | n
             de: { uid: deUid, nombre: texto(de?.nombre, 60) ?? "Alguien" },
             miembros,
             ...(titulo ? { titulo } : {}),
+            ...(nodo ? { nodo } : {}),
             ts,
         };
     }
@@ -364,7 +414,7 @@ export function leerMensajeGrupo(data: unknown, ahora: number): MensajeGrupo | n
         const alcanza = listaUids(m.alcanza ?? []);
         if (!alcanza || typeof m.si !== "boolean") return null;
         const motivo = texto(m.motivo, 200);
-        return { t: "llg.res", v: 1, s: m.s, si: m.si, de: { uid: deUid, nombre: texto(de?.nombre, 60) ?? "Alguien" }, alcanza, ...(motivo ? { motivo } : {}) };
+        return { t: "llg.res", v: 1, s: m.s, si: m.si, de: { uid: deUid, nombre: texto(de?.nombre, 60) ?? "Alguien" }, alcanza, ...(m.nodo === true ? { nodo: true as const } : {}), ...(motivo ? { motivo } : {}) };
     }
     if (m.t === "llg.fin") return { t: "llg.fin", v: 1, s: m.s, de: { uid: deUid } };
     return null;
@@ -386,13 +436,13 @@ export function admitirInvitacion(inv: InvitacionGrupo, ctx: { miUid: string | n
 /**
  * Parejas de participantes que NO tienen enlace entre sí (no se verán ni oirán entre ellas).
  * `alcanza` de cada uno: miembros con los que tiene enlace abierto (de su `llg.res`, o los míos).
- * Una pareja cuenta como enlazada si cualquiera de los dos dice alcanzar al otro. Pura.
+ * Una pareja cuenta como enlazada si cualquiera de los dos dice alcanzar al otro, o si los DOS entraron en el nodo. Pura.
  * Si un participante aparece dos veces (p. ej. enlace local + neurona), se deduplica por uid.
  */
-export function paresSinEnlace(participantes: Array<{ uid: string; nombre: string; alcanza: string[] }>): Array<[string, string]> {
+export function paresSinEnlace(participantes: Array<{ uid: string; nombre: string; alcanza: string[]; nodo?: boolean }>): Array<[string, string]> {
     const out: Array<[string, string]> = [];
     // Deduplicar por uid: mantener la primera ocurrencia
-    const porUid = new Map<string, { uid: string; nombre: string; alcanza: string[] }>();
+    const porUid = new Map<string, (typeof participantes)[number]>();
     for (const p of participantes) {
         if (!porUid.has(p.uid)) porUid.set(p.uid, p);
     }
@@ -401,6 +451,7 @@ export function paresSinEnlace(participantes: Array<{ uid: string; nombre: strin
         for (let j = i + 1; j < lista.length; j += 1) {
             const a = lista[i];
             const b = lista[j];
+            if (a.nodo && b.nodo) continue;
             if (!a.alcanza.includes(b.uid) && !b.alcanza.includes(a.uid)) out.push([a.nombre, b.nombre]);
         }
     }

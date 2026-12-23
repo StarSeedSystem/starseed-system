@@ -20,7 +20,7 @@
 import { normalizarPreferencias } from "@/lib/mensajeria/medios/medios";
 import type { DescarteMedio, MedioTransmision, PreferenciasMedio } from "@/lib/mensajeria/medios/tipos";
 import { motivoNoLleva } from "@/lib/mensajeria/neuronas/datos-neurona";
-import { planGrupoMalla, type PlanGrupoMalla } from "./grupo-malla";
+import { planGrupoMalla, type EnlaceGrupo, type PlanGrupoMalla } from "./grupo-malla";
 
 /** Como `MAX_DIRECTOS` del motor: más enlaces directos no se abren. */
 export const MAX_DIRECTOS_CHAT = 7;
@@ -35,6 +35,8 @@ export interface EnlaceLlamadaChat {
     /** (GRP1107A) Medidas del enlace (para el vídeo de un grupo sin servidor); sin medir = null. */
     capacidadKbps?: number | null;
     rttMs?: number | null;
+    /** (GRP1223B) Neurona del otro aparato: distingue dos aparatos de la misma cuenta. */
+    neurona?: string;
 }
 
 /** «malla-grupo» (GRP1107A): grupo sin servidor, malla completa por los enlaces de cada par. */
@@ -100,6 +102,8 @@ export function planLlamadaChat(e: {
     miembros: string[];
     miUid: string | null;
     enlaces: EnlaceLlamadaChat[];
+    /** (GRP1223B) Neuronas con Bluetooth o red local nativa: solo para un grupo sin servidor. */
+    enlacesNeurona?: EnlaceGrupo[];
     /** «audio», «video», «sala-vr», «sala-ar». */
     tipoLlamada: string;
 }): PlanLlamadaChat {
@@ -149,7 +153,7 @@ export function planLlamadaChat(e: {
         const grupo = planGrupoMalla({
             miembros: e.miembros,
             miUid: e.miUid,
-            enlaces: e.enlaces,
+            enlaces: [...e.enlaces, ...(e.enlacesNeurona ?? [])],
             pedido: e.tipoLlamada === "video" ? "video" : "audio",
         });
         // Los enlaces cerrados o ajenos ya están descartados arriba (`enlacesDelChat`): no se repiten.

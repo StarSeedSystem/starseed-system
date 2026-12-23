@@ -40,6 +40,7 @@ import {
   APP_STARSEED,
   SesionControl,
   resultadoOcupada,
+  type AnclajeSesion,
   type CompuertaFn,
   type DecisorFn,
   type EjecutorFn,
@@ -117,6 +118,8 @@ export interface OpcionesControlDirecto {
   capturaPropia?: CapturaPropia | false;
   funcionesDock?: (accion: AccionDockReflejo) => Promise<{ ok: boolean }>;
   esperarPantalla?: () => Promise<void>;
+  /** Visión y topes de `point "instrucción"`. Sin ella, busca solo en la tabla de elementos. */
+  anclaje?: AnclajeSesion;
   parada?: ParadaEmergencia;
   entradaUsuario?: EntradaUsuario;
   bloqueos?: RegistroBloqueos;
@@ -385,6 +388,7 @@ export function crearControlDirecto(opciones: OpcionesControlDirecto = {}): Cont
       ejecutorControl.soltarTodo();
     },
     esperarPantalla: opciones.esperarPantalla,
+    anclaje: opciones.anclaje,
     alEvento: opciones.alEvento,
   });
 

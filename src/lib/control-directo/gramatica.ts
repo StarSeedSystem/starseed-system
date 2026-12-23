@@ -116,7 +116,7 @@ export const VERBOS_COORDENADAS: ReadonlySet<string> = new Set([...PUNTERO, "poi
  * Todo lo que deja pasar el modo guía. Lo demás (también `open`) se rechaza en el código, así que
  * un verbo nuevo queda rechazado hasta que se apunte aquí.
  */
-export const VERBOS_GUIA: ReadonlySet<string> = new Set(["say", "done", "note", "task", "wait", "inspect", ...VERBOS_MOSTRAR]);
+export const VERBOS_GUIA: ReadonlySet<string> = new Set(["say", "done", "note", "task", "wait", "inspect", "point", ...VERBOS_MOSTRAR]);
 export const VERBOS_TEXTO: ReadonlySet<string> = new Set(["type", "say", "done", "note", "point", "open"]);
 export const MAX_ESPERA_MS = 10_000;
 /** `copy X Y W H` más pequeño que esto es un desliz, no una imagen. */

@@ -358,6 +358,9 @@ object Vigia : Application.ActivityLifecycleCallbacks {
             // Micrófono, cámara, ubicación y dispositivos cercanos: la ficha de la app (Permisos). Android no deja ir más hondo.
             "app" -> Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, paquete)
             "bateria" -> { pedirBateria(a); return }
+            // (INT1222-V) Dos pantallas del sistema, no de la app: si el aparato no las tiene, la de redes.
+            "compartir-wifi" -> { abrirLaPrimera(a, Intent("android.settings.TETHER_SETTINGS"), Intent().setClassName("com.android.settings", "com.android.settings.TetherSettings"), Intent(Settings.ACTION_WIRELESS_SETTINGS)); return }
+            "vincular-bluetooth" -> { abrirLaPrimera(a, Intent(Settings.ACTION_BLUETOOTH_SETTINGS), Intent(Settings.ACTION_WIRELESS_SETTINGS)); return }
             else -> null
         }
         if (intento == null) {
@@ -369,6 +372,18 @@ object Vigia : Application.ActivityLifecycleCallbacks {
         } catch (e: Exception) {
             abrirAjustes(a)
         }
+    }
+
+    private fun abrirLaPrimera(a: Activity, vararg intentos: Intent) {
+        for (i in intentos) {
+            try {
+                a.startActivity(i)
+                return
+            } catch (e: Exception) {
+                // Este aparato no la tiene o no deja abrirla: la siguiente.
+            }
+        }
+        abrirAjustes(a)
     }
 
     // (MIC1108A) La ficha de la app en Ajustes: Permisos › Micrófono, Cámara y Dispositivos cercanos

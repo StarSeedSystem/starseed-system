@@ -49,10 +49,13 @@ const pagina = (titulo, cuerpo, extra = "") => `<!doctype html><html lang="es"><
  */
 const salto = (web, destino, nonce) => `<script nonce="${esc(nonce)}">(function(){var d=document.documentElement,i=new Image(),t;function queda(){clearTimeout(t);i.onload=i.onerror=null;d.className=""}d.className="saltando";t=setTimeout(queda,2500);i.onload=function(){clearTimeout(t);location.replace(${JSON.stringify(destino).replace(/</g, "\\u003c")});setTimeout(queda,6000)};i.onerror=queda;i.src=${JSON.stringify(`${web}/starseed-symbol-192.png?nodo=`).replace(/</g, "\\u003c")}+Date.now()})()</script>`;
 
-/** `destino`: la ventana completa en la web, o null si el nodo sabe que ahora no se alcanza. */
-export function paginaBienvenida({ web, abrirApp, kbpsInvitado, aviso, pausado, destino, nonce }) {
+/**
+ * `destino`: la ventana completa en la web, o null si el nodo sabe que ahora no se alcanza. `lento`: el internet del nodo
+ * llega por Bluetooth y la completa tardaría minutos en cargar; se queda esta, que ya está en el nodo.
+ */
+export function paginaBienvenida({ web, abrirApp, kbpsInvitado, aviso, pausado, destino, lento, nonce }) {
   if (pausado) {
-    return pagina("Internet en pausa", `<h1>Ahora mismo este nodo no comparte internet</h1><p>${esc(pausado)}</p><p>Tu aparato volverá a tener conexión cuando el nodo la recupere o cuando otro nodo de la malla te alcance. No hace falta cambiar de red.</p>`, '<meta http-equiv="refresh" content="20">');
+    return pagina("Internet en pausa", `<h1>Ahora mismo este nodo no comparte internet</h1><p>${esc(pausado)}</p><p>Tu aparato volverá a tener conexión cuando el nodo la recupere o cuando otro nodo de la malla te alcance. No hace falta cambiar de red.</p>`, '<meta http-equiv="refresh" content="6">');
   }
   const w0 = web.replace(/\/$/, "");
   const w = esc(w0);
@@ -72,7 +75,7 @@ ${aviso ? `<p class="aviso" role="alert" style="border:1px solid;border-radius:1
 <button class="boton" type="submit">Instalar StarSeed OS</button></form>
 <small>Abrir e instalar conectan tu aparato a internet: al pulsar aceptas las condiciones de uso de abajo.</small></section>
 <section><h2>Solo el Wi-Fi gratis</h2>
-<p>Sin cuenta y sin instalar nada. Tu aparato usa su Wi-Fi normal, hasta ${esc((kbpsInvitado / 1000).toLocaleString("es", { maximumFractionDigits: 1 }))} Mb/s.</p>
+<p>Sin cuenta y sin instalar nada. ${lento ? "Ahora mismo el internet de este nodo es lento: alcanza para mensajes y páginas sencillas." : `Tu aparato usa su Wi-Fi normal, hasta ${esc((kbpsInvitado / 1000).toLocaleString("es", { maximumFractionDigits: 1 }))} Mb/s.`}</p>
 <form method="post" action="/aceptar">
 <label><input type="checkbox" name="condiciones" value="si" required><span>Acepto las condiciones de uso</span></label>
 <button class="boton principal" type="submit">Conectarme gratis</button></form>
@@ -82,7 +85,7 @@ ${aviso ? `<p class="aviso" role="alert" style="border:1px solid;border-radius:1
 <li>No la uses para dañar, acosar ni para nada ilegal.</li>
 <li>El nodo no guarda por dónde navegas. Recuerda tu aparato solo mientras sigues conectado.</li>
 <li>Puedes moverte entre nodos sin volver aquí. Si te desconectas, esta ventana aparece otra vez.</li></ul></details></section>
-<small>La guía y el inicio de sesión abren solo StarSeed. Para el resto de internet, acepta las condiciones.</small>`, destino && !aviso ? salto(w0, destino, nonce) : "");
+<small>La guía y el inicio de sesión abren solo StarSeed. Para el resto de internet, acepta las condiciones.</small>`, destino && !aviso && !lento ? salto(w0, destino, nonce) : "");
 }
 
 /**

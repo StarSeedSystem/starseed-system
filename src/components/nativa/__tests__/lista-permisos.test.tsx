@@ -4,6 +4,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { ListaPermisos } from "../lista-permisos";
+import { TERMINOS } from "@/lib/malla/internet-gratuito/ajustes";
 import { GUARDADO_VACIO, abrirAsistente, reducirAsistente, type EstadoAsistente } from "@/lib/nativa/permisos-inicio";
 
 afterEach(cleanup);
@@ -51,6 +52,20 @@ describe("ListaPermisos (PER1111S)", () => {
     const e = reducirAsistente(abrirAsistente("macos", { ...GUARDADO_VACIO, vistos: ["bluetooth", "red-local", "ubicacion-wifi", "notificaciones", "microfono", "camara"], avisos: ["pantalla"] }), { t: "empezar" });
     pintar(e);
     expect(screen.getByTestId("boton-pedir-actual").textContent).toBe("Abrir Ajustes: Grabación de pantalla y audio del sistema");
+  });
+
+  it("INT1222-V: antes de emitir solo se ve la pregunta de los términos, y contesta lo que se pulsa", () => {
+    const e = reducirAsistente(abrirAsistente("linux", GUARDADO_VACIO, false, { "emitir-wifi": "no-concedido" }), { t: "empezar" });
+    pintar(e);
+    expect(screen.getByTestId("boton-pedir-actual").textContent).toBe("Activar Emitir el Wi-Fi gratis");
+    cleanup();
+    const onTerminos = vi.fn();
+    render(<ListaPermisos estado={e} onEmpezar={noop} onOmitir={noop} onOmitirTodo={noop} onPedir={noop} onCerrar={noop} onTerminos={onTerminos} />);
+    expect(within(screen.getByTestId("terminos-gratuito")).getAllByRole("listitem")).toHaveLength(TERMINOS.length);
+    expect(screen.queryByTestId("carril-permisos")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Ahora no" }));
+    fireEvent.click(screen.getByRole("button", { name: "Aceptar y seguir" }));
+    expect(onTerminos.mock.calls).toEqual([[false], [true]]);
   });
 
   // FAC1116: qué pantalla se abre y qué pulsar, o la verdad de que no hay enlace.

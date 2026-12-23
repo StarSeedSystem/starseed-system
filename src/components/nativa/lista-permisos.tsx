@@ -13,8 +13,10 @@
 import { Check, CircleAlert, CircleDashed, Clock, Loader2, Minus, ShieldCheck, X } from "lucide-react";
 import { ORDEN_GRUPOS, TITULO_GRUPO, textoEstado, type AccionPermiso } from "@/lib/nativa/permisos-registro";
 import { enlaceDe, textoEnlace } from "@/lib/nativa/permisos-enlaces";
+import { TERMINOS } from "@/lib/malla/internet-gratuito/ajustes";
 import { accionEn, esperaSinRespuesta, permisoActual, textoResultado, type DefPermiso, type EstadoAsistente } from "@/lib/nativa/permisos-inicio";
 import { PanelEncendido } from "@/components/neurona/panel-encendido";
+import { PanelWifiGratis } from "@/components/neurona/panel-wifi-gratis";
 import { PanelPermisosLinux } from "@/components/neurona/permisos-linux";
 
 const NOMBRE_SISTEMA: Record<string, string> = {
@@ -26,7 +28,7 @@ const NOMBRE_SISTEMA: Record<string, string> = {
 };
 
 export function textoBoton(d: DefPermiso, a: AccionPermiso): string {
-  return a === "abrir-ajustes" ? "Abrir Ajustes" : d.id === "arranque" || d.id === "encendido" ? "Activar" : "Permitir";
+  return a === "abrir-ajustes" ? "Abrir Ajustes" : ["arranque", "encendido", "emitir-wifi"].includes(d.id) ? "Activar" : "Permitir";
 }
 
 function Icono({ a, esperando }: { a: AccionPermiso; esperando: boolean }) {
@@ -52,9 +54,11 @@ export interface PropsListaPermisos {
   onOmitirTodo: () => void;
   onPedir: (d: DefPermiso) => void;
   onCerrar: () => void;
+  /** (INT1222-V) Lo que se le pregunta a la persona antes de emitir. Con esto puesto, solo se ve la pregunta. */
+  onTerminos?: ((acepta: boolean) => void) | null;
 }
 
-export function ListaPermisos({ estado, onEmpezar, onOmitir, onOmitirTodo, onPedir, onCerrar }: PropsListaPermisos) {
+export function ListaPermisos({ estado, onEmpezar, onOmitir, onOmitirTodo, onPedir, onCerrar, onTerminos }: PropsListaPermisos) {
   const actual = permisoActual(estado);
   const esperando = estado.esperando !== null;
   // PRM1220A: si lo que se espera nunca lo confirma el sistema (Acceso total al disco), omitir y cerrar siguen activos.
@@ -96,119 +100,150 @@ export function ListaPermisos({ estado, onEmpezar, onOmitir, onOmitirTodo, onPed
           </button>
         </header>
 
-        <div className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1" data-testid="carril-permisos">
-          {ORDEN_GRUPOS.map((g) => {
-            const items = estado.lista.filter((d) => d.grupo === g);
-            if (!items.length) return null;
-            return (
-              <section key={g} className="mt-3 first:mt-0" aria-label={TITULO_GRUPO[g]} data-testid={`grupo-${g}`}>
-                <h3 className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-white/45">{TITULO_GRUPO[g]}</h3>
-                <ul className="space-y-1.5">
-                  {items.map((d) => {
-                    const a = accionEn(estado, d);
-                    const esActual = actual?.id === d.id;
-                    const espera = estado.esperando === d.id;
-                    const r = estado.resultados[d.id];
-                    // (FAC1116) Qué pantalla se abre y qué pulsar allí; donde el sistema no deja abrir nada, se dice y no hay botón.
-                    const enlace = a === "abrir-ajustes" || a === "pedir" ? enlaceDe(estado.sistema, d.id) : null;
-                    const sinEnlace = a === "abrir-ajustes" && enlace?.nivel === "sin-enlace";
-                    const puedeBoton = estado.fase === "resumen" && (a === "pedir" || a === "abrir-ajustes") && !sinEnlace;
-                    return (
-                      <li
-                        key={d.id}
-                        data-testid={`permiso-${d.id}`}
-                        data-accion={a}
-                        className={`flex flex-wrap items-start gap-x-2.5 gap-y-1.5 rounded-xl border px-3 py-2 text-xs ${esActual ? "border-[#39FF14]/40 bg-[#39FF14]/5" : "border-white/10 bg-white/[0.02]"}`}
-                      >
-                        <span className="mt-0.5 shrink-0">
-                          <Icono a={a} esperando={espera} />
-                        </span>
-                        <span className="min-w-0 flex-1 basis-48 break-words">
-                          <span className="font-medium text-white/90">
-                            {d.titulo}
-                            {d.opcional && a !== "mas-adelante" && <span className="ml-1.5 text-[10px] font-normal text-white/40">opcional</span>}
+        {onTerminos ? (
+          <TerminosGratuito onTerminos={onTerminos} />
+        ) : (
+          <>
+          <div className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1" data-testid="carril-permisos">
+            {ORDEN_GRUPOS.map((g) => {
+              const items = estado.lista.filter((d) => d.grupo === g);
+              if (!items.length) return null;
+              return (
+                <section key={g} className="mt-3 first:mt-0" aria-label={TITULO_GRUPO[g]} data-testid={`grupo-${g}`}>
+                  <h3 className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-white/45">{TITULO_GRUPO[g]}</h3>
+                  <ul className="space-y-1.5">
+                    {items.map((d) => {
+                      const a = accionEn(estado, d);
+                      const esActual = actual?.id === d.id;
+                      const espera = estado.esperando === d.id;
+                      const r = estado.resultados[d.id];
+                      // (FAC1116) Qué pantalla se abre y qué pulsar allí; donde el sistema no deja abrir nada, se dice y no hay botón.
+                      const enlace = a === "abrir-ajustes" || a === "pedir" ? enlaceDe(estado.sistema, d.id) : null;
+                      const sinEnlace = a === "abrir-ajustes" && enlace?.nivel === "sin-enlace";
+                      const puedeBoton = estado.fase === "resumen" && (a === "pedir" || a === "abrir-ajustes") && !sinEnlace;
+                      return (
+                        <li
+                          key={d.id}
+                          data-testid={`permiso-${d.id}`}
+                          data-accion={a}
+                          className={`flex flex-wrap items-start gap-x-2.5 gap-y-1.5 rounded-xl border px-3 py-2 text-xs ${esActual ? "border-[#39FF14]/40 bg-[#39FF14]/5" : "border-white/10 bg-white/[0.02]"}`}
+                        >
+                          <span className="mt-0.5 shrink-0">
+                            <Icono a={a} esperando={espera} />
                           </span>
-                          <span className="block leading-relaxed text-white/55">{d.porQue}</span>
-                          {d.nota && <span className="block text-[11px] leading-relaxed text-white/40">{d.nota}</span>}
-                          {enlace && a !== "listo" && (a === "abrir-ajustes" || enlace.nivel === "aviso" || enlace.nivel === "sin-enlace") && (
-                            <span className="block text-[11px] leading-relaxed text-sky-200/80" data-testid={`enlace-${d.id}`} data-nivel={enlace.nivel}>
-                              {textoEnlace(enlace)}
+                          <span className="min-w-0 flex-1 basis-48 break-words">
+                            <span className="font-medium text-white/90">
+                              {d.titulo}
+                              {d.opcional && a !== "mas-adelante" && <span className="ml-1.5 text-[10px] font-normal text-white/40">opcional</span>}
                             </span>
-                          )}
-                          <span className={`block ${colorEstado(a)}`} data-testid={`estado-${d.id}`}>
-                            {textoEstado(d, estado.estados[d.id], a)}
-                            {r && a !== "listo" && r !== "concedido" ? ` · ${textoResultado(r, estado.sistema)}` : ""}
+                            <span className="block leading-relaxed text-white/55">{d.porQue}</span>
+                            {d.nota && <span className="block text-[11px] leading-relaxed text-white/40">{d.nota}</span>}
+                            {enlace && a !== "listo" && (a === "abrir-ajustes" || enlace.nivel === "aviso" || enlace.nivel === "sin-enlace") && (
+                              <span className="block text-[11px] leading-relaxed text-sky-200/80" data-testid={`enlace-${d.id}`} data-nivel={enlace.nivel}>
+                                {textoEnlace(enlace)}
+                              </span>
+                            )}
+                            <span className={`block ${colorEstado(a)}`} data-testid={`estado-${d.id}`}>
+                              {textoEstado(d, estado.estados[d.id], a)}
+                              {r && a !== "listo" && r !== "concedido" ? ` · ${textoResultado(r, estado.sistema)}` : ""}
+                            </span>
                           </span>
-                        </span>
-                        {puedeBoton && (
-                          <button
-                            type="button"
-                            disabled={esperando}
-                            onClick={() => onPedir(d)}
-                            className="ml-auto min-h-9 shrink-0 cursor-pointer rounded-lg border border-[#39FF14]/40 bg-[#39FF14]/10 px-3 py-1.5 text-[11px] font-medium text-[#39FF14] hover:bg-[#39FF14]/20 disabled:cursor-not-allowed disabled:opacity-40"
-                          >
-                            {textoBoton(d, a)}
-                          </button>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-            );
-          })}
-          {estado.sistema?.startsWith("linux") && (
-            <div className="mt-3">
-              <PanelPermisosLinux plataforma="linux" />
-            </div>
-          )}
-          <PanelEncendido key={estado.estados.encendido ?? "sin-dato"} />
-        </div>
+                          {puedeBoton && (
+                            <button
+                              type="button"
+                              disabled={esperando}
+                              onClick={() => onPedir(d)}
+                              className="ml-auto min-h-9 shrink-0 cursor-pointer rounded-lg border border-[#39FF14]/40 bg-[#39FF14]/10 px-3 py-1.5 text-[11px] font-medium text-[#39FF14] hover:bg-[#39FF14]/20 disabled:cursor-not-allowed disabled:opacity-40"
+                            >
+                              {textoBoton(d, a)}
+                            </button>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              );
+            })}
+            {estado.sistema?.startsWith("linux") && (
+              <div className="mt-3">
+                <PanelPermisosLinux plataforma="linux" />
+              </div>
+            )}
+            <PanelWifiGratis key={`wifi-${estado.estados["emitir-wifi"] ?? estado.estados["compartir-wifi"] ?? "sin-dato"}`} />
+            <PanelEncendido key={estado.estados.encendido ?? "sin-dato"} />
+          </div>
 
-        {esperando && (
-          <p role="status" className="mt-3 shrink-0 text-xs text-[#39FF14]/90">
-            Esperando al sistema… Si se abrió Ajustes, actívalo allí y vuelve: lo notamos solos. Si no ves el aviso, mira detrás de esta ventana.
-          </p>
+          {esperando && (
+            <p role="status" className="mt-3 shrink-0 text-xs text-[#39FF14]/90">
+              Esperando al sistema… Si se abrió Ajustes, actívalo allí y vuelve: lo notamos solos. Si no ves el aviso, mira detrás de esta ventana.
+            </p>
+          )}
+
+          <footer className="mt-3 flex shrink-0 flex-wrap items-center justify-end gap-2">
+            {estado.fase === "presentacion" && (
+              <>
+                <span className="mr-auto text-[11px] text-white/45">{porPedir === 1 ? "1 permiso por pedir" : `${porPedir} permisos por pedir`}</span>
+                <button type="button" onClick={onOmitirTodo} className="min-h-9 cursor-pointer rounded-lg px-3 py-1.5 text-xs text-white/60 hover:bg-white/10">
+                  Ahora no
+                </button>
+                <button type="button" onClick={onEmpezar} className="min-h-9 cursor-pointer rounded-lg border border-[#39FF14]/40 bg-[#39FF14]/15 px-3.5 py-1.5 text-xs font-medium text-[#39FF14] hover:bg-[#39FF14]/25">
+                  Empezar
+                </button>
+              </>
+            )}
+            {estado.fase === "pidiendo" && actual && accionActual && (
+              <>
+                <button type="button" disabled={bloqueado} onClick={onOmitirTodo} className="min-h-9 cursor-pointer rounded-lg px-3 py-1.5 text-xs text-white/60 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40">
+                  Omitir todo
+                </button>
+                <button type="button" disabled={bloqueado} onClick={onOmitir} className="min-h-9 cursor-pointer rounded-lg border border-white/15 px-3 py-1.5 text-xs text-white/75 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40">
+                  Omitir este
+                </button>
+                <button
+                  type="button"
+                  disabled={esperando}
+                  onClick={() => onPedir(actual)}
+                  data-testid="boton-pedir-actual"
+                  className="min-h-9 max-w-full cursor-pointer break-words rounded-lg border border-[#39FF14]/40 bg-[#39FF14]/15 px-3.5 py-1.5 text-xs font-medium text-[#39FF14] hover:bg-[#39FF14]/25 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {accionActual === "abrir-ajustes" ? `Abrir Ajustes: ${actual.titulo}` : `${textoBoton(actual, accionActual)} ${actual.titulo}`}
+                </button>
+              </>
+            )}
+            {estado.fase === "resumen" && (
+              <button type="button" onClick={onCerrar} disabled={bloqueado} className="min-h-9 cursor-pointer rounded-lg border border-[#39FF14]/40 bg-[#39FF14]/15 px-3.5 py-1.5 text-xs font-medium text-[#39FF14] hover:bg-[#39FF14]/25 disabled:opacity-40">
+                Listo
+              </button>
+            )}
+          </footer>
+          </>
         )}
-
-        <footer className="mt-3 flex shrink-0 flex-wrap items-center justify-end gap-2">
-          {estado.fase === "presentacion" && (
-            <>
-              <span className="mr-auto text-[11px] text-white/45">{porPedir === 1 ? "1 permiso por pedir" : `${porPedir} permisos por pedir`}</span>
-              <button type="button" onClick={onOmitirTodo} className="min-h-9 cursor-pointer rounded-lg px-3 py-1.5 text-xs text-white/60 hover:bg-white/10">
-                Ahora no
-              </button>
-              <button type="button" onClick={onEmpezar} className="min-h-9 cursor-pointer rounded-lg border border-[#39FF14]/40 bg-[#39FF14]/15 px-3.5 py-1.5 text-xs font-medium text-[#39FF14] hover:bg-[#39FF14]/25">
-                Empezar
-              </button>
-            </>
-          )}
-          {estado.fase === "pidiendo" && actual && accionActual && (
-            <>
-              <button type="button" disabled={bloqueado} onClick={onOmitirTodo} className="min-h-9 cursor-pointer rounded-lg px-3 py-1.5 text-xs text-white/60 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40">
-                Omitir todo
-              </button>
-              <button type="button" disabled={bloqueado} onClick={onOmitir} className="min-h-9 cursor-pointer rounded-lg border border-white/15 px-3 py-1.5 text-xs text-white/75 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40">
-                Omitir este
-              </button>
-              <button
-                type="button"
-                disabled={esperando}
-                onClick={() => onPedir(actual)}
-                data-testid="boton-pedir-actual"
-                className="min-h-9 max-w-full cursor-pointer break-words rounded-lg border border-[#39FF14]/40 bg-[#39FF14]/15 px-3.5 py-1.5 text-xs font-medium text-[#39FF14] hover:bg-[#39FF14]/25 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                {accionActual === "abrir-ajustes" ? `Abrir Ajustes: ${actual.titulo}` : `${textoBoton(actual, accionActual)} ${actual.titulo}`}
-              </button>
-            </>
-          )}
-          {estado.fase === "resumen" && (
-            <button type="button" onClick={onCerrar} disabled={bloqueado} className="min-h-9 cursor-pointer rounded-lg border border-[#39FF14]/40 bg-[#39FF14]/15 px-3.5 py-1.5 text-xs font-medium text-[#39FF14] hover:bg-[#39FF14]/25 disabled:opacity-40">
-              Listo
-            </button>
-          )}
-        </footer>
       </div>
     </div>
+  );
+}
+
+function TerminosGratuito({ onTerminos }: { onTerminos: (acepta: boolean) => void }) {
+  return (
+    <>
+      <section aria-label="Internet gratuito para todos" data-testid="terminos-gratuito" className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1 text-xs leading-relaxed text-white/75">
+        <h3 className="text-sm font-semibold text-white">Internet gratuito para todos</h3>
+        <p className="mt-1 text-white/60">Emitir el Wi-Fi gratis comparte tu conexión. Antes de encenderlo, estos son sus términos:</p>
+        <ul className="mt-2 list-disc space-y-1.5 pl-4">
+          {TERMINOS.map((t) => (
+            <li key={t}>{t}</li>
+          ))}
+        </ul>
+      </section>
+      <footer className="mt-3 flex shrink-0 flex-wrap items-center justify-end gap-2">
+        <button type="button" onClick={() => onTerminos(false)} className="min-h-9 cursor-pointer rounded-lg px-3 py-1.5 text-xs text-white/60 hover:bg-white/10">
+          Ahora no
+        </button>
+        <button type="button" onClick={() => onTerminos(true)} className="min-h-9 cursor-pointer rounded-lg border border-[#39FF14]/40 bg-[#39FF14]/15 px-3.5 py-1.5 text-xs font-medium text-[#39FF14] hover:bg-[#39FF14]/25">
+          Aceptar y seguir
+        </button>
+      </footer>
+    </>
   );
 }

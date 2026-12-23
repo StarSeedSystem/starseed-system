@@ -85,6 +85,10 @@ const COMANDOS_APP: &[&str] = &[
     "encendido_estado",
     "encendido_fijar",
     "encendido_abrir",
+    // (INT1222-V) Emitir el Wi-Fi gratis desde un nodo Linux.
+    "wifi_gratis_estado",
+    "wifi_gratis_vincular",
+    "wifi_gratis_fijar",
     "permisos_sistema_abrir",
     "recursos_ia_detectar",
     "energia_estado",

@@ -17,6 +17,7 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { admiteEntrada, controlDirectoUI, type ControladorControlUI } from "@/lib/control-directo/control-ui";
 import { accionDeTecla, conflictos } from "@/lib/control-directo/atajos";
+import type { OidoLive } from "@/lib/control-directo/live";
 import { CLAVE_AJUSTES_CONTROL, EVENTO_AJUSTES_CONTROL, leerAjustesControl } from "@/lib/control-directo/perfil";
 import { esSuperficiePropia } from "@/lib/control-directo/tabla-elementos";
 import { Companero } from "./companero";
@@ -32,6 +33,8 @@ export interface CompaneroControlProps {
   controlador?: ControladorControlUI;
   /** Pruebas: los eventos de Testing Library son sintéticos; aquí cuentan como de la persona. */
   confiarSinteticos?: boolean;
+  /** Pruebas: el oído de «Hablar y mirar». */
+  oidoLive?: OidoLive;
 }
 
 function sinServidor() {
@@ -59,7 +62,7 @@ function pulsarMicrofono(): ReturnType<typeof setInterval> {
   return reloj;
 }
 
-export function CompaneroControl({ controlador, confiarSinteticos = false }: CompaneroControlProps) {
+export function CompaneroControl({ controlador, confiarSinteticos = false, oidoLive }: CompaneroControlProps) {
   const c = controlador ?? controlDirectoUI();
   const s = useSyncExternalStore(c.subscribe, c.getSnapshot, c.getSnapshot);
   const movimientos = useRef<{ t: number; x: number; y: number }[]>([]);
@@ -159,7 +162,7 @@ export function CompaneroControl({ controlador, confiarSinteticos = false }: Com
   const verCompanero = s.mostrarCompanero && (s.abierta || activo) && s.objetivo !== null && s.estado !== "inactivo";
   return (
     <>
-      {s.abierta && <CompaneroCaja estado={s} controlador={c} confiarSinteticos={confiarSinteticos} />}
+      {s.abierta && <CompaneroCaja estado={s} controlador={c} confiarSinteticos={confiarSinteticos} oidoLive={oidoLive} />}
       {verCompanero && (
         <Companero
           estado={s.estado}

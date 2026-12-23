@@ -343,12 +343,12 @@ export async function medirAgentes(): Promise<MedidorAgentes> {
             maxBuffer: 4 * 1024 * 1024,
         });
         for (const linea of stdout.split("\n")) {
-            if (linea.includes("opencode run")) activos += 1;
-            else if (linea.includes("starseed-enjambre.py")) orquestadores += 1;
+            if (linea.includes("starseed-enjambre.py") && !linea.includes("opencode run")) orquestadores += 1;
         }
     } catch {
         // sin ps no se puede medir; se devuelve lo que haya
     }
+    activos = Object.keys((await leerEscritores()) ?? {}).length;
 
     let memoriaLibreMb: number | null = null;
     try {
@@ -653,17 +653,26 @@ export async function leerLatidos(): Promise<LatidoTarea[]> {
  * argumento, nunca palabras sueltas del prompt (la comprobación vieja descartaba cualquier
  * línea que contuviera «cat» o «grep», y el prompt de un agente las contiene siempre). El
  * ayudante `opencode … eslintServer.js --stdio` no es un escritor.
+ *
+ * (VIS1223A, 2026-12-23) `claude -p` recibe el prompt por la entrada estándar: su línea de `ps` no nombra la
+ * tarea. Su carpeta de trabajo sí es el worktree, y llega en `carpetas` (pid → carpeta, ver `leerEscritores`).
+ * Sin esto, con los escritores Claude trabajando, Genesis los tomaba por fantasmas y decía «0 agentes».
  */
-export function escritoresDePs(salida: string): Record<string, { pid: number; minutos: number }> {
+export function escritoresDePs(
+    salida: string,
+    carpetas: Record<number, string> = {},
+): Record<string, { pid: number; minutos: number }> {
     const fuera: Record<string, { pid: number; minutos: number }> = {};
     for (const linea of salida.split("\n")) {
         const m = /^\s*(\d+)\s+(\S+)\s+(\S+)(?:\s+(\S+))?(.*)$/.exec(linea);
         if (!m) continue;
         const [, pid, etime, exe, primero = "", resto = ""] = m;
         const nombre = exe.split("/").pop() ?? "";
-        const escribe = (nombre === "opencode" && primero === "run") || (nombre === "codex" && primero === "exec");
+        const esClaude = nombre === "claude" && primero === "-p";
+        const escribe = esClaude || (nombre === "opencode" && primero === "run") || (nombre === "codex" && primero === "exec");
         if (!escribe) continue;
-        const tarea = /starseed-wt\/([A-Za-z0-9_.-]+)/.exec(`${primero} ${resto}`)?.[1];
+        const donde = esClaude ? (carpetas[Number(pid)] ?? "") : `${primero} ${resto}`;
+        const tarea = /starseed-wt\/([A-Za-z0-9_.-]+)/.exec(donde)?.[1];
         if (!tarea) continue;
         const partes = etime.split(/[-:]/).map(Number);
         let segundos = 0;
@@ -676,14 +685,45 @@ export function escritoresDePs(salida: string): Record<string, { pid: number; mi
     return fuera;
 }
 
-/** `escritoresDePs` sobre el `ps` de esta máquina; `null` si no se pudo leer. */
+/** Los `claude -p` vivos de una salida de `ps -axo pid=,etime=,args=`. PURA. */
+export function pidsDeClaude(salida: string): number[] {
+    return salida
+        .split("\n")
+        .map((l) => /^\s*(\d+)\s+\S+\s+(?:\S*\/)?claude\s+-p(?:\s|$)/.exec(l)?.[1])
+        .filter((pid): pid is string => Boolean(pid))
+        .map(Number);
+}
+
+/** pid → carpeta de trabajo, de la salida de `lsof -a -d cwd -Fpn`. PURA. */
+export function carpetasDeLsof(salida: string): Record<number, string> {
+    const fuera: Record<number, string> = {};
+    let pid = 0;
+    for (const linea of salida.split("\n")) {
+        if (linea.startsWith("p")) pid = Number(linea.slice(1));
+        else if (linea.startsWith("n") && pid) fuera[pid] = linea.slice(1);
+    }
+    return fuera;
+}
+
+/**
+ * `escritoresDePs` sobre el `ps` de esta máquina; `null` si no se pudo leer. Con agentes Claude vivos y su
+ * carpeta sin leer también es `null`: sin medida no se llama fantasma a nadie.
+ */
 export async function leerEscritores(): Promise<Record<string, { pid: number; minutos: number }> | null> {
     try {
         const { stdout } = await promisify(execFile)("ps", ["-axo", "pid=,etime=,args="], {
             timeout: 8000,
             maxBuffer: 16 * 1024 * 1024,
         });
-        return escritoresDePs(stdout);
+        const claudes = pidsDeClaude(stdout);
+        if (claudes.length === 0) return escritoresDePs(stdout);
+        // `lsof` sale con error si uno de los procesos acabó entre medias, pero trae los demás.
+        const lsof = await promisify(execFile)("lsof", ["-a", "-d", "cwd", "-Fpn", "-p", claudes.join(",")], {
+            timeout: 5000,
+        }).catch((e: { stdout?: string }) => ({ stdout: e.stdout ?? "" }));
+        const carpetas = carpetasDeLsof(lsof.stdout);
+        if (Object.keys(carpetas).length === 0) return null;
+        return escritoresDePs(stdout, carpetas);
     } catch {
         return null;
     }
