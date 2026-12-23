@@ -197,7 +197,7 @@ idempotente por nombre; `oracle_desplegar.py` de OR1007G debe reconocer estos MI
 - Región de origen `mx-queretaro-1` (Querétaro), 1 dominio de disponibilidad.
 - Red: VCN `starseed-vcn` (10.0.0.0/16), puerta `starseed-igw`, subred `starseed-publica`
   (10.0.0.0/24) con la tabla y la lista de seguridad por defecto (solo 22/tcp e ICMP), y un grupo
-  de seguridad por papel: `starseed-nsg-a1` (80, 443/tcp y 8189/udp), `starseed-nsg-turn` (3478
+  de seguridad por papel: `starseed-nsg-a1` (80, 443/tcp, 8189/udp y 51820/udp de la VPN opcional, VPN1223E), `starseed-nsg-turn` (3478
   tcp/udp, 5349/tcp, 49160–49200/udp) y `starseed-nsg-vigia` (nada más que SSH).
 - **`starseed-a1` RUNNING**: 2 OCPU, 12 GB, 100 GB, Ubuntu 24.04 aarch64, IP pública fija de la
   máquina en `~/.starseed/oracle.json`. cloud-init base (`.transfer/oracle/cloud-init-a1.yaml`):
