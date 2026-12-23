@@ -514,6 +514,11 @@ def destinos_disponibles(capacidades, volumenes_fn=None, libre_fn=None) -> List[
     except OSError:
         volumenes = []
     for ruta in volumenes:
+        # USV1223A: con la USB StarSeed Viva conectada, lo de la Mac va a su carpeta de archivo; ni al disco de
+        # instaladores ni a la USB vieja, que ya se vació en ella.
+        if os.path.basename(ruta) == "StarSeedKit" or (
+                os.path.basename(ruta) == "StarSeed-USB" and any(os.path.basename(v) == "StarSeed-Viva" for v in volumenes)):
+            continue
         libre = libre_fn(ruta)
         if libre is not None:
             destinos.append({"clase": "usb", "nombre": "USB %s" % os.path.basename(ruta), "ruta": ruta,
@@ -580,7 +585,8 @@ def _huellas(raiz: str) -> Dict[str, str]:
 
 def mover_a_usb(origen: str, volumen: str, home: str) -> Dict[str, object]:
     """Copia a la USB, compara la huella de CADA archivo y solo entonces quita el original."""
-    destino = os.path.join(volumen, "desde-mac", os.path.relpath(origen, home))
+    archivo = "8-Archivo-de-la-Mac" if os.path.basename(volumen) == "StarSeed-Viva" else ""
+    destino = os.path.join(volumen, archivo, "desde-mac", os.path.relpath(origen, home))
     if not os.path.ismount(volumen):
         return {"estado": "la USB no está conectada", "verificado": False}
     if os.path.lexists(destino):

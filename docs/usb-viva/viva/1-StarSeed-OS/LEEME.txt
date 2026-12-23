@@ -1,0 +1,12 @@
+StarSeed OS
+===========
+
+  repositorio.git     Todo el código con su historial, ramas y versiones, igual
+                      que en GitHub (StarSeedSystem/starseed-system).
+                      Las ramas que se borran en GitHub aquí se conservan.
+  sin-confirmar       Si existe: cambios a medias que había en la Mac, uno por día.
+  carpeta-de-trabajo  Si existe: la carpeta con la que se trabajaba en la Mac.
+
+Los instaladores para cada sistema están en StarSeedKit/Instaladores.
+El código para mirarlo sin herramientas está en StarSeedKit/Codigo, en ZIP.
+Se actualiza cada hora mientras la memoria está conectada.

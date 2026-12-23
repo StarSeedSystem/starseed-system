@@ -439,7 +439,17 @@ CADA = {
         900,
         "Standard",
     ),
+    #   «usb-viva» (USV1223A, architecture/usb-viva.md): al conectar cualquier disco y cada 30 min pone al día los
+    #   respaldos de la USB StarSeed Viva. Sin ella conectada sale en un segundo. Solo: STARSEED_SOLO=usb-viva.
+    "usb-viva": (
+        LANZ + ["--", PY3, "-u", P("usb_viva.py"), "pasada"],
+        "/tmp/starseed-usb-viva.log",
+        1800,
+        "Standard",
+    ),
 }
+#: De los anteriores, los que además arrancan en cuanto se conecta un disco (StartOnMount de launchd).
+AL_CONECTAR = {"usb-viva"}
 
 PLANTILLA_CADA = """<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -449,7 +459,7 @@ PLANTILLA_CADA = """<?xml version="1.0" encoding="UTF-8"?>
 %(args)s
   </array>
   <key>RunAtLoad</key><true/>
-  <key>StartInterval</key><integer>%(cada)d</integer>
+  <key>StartInterval</key><integer>%(cada)d</integer>%(al_conectar)s
   <key>ProcessType</key><string>%(tipo)s</string>
   <key>AbandonProcessGroup</key><true/>
   <key>WorkingDirectory</key><string>%(raiz)s</string>
@@ -475,6 +485,7 @@ def instalar_cada(etiqueta, orden, log, cada_s, tipo):
                 "home": HOME,
                 "cada": int(cada_s),
                 "tipo": tipo,
+                "al_conectar": "\n  <key>StartOnMount</key><true/>" if etiqueta.split(".")[-1] in AL_CONECTAR else "",
                 "args": "\n".join("    <string>%s</string>" % esc(a) for a in orden),
             }
         )

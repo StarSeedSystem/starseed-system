@@ -1,0 +1,11 @@
+METAGENESIS
+===========
+
+  memoria                 La memoria viva: tareas, relevos, sueños, estado.
+  memoria-por-dia         Una versión por día: los últimos 14 días y, después,
+                          una por semana durante 8 semanas. Casi no ocupan,
+                          porque comparten lo que no cambió.
+  memoria-de-documentos   Una segunda memoria que hay en Documentos.
+  memoria-antigua         La primera versión de la memoria.
+
+Los archivos de claves no están aquí: van en 6-Boveda-cifrada.
