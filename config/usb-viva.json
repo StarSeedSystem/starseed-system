@@ -173,6 +173,8 @@
    ".starseed/kimodo",
    ".starseed/recogida-worktrees.jsonl",
    ".starseed/usb-viva/tmp",
+   ".starseed/usb-viva/codigo",
+   ".credentials.json",
    ".hermes/state.db*",
    ".hermes/venvs",
    ".hermes/tools",
