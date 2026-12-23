@@ -1,11 +1,11 @@
 /**
- * El mini radar (widgets y paneles estrechos) ya no es un instrumento aparte: es la vista plana del
- * mapa. Se comprueba su API de siempre, que no vuelve el barrido de adorno y que su ficha trae la
+ * El mini radar (widgets y paneles estrechos) ya no es un instrumento aparte: es el radar
+ * por aparato de Señales. Se comprueba su API de siempre, que no vuelve el barrido de adorno y que su ficha trae la
  * fuente de cada valor.
  */
 import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { DetectedSignal } from "@/ai/astraura/mesh/signals";
 import { AHORA, aparato, fila, medioPresencia, senal } from "@/lib/senales/__fixtures__/vivo";
 
@@ -46,13 +46,19 @@ vi.mock("../signal-detail", () => ({
 import { SignalsRadar } from "../signals-radar";
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(AHORA);
+  window.localStorage.clear();
   h.mesh = { status: "ready", transport: "serial", region: "EU_868", edges: [], remoteTopologies: [], self: undefined, nodes: [] };
   h.senales = [senal("lora:7", { label: "Nodo Norte", quality: 0.9, lastHeard: AHORA }), aparato("n1", { label: "Mi Mac", quality: 1 })];
   h.filas = [fila("yo", { esEsteDispositivo: true }), fila("n1")];
   h.presencia = { conectado: true, medios: [medioPresencia("n1", "m1")] };
   h.opciones = undefined;
 });
-afterEach(() => cleanup());
+afterEach(() => {
+  vi.useRealTimers();
+  cleanup();
+});
 
 describe("SignalsRadar (mini radar)", () => {
   test("es la vista plana: sin barrido giratorio y con descripción accesible", () => {
@@ -84,6 +90,28 @@ describe("SignalsRadar (mini radar)", () => {
     render(<SignalsRadar />);
     fireEvent.click(screen.getByRole("button", { name: "Tú, esta neurona" }));
     expect(screen.getByTestId("ficha-panel")).toBeInTheDocument();
+  });
+
+  test("(RAD1222) una marca por aparato, con las mismas posiciones que el radar grande", () => {
+    h.senales = [senal("ble:casco", { label: "Auriculares", antenna: "ble", lastHeard: AHORA, metrics: [{ label: "RSSI", value: "-65 dBm" }] }), aparato("n1", { label: "Mi Mac" })];
+    render(<SignalsRadar />);
+    expect(screen.getAllByTestId(/^marca-/)).toHaveLength(2);
+    expect(screen.getByTestId("marca-grupo:senal:ble:casco")).toHaveAttribute("data-fuente", "rssi");
+  });
+
+  test("(RAD1222) «Ocultar radar» lo quita de verdad, deja la lista y se recuerda", () => {
+    render(<SignalsRadar />);
+    fireEvent.click(screen.getByRole("button", { name: "Ocultar radar" }));
+    expect(screen.queryByTestId("radar-aparatos-2d")).not.toBeInTheDocument();
+    const lista = screen.getByRole("list", { name: "Aparatos detectados" });
+    expect(within(lista).getAllByRole("button")).toHaveLength(2);
+    fireEvent.click(within(lista).getByRole("button", { name: /Nodo Norte/ }));
+    expect(screen.getByTestId("ficha")).toHaveTextContent(/Nodo Norte/);
+    cleanup();
+    render(<SignalsRadar />);
+    expect(screen.queryByTestId("radar-aparatos-2d")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Mostrar radar" }));
+    expect(screen.getByTestId("radar-aparatos-2d")).toBeInTheDocument();
   });
 
   test("sin señales dice la verdad: no inventa actividad", () => {

@@ -1,37 +1,49 @@
 "use client";
 
 /**
- * SignalsRadar — mini radar de señales reales 2D mejorado (Adenda 150 · 2026-12-19).
+ * SignalsRadar — el radar pequeño de señales reales, para paneles estrechos (Adenda 150 · RAD1222).
  * ============================================================================
- * Ya NO es un instrumento aparte: es la vista plana del Mapa 3D de señales reales
- * (`./mapa-senales/`), con el mismo modelo, la misma colocación y las mismas fichas, para los
- * sitios donde no cabe el mapa completo (widgets del escritorio, paneles estrechos). Conserva su
- * API de siempre.
+ * El mismo radar por aparato que el grande (`mapa-senales/radar-aparatos-2d.tsx`), con las mismas posiciones
+ * (`colocarAparatos` + `useContextoRadar`) y las mismas fichas. Antes repartía cada antena por el sector de su medio, así
+ * que un aparato salía varias veces y nunca donde estaba. Conserva su API de siempre.
  *
- * Características 2D: anillos de distancia rotulados, leyenda de medios y colores,
- * entrada por aparato con antenas desplegables, información al pasar/tocar (neurona,
- * cuenta, perfil activo, medio, intensidad), filtros por medio, frecuencia y capa,
- * radar entero plegable/desplegable con memoria de estado.
+ * «Ocultar radar» lo quita y deja la lista de aparatos, con su distancia; se recuerda en este navegador.
  */
 
 import { useMemo, useState, useEffect } from "react";
-import { useReducedMotion } from "framer-motion";
+import { List, Minus, Plus, Radar } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SignalSource } from "@/ai/astraura/mesh/signals";
+import type { PosicionEstimada } from "@/lib/malla/senales/posiciones-radar";
+import { formatoMetros } from "@/lib/senales/escalas";
 import { cuentaDe } from "@/lib/senales/cuentas";
 import { fichaDeSenal } from "@/lib/senales/fichas";
 import { lineaResumen } from "@/lib/senales/mapa-3d";
 import { fichaDeYo } from "@/lib/senales/medios";
 import { construirModeloMapa } from "@/lib/senales/modelo";
+import { agruparPorAparato, ID_GRUPO_YO } from "@/lib/network/agrupar-por-aparato";
+import { colocarAparatos, separarVisibles } from "@/lib/malla/senales/agrupar-aparatos";
 import type { ClaseEnlace } from "@/lib/senales/tipos-vivo";
 import { LeyendaMapa } from "./mapa-senales/leyenda-mapa";
 import { FichaPanel } from "./mapa-senales/secciones-ficha";
 import { useAntenasPropias } from "./mapa-senales/use-antenas-propias";
 import { useMapaVivo } from "./mapa-senales/use-mapa-vivo";
-import { VistaPlana } from "./mapa-senales/vista-plana";
+import { COLOR_FUENTE, RadarAparatos2D } from "./mapa-senales/radar-aparatos-2d";
+import { useContextoRadar } from "./mapa-senales/use-contexto-radar";
 import { SignalDetailCard } from "./signal-detail";
 
+const CLAVE_RADAR_VISIBLE = "radar-expandido";
+const BOTON = "inline-flex cursor-pointer items-center gap-1 rounded p-1 text-xs transition-colors duration-200 hover:bg-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 disabled:cursor-default disabled:opacity-40";
+
 const SIN_FILTROS = { ocultas: [], cuenta: "todas", ocultarDesconectados: false } as const;
+
+/** Lo que se sabe de su distancia, en corto y sin disfrazar una estimación. */
+function medidaCorta(p: PosicionEstimada): string {
+  if (p.distanciaM != null) return `${p.fuente === "gps" ? "" : "≈"}${formatoMetros(p.distanciaM)}`;
+  if (p.rttMs != null) return `${Math.round(p.rttMs)} ms`;
+  if (p.saltos != null) return `${p.saltos} ${p.saltos === 1 ? "salto" : "saltos"}`;
+  return "sin medir";
+}
 
 export interface SignalsRadarProps {
   height?: number;
@@ -48,18 +60,20 @@ export function SignalsRadar({
   height = 400, compact = false, showLegend = true, className, signals,
   showDetail, onOpenMesh, accountRegistry,
 }: SignalsRadarProps) {
-  const reducido = useReducedMotion() ?? false;
   const [sel, setSel] = useState<string | null>(null);
   const [apuntada, setApuntada] = useState<string | null>(null);
-  const [isExpanded, setIsExpanded] = useState(true);
+  const [visible, setVisible] = useState(true);
   const [zoom, setZoom] = useState(1);
   const withDetail = showDetail ?? !compact;
 
-  // Cargar estado plegable desde localStorage al montar
+  // Lo elegido la última vez se lee al montar (el HTML del servidor no lo conoce).
   useEffect(() => {
-    const stored = localStorage.getItem("radar-expandido");
-    if (stored !== null) setIsExpanded(JSON.parse(stored));
+    try { setVisible(localStorage.getItem(CLAVE_RADAR_VISIBLE) !== "false"); } catch { /* sin almacenamiento: a la vista */ }
   }, []);
+  const alternar = () => {
+    try { localStorage.setItem(CLAVE_RADAR_VISIBLE, JSON.stringify(!visible)); } catch { /* no se recuerda */ }
+    setVisible(!visible);
+  };
 
   const { senales, vivo, yo, ahora } = useMapaVivo({ accountRegistry: accountRegistry ?? !compact });
   const fuentesAntenas = useAntenasPropias(signals);
@@ -68,10 +82,20 @@ export function SignalsRadar({
     [senales, vivo, ahora, fuentesAntenas],
   );
 
-  const senal = modelo.visibles.find((s) => s.id === sel) ?? null;
-  const medio = modelo.medios.find((m) => m.id === sel)?.medio ?? null;
-  const enYo = sel === "yo";
-  const seleccionValida = !!senal || !!medio || enYo;
+  const contexto = useContextoRadar();
+  const grupos = useMemo(
+    () => separarVisibles(agruparPorAparato(modelo.visibles, { miNeuronaId: yo.neuronaId, vivo, ahora }), { ahora }).visibles,
+    [modelo.visibles, yo.neuronaId, vivo, ahora],
+  );
+  const lista = useMemo(
+    () => colocarAparatos(grupos, undefined, { enlaces: vivo.enlaces, ...contexto }).posiciones.sort((a, b) => a.radio - b.radio),
+    [grupos, vivo.enlaces, contexto],
+  );
+  const grupo = grupos.find((g) => !g.esYo && (g.id === sel || g.antenas.some((a) => a.senal.id === sel))) ?? null;
+
+  const senal = !grupo ? null : grupo.antenas.find((a) => a.senal.id === sel)?.senal ?? grupo.representante ?? grupo.antenas[0]?.senal ?? null;
+  const enYo = sel === ID_GRUPO_YO;
+  const seleccionValida = !!senal || enYo;
   const clases = useMemo(
     () => Array.from(new Set(modelo.marcadores.map((m) => m.enlaceMapa?.clase).filter((c): c is ClaseEnlace => !!c))),
     [modelo.marcadores],
@@ -82,54 +106,58 @@ export function SignalsRadar({
 
   return (
     <div className={cn("relative", className)}>
-      {/* controles de zoom y plegable */}
-      <div className="absolute -top-2 left-1/2 -translate-x-1/2 flex gap-2 items-start">
-        <button
-          onClick={() => setZoom((z) => Math.max(0.5, z - 0.25))}
-          className="text-xs p-1 rounded hover:bg-border"
-          aria-label="Alejar"
-        >
-          -
-        </button>
-        <span className="text-xs text-muted-foreground/80">{zoom.toFixed(1)}x</span>
-        <button
-          onClick={() => setZoom((z) => Math.min(3, z + 0.25))}
-          className="text-xs p-1 rounded hover:bg-border"
-          aria-label="Acercar"
-        >
-          +
-        </button>
-        <button
-          onClick={() => setIsExpanded((e) => {
-            const nuevo = !e;
-            localStorage.setItem("radar-expandido", JSON.stringify(nuevo));
-            return nuevo;
-          })}
-          className="text-xs p-1 rounded hover:bg-border"
-          aria-label={isExpanded ? "Plegar radar" : "Desplegar radar"}
-        >
-          {isExpanded ? "Plegar" : "Desplegar"}
+      <div className="mb-1 flex items-center justify-center gap-1">
+        {visible && (
+          <>
+            <button type="button" onClick={() => setZoom((z) => Math.max(1, z - 0.5))} disabled={zoom <= 1} className={BOTON} aria-label="Alejar"><Minus className="h-3.5 w-3.5" /></button>
+            <span className="text-xs tabular-nums text-muted-foreground/80">{zoom.toFixed(1)}x</span>
+            <button type="button" onClick={() => setZoom((z) => Math.min(4, z + 0.5))} disabled={zoom >= 4} className={BOTON} aria-label="Acercar"><Plus className="h-3.5 w-3.5" /></button>
+          </>
+        )}
+        <button type="button" onClick={alternar} className={BOTON}>
+          {visible ? <List className="h-3.5 w-3.5" aria-hidden /> : <Radar className="h-3.5 w-3.5" aria-hidden />}
+          {visible ? "Ocultar radar" : "Mostrar radar"}
         </button>
       </div>
 
-      <div style={{ transform: `scale(${zoom})`, transformOrigin: "center top" }}>
-        <VistaPlana
-          modelo={modelo}
-          seleccionId={seleccionValida ? sel : null}
-          apuntadaId={apuntada}
-          onSeleccionar={setSel}
-          onApuntar={setApuntada}
-          reducido={reducido}
-          alto={height}
-          mini={compact}
-          etiquetaCentro={conectada ? (yo.radio.gps ? "con GPS del radio" : "el radio no comparte GPS") : "sin radio"}
-          descripcion={`Radar de señales: ${modelo.resumen.total} señal(es) detectada(s)`}
-        />
-      </div>
+      {visible ? (
+        <div style={{ height }}>
+          <RadarAparatos2D
+            grupos={grupos}
+            enlaces={vivo.enlaces}
+            {...contexto}
+            seleccionId={enYo ? ID_GRUPO_YO : grupo?.id ?? null}
+            apuntadaId={apuntada}
+            onSeleccionar={(id) => setSel((v) => (v === id ? null : id))}
+            onApuntar={setApuntada}
+            zoom={zoom}
+            mini={compact}
+            descripcion={`Radar de señales: ${modelo.resumen.total} señal(es) detectada(s)`}
+          />
+        </div>
+      ) : (
+        <ul className="space-y-1" aria-label="Aparatos detectados">
+          {lista.map((p) => (
+            <li key={p.id}>
+              <button
+                type="button"
+                aria-pressed={grupo?.id === p.id}
+                onClick={() => setSel((v) => (v === p.id ? null : p.id))}
+                title={p.detalle}
+                className="flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-lg border border-border px-2 py-1.5 text-left text-xs transition-colors duration-200 hover:bg-border/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 aria-pressed:border-sky-400/50"
+              >
+                <span className="size-2 shrink-0 rounded-full" style={{ background: COLOR_FUENTE[p.fuente] }} aria-hidden />
+                <span className="min-w-0 flex-1 truncate font-medium">{grupos.find((g) => g.id === p.id)?.nombre ?? p.etiqueta}</span>
+                <span className="shrink-0 tabular-nums text-muted-foreground">{medidaCorta(p)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {/* Estado honesto abajo (sin tapar las antenas locales, que siempre existen) */}
       {senales.length === 0 && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-1 flex items-center justify-center">
+        <div className="pointer-events-none flex items-center justify-center">
           <span className="px-4 text-center text-[9px] text-muted-foreground/55">
             {conectada
               ? "Malla lista · ninguna señal externa detectada todavía"
@@ -141,6 +169,21 @@ export function SignalsRadar({
       {/* Ficha de lo elegido: la completa, con la fuente de cada valor */}
       {seleccionValida && withDetail && (
         <div className="mt-2">
+          {grupo && grupo.antenas.length > 1 && (
+            <div className="mb-2 flex flex-wrap gap-1" role="group" aria-label={`Antenas de ${grupo.nombre}`}>
+              {grupo.antenas.map((a) => (
+                <button
+                  key={a.senal.id}
+                  type="button"
+                  aria-pressed={a.senal.id === senal?.id}
+                  onClick={() => setSel(a.senal.id)}
+                  className="cursor-pointer rounded-lg border border-border px-2 py-1 text-[10px] transition-colors duration-200 hover:bg-border/40 aria-pressed:border-sky-400/50 aria-pressed:bg-sky-500/15"
+                >
+                  {a.etiqueta}
+                </button>
+              ))}
+            </div>
+          )}
           {senal ? (
             <SignalDetailCard
               signal={senal}
@@ -148,8 +191,6 @@ export function SignalsRadar({
               onClose={cerrar}
               onOpenMesh={onOpenMesh}
             />
-          ) : medio ? (
-            <FichaPanel ficha={medio.ficha} color="#c084fc" onCerrar={cerrar} />
           ) : (
             <FichaPanel ficha={fichaDeYo(yo, oidas)} color="#38bdf8" onCerrar={cerrar} />
           )}
@@ -159,9 +200,9 @@ export function SignalsRadar({
       {seleccionValida && !withDetail && (
         <div className="mt-1 rounded-xl border border-sky-500/30 bg-sky-500/[0.06] px-2.5 py-1.5 text-[10px]">
           <div className="flex items-center justify-between gap-2">
-            <span className="truncate font-black">{senal?.label ?? medio?.etiqueta ?? "Tú"}</span>
+            <span className="truncate font-black">{grupo?.nombre ?? "Tú"}</span>
             <span className="tabular-nums text-muted-foreground/70">
-              {senal ? lineaResumen(senal) : medio ? (medio.visible ? "a la vista" : "en segundo plano") : "esta neurona"}
+              {senal ? lineaResumen(senal) : "esta neurona"}
             </span>
           </div>
         </div>

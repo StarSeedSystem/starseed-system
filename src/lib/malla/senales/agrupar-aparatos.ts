@@ -10,7 +10,7 @@
  *     resultado viaja en `starseed.mismoAparato` y la agrupación lo usa como clave `neurona:<id>`. Nunca por el nombre.
  *   · `separarVisibles` — lo no oído hace más de un día (y sin estar en línea) se oculta por defecto; un control lo
  *     enseña. Lo que no tiene fecha no se esconde: no se puede afirmar que sea viejo.
- *   · `medidasDeGrupo` — las medidas reales de las antenas de un aparato (GPS, RSSI, distancia RF, ida y vuelta,
+ *   · `medidasDeGrupo` — las medidas reales de las antenas de un aparato (ubicación compartida, enlace directo, RSSI, distancia RF, ida y vuelta,
  *     saltos de la malla o del relevo) para `posiciones-radar.ts`.
  *
  * Puro: sin React, sin red, sin `node:*`.
@@ -20,8 +20,10 @@ import type { AntennaKind, DetectedSignal } from "@/ai/astraura/mesh/signals";
 import { compararHuellas, esFichaVacia, maquinaUtil, type NeuronaHuella } from "@/lib/neurons/huella";
 import { destinoDeAlias, type RegistroFusiones } from "@/lib/neurons/fusion-alias";
 import type { GrupoAparato } from "@/lib/network/agrupar-por-aparato";
+import type { EnlaceMedido } from "@/lib/senales/geo/enlaces-medidos";
+import type { AnuncioPosicion } from "@/lib/senales/geo/modelo-geo";
 import type { EnlaceMapa } from "@/lib/senales/tipos-vivo";
-import { colocarEnRadar, estimarPosicion, type Colocacion, type Coordenada, type Lienzo, type MedidasAparato, type TipoRadio } from "./posiciones-radar";
+import { colocarEnRadar, estimarPosicion, type Colocacion, type Coordenada, type EnlaceLocalMedio, type Lienzo, type MedidasAparato, type TipoRadio } from "./posiciones-radar";
 
 export const UN_DIA_MS = 24 * 60 * 60_000;
 
@@ -160,9 +162,25 @@ function neuronasDe(g: GrupoAparato): string[] {
 
 export interface ContextoMedidas {
   /** Enlace en vivo por id de señal (`vivo.enlaces`): su latencia medida. */
-  enlaces?: ReadonlyMap<string, Pick<EnlaceMapa, "latenciaMs">>;
+  enlaces?: ReadonlyMap<string, Pick<EnlaceMapa, "latenciaMs"> & Partial<Pick<EnlaceMapa, "clase" | "claseRuta">>>;
   /** Neurona → neurona por la que se llega por relevo (`estadoRelevo().destinos`); null = directo. */
   relevos?: ReadonlyMap<string, string | null>;
+  /** Neurona → dónde dice estar (canal privado de posición de la cuenta). */
+  posiciones?: Readonly<Record<string, AnuncioPosicion>>;
+  /** Enlaces Bluetooth y de red local abiertos ahora con otras neuronas (`leerEnlacesMedidosReales`). */
+  enlacesDirectos?: readonly Pick<EnlaceMedido, "neurona" | "medio" | "rttMs">[];
+  /** Tu coordenada y cuándo se midió. */
+  miGps?: (Coordenada & { t?: number }) | null;
+  /** Para la edad de las coordenadas; sin ella se dan por recientes. */
+  ahora?: number;
+}
+
+/** ¿Esta señal es un enlace directo por la misma red local? (Un par por internet no lo es.) */
+function porRedLocal(s: DetectedSignal, ctx: ContextoMedidas): boolean {
+  if (s.id.startsWith("lan:")) return true;
+  const e = ctx.enlaces?.get(s.id);
+  if (e) return e.clase === "p2p-red-local" || (e.clase === "directo-sin-internet" && e.claseRuta === "misma-red-local");
+  return false;
 }
 
 /** Las medidas reales de un aparato a partir de sus antenas. Lo que no se midió queda fuera (no se inventa). */
@@ -198,6 +216,25 @@ export function medidasDeGrupo(g: GrupoAparato, ctx: ContextoMedidas = {}): Medi
     const e = ctx.enlaces?.get(s.id)?.latenciaMs;
     if (typeof e === "number" && Number.isFinite(e) && e > 0) rtts.push(e);
   }
+  const mias = neuronasDe(g);
+  let medio: EnlaceLocalMedio | null = directas.some((s) => porRedLocal(s, ctx)) ? "wifi" : null;
+  for (const e of ctx.enlacesDirectos ?? []) {
+    if (!mias.includes(e.neurona)) continue;
+    if (e.medio === "ble") medio = "ble";
+    else medio ??= "wifi";
+    if (typeof e.rttMs === "number" && Number.isFinite(e.rttMs) && e.rttMs > 0) rtts.push(e.rttMs);
+  }
+  if (medio) m.enlaceLocal = medio;
+  // Un aparato puede tener varias filas de neurona: vale la coordenada medida más tarde.
+  let pos: AnuncioPosicion | null = null;
+  for (const n of mias) {
+    const p = ctx.posiciones?.[n];
+    if (p && (!pos || p.t > pos.t)) pos = p;
+  }
+  if (pos) {
+    m.gps = { lat: pos.lat, lon: pos.lon, precisionM: pos.precisionM ?? null };
+    if (ctx.ahora != null) m.gpsEdadMs = Math.max(0, ctx.ahora - Math.min(pos.t, ctx.miGps?.t ?? pos.t));
+  }
   if (rtts.length) m.rttMs = Math.min(...rtts);
 
   const saltos: number[] = [];
@@ -206,7 +243,7 @@ export function medidasDeGrupo(g: GrupoAparato, ctx: ContextoMedidas = {}): Medi
     if (h != null && h >= 0) saltos.push(h + (s.id.startsWith("remoto:") ? 1 : 0));
     else if (s.id.startsWith("remoto:")) saltos.push(1);
   }
-  for (const n of neuronasDe(g)) {
+  for (const n of mias) {
     if (!ctx.relevos?.has(n)) continue;
     saltos.push(ctx.relevos.get(n) ? 2 : 1);
   }
@@ -226,7 +263,7 @@ export const LIENZO_POR_DEFECTO: Lienzo = { ancho: 1000, alto: 1000 };
 export function colocarAparatos(
   grupos: readonly GrupoAparato[],
   lienzo: Lienzo = LIENZO_POR_DEFECTO,
-  ctx: ContextoMedidas & { miGps?: Coordenada | null } = {},
+  ctx: ContextoMedidas = {},
 ): Colocacion {
   const entrada = grupos
     .filter((g) => !g.esYo)
