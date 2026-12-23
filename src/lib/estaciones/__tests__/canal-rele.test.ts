@@ -10,11 +10,13 @@ import {
   ESPERA_CONEXION_RELE_MS,
   ESPERA_RECONEXION_MAX_MS,
   crearCanalRele,
+  enlaceConNodo,
   estadoCanalRele,
   leerPresenciaRele,
   leerUrlRele,
   urlReleValida,
 } from "../canal-rele";
+import { crearLlaves, crearToken, idDeLlave, temaPrivado, temaPublico } from "../cripto-estacion";
 
 const OPEN = 1;
 const CLOSED = 3;
@@ -443,5 +445,105 @@ describe("leerPresenciaRele", () => {
     expect(leerPresenciaRele('{"t":"est","n":5}')).toBeNull();
     expect(leerPresenciaRele(SOBRE)).toBeNull();
     expect(leerPresenciaRele("")).toBeNull();
+  });
+});
+
+describe("enlaceConNodo", () => {
+  it("codifica un enlace con url, pase y modo en el fragmento n", () => {
+    const enlace = "/estaciones/vivo/abcdefghijklmnopqrstuv?f=ZmljaGE";
+    const url = "https://nodo.example.com";
+    const pase = "1234567890.ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+    const modo = "nodo" as const;
+    const result = enlaceConNodo(enlace, { u: url, p: pase, m: modo });
+    expect(result).toContain(enlace);
+    expect(result).toContain("#n=");
+    const frag = result.split("#")[1];
+    const decoded = atob(frag.slice(2).replace(/-/g, "+").replace(/_/g, "/"));
+    const obj = JSON.parse(decoded);
+    expect(obj.u).toBe(url);
+    expect(obj.p).toBe(pase);
+    expect(obj.m).toBe(modo);
+  });
+
+  it("codifica modo 'solo-nodo'", () => {
+    const result = enlaceConNodo("/estaciones/vivo/abcdefghijklmnopqrstuv?f=ZmljaGE", {
+      u: "https://nodo.example.com",
+      p: "1234567890.YWJjZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXowMTIzNDU2Nzg5MA",
+      m: "solo-nodo",
+    });
+    expect(result).toContain("#n=");
+    const frag = result.split("#")[1];
+    const decoded = atob(frag.slice(2).replace(/-/g, "+").replace(/_/g, "/"));
+    const obj = JSON.parse(decoded);
+    expect(obj.m).toBe("solo-nodo");
+  });
+
+  it("el fragmento n= está codificado en base64url sin caracteres prohibidos", () => {
+    const result = enlaceConNodo("/estaciones/vivo/abcdefghijklmnopqrstuv?f=ZmljaGE", {
+      u: "https://nodo.example.com",
+      p: "1234567890.ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789",
+      m: "nodo",
+    });
+    const frag = result.split("#")[1];
+    expect(frag).toMatch(/^n=[A-Za-z0-9_-]+$/);
+  });
+});
+
+describe("crearCanalRele con nodo", () => {
+  const URL_RELE = "wss://rele.x";
+  const URL_NODO = "https://nodo.example.com";
+  const PASE = "1234567890.YWJjZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXowMTIzNDU2Nzg5MA";
+  const TEMAF = "estacion-vivo:abcdefghijklmnopqrstuv";
+  const SALA_HOLA = `{"t":"hola","v":1,"sala":"${TEMAF}","pase":"${PASE}"}`;
+
+  beforeEach(() => {
+    FalsoWS.instancias = [];
+  });
+
+  it("sin nodo: abre con tema en la URL", () => {
+    const c = crearCanalRele(TEMAF, { url: URL_RELE, WebSocketImpl: WS });
+    expect(FalsoWS.instancias[0].url).toBe(`wss://rele.x/ws?tema=${encodeURIComponent(TEMAF)}`);
+    c.cerrar();
+  });
+
+  it("con nodo: abre /v1/estacion y manda hola con sala y pase al abrir el socket", () => {
+    const c = crearCanalRele(TEMAF, {
+      url: URL_NODO,
+      WebSocketImpl: WS,
+      nodo: { url: URL_NODO, pase: PASE, modo: "nodo" },
+    });
+    expect(FalsoWS.instancias[0].url).toBe("wss://nodo.example.com/v1/estacion");
+    expect(c.estado().fase).toBe("conectando");
+    FalsoWS.instancias[0].abrir();
+    expect(FalsoWS.instancias[0].enviados[0]).toBe(SALA_HOLA);
+    c.cerrar();
+  });
+
+  it("con nodo: espera 'listo' del servidor antes de estar abierto", vi.useFakeTimers(), () => {
+    const c = crearCanalRele(TEMAF, {
+      url: URL_NODO,
+      WebSocketImpl: WS,
+      nodo: { url: URL_NODO, pase: PASE, modo: "nodo" },
+    });
+    expect(c.estado().fase).toBe("conectando");
+    FalsoWS.instancias[0].abrir();
+    FalsoWS.instancias[0].llegar('{"t":"listo","n":5}');
+    expect(c.estado().fase).toBe("abierto");
+    c.cerrar();
+    vi.useRealTimers();
+  });
+
+  it("con nodo: falla si el servidor cierra con 1008 (sala rechazada)", vi.useFakeTimers(), () => {
+    const c = crearCanalRele(TEMAF, {
+      url: URL_NODO,
+      WebSocketImpl: WS,
+      nodo: { url: URL_NODO, pase: PASE, modo: "nodo" },
+    });
+    FalsoWS.instancias[0].abrir();
+    FalsoWS.instancias[0].caer(1008);
+    expect(c.estado().fase).toBe("error");
+    expect(c.estado().motivo).toMatch(/reintenta en 1 s/);
+    c.cerrar();
+    vi.useRealTimers();
   });
 });
