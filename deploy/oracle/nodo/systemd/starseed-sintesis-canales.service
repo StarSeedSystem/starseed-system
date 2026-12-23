@@ -12,8 +12,7 @@ Environment=HOME=/home/starseed
 Environment=PYTHONUNBUFFERED=1
 Environment=STARSEED_ROOT=/home/starseed/starseed-system
 ExecStart=/usr/bin/python3 scripts/puente/sintesis_canales_motor.py ciclo
-# Un vídeo de NotebookLM puede tardar una hora.
-TimeoutStartSec=3h
+TimeoutStartSec=80min
 Slice=starseed.slice
 MemoryHigh=400M
 MemoryMax=600M

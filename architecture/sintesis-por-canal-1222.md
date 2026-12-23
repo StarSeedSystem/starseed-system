@@ -16,7 +16,7 @@ canal Principal con lo avanzado y los próximos pasos, todas con opciones que me
 - `scripts/puente/sintesis_canales.py`: ajustes, botones, órdenes y aprendizaje. Sin red.
 - `scripts/puente/sintesis_canales_fuentes.py`: de dónde salen los datos.
 - `scripts/puente/sintesis_canales_motor.py`: redacta, sube el documento, entrega y hace los formatos de NotebookLM. **Corre en
-  el A1**, que está siempre encendido (`starseed-sintesis-canales.timer`, cada 10 minutos; `starseed-sintesis-contactos.service`,
+  el A1**, que está siempre encendido (`starseed-sintesis-canales.timer`, cada 10 minutos; `starseed-sintesis-formatos.timer`, aparte, porque un vídeo puede tardar una hora; `starseed-sintesis-contactos.service`,
   lector del bot de Contactos).
 - `scripts/puente/sintesis_canales_enlace.py`: en la Mac. Cada 3 minutos lo lanza el cartero: manda datos y se lleva recados.
 - MetaGenesis › Canales: estado y ajustes de las tres (`/api/mando/sintesis`).

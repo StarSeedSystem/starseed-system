@@ -761,7 +761,8 @@ def plan_direccion(activo=False, raiz=RAIZ_DIRECCION_A1):
 UNIDADES_AJENAS_DIRECCION = (
     "starseed-bitnet", "starseed-colibri", "a1-freellmapi", "starseed-puerta-datos",
     "starseed-metagenesis", "starseed-medio", "starseed-genesis", "starseed-metageminis",
-    "starseed-automejora", "starseed-vigia-modelos", "starseed-sintesis-canales", "starseed-sintesis-contactos",
+    "starseed-automejora", "starseed-vigia-modelos", "starseed-sintesis-canales", "starseed-sintesis-formatos",
+    "starseed-sintesis-contactos",
 )
 UNIDAD_DIRECCION_SERVICIO = "starseed-direccion.service"
 
