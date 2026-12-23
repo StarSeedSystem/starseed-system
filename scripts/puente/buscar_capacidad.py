@@ -639,9 +639,15 @@ def texto_nodo_metagenesis(nodo: dict | None, ahora: float, salud: dict | None =
 LANZAR_CLAUDE_S = 150
 
 
-def texto_claude_nube(vivas, tope, credito, ahora, lanzado=""):
-    """PURA: la línea de las sesiones de Claude Code en la nube (crédito propio, no el semanal)."""
+def texto_claude_nube(vivas, tope, credito, ahora, lanzado="", nivel=None):
+    """PURA: la línea de las sesiones de Claude Code en la nube. Con `nivel` (CAP1222B) manda el nivelador y se
+    dice el suyo; el crédito de sesiones es de antes de que existiera."""
     import contenedores_nube as CN
+
+    if isinstance(nivel, dict):
+        return "%s: %d de %d sesiones · Potencia de Claude: %s · hasta %d al día%s" % (
+            NOMBRES["claude-nube"], vivas, tope, nivel.get("nombre", "?"), int(nivel.get("nube_dia") or 0),
+            " · " + lanzado if lanzado else "")
 
     if not isinstance(credito, dict) or "restante_usd" not in credito:
         cred = "sin crédito declarado"
@@ -689,7 +695,8 @@ def claude_nube(aplicar, ahora):
 
     credito = CN._leer_json(CN.CREDITO_CLAUDE)
     hay = os.path.exists(CN.LANZADOR_CLAUDE)
-    estado, _ = CN.estado_claude_nube(credito, hay, ahora)
+    nivel = CN.ajustes_nivelador()
+    estado = CN.medio_claude_nube(credito, hay, ahora, nivel)[0]["estado"]
     sumadas, lanzado = 0, ""
     if aplicar:
         sumadas, lanzado = lanzar_claude_nube(estado, hay, _correr_lanzador_claude, _sesiones_anotadas,
@@ -697,7 +704,7 @@ def claude_nube(aplicar, ahora):
     elif not hay:
         lanzado = "el lanzador aún no está en main"
     vivas = CN.vivas_claude_nube(CN._leer_json(CN.REGISTRO_CLAUDE, {}), CN._leer_json(CN.PROGRESO, {}))
-    return sumadas, texto_claude_nube(vivas, CN.tope_claude_nube(), credito, ahora, lanzado)
+    return sumadas, texto_claude_nube(vivas, CN.tope_claude_nube(nivel), credito, ahora, lanzado, nivel)
 
 
 def texto_suenos(lanzado, seguido=None, aplicado=True):

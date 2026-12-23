@@ -56,11 +56,24 @@ COSTE_SESION_CLAUDE_USD = 3.0
 SESION_CERRADA = {"terminada", "traida", "traída", "integrada", "fallida", "cancelada", "archivada", "hecha"}
 
 
-def tope_claude_nube() -> int:
+def ajustes_nivelador():
+    """Los ajustes de «Potencia de Claude» o None (sin nivel puesto o en pruebas): rigen las reglas de antes."""
+    try:
+        import nivelador_claude
+        return nivelador_claude.ajustes()
+    except Exception:  # noqa: BLE001 · contar medios nunca se cae por el nivelador
+        return None
+
+
+def tope_claude_nube(nivel=None) -> int:
+    """Sesiones de Claude a la vez: las del nivel puesto a mano; sin nivel, las de antes."""
+    if isinstance(nivel, dict):
+        return max(0, int(nivel.get("nube_vivas") or 0))
     try:
         return max(0, int(os.environ.get("STARSEED_ALTA_NUBE_MAX") or 4))
     except ValueError:
         return 4
+
 
 #: Lo que sabemos de cada medio y que NO se puede sondear: la máquina que da el servicio y
 #: cuántos jobs deja a la vez. Son datos de catálogo, medidos el 21 y 22 de septiembre, no
@@ -230,10 +243,19 @@ def caben_hoy_claude(credito, ahora: float) -> int:
     return max(0, int(presupuesto // COSTE_SESION_CLAUDE_USD))
 
 
-def medio_claude_nube(credito, hay_lanzador: bool, ahora: float):
-    """PURA: (medio sondeado, catálogo) de claude-nube, como si `medios_disponibles` lo diera."""
+def medio_claude_nube(credito, hay_lanzador: bool, ahora: float, nivel=None):
+    """PURA: (medio sondeado, catálogo) de claude-nube, como si `medios_disponibles` lo diera.
+    (CAP1222B) Con `nivel` (el nivelador) manda el uso del plan, no el crédito de sesiones que ya venció."""
     estado, detalle = estado_claude_nube(credito, hay_lanzador, ahora)
     cat = dict(CATALOGO["claude-nube"], coste=coste_claude_nube(credito))
+    if isinstance(nivel, dict):
+        tope = tope_claude_nube(nivel)
+        cat.update(jobs_simultaneos=tope, coste="el uso del plan de Claude, según «Potencia de Claude» (no compra créditos)")
+        if not tope:
+            estado, detalle = "no_disponible", "«Potencia de Claude» está en %s: sin sesiones en la nube" % nivel.get("nombre", "?")
+        elif hay_lanzador:
+            estado, detalle = "listo", "Potencia de Claude: %s · hasta %d a la vez y %d al día" % (
+                nivel.get("nombre", "?"), tope, int(nivel.get("nube_dia") or 0))
     if not hay_lanzador:
         cat["lanza"] = ""
     medio = {"id": "claude-nube", "nombre": cat["servicio"], "estado": estado, "detalle": detalle,
@@ -507,7 +529,8 @@ def inventario(medios_sondeados=None) -> dict:
     conts = [contenedor(m, _catalogo_de(str(m.get("id"))), vivos) for m in medios]
     # `medios_disponibles` no sondea las sesiones de Claude en la nube: se añaden aquí.
     if not any(str(m.get("id")) == "claude-nube" for m in medios):
-        medio, cat = medio_claude_nube(_leer_json(CREDITO_CLAUDE), os.path.exists(LANZADOR_CLAUDE), time.time())
+        medio, cat = medio_claude_nube(_leer_json(CREDITO_CLAUDE), os.path.exists(LANZADOR_CLAUDE), time.time(),
+                                       ajustes_nivelador())
         conts.append(contenedor(medio, cat, vivos))
     # Los usables primero, y dentro de ellos los que tienen más sitio: así el director
     # coge el mejor sin ordenar por su cuenta (otra vez, un solo criterio y no dos).
