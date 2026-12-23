@@ -1,184 +1,132 @@
 'use client';
 
 // ════════════════════════════════════════════════════════════════
-// Pulso económico — la Semilla y lo que vale cada grano (Ola 0929, paquete B).
+// Pulso económico — el valor fijo de la Semilla y lo que vale cada grano (Ola 0929, paquete B).
 // ----------------------------------------------------------------
-// Datos REALES del proyecto del OS: la Bolsa de la Semilla (`seed_market`, 90 días) y el
-// catálogo de granos (`grain_types`, semillas por 100 g). La bolsa está en BETA con
-// cotizaciones de prueba: se dice con la etiqueta «Beta simulada». Nada inventado: sin
-// cotizaciones, vacío honesto. Comparte la lectura con la Cartera (misma clave), sin
-// sondeo ni canal en tiempo real (el anterior abría uno por widget).
+// La Semilla NO cotiza: 100 Semillas equivalen siempre a 1 USD de capacidad de servidor y no
+// se cambian por dinero (Maggasukha, 23-12-2026; architecture/servidores-starseed-semillas-1223.md).
+// Por eso se retiraron el precio en euros, la curva y la variación de la «Bolsa de la Semilla»
+// simulada. Lo que queda es real: el catálogo de granos (`grain_types`, semillas por 100 g).
+// Comparte la lectura con la Cartera (misma clave), sin sondeo ni tiempo real.
 //
-//   micro      → precio de la Semilla y su variación semanal.
-//   s          → + una curva mínima.
-//   m          → precio, variación de 30 días y la curva.
-//   panorámico → precio a la izquierda, curva a lo ancho.
-//   torre      → precio, curva y el cambio de cada grano.
-//   l          → periodo 7/30/90 d, curva con máximo y mínimo, y el cambio de los granos.
-//   xl         → + estadísticas (máx, mín, media, volatilidad) y la calculadora «¿Cuánto vale?».
-// Estados honestos: cargando, error con reintento y vacío con enlace al Portal.
+//   micro      → 100 semillas = 1 USD.
+//   s          → el valor fijo.
+//   m          → + los tres granos de más valor.
+//   panorámico → valor fijo a la izquierda, granos a la derecha.
+//   torre / l  → valor fijo, granos y la calculadora «¿Cuánto vale?» (l).
+//   xl         → valor fijo y calculadora a la izquierda, granos a la derecha.
+// Estados honestos: cargando, error con reintento y catálogo vacío.
 // ════════════════════════════════════════════════════════════════
 
-import { useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { Coins, RefreshCw, ExternalLink, Sprout } from "lucide-react";
-import { EstadoMicro, WidgetShell, WidgetEmptyState, WidgetErrorState, WidgetSkeleton, useMarcoUnificado, type ElementSize } from "../kit";
+import { useId, useRef, useState, type ReactNode } from "react";
+import { Coins, RefreshCw, Sprout } from "lucide-react";
+import { WidgetShell, WidgetErrorState, WidgetSkeleton, useMarcoUnificado, type ElementSize } from "../kit";
 import { cn } from "@/lib/utils";
+import { SEMILLAS_POR_USD } from "@/lib/servidores-starseed/tarifas";
 import { useDatoCompartido, type ResultadoDato } from "./gen2/_paquete-b/cache-compartida";
-import {
-    PORTAL_FUNDACION, cargarMercado, entero, estadisticas, euros, variacion,
-    type DatosMercado, type GranoTipo,
-} from "./gen2/_paquete-b/datos-economia";
-import { AccionB, MicroB, PestanasB, RaizB, RotuloB, estilosB, haloB, useLienzoB, useVisibleB, type LienzoB } from "./gen2/_paquete-b/piezas-b";
-import { CurvaMercado, DeltaB, EtiquetaBeta } from "./gen2/_paquete-b/piezas-economia";
+import { RUTA_SEMILLAS, cargarGranos, entero, type GranoTipo } from "./gen2/_paquete-b/datos-economia";
+import { AccionB, MicroB, RaizB, RotuloB, estilosB, haloB, useLienzoB, useVisibleB, type LienzoB } from "./gen2/_paquete-b/piezas-b";
+import { SemillaGlifo } from "./gen2/_paquete-b/piezas-economia";
 
 const FAMILIA = { acento: "#10b981", acento2: "#7c5cff" };
-type Periodo = 7 | 30 | 90;
 
 export function EconomicOverviewWidget() {
     const marco = useMarcoUnificado();
-    const mercado = useDatoCompartido<DatosMercado>("mercado.v1", cargarMercado);
+    const granos = useDatoCompartido<GranoTipo[]>("granos.v1", cargarGranos);
     return (
         <WidgetShell
             title="Pulso económico"
-            subtitle="Bolsa de la Semilla"
+            subtitle="Semillas y granos"
             icon={Coins}
             bare={marco?.base === "micro"}
             actions={
-                <button type="button" onClick={mercado.recargar} aria-label="Actualizar la bolsa"
+                <button type="button" onClick={granos.recargar} aria-label="Actualizar los granos"
                     className="grid size-7 cursor-pointer place-items-center rounded-full ss-redondo text-white/70 transition-colors hover:text-white">
-                    <RefreshCw className={cn("size-3.5", mercado.estado === "cargando" && "animate-spin motion-reduce:animate-none")} aria-hidden />
+                    <RefreshCw className={cn("size-3.5", granos.estado === "cargando" && "animate-spin motion-reduce:animate-none")} aria-hidden />
                 </button>
             }
         >
-            {(size) => <Cuerpo size={size} mercado={mercado} />}
+            {(size) => <Cuerpo size={size} granos={granos} />}
         </WidgetShell>
     );
 }
 
-function Cuerpo({ size, mercado }: { size: ElementSize; mercado: ResultadoDato<DatosMercado> }) {
+function Cuerpo({ size, granos }: { size: ElementSize; granos: ResultadoDato<GranoTipo[]> }) {
     const lienzo = useLienzoB(size, FAMILIA);
     const ref = useRef<HTMLDivElement>(null);
     const visible = useVisibleB(ref);
+    const b = lienzo.base;
     let contenido: ReactNode;
-    if (!mercado.dato) {
-        contenido = mercado.estado === "error"
-            ? <WidgetErrorState message={mercado.error ?? "No se pudo leer la Bolsa de la Semilla."} onRetry={mercado.recargar} />
-            : <WidgetSkeleton variant={lienzo.base === "micro" ? "rings" : "block"} />;
-    } else if (mercado.dato.serie.length === 0 && mercado.dato.granos.length === 0) {
-        contenido = lienzo.base === "micro"
-            ? <EstadoMicro kit="vacio" icono={Sprout} color={lienzo.acento} etiqueta="Sin cotizaciones" descripcion="La Bolsa aún no tiene cotizaciones. Ver el Portal." href={PORTAL_FUNDACION} />
-            : <WidgetEmptyState icon={Sprout} title="La Bolsa aún no tiene cotizaciones" message="Cuando la Semilla cotice, aquí verás su precio y lo que vale cada grano." actionLabel="Ver el Portal" actionHref={PORTAL_FUNDACION} accent={lienzo.acento} />;
+    if (b === "micro") {
+        contenido = (
+            <MicroB cifra={`${entero(SEMILLAS_POR_USD)} = 1 USD`} rotulo="semillas"
+                etiqueta={`${entero(SEMILLAS_POR_USD)} semillas equivalen siempre a 1 USD de servidor.`} />
+        );
+    } else if (b === "s") {
+        contenido = <div className="flex h-full min-h-0 flex-col justify-center"><ValorFijo lienzo={lienzo} /></div>;
+    } else if (granos.dato) {
+        contenido = <Composicion granos={granos.dato} lienzo={lienzo} />;
     } else {
-        contenido = <Composicion m={mercado.dato} lienzo={lienzo} />;
+        contenido = granos.estado === "error"
+            ? <WidgetErrorState message={granos.error ?? "No se pudo leer el catálogo de granos."} onRetry={granos.recargar} />
+            : <WidgetSkeleton variant="block" />;
     }
     return <RaizB ref={ref} lienzo={lienzo} visible={visible}>{contenido}</RaizB>;
 }
 
-function Composicion({ m, lienzo }: { m: DatosMercado; lienzo: LienzoB }) {
-    const [periodo, setPeriodo] = useState<Periodo>(30);
-    const precio = m.serie.length ? m.serie[m.serie.length - 1].eur : null;
-    const b = lienzo.base;
-    const dias: Periodo = b === "l" || b === "xl" ? periodo : b === "s" || b === "micro" ? 7 : 30;
-    const delta = variacion(m.serie, dias);
-    const serie = m.serie.slice(-dias);
-    const est = useMemo(() => estadisticas(serie), [serie]);
-    const etiqueta = `La Semilla cotiza a ${precio !== null ? euros(precio, "precio") : "sin dato"}${delta !== null ? `, ${delta >= 0 ? "sube" : "baja"} ${Math.abs(delta).toFixed(1)} % en ${dias} días` : ""}.`;
-
-    if (b === "micro") {
-        // (Pulido 0930) Precio a la izquierda y unidad + variación a su lado: apilados eran 61 px.
-        return (
-            <MicroB etiqueta={etiqueta} cifra={precio !== null ? precio.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—"}
-                rotulo="€ / semilla" extra={<DeltaB v={delta} />} />
-        );
-    }
-
-    const precioBloque = (tam: string) => (
-        <div className="min-w-0">
-            <RotuloB>La Semilla</RotuloB>
-            <p className={cn("font-light tabular-nums leading-tight text-white", tam)}>{precio !== null ? euros(precio, "precio") : "—"}</p>
-            <DeltaB v={delta} sufijo={`${dias} d`} grande={b !== "s"} />
-        </div>
-    );
-    const curva = (clase: string, marcas = false) => (
-        <CurvaMercado serie={serie} color={lienzo.acento} className={clase} marcas={marcas} etiqueta={`Precio de la Semilla en los últimos ${dias} días`} />
-    );
-    const periodos = (
-        <PestanasB etiqueta="Periodo" valor={String(periodo) as `${Periodo}`} onCambio={(v) => setPeriodo(Number(v) as Periodo)} color={lienzo.acento} tactil={lienzo.tactil}
-            opciones={[{ id: "7", etiqueta: "7 d" }, { id: "30", etiqueta: "30 d" }, { id: "90", etiqueta: "90 d" }]} />
-    );
-    const pie = (
-        <div className="flex flex-wrap items-center gap-1.5">
-            <EtiquetaBeta />
-            {(b === "l" || b === "xl") && <AccionB href={PORTAL_FUNDACION} externo icono={ExternalLink} color={lienzo.acento2} tactil={lienzo.tactil}>Portal</AccionB>}
-        </div>
-    );
-
-    if (b === "s") {
-        return <div className="flex h-full min-h-0 flex-col gap-2">{precioBloque(lienzo.tv ? "text-[30px]" : "text-[24px]")}{curva("min-h-[28px] flex-1")}</div>;
-    }
-    if (lienzo.clase === "panoramico") {
-        return (
-            <div className="grid h-full min-h-0 items-center gap-4" style={{ gridTemplateColumns: "minmax(0, 0.8fr) minmax(0, 2fr)" }}>
-                <div className="flex flex-col gap-2">{precioBloque("text-[26px]")}<EtiquetaBeta /></div>
-                {curva("h-[75%] min-h-[48px]", true)}
-            </div>
-        );
-    }
-    if (b === "m" && lienzo.clase !== "torre") {
-        return <div className="flex h-full min-h-0 flex-col gap-2">{precioBloque("text-[26px]")}{curva("min-h-[44px] flex-1")}{pie}</div>;
-    }
-    if (lienzo.clase === "torre") {
-        return (
-            <div className="flex h-full min-h-0 flex-col gap-2.5">
-                {precioBloque("text-[26px]")}
-                {curva("h-20 shrink-0")}
-                <Cambio granos={m.granos} precio={precio} lienzo={lienzo} max={5} />
-                <div className="mt-auto">{pie}</div>
-            </div>
-        );
-    }
-    if (b === "l") {
-        return (
-            <div className="flex h-full min-h-0 flex-col gap-2.5">
-                <div className="flex flex-wrap items-end justify-between gap-2">{precioBloque("text-[28px]")}{periodos}</div>
-                {curva("h-20 shrink-0", true)}
-                <Cambio granos={m.granos} precio={precio} lienzo={lienzo} max={4} />
-                <div className="mt-auto">{pie}</div>
-            </div>
-        );
-    }
+/** El valor de la Semilla: fijo, de uso y no convertible en dinero. */
+function ValorFijo({ lienzo, detalle }: { lienzo: LienzoB; detalle?: boolean }) {
+    const xl = lienzo.base === "xl";
+    const estrecho = lienzo.base === "s" || lienzo.clase === "torre";
     return (
-        <div className="grid h-full min-h-0 gap-4" style={{ gridTemplateColumns: "minmax(0, 1.2fr) minmax(0, 1fr)" }}>
-            <div className="flex min-h-0 flex-col gap-3">
-                <div className="flex flex-wrap items-end justify-between gap-2">{precioBloque(lienzo.tv ? "text-[40px]" : "text-[34px]")}{periodos}</div>
-                {curva("min-h-[96px] flex-1", true)}
-                {est && (
-                    <dl className="grid grid-cols-4 gap-2 text-center">
-                        {[
-                            ["Máximo", euros(est.max, "precio")],
-                            ["Mínimo", euros(est.min, "precio")],
-                            ["Media", euros(est.media, "precio")],
-                            ["Volatilidad", `${est.volatilidad.toFixed(1)} %/día`],
-                        ].map(([k, v]) => (
-                            <div key={k} className="min-w-0">
-                                <dt className="text-[10px] font-semibold uppercase tracking-[0.1em] text-white/50">{k}</dt>
-                                <dd className="mt-0.5 text-[12px] tabular-nums text-white/85">{v}</dd>
-                            </div>
-                        ))}
-                    </dl>
-                )}
-                {pie}
-            </div>
-            <div className="flex min-h-0 flex-col gap-3 border-l border-white/[0.08] pl-4">
-                <Cambio granos={m.granos} precio={precio} lienzo={lienzo} max={6} />
-                <Calculadora granos={m.granos} precio={precio} lienzo={lienzo} />
+        <div className="flex items-center gap-3">
+            <SemillaGlifo lado={xl ? 52 : estrecho ? 30 : 40} color={lienzo.acento} />
+            <div className="min-w-0">
+                {lienzo.base !== "s" && <RotuloB>Valor fijo</RotuloB>}
+                <p className={cn("whitespace-nowrap font-light tabular-nums leading-tight text-white", xl ? "text-[22px]" : estrecho ? "text-[14px]" : "text-[18px]")}>{entero(SEMILLAS_POR_USD)} semillas = 1 USD</p>
+                <p className="text-[11px] leading-snug text-white/60">de servidor{lienzo.base === "s" ? ", valor fijo" : ""}.{detalle && " No cotizan ni se cambian por dinero."}</p>
             </div>
         </div>
     );
 }
 
-/** Lo que vale cada grano: 100 g → semillas → euros. */
-function Cambio({ granos, precio, lienzo, max }: { granos: GranoTipo[]; precio: number | null; lienzo: LienzoB; max: number }) {
+function Composicion({ granos, lienzo }: { granos: GranoTipo[]; lienzo: LienzoB }) {
+    const b = lienzo.base;
+    const pie = <AccionB href={RUTA_SEMILLAS} icono={Sprout} color={lienzo.acento2} tactil={lienzo.tactil}>Qué son las Semillas</AccionB>;
+
+    if (lienzo.clase === "panoramico") {
+        return (
+            <div className="grid h-full min-h-0 items-center gap-4" style={{ gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.4fr)" }}>
+                <ValorFijo lienzo={lienzo} />
+                <Cambio granos={granos} max={2} />
+            </div>
+        );
+    }
+    if (b === "xl") {
+        return (
+            <div className="grid h-full min-h-0 gap-4" style={{ gridTemplateColumns: "minmax(0, 1.1fr) minmax(0, 1fr)" }}>
+                <div className="flex min-h-0 flex-col gap-4">
+                    <ValorFijo lienzo={lienzo} detalle />
+                    <Calculadora granos={granos} lienzo={lienzo} />
+                    <div className="mt-auto">{pie}</div>
+                </div>
+                <div className="flex min-h-0 flex-col gap-3 border-l border-white/[0.08] pl-4"><Cambio granos={granos} max={8} /></div>
+            </div>
+        );
+    }
+    const mediano = b === "m" && lienzo.clase !== "torre";
+    return (
+        <div className="flex h-full min-h-0 flex-col gap-3">
+            <ValorFijo lienzo={lienzo} detalle={!mediano} />
+            <Cambio granos={granos} max={lienzo.clase === "torre" ? 5 : 3} />
+            {b === "l" && <Calculadora granos={granos} lienzo={lienzo} />}
+            {!mediano && <div className="mt-auto">{pie}</div>}
+        </div>
+    );
+}
+
+/** Lo que vale cada grano: 100 g → semillas. */
+function Cambio({ granos, max }: { granos: GranoTipo[]; max: number }) {
     if (granos.length === 0) return <p className="text-[11px] text-white/50">Sin granos en el catálogo todavía.</p>;
     const ordenados = [...granos].sort((a, b) => b.semillasPor100g - a.semillasPor100g);
     const tope = Math.max(...ordenados.map((g) => g.semillasPor100g), 1);
@@ -199,7 +147,6 @@ function Cambio({ granos, precio, lienzo, max }: { granos: GranoTipo[]; precio: 
                         </span>
                         <span className="text-right tabular-nums">
                             <b className="font-semibold text-white">{entero(g.semillasPor100g)}</b> <span className="text-white/55">sem.</span>
-                            {precio !== null && <span className="block text-[10px] text-white/45">≈ {euros(g.semillasPor100g * precio)}</span>}
                         </span>
                     </li>
                 ))}
@@ -208,8 +155,8 @@ function Cambio({ granos, precio, lienzo, max }: { granos: GranoTipo[]; precio: 
     );
 }
 
-/** ¿Cuánto vale? — gramos de un grano en semillas y euros, al instante (sin red). */
-function Calculadora({ granos, precio, lienzo }: { granos: GranoTipo[]; precio: number | null; lienzo: LienzoB }) {
+/** ¿Cuánto vale? — gramos de un grano en semillas, al instante (sin red). */
+function Calculadora({ granos, lienzo }: { granos: GranoTipo[]; lienzo: LienzoB }) {
     const [gramos, setGramos] = useState("250");
     const [id, setId] = useState(granos[0]?.id ?? "");
     const campo = useId().replace(/:/g, "");
@@ -219,7 +166,7 @@ function Calculadora({ granos, precio, lienzo }: { granos: GranoTipo[]; precio: 
     const semillas = (n / 100) * g.semillasPor100g;
     const alto = lienzo.tactil ? "min-h-11" : "min-h-8";
     return (
-        <form className="mt-auto flex flex-col gap-1.5" onSubmit={(e) => e.preventDefault()} aria-label="¿Cuánto vale?">
+        <form className="flex flex-col gap-1.5" onSubmit={(e) => e.preventDefault()} aria-label="¿Cuánto vale?">
             <RotuloB>¿Cuánto vale?</RotuloB>
             <div className="flex flex-wrap items-center gap-1.5">
                 <label className="sr-only" htmlFor={`${campo}-gramos`}>Gramos</label>
@@ -233,7 +180,7 @@ function Calculadora({ granos, precio, lienzo }: { granos: GranoTipo[]; precio: 
                 </select>
             </div>
             <p className="rounded-[14px] px-3 py-2 text-[13px] tabular-nums text-white" style={haloB(g.color, 0.1, 0.3)} role="status">
-                = <b className="font-semibold">{entero(semillas)}</b> semillas{precio !== null && <> ≈ <b className="font-semibold">{euros(semillas * precio)}</b></>}
+                = <b className="font-semibold">{entero(semillas)}</b> semillas
             </p>
         </form>
     );

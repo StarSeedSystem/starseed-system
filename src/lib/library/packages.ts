@@ -549,6 +549,13 @@ const CORE_ROUTE_PACKAGES: LibraryPackage[] = [
     author: "StarSeed Core", sourceRepoId: "starseed-core", free: true,
     payload: { route: "/fundamento" },
   },
+  {
+    id: "app-servidores-starseed", kind: "app", name: "Servidores StarSeed",
+    description: "Simulador de la capacidad extra y opcional con Semillas: almacén, neuronas virtuales y GPU. Todavía no hay servidores y no se puede contratar nada.",
+    icon: "Server", tags: ["app", "servidores", "semillas", "nube", "simulador"], version: "1.0.0",
+    author: "StarSeed Core", sourceRepoId: "starseed-core", free: true,
+    payload: { route: "/servidores-starseed" },
+  },
   PAQUETE_TRADUCTOR,
   {
     id: "widget-panel-dashboard", kind: "widget", name: "Panel de Widgets",

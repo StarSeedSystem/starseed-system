@@ -1,5 +1,6 @@
 "use client";
 import ServersPanel from "@/components/brains/servers-panel";
+import { EnlaceServidoresStarseed } from "@/components/servidores-starseed/enlace-servidores-starseed";
 import { AccountSyncPanel } from "@/components/aurora/account-sync-panel";
 
 export default function ServidoresPage() {
@@ -27,6 +28,7 @@ export default function ServidoresPage() {
           </p>
           <ServersPanel />
         </div>
+        <EnlaceServidoresStarseed titulo="Neuronas virtuales y más potencia" />
       </div>
     </main>
   );

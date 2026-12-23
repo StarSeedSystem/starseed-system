@@ -275,6 +275,7 @@ export const DOCK_PRESETS: DockItemConfig[] = [
   { id: 'hermes-senses', label: 'Sentidos',            iconKey: 'Eye',             path: '/ai-setup?tab=senses',   color: 'amber',   enabled: false, origin: 'preset' },
   { id: 'memoria',       label: 'Memoria',             iconKey: 'HardDrive',       path: '/network/graph',         color: 'cyan',    enabled: false, origin: 'preset' },
   { id: 'servidores-apps', label: 'Servidores de Apps', iconKey: 'Boxes',          path: '/servidores-apps',       color: 'emerald', enabled: false, origin: 'preset' },
+  { id: 'servidores-starseed', label: 'Servidores StarSeed', iconKey: 'Server',    path: '/servidores-starseed',   color: 'cyan',    enabled: false, origin: 'preset' },
   // ── Medios (grupo al FINAL del dock, visible por defecto) ──
   { id: 'camara',        label: 'Cámara',              iconKey: 'Camera',          path: '/camara',                color: 'crimson', enabled: true,  origin: 'preset' },
   { id: 'galeria',       label: 'Galería',             iconKey: 'Images',          path: '/galeria',               color: 'crimson', enabled: true,  origin: 'preset' },

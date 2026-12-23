@@ -183,17 +183,17 @@ export const AVAILABLE_WIDGETS: WidgetDefinition[] = [
     // ── Economy ──
     {
         type: 'ECONOMIC_OVERVIEW', title: 'Pulso Económico',
-        description: 'Métricas de recursos: SEEDS, KARMA y flujo financiero.',
+        description: 'El valor fijo de la Semilla y cuántas semillas vale cada grano.',
         icon: <Zap className="h-5 w-5 text-emerald-400" />,
         primaryCategory: 'economia', secondaryCategories: [],
-        tags: ['seeds', 'karma', 'finanzas', 'recursos'], isPopular: true,
+        tags: ['seeds', 'semillas', 'granos', 'finanzas', 'recursos'], isPopular: true,
     },
     {
         type: 'CARTERA_STARSEED', title: 'Cartera StarSeed',
-        description: 'Semillas, granos y bolsa beta de la cuenta soberana unificada.',
+        description: 'Tus Semillas, tus granos y tus movimientos (beta).',
         icon: <Wallet className="h-5 w-5 text-lime-400" />,
         primaryCategory: 'economia', secondaryCategories: ['perfil'],
-        tags: ['cartera', 'semillas', 'granos', 'bolsa', 'mercado', 'wallet'],
+        tags: ['cartera', 'semillas', 'granos', 'movimientos', 'wallet'],
     },
     {
         type: 'CALCULATOR', title: 'Calculadora Cuántica',

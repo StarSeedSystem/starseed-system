@@ -88,7 +88,7 @@ export const WIDGET_CATEGORY_MAP: WidgetCategoryMapping[] = [
 
     // ── Economy ──
     { type: 'ECONOMIC_OVERVIEW', primaryCategory: 'economia', secondaryCategories: [], tags: ['seeds', 'karma', 'finanzas', 'recursos'], isPopular: true },
-    { type: 'CARTERA_STARSEED', primaryCategory: 'economia', secondaryCategories: ['perfil'], tags: ['cartera', 'semillas', 'granos', 'bolsa', 'mercado', 'wallet'] },
+    { type: 'CARTERA_STARSEED', primaryCategory: 'economia', secondaryCategories: ['perfil'], tags: ['cartera', 'semillas', 'granos', 'movimientos', 'wallet'] },
     { type: 'CALCULATOR', primaryCategory: 'utilidades', secondaryCategories: ['economia'], tags: ['calculadora', 'matemáticas', 'herramienta'] },
 
     // ── Productivity ──

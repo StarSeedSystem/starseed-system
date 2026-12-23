@@ -34,7 +34,7 @@ export type WidgetType =
     | 'MESSAGES'
     | 'NOTIFICATIONS'
     | 'ECONOMIC_OVERVIEW'
-    | 'CARTERA_STARSEED'      // Economía — Cartera StarSeed (cuenta soberana unificada: semillas + granos + bolsa)
+    | 'CARTERA_STARSEED'      // Economía — Cartera StarSeed (cuenta soberana unificada: semillas + granos + movimientos)
     | 'ACTIVE_PROJECTS'
     // ── Segunda generación: widgets adaptativos (kit + capa de datos) ──
     | 'AGORA_CAUSAL'          // Política — propuestas / votación causal

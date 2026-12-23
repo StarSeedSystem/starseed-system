@@ -2,17 +2,18 @@
 /**
  * Datos económicos REALES del paquete B — Ola 0929.
  *
- * Fuente: el proyecto Supabase del OS — `seed_market` y `grain_types` (lectura pública: la Bolsa
- * de la Semilla, en BETA con cotizaciones simuladas) y, con sesión, `wallets` + `economy_ledger`
+ * Fuente: el proyecto Supabase del OS — `grain_types` (catálogo público de granos) y, con sesión,
+ * `wallets` + `economy_ledger`
  * (RLS por auth.uid()). La cartera beta es de solo lectura: ninguna operación mueve valor real
- * (SOP architecture/integracion-portal-starseed-os.md). Una lectura compartida por clave para
- * Cartera, Pulso económico y Patrimonio común: en la pestaña Economía se pide UNA vez.
+ * (SOP architecture/integracion-portal-starseed-os.md). Una lectura compartida por clave:
+ * en la pestaña Economía el catálogo se pide UNA vez.
+ *
+ * La Semilla tiene un valor FIJO y no cotiza (Maggasukha, 23-12): la «Bolsa de la Semilla» simulada
+ * (`seed_market`, un precio variable en euros) se retiró de todos los widgets. No se vuelve a leer.
  */
 import { createClient } from "@/utils/supabase/client";
 
 export interface GranoTipo { id: string; nombre: string; color: string; semillasPor100g: number }
-export interface PuntoMercado { dia: string; eur: number }
-export interface DatosMercado { serie: PuntoMercado[]; granos: GranoTipo[] }
 
 export interface MovimientoCartera { tipo: string; semillas: number; nombre: string; ts: number | null }
 export interface DatosCartera {
@@ -24,7 +25,8 @@ export interface DatosCartera {
     movimientos: MovimientoCartera[];
 }
 
-export const PORTAL_FUNDACION = "https://starseed-nexus.vercel.app/#fundacion";
+/** Dónde se explica qué es la Semilla, su valor fijo y a dónde va lo recaudado. */
+export const RUTA_SEMILLAS = "/servidores-starseed";
 const GRANO_POR_DEFECTO = "#9FE870";
 
 // ── Puros ────────────────────────────────────────────────────────────────────
@@ -50,43 +52,9 @@ export function composicion(granos: Record<string, unknown> | null | undefined, 
     return filas.map((f) => ({ ...f, pct: total > 0 ? f.semillas / total : 0 })).sort((a, b) => b.semillas - a.semillas);
 }
 
-/** Valor de la cartera en € (semillas + granos convertidos) con el último precio, o null sin precio. */
-export function valorCartera(semillas: number, granos: Record<string, unknown> | null | undefined, tipos: GranoTipo[], precio: number | null): number | null {
-    if (precio === null) return null;
-    const deGranos = composicion(granos, tipos).reduce((s, f) => s + f.semillas, 0);
-    return (semillas + deGranos) * precio;
-}
-
-/** Variación % entre el último punto y el de hace `dias` puntos (o el primero si hay menos). */
-export function variacion(serie: PuntoMercado[], dias: number): number | null {
-    if (serie.length < 2) return null;
-    const fin = serie[serie.length - 1].eur;
-    const ini = serie[Math.max(0, serie.length - 1 - dias)].eur;
-    if (!ini) return null;
-    return ((fin - ini) / ini) * 100;
-}
-
-export interface Estadisticas { min: number; max: number; media: number; volatilidad: number; ultimo: number }
-
-/** Mín, máx, media y volatilidad (desviación de las variaciones diarias en %). */
-export function estadisticas(serie: PuntoMercado[]): Estadisticas | null {
-    if (serie.length === 0) return null;
-    const v = serie.map((p) => p.eur);
-    const media = v.reduce((s, x) => s + x, 0) / v.length;
-    const cambios = v.slice(1).map((x, i) => (v[i] ? ((x - v[i]) / v[i]) * 100 : 0));
-    const mc = cambios.length ? cambios.reduce((s, x) => s + x, 0) / cambios.length : 0;
-    const volatilidad = cambios.length ? Math.sqrt(cambios.reduce((s, x) => s + (x - mc) ** 2, 0) / cambios.length) : 0;
-    return { min: Math.min(...v), max: Math.max(...v), media, volatilidad, ultimo: v[v.length - 1] };
-}
-
-const EUR = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const EUR4 = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 4 });
 const ENTERO = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 0 });
 const UN_DECIMAL = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 1 });
 
-export function euros(v: number, precision: "precio" | "total" = "total"): string {
-    return `${(precision === "precio" ? EUR4 : EUR).format(v)} €`;
-}
 export function entero(v: number): string {
     return ENTERO.format(v);
 }
@@ -97,31 +65,18 @@ export function compacto(v: number): string {
     if (a >= 10_000) return `${UN_DECIMAL.format(v / 1_000)} k`;
     return ENTERO.format(v);
 }
-export function porcentaje(v: number): string {
-    return `${v > 0 ? "+" : ""}${UN_DECIMAL.format(v)} %`;
-}
-
 // ── Red ─────────────────────────────────────────────────────────────────────
 
-/** Bolsa de la Semilla (90 días) + catálogo de granos. Público. */
-export async function cargarMercado(): Promise<DatosMercado> {
-    const sb = createClient();
-    const [m, g] = await Promise.all([
-        sb.from("seed_market").select("day, seed_eur").order("day", { ascending: false }).limit(90),
-        sb.from("grain_types").select("id, name, color, seeds_per_100g").order("name"),
-    ]);
-    if (m.error && g.error) throw new Error("No se pudo leer la Bolsa de la Semilla.");
-    const serie = ((m.data as { day: string; seed_eur: unknown }[] | null) ?? [])
-        .map((r) => ({ dia: r.day, eur: Number(r.seed_eur) }))
-        .filter((p) => Number.isFinite(p.eur) && p.eur > 0)
-        .reverse();
-    const granos = ((g.data as { id: string; name: string | null; color: string | null; seeds_per_100g: unknown }[] | null) ?? []).map((r) => ({
+/** Catálogo de granos: cuántas semillas valen 100 g de cada uno. Público. */
+export async function cargarGranos(): Promise<GranoTipo[]> {
+    const { data, error } = await createClient().from("grain_types").select("id, name, color, seeds_per_100g").order("name");
+    if (error) throw new Error("No se pudo leer el catálogo de granos.");
+    return ((data as { id: string; name: string | null; color: string | null; seeds_per_100g: unknown }[] | null) ?? []).map((r) => ({
         id: r.id,
         nombre: r.name?.trim() || "Grano",
         color: /^#[0-9a-f]{6}$/i.test(r.color?.trim() ?? "") ? (r.color as string).trim() : GRANO_POR_DEFECTO,
         semillasPor100g: num(r.seeds_per_100g),
     }));
-    return { serie, granos };
 }
 
 /** Tu cartera beta (solo lectura) y tus 8 últimos movimientos. Sin sesión → vacío honesto. */

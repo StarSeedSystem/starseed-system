@@ -8,7 +8,8 @@
 // ════════════════════════════════════════════════════════════════
 
 import React from "react";
-import { Replace } from "lucide-react";
+import { Cloud, Replace } from "lucide-react";
+import { pedirDondeEjecutar } from "@/lib/servidores-starseed/abrir";
 import { cn } from "@/lib/utils";
 import type { Desktop, DesktopIcon, DesktopIconSize } from "./desktop-store";
 import type { QuickLookTab } from "./desktop-quick-look";
@@ -110,6 +111,7 @@ export function DesktopIconMenu({
     return (
         <MenuShell x={x} y={y} canvasRef={canvasRef}>
             <MenuItem icon={Replace} label="Abrir" onClick={() => run(() => onOpen(icon))} />
+            <MenuItem icon={Cloud} label="Dónde ejecutar…" onClick={() => run(() => pedirDondeEjecutar({ nombre: icon.name, abrirAqui: () => onOpen(icon) }))} />
             {onQuickLook && (
                 <MenuItem icon={Replace} label="Vista previa" onClick={() => run(() => onQuickLook(icon, "preview"))} />
             )}
