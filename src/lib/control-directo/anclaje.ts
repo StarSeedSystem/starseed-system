@@ -64,6 +64,8 @@ export interface OpcionesAnclaje {
   turno?: TurnoAnclaje;
 }
 
+export type RespuestaAnclaje = RespuestaMotor;
+
 const RELOJ: RelojAnclaje = { ahora: () => Date.now(), programar: (ms, fn) => { const t = setTimeout(fn, ms); return () => clearTimeout(t); } };
 
 export function limitesAnclaje(a: AjustesAnclaje): LimitesAnclaje {

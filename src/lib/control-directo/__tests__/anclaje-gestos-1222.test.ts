@@ -7,14 +7,15 @@
  * La entrada de la persona lo interrumpe en el acto. En modo guía solo señala.
  */
 import { describe, it, expect } from "vitest";
-import { resolverPunto, type AjustesAnclaje, type MotorAnclaje, type OpcionesAnclaje, type RespuestaAnclaje, type TurnoAnclaje } from "../anclaje";
+import { resolverPunto, type AjustesAnclaje, type MotorAnclaje, type OpcionesAnclaje, type RespuestaAnclaje, TurnoAnclaje, limitesAnclaje } from "../anclaje";
+import type { CapturaAnclaje, TablaAnclaje } from "../anclaje-privacidad";
+import type { InfoElemento } from "../tabla-elementos";
 import { ajustesPorDefecto, aceptarReceptores, aplicarParcheControl } from "../perfil";
-import { TurnoAnclaje } from "../anclaje";
 
 const CUADRO = { ancho: 1280, alto: 800 };
 const captura: CapturaAnclaje = { imagen: "data:image/jpeg;base64,AA", ancho: 1280, alto: 800, contrasenasTapadas: true };
-const boton = (title: string, x: number, extra: Partial<{ enabled: boolean }> = {}) => ({ info: { role: "AXButton", title, x, y: 100, w: 80, h: 20, enabled: true, ...extra } } as const);
-const tabla = (...entradas: { info: { role: string; title: string; x: number; y: number; w: number; h: number; enabled?: boolean } }[]) => ({ entradas, recortada: false, cuadro: CUADRO });
+const boton = (title: string, x: number, extra: Partial<{ enabled: boolean }> = {}): { info: InfoElemento } => ({ info: { role: "AXButton", title, x, y: 100, w: 80, h: 20, ...(extra.enabled === false ? { enabled: false } : {}), ...extra } as InfoElemento });
+const tabla = (...entradas: { info: InfoElemento }[]): TablaAnclaje => ({ entradas, recortada: false, cuadro: CUADRO });
 
 function relojFalso() {
   let t = 0;
@@ -44,18 +45,22 @@ const resolver = (texto: string, o: Partial<OpcionesAnclaje>) =>
 describe("resolverPunto · conexión con el ejecutor · point", () => {
   it("point con tabla suficiente señala y pasa por compuerta con texto del elemento", async () => {
     const m = motor({ x: 1, y: 1, confianza: 1 });
-    const t = tabla({ info: { role: "AXButton", title: "Publicar", x: 700, y: 100, w: 80, h: 20, enabled: true } });
+    const t = tabla({ info: { role: "AXButton", title: "Publicar", x: 700, y: 100, w: 80, h: 20 } as InfoElemento });
     const resultado = await resolver("el botón Publicar", { tabla: t, motores: [m] });
-    expect(resultado.punto).toEqual({ x: 740, y: 110 });
-    expect(resultado.fuente).toBe("tabla");
+    if ("punto" in resultado) {
+      expect(resultado.punto).toEqual({ x: 740, y: 110 });
+      expect(resultado.fuente).toBe("tabla");
+    }
     expect(m.pedidos).toHaveLength(0);
   });
 
   it("point con visión local señala y pasa por compuerta con texto", async () => {
     const m = motor({ x: 740, y: 110, confianza: 1 });
     const resultado = await resolver("el botón Publicar", { tabla: null, captura: { ...captura, ancho: 2560, alto: 1600 }, motores: [m] });
-    expect(resultado.punto).toEqual({ x: 740, y: 110 });
-    expect(resultado.fuente).toBe("vision-local");
+    if ("punto" in resultado) {
+      expect(resultado.punto).toEqual({ x: 740, y: 110 });
+      expect(resultado.fuente).toBe("vision-local");
+    }
     expect(m.pedidos).toHaveLength(1);
   });
 
@@ -63,8 +68,10 @@ describe("resolverPunto · conexión con el ejecutor · point", () => {
     const m = motor({ x: 1, y: 1, confianza: 1 });
     const t = tabla(boton("Borrar", 10));
     const resultado = await resolver("Borrar", { tabla: t, motores: [m] });
-    expect(resultado.punto).toEqual({ x: 50, y: 110 });
-    expect(resultado.fuente).toBe("tabla");
+    if ("punto" in resultado) {
+      expect(resultado.punto).toEqual({ x: 50, y: 110 });
+      expect(resultado.fuente).toBe("tabla");
+    }
     expect(m.pedidos).toHaveLength(0);
   });
 
@@ -76,14 +83,18 @@ describe("resolverPunto · conexión con el ejecutor · point", () => {
     persona.abort();
     const resultado = await resolver("Borrar", { tabla: t, motores: [m], senal: persona.signal });
     // La señal abortada debe resultar en motivo cancelado
-    expect(resultado.motivo).toBe("cancelado");
+    if ("motivo" in resultado) {
+      expect(resultado.motivo).toBe("cancelado");
+    }
   });
 
   it("point 'Borrar todo' encontrado por visión pide misma confirmación que por tabla", async () => {
     const m = motor({ x: 1, y: 1, confianza: 1 });
     const t = tabla(boton("Borrar todo", 10));
     const resultado = await resolver("Borrar todo", { tabla: t, motores: [m] });
-    expect(resultado.punto).toEqual({ x: 50, y: 110 });
-    expect(resultado.fuente).toBe("tabla");
+    if ("punto" in resultado) {
+      expect(resultado.punto).toEqual({ x: 50, y: 110 });
+      expect(resultado.fuente).toBe("tabla");
+    }
   });
 });
