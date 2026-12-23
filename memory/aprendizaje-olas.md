@@ -9809,3 +9809,37 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `PRM1221B` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/PRM1221B conservada
 - `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
 - `FVO1221F` — otra cosa: continúa como FVO1221Fb desde la rama nube-ola/51127779458/ola/FVO1221F (traer_nube)
+
+## 2026-12-22 18:18 · auto-1222-155644
+
+**Lo que se pidió.** Publicar
+
+**Resultado.** 4 de 24 integradas. 20 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 18 tareas se fueron por lo mismo — otra cosa (FGU1221D, FDI1221D, NEN1222E, NEN1222H, NEN1222B, FPR1221G). Es 75 % de la ola.
+- 2 tareas se fueron por lo mismo — la revisión lo rechazó (NEN1222I, NEN1222A). Es 8 % de la ola.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 2 tareas.
+- claude/opus integró 3 tareas sin fallar una.
+
+**Lo que quedó fuera, una por una:**
+- `FGU1221D` — otra cosa: prestada al carril en la nube (claude-opus-5-6)
+- `FDI1221D` — otra cosa: reasignada a la nube 20261222
+- `NEN1222E` — otra cosa: prestada al carril en la nube (claude-opus-5-6)
+- `NEN1222H` — otra cosa: reasignada a la nube 20261222
+- `NEN1222B` — otra cosa: prestada al carril en la nube (claude-opus-5-6)
+- `FPR1221G` — otra cosa: prestada al carril en la nube (sonnet)
+- `FRE1221F` — otra cosa: prestada al carril en la nube (sonnet)
+- `IMG-diaria-unificar-los-tres-motores-de-perm` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/img-diaria-unificar-los-tres-motores-de-perm.json
+- `IMG-diaria-watchdog-de-dream-multi-proveedor` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/img-diaria-watchdog-de-dream-multi-proveedor.json
+- `NEN1222J` — otra cosa: reasignada a la nube 20261222
+- `FFP1222A` — otra cosa: reasignada a la nube 20261222
+- `REAPLICAR-20261222-173709` — otra cosa: revisor: es la misma tarea que REAPLICAR-20261220-183708 (mismo título y archivos): se queda REAPLICAR-20261220-183708
+- `NEN1222I` — la revisión lo rechazó: la nube la integró en su rama nube/51189418335 (e2542e458 · revisión ok): traer_nube la trae a main con sus puertas; no se vuelve a mandar
+- `NEN1222A` — la revisión lo rechazó: la nube la integró en su rama nube/51189418335 (0246a1e9b · revisión ok): traer_nube la trae a main con sus puertas; no se vuelve a mandar
+- `ENT-agentes-reimaginada-agentes-referenci-43e6e3-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-reimaginada-agentes-referencias-diseno-agente-43e6e3-v2.json
+- `ENT-agentes-referencias-diseno-agentes-re-ae7614-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-ae7614-v1.json
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+- `A5DA7C9DC` — otra cosa: prestada al carril en la nube (sonnet)
+- `FFL1222A` — otra cosa: prestada al carril en la nube (claude-opus-5-6)
+- `FFV1222B` — otra cosa: reasignada a la nube 20261222
