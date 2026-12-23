@@ -58,5 +58,6 @@ son de ejemplo y lo dicen.
 - Fases 4 a 8: medidor real, almacén, neuronas, ejecución y compras. Antes de vender: revisión legal y fiscal.
 - Las tesorerías de grupo aún no están en la base: la cartera es solo de personas.
 - Al cerrarse mal un trabajo, su reserva queda abierta hasta que alguien la liquide: lo hará el medidor de la fase 4.
-- El widget «Cartera» del panel tiene una «Bolsa de la Semilla» simulada con precio variable en euros. Contradice el valor
-  fijo que no se cambia por dinero. No se ha tocado: hay que decidir si se retira o cambia de nombre.
+- Hecho el 23-12, con el sí de Maggasukha: retirada la «Bolsa de la Semilla» simulada (precio variable en euros, curva y
+  variación) de «Cartera», «Pulso económico» y los avisos del exocórtex. Ningún widget lee `seed_market`; la tabla sigue en la
+  base, sin uso en el OS. El portal Nexus es otro repositorio y no se ha tocado.

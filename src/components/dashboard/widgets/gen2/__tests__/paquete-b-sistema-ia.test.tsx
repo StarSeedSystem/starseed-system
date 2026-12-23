@@ -91,7 +91,7 @@ beforeEach(() => {
         proposal_votes: [],
         vote_delegations: [{ id: "d1", delegator_user: "u1", delegate_user: "ana", topic: "global", created_at: new Date(T0 - 80 * 24 * H).toISOString(), expires_at: new Date(T0 + 30 * H).toISOString() }],
         profiles: [{ user_id: "ana", display_name: "Ana", handle: "ana", avatar_url: null, id: "pf1" }],
-        seed_market: [], grain_types: [], badges: [], profile_badges: [],
+        grain_types: [], badges: [], profile_badges: [],
     };
 });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
@@ -126,8 +126,8 @@ describe("Córtex (puros)", () => {
     it("deriva avisos reales y ordena por urgencia", () => {
         const agora = { uid: "u1", propuestas: [normalizarPropuesta(tablas.proposals[0] as any, [], "u1")] };
         const delegacion = { uid: "u1", dadas: [{ id: "d1", tema: "global", temaEtiqueta: "Toda la red", delegado: { id: "ana", nombre: "Ana", handle: "ana", avatar: null }, creada: T0 - 80 * 24 * H, caduca: T0 + 30 * H }], recibidas: [], totalRecibidas: 0 };
-        const avisos = avisosCortex({ agora, delegacion, mercado: { serie: [{ dia: "a", eur: 1 }, { dia: "b", eur: 1.1 }], granos: [] } }, T0);
-        expect(avisos.map((a) => a.tipo)).toEqual(["voto", "delegacion", "mercado"]);
+        const avisos = avisosCortex({ agora, delegacion }, T0);
+        expect(avisos.map((a) => a.tipo)).toEqual(["voto", "delegacion"]);
         expect(avisos[0].prioridad).toBe(0);
         expect(avisosCortex({}, T0)).toEqual([]);
     });

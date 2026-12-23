@@ -2,16 +2,14 @@
  * Lo que tu exocórtex ve ahora (paquete B · Ola 0929) — PURO.
  *
  * Avisos DERIVADOS de datos reales que el paquete ya lee (y comparte por caché): votaciones que
- * te faltan, delegaciones a punto de caducar, la Semilla moviéndose y el mérito pendiente de aval.
+ * te faltan, delegaciones a punto de caducar y el mérito pendiente de aval.
  * Nada inventado: sin datos, sin avisos («todo en calma»).
  */
 import type { DatosAgora, DatosDelegacion } from "./datos-civicos";
 import { duracionCorta, resumenCivico, tiempoDe } from "./datos-civicos";
-import type { DatosMercado } from "./datos-economia";
-import { variacion } from "./datos-economia";
 import type { DatosMerito } from "./datos-merito";
 
-export type TipoAviso = "voto" | "delegacion" | "mercado" | "merito";
+export type TipoAviso = "voto" | "delegacion" | "merito";
 
 export interface AvisoCortex {
     id: string;
@@ -25,7 +23,7 @@ export interface AvisoCortex {
     accion?: string;
 }
 
-export function avisosCortex(f: { agora?: DatosAgora | null; delegacion?: DatosDelegacion | null; mercado?: DatosMercado | null; merito?: DatosMerito | null }, ahora: number): AvisoCortex[] {
+export function avisosCortex(f: { agora?: DatosAgora | null; delegacion?: DatosDelegacion | null; merito?: DatosMerito | null }, ahora: number): AvisoCortex[] {
     const out: AvisoCortex[] = [];
     if (f.agora) {
         const r = resumenCivico(f.agora.propuestas, ahora);
@@ -57,18 +55,6 @@ export function avisosCortex(f: { agora?: DatosAgora | null; delegacion?: DatosD
                     accion: "Renovar o dejar",
                 });
             }
-        }
-    }
-    if (f.mercado) {
-        const v = variacion(f.mercado.serie, 7);
-        if (v !== null && Math.abs(v) >= 3) {
-            out.push({
-                id: "mercado:semana",
-                tipo: "mercado",
-                prioridad: 3,
-                texto: `La Semilla ${v > 0 ? "sube" : "baja"} un ${Math.abs(v).toLocaleString("es-ES", { maximumFractionDigits: 1 })} % esta semana`,
-                detalle: "Bolsa de la Semilla (beta simulada): lo ves en la pestaña Economía.",
-            });
         }
     }
     if (f.merito && f.merito.uid) {

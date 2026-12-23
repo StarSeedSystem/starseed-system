@@ -5,8 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // ════════════════════════════════════════════════════════════════
 // Paquete B · familia económica (Ola 0929): Cartera y Pulso económico con
-// la Bolsa de la Semilla y la cartera REALES (Supabase simulado aquí), una
-// sola lectura compartida, un diseño por tamaño y la beta dicha en voz alta.
+// la cartera y el catálogo de granos REALES (Supabase simulado aquí), una sola
+// lectura compartida, un diseño por tamaño, la beta dicha y sin precio variable.
 // ════════════════════════════════════════════════════════════════
 
 if (typeof window !== "undefined" && !window.matchMedia) {
@@ -51,14 +51,12 @@ import { ESPACIADO_MARCO } from "@/components/widgets-libres/marco-unificado";
 import { disenoDe } from "@/components/widgets-libres/familias/comun";
 import type { ClaseTamano } from "@/lib/widgets/forma/tamanos";
 import { __reiniciarCacheB } from "../_paquete-b/cache-compartida";
-import { compacto, composicion, estadisticas, gramosDe, valorCartera, variacion } from "../_paquete-b/datos-economia";
+import { compacto, composicion, gramosDe } from "../_paquete-b/datos-economia";
 import { CarteraStarseedWidget } from "../../cartera-starseed";
 import { EconomicOverviewWidget } from "../../economic-overview-widget";
 
-const dia = (i: number) => `2026-09-${String(i).padStart(2, "0")}`;
 function semilla() {
     tablas = {
-        seed_market: Array.from({ length: 28 }, (_, i) => ({ day: dia(28 - i), seed_eur: 1 + (28 - i) * 0.01 })),
         grain_types: [
             { id: "cafe", name: "Café", color: "#b45309", seeds_per_100g: 12 },
             { id: "cacao", name: "Cacao", color: "#7c2d12", seeds_per_100g: 20 },
@@ -94,19 +92,20 @@ describe("datos económicos (puros)", () => {
         expect(c.map((f) => f.grano.id)).toEqual(["cafe", "cacao"]);
         expect(c[0].semillas).toBe(24);
         expect(c[0].pct + c[1].pct).toBeCloseTo(1, 6);
-        expect(valorCartera(100, { cafe: 100 }, granos, 2)).toBe(224);
-        expect(valorCartera(100, {}, granos, null)).toBeNull();
     });
-    it("variación, estadísticas y formato compacto", () => {
-        const serie = [1, 1.1, 1.21].map((eur, i) => ({ dia: dia(i + 1), eur }));
-        expect(variacion(serie, 1)).toBeCloseTo(10, 6);
-        expect(variacion(serie, 30)).toBeCloseTo(21, 6);
-        const e = estadisticas(serie)!;
-        expect(e.min).toBe(1);
-        expect(e.max).toBe(1.21);
-        expect(e.volatilidad).toBeCloseTo(0, 6);
+    it("formato compacto", () => {
         expect(compacto(12_345)).toBe("12,3 k");
         expect(compacto(980)).toBe("980");
+    });
+});
+
+describe("La Semilla no cotiza", () => {
+    it.each(["micro", "s", "m", "l", "xl", "panoramico", "torre"] as ClaseTamano[])("en %s no hay euros, curva ni bolsa, y no se lee `seed_market`", async (clase) => {
+        const { container } = render(enMarco(clase, <><CarteraStarseedWidget /><EconomicOverviewWidget /></>));
+        await waitFor(() => expect(screen.getAllByText(/^1500$|^1\.500$/).length).toBeGreaterThan(0));
+        await waitFor(() => expect(pedidas).toContain("grain_types"));
+        expect(container.innerHTML).not.toMatch(/€|bolsa|cotiza a|precio/i);
+        expect(pedidas).not.toContain("seed_market");
     });
 });
 
@@ -122,16 +121,22 @@ describe("Cartera StarSeed", () => {
         expect(screen.getByRole("img", { name: /Composición: Café/ })).toBeInTheDocument();
         expect(screen.getAllByLabelText(/Beta simulada/).length).toBeGreaterThan(0);
     });
-    it("la bolsa se pide UNA vez aunque Cartera y Pulso estén juntos", async () => {
+    it("el catálogo de granos se pide UNA vez aunque Cartera y Pulso estén juntos", async () => {
         render(enMarco("m", <><CarteraStarseedWidget /><EconomicOverviewWidget /></>));
-        await waitFor(() => expect(screen.getAllByText(/Beta simulada/).length).toBeGreaterThan(0));
-        expect(pedidas.filter((t) => t === "seed_market")).toHaveLength(1);
+        expect(await screen.findByRole("list", { name: "Cambio de los granos" })).toBeInTheDocument();
+        expect(pedidas.filter((t) => t === "grain_types")).toHaveLength(1);
     });
-    it("sin sesión: la bolsa pública y «Entra para ver tu cartera»", async () => {
+    it("sin sesión: qué son y «Entra para ver tu cartera»", async () => {
         sesion = { uid: null, ready: true };
         render(enMarco("m", <CarteraStarseedWidget />));
         expect((await screen.findByText("Entra para ver tu cartera")).closest("a")).toHaveAttribute("href", "/login");
-        expect(screen.getByText("La Semilla hoy")).toBeInTheDocument();
+        expect(screen.getByText(/no se cambian por dinero/)).toBeInTheDocument();
+    });
+    it("si falla el catálogo de granos, el saldo se ve igual y se dice", async () => {
+        fallar = new Set(["grain_types"]);
+        render(enMarco("l", <CarteraStarseedWidget />));
+        expect(await screen.findByText("No se pudo leer el catálogo de granos.")).toBeInTheDocument();
+        expect(screen.getByText(/^1500$|^1\.500$/)).toBeInTheDocument();
     });
     it("cartera vacía: existe a 0 y se dice cómo se abre", async () => {
         tablas.wallets = [];
@@ -141,34 +146,34 @@ describe("Cartera StarSeed", () => {
         expect(screen.getByText("Sin movimientos todavía.")).toBeInTheDocument();
     });
     it("error honesto si no se puede leer nada", async () => {
-        fallar = new Set(["seed_market", "grain_types", "wallets", "economy_ledger"]);
+        fallar = new Set(["grain_types", "wallets", "economy_ledger"]);
         render(enMarco("m", <CarteraStarseedWidget />));
         expect(await screen.findByRole("button", { name: /Reintentar/ })).toBeInTheDocument();
     });
 });
 
 describe("Pulso económico", () => {
-    it.each(["micro", "s", "m", "l", "xl", "panoramico", "torre"] as ClaseTamano[])("muestra el precio real de la Semilla en %s", async (clase) => {
+    it.each(["micro", "s", "m", "l", "xl", "panoramico", "torre"] as ClaseTamano[])("dice el valor fijo de la Semilla en %s", async (clase) => {
         render(enMarco(clase, <EconomicOverviewWidget />));
-        await waitFor(() => expect(screen.getAllByText(/1,28/).length).toBeGreaterThan(0));
+        await waitFor(() => expect(screen.getAllByText(/= 1 USD/).length).toBeGreaterThan(0));
     });
-    it("en xl la calculadora convierte gramos en semillas y euros", async () => {
+    it("en xl la calculadora convierte gramos en semillas", async () => {
         render(enMarco("xl", <EconomicOverviewWidget />));
         const gramos = await screen.findByLabelText("Gramos");
         fireEvent.change(gramos, { target: { value: "500" } });
-        expect(screen.getByRole("status")).toHaveTextContent("= 60 semillas");
+        expect(screen.getByRole("status")).toHaveTextContent(/^= 60 semillas$/);
         fireEvent.change(screen.getByLabelText("Grano"), { target: { value: "cacao" } });
-        expect(screen.getByRole("status")).toHaveTextContent("= 100 semillas");
+        expect(screen.getByRole("status")).toHaveTextContent(/^= 100 semillas$/);
     });
-    it("en l cambia de periodo", async () => {
-        render(enMarco("l", <EconomicOverviewWidget />));
-        fireEvent.click(await screen.findByRole("radio", { name: "7 d" }));
-        expect(screen.getByRole("radio", { name: "7 d" })).toHaveAttribute("aria-checked", "true");
-    });
-    it("vacío honesto sin cotizaciones ni granos", async () => {
-        tablas.seed_market = [];
+    it("catálogo vacío: se dice, y el valor fijo sigue", async () => {
         tablas.grain_types = [];
         render(enMarco("m", <EconomicOverviewWidget />));
-        expect(await screen.findByText("La Bolsa aún no tiene cotizaciones")).toBeInTheDocument();
+        expect(await screen.findByText("Sin granos en el catálogo todavía.")).toBeInTheDocument();
+        expect(screen.getByText(/= 1 USD/)).toBeInTheDocument();
+    });
+    it("error con reintento si no se lee el catálogo", async () => {
+        fallar = new Set(["grain_types"]);
+        render(enMarco("m", <EconomicOverviewWidget />));
+        expect(await screen.findByRole("button", { name: /Reintentar/ })).toBeInTheDocument();
     });
 });

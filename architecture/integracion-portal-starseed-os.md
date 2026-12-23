@@ -115,6 +115,10 @@ El dock Trinity (Anchor/`OmniDock`) desbordaba en pantallas ≤480px: 11 botones
 | `wallets` (user_id, semillas int, granos jsonb por tipo) | RLS `auth.uid()` | Saldo de Semillas (contador grande, verde) y gramos por tipo de grano |
 | `economy_ledger` (user_id, kind, seeds, granos jsonb, name, ts) | RLS `auth.uid()` | Mini-lista de los últimos 6 movimientos (kind + name + ±semillas) |
 
+> **23-12-2026 · Sustituido en parte:** la Semilla tiene un valor fijo y no cotiza. La bolsa simulada (`seed_market`, sparkline, delta
+> y euros) se retiró de la Cartera y de «Pulso económico»; lo que sigue describe la v1. Manda
+> `architecture/servidores-starseed-semillas-1223.md`.
+
 ### Estados
 - **Cargando:** skeleton con pulso (bloques `bg-muted` animados).
 - **Error:** mensaje + botón "Reintentar" (relanza la carga completa).

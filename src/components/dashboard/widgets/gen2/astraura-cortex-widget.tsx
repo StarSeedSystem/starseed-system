@@ -20,20 +20,19 @@
 // ════════════════════════════════════════════════════════════════
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { BrainCircuit, Vote, Network, Sprout, Award, MessageCircle, X, type LucideIcon } from "lucide-react";
+import { BrainCircuit, Vote, Network, Award, MessageCircle, X, type LucideIcon } from "lucide-react";
 import { WidgetShell, WidgetErrorState, WidgetSkeleton, useMarcoUnificado, type ElementSize } from "../../kit";
 import { useCurrentUid } from "@/lib/widget-data/os-live";
 import { cn } from "@/lib/utils";
 import { useDatoCompartido } from "./_paquete-b/cache-compartida";
 import { cargarAgora, cargarDelegaciones, type DatosAgora, type DatosDelegacion } from "./_paquete-b/datos-civicos";
-import { cargarMercado, type DatosMercado } from "./_paquete-b/datos-economia";
 import { cargarMerito, type DatosMerito } from "./_paquete-b/datos-merito";
 import { avisosCortex, type AvisoCortex, type TipoAviso } from "./_paquete-b/cortex";
 import { AccionB, GlifoMicroB, RaizB, RotuloB, estilosB, tintaB, useAhoraB, useLienzoB, useVisibleB, type LienzoB } from "./_paquete-b/piezas-b";
 
 const FAMILIA = { acento: "#22d3ee", acento2: "#7c5cff" };
-const ICONO: Record<TipoAviso, LucideIcon> = { voto: Vote, delegacion: Network, mercado: Sprout, merito: Award };
-const COLOR: Record<TipoAviso, string> = { voto: "#ff5c7a", delegacion: "#23d5ab", mercado: "#10b981", merito: "#a78bfa" };
+const ICONO: Record<TipoAviso, LucideIcon> = { voto: Vote, delegacion: Network, merito: Award };
+const COLOR: Record<TipoAviso, string> = { voto: "#ff5c7a", delegacion: "#23d5ab", merito: "#a78bfa" };
 
 /** Valores REALES abreviados de los 5 sistemas de la neurona (A149). */
 interface Sistemas { llm: string; astraura: string; voz: string; cerebro: string; senales: string }
@@ -90,19 +89,18 @@ export function AstrauraCortexWidget() {
     const cM = useCallback(() => cargarMerito(uid), [uid]);
     const agora = useDatoCompartido<DatosAgora>(ready ? `agora.v1.${u}` : null, cA);
     const delegacion = useDatoCompartido<DatosDelegacion>(ready ? `delegacion.v1.${u}` : null, cD, { ttlMs: 15 * 60_000 });
-    const mercado = useDatoCompartido<DatosMercado>("mercado.v1", cargarMercado);
     const merito = useDatoCompartido<DatosMerito>(ready ? `merito.v1.${u}` : null, cM, { ttlMs: 30 * 60_000 });
     const sistemas = useSistemas();
-    const fuentes = [agora, delegacion, mercado, merito];
+    const fuentes = [agora, delegacion, merito];
     const cargando = fuentes.every((f) => f.estado === "cargando");
     const fallo = fuentes.every((f) => f.estado === "error");
-    const recargar = useCallback(() => { agora.recargar(); delegacion.recargar(); mercado.recargar(); merito.recargar(); }, [agora, delegacion, mercado, merito]);
+    const recargar = useCallback(() => { agora.recargar(); delegacion.recargar(); merito.recargar(); }, [agora, delegacion, merito]);
 
     return (
         <WidgetShell title="Córtex Astraura" subtitle="Tu exocórtex" icon={BrainCircuit} bare={marco?.base === "micro"}>
             {(size) => (
                 <Cuerpo size={size} cargando={cargando} fallo={fallo} recargar={recargar} sistemas={sistemas}
-                    datos={{ agora: agora.dato, delegacion: delegacion.dato, mercado: mercado.dato, merito: merito.dato }} />
+                    datos={{ agora: agora.dato, delegacion: delegacion.dato, merito: merito.dato }} />
             )}
         </WidgetShell>
     );
