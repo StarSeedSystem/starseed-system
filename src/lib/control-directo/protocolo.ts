@@ -382,6 +382,13 @@ export function leerMensaje(dato: unknown): ResultadoLectura {
     "error",
     "wire.gate",
     "wire.sink",
+    "stop",
+    "set_mode",
+    "observe",
+    "task_status",
+    "tasks",
+    "point",
+    "decide",
   ];
   if (!tiposValidos.includes(tipo as TipoMensajeProtocolo)) {
     return {
