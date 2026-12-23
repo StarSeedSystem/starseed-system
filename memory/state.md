@@ -4730,3 +4730,4 @@ su palabra. Contrato: `architecture/reparto-modelos-malla-1222.md` §7 y §8.
 ### Pendiente / Próximos pasos
 - Necesita versión nueva de la app (la aprueba Maggasukha). Probar en Mac, Windows, Android y el guion del nodo en un Linux real.
 - Sin aprobar: red privada entre nodos y VPN de todo el aparato.
+- (23-12, rama `claude/boxcraft-1223`) CMP1223B. BoxCraft (storytold/boxcraft) en la Librería y conectado a la app de escritorio: instala un sistema desde una .iso y lo conserva, y recibe máquinas exportadas (.ova, .ovf). QEMU abre además discos de VirtualBox e Hyper-V (.vdi, .vhd). BoxCraft no publica instaladores todavía: se compila con Rust. Es nativo: pide versión nueva de la app.

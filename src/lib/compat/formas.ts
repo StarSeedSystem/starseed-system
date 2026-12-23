@@ -30,6 +30,10 @@ const POR_EXTENSION: Record<string, ClasePrograma> = {
   iso: "imagen-sistema",
   img: "imagen-sistema",
   qcow2: "imagen-sistema",
+  vdi: "imagen-sistema",
+  vhd: "imagen-sistema",
+  ova: "imagen-sistema",
+  ovf: "imagen-sistema",
 };
 
 const POR_MIME: Record<string, ClasePrograma> = {
@@ -45,6 +49,9 @@ const POR_MIME: Record<string, ClasePrograma> = {
   "application/x-iso9660-image": "imagen-sistema",
   "application/x-cd-image": "imagen-sistema",
   "application/x-qemu-disk": "imagen-sistema",
+  "application/x-vdi-disk": "imagen-sistema",
+  "application/x-vhd-disk": "imagen-sistema",
+  "application/ovf": "imagen-sistema",
 };
 
 /** Clase del archivo por su extensión y, si no la tiene, por su tipo. null = no es un programa que conozcamos. */
@@ -145,11 +152,21 @@ const QEMU: Partial<Record<SistemaCompat, MotorNativo>> = {
   },
 };
 
+const BOXCRAFT: MotorNativo = {
+  id: "boxcraft", titulo: "Máquina virtual (BoxCraft)",
+  listo: "Instala el sistema en una máquina virtual y conserva lo que hagas dentro. No arranca nada hasta que tú lo digas.",
+  instalar: "Para instalar un sistema y conservarlo. BoxCraft es libre, pero aún no tiene instalador: hay que compilarlo con Rust.",
+  enlace: "https://github.com/storytold/boxcraft#quick-start",
+  orden: "cargo install --locked --git https://github.com/storytold/boxcraft boxcraft",
+};
+
 /** Una app que se instala aparte: StarSeed OS la recomienda, y el archivo se abre desde ella. */
 function appAparte(motor: IdMotor, titulo: string, motivo: string, enlace: string): FormaDeAbrir {
   return { motor, titulo, estado: "instalable", motivo: `${motivo} Se instala aparte y el archivo se abre desde ella.`, enlace };
 }
 
+const MAQUINA_EXPORTADA = /\.(ova|ovf)$/i;
+const PARA_UTM = /\.(iso|img|qcow2)$/i;
 const UTM_SE = "https://apps.apple.com/app/utm-se-retro-pc-emulator/id1564628856";
 
 function nativo(m: MotorNativo | undefined, instalados: ReadonlySet<string>): FormaDeAbrir[] {
@@ -239,16 +256,19 @@ export function planificarFormas(p: PeticionFormas): FormaDeAbrir[] {
       formas.push(noPosible("Las apps de iPhone solo se instalan desde la tienda de Apple y en sus aparatos."));
       break;
     case "imagen-sistema":
+      // Lo que recibe cada motor: QEMU, discos e instaladores; BoxCraft, instaladores y máquinas exportadas.
       if (QEMU[p.sistema]) {
-        formas.push(...nativo(QEMU[p.sistema], instalados));
-        if (p.sistema === "macos" && !instalados.has("qemu")) {
+        if (!MAQUINA_EXPORTADA.test(p.nombre)) formas.push(...nativo(QEMU[p.sistema], instalados));
+        if (PARA_UTM.test(p.nombre) && p.sistema === "macos" && !instalados.has("qemu")) {
           formas.push(appAparte("utm", "UTM", "App libre con ventanas y botones para crear ordenadores simulados.", "https://github.com/utmapp/UTM/releases"));
         }
-      } else if (p.sistema === "ios") {
+        if (/\.iso$/i.test(p.nombre) || MAQUINA_EXPORTADA.test(p.nombre)) formas.push(...nativo(BOXCRAFT, instalados));
+      } else if (p.sistema === "ios" && PARA_UTM.test(p.nombre)) {
         formas.push(appAparte("utm", "UTM SE", "App libre que simula un ordenador. Va lenta: sirve para sistemas ligeros o antiguos.", UTM_SE));
       } else {
         formas.push(noPosible(p.sistema === "android"
           ? "En Android StarSeed OS aún no arranca sistemas enteros: ábrelo en un ordenador con la app."
+          : p.sistema === "ios" ? "En iPhone y iPad no se abre esta clase de máquina: ábrela en un ordenador con la app."
           : "El navegador no puede arrancar un sistema entero: usa la app de StarSeed OS en un ordenador."));
       }
       break;

@@ -20,9 +20,10 @@ pub enum Motor {
     Wine,
     Waydroid,
     Qemu,
+    Boxcraft,
 }
 
-pub const MOTORES: [Motor; 7] = [
+pub const MOTORES: [Motor; 8] = [
     Motor::ContenedorApple,
     Motor::ContenedorWindows,
     Motor::Podman,
@@ -30,6 +31,7 @@ pub const MOTORES: [Motor; 7] = [
     Motor::Wine,
     Motor::Waydroid,
     Motor::Qemu,
+    Motor::Boxcraft,
 ];
 
 impl Motor {
@@ -42,6 +44,7 @@ impl Motor {
             Motor::Wine => "wine",
             Motor::Waydroid => "waydroid",
             Motor::Qemu => "qemu",
+            Motor::Boxcraft => "boxcraft",
         }
     }
 
@@ -49,7 +52,8 @@ impl Motor {
         MOTORES.into_iter().find(|m| m.id() == id)
     }
 
-    /// Rutas fijas donde se instala, por sistema. Vacío = ese motor no existe en ese sistema.
+    /// Rutas fijas donde se instala, por sistema («~/» es la carpeta personal). Vacío = ese motor no existe en ese
+    /// sistema.
     pub fn rutas(self, sistema: &str) -> &'static [&'static str] {
         match (self, sistema) {
             (Motor::ContenedorApple, "macos") => &["/usr/local/bin/container", "/opt/homebrew/bin/container"],
@@ -70,6 +74,10 @@ impl Motor {
             (Motor::Qemu, "macos") => &["/opt/homebrew/bin/qemu-system-x86_64", "/usr/local/bin/qemu-system-x86_64"],
             (Motor::Qemu, "linux") => &["/usr/bin/qemu-system-x86_64", "/usr/local/bin/qemu-system-x86_64"],
             (Motor::Qemu, "windows") => &["C:\\Program Files\\qemu\\qemu-system-x86_64.exe"],
+            // Las de `~/.cargo` son las de quien lo compila: BoxCraft aún no publica instaladores.
+            (Motor::Boxcraft, "macos") => &["/Applications/BoxCraft.app/Contents/MacOS/boxcraft", "~/.cargo/bin/boxcraft"],
+            (Motor::Boxcraft, "linux") => &["/usr/bin/boxcraft", "/usr/local/bin/boxcraft", "~/.cargo/bin/boxcraft"],
+            (Motor::Boxcraft, "windows") => &["C:\\Program Files\\BoxCraft\\boxcraft.exe", "~/.cargo/bin/boxcraft.exe"],
             _ => &[],
         }
     }
@@ -85,15 +93,22 @@ impl Motor {
     }
 
     /// ¿Abre el archivo donde está, en vez de una copia? Una imagen de sistema pesa varios GB: QEMU la usa solo
-    /// para leer y lo que cambie dentro se descarta al cerrar.
+    /// para leer y lo que cambie dentro se descarta al cerrar; BoxCraft instala en un disco nuevo y no la toca.
     pub fn sin_copia(self) -> bool {
-        self == Motor::Qemu
+        matches!(self, Motor::Qemu | Motor::Boxcraft)
     }
 }
 
-/// El primer sitio donde está instalado (`existe` se inyecta para probarlo).
-pub fn buscar(motor: Motor, sistema: &str, existe: impl Fn(&Path) -> bool) -> Option<PathBuf> {
-    motor.rutas(sistema).iter().map(PathBuf::from).find(|p| existe(p))
+/// El primer sitio donde está instalado (`casa`, la carpeta personal, y `existe` se inyectan para probarlo).
+pub fn buscar(motor: Motor, sistema: &str, casa: Option<&Path>, existe: impl Fn(&Path) -> bool) -> Option<PathBuf> {
+    motor
+        .rutas(sistema)
+        .iter()
+        .filter_map(|r| match r.strip_prefix("~/") {
+            Some(resto) => casa.map(|c| c.join(resto)),
+            None => Some(PathBuf::from(r)),
+        })
+        .find(|p| existe(p))
 }
 
 /// Nombre con el que se copia el archivo a la carpeta de intercambio: sin rutas, sin guion delante (se tomaría
@@ -132,6 +147,8 @@ pub fn arquitectura_elf(b: &[u8]) -> Option<&'static str> {
     }
 }
 
+const DEPENDE: &str = "Esta imagen depende de otro archivo del aparato y no se abre por seguridad.";
+
 /// El archivo de imagen tal y como lo entiende QEMU. Lleva siempre el formato escrito: si QEMU lo adivinara, una
 /// imagen podría hacerse pasar por otro formato y señalar a otros archivos del aparato.
 fn unidad_qemu(ruta: &str, cabecera: &[u8]) -> Result<String, String> {
@@ -142,14 +159,27 @@ fn unidad_qemu(ruta: &str, cabecera: &[u8]) -> Result<String, String> {
     if termina(ruta, ".img") {
         return Ok(format!("file={archivo},format=raw,snapshot=on"));
     }
+    // Discos de VirtualBox y de Hyper-V: solo los que no dependen de otro disco.
+    if termina(ruta, ".vdi") && cabecera.len() >= 80 && cabecera[64..68] == [0x7f, 0x10, 0xda, 0xbe] {
+        return match cabecera[76] {
+            1 | 2 => Ok(format!("file={archivo},format=vdi,snapshot=on")),
+            _ => Err(DEPENDE.into()),
+        };
+    }
+    if termina(ruta, ".vhd") && cabecera.len() >= 64 && cabecera.starts_with(b"conectix") {
+        return match cabecera[63] {
+            3 => Ok(format!("file={archivo},format=vpc,snapshot=on")),
+            _ => Err(DEPENDE.into()),
+        };
+    }
     if !(termina(ruta, ".qcow2") && cabecera.len() >= 72 && cabecera.starts_with(b"QFI\xfb")) {
-        return Err("QEMU solo abre imágenes de sistema (.iso, .img y .qcow2).".into());
+        return Err("QEMU solo abre imágenes de sistema (.iso, .img, .qcow2, .vdi y .vhd de tamaño variable).".into());
     }
     let base = cabecera[8..16].iter().any(|b| *b != 0);
     // Bit 2 de las características incompatibles (versión 3): los datos están en otro archivo.
     let datos_fuera = cabecera[7] >= 3 && cabecera.get(79).map_or(true, |b| b & 4 != 0);
     if base || datos_fuera {
-        return Err("Esta imagen depende de otro archivo del aparato y no se abre por seguridad.".into());
+        return Err(DEPENDE.into());
     }
     Ok(format!("file={archivo},format=qcow2,snapshot=on"))
 }
@@ -185,6 +215,10 @@ pub fn ordenes(motor: Motor, carpeta: &str, nombre: &str, cabecera: &[u8]) -> Re
                 "-device", "usb-tablet", "-drive", &unidad,
             ])])
         }
+        // Ninguna de las dos órdenes arranca nada: abren la ventana de BoxCraft con la propuesta para que la persona decida.
+        Motor::Boxcraft if termina(nombre, ".iso") => Ok(vec![s(&["--iso", nombre])]),
+        Motor::Boxcraft if termina(nombre, ".ova") || termina(nombre, ".ovf") => Ok(vec![s(&["--inspect", nombre])]),
+        Motor::Boxcraft => Err("BoxCraft recibe desde aquí instaladores (.iso) y máquinas exportadas (.ova y .ovf).".into()),
         _ => {
             let arq = arquitectura_elf(cabecera);
             let guion = cabecera.starts_with(b"#!") || termina(nombre, ".sh");
@@ -223,11 +257,16 @@ pub fn aviso(motor: Motor, origen: &str, sistema: &str) -> String {
         Motor::Wine => "Wine traduce el programa de Windows para este aparato. No lo aísla: podrá leer y cambiar tus archivos, como cualquier programa que instales.",
         Motor::Waydroid => "La app se instala en el Android de Waydroid, aparte de este sistema.",
         Motor::Qemu => "El sistema de la imagen arranca en un ordenador simulado, sin ver tus archivos. La imagen no se modifica: lo que hagas dentro se pierde al cerrar la ventana.",
+        Motor::Boxcraft => "BoxCraft te enseña qué contiene y no arranca nada hasta que tú lo digas. Lo que instales se guarda en una máquina virtual tuya, y tu archivo no se modifica.",
         _ => "El programa corre en un Linux aparte y solo ve una copia de este archivo.",
     };
-    let red = if motor.sin_red() { " No tendrá internet." } else { " Podrá usar internet." };
+    let red = match motor {
+        Motor::Boxcraft => " Empieza sin internet: lo activas tú en BoxCraft.",
+        _ if motor.sin_red() => " No tendrá internet.",
+        _ => " Podrá usar internet.",
+    };
     let baja = match motor {
-        Motor::Wine | Motor::Waydroid | Motor::Qemu => "",
+        Motor::Wine | Motor::Waydroid | Motor::Qemu | Motor::Boxcraft => "",
         Motor::ContenedorApple if sistema == "macos" => "\n\nLa primera vez se descargan el Linux de Debian y su núcleo.",
         _ => "\n\nLa primera vez se descarga el Linux de Debian (unos 30 MB).",
     };
@@ -268,8 +307,8 @@ mod pruebas {
         assert_eq!(Motor::de("rm"), None);
         assert!(Motor::ContenedorApple.rutas("linux").is_empty());
         assert!(Motor::Waydroid.rutas("macos").is_empty());
-        assert_eq!(buscar(Motor::Podman, "linux", |p| p == Path::new("/usr/local/bin/podman")), Some("/usr/local/bin/podman".into()));
-        assert_eq!(buscar(Motor::Wine, "windows", |_| true), None);
+        assert_eq!(buscar(Motor::Podman, "linux", None, |p| p == Path::new("/usr/local/bin/podman")), Some("/usr/local/bin/podman".into()));
+        assert_eq!(buscar(Motor::Wine, "windows", None, |_| true), None);
     }
 
     #[test]
@@ -334,6 +373,34 @@ mod pruebas {
         assert!(abre(&base).is_err());
         q[79] = 4;
         assert!(abre(&q).is_err());
+    }
+
+    #[test]
+    fn qemu_abre_discos_de_virtualbox_y_hyper_v_que_no_dependen_de_otro() {
+        let mut vdi = vec![0u8; 80];
+        vdi[64..68].copy_from_slice(&[0x7f, 0x10, 0xda, 0xbe]);
+        vdi[76] = 1;
+        assert!(ordenes(Motor::Qemu, "/x", "/d.vdi", &vdi).unwrap()[0].last().unwrap().ends_with("format=vdi,snapshot=on"));
+        vdi[76] = 4;
+        assert!(ordenes(Motor::Qemu, "/x", "/d.vdi", &vdi).is_err());
+        let mut vhd = vec![0u8; 80];
+        vhd[..8].copy_from_slice(b"conectix");
+        vhd[63] = 3;
+        assert!(ordenes(Motor::Qemu, "/x", "/d.vhd", &vhd).unwrap()[0].last().unwrap().ends_with("format=vpc,snapshot=on"));
+        vhd[63] = 4;
+        assert!(ordenes(Motor::Qemu, "/x", "/d.vhd", &vhd).is_err());
+    }
+
+    #[test]
+    fn boxcraft_ensena_el_archivo_y_se_encuentra_tambien_si_se_compilo() {
+        assert_eq!(ordenes(Motor::Boxcraft, "/x", "/a b.iso", b"").unwrap()[0], ["--iso", "/a b.iso"]);
+        assert_eq!(ordenes(Motor::Boxcraft, "/x", "/m.OVA", b"").unwrap()[0], ["--inspect", "/m.OVA"]);
+        assert!(ordenes(Motor::Boxcraft, "/x", "/d.qcow2", b"").is_err());
+        assert!(Motor::Boxcraft.sin_copia());
+        let aqui = Path::new("/home/ana/.cargo/bin/boxcraft");
+        assert_eq!(buscar(Motor::Boxcraft, "linux", Some(Path::new("/home/ana")), |p| p == aqui), Some(aqui.into()));
+        assert_eq!(buscar(Motor::Boxcraft, "linux", None, |p| p == aqui), None);
+        assert!(aviso(Motor::Boxcraft, "a.iso", "linux").contains("Empieza sin internet"));
     }
 
     #[test]
