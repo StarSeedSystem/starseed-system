@@ -166,6 +166,11 @@ mod recursos_ia;
 // (MOD1110B) Instalación guiada de Ollama: descarga del instalador OFICIAL a Descargas y apertura (escritorio).
 #[cfg(desktop)]
 mod ollama_instalador;
+// (CMP1223A) Programas de otros sistemas: contenedor de Linux, Wine o Waydroid si están instalados (escritorio).
+#[cfg(any(desktop, test))]
+mod compat_logica;
+#[cfg(desktop)]
+mod compat;
 #[cfg(desktop)]
 mod instancia_unica;
 #[cfg(desktop)]
@@ -1214,6 +1219,9 @@ macro_rules! registrar_comandos {
         ollama_instalador::ollama_instalador_descargar, // MOD1110B
         ollama_instalador::ollama_instalador_cancelar, // MOD1110B
         ollama_instalador::ollama_instalador_abrir, // MOD1110B
+        compat::compat_estado, // CMP1223A
+        compat::compat_abrir, // CMP1223A
+        compat::compat_parar, // CMP1223A
     ]);
     #[cfg(all(not(desktop), not(all(target_os = "android", starseed_servidor_android))))]
     registrar_comandos!(builder []);

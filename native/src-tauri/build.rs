@@ -90,6 +90,10 @@ const COMANDOS_APP: &[&str] = &[
     "ollama_instalador_descargar",
     "ollama_instalador_cancelar",
     "ollama_instalador_abrir",
+    // (CMP1223A) Programas de otros sistemas (solo escritorio).
+    "compat_estado",
+    "compat_abrir",
+    "compat_parar",
     "antenas_estado",
     "antenas_medir",
     "antenas_config",

@@ -1,0 +1,8 @@
+#!/bin/sh
+c=/capas/python
+if [ ! -d $c/usr ]; then
+  [ -f /host/python.sqsh ] || { echo "Python aún no está cargado: abre un archivo .py desde StarSeed OS."; exit 127; }
+  mkdir -p $c; mount -t squashfs -o ro,loop /host/python.sqsh $c || exit 126
+fi
+export LD_LIBRARY_PATH=$c/usr/local/lib:$c/usr/lib PYTHONHOME=$c/usr/local PYTHONDONTWRITEBYTECODE=1
+exec $c/usr/local/bin/python3.14 "$@"
