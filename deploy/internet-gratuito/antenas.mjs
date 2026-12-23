@@ -29,10 +29,12 @@ export function leerPhy(texto) {
 /**
  * Con qué emitir, de mejor a peor: una antena que no da internet, o la misma que lo recibe si sabe hacer las dos cosas.
  * `telefono`: null, «casa», «fuera» o «sin-permiso». `cableConInternet`: antes de quitarle la red a una antena hay que saber que la otra salida funciona.
- * @param {{ salida: string | null, cableConInternet: boolean, antenas: any[], canalLibre?: number, telefono?: string | null }} nodo
+ * `bluetooth`: null, «buscando», «casa» o «fuera», para un nodo que tiene un teléfono vinculado y una sola antena.
+ * @param {{ salida: string | null, cableConInternet: boolean, antenas: any[], canalLibre?: number, telefono?: string | null, bluetooth?: string | null }} nodo
  */
-export function elegirPlan({ salida, cableConInternet, antenas, canalLibre = 6, telefono = null }) {
-  if (telefono === "fuera") return { modo: "datos", antena: salida, motivo: "El teléfono conectado por cable no está en el Wi-Fi de casa. Para no gastar sus datos móviles, no se comparte." };
+export function elegirPlan({ salida, cableConInternet, antenas, canalLibre = 6, telefono = null, bluetooth = null }) {
+  const FUERA = "El teléfono que da internet a este nodo no está en el Wi-Fi de casa. Para no gastar sus datos móviles, no se comparte.";
+  if (telefono === "fuera") return { modo: "datos", antena: salida, motivo: FUERA };
   if (telefono === "sin-permiso") return { modo: "esperar", motivo: "El internet llega por un teléfono. Para compartirlo solo mientras use el Wi-Fi de casa, activa con --telefono-wifi." };
   if (!antenas.length) return { modo: "esperar", motivo: "Este nodo no tiene antena Wi-Fi." };
   const deSalida = antenas.find((a) => a.nombre === salida);
@@ -44,6 +46,8 @@ export function elegirPlan({ salida, cableConInternet, antenas, canalLibre = 6, 
   if (deSalida?.emite && deSalida.aLaVez && deSalida.canales.includes(deSalida.canal))
     return { modo: "misma", antena: deSalida.nombre, canal: deSalida.canal, motivo: `${deSalida.nombre} recibe y reparte a la vez, a media velocidad.` };
   if (deSalida?.emite && deSalida.aLaVez) return { modo: "esperar", motivo: `${deSalida.nombre} no puede emitir en el canal ${deSalida.canal ?? "actual"} del router. Pon el router en un canal del 1 al 11.` };
+  if (deSalida?.emite && bluetooth === "casa") return { modo: "libre", antena: deSalida.nombre, canal: canalDe(deSalida), motivo: `Un teléfono pasa el Wi-Fi de casa por Bluetooth y ${deSalida.nombre} lo reparte.` };
+  if (deSalida?.emite && bluetooth) return { modo: "esperar", motivo: bluetooth === "fuera" ? FUERA : "Busco el teléfono por Bluetooth. Tenlo cerca, en el Wi-Fi de casa y con «Anclaje de Bluetooth» encendido." };
   if (deSalida?.emite) return { modo: "esperar", motivo: `${deSalida.nombre} recibe internet y no sabe emitir a la vez. Al conectar un cable de red al router, o una antena USB, el Wi-Fi gratuito se enciende solo.` };
   return { modo: "esperar", motivo: "Ninguna antena libre de este nodo puede emitir. Añade una antena USB que admita punto de acceso." };
 }
@@ -70,13 +74,16 @@ const responde = (host, puerto) =>
   });
 
 /**
- * INT1222-S · Un teléfono conectado por USB da lo mismo su Wi-Fi que sus datos móviles, y no dice cuál. Se le reconoce por
- * el programa que lo atiende; dos de ellos valen también para adaptadores de red, que llevan dirección física de fábrica.
+ * INT1222-S · Un teléfono que comparte su conexión da lo mismo su Wi-Fi que sus datos móviles, y no dice cuál. Por USB se le
+ * reconoce por el programa que lo atiende; dos de ellos valen también para adaptadores de red, que llevan dirección física
+ * de fábrica. Por Bluetooth (INT1222-T) lo que da internet es siempre otro aparato.
  */
 export function esTelefono(programa, mac) {
   return /^(rndis_host|ipheth|cdc_mbim|qmi_wwan)$/.test(programa) || (/^cdc_(ncm|ether)$/.test(programa) && (parseInt(mac, 16) & 2) !== 0);
 }
-export function telefonoPorCable(dev) {
+const porBluetooth = (dev) => /^DEVTYPE=bluetooth$/m.test(leer(`/sys/class/net/${dev}/uevent`));
+export function porTelefono(dev) {
+  if (porBluetooth(dev)) return true;
   try {
     return esTelefono(realpathSync(`/sys/class/net/${dev}/device/driver`).split("/").pop(), leer(`/sys/class/net/${dev}/address`));
   } catch {
@@ -87,7 +94,7 @@ export function telefonoPorCable(dev) {
 /** Quién contesta en el salto `n` del camino a internet por `dev`. */
 export const quienContesta = (ping) => [...ping.matchAll(/^From (\d+(?:\.\d+){3}) /gm)].map((m) => m[1]);
 const enElSalto = async (dev, n) => {
-  const uno = (d) => new Promise((res) => execFile("ping", ["-n", "-c1", "-W2", `-t${n}`, "-I", dev, d], { timeout: 4000, env: { ...process.env, LC_ALL: "C" } }, (_, out) => res(quienContesta(String(out ?? "")))));
+  const uno = (d) => new Promise((res) => execFile("ping", ["-n", "-c1", "-W1", `-t${n}`, "-I", dev, d], { timeout: 3000, env: { ...process.env, LC_ALL: "C" } }, (_, out) => res(quienContesta(String(out ?? "")))));
   return [...new Set((await Promise.all(["1.1.1.1", "9.9.9.9"].map(uno))).flat())];
 };
 /**
@@ -104,14 +111,28 @@ export async function aprenderCasa(dev, router) {
   }
   return "";
 }
-/** ¿Sale el teléfono por el Wi-Fi de casa? Es el mismo camino, un salto más lejos (alguno no cuenta como salto). En la duda, no. */
+/**
+ * ¿Es el camino de casa? El mismo, un salto más lejos (algún teléfono no cuenta como salto). `null`: aún no se sabe, porque
+ * algún salto no ha contestado. Uno solo que conteste otro ya dice que no.
+ * @param {[number, string[]][]} camino @param {Map<number, string[]>} vistos
+ */
+export function esElCamino(camino, vistos) {
+  const r = [1, 0].map((mas) => {
+    const saltos = camino.map(([n, quien]) => (vistos.get(n + mas)?.length ? vistos.get(n + mas).some((v) => quien.includes(v)) : null));
+    return saltos.includes(false) ? false : saltos.includes(null) ? null : true;
+  });
+  return r.includes(true) ? true : r.includes(null) ? null : false;
+}
+/** ¿Sale el teléfono por el Wi-Fi de casa? Se insiste solo en los saltos que callan: por radio se pierden. En la duda, no. */
 export async function telefonoEnCasa(dev, casa) {
-  const camino = String(casa ?? "").split(" ").map((x, i) => [i + 1, x.split(",")]).filter(([, x]) => /\d/.test(x[0]));
+  const camino = String(casa ?? "").split(" ").map((x, i) => /** @type {[number, string[]]} */ ([i + 1, x.split(",")])).filter(([, x]) => /\d/.test(x[0]));
   if (!dev || camino.length < 2) return false;
   const saltos = [...new Set(camino.flatMap(([n]) => [n, n + 1]))];
-  for (let intento = 0; intento < 2; intento++) {
-    const vistos = new Map(await Promise.all(saltos.map(async (n) => [n, await enElSalto(dev, n)])));
-    if ([1, 0].some((mas) => camino.every(([n, quien]) => vistos.get(n + mas).some((v) => quien.includes(v))))) return true;
+  const vistos = new Map();
+  for (let intento = 0; intento < 4; intento++) {
+    await Promise.all(saltos.filter((n) => !vistos.get(n)?.length).map(async (n) => vistos.set(n, await enElSalto(dev, n))));
+    const es = esElCamino(camino, vistos);
+    if (es !== null) return es;
   }
   return false;
 }
@@ -125,9 +146,11 @@ export function leerSalida(rutas) {
 export async function mirarNodo(cfg = {}) {
   const salida = leerSalida(orden("ip", "-4", "route", "show", "default"));
   const antenas = [], cables = [];
+  let vinculado = null;
   for (const nombre of readdirSync("/sys/class/net").filter((n) => !APARTE.test(n))) {
     const base = `/sys/class/net/${nombre}`;
-    if (!existsSync(`${base}/device`)) continue;
+    if (porBluetooth(nombre)) vinculado = nombre;
+    if (!existsSync(`${base}/device`) || nombre === vinculado) continue;
     if (!existsSync(`${base}/wireless`)) {
       if (leer(`${base}/type`) === "1") cables.push({ nombre, conectado: leer(`${base}/carrier`) === "1" });
       continue;
@@ -143,8 +166,9 @@ export async function mirarNodo(cfg = {}) {
   const porAntena = antenas.some((a) => a.nombre === salida);
   const cableConInternet = !!salida && !porAntena && ((await responde("1.1.1.1", 443)) || (await responde("9.9.9.9", 443)));
   let telefono = null;
-  if (salida && !cfg.limitada && (telefonoPorCable(salida) || cfg.telefonos?.includes(salida))) telefono = !cfg.telefonoWifi ? "sin-permiso" : (await telefonoEnCasa(salida, cfg.telefonoWifi)) ? "casa" : "fuera";
-  return { salida, cableConInternet, antenas, cables, telefono };
+  if (salida && !cfg.limitada && (porTelefono(salida) || cfg.telefonos?.includes(salida))) telefono = !cfg.telefonoWifi ? "sin-permiso" : (await telefonoEnCasa(salida, cfg.telefonoWifi)) ? "casa" : "fuera";
+  const bluetooth = !cfg.bluetooth || salida === vinculado ? null : !vinculado ? "buscando" : (await telefonoEnCasa(vinculado, cfg.telefonoWifi)) ? "casa" : "fuera";
+  return { salida, cableConInternet, antenas, cables, telefono, bluetooth };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

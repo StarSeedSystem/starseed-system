@@ -9,11 +9,11 @@ const { crearPuertaLocal, entrarWifiGratuito, pedirPortal, recordarWifiGratuito 
 const red = (...ips) => () => ({ lo: [{ address: "127.0.0.1" }], wlan0: ips.map((address) => ({ address })) });
 const RETO = { reto: "A".repeat(32), mac: "02:00:00:00:00:01" };
 
-function nodo({ captive = true, admite = true, reto = RETO } = {}) {
+function nodo({ captive = true, admite = true, reto = RETO, starseed } = {}) {
   const pedidos = [];
   const pedir = async (metodo, ruta, cuerpo) => {
     pedidos.push({ ruta: `${metodo} ${ruta}`, cuerpo: cuerpo ? JSON.parse(cuerpo) : null });
-    if (ruta === "/api/captivo") return { captive };
+    if (ruta === "/api/captivo") return { captive, starseed };
     if (ruta === "/instalado/reto") return reto;
     return { ok: admite };
   };
@@ -46,6 +46,16 @@ test("si ya hay paso no repite, y si el nodo no deja lo dice", async () => {
   assert.equal(con.pedidos.length, 1);
   assert.equal(await entrarWifiGratuito(red("10.83.4.7"), nodo({ admite: false }).pedir), "no");
   assert.equal(await entrarWifiGratuito(red("10.83.4.7"), nodo({ reto: { reto: "x|y", mac: "z" } }).pedir), "no", "no firma cualquier cosa");
+});
+
+test("quien entró por la ventana antes de instalarla firma para recibir más, y si no puede sigue dentro", async () => {
+  const con = nodo({ captive: false, starseed: "invitado" });
+  assert.equal(await entrarWifiGratuito(red("10.83.4.7"), con.pedir), "dentro");
+  assert.deepEqual(con.pedidos.map((p) => p.ruta), ["GET /api/captivo", "GET /instalado/reto", "POST /instalado"]);
+  assert.equal(await entrarWifiGratuito(red("10.83.4.7"), nodo({ captive: false, starseed: "invitado", admite: false }).pedir), "dentro");
+  const ya = nodo({ captive: false, starseed: "instalado" });
+  assert.equal(await entrarWifiGratuito(red("10.83.4.7"), ya.pedir), "dentro");
+  assert.equal(ya.pedidos.length, 1);
 });
 
 test("otra red con las mismas direcciones se deja en paz", async () => {

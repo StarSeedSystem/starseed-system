@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { createRequire } from "node:module";
-import { elegirPlan, esTelefono, leerPhy, leerSalida, quienContesta } from "../../../../../deploy/internet-gratuito/antenas.mjs";
+import { elegirPlan, esElCamino, esTelefono, leerPhy, leerSalida, quienContesta } from "../../../../../deploy/internet-gratuito/antenas.mjs";
 import { encargoAstraura, porAvisar, sanearAjustesSugerencias, sanearAntenas, sugerirAntenas, type NodoConAntenas } from "../sugerencias-antenas";
 
 const { recibeYEmite } = createRequire(import.meta.url)("../../../../../native/servidor-local/puerta.cjs") as { recibeYEmite: (t: string) => boolean };
@@ -70,6 +70,31 @@ describe("INT1222-S · un teléfono con cable", () => {
 });
 
 const caja: NodoConAntenas = { id: "caja", nombre: "Maggabox", so: "linux", esEste: true, antenas: [{ daInternet: true, emite: true, aLaVez: false }], cables: [{ conectado: false, daInternet: false }] };
+
+describe("INT1222-T · un teléfono por Bluetooth", () => {
+  const antena = { nombre: "wlp3s0b1", usb: false, emite: true, aLaVez: false, canales: [1, 6, 11], canal: 11 };
+  const plan = (salida: string, x: { bluetooth?: string; telefono?: string }) => elegirPlan({ salida, cableConInternet: salida !== antena.nombre, antenas: [antena], ...x });
+  it("la única antena deja el Wi-Fi para emitir solo cuando el teléfono está en casa", () => {
+    expect(plan("wlp3s0b1", { bluetooth: "buscando" })).toMatchObject({ modo: "esperar" });
+    expect(plan("wlp3s0b1", { bluetooth: "fuera" })).toMatchObject({ modo: "esperar" });
+    expect(plan("wlp3s0b1", { bluetooth: "casa" })).toMatchObject({ modo: "libre", antena: "wlp3s0b1" });
+  });
+  it("al pasar a salir por el teléfono el plan es el mismo, y si se va de casa se corta", () => {
+    const [antes, despues] = [plan("wlp3s0b1", { bluetooth: "casa" }), plan("bnep0", { telefono: "casa" })];
+    expect([despues.modo, despues.antena]).toEqual([antes.modo, antes.antena]);
+    expect((despues as { canal?: number }).canal).toBe((antes as { canal?: number }).canal);
+    expect(plan("bnep0", { telefono: "fuera" })).toMatchObject({ modo: "datos", antena: "bnep0" });
+  });
+  it("un salto que calla no es un salto distinto", () => {
+    const casa: [number, string[]][] = [[1, ["192.168.0.1"]], [2, ["10.4.96.1"]]];
+    const ve = (...x: [number, string[]][]) => esElCamino(casa, new Map(x));
+    expect(ve([1, ["10.1.1.1"]], [2, ["192.168.0.1"]], [3, ["10.4.96.1"]])).toBe(true);
+    expect(ve([1, ["192.168.0.1"]], [2, ["10.4.96.1"]], [3, []])).toBe(true);
+    expect(ve([1, ["10.1.1.1"]], [2, ["192.168.0.1"]], [3, []])).toBeNull();
+    expect(ve([1, []], [2, []], [3, []])).toBeNull();
+    expect(ve([1, ["10.1.1.1"]], [2, ["100.64.0.1"]], [3, []])).toBe(false);
+  });
+});
 
 describe("INT1222-I · sugerencias", () => {
   it("cada caso, la suya", () => {
