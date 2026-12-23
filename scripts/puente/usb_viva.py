@@ -240,7 +240,8 @@ def cifrar_flujo(leer: Callable[[int], bytes], destino: str, clave: str) -> Tupl
             os.close(lectura)
 
     parcial = destino + ".tmp"
-    p = gpg(["--symmetric", "--cipher-algo", "AES256", "--output", parcial], stdin=subprocess.PIPE)
+    # Sin `--s2k-count`, gpg le pide el número de vueltas a gpg-agent y sale con error si no arranca. Va el máximo.
+    p = gpg(["--symmetric", "--cipher-algo", "AES256", "--s2k-count", "65011712", "--output", parcial], stdin=subprocess.PIPE)
     assert p.stdin is not None
     while True:
         trozo = leer(1 << 20)

@@ -2,6 +2,7 @@
 """Chat Director de Genesis: biblioteca y línea de órdenes (solo estándar)."""
 
 import argparse
+import collections
 import contextlib
 import fcntl
 import json
@@ -131,8 +132,18 @@ def _ahora_iso():
     return datetime.now(timezone.utc).astimezone().isoformat()
 
 
+_IDS_RECIENTES = collections.deque(maxlen=1000)
+_CERROJO_IDS = threading.Lock()
+
+
 def _nuevo_id():
-    return "md-%d-%s" % (int(time.time() * 1000), uuid.uuid4().hex[:4])
+    """`md-<ms>-<4 hex>` (formato que validan la web y el puente), sin repetir los recientes del proceso."""
+    with _CERROJO_IDS:
+        while True:
+            nuevo = "md-%d-%s" % (int(time.time() * 1000), uuid.uuid4().hex[:4])
+            if nuevo not in _IDS_RECIENTES:
+                _IDS_RECIENTES.append(nuevo)
+                return nuevo
 
 
 _CERROJOS_LOCAL = threading.local()
