@@ -7,7 +7,7 @@
  */
 import { motion } from "framer-motion";
 import type { LucideIcon } from "lucide-react";
-import { Check, RefreshCw, X } from "lucide-react";
+import { Check, Monitor, MonitorOff, RefreshCw, X } from "lucide-react";
 import { soportaAltavoz } from "@/lib/llamadas/medios";
 import type { EstadoLlamada } from "@/lib/llamadas/tipos";
 import { getDeviceId } from "@/lib/network/device-registry";
@@ -87,6 +87,114 @@ export function BotonRedondo({
             {mostrarEtiqueta && <span className="whitespace-nowrap text-[11px] font-medium leading-none text-white/70">{etiqueta}</span>}
         </div>
     );
+}
+
+export interface PropsCompartirPantalla {
+    /** Si yo estoy compartiendo la pantalla ahora. */
+    compartiendo: boolean;
+    /** Nombre de la persona que comparte (si no soy yo). */
+    quienComparte?: string | null;
+    /** Motivo por el que no se puede compartir (desde `motivos.pantalla` del adaptador). */
+    motivo?: string;
+    onClick: () => void;
+    /** Tamaño del botón (por defecto 52). */
+    tam?: number;
+    /** Variante visual: "normal" cuando está apagado, "acento" cuando está encendido. */
+    variante?: "normal" | "acento";
+    /** Etiqueta de accesibilidad personalizada. */
+    aria?: string;
+}
+
+/** Botón redondo para compartir/dejar de compartir pantalla en llamadas de grupo.
+ *  En grupo sin servidor solo uno comparte a la vez: si otro ya comparte, el botón
+ *  lo dice con su nombre y se deshabilita. En llamada solo de voz (más de 4 aparatos
+ *  o Bluetooth) el botón está deshabilitado y explica por qué. */
+export function BotonCompartirPantalla({
+    compartiendo,
+    quienComparte,
+    motivo,
+    onClick,
+    tam = 52,
+    variante = compartiendo ? "acento" : "normal",
+    aria,
+}: PropsCompartirPantalla) {
+    const deshabilitado = !compartiendo && (quienComparte || motivo);
+    const etiqueta = compartiendo
+        ? "Dejar de compartir la pantalla"
+        : quienComparte
+        ? `${quienComparte} ya comparte su pantalla`
+        : "Compartir pantalla";
+    const ayuda = compartiendo
+        ? undefined
+        : quienComparte
+        ? "Podrás compartir la tuya cuando termine"
+        : motivo
+        ? motivo
+        : "Elige una ventana o toda tu pantalla";
+
+    const c = FONDO[variante];
+    const Icono = compartiendo ? MonitorOff : Monitor;
+    return (
+        <div className="flex min-w-0 flex-col items-center gap-1.5">
+            <motion.button
+                type="button"
+                onClick={onClick}
+                disabled={deshabilitado}
+                aria-label={aria ?? etiqueta}
+                aria-pressed={compartiendo}
+                title={ayuda ?? (aria ?? etiqueta)}
+                whileHover={deshabilitado ? undefined : { scale: 1.06 }}
+                whileTap={deshabilitado ? undefined : { scale: 0.94 }}
+                transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                className="ss-redondo grid shrink-0 cursor-pointer place-items-center rounded-full transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-45"
+                style={{
+                    width: tam,
+                    height: tam,
+                    background: c.fondo,
+                    color: c.icono,
+                    boxShadow: `inset 0 0 0 1px ${c.anillo}, inset 0 1px 0 rgba(255,255,255,.08), 0 8px 22px rgba(0,0,0,.28)`,
+                    backdropFilter: variante === "normal" ? "blur(14px)" : undefined,
+                }}
+            >
+                <Icono style={{ width: Math.round(tam * 0.42), height: Math.round(tam * 0.42) }} aria-hidden />
+            </motion.button>
+            <span className="whitespace-nowrap text-[11px] font-medium leading-none text-white/70">{etiqueta}</span>
+            {ayuda && <span className="text-[10px] text-white/50 text-center max-w-[140px]">{ayuda}</span>}
+        </div>
+    );
+}
+
+/** Crea la opción «Compartir pantalla» para el menú «Más» con el estado correcto en grupo. */
+export function crearOpcionCompartirPantalla(p: {
+    compartiendo: boolean;
+    quienComparte?: string | null;
+    motivo?: string;
+    onElegir: () => void;
+    color?: string;
+}): OpcionMas {
+    const deshabilitado = !p.compartiendo && (p.quienComparte || p.motivo);
+    const etiqueta = p.compartiendo
+        ? "Dejar de compartir la pantalla"
+        : p.quienComparte
+        ? `${p.quienComparte} ya comparte su pantalla`
+        : "Compartir pantalla";
+    const ayuda = p.compartiendo
+        ? undefined
+        : p.quienComparte
+        ? "Podrás compartir la tuya cuando termine"
+        : p.motivo
+        ? p.motivo
+        : "Elige una ventana o toda tu pantalla";
+
+    return {
+        id: "pantalla",
+        icono: p.compartiendo ? MonitorOff : Monitor,
+        etiqueta,
+        ayuda,
+        color: p.color ?? "#007FFF",
+        onElegir: p.onElegir,
+        disabled: deshabilitado,
+    };
 }
 
 /** Hoja de cristal dentro de la ventana (panel de dispositivos, menú «Más»). */
