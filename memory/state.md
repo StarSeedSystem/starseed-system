@@ -4683,6 +4683,7 @@ su palabra. Contrato: `architecture/reparto-modelos-malla-1222.md` §7 y §8.
 - Un Inicio que la persona cambió se conserva; se ofrece poner el del tema.
 - Arreglo: el fondo elegido en el primer paso de la guía se guardaba y nunca se aplicaba.
 - Arreglo: el telón fijo (`PerfStaticBackdrop`, opaco) tapaba los fondos de color, degradado, imagen y vivos; ahora los pinta o se pone detrás (`src/lib/appearance/telon-fondo.ts`). El Spline actual sigue igual.
+- Arreglo: sin internet, la escena Spline del fondo actual tumbaba el OS entero («error al cargar»); `LimiteSpline` deja el fondo estático y reintenta al volver la conexión.
 
 ## 2026-12-23 — Composiciones para todos los widgets (EST1222W)
 **Sesión por:** Claude (carril de Claude)
