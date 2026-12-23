@@ -52,7 +52,7 @@ NIVELES: Dict[str, Dict[str, Any]] = {
              "resumen": "Claude escribe primero lo complejo y dirige; la flota gratuita hace lo demás."},
     "maximo": {"nombre": "Máximo", "activo": True, "semana": 100.0, "sesion": 100.0, "ritmo": False,
                "preventivo": 100.0, "topes": 20.0, "primero": "todas", "peldanos": 3, "revisor": True,
-               "presidente": True, "nube_vivas": 6, "nube_dia": 24, "revision_h": 1.0,
+               "presidente": True, "nube_vivas": 12, "nube_dia": 72, "nube_tanda": True, "revision_h": 1.0,
                "resumen": "Claude va primero en todo hasta que el propio plan diga «límite»; al reiniciarse, sigue solo."},
 }
 
@@ -310,6 +310,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     m = s.add_parser("modelo")
     m.add_argument("especialista")
     m.add_argument("modelo")
+    for con_json in (a, m):
+        con_json.add_argument("--json", action="store_true")
     s.add_parser("quitar")
     x = p.parse_args(argv)
     try:

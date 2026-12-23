@@ -1287,7 +1287,7 @@ def _represtar(filas, ahora):
     return hechas
 
 
-def avisar_a_la_tanda(por_id, olas=None, procesos=None):
+def avisar_a_la_tanda(por_id, olas=None, procesos=None, quien="cloudroom"):
     """(SUP1219J) Escribe {id: orden} en el control de la cola viva de la Mac que tenga cada tarea → ids avisados.
     Nunca lanza: sin el aviso, la próxima pasada de `seguir` vuelve a marcar el préstamo."""
     if not por_id:
@@ -1298,7 +1298,7 @@ def avisar_a_la_tanda(por_id, olas=None, procesos=None):
             procesos = subprocess.run(["ps", "-axo", "args="], capture_output=True, text=True, timeout=20).stdout
         t, ordenes = time.strftime("%Y-%m-%d %H:%M:%S"), {}
         for cola, ids in RN.colas_de_la_tanda_viva(procesos, olas):
-            suyas = {tid: dict(por_id[tid], quien="cloudroom", t=t) for tid in ids if tid in por_id}
+            suyas = {tid: dict(por_id[tid], quien=quien, t=t) for tid in ids if tid in por_id}
             if suyas:
                 ordenes[cola] = suyas
         return RN.soltar_en_la_mac(ordenes, olas)
