@@ -56,7 +56,9 @@ class DirijoTest(unittest.TestCase):
             raise OSError("sin red")
 
         self.assertTrue(self._dirijo(rota)[0])
-        with mock.patch.object(autocuracion_mando, "decidir_lider", side_effect=ValueError("x")):
+        # El módulo que importa `_dirijo` es el de sys.modules en ESTE momento: otra prueba de la suite puede
+        # haberlo recargado, y parchear la referencia vieja no le llegaba (rojo solo en la suite completa).
+        with mock.patch("autocuracion_mando.decidir_lider", side_effect=ValueError("x")):
             self.assertTrue(self._dirijo(otra_dirige)[0])
 
     def test_por_defecto_lee_el_arriendo_de_lider_direccion(self):
