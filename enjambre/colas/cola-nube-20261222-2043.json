@@ -1,0 +1,29 @@
+{
+ "ola": "nube-20261222",
+ "tareas": [
+  {
+   "id": "FFM1222A",
+   "ola": "FF1222",
+   "titulo": "Servidor MCP del control directo: herramientas y permisos",
+   "archivos": [
+    "scripts/puente/mcp_control_directo.py",
+    "scripts/puente/test_mcp_control_directo.py",
+    "scripts/puente/mcp_control_directo_logica.py",
+    "src/lib/control-directo/protocolo.ts",
+    "architecture/control-directo-protocolo.md"
+   ],
+   "depende": [],
+   "alta_capacidad": true,
+   "capacidad": "alta",
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto en main, responde NO APLICA y no toques nada.\n\nLee primero `architecture/control-directo-freefall-1221.md` (mapa de la API y decisiones del dueño: D1 a D5 siguen abiertas, no las decidas) y, en `architecture/pruebas/freefall-pruebas-1221.md`, las filas de tus ids: son las pruebas que tu trabajo tiene que poner en verde. Mira qué hay ya en `src/lib/control-directo/` antes de crear nada. Si falta en tu main el código de una tarea de la que dependes, responde PENDIENTE-DE.\n\n**Tarea FFM1222A · Servidor MCP del control directo: herramientas y permisos.**\n\nPaquete FFS1221-20, primera parte. **Ids:** FF-CLI-30, FF-MCP-01..14.\n\nServidor MCP por stdio con el patrón de `scripts/puente/mcp_director_metagenesis.py`: `observe`, `run_task`, `task_status`, `tasks`, `act`, `point`, `decide`, `stop`, `set_mode`. La lógica pura en `_logica.py`. No ejecuta nada por sí mismo: entrega la orden al puente inyectado que habla el contrato de `architecture/control-directo-protocolo.md`, y si no hay ninguna neurona conectada responde «sin neurona conectada», nunca un éxito. `act` y `set_mode` pasan además por una comprobación previa con los mismos vectores de riesgo que `compuerta-riesgo.ts` (léelos de un JSON común si ya existe; si no, porta los imprescindibles y dilo). El modo de conducir necesita un permiso explícito de la persona que esta herramienta no puede dar.\n\nAceptación (unittest, sin red): `act` con un borrado recursivo escrito se deniega; `set_mode` a conducir sin permiso se rechaza; `stop` funciona siempre; sin neurona no hay éxito; entradas mal formadas dan error de MCP y no tumban el servidor.\n\n**Contexto:** Astraura es la IA del orbe; lo local va primero y nada sale de la neurona sin consentimiento de ese receptor. Toda acción pasa por la compuerta (`compuerta.ts`) y la sesión de siempre; ningún camino nuevo la rodea.\n\n**Atribución:** todo archivo que porte lógica o vectores de Freefall lleva en la cabecera «Adaptado de Freefall (github.com/walidboulanouar/freefall, MIT, Walid Boulanouar)». El original se lee en https://github.com/walidboulanouar/freefall. En tu informe: vectores portados y omitidos con motivo, API que exportas y lo que queda.\n\nReglas: como mucho los archivos declarados y unas 120 líneas nuevas o cambiadas por archivo; edita solo lo necesario en los archivos que ya existen. Ningún módulo de cliente importa `node:*`. Ni claves ni cadenas con forma de clave en código o pruebas: los valores de prueba se generan en tiempo de ejecución. Ni direcciones IP reales de nodos. Las pruebas son deterministas (vitest, sin red real ni esperas largas; relojes y WebSocket inyectados) y cada una falla sin tu cambio. Nunca `next build`. Corre también `src/lib/__tests__/nombre-genesis.test.ts`. Textos de interfaz en español claro, sin jerga; nunca se enseña como conectado algo que no se midió.\n\n(CAP1222D) El contrato de FFP1222A no trae mensajes para `stop`, `set_mode`, `observe`, `task_status`, `tasks`, `point` ni `decide`. Añade los que falten a `src/lib/control-directo/protocolo.ts` y a `architecture/control-directo-protocolo.md` solo sumando, sin cambiar los que ya existen, con sus pruebas. `stop` tiene que funcionar siempre, y conducir sin permiso se rechaza. No hay JSON común de vectores de riesgo: porta a Python los imprescindibles de `compuerta-riesgo.ts` con su atribución.",
+   "dependencias_ya_en_main": [
+    "FFP1222A"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1222-183629.json": [
+   "FFM1222A"
+  ]
+ }
+}
