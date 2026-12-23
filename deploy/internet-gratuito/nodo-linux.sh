@@ -103,17 +103,18 @@ telefonos() { # Paired | (nada: todos los que se ven)
 # Si no sale a la primera se repite sola; la última vez, comparando un código. Deja su registro para saber qué falló.
 vincular() {
   tiene bluetoothctl || morir "falta bluetoothctl. En Debian/Ubuntu: sudo apt install bluez"
-  local m="" visto="" fin i lista yo reg cola sesion desde=0 marca=0 intentos=0 fallo="" vueltas=${VINCULAR_S:-180}
+  local m="" visto="" fin i lista yo reg cola sesion desde=0 marca=0 intentos=0 fallo="" orden vueltas=${VINCULAR_S:-180}
   dato() { bluetoothctl info "$1" 2>/dev/null | sed -n "s/^[[:space:]]*$2: //p" | head -n1; }
   m="$(telefonos Paired | head -n1)"
   if [ -z "$m" ]; then
     yo="$(bluetoothctl show 2>/dev/null | sed -n 's/^[[:space:]]*Name: //p' | head -n1)"
     reg="${XDG_STATE_HOME:-$HOME/.local/state}/starseed"; mkdir -p "$reg"; reg="$reg/vincular.log"; : >"$reg"
     cola="$(mktemp -d)"; mkfifo "$cola/f"
-    bluetoothctl <"$cola/f" >"$reg" 2>&1 & sesion=$!
-    exec 9>"$cola/f"; rm -r "$cola"; sleep 1
-    printf '%s\n' "power on" "agent off" "agent NoInputNoOutput" default-agent "pairable on" "discoverable on" \
-      "menu scan" "transport bredr" back "scan on" >&9
+    bluetoothctl --agent NoInputNoOutput <"$cola/f" >"$reg" 2>&1 & sesion=$!
+    exec 9>"$cola/f"; rm -r "$cola"
+    # Antes de «Agent registered» no acepta órdenes sobre quién confirma, y entonces confirma el escritorio (blueman).
+    for ((i = 0; i < 10; i++)); do ! grep -aq 'Agent registered' "$reg" || break; sleep 1; done
+    printf '%s\n' "power on" default-agent "pairable on" "discoverable on" "menu scan" "transport bredr" back "scan on" >&9
     decir "En el teléfono abre «Vincular dispositivo nuevo» y toca «${yo:-este nodo}» en cuanto salga. Yo también lo busco…"
     for ((i = 0; i < vueltas; i++)); do
       sleep 1; kill -0 "$sesion" 2>/dev/null || break
@@ -132,11 +133,13 @@ vincular() {
         echo "scan off" >&9; desde=$((i + 5)); continue # unos segundos por si ya lo está pidiendo el teléfono
       fi
       if [ "$marca" -gt 0 ]; then # hay una petición nuestra en marcha
-        fallo="$(tail -c "+$marca" "$reg" | sed -n 's/.*Failed to pair: //p' | tail -n1)"
+        fallo="$(tail -c "+$marca" "$reg" | sed -n 's/.*Failed to pair: \([A-Za-z.]*\).*/\1/p' | tail -n1)"
         [ -n "$fallo" ] || [ $((i - desde)) -ge 45 ] || continue
         marca=0; desde=$((i + 5)); [ "$intentos" -lt 3 ] || break
         decir "No ha salido (${fallo:-sin respuesta del teléfono}). Lo intento otra vez: acepta en el teléfono."
-        [ "$intentos" -lt 2 ] || printf '%s\n' "agent off" "agent KeyboardDisplay" default-agent >&9
+        if [ "$intentos" -ge 2 ]; then
+          for orden in "agent off" "agent KeyboardDisplay" default-agent; do echo "$orden" >&9; sleep 1; done
+        fi
       elif [ "$i" -ge "$desde" ]; then
         if [ "$(dato "$visto" Connected)" = yes ] && [ "$i" -lt $((desde + 20)) ]; then continue; fi # lo pide el teléfono
         intentos=$((intentos + 1)); marca=$(($(stat -c %s "$reg") + 1)); desde=$i; echo "pair $visto" >&9
