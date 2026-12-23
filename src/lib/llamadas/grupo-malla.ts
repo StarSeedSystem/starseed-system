@@ -160,12 +160,17 @@ function compararEnlace(a: EnlaceGrupo, b: EnlaceGrupo): number {
     return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
+function esEnlaceLocal(id: string): boolean {
+    return id.startsWith("local:");
+}
+
 /**
  * planGrupoMalla — a quién suena una llamada de grupo sin servidor. Pura y determinista.
  * Suena en cada enlace ABIERTO con un aparato que dice ser de un miembro del chat (también los
  * otros aparatos de mi cuenta, como un teléfono que suena en todos). Hasta `MAX_GRUPO_MALLA − 1`.
  * Acepta enlaces WebRTC locales (id "local:…") y enlaces por transporte de neurona (id "neurona:…",
- * Bluetooth, red local nativa). Si un miembro tiene ambos, solo suena UNA vez (prefiere el local).
+ * Bluetooth, red local nativa). GRP1223B: cada APARATO suena una sola vez (se distingue por su neurona, no
+ * por la cuenta: dos aparatos de la misma cuenta son dos invitados) y, si hay los dos caminos, por el local.
  */
 export function planGrupoMalla(e: {
     miembros: string[];
@@ -178,8 +183,8 @@ export function planGrupoMalla(e: {
     const fuera: FueraGrupo[] = [];
     const candidatos: EnlaceGrupo[] = [];
     const vistos = new Set<string>();
-    // Para deduplicar por uid: guardamos el mejor enlace por uid (prefiere local sobre neurona)
-    const mejorPorUid = new Map<string, EnlaceGrupo>();
+    // Un enlace por aparato: por su neurona si la dice; si no, cada enlace local cuenta como un aparato.
+    const mejorPorAparato = new Map<string, EnlaceGrupo>();
     for (const l of e.enlaces) {
         if (vistos.has(l.id)) continue;
         vistos.add(l.id);
@@ -195,16 +200,21 @@ export function planGrupoMalla(e: {
             fuera.push({ enlaceId: l.id, nombre: l.nombre, uid: l.uid, motivo: "ese aparato es de alguien que no está en este chat" });
             continue;
         }
-        // Deduplicar por uid: prefiere enlace local (id empieza por "local:") sobre neurona
-        const actual = mejorPorUid.get(l.uid);
-        const esLocal = l.id.startsWith("local:");
-        const actualEsLocal = actual?.id.startsWith("local:") ?? false;
-        if (!actual || (esLocal && !actualEsLocal)) {
-            mejorPorUid.set(l.uid, l);
-        }
+        const aparato = l.neurona ? `n:${l.neurona.toLowerCase()}` : `e:${l.id}`;
+        const actual = mejorPorAparato.get(aparato);
+        const local = esEnlaceLocal(l.id);
+        const actualLocal = !!actual && esEnlaceLocal(actual.id);
+        if (!actual || (local && !actualLocal) || (local === actualLocal && compararEnlace(l, actual) < 0)) mejorPorAparato.set(aparato, l);
     }
-    // Convertir el mapa a array y ordenar
-    candidatos.push(...mejorPorUid.values());
+    // Un enlace local que no dice su neurona puede ser el mismo aparato que un «neurona:» de esa cuenta: no suena dos veces.
+    const localSinNeurona = new Set(Array.from(mejorPorAparato.values()).filter((l) => esEnlaceLocal(l.id) && !l.neurona).map((l) => l.uid));
+    for (const l of mejorPorAparato.values()) {
+        if (!esEnlaceLocal(l.id) && l.neurona && localSinNeurona.has(l.uid)) {
+            fuera.push({ enlaceId: l.id, nombre: l.nombre, uid: l.uid, motivo: "ya se le llama por el enlace directo de su cuenta, que no dice de qué aparato es" });
+            continue;
+        }
+        candidatos.push(l);
+    }
     candidatos.sort(compararEnlace);
     const cupo = MAX_GRUPO_MALLA - 1;
     const elegidos = candidatos.slice(0, cupo);
