@@ -8,7 +8,8 @@
 import * as React from "react";
 import { Loader2 } from "lucide-react";
 import { BotonCerrar } from "@/components/ui/boton-cerrar";
-import { Button } from "@/components/ui/button";
+// `Button` pide el contexto de apariencia, y esta ventana se monta fuera del árbol de la app: solo sus clases.
+import { buttonVariants } from "@/components/ui/button";
 import { arrancarLinux, nombreInterno, type LinuxIntegrado } from "@/lib/compat/motor-linux";
 import { PANTALLA_VACIA, escribirEnPantalla } from "@/lib/compat/pantalla";
 import type { ArchivoCompat, ResultadoAbrir } from "@/lib/compat/tipos";
@@ -120,14 +121,14 @@ export function VentanaLinux({ nombre, datos, alCerrar }: { nombre: string; dato
               placeholder="Escribe aquí y pulsa Intro" aria-label="Escribir en el programa"
               autoCapitalize="off" autoCorrect="off" autoComplete="off" spellCheck={false}
             />
-            <Button type="button" variant="outline" className="cursor-pointer" onClick={() => linux.current?.teclear("\x03")}>Interrumpir</Button>
+            <button type="button" className={buttonVariants({ variant: "outline" })} onClick={() => linux.current?.teclear("\x03")}>Interrumpir</button>
           </div>
         )}
 
         {fase.que === "fin" && (
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
             <span data-testid="linux-cambiados">{cambiados.length ? `Archivos nuevos o cambiados: ${cambiados.map((c) => c.nombre).join(", ")}` : "No cambió ningún archivo."}</span>
-            <Button type="button" className="cursor-pointer" onClick={cerrar}>{cambiados.length ? "Continuar" : "Cerrar"}</Button>
+            <button type="button" className={buttonVariants()} onClick={cerrar}>{cambiados.length ? "Continuar" : "Cerrar"}</button>
           </div>
         )}
       </div>
