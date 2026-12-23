@@ -1,0 +1,15 @@
+ARCHIVO DE LA MAC
+=================
+
+OJO: parte de esto existe solo aquí. No lo borres sin mirar.
+
+  herramientas-en-uso       NO MOVER. La Mac usa estas carpetas desde aquí
+                            (Codeium y Google Cloud). Funcionan con la memoria
+                            conectada.
+  medios                    Carteles, presentaciones y vídeos.
+  proyectos-apartados       Copias de trabajo de proyectos parados.
+  recuperacion              Archivos recuperados.
+  instaladores-antiguos     Versiones viejas de los programas.
+  respaldos-de-documentos   Respaldos que estaban en Documentos.
+  desde-la-maggabox         Lo que la Mac había pasado al nodo Maggabox.
+  desde-mac                 Lo que los directores trasladan con aprobación.

@@ -137,6 +137,7 @@ ROLES = {
     "mac-local": "neurona de desarrollo: repo completo, memorias y servicios de MetaGenesis",
     "maggabox": "neurona nodo: espejo de GitHub, versiones, respaldos, pesados y capas",
     "a1-oracle": "nodo de MetaGenesis en Oracle: orquestador del préstamo y guardián de main",
+    "usb-viva": "respaldos vivos de los programas, instaladores, modelos ligeros y archivo de la Mac",
     "drive": "Google Drive: memoria y contextos de las neuronas (StarSeed_Memory_Root)",
 }
 
@@ -149,6 +150,29 @@ def medir_mac(ruta: str = HOME) -> Dict[str, float]:
                 "discoTotalGb": round(s.f_blocks * s.f_frsize / 1024 ** 3, 1)}
     except Exception:
         return {}
+
+
+RUTA_USB_VIVA = os.path.join(HOME, ".starseed", "usb-viva", "estado.json")
+
+
+def ficha_usb_viva(estado: Any, ahora: float) -> Optional[Dict[str, Any]]:
+    """USV1223A · la USB StarSeed Viva, con lo que anotó su último repaso. None si esta neurona no la usa. PURA."""
+    volumenes = estado.get("volumenes") if isinstance(estado, dict) else None
+    if not isinstance(volumenes, dict) or not volumenes: return None
+    vistos = [v for v in volumenes.values() if isinstance(v, dict)]
+    trabajos = [t for t in (estado.get("trabajos") or {}).values() if isinstance(t, dict)]
+    fallan = sorted(n for n, t in (estado.get("trabajos") or {}).items() if isinstance(t, dict) and t.get("resultado") == "falló")
+    ultima = max([_numero(t.get("ultimo_bien")) for t in trabajos] or [0.0])
+    horas = (ahora - ultima) / 3600 if ultima else None
+    copia = "" if horas is None else " · última copia hace %s" % ("%d min" % (horas * 60) if horas < 1 else "%d h" % horas if horas < 48 else "%d días" % (horas // 24))
+    ficha: Dict[str, Any] = {
+        "nodoId": "usb-viva", "medio": "usb", "discoLibreGb": round(sum(_numero(v.get("libre_gb")) for v in vistos), 1),
+        "discoTotalGb": round(sum(_numero(v.get("total_gb")) for v in vistos), 1),
+        "almacen": [str(v.get("ruta")) for v in vistos if v.get("ruta")], "capas": [], "conectado": bool(estado.get("conectada")),
+        "rol": ROLES["usb-viva"] + copia + (" · por revisar: %s" % ", ".join(fallan) if fallan else "")}
+    if not ficha["conectado"] and estado.get("ultima_conexion"):
+        ficha["desde"] = time.strftime("%Y-%m-%d", time.localtime(_numero(estado["ultima_conexion"])))
+    return ficha
 
 
 def _unidad_drive() -> Optional[str]:
@@ -223,6 +247,9 @@ def recopilar(read_fn: Optional[Callable[[str], Any]] = None,
     nodos = [mac, maggabox, a1]
     for n in nodos:
         n["rol"] = ROLES.get(n["nodoId"], "")
+
+    usb = ficha_usb_viva(_fuente(read_fn, RUTA_USB_VIVA), time.time())
+    if usb: nodos.append(usb)
 
     drive_fn = drive_fn or (medir_drive if real else None)
     if drive_fn is not None:
