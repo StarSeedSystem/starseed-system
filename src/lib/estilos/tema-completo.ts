@@ -15,6 +15,7 @@ import type { WidgetPlantilla } from "@/components/dashboard/dashboard-defaults"
 import { sizeFromWH } from "@/components/dashboard/dashboard-size";
 import { WIDGET_MANIFEST } from "@/components/dashboard/widget-manifest";
 import { normalizeLayers, type BackgroundLayer } from "@/lib/appearance/background-layers";
+import { normalizarCapa } from "@/lib/appearance/capa-fondo";
 import { cssSeguro, urlAdmitida } from "@/lib/appearance/sets-fondo";
 import type { DesignFile } from "@/lib/design/design-files";
 import { normalizarPlantilla, type PlantillaIconos } from "@/lib/dock/iconos/modelo";
@@ -72,7 +73,7 @@ function sanearFondo(v: unknown, capas: BackgroundLayer[], biblioteca: readonly 
     value = "";
   }
   return {
-    type, value, layers: capas,
+    type, value, layers: capas, capa: normalizarCapa(b.capa),
     blur: num(b.blur, 0, 40, 0),
     animation: uno(b.animation, ["none", "pan", "zoom", "pulse", "scroll"], "none"),
     overlayOpacity: num(b.overlayOpacity, 0, 0.9, 0.1),
