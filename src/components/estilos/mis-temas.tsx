@@ -20,6 +20,7 @@ import { temaAArchivo, type TemaPropio, type TemaRevisado } from "@/lib/estilos/
 import { leerArchivoTema } from "@/lib/estilos/temas-archivo";
 import { borrarTema, guardarTema } from "@/lib/estilos/temas-almacen";
 import { useMyLibraryDestinations } from "@/lib/library/entity-library";
+import { abrirGuia } from "@/lib/onboarding/guia-acceso";
 import { AvisoInicio } from "./elegir-estilo";
 import { RevisarTema } from "./revisar-tema";
 import { TarjetaTema } from "./tarjeta-tema";
@@ -45,7 +46,7 @@ export function MisTemas() {
   const guardar = (): void => {
     const r = guardarActual({ nombre: nombre.trim(), conInicio });
     if (!r.ok) { toast.error(r.motivo); return; }
-    toast.success(`«${nombre.trim()}» guardado. Lo tienes en todos tus aparatos.`);
+    toast.success(`«${nombre.trim()}» guardado. ${biblioteca ? "Lo tendrás en todos tus aparatos." : "Está en este aparato; con tu cuenta lo tendrás en todos."}`);
     setGuardando(false);
     setNombre("");
   };
@@ -61,7 +62,7 @@ export function MisTemas() {
   };
 
   const aBiblioteca = async (t: PresetInicio): Promise<void> => {
-    if (!biblioteca) { toast.error("Inicia sesión para guardarlo en tu Biblioteca."); return; }
+    if (!biblioteca) { toast.error("Inicia sesión para guardarlo en tu Biblioteca.", { action: { label: "Conoce StarSeed", onClick: () => abrirGuia({ desde: "aviso" }) } }); return; }
     const r = await saveDesignToLibrary(biblioteca, temaAArchivo(t));
     if (r.ok) toast.success(`«${t.nombre}» está en tu Biblioteca, en Diseños. Desde ahí puedes compartirlo.`);
     else toast.error("No se pudo guardar en tu Biblioteca.");

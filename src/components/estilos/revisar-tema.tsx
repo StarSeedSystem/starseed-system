@@ -29,7 +29,7 @@ export function RevisarTema({ revisado, onCerrar }: { revisado: TemaRevisado | n
     <Dialog open={!!revisado} onOpenChange={(abierto) => { if (!abierto) onCerrar(); }}>
       <DialogContent className="max-w-md">
         {t && revisado && (
-          <>
+          <div className="space-y-4">
             <DialogHeader>
               <DialogTitle>Instalar «{t.nombre}»</DialogTitle>
               <DialogDescription>{[t.autor && `De ${t.autor}.`, t.descripcion].filter(Boolean).join(" ") || "Esto es lo que cambia en tu sistema."}</DialogDescription>
@@ -47,7 +47,7 @@ export function RevisarTema({ revisado, onCerrar }: { revisado: TemaRevisado | n
               <Button type="button" variant="outline" className="min-h-11 cursor-pointer" onClick={() => instalar(false)}>Solo instalar</Button>
               <Button type="button" className="min-h-11 cursor-pointer" onClick={() => instalar(true)}>Instalar y usar</Button>
             </DialogFooter>
-          </>
+          </div>
         )}
       </DialogContent>
     </Dialog>
