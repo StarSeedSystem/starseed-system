@@ -5,7 +5,7 @@
  * DriveFS viva solo aquí. Español para consistencia con el resto de tests.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import os, { tmpdir } from "node:os";
 import path from "node:path";
@@ -37,35 +37,18 @@ vi.mock("node:child_process", () => ({
         } else cb(null, { stdout: "", stderr: "" });
     },
     spawn: () => ({ unref: () => undefined, pid: 123 }),
-    kill: (pid: number, signal: string) => undefined,
 }));
 
-vi.mock("node:fetch", () => ({
-    default: (url: string, init?: { method: string; signal?: AbortSignal }) => {
-        if (url.includes("/api/bitnet/dormir")) {
-            return Promise.resolve({
-                ok: true,
-                status: 200,
-                json: () => Promise.resolve({}),
-            } as Response);
-        }
-        if (url.includes("/api/bitnet/estado")) {
-            return Promise.resolve({
-                ok: true,
-                status: 200,
-                json: () => Promise.resolve({ dormido: true }),
-            } as Response);
-        }
-        if (url.includes("/ceder")) {
-            return Promise.resolve({
-                ok: true,
-                status: 200,
-                json: () => Promise.resolve({ cedidos: 3 }),
-            } as Response);
-        }
-        return Promise.reject(new Error("sin respuesta"));
-    },
-}));
+/** Ni BitNet ni el demonio de voz de esta máquina: `aliviarMemoria` usa el `fetch` global. */
+const fetchFalso = async (entrada: unknown): Promise<Response> => {
+    const url = String(entrada);
+    if (url.includes("/api/bitnet/dormir")) return Response.json({});
+    if (url.includes("/api/bitnet/estado")) return Response.json({ dormido: true });
+    if (url.includes("/ceder")) return Response.json({ cedidos: 3 });
+    throw new Error("sin respuesta");
+};
+/** Los pid de estas pruebas son inventados, pero pueden existir de verdad en la máquina: nunca se les manda una señal. */
+let matar: MockInstance<typeof process.kill>;
 
 import { aliviarMemoria, detectarDrive, driveCorriendo, motoresParados } from "../almacenamiento";
 
@@ -76,9 +59,16 @@ beforeEach(async () => {
     ctx.pgrepSinNada = true;
     homeFalso = await mkdtemp(path.join(tmpdir(), "starseed-almacenamiento-"));
     vi.spyOn(os, "homedir").mockReturnValue(homeFalso);
+    vi.stubGlobal("fetch", fetchFalso);
+    matar = vi.spyOn(process, "kill").mockImplementation((pid) => {
+        ctx.psSalidaPidStatComm = ctx.psSalidaPidStatComm.split("\n").filter((l) => !l.startsWith(`${pid} `)).join("\n");
+        return true;
+    });
 });
 afterEach(async () => {
     vi.spyOn(os, "homedir").mockRestore();
+    matar.mockRestore();
+    vi.unstubAllGlobals();
     await rm(homeFalso, { recursive: true, force: true });
 });
 
@@ -182,10 +172,12 @@ describe("aliviarMemoria (integral)", () => {
         expect(r.pasos.some((p) => p.que === "Dormir el llama-server BitNet")).toBe(true);
         expect(r.pasos.some((p) => p.que === "Ceder el pool de voz del demonio")).toBe(true);
         expect(r.pasos.some((p) => p.que === "Terminar motores parados por el guardia")).toBe(false);
+        expect(matar).not.toHaveBeenCalled();
     });
-it("llama a dormir el BitNet y cede la voz; detecta motores parados, no los termina", async () => {
+    it("llama a dormir el BitNet y cede la voz; termina solo los motores parados", async () => {
         configurarPsPidStatComm("49217 T /home/runner/.llama/server/llama-server\n" +
-                               "67890 T /home/runner/.tts/tts-server");
+                               "67890 T /home/runner/.tts/tts-server\n" +
+                               "11111 S /home/runner/.tts/tts-server");
         const r = await aliviarMemoria();
         expect(r.antesMb).toBeGreaterThanOrEqual(0);
         expect(r.despuesMb).toBeGreaterThanOrEqual(0);
@@ -193,6 +185,7 @@ it("llama a dormir el BitNet y cede la voz; detecta motores parados, no los term
         expect(r.pasos.some((p) => p.que === "Dormir el llama-server BitNet")).toBe(true);
         expect(r.pasos.some((p) => p.que === "Ceder el pool de voz del demonio")).toBe(true);
         expect(r.pasos.some((p) => p.que === "Terminar motores parados por el guardia")).toBe(true);
-        expect(r.pasos.find((p) => p.que === "Terminar motores parados por el guardia")!.detalle.includes("2 de 2"));
+        expect(r.pasos.find((p) => p.que === "Terminar motores parados por el guardia")?.detalle).toContain("2 de 2");
+        expect(matar.mock.calls).toEqual([[49217, "SIGKILL"], [67890, "SIGKILL"]]);
     });
 });
