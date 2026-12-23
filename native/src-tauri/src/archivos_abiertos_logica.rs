@@ -160,6 +160,8 @@ pub const TIPOS_LINUX: &[&str] = &[
     "application/vnd.oasis.opendocument.spreadsheet", "application/vnd.oasis.opendocument.presentation",
     "application/x-ms-dos-executable", "application/vnd.microsoft.portable-executable", "application/x-msi",
     "application/x-apple-diskimage", "application/vnd.android.package-archive", "application/x-iso9660-image",
+    // Sistemas enteros (.iso, .img, .qcow2): los nombres nuevos y los viejos de la base de freedesktop.
+    "application/vnd.efi.iso", "application/x-cd-image", "application/vnd.efi.img", "application/x-raw-disk-image", "application/x-qemu-disk",
     "application/vnd.debian.binary-package", "application/x-rpm", "image/png", "image/jpeg", "image/gif", "image/webp",
     "image/avif", "image/bmp", "image/svg+xml", "image/heif", "image/tiff", "image/vnd.adobe.photoshop", "video/mp4",
     "video/webm", "video/quicktime", "video/x-matroska", "video/x-msvideo", "video/ogg", "audio/mpeg", "audio/x-wav",
@@ -177,6 +179,13 @@ fn padre_linux(tipo: &str) -> Option<&'static str> {
         _ => None,
     }
 }
+
+/// Un mismo archivo .iso o .img tiene varios nombres según la versión de la base de freedesktop (unos son alias de otros):
+/// si otro programa abre cualquiera de ellos, StarSeed OS no declara ninguno.
+const IMAGENES_DISCO: &[&str] = &[
+    "application/x-iso9660-image", "application/vnd.efi.iso", "application/x-cd-image", "application/vnd.efi.img",
+    "application/x-raw-disk-image",
+];
 
 /// Lee un grupo de `mimeapps.list` o `mimeinfo.cache`: (tipo, lanzadores).
 pub fn leer_asociaciones(texto: &str, grupo: &str) -> Vec<(String, Vec<String>)> {
@@ -198,7 +207,12 @@ pub fn leer_asociaciones(texto: &str, grupo: &str) -> Vec<(String, Vec<String>)>
 /// `gio mime`, 23-12). Se declara si hay uno fijado o si aquí nadie lo abre, ni a él ni a su tipo padre.
 pub fn tipos_seguros(fijado: impl Fn(&str) -> bool, lo_abre_otro: impl Fn(&str) -> bool) -> Vec<&'static str> {
     let ocupado = |t: &str| fijado(t) || lo_abre_otro(t);
-    TIPOS_LINUX.iter().copied().filter(|t| fijado(t) || !(ocupado(t) || padre_linux(t).is_some_and(ocupado))).collect()
+    let alias_ocupado = |t: &str| IMAGENES_DISCO.contains(&t) && IMAGENES_DISCO.iter().any(|x| ocupado(x));
+    TIPOS_LINUX
+        .iter()
+        .copied()
+        .filter(|t| fijado(t) || !(ocupado(t) || padre_linux(t).is_some_and(ocupado) || alias_ocupado(t)))
+        .collect()
 }
 
 /// `Exec=` de un lanzador: entre comillas y con lo especial escapado; `%` se duplica (es el signo de los campos).
@@ -349,6 +363,9 @@ mod pruebas {
         }
         assert_eq!(tipos_seguros(|_| false, |_| false).len(), TIPOS_LINUX.len());
         assert!(tipos_seguros(|_| false, |_| true).is_empty());
+        // Discos (.iso, .img): basta con que otro abra uno de sus nombres; .qcow2 va aparte.
+        let t = tipos_seguros(|_| false, |t| t == "application/x-cd-image");
+        assert!(t.contains(&"application/x-qemu-disk") && !IMAGENES_DISCO.iter().any(|d| t.contains(d)));
     }
 
     #[test]

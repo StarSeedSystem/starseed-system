@@ -43,6 +43,8 @@ Neuronas › «Abrir con StarSeed OS».
 - **Visores de hoy:** PNG, JPG, WebP, AVIF, BMP, SVG, GIF, ICO · MP4, WebM, MOV, MKV (según los códecs del aparato) · MP3, WAV, OGG, FLAC,
   M4A, AAC, OPUS · PDF · HTML aislado · GLB y GLTF · Markdown, código, CSV y cualquier texto. Sin extensión decide por los primeros bytes.
 - **Sin visor:** Word, Excel, PowerPoint, HEIC, PSD, programas. Se ofrece convertirlo si una neurona sabe, otras formas y programas sugeridos.
+- **Sistemas enteros (.iso, .img, .qcow2):** salen en el menú; los arranca `src/lib/compat` (PR #37) con su `ruta`, nunca con una copia.
+  En Linux no se declaran si otro programa ya abre alguno de los nombres de ese tipo.
 - **Tamaños:** 50 MB a Biblioteca, chats y publicaciones; 4 GB de neurona a neurona.
 
 ## 5. Con qué programa y dónde se abre
