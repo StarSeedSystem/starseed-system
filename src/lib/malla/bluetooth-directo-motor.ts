@@ -362,6 +362,20 @@ export const ESPERA_ENLACE_BLE_MS = 90_000;
  */
 export const ESPERA_LISTO_BLE_MS = 500;
 
+/** (GRP1223C) Pedido el cifrado y sin un solo mensaje de la otra página en este tiempo, es que no contesta. */
+export const ESPERA_CALLADO_BLE_MS = 15_000;
+
+/**
+ * (GRP1223C) Por qué no se completa el cifrado de un enlace abierto. Con la página dormida, la parte nativa del otro
+ * aparato sigue acusando las escrituras (y sus latidos siguen llegando), pero nadie contesta al acuerdo. Pura.
+ */
+export function motivoCifradoPendiente(p: { calladoMs: number | null }): string {
+  if (p.calladoMs !== null && p.calladoMs >= ESPERA_CALLADO_BLE_MS) {
+    return `el otro aparato no contesta por Bluetooth desde hace ${Math.round(p.calladoMs / 1000)} s: puede tener la pantalla apagada o StarSeed en segundo plano`;
+  }
+  return "el cifrado del enlace Bluetooth aún no está listo; se reintenta";
+}
+
 const oyentesLigadura = new Set<(neurona: string, enlace: string) => void>();
 
 /**
@@ -557,6 +571,8 @@ export function crearRedBle(deps: DepsBle): RedBle {
 
   /* ─────────────── Cifrado de punta a punta (CIF1108A) ─────────────── */
 
+  /** (GRP1223C) Por enlace: desde cuándo se pide el cifrado sin que la otra página mande nada. */
+  const pedidoSinRespuesta = new Map<string, number>();
   const esperasSesion = new Map<string, Array<() => void>>();
   const propio = (): boolean => !!deps.sesiones;
   const exigir = (): boolean => {
@@ -587,7 +603,9 @@ export function crearRedBle(deps: DepsBle): RedBle {
       const yo = await deps.yo();
       if (!yo) return;
       const sobre = await deps.sesiones.iniciar(yo.neurona, lig.neurona);
-      if (sobre) await deps.enviar(lig.enlace, JSON.stringify({ t: "nl.cs", s: sobre }));
+      if (!sobre) return;
+      if (!pedidoSinRespuesta.has(lig.enlace)) pedidoSinRespuesta.set(lig.enlace, deps.ahora());
+      await deps.enviar(lig.enlace, JSON.stringify({ t: "nl.cs", s: sobre }));
     } catch {
       /* el siguiente envío lo reintenta */
     }
@@ -628,7 +646,8 @@ export function crearRedBle(deps: DepsBle): RedBle {
         if (!(await esperarSesion(lig.neurona, ESPERA_SESION_BLE_MS))) break;
       }
     }
-    return { ok: false, motivo: "el cifrado del enlace Bluetooth aún no está listo; se reintenta" };
+    const desde = pedidoSinRespuesta.get(lig.enlace);
+    return { ok: false, motivo: motivoCifradoPendiente({ calladoMs: desde === undefined ? null : deps.ahora() - desde }) };
   }
 
   /** Un fallo de autenticación, repetición o forma cierra el enlace: se olvida la ligadura y la sesión. */
@@ -1183,6 +1202,7 @@ export function crearRedBle(deps: DepsBle): RedBle {
   /** `descifrado`: el texto salió de una trama `nl.cif` autenticada (único modo de llevar datos hacia quien cifra). */
   async function recibir(cuerpo: string, enlace: string, descifrado = false): Promise<void> {
     if (typeof cuerpo !== "string" || typeof enlace !== "string") return;
+    pedidoSinRespuesta.delete(enlace);
     if (cuerpo.startsWith('{"t":"nl.lote"')) {
       for (const t of desempaquetarLote(cuerpo) ?? []) await recibir(t, enlace, descifrado);
       return;
@@ -1261,6 +1281,7 @@ export function crearRedBle(deps: DepsBle): RedBle {
       const neurona = lig?.neurona ?? antes.neurona ?? null;
       const eraMudo = mudez.get(id)?.mudo === true;
       mudez.delete(id);
+      pedidoSinRespuesta.delete(id);
       registro.anotar("perdido", neurona, `el enlace se cerró${lig ? "" : " sin llegar a ligarse"} (abierto ${Math.round(antes.abierto_hace_ms / 1000)} s, rol ${antes.rol}, ${antes.bytes_enviados} B enviados / ${antes.bytes_recibidos} B recibidos${enCola ? `, ${enCola} mensaje(s) sin enviar devueltos` : ""}${eraMudo ? " · mudo=si" : ""})`, id);
       if (neurona) perdidas.set(neurona, { enlace: id, en: deps.ahora() });
       delete rachaCaidas[id];
