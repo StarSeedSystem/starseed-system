@@ -2315,7 +2315,7 @@ def revisar(ahora=None, sondear_fn=sondear, reiniciar_fn=_reiniciar, limpiar_fn=
             hechos.append("no pude revisar el carril de Claude: %s: %s" % (type(e).__name__, e))
 
     # 9.5 · Chats de Claude desde GitHub (POT1223E). Cada 5 min como máximo; un error no rompe la pasada.
-    if dirijo:
+    if dirijo and not (subida_fn is not None and subida_fn() is None):
         ult = float(estado.get("ultima_chat_claude") or 0)
         if ahora - ult < 300:
             pasa = "chats Claude: ya visto hace %d s" % int(ahora - ult)

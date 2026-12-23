@@ -142,7 +142,8 @@ def aplicar_correcciones_pendientes():
     if orquestador_vivo():
         return []  # con el orquestador vivo su copia en memoria pisaría el cambio: se espera
     try:
-        correcciones = json.load(open(CORRECCIONES, encoding="utf-8"))
+        with open(CORRECCIONES, encoding="utf-8") as f:
+            correcciones = json.load(f)
         ruta = os.path.join(OLAS, "progreso.json")
         # (SUP1207A) Antes, sin cerrojo, con «si no se lee, {}» y con el mismo `progreso.json.tmp` que el director de
         # orquestación (los dos escriben justo cuando el orquestador está parado): una lectura fallida dejaba
@@ -255,7 +256,8 @@ def alimentar_tanda_viva():
     if not ruta:
         return []
     try:
-        d = json.load(open(ruta, encoding="utf-8"))
+        with open(ruta, encoding="utf-8") as f:
+            d = json.load(f)
     except Exception:
         return []
     lista = d if isinstance(d, list) else d.get("tareas") or []
@@ -300,9 +302,11 @@ def alimentar_tanda_viva():
     #     `reaperturas_de_la_tanda` (PM1010F0Bc esperó 5 h su «2/8» con 28 tareas detrás).
     if os.path.exists(CORRECCIONES):
         try:
-            correcciones = json.load(open(CORRECCIONES, encoding="utf-8"))
+            with open(CORRECCIONES, encoding="utf-8") as f:
+                correcciones = json.load(f)
             try:
-                prog_disco = json.load(open(os.path.join(OLAS, "progreso.json"), encoding="utf-8"))
+                with open(os.path.join(OLAS, "progreso.json"), encoding="utf-8") as f:
+                    prog_disco = json.load(f)
             except Exception:
                 prog_disco = {}
             tareas_cola = {str(t.get("id")): t for t in lista if isinstance(t, dict) and t.get("id")}
@@ -314,7 +318,8 @@ def alimentar_tanda_viva():
             if propias:
                 ruta_ctrl = os.path.join(OLAS, "control-" + os.path.basename(ruta))
                 try:
-                    ordenes = json.load(open(ruta_ctrl, encoding="utf-8"))
+                    with open(ruta_ctrl, encoding="utf-8") as f:
+                        ordenes = json.load(f)
                 except Exception:
                     ordenes = {}
                 for tid, v in propias.items():
@@ -373,7 +378,8 @@ def pendientes():
 
 def _pendientes_sin_correcciones():
     try:
-        prog = json.load(open(os.path.join(OLAS, "progreso.json"), encoding="utf-8"))
+        with open(os.path.join(OLAS, "progreso.json"), encoding="utf-8") as f:
+            prog = json.load(f)
     except Exception:
         prog = {}
     try:
@@ -391,7 +397,8 @@ def _pendientes_sin_correcciones():
         if not es_cola_de_codigo(f):
             continue
         try:
-            d = json.load(open(os.path.join(OLAS, f), encoding="utf-8"))
+            with open(os.path.join(OLAS, f), encoding="utf-8") as f:
+                d = json.load(f)
         except Exception:
             continue
         colas.append((f, d if isinstance(d, list) else d.get("tareas", [])))

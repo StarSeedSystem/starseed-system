@@ -134,6 +134,7 @@ def guardar(estado, fichas, perfil, fecha, dir_actividad=DIR_ACTIVIDAD):
 def leer_estado(ruta=None):
     """El estado de la pasada anterior; vacío si no hay archivo."""
     try:
-        return json.load(open(ruta or os.path.join(DIR_ACTIVIDAD, NOMBRE_ESTADO), encoding="utf-8"))
+        with open(ruta or os.path.join(DIR_ACTIVIDAD, NOMBRE_ESTADO), encoding="utf-8") as f:
+            return json.load(f)
     except (OSError, ValueError):
         return {}

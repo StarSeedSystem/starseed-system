@@ -167,7 +167,9 @@ class NotebookLM(Base):
 
     def fichas(self):
         carpeta = os.path.join(self.dir, "fichas")
-        return [f for n in sorted(os.listdir(carpeta)) for f in json.load(open(os.path.join(carpeta, n)))["fichas"]]
+        with open(os.path.join(carpeta, sorted(os.listdir(carpeta))[0]), encoding="utf-8") as f:
+            data = json.load(f)
+        return [f for n in sorted(os.listdir(carpeta)) for f in data["fichas"]]
 
     def test_sin_web_usa_el_cli_da_solo_numeros_y_no_pisa_las_fichas_del_dia(self):
         r = self.leer()
