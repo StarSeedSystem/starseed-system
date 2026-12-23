@@ -28,7 +28,14 @@ export type TipoMensajeProtocolo =
   | "safety.finished"
   | "error"
   | "wire.gate"
-  | "wire.sink";
+  | "wire.sink"
+  | "stop"
+  | "set_mode"
+  | "observe"
+  | "task_status"
+  | "tasks"
+  | "point"
+  | "decide";
 
 /** Errores del protocolo con código. */
 export type CodigoErrorProtocolo =
@@ -229,6 +236,66 @@ export interface MensajeWireSink extends MensajeBase {
   };
 }
 
+/** stop — detiene la sesión de control. */
+export interface MensajeStop extends MensajeBase {
+  tipo: "stop";
+  payload: {
+    razon?: string;
+  };
+}
+
+/** set_mode — cambia el modo de la sesión. */
+export interface MensajeSetMode extends MensajeBase {
+  tipo: "set_mode";
+  payload: {
+    modo: "ensayo" | "guia" | "fondo" | "conducir";
+    consentimientoConducir?: boolean;
+  };
+}
+
+/** observe — solicita una observación del estado actual. */
+export interface MensajeObserve extends MensajeBase {
+  tipo: "observe";
+  payload: {
+    incluirCuadro?: boolean;
+    incluirElementos?: boolean;
+  };
+}
+
+/** task_status — estado de una tarea en curso. */
+export interface MensajeTaskStatus extends MensajeBase {
+  tipo: "task_status";
+  payload: {
+    tareaId: string;
+  };
+}
+
+/** tasks — lista de tareas. */
+export interface MensajeTasks extends MensajeBase {
+  tipo: "tasks";
+  payload: {
+    filtro?: "activas" | "completadas" | "todas";
+  };
+}
+
+/** point — ancla visual (pointer lane). */
+export interface MensajePoint extends MensajeBase {
+  tipo: "point";
+  payload: {
+    instruccion: string;
+    tiempoMaximoMs?: number;
+  };
+}
+
+/** decide — consulta al decisor de riesgo. */
+export interface MensajeDecide extends MensajeBase {
+  tipo: "decide";
+  payload: {
+    texto: string;
+    niveles?: number;
+  };
+}
+
 /** Unión de todos los mensajes válidos. */
 export type MensajeProtocolo =
   | MensajeSessionCreate
@@ -242,7 +309,14 @@ export type MensajeProtocolo =
   | MensajeSafetyFinished
   | MensajeError
   | MensajeWireGate
-  | MensajeWireSink;
+  | MensajeWireSink
+  | MensajeStop
+  | MensajeSetMode
+  | MensajeObserve
+  | MensajeTaskStatus
+  | MensajeTasks
+  | MensajePoint
+  | MensajeDecide;
 
 /** Capacidades del cliente (web, nativo, MCP, otra neurona). */
 export interface CapacidadesCliente {
@@ -508,6 +582,50 @@ function validarPayloadPorTipo(tipo: TipoMensajeProtocolo, payload: unknown): Er
     case "wire.sink": {
       if (typeof p.respuesta !== "string") {
         return { codigo: "invalid_payload", mensaje: "Falta respuesta en wire.sink" };
+      }
+      break;
+    }
+    case "stop": {
+      // razon es opcional
+      break;
+    }
+    case "set_mode": {
+      if (!["ensayo", "guia", "fondo", "conducir"].includes(p.modo as string)) {
+        return { codigo: "invalid_payload", mensaje: `Modo inválido: ${p.modo}` };
+      }
+      break;
+    }
+    case "observe": {
+      // incluirCuadro e incluirElementos son opcionales
+      break;
+    }
+    case "task_status": {
+      if (typeof p.tareaId !== "string" || !p.tareaId) {
+        return { codigo: "invalid_payload", mensaje: "Falta tareaId en task_status" };
+      }
+      break;
+    }
+    case "tasks": {
+      if (p.filtro && !["activas", "completadas", "todas"].includes(p.filtro as string)) {
+        return { codigo: "invalid_payload", mensaje: `Filtro inválido: ${p.filtro}` };
+      }
+      break;
+    }
+    case "point": {
+      if (typeof p.instruccion !== "string" || !p.instruccion) {
+        return { codigo: "invalid_payload", mensaje: "Falta instruccion en point" };
+      }
+      if (p.tiempoMaximoMs !== undefined && (typeof p.tiempoMaximoMs !== "number" || p.tiempoMaximoMs < 1000)) {
+        return { codigo: "invalid_payload", mensaje: "tiempoMaximoMs debe ser ≥ 1000" };
+      }
+      break;
+    }
+    case "decide": {
+      if (typeof p.texto !== "string" || !p.texto) {
+        return { codigo: "invalid_payload", mensaje: "Falta texto en decide" };
+      }
+      if (p.niveles !== undefined && (typeof p.niveles !== "number" || p.niveles < 2 || p.niveles > 10)) {
+        return { codigo: "invalid_payload", mensaje: "niveles debe ser entre 2 y 10" };
       }
       break;
     }

@@ -77,6 +77,13 @@ Todos los mensajes llevan:
 | `error` | ambos | Error del protocolo con código. |
 | `wire.gate` | cerebro → cliente | Desafío HMAC (equivalente a WireGate). |
 | `wire.sink` | cliente → cerebro | Respuesta HMAC (equivalente a WireSink). |
+| `stop` | cliente → cerebro | Detiene la sesión de control. |
+| `set_mode` | cliente → cerebro | Cambia el modo de la sesión (ensayo/guia/fondo/conducir). |
+| `observe` | cliente → cerebro | Solicita una observación del estado actual. |
+| `task_status` | cliente → cerebro | Consulta el estado de una tarea en curso. |
+| `tasks` | cliente → cerebro | Lista las tareas. |
+| `point` | cliente → cerebro | Anclaje visual (pointer lane). |
+| `decide` | cliente → cerebro | Consulta al decisor de riesgo. |
 
 ---
 
@@ -224,6 +231,66 @@ Todos los mensajes llevan:
 }
 ```
 
+### 4.13 `stop`
+
+```json
+{
+  "razon": "usuario pidió parar"
+}
+```
+
+### 4.14 `set_mode`
+
+```json
+{
+  "modo": "conducir",
+  "consentimientoConducir": true
+}
+```
+
+### 4.15 `observe`
+
+```json
+{
+  "incluirCuadro": true,
+  "incluirElementos": true
+}
+```
+
+### 4.16 `task_status`
+
+```json
+{
+  "tareaId": "tarea-123"
+}
+```
+
+### 4.17 `tasks`
+
+```json
+{
+  "filtro": "activas"
+}
+```
+
+### 4.18 `point`
+
+```json
+{
+  "instruccion": "el botón Publicar",
+  "tiempoMaximoMs": 20000
+}
+```
+
+### 4.19 `decide`
+
+```json
+{
+  "texto": "rm -rf /",
+  "niveles": 5
+}
+```
+
 ---
 
 ## 5. Prueba de propietario (HMAC)
@@ -255,6 +322,13 @@ Equivalente a `WireGate` / `WireSink` de Freefall v1.
 | `error` | `error` | **igual** | Códigos propios de StarSeed (ver §1); `detalle` opcional para depuración. |
 | `wire.gate` | `wire.gate` | **igual** | Mismo propósito (desafío HMAC); campo `desafio` en lugar de `challenge`. |
 | `wire.sink` | `wire.sink` | **igual** | Mismo propósito (respuesta HMAC); campo `respuesta` en lugar de `response`. |
+| `stop` | `stop` | **nuevo** | Añadido para MCP: detiene la sesión siempre (sin compuerta). |
+| `set_mode` | `set_mode` | **nuevo** | Añadido para MCP: cambia modo; conducir requiere `consentimientoConducir`. |
+| `observe` | `observe` | **nuevo** | Añadido para MCP: solicita observación del estado. |
+| `task_status` | `task_status` | **nuevo** | Añadido para MCP: estado de una tarea. |
+| `tasks` | `tasks` | **nuevo** | Añadido para MCP: lista de tareas. |
+| `point` | `point` | **nuevo** | Añadido para MCP: anclaje visual (pointer lane). |
+| `decide` | `decide` | **nuevo** | Añadido para MCP: consulta al decisor de riesgo. |
 | `session.close` | — | **no aplica** | En StarSeed la sesión termina por estado final (`done`, `stopped`, `error`…); no hay mensaje explícito de cierre. |
 | `heartbeat` / `ping` | — | **no aplica** | El transporte (WebSocket firmado) lleva su propio keep-alive; el protocolo no define ping. |
 | `capabilities` / `client.capabilities` | `session.created.capacidades` | **fusionado** | Las capacidades se envían una vez en `session.created`, no como mensaje aparte. |

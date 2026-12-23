@@ -198,6 +198,112 @@ describe("protocolo · ida y vuelta de todos los tipos", () => {
       expect(r.mensaje.payload.respuesta).toBe("hmac-sha256-firma-hex");
     }
   });
+
+  it("stop", () => {
+    const msg = escribirMensaje("stop", { razon: "usuario pidió parar" }, baseOpciones());
+    const r = leerMensaje(msg);
+    expect(r.ok).toBe(true);
+    if (r.ok && r.mensaje.tipo === "stop") {
+      expect(r.mensaje.payload.razon).toBe("usuario pidió parar");
+    }
+  });
+
+  it("stop sin razon", () => {
+    const msg = escribirMensaje("stop", {}, baseOpciones());
+    const r = leerMensaje(msg);
+    expect(r.ok).toBe(true);
+    if (r.ok && r.mensaje.tipo === "stop") {
+      expect(r.mensaje.payload.razon).toBeUndefined();
+    }
+  });
+
+  it("set_mode", () => {
+    const msg = escribirMensaje("set_mode", { modo: "conducir", consentimientoConducir: true }, baseOpciones());
+    const r = leerMensaje(msg);
+    expect(r.ok).toBe(true);
+    if (r.ok && r.mensaje.tipo === "set_mode") {
+      expect(r.mensaje.payload.modo).toBe("conducir");
+      expect(r.mensaje.payload.consentimientoConducir).toBe(true);
+    }
+  });
+
+  it("set_mode modo ensayo", () => {
+    const msg = escribirMensaje("set_mode", { modo: "ensayo" }, baseOpciones());
+    const r = leerMensaje(msg);
+    expect(r.ok).toBe(true);
+    if (r.ok && r.mensaje.tipo === "set_mode") {
+      expect(r.mensaje.payload.modo).toBe("ensayo");
+    }
+  });
+
+  it("observe", () => {
+    const msg = escribirMensaje("observe", { incluirCuadro: true, incluirElementos: true }, baseOpciones());
+    const r = leerMensaje(msg);
+    expect(r.ok).toBe(true);
+    if (r.ok && r.mensaje.tipo === "observe") {
+      expect(r.mensaje.payload.incluirCuadro).toBe(true);
+      expect(r.mensaje.payload.incluirElementos).toBe(true);
+    }
+  });
+
+  it("observe sin campos", () => {
+    const msg = escribirMensaje("observe", {}, baseOpciones());
+    const r = leerMensaje(msg);
+    expect(r.ok).toBe(true);
+  });
+
+  it("task_status", () => {
+    const msg = escribirMensaje("task_status", { tareaId: "tarea-123" }, baseOpciones());
+    const r = leerMensaje(msg);
+    expect(r.ok).toBe(true);
+    if (r.ok && r.mensaje.tipo === "task_status") {
+      expect(r.mensaje.payload.tareaId).toBe("tarea-123");
+    }
+  });
+
+  it("tasks", () => {
+    const msg = escribirMensaje("tasks", { filtro: "activas" }, baseOpciones());
+    const r = leerMensaje(msg);
+    expect(r.ok).toBe(true);
+    if (r.ok && r.mensaje.tipo === "tasks") {
+      expect(r.mensaje.payload.filtro).toBe("activas");
+    }
+  });
+
+  it("tasks sin filtro", () => {
+    const msg = escribirMensaje("tasks", {}, baseOpciones());
+    const r = leerMensaje(msg);
+    expect(r.ok).toBe(true);
+  });
+
+  it("point", () => {
+    const msg = escribirMensaje("point", { instruccion: "el botón Publicar", tiempoMaximoMs: 20000 }, baseOpciones());
+    const r = leerMensaje(msg);
+    expect(r.ok).toBe(true);
+    if (r.ok && r.mensaje.tipo === "point") {
+      expect(r.mensaje.payload.instruccion).toBe("el botón Publicar");
+      expect(r.mensaje.payload.tiempoMaximoMs).toBe(20000);
+    }
+  });
+
+  it("decide", () => {
+    const msg = escribirMensaje("decide", { texto: "rm -rf /", niveles: 5 }, baseOpciones());
+    const r = leerMensaje(msg);
+    expect(r.ok).toBe(true);
+    if (r.ok && r.mensaje.tipo === "decide") {
+      expect(r.mensaje.payload.texto).toBe("rm -rf /");
+      expect(r.mensaje.payload.niveles).toBe(5);
+    }
+  });
+
+  it("decide sin niveles", () => {
+    const msg = escribirMensaje("decide", { texto: "hola" }, baseOpciones());
+    const r = leerMensaje(msg);
+    expect(r.ok).toBe(true);
+    if (r.ok && r.mensaje.tipo === "decide") {
+      expect(r.mensaje.payload.niveles).toBeUndefined();
+    }
+  });
 });
 
 describe("protocolo · rechazos con código", () => {
