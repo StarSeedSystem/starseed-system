@@ -525,6 +525,16 @@ def trabajo_estado(ctx: Contexto) -> str:
     return "%.0f MB cifrados y comprobados" % (total / 1e6)
 
 
+def entorno_pg(url: str) -> Dict[str, str]:
+    """La dirección de la base en variables de entorno: por argumentos se vería en la lista de procesos."""
+    u = urllib.parse.urlparse(url)
+    partes = {"PGHOST": u.hostname or "", "PGPORT": str(u.port or 5432), "PGUSER": urllib.parse.unquote(u.username or ""),
+              "PGPASSWORD": urllib.parse.unquote(u.password or ""), "PGDATABASE": u.path.lstrip("/") or "postgres"}
+    if not partes["PGHOST"] or not partes["PGPASSWORD"]:
+        raise RuntimeError("SUPABASE_DB_URL no tiene servidor o contraseña")
+    return {**partes, "PGSSLMODE": "require", "PGCONNECT_TIMEOUT": "20"}
+
+
 def trabajo_base(ctx: Contexto) -> str:
     """La base de datos de StarSeed OS, cifrada. Una vez por semana: cada volcado gasta tráfico del plan gratuito."""
     ctx.comprobar()
@@ -533,8 +543,8 @@ def trabajo_base(ctx: Contexto) -> str:
         for linea in f:
             nombre, _, valor = linea.strip().partition("=")
             if nombre.replace("export ", "") in ("SUPABASE_DB_URL", "STARSEED_SUPABASE_DB_URL") and valor:
-                entorno["PGDATABASE"] = valor.strip("\"'")
-    if "PGDATABASE" not in entorno:
+                entorno.update(entorno_pg(valor.strip("\"'")))
+    if "PGHOST" not in entorno:
         raise RuntimeError("falta SUPABASE_DB_URL en .env.local")
     entorno["PGOPTIONS"] = "-c default_transaction_read_only=on"
     pg = next((r for r in ("/opt/homebrew/opt/libpq@18/bin/pg_dump", "/opt/homebrew/opt/libpq/bin/pg_dump") if os.path.exists(r)), "pg_dump")
@@ -546,7 +556,7 @@ def trabajo_base(ctx: Contexto) -> str:
     error = p.stderr.read().decode("utf-8", "replace")
     if p.wait() or total < 10000:
         os.remove(destino)
-        raise RuntimeError("pg_dump: " + error.replace(entorno["PGDATABASE"], "***").strip()[-200:])
+        raise RuntimeError("pg_dump: " + error.replace(entorno["PGPASSWORD"], "***").strip()[-200:])
     _rotar(carpeta, "starseed-os-", 6)
     return "%.0f MB cifrados y comprobados" % (total / 1e6)
 
