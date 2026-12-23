@@ -2334,6 +2334,19 @@ def revisar(ahora=None, sondear_fn=sondear, reiniciar_fn=_reiniciar, limpiar_fn=
         except Exception as e:
             hechos.append("no pude consultar la agenda de directores: %s: %s" % (type(e).__name__, e))
 
+    # 12 · Leer chats de Claude en GitHub (POT1223E): cada 5 min como mucho, sin romper la pasada si falla.
+    if dirijo and (forzar or ahora - float(estado.get("ultima_lectura_chats_claude") or 0) >= 300):
+        estado["ultima_lectura_chats_claude"] = ahora
+        try:
+            subprocess.Popen(
+                [sys.executable, os.path.join(DIRECTORIO, "chats_claude_github.py")],
+                cwd=RAIZ, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                stdin=subprocess.DEVNULL, start_new_session=True)
+            hechos.append("chats-claude-github: lectura lanzada en segundo plano")
+        except Exception:
+            # No rompemos la pasada: el fallo se queda en el log del proceso suelto
+            hechos.append("chats-claude-github: no pude lanzar la lectura")
+
     estado.update({"visto": time.strftime("%Y-%m-%d %H:%M:%S"), "responde": any(sondas),
                    "por_que": porque, "libre_gb": None if libre is None else round(libre, 1),
                    "dirijo": dirijo, "lider": porque_lider, "hechos": hechos})
