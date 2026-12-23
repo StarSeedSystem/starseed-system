@@ -58,6 +58,11 @@ def entorno(rutas, mb=None, vivos=(), enlaces=None, libre: "float | None" = 4.0,
 
 
 class LimpiezaCaches(unittest.TestCase):  # plan (puro), aplicar, recortar, recoger y la autocuración
+    def setUp(self):  # (ALM1222B) `plan` también lista los temporales del disco: aquí no entra ninguno real
+        sin_temporales = mock.patch.object(L, "carpetas_temporales", lambda *a: [])
+        sin_temporales.start()
+        self.addCleanup(sin_temporales.stop)
+
     def test_sin_chrome_se_borran_todos_los_clones(self):
         clones = [(C0324, 1000.0), (C0521, 2000.0), (C1238, 40_000.0)]
         self.assertEqual(L.clones_de_chrome_a_borrar(clones, None), [C0324, C0521, C1238])
