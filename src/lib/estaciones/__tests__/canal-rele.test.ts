@@ -498,6 +498,10 @@ describe("crearCanalRele con nodo", () => {
 
   beforeEach(() => {
     FalsoWS.instancias = [];
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it("sin nodo: abre con tema en la URL", () => {
@@ -519,7 +523,7 @@ describe("crearCanalRele con nodo", () => {
     c.cerrar();
   });
 
-  it("con nodo: espera 'listo' del servidor antes de estar abierto", vi.useFakeTimers(), () => {
+  it("con nodo: espera 'listo' del servidor antes de estar abierto", () => {
     const c = crearCanalRele(TEMAF, {
       url: URL_NODO,
       WebSocketImpl: WS,
@@ -530,10 +534,9 @@ describe("crearCanalRele con nodo", () => {
     FalsoWS.instancias[0].llegar('{"t":"listo","n":5}');
     expect(c.estado().fase).toBe("abierto");
     c.cerrar();
-    vi.useRealTimers();
   });
 
-  it("con nodo: falla si el servidor cierra con 1008 (sala rechazada)", vi.useFakeTimers(), () => {
+  it("con nodo: falla si el servidor cierra con 1008 (sala rechazada)", () => {
     const c = crearCanalRele(TEMAF, {
       url: URL_NODO,
       WebSocketImpl: WS,
@@ -544,6 +547,5 @@ describe("crearCanalRele con nodo", () => {
     expect(c.estado().fase).toBe("error");
     expect(c.estado().motivo).toMatch(/reintenta en 1 s/);
     c.cerrar();
-    vi.useRealTimers();
   });
 });

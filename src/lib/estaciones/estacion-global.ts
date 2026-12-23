@@ -149,7 +149,7 @@ class EstacionGlobal {
         if (this.sesion !== sesion) return { ok: false, motivo: "Se cambió de estación mientras conectaba." };
         if (leido.nodo) {
           rele = crearCanalRele(temaRele, { url: "", nodo: { url: leido.nodo.u, pase: leido.nodo.p, modo: leido.nodo.m } });
-        } else {
+        } else if (urlRele) {
           rele = crearCanalRele(temaRele, { url: urlRele });
         }
         if (rele) sesion.agregarCanal(rele);
