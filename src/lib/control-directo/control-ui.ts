@@ -28,6 +28,7 @@ import {
   type AjustesHistorialControl,
   type ParcheAjustesControl,
 } from "./perfil";
+import { comprobarPreparacionPedir, type ComprobacionPrevia, type DestinoEjecucion } from "./preparacion-pedir";
 import { leerRegistro, registroDeEventos } from "./registro";
 import { AlmacenRegistro, type BackendRegistro } from "./registro-almacen";
 import type { EstadoFinal, EventoSesion, LineaPlan, ResultadoEjecutorSesion, ResultadoSesion } from "./sesion";
@@ -400,6 +401,15 @@ export class ControladorControlUI {
     }
     const primerEnsayo = a.primerUso === "pendiente";
     const modo = primerEnsayo ? "ensayo" : modoEfectivo(a, { pedido: this.estado.modo });
+    const destino = (this.deps.extra?.destino ?? "os") as DestinoEjecucion;
+    const porVoz = opciones?.porVoz ?? !a.voz.pulsarParaHablar;
+    const comprobacion = await comprobarPreparacionPedir({ modo, destino, porVoz });
+    if (!comprobacion.ok) {
+      const mensaje = comprobacion.mensaje ?? "No se pudo empezar la petición.";
+      this.poner({ abierta: true, peticion, estado: "error", mensaje });
+      this.anunciar(mensaje);
+      return null;
+    }
     const gen = ++this.generacion;
     this.olvidarEspera();
     this.poner({
