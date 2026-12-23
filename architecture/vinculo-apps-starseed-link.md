@@ -106,7 +106,7 @@ git checkout main && git merge --ff-only vinculo-starseed-1010
 sed -i '' 's/versionCode 4$/versionCode 5/; s/versionName "1.2.1"/versionName "1.2.2"/' android/app/build.gradle
 npm test && bash scripts/pack-all.sh                              # web + dmg + exe + apk en ../Instaladores
 # renombrar a Audiomorphic_v1.2.2_macOS_arm64.dmg, Audiomorphic_v1.2.2_Windows.zip, Audiomorphic_v1.2.2.apk
-gh release create v1.2.2 --repo StarSeedSystem/Audiomorphic-AR-app --title "Audiomorphic 1.2.2" --notes "…" <instaladores>
+gh release create v1.2.2 --repo alexbordongarrigos/Audiomorphic-AR-app --title "Audiomorphic 1.2.2" --notes "…" <instaladores>
 git push origin main                                              # la web (Vercel) DESPUÉS del release:
                                                                   # sus enlaces de descarga apuntan a v1.2.2
 ```

@@ -160,7 +160,7 @@ Full guide in [`native/README.md`](native/README.md).
 
 | App | What it does | Open | Code |
 |---|---|---|---|
-| **Audiomorphic** | Sound → living sacred geometry, VR/AR | [audiomorphic.vercel.app](https://audiomorphic.vercel.app) | [Audiomorphic-AR-app](https://github.com/StarSeedSystem/Audiomorphic-AR-app) |
+| **Audiomorphic** | Sound → living sacred geometry, VR/AR | [audiomorphic.vercel.app](https://audiomorphic.vercel.app) | [Audiomorphic-AR-app](https://github.com/alexbordongarrigos/Audiomorphic-AR-app) |
 | **Omnifrecuencias** | Frequency generator, 3D cymatics, live sessions | [omnifrecuencias.vercel.app](https://omnifrecuencias.vercel.app) | [omnifrecuencias](https://github.com/alexbordongarrigos/omnifrecuencias) |
 | **StarSeed Nexus** | Brand & ecosystem portal | [starseed-nexus.vercel.app](https://starseed-nexus.vercel.app) | — |
 | **StarSeed Café** | Community meeting space | [starseed-cafe.vercel.app](https://starseed-cafe.vercel.app) | — |

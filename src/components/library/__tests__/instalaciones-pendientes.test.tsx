@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AppearanceProvider } from "@/context/appearance-context";
+import { APPS_OFICIALES } from "@/lib/apps-oficiales/apps-oficiales";
 import type { DestinoInstalacion } from "@/lib/instalaciones/destinos";
 import type { AccionInstalacion } from "@/lib/instalaciones/plan";
 
@@ -130,7 +131,7 @@ describe("InstalacionesPendientes", () => {
             {
                 id: "p1",
                 estado: "descargada",
-                extra: { medio: "descarga", archivo: "OmniFrequency.apk", version: "v2.2.0", carpeta: "Descargas del navegador" },
+                extra: { medio: "descarga", archivo: "OmniFrequency.apk", version: APPS_OFICIALES.omnifrecuencias.respaldo.tag, carpeta: "Descargas del navegador" },
             },
         ]);
     });

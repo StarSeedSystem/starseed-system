@@ -1,6 +1,6 @@
 # Audiomorphic · «Transmitir mis espirales en directo en una estación de StarSeed OS»
 
-Para el repo **StarSeedSystem/Audiomorphic-AR-app** (la app oficial, `audiomorphic.vercel.app`).
+Para el repo **alexbordongarrigos/Audiomorphic-AR-app** (la app oficial, `audiomorphic.vercel.app`).
 Lo aplica el director: desde el contenedor de StarSeed OS ese repo no es accesible, así que aquí va
 el código listo y los pasos exactos. Contrato en el repo del OS:
 `architecture/estaciones-en-vivo-parametricas.md` (§7, protocolo `postMessage` v1).
