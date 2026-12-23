@@ -44,7 +44,7 @@ import { esAppNativa } from "@/lib/nativa/puente";
 import type { LimiteAntena, OfertaInternet } from "@/lib/malla/internet-gratuito/limites-antena";
 import { tocaSondarWeb } from "@/lib/malla/puerta/sonda-economica"; // DIR1129G
 import { activarModoLocal, atenderEntradas, crearAbrirTcpLocal, leerIaLocal, leerSubredesLocales, postLocalPorDefecto, puertaLocalDisponible, respaldoFetchLocal, leerConexionMedida, sondaPropiaNode, wifiGratuito, type EstadoWifiGratuito, type HandleAtencion, type PostLocal } from "@/lib/malla/puerta/puente-local";
-import { crearVpnPropia, vpnPropia } from "@/lib/network/vpn-propia"; // VPN1223B
+import { crearVpnPropia, cuidarPuertaDatos, sitioPuertaDatos, vpnPropia } from "@/lib/network/vpn-propia"; // VPN1223B
 // PTA1108B: el webview, el navegador de la app y las descargas de Rust salen por el proxy local de la puerta.
 import { crearSincroProxy, puenteProxyPorDefecto, textoVia, type PuenteProxy, type SincroProxy } from "@/lib/malla/puerta/proxy-nativo";
 
@@ -443,6 +443,7 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
       if (sincroProxy) bajas.push(() => void sincroProxy.detener());
       const vpn = op.post ? crearVpnPropia(op.post) : vpnPropia;
       if (sincroProxy) bajas.push(vpn.suscribir(() => sincronizarProxy()));
+      if (sincroProxy) bajas.push(cuidarPuertaDatos(vpn, () => sitioPuertaDatos(almacenLocal)));
       const despierto = crearAvisoDespierto(); // INT1222-R
       bajas.push(() => void despierto(false, false));
       const gratuito = crearEnlaceGratuito({

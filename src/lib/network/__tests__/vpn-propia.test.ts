@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { guardarUrl } from "@/lib/datos/puerta-a1-tipos";
 import type { PostLocal } from "@/lib/malla/puerta/puente-local";
-import { avisoDeVpn, crearVpnPropia, type EstadoVpnPropia, type Via } from "../vpn-propia";
+import { avisoDeVpn, crearVpnPropia, cuidarPuertaDatos, reglasConPuertaDatos, sitioPuertaDatos, type AjustesVpn, type EstadoVpnPropia, type Via } from "../vpn-propia";
 
 const base = { disponible: true, encendida: false, perfiles: [{ id: "a" }], proxy: null };
 const contesta = (c: unknown, status = 200) => new Response(JSON.stringify(c), { status });
@@ -72,5 +73,52 @@ describe("por qué no se ve una página", () => {
     expect(avisoDeVpn(con("directo"), url)).toBeNull();
     expect(avisoDeVpn(con(null, { navegador: "lista" }), url)).toBeNull();
     expect(avisoDeVpn(con("vpn"), "nada")).toBeNull();
+  });
+});
+
+describe("la puerta de datos de StarSeed no depende de la VPN", () => {
+  const sitio = "datos.203-0-113-7.sslip.io";
+  const mia = { patron: "ejemplo.org", via: "bloquear" as const, perfil: null };
+  const suya = { patron: sitio, via: "directo" as const, perfil: null };
+
+  it("solo el sitio exacto, y se quita si la persona manda StarSeed por la VPN", () => {
+    expect(reglasConPuertaDatos({ starseed: "directo", reglas: [mia] }, sitio)).toEqual([suya, mia]);
+    expect(reglasConPuertaDatos({ starseed: "directo", reglas: [suya, mia] }, sitio)).toBeNull();
+    expect(reglasConPuertaDatos({ starseed: "vpn", reglas: [suya, mia] }, sitio)).toEqual([mia]);
+    expect(reglasConPuertaDatos({ starseed: "vpn", reglas: [mia] }, sitio)).toBeNull();
+    expect(reglasConPuertaDatos({ starseed: "directo", reglas: [{ ...suya, via: "vpn" }] }, sitio)).toBeNull();
+    expect(reglasConPuertaDatos({ starseed: "directo", reglas: [] }, null)).toBeNull();
+  });
+
+  it("lee el sitio guardado en el aparato", () => {
+    const m = new Map<string, string>();
+    const almacen = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) };
+    expect(sitioPuertaDatos(almacen, 1_000)).toBeNull();
+    guardarUrl(almacen, `https://${sitio}`, 1_000);
+    expect(sitioPuertaDatos(almacen, 2_000)).toBe(sitio);
+  });
+
+  it("la pone una vez y no insiste si la app no la guarda", async () => {
+    vi.useFakeTimers();
+    let ajustes = { starseed: "directo", reglas: [mia] } as unknown as AjustesVpn;
+    let guarda = true;
+    let vueltas = 0;
+    const pedidas: unknown[] = [];
+    const post = vi.fn(async (_a: string, c?: BodyInit | null) => {
+      const o = JSON.parse(String(c));
+      if (o.orden === "ajustes") { pedidas.push(o.ajustes); if (guarda) ajustes = { ...ajustes, ...o.ajustes }; }
+      return contesta({ ...base, ajustes, nombreActivo: String(vueltas++) }); // cada vuelta trae una novedad
+    });
+    const baja = cuidarPuertaDatos(crearVpnPropia(post as unknown as PostLocal), () => sitio);
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(pedidas).toEqual([{ reglas: [suya, mia] }]);
+    baja();
+    ajustes = { ...ajustes, reglas: [mia] };
+    guarda = false;
+    const otra = cuidarPuertaDatos(crearVpnPropia(post as unknown as PostLocal), () => sitio);
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(pedidas).toHaveLength(2);
+    otra();
+    vi.useRealTimers();
   });
 });
