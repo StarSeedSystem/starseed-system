@@ -24,6 +24,7 @@ import type { ViaMensaje } from "@/lib/mensajeria/medios/tipos";
 import type { ResultadoArchivoNeurona } from "@/lib/mensajeria/neuronas/archivos-neurona";
 import type { Args } from "@/lib/control-remoto/niveles";
 import type { EnlaceLocalVivo } from "@/lib/malla/registro-enlaces-locales";
+import type { EnlaceGrupo } from "@/lib/llamadas/grupo-malla";
 
 let actor: ActorBanco | null = null;
 let reloj: ReturnType<typeof setInterval> | null = null;
@@ -479,9 +480,16 @@ export function mundoMallaReal(d: DepsMundoMalla = {}): MundoMalla {
                             if (!uid) return { ok: false, motivo: "sin-cuenta", invitadas: [] };
                             const todos = enlacesLocalesVivos();
                             const elegidos = enlacesGrupoBanco(todos, pedidas, plan.via);
-                            if (!elegidos.length) return { ok: false, motivo: `sin-enlace-local vivos=${todos.length}`, invitadas: [] };
-                            const p = gm.planGrupoMalla({ miembros: [uid], miUid: uid, enlaces: motor.enlacesParaGrupo(elegidos), pedido: "video" });
-                            const neuronaDe = new Map(elegidos.map((e) => [e.id, String(e.par.neuronDeviceId ?? "").toLowerCase()]));
+                            // GRP1223A: sin enlaces WebRTC locales, por el transporte de neurona (BLE / red local nativos, NEN1222I).
+                            const porNeurona = elegidos.length ? [] : enlacesNeuronaGrupoBanco(pedidas, uid, plan.via);
+                            if (!elegidos.length && !porNeurona.length) return { ok: false, motivo: `sin-enlace-local vivos=${todos.length}`, invitadas: [] };
+                            const enlacesPlan = elegidos.length ? motor.enlacesParaGrupo(elegidos) : porNeurona;
+                            const p = gm.planGrupoMalla({ miembros: [uid], miUid: uid, enlaces: enlacesPlan, pedido: "video" });
+                            const neuronaDe = new Map<string, string>([
+                                ...elegidos.map((e) => [e.id, String(e.par.neuronDeviceId ?? "").toLowerCase()] as [string, string]),
+                                ...porNeurona.map((e) => [e.id, e.neurona as string] as [string, string]),
+                            ]);
+                            if (porNeurona.length) marcarBanco(`grupo por-neurona pedidas=${pedidas.length} invitadas=${p.invitados.length} fuera=${p.fuera.length}`, null);
                             const r = await motor.empezarLlamadaGrupoMalla({ hiloId: "cerebro-banco-grupo", tipoChat: "grupo", tipo: "video", titulo: "Prueba de grupo", miembros: [uid], plan: p });
                             const invitadas = p.invitados.map((i) => neuronaDe.get(i.enlaceId) ?? "").filter(Boolean);
                             return r.ok ? { ok: true, invitadas } : { ok: false, motivo: r.motivo ?? "no-marca", invitadas };
@@ -585,6 +593,22 @@ export function enlacesGrupoBanco(vivos: EnlaceLocalVivo[], pedidas: string[], v
         if (!antes || rtt < antes.rtt) mejor.set(n, { e, rtt });
     }
     return Array.from(mejor.values(), (x) => x.e);
+}
+
+/**
+ * GRP1223A · un enlace «neurona:<id>» por neurona pedida, para la llamada de grupo por el transporte de neurona
+ * (NEN1222I). Son aparatos de mi cuenta: llevan mi uid. Con «ble-*» se marcan como Bluetooth (solo voz).
+ */
+export function enlacesNeuronaGrupoBanco(pedidas: string[], uid: string, via: string): EnlaceGrupo[] {
+    const vistas = new Set<string>();
+    const out: EnlaceGrupo[] = [];
+    for (const p of pedidas) {
+        const n = p.toLowerCase();
+        if (!n || vistas.has(n)) continue;
+        vistas.add(n);
+        out.push({ id: `neurona:${n}`, nombre: `neurona ${n.slice(0, 8)}`, abierto: true, uid, neurona: n, ...(via.startsWith("ble-") ? { esBluetooth: true } : {}) });
+    }
+    return out;
 }
 
 const hechasMalla = new Set<string>();

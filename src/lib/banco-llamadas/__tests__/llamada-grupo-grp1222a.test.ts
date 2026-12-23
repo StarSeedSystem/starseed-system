@@ -164,3 +164,13 @@ describe("GRP1222A · la llamada de grupo en la Mac", () => {
         expect(quienFalta({ pedidas: [PHONE, TAB], invitadas: new Set([PHONE, TAB]), sinOrden: new Set(), maxOtros: 2 })).toEqual([]);
     });
 });
+
+describe("GRP1223A · grupo por el transporte de neurona", () => {
+    it("un enlace neurona:<id> por neurona pedida, con mi uid; Bluetooth solo con ble-*", async () => {
+        const { enlacesNeuronaGrupoBanco } = await import("../app");
+        const e = enlacesNeuronaGrupoBanco(["2F497AB2-7abc-4e2e-9b94-ff3337e6984b", "2f497ab2-7abc-4e2e-9b94-ff3337e6984b", "e0b9faf2-b6d8-44c2-9d6c-a99f000178f7"], "u1", "");
+        expect(e.map((x) => x.id)).toEqual(["neurona:2f497ab2-7abc-4e2e-9b94-ff3337e6984b", "neurona:e0b9faf2-b6d8-44c2-9d6c-a99f000178f7"]);
+        expect(e.every((x) => x.uid === "u1" && x.abierto && !x.esBluetooth)).toBe(true);
+        expect(enlacesNeuronaGrupoBanco(["e0b9faf2-b6d8-44c2-9d6c-a99f000178f7"], "u1", "ble-l2cap")[0].esBluetooth).toBe(true);
+    });
+});
