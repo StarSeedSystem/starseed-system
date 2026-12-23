@@ -123,7 +123,7 @@ describe("DialogoInstalar", () => {
         expect(screen.getByRole("heading", { name: "¿Dónde quieres instalar Omnifrecuencias?" })).toBeTruthy();
         expect((screen.getByLabelText(/En la web \(servidores StarSeed\)/) as HTMLInputElement).checked).toBe(true);
         expect(screen.getByText("Se instalará en: web · biblioteca de la cuenta")).toBeTruthy();
-        expect(screen.getByText(/Se descargará el APK \(Android\) · 5,9 MB \(OmniFrequency\.apk\)/)).toBeTruthy();
+        expect(screen.getByText(/Se descargará el APK \(Android\) · 5,1 MB \(OmniFrequency\.apk\)/)).toBeTruthy();
     });
 
     it("instala en web + este dispositivo + otra neurona, con perfil", async () => {
@@ -144,7 +144,7 @@ describe("DialogoInstalar", () => {
             ["neurona", "mac", "pedida", "Arte"],
         ]);
         expect(est.guardados[2].pedidaDesde).toBe("Móvil de Alex");
-        expect(est.guardados.every((d) => d.version === "v2.0.0")).toBe(true);
+        expect(est.guardados.every((d) => d.version === "v2.2.0")).toBe(true);
         expect(onOpenChange).toHaveBeenCalledWith(false);
     });
 

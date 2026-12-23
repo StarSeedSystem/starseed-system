@@ -225,12 +225,12 @@ export const STARSEED_APP_LISTINGS: StarSeedAppListing[] = [
         author: "StarSeedSystem",
         web: "https://omnifrecuencias.vercel.app",
         route: "/omnifrecuencias",
-        repo: "https://github.com/StarSeedSystem/generador_frecuencias",
+        repo: "https://github.com/alexbordongarrigos/omnifrecuencias",
         tags: ["audio", "frecuencias", "bienestar", "gratis"],
         links: [
             { label: "Web oficial", url: "https://omnifrecuencias.vercel.app" },
-            { label: "Código fuente (GitHub)", url: "https://github.com/StarSeedSystem/generador_frecuencias" },
-            { label: "Descargas (última versión)", url: "https://github.com/StarSeedSystem/generador_frecuencias/releases/latest" },
+            { label: "Código fuente (GitHub)", url: "https://github.com/alexbordongarrigos/omnifrecuencias" },
+            { label: "Descargas (última versión)", url: "https://github.com/alexbordongarrigos/omnifrecuencias/releases/latest" },
         ],
     },
     {

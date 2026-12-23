@@ -1,5 +1,5 @@
 /**
- * estacion-starseed — para el repo de Omnifrecuencias (StarSeedSystem/generador_frecuencias).
+ * estacion-starseed — para el repo de Omnifrecuencias (alexbordongarrigos/omnifrecuencias).
  * ═══════════════════════════════════════════════════════════════════════════════
  * Copiar tal cual a `src/lib/estacion-starseed.ts` del repo de la app (ver INSTRUCCIONES.md).
  * Sin dependencias. Habla el protocolo `postMessage` v1 de StarSeed OS
