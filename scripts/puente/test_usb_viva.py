@@ -136,6 +136,13 @@ class EnDisco(unittest.TestCase):
             self.assertNotIn(b"secreto", f.read())
         self.assertEqual(sorted(os.listdir(self.viva)), [".starseed", "x.gpg"])
 
+    def test_la_direccion_de_la_base_va_por_partes(self):
+        e = U.entorno_pg("postgresql://ana.x:cl%40ve@" + "servidor.ejemplo:6543/postgres")
+        self.assertEqual((e["PGHOST"], e["PGPORT"], e["PGUSER"], e["PGPASSWORD"], e["PGDATABASE"]),
+                         ("servidor.ejemplo", "6543", "ana.x", "cl@ve", "postgres"))
+        with self.assertRaises(RuntimeError):
+            U.entorno_pg("postgresql:///postgres")
+
     def test_la_lista_de_repositorios_incluye_los_privados_de_las_dos_cuentas(self):
         def rep(n):
             return {"full_name": n, "name": n.split("/")[1], "owner": {"login": n.split("/")[0]}, "default_branch": "main"}
