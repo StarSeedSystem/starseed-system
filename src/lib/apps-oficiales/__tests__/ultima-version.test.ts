@@ -21,7 +21,7 @@ function almacenEnMemoria(): Storage {
 const RESPUESTA_V3 = {
     tag_name: "v3.0.0",
     published_at: "2026-10-01T10:00:00Z",
-    html_url: "https://github.com/StarSeedSystem/generador_frecuencias/releases/tag/v3.0.0",
+    html_url: "https://github.com/alexbordongarrigos/omnifrecuencias/releases/tag/v3.0.0",
     assets: [{ name: "OmniFrequency.apk", browser_download_url: "https://github.com/x/OmniFrequency.apk", size: 6_000_000 }],
 };
 
@@ -46,7 +46,7 @@ describe("obtenerUltimaVersion", () => {
         expect(r?.origen).toBe("github");
         expect(r?.release.tag).toBe("v3.0.0");
         expect(f).toHaveBeenCalledWith(
-            "https://api.github.com/repos/StarSeedSystem/generador_frecuencias/releases/latest",
+            "https://api.github.com/repos/alexbordongarrigos/omnifrecuencias/releases/latest",
             expect.objectContaining({ headers: { Accept: "application/vnd.github+json" } }),
         );
         expect(localStorage.getItem(claveCacheVersion("omnifrecuencias"))).toContain("v3.0.0");
