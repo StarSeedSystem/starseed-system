@@ -107,17 +107,9 @@ export function validarEnlaceEstacion(x: unknown): EnlaceEstacionValido | null {
 }
 
 /** Lo que contestan «sintonizar-estacion» y «leer-estacion»: qué estación y por qué canales, nunca su enlace. Pura. */
-export function fotoEstacionRemota(f: FotoSesionMinima | null): Record<string, unknown> {
+export function fotoEstacionRemota(f: import("../estaciones/sesion-en-vivo").FotoSesion | null): Record<string, unknown> {
     if (!f) return { sintonizada: false };
-    return {
-        sintonizada: true,
-        sesion: f.ficha.id,
-        privada: f.ficha.privada,
-        canales: f.canales.map((c) => ({ tipo: c.tipo, abierto: c.abierto })),
-        oyentes: f.oyentes,
-        anfitrionVisto: f.anfitrionVisto !== null,
-        descartados: f.descartados,
-    };
+    return { sintonizada: true, anfitrionVisto: !!f.anfitrionVisto, oyentes: f.oyentes, canales: f.canales.map((c) => ({ tipo: c.tipo, aberto: c.abierto })) };
 }
 
 /** Validador de argumentos de la orden: `{ enlace }` y nada más. */

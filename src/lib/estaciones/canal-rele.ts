@@ -375,6 +375,8 @@ export interface DatosNodoPropio {
   m: "nodo" | "solo-nodo";
 }
 
+export type EnlaceLeidoConNodo = DatosNodoPropio;
+
 export function enlaceConNodo(href: string, datos: DatosNodoPropio): string {
   const fragmento = textoABase64Url(JSON.stringify(datos));
   const hashIndex = href.indexOf("#");
