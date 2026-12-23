@@ -4684,3 +4684,13 @@ su palabra. Contrato: `architecture/reparto-modelos-malla-1222.md` §7 y §8.
 - 11 plantillas de iconos nuevas, 12 estilos para los cuatro menús (juntos o cada uno el suyo), 6 transparencias, 6 tonos oscuros y 6 claros. Cada uno se personaliza, se crea con Astraura, se guarda en la Biblioteca, se publica en la Librería y se importa o exporta como archivo.
 - Lo predeterminado no cambia. Se apoya en la rama `claude/estilos-comun-1222`.
 - Aprendizaje: los paneles leen el estilo por `EstilosContext`; leer `AppearanceContext` directamente rompía las pruebas que simulan la apariencia.
+
+## 2026-12-23 · PRE1222A · Estilo al crear la cuenta y temas completos (rama `claude/presets-bienvenida-1222`)
+
+- Último paso de la guía y Ajustes › Apariencia › Galería: el diseño actual (primero y predeterminado) y cinco presets más: Calma, Comunidad viva, Neón creativo, Enfoque y Explorador cósmico.
+- Un tema completo (`src/lib/estilos/tema-completo.ts`) lleva fondo, letra, estilos de widgets y menús, transparencias, iconos, cursor y widgets del Inicio. «Mis temas» los guarda, comparte e instala; lo que llega de fuera se sanea y se enseña antes de aceptarlo.
+- Los estilos propios de cada área viajan dentro por `registrarPieza` (`src/lib/estilos/piezas-tema.ts`): un área nueva se apunta ahí.
+- Un Inicio que la persona cambió se conserva; se ofrece poner el del tema.
+- Arreglo: el fondo elegido en el primer paso de la guía se guardaba y nunca se aplicaba.
+- Arreglo: el telón fijo (`PerfStaticBackdrop`, opaco) tapaba los fondos de color, degradado, imagen y vivos; ahora los pinta o se pone detrás (`src/lib/appearance/telon-fondo.ts`). El Spline actual sigue igual.
+- Arreglo: sin internet, la escena Spline del fondo actual tumbaba el OS entero («error al cargar»); `LimiteSpline` deja el fondo estático y reintenta al volver la conexión.

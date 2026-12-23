@@ -14,6 +14,8 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useAppearance } from "@/context/appearance-context";
+import { telonDe } from "@/lib/appearance/telon-fondo";
 import {
   applyPerf,
   aplicarModoElegidoAlArrancar,
@@ -88,8 +90,10 @@ export function PerfHeavyOnly({ children }: { children: React.ReactNode }) {
 /**
  * Fondo cristalino estático StarSeed: gradiente vivo por CSS (sin coste de GPU
  * continuo), siempre presente. Usa variables del tema para casar con la marca.
+ * Si la persona eligió un color, un degradado o una imagen, pinta eso (`telonDe`).
  */
 export function PerfStaticBackdrop() {
+  const { config } = useAppearance();
   const [applied, setApplied] = useState<PerfApplied>("high");
   useEffect(() => {
     const evaluate = () => {
@@ -103,10 +107,24 @@ export function PerfStaticBackdrop() {
     return () => window.removeEventListener(PERF_CHANGED_EVENT, evaluate);
   }, []);
 
+  const { propio, detras } = telonDe(config.background);
+  if (propio) {
+    const animacion = config.background.animation;
+    return (
+      <div
+        aria-hidden
+        data-telon="elegido"
+        className={`fixed inset-0 -z-20 pointer-events-none${animacion && animacion !== "none" ? ` animate-bg-${animacion}` : ""}`}
+        style={propio}
+      />
+    );
+  }
+
   return (
     <div
       aria-hidden
-      className="fixed inset-0 -z-20 pointer-events-none"
+      data-telon={detras ? "detras" : "base"}
+      className={`fixed inset-0 pointer-events-none ${detras ? "-z-[45]" : "-z-20"}`}
       style={{
         background:
           "radial-gradient(120% 90% at 15% 10%, color-mix(in srgb, var(--primary, #7C3AED) 22%, transparent), transparent 55%)," +
