@@ -44,6 +44,19 @@ describe("contrato web ↔ app nativa", () => {
     expect(camposTs(tipos, iface)).toEqual(camposRust(rust(archivo), struct));
   });
 
+  it("(ABR1223) «Abrir con StarSeed OS»: la web y archivos_abiertos.rs dicen lo mismo", () => {
+    const web = readFileSync(join(process.cwd(), "src/lib/abrir-con/nativo.ts"), "utf8");
+    const nativo = rust("archivos_abiertos.rs");
+    expect(camposTs(web, "ArchivoAbiertoNativo")).toEqual(camposRust(nativo, "ArchivoAbierto"));
+    expect(camposTs(web, "EstadoAbrirCon")).toEqual(camposRust(nativo, "EstadoAbrirCon"));
+    const comandos = [...web.matchAll(/COMANDO_\w+ = "(\w+)"/g)].map((m) => m[1]);
+    expect(comandos).toHaveLength(5);
+    for (const c of comandos) expect(nativo).toMatch(new RegExp(`pub async fn ${c}\\(`));
+    const evento = web.match(/EVENTO_ARCHIVOS = "([^"]+)"/)![1];
+    expect(nativo).toContain(`"${evento}"`);
+    expect(rust("archivos_abiertos_logica.rs")).toContain('RUTA_ABRIR: &str = "/abrir-con"');
+  });
+
   it("cada comando que llama puente.ts está registrado en lib.rs", () => {
     const lib = rust("lib.rs");
     // (DIR1126B) Lo registrado es lo que está dentro de `generate_handler![…]`, venga del módulo que venga

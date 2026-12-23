@@ -34,6 +34,8 @@ pub enum AccionInstancia {
     Ping,
     /// (INT1222-M) El segundo proceso venía de un enlace a «Internet gratuito» (enlaces_app.rs).
     AbrirInternet,
+    /// (ABR1223) El segundo proceso traía archivos: ya están en el buzón de `archivos_abiertos`.
+    AbrirArchivos,
 }
 
 impl AccionInstancia {
@@ -42,6 +44,7 @@ impl AccionInstancia {
             AccionInstancia::Mostrar => "MOSTRAR",
             AccionInstancia::Ping => "PING",
             AccionInstancia::AbrirInternet => "INTERNET",
+            AccionInstancia::AbrirArchivos => "ARCHIVOS",
         }
     }
 }
@@ -59,7 +62,7 @@ pub fn puerto_de_identificador(identificador: &str) -> u16 {
 pub fn accion_de_argumentos<S: AsRef<str>>(args: impl IntoIterator<Item = S>) -> AccionInstancia {
     let mut accion = AccionInstancia::Mostrar;
     for a in args {
-        if crate::enlaces_app::ruta_de_enlace(a.as_ref()).is_some() {
+        if crate::enlaces_app::ruta_de_enlace(a.as_ref()) == Some(crate::enlaces_app::RUTA_INTERNET) {
             return AccionInstancia::AbrirInternet;
         }
         if a.as_ref() == crate::segundo_plano::ARG_SEGUNDO_PLANO {
@@ -69,7 +72,7 @@ pub fn accion_de_argumentos<S: AsRef<str>>(args: impl IntoIterator<Item = S>) ->
     accion
 }
 
-/// Valida `<MOSTRAR|PING|INTERNET> <token>` contra el token esperado usando comparación constante. Pura.
+/// Valida `<MOSTRAR|PING|INTERNET|ARCHIVOS> <token>` contra el token esperado usando comparación constante. Pura.
 pub fn analizar_peticion(linea: &str, token_esperado: &str) -> Option<AccionInstancia> {
     if token_esperado.is_empty() || linea.len() > MAX_LINEA_BYTES {
         return None;
@@ -83,6 +86,7 @@ pub fn analizar_peticion(linea: &str, token_esperado: &str) -> Option<AccionInst
         "MOSTRAR" => Some(AccionInstancia::Mostrar),
         "PING" => Some(AccionInstancia::Ping),
         "INTERNET" => Some(AccionInstancia::AbrirInternet),
+        "ARCHIVOS" => Some(AccionInstancia::AbrirArchivos),
         _ => None,
     }
 }
@@ -161,7 +165,7 @@ fn atender_conexion(mut s: TcpStream, token: &str, al_pedir: &(dyn Fn(AccionInst
         return;
     }
     match analizar_peticion(&linea, token) {
-        Some(accion @ (AccionInstancia::Mostrar | AccionInstancia::AbrirInternet)) => {
+        Some(accion @ (AccionInstancia::Mostrar | AccionInstancia::AbrirInternet | AccionInstancia::AbrirArchivos)) => {
             let _ = s.write_all(b"OK\n");
             let _ = s.flush();
             al_pedir(accion);
@@ -223,7 +227,10 @@ pub fn adquirir(app: &AppHandle) -> bool {
     let puerto = puerto_de_identificador(&app.config().identifier);
     let addr = SocketAddr::from(([127, 0, 0, 1], puerto));
     let ruta = ruta_token(app);
-    let accion = accion_de_argumentos(std::env::args().skip(1));
+    let mut accion = accion_de_argumentos(std::env::args_os().skip(1).map(|a| a.to_string_lossy().to_string()));
+    // (ABR1223) Archivos abiertos con StarSeed OS. Se dejan en el buzón solo si de verdad hay otra app abierta.
+    let archivos = if crate::nativa::es_starseed_os(app) { crate::archivos_abiertos::de_los_argumentos() } else { Vec::new() };
+    let mut archivos_dejados = false;
 
     for intento in 0..REINTENTOS_ADQUIRIR {
         match TcpListener::bind(addr) {
@@ -235,6 +242,9 @@ pub fn adquirir(app: &AppHandle) -> bool {
                     let h = app_pedida.clone();
                     let _ = app_pedida.run_on_main_thread(move || {
                         crate::segundo_plano::mostrar(&h);
+                        if accion == AccionInstancia::AbrirArchivos {
+                            crate::archivos_abiertos::atender_buzon(&h);
+                        }
                         if accion == AccionInstancia::AbrirInternet {
                             crate::avisos_mensajes::abrir_ruta(&h, crate::enlaces_app::RUTA_INTERNET);
                         }
@@ -244,11 +254,17 @@ pub fn adquirir(app: &AppHandle) -> bool {
                 return true;
             }
             Err(_) => {
+                if !archivos.is_empty() && !archivos_dejados {
+                    archivos_dejados = crate::archivos_abiertos::dejar_para_la_app_abierta(app, &archivos);
+                    if archivos_dejados {
+                        accion = AccionInstancia::AbrirArchivos;
+                    }
+                }
                 if enviar_a_instancia(addr, accion, &ruta) {
                     return false;
                 }
-                // La app abierta puede ser una versión anterior, que no conoce los enlaces: que al menos se vea.
-                if accion == AccionInstancia::AbrirInternet && enviar_a_instancia(addr, AccionInstancia::Mostrar, &ruta) {
+                // La app abierta puede ser una versión anterior, que no conoce los enlaces ni los archivos: que al menos se vea.
+                if matches!(accion, AccionInstancia::AbrirInternet | AccionInstancia::AbrirArchivos) && enviar_a_instancia(addr, AccionInstancia::Mostrar, &ruta) {
                     return false;
                 }
                 if intento + 1 < REINTENTOS_ADQUIRIR {
@@ -300,6 +316,8 @@ mod pruebas {
         assert_eq!(analizar_peticion(&format!("MOSTRAR {tok}\n"), tok), Some(AccionInstancia::Mostrar));
         assert_eq!(analizar_peticion(&format!("PING {tok}\r\n"), tok), Some(AccionInstancia::Ping));
         assert_eq!(analizar_peticion(&format!("INTERNET {tok}\n"), tok), Some(AccionInstancia::AbrirInternet));
+        assert_eq!(analizar_peticion(&format!("ARCHIVOS {tok}\n"), tok), Some(AccionInstancia::AbrirArchivos));
+        assert_eq!(analizar_peticion("ARCHIVOS /etc/passwd\n", tok), None);
         assert_eq!(analizar_peticion("INTERNET starseed://malla/internet-gratuito\n", tok), None);
         assert_eq!(analizar_peticion(&format!("MOSTRAR {}x\n", &tok[..31]), tok), None);
         assert_eq!(analizar_peticion(&format!("OTRO {tok}\n"), tok), None);
@@ -314,6 +332,7 @@ mod pruebas {
         assert_eq!(accion_de_argumentos(["--segundo-plano"]), AccionInstancia::Ping);
         assert_eq!(accion_de_argumentos([enlace]), AccionInstancia::AbrirInternet);
         assert_eq!(accion_de_argumentos(["--segundo-plano", enlace]), AccionInstancia::AbrirInternet);
+        assert_eq!(accion_de_argumentos([crate::enlaces_app::ENLACE_ARCHIVOS]), AccionInstancia::Mostrar);
         assert_eq!(accion_de_argumentos(["starseed://otra/cosa"]), AccionInstancia::Mostrar);
     }
 

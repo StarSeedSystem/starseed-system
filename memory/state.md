@@ -4663,6 +4663,13 @@ su palabra. Contrato: `architecture/reparto-modelos-malla-1222.md` §7 y §8.
 - (22 y 23-12, rama `claude/nodo-telefono-cable-1222`, PR #32) INT1222-S, T y U. Un nodo de una sola antena recibe el Wi-Fi de casa por el Bluetooth o el USB de un teléfono y emite con la suya, sin tocar los datos móviles. Reparte por aparato según su IP y cede ante la casa. La primera emisión real se caía cada pocos minutos: lo que bajaban los invitados llenaba el Bluetooth y el nodo tomaba el silencio por «se fue del Wi-Fi». Ahora el enlace no se llena (`enlace.mjs`) y callar no es contestar otra cosa.
 - (23-12, rama `claude/permisos-wifi-gratis-1223`, PR #44) INT1222-V. Emitir se enciende desde la lista de permisos que se abre al instalar la app: en Linux con el diálogo de administrador (`wifi_gratis.rs` lleva dentro el guion y el administrador compara las huellas antes de ejecutar); en Android, enlaces a Bluetooth y a anclaje a red, porque el sistema no deja que una app encienda el anclaje. Pide una versión nueva de la app; sin probar en un aparato.
 
+## 2026-12-23 · ABR1223 · «Abrir con StarSeed OS» desde el botón derecho de cualquier sistema (rama `claude/abrir-con-starseed-1223`)
+
+- Contrato: `architecture/abrir-con-starseed-os-1223.md`. Ventana `/abrir-con`: ver, guardar en la Biblioteca de un cerebro, compartir u otras formas de abrirlo. Lo nativo pide una versión nueva de la app, que solo aprueba Maggasukha.
+- «Otras formas» usa `src/lib/compat`: un guion de Python abierto en la ventana corre en el Linux integrado y el archivo que crea vuelve a ella (visto en Chromium).
+- **Aprendido:** en Linux, declarar un tipo en la carpeta de la persona pone el programa POR DEFECTO si el sistema no trae otro fijado. `tipos_seguros` solo declara lo que no le quita el sitio a nadie.
+- **Pendiente:** probarlo en aparatos reales; menú principal de Windows 11 y extensión de iOS, que piden firma.
+
 ## 2026-12-23 · EST1222W · Estilos de los widgets y radar nuevo (rama `claude/estilos-widgets-1222`)
 
 - 28 estilos de fábrica para los widgets, con ventana para elegir, personalizar, crear con Astraura y compartir por la Librería, la Biblioteca o un archivo. Reloj, clima, tareas, eventos y accesos tienen además otras composiciones. Nada viene puesto: el tablero de cada persona sigue igual hasta que elija.
