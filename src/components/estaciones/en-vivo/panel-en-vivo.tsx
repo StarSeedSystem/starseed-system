@@ -26,6 +26,7 @@ import {
 } from "@/lib/estaciones/transmision-parametrica";
 import { estadoCanalInternet, type EstadoCanalEstacion } from "@/lib/estaciones/canales-estacion";
 import { estadoCanalRele } from "@/lib/estaciones/canal-rele";
+import { textoServidor } from "@/lib/nodos-encuentro/texto-servidor";
 import { formatearMs, textoReloj } from "./formato-en-vivo";
 import { BotonFondoAudiomorphic } from "./boton-fondo-audiomorphic";
 
@@ -242,6 +243,8 @@ export function PanelEnVivo({ href }: { href: string }) {
               })}
             </ul>
           )}
+          {/* NEN1222L: con el mismo estado que las filas. La foto no trae la dirección del relé: no se dice de quién es. */}
+          <p className="mt-1 text-xs text-white/70" data-testid="servidor-medido">{textoServidor({ canales: s.canales.map((c) => ({ tipo: c.tipo, abierto: (estadoDeCanal(c)?.fase ?? (c.abierto ? "abierto" : "")) === "abierto" })) }, [])}</p>
           <p className="mt-1 text-xs text-white/55">
             {s.oyentes === null ? "Conectados: sin dato de presencia" : `Conectados además de ti: ${s.oyentes}`}
             {!s.control && (s.anfitrionVisto === null ? " · aún no se ha oído al anfitrión" : " · anfitrión presente")}
