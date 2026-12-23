@@ -1,309 +1,217 @@
+// @vitest-environment jsdom
 /**
  * FFV1222B · Anclaje visual: la orden «point» en la sesión, con sus topes
- * (FF-GRA-22, FF-CAP-17..21, FF-CFG-21). Motores, reloj, captura y tabla falsos: sin red ni esperas.
+ * (FF-GRA-22, FF-CAP-17..21, FF-CFG-21). La compuerta es la real; motores, reloj, captura y tabla son falsos:
+ * sin red ni esperas. Adaptado de Freefall (github.com/walidboulanouar/freefall, MIT, Walid Boulanouar).
  */
-import { describe, it, expect, vi } from "vitest";
-import { resolverPunto, type OpcionesAnclaje, type MotorAnclaje, type RespuestaMotor, type AjustesAnclaje, TurnoAnclaje } from "../anclaje";
-import { ejecutarOrden, type ContextoEjecucion, type OpcionesOrden } from "../ejecutor";
-import { ajustesPorDefecto, aceptarReceptores, aplicarParcheControl, type PoliticaCapa } from "../perfil";
-import type { Orden, ElementoTabla } from "../gramatica-tipos";
-import { parsearLinea } from "../gramatica";
-import { ejecutarAnclajeGesto, esAnclajeVisual, esModoGuia } from "../anclaje-gestos";
-import type { CapturaAnclaje, TablaAnclaje } from "../anclaje-privacidad";
-import type { ResultadoEjecucion } from "../ejecutor";
+import { describe, expect, it } from "vitest";
+import type { AjustesAnclaje, MotorAnclaje, RespuestaMotor } from "../anclaje";
+import { ejecutarAnclajeGesto, esAnclajeVisual, esModoGuia, type OpcionesAnclajeGesto } from "../anclaje-gestos";
+import type { CapturaAnclaje } from "../anclaje-privacidad";
+import { crearRegistroBloqueos } from "../bloqueo-agente";
+import { crearControlDirecto, type ControlDirecto, type OpcionesControlDirecto } from "../crear-control";
+import { parsearLinea, tablaDeElementos, type ElementoTabla, type Orden } from "../gramatica";
+import { ajustesPorDefecto } from "../perfil";
+import { crearPlanificadorFalso, type DecisorFn } from "../sesion";
+import type { InfoElemento } from "../tabla-elementos";
 
 const CUADRO = { ancho: 1280, alto: 800 };
-const captura: CapturaAnclaje = { imagen: "data:image/jpeg;base64,AA", ancho: 1280, alto: 800, contrasenasTapadas: true };
-const boton = (title: string, x: number, extra: Partial<ElementoTabla> = {}) => ({ info: { role: "AXButton", title, x, y: 100, w: 80, h: 20, ...extra } as ElementoTabla });
-const tabla = (...entradas: { info: ElementoTabla }[]): TablaAnclaje => ({ entradas, recortada: false, cuadro: CUADRO });
-const con = (anclaje: PoliticaCapa) => aplicarParcheControl(ajustesPorDefecto(), { capas: { anclaje } });
+const captura: CapturaAnclaje = { imagen: "data:image/jpeg;base64,AA", ...CUADRO, contrasenasTapadas: true };
+const boton = (title: string): InfoElemento => ({ role: "AXButton", title, x: 700, y: 100, w: 80, h: 20 });
+/** El centro de `boton`. */
+const CENTRO = "740 110";
+const vision = (localizar: MotorAnclaje["localizar"] = async () => ({ x: 740, y: 110, confianza: 0.9 }) as RespuestaMotor): MotorAnclaje => ({ id: "falso", fuente: "vision-local", localizar });
+const con = (anclaje: AjustesAnclaje["anclaje"] = {}) => (): AjustesAnclaje => ({ ...ajustesPorDefecto(), anclaje });
+const tranquilo: DecisorFn = async () => ({ esParaMi: true, yaHecho: false, esRiesgoso: false, planViejo: false, riesgo: 0 });
 
-function relojFalso() {
-  let t = 0;
-  const citas = new Set<{ en: number; fn: () => void }>();
-  return {
-    citas,
-    ahora: () => t,
-    programar(ms: number, fn: () => void) {
-      const c = { en: t + ms, fn };
-      citas.add(c);
-      return () => void citas.delete(c);
+function orden(linea: string, elementos?: Record<number, ElementoTabla>): Orden {
+  const p = parsearLinea(linea, { ...CUADRO, ...(elementos ? { elementos: tablaDeElementos(elementos) } : {}) });
+  if (p?.tipo !== "orden") throw new Error(linea);
+  return p;
+}
+
+interface Montaje {
+  linea: string;
+  infos?: InfoElemento[];
+  motores?: MotorAnclaje[];
+  /** ¿Cambia la pantalla al pulsar? */
+  cambia?: boolean;
+  ajustes?: () => AjustesAnclaje;
+  alSalir?: (raw: string, c: ControlDirecto) => void;
+  control?: OpcionesControlDirecto;
+}
+
+/** Una sesión con la compuerta real; el ejecutor solo anota lo que le llega. */
+function montar({ linea, infos = [], motores = [], cambia = true, ajustes = con(), alSalir, control: extra }: Montaje) {
+  const salidas: string[] = [];
+  const pantalla = { version: 0 };
+  const reloj = { t: 0 };
+  const planificador = crearPlanificadorFalso([[linea], ["done"]]);
+  const control: ControlDirecto = crearControlDirecto({
+    modo: "conducir",
+    planificador,
+    decisor: tranquilo,
+    ejecutor: async (a) => {
+      const raw = a.orden?.raw ?? a.tipo;
+      if (a.tipo !== "done") salidas.push(raw);
+      if (cambia && raw.startsWith("click")) pantalla.version += 1;
+      alSalir?.(raw, control);
+      return { ok: true };
     },
-    avanzar(ms: number) {
-      t += ms;
-      for (const c of [...citas]) if (c.en <= t && citas.delete(c)) c.fn();
-    },
-  };
+    observar: () => ({ ...CUADRO, infos, firma: `v${pantalla.version}` }),
+    esperarPantalla: async () => {},
+    bloqueos: crearRegistroBloqueos(),
+    reloj: () => reloj.t,
+    anclaje: { motores, capturar: async () => captura, ajustes },
+    ...extra,
+  });
+  const clics = () => salidas.filter((s) => s.startsWith("click"));
+  return { control, salidas, clics, pantalla, reloj, planificador };
 }
-function motor(r: RespuestaMotor | null, extra: Partial<MotorAnclaje> = {}) {
-  const pedidos: { instruccion: string }[] = [];
-  const m: MotorAnclaje = { id: "falso", fuente: "vision-local", localizar: async (p) => (pedidos.push(p), r), ...extra };
-  return Object.assign(m, { pedidos });
-}
-function ajustesAnclaje(base: Partial<AjustesAnclaje> = {}): AjustesAnclaje {
-  return { ...aceptarReceptores(con("externo")), anclaje: { segundos: 20, pulsaciones: 2, confianzaMinima: 0.6, motor: null, ...base.anclaje } };
-}
-const MALLA: Partial<MotorAnclaje> = { id: "malla", fuente: "vision-malla", propia: true, cifrado: true };
-const EXTERNO: Partial<MotorAnclaje> = { id: "gemini", fuente: "externo", url: "https://vision.example/v1", receptor: "externos-gratis" };
+const PETICION = "prepara la nota de hoy";
 
-describe("anclaje-gestos · point con visión", () => {
-  it("resuelve con la tabla si hay coincidencia exacta", async () => {
-    const t = tabla(boton("Publicar", 700));
-    const o = parsearLinea('point "el botón Publicar"', { ancho: 1280, alto: 800, elementos: t });
-    expect(o?.tipo).toBe("orden");
-    expect(o?.verbo).toBe("point");
-  });
-
-  it("sin tabla, usa la visión local y encuentra el punto", async () => {
-    const m = motor({ x: 500, y: 300, confianza: 0.9 });
-    const r = await resolverPunto('el botón Publicar', { tabla: null, captura, motores: [m], ajustes: ajustesAnclaje(), reloj: relojFalso() });
-    expect(r).toMatchObject({ punto: { x: 500, y: 300 }, fuente: "vision-local", confianza: 0.9 });
-  });
-
-  it("esAnclajeVisual detecta point con instrucción", () => {
-    const o = parsearLinea('point "el botón Publicar"', { ancho: 1280, alto: 800 });
-    expect(o?.tipo).toBe("orden");
-    expect(esAnclajeVisual(o!)).toBe(true);
-  });
-
-  it("esModoGuia detecta point_at (point X Y)", () => {
-    const o = parsearLinea('point 500 300 "botón"', { ancho: 1280, alto: 800 });
-    expect(o?.tipo).toBe("orden");
-    expect(esModoGuia(o!)).toBe(true);
-    expect(esAnclajeVisual(o!)).toBe(false);
-  });
-
-  it("esModoGuia detecta el_point (point #N)", () => {
-    const t = tabla(boton("Publicar", 700));
-    const o = parsearLinea('point #1', { ancho: 1280, alto: 800, elementos: t });
-    expect(o?.tipo).toBe("orden");
-    expect(esModoGuia(o!)).toBe(true);
-    expect(esAnclajeVisual(o!)).toBe(false);
+describe("qué clase de «point» es", () => {
+  it("con instrucción busca y pulsa; con X Y o con #N solo señala", () => {
+    const tipos = [orden('point "el botón Publicar"'), orden('point 500 300 "botón"'), orden("point #1", { 1: boton("Publicar") })];
+    expect(tipos.map(esAnclajeVisual)).toEqual([true, false, false]);
+    expect(tipos.map(esModoGuia)).toEqual([false, true, true]);
   });
 });
 
-describe("ejecutarAnclajeGesto · flujo completo", () => {
-  const ctxBase: ContextoEjecucion = {
-    destino: "os",
-    modo: "conducir",
-    nivelDestino: "controlar",
-    cuadro: CUADRO,
-  };
-
-  it("resuelve con tabla, señala, pulsa y tiene éxito en 1 intento", async () => {
-    const t = tabla(boton("Publicar", 700));
-    const m = motor({ x: 740, y: 110, confianza: 1 });
-    let senalado = false;
-    let pulsado = false;
-    let pantallaCambiada = false;
-
-    const res = await ejecutarAnclajeGesto({
-      instruccion: "el botón Publicar",
-      tabla: t,
-      captura,
-      motores: [m],
-      ajustes: ajustesAnclaje(),
-      reloj: relojFalso(),
-      ctxEjecucion: ctxBase,
-      senalar: async () => { senalado = true; return { ok: true, ejecutado: true, via: "overlay" } as ResultadoEjecucion; },
-      pantallaCambio: async () => pantallaCambiada,
-      pulsar: async () => { pulsado = true; return { ok: true, ejecutado: true, via: "dom-events" } as ResultadoEjecucion; },
-    });
-
-    expect(res.ok).toBe(true);
-    expect(res.intentos).toBe(1);
-    expect(senalado).toBe(true);
-    expect(pulsado).toBe(true);
-    expect(res.fuente).toBe("tabla");
+describe("la sesión ejecuta point \"instrucción\"", () => {
+  it("con el elemento en la tabla no usa la visión: señala y luego pulsa una vez", async () => {
+    let miradas = 0;
+    const m = montar({ linea: 'point "el botón Archivar"', infos: [boton("Archivar")], motores: [vision(async () => ((miradas += 1), null))] });
+    const r = await m.control.ejecutar(PETICION);
+    expect(r.final).toBe("done");
+    expect(m.salidas).toEqual([`point ${CENTRO} "el botón Archivar"`, `click ${CENTRO}`]);
+    expect(miradas).toBe(0);
+    expect(r.confirmadas).toContain('point "el botón Archivar" (ok)');
   });
 
-  it("sin tabla, usa visión local, señala, pulsa y tiene éxito", async () => {
-    const m = motor({ x: 500, y: 300, confianza: 0.9 });
-    let senalado = false;
-    let pulsado = false;
-
-    const res = await ejecutarAnclajeGesto({
-      instruccion: "el botón Publicar",
-      tabla: null,
-      captura,
-      motores: [m],
-      ajustes: ajustesAnclaje(),
-      reloj: relojFalso(),
-      ctxEjecucion: ctxBase,
-      senalar: async () => { senalado = true; return { ok: true, ejecutado: true, via: "overlay" } as ResultadoEjecucion; },
-      pantallaCambio: async () => true,
-      pulsar: async () => { pulsado = true; return { ok: true, ejecutado: true, via: "dom-events" } as ResultadoEjecucion; },
-    });
-
-    expect(res.ok).toBe(true);
-    expect(res.intentos).toBe(1);
-    expect(senalado).toBe(true);
-    expect(pulsado).toBe(true);
-    expect(res.fuente).toBe("vision-local");
+  it("«Borrar todo» encontrado por visión pide la misma confirmación que por la tabla, aunque la instrucción no lo diga", async () => {
+    const infos = [boton("Borrar todo")];
+    const directo = montar({ linea: `click ${CENTRO}`, infos });
+    await directo.control.ejecutar(PETICION);
+    const m = montar({ linea: 'point "el icono rojo"', infos, motores: [vision()] });
+    expect((await m.control.ejecutar(PETICION)).final).toBe("needs_confirmation");
+    expect(m.clics()).toEqual([]);
+    expect(m.control.resultado.pendiente).toMatchObject({ linea: `click ${CENTRO}`, razon: directo.control.resultado.pendiente?.razon });
+    expect((await m.control.confirmar(true)).final).toBe("done");
+    expect(m.clics()).toEqual([`click ${CENTRO}`]);
   });
 
-  it("si la pantalla no cambia tras pulsar, reintenta una vez (máx 2 pulsaciones)", async () => {
-    const m = motor({ x: 500, y: 300, confianza: 0.9 });
-    let intentosPulsar = 0;
-    let pantallaCambioLlamada = 0;
+  it("si bajo el punto no hay nada en la tabla, la instrucción también cuenta para preguntar; un «no» no pulsa", async () => {
+    const m = montar({ linea: 'point "el botón Borrar todo"', motores: [vision()] });
+    expect((await m.control.ejecutar(PETICION)).final).toBe("needs_confirmation");
+    await m.control.confirmar(false);
+    expect(m.clics()).toEqual([]);
+  });
 
-    const res = await ejecutarAnclajeGesto({
-      instruccion: "el botón Publicar",
-      tabla: null,
-      captura,
-      motores: [m],
-      ajustes: ajustesAnclaje(),
-      reloj: relojFalso(),
-      ctxEjecucion: ctxBase,
-      senalar: async () => ({ ok: true, ejecutado: true, via: "overlay" } as ResultadoEjecucion),
-      pantallaCambio: async () => {
-        pantallaCambioLlamada += 1;
-        return false; // pantalla nunca cambia
-      },
-      pulsar: async () => {
-        intentosPulsar += 1;
-        return { ok: true, ejecutado: true, via: "dom-events" } as ResultadoEjecucion;
+  it("si la pantalla no cambia pulsa como mucho dos veces, y los topes de los ajustes valen", async () => {
+    const pulsar = async (pulsaciones: number) => {
+      const m = montar({ linea: 'point "Archivar"', infos: [boton("Archivar")], cambia: false, ajustes: con({ pulsaciones }) });
+      const r = await m.control.ejecutar(PETICION);
+      return [m.clics().length, r.plan.find((l) => l.linea.startsWith("point"))?.codigo];
+    };
+    expect(await pulsar(5)).toEqual([2, "sin_cambio_despues_de_pulsar"]);
+    expect(await pulsar(1)).toEqual([1, "sin_cambio_despues_de_pulsar"]);
+  });
+
+  it("sin firma de la pantalla no se puede comparar: no pulsa otra vez a ciegas", async () => {
+    const m = montar({ linea: 'point "Archivar"', control: { observar: () => ({ ...CUADRO, infos: [boton("Archivar")] }) } });
+    await m.control.ejecutar(PETICION);
+    expect(m.clics()).toHaveLength(1);
+  });
+
+  it("tu entrada entre encontrar y pulsar lo para en el acto; al reanudar vuelve a buscar", async () => {
+    let interrumpe = true;
+    const m = montar({
+      linea: 'point "Archivar"',
+      infos: [boton("Archivar")],
+      alSalir: (raw, c) => {
+        if (!interrumpe || !raw.startsWith("point")) return;
+        interrumpe = false;
+        c.registrarEntradaUsuario();
       },
     });
-
-    expect(res.ok).toBe(false);
-    expect(res.motivo).toBe("sin_cambio_despues_de_pulsar");
-    expect(intentosPulsar).toBe(2); // máximo 2 pulsaciones
-    expect(pantallaCambioLlamada).toBe(2);
+    expect((await m.control.ejecutar(PETICION)).final).toBe("paused");
+    expect(m.clics()).toEqual([]);
+    expect(m.control.resultado.pendiente?.linea).toBe('point "Archivar"');
+    m.reloj.t += 2000;
+    expect((await m.control.reanudar()).final).toBe("done");
+    expect(m.clics()).toEqual([`click ${CENTRO}`]);
   });
 
-  it("la entrada del usuario interrumpe entre resolver y pulsar", async () => {
-    const m = motor({ x: 500, y: 300, confianza: 0.9 });
-    const senal = new AbortController();
-    let pulsado = false;
-
-    // Abortar antes de pulsar
-    const promesa = ejecutarAnclajeGesto({
-      instruccion: "el botón Publicar",
-      tabla: null,
-      captura,
-      motores: [m],
-      ajustes: ajustesAnclaje(),
-      reloj: relojFalso(),
-      senal: senal.signal,
-      ctxEjecucion: ctxBase,
-      senalar: async () => ({ ok: true, ejecutado: true, via: "overlay" } as ResultadoEjecucion),
-      pantallaCambio: async () => true,
-      pulsar: async () => { pulsado = true; return { ok: true, ejecutado: true, via: "dom-events" } as ResultadoEjecucion; },
+  it("Esc dos veces corta una búsqueda que no contesta", async () => {
+    const m = montar({
+      linea: 'point "el icono rojo"',
+      motores: [vision(() => {
+        m.control.registrarEsc();
+        m.control.registrarEsc();
+        return new Promise(() => {});
+      })],
     });
-
-    // Esperar un poco y luego abortar
-    await new Promise(r => setTimeout(r, 10));
-    senal.abort();
-
-    const res = await promesa;
-    expect(res.ok).toBe(false);
-    expect(res.motivo).toBe("interrumpido");
-    expect(pulsado).toBe(false);
+    expect((await m.control.ejecutar(PETICION)).final).toBe("stopped");
+    expect(m.salidas).toEqual([]);
   });
 
-  it("interrupción por entradaUsuarioActiva cancela la orden", async () => {
-    const m = motor({ x: 500, y: 300, confianza: 0.9 });
-    let pulsado = false;
-
-    const ctxConEntrada: ContextoEjecucion = {
-      ...ctxBase,
-      entradaUsuarioActiva: true,
-    };
-
-    const res = await ejecutarAnclajeGesto({
-      instruccion: "el botón Publicar",
-      tabla: null,
-      captura,
-      motores: [m],
-      ajustes: ajustesAnclaje(),
-      reloj: relojFalso(),
-      ctxEjecucion: ctxConEntrada,
-      senalar: async () => ({ ok: true, ejecutado: true, via: "overlay" } as ResultadoEjecucion),
-      pantallaCambio: async () => true,
-      pulsar: async () => { pulsado = true; return { ok: true, ejecutado: true, via: "dom-events" } as ResultadoEjecucion; },
+  it("si la pantalla cambia mientras busca, ese punto no se pulsa", async () => {
+    const m = montar({
+      linea: 'point "el icono rojo"',
+      motores: [vision(async () => {
+        m.pantalla.version += 1;
+        return { x: 740, y: 110, confianza: 0.9 };
+      })],
     });
-
-    expect(res.ok).toBe(false);
-    expect(res.motivo).toBe("interrumpido");
-    expect(pulsado).toBe(false);
+    const r = await m.control.ejecutar(PETICION);
+    expect(m.clics()).toEqual([]);
+    expect(r.plan.find((l) => l.linea.startsWith("point"))?.codigo).toBe("target_changed");
   });
 
-  it("interrupción por dobleEscActivo cancela la orden", async () => {
-    const m = motor({ x: 500, y: 300, confianza: 0.9 });
-    let pulsado = false;
-
-    const ctxConEsc: ContextoEjecucion = {
-      ...ctxBase,
-      dobleEscActivo: true,
-    };
-
-    const res = await ejecutarAnclajeGesto({
-      instruccion: "el botón Publicar",
-      tabla: null,
-      captura,
-      motores: [m],
-      ajustes: ajustesAnclaje(),
-      reloj: relojFalso(),
-      ctxEjecucion: ctxConEsc,
-      senalar: async () => ({ ok: true, ejecutado: true, via: "overlay" } as ResultadoEjecucion),
-      pantallaCambio: async () => true,
-      pulsar: async () => { pulsado = true; return { ok: true, ejecutado: true, via: "dom-events" } as ResultadoEjecucion; },
-    });
-
-    expect(res.ok).toBe(false);
-    expect(res.motivo).toBe("interrumpido");
-    expect(pulsado).toBe(false);
+  it("en modo guía solo señala; en ensayo no sale nada", async () => {
+    const guia = montar({ linea: 'point "Borrar todo"', infos: [boton("Borrar todo")], control: { modo: "guia" } });
+    expect((await guia.control.ejecutar(PETICION)).final).toBe("done");
+    expect(guia.salidas).toEqual([`point ${CENTRO} "Borrar todo"`]);
+    const ensayo = montar({ linea: 'point "Archivar"', infos: [boton("Archivar")], control: { modo: "ensayo" } });
+    await ensayo.control.ejecutar(PETICION);
+    expect(ensayo.salidas).toEqual([]);
   });
 
-  it("pulsar «Borrar todo» encontrado por visión devuelve el punto resuelto", async () => {
-    const m = motor({ x: 400, y: 200, confianza: 0.85 });
-
-    const res = await ejecutarAnclajeGesto({
-      instruccion: "el botón Borrar todo",
-      tabla: null,
-      captura,
-      motores: [m],
-      ajustes: ajustesAnclaje(),
-      reloj: relojFalso(),
-      ctxEjecucion: ctxBase,
-      senalar: async () => ({ ok: true, ejecutado: true, via: "overlay" } as ResultadoEjecucion),
-      pantallaCambio: async () => true,
-      pulsar: async () => ({ ok: true, ejecutado: true, via: "dom-events" } as ResultadoEjecucion),
-    });
-
-    expect(res.ok).toBe(true);
-    expect(res.punto).toEqual({ x: 400, y: 200 });
-    expect(res.confianza).toBe(0.85);
-    expect(res.fuente).toBe("vision-local");
+  it("sin visión lo dice y no pulsa; el modelo solo conoce «point» si hay con qué buscar", async () => {
+    const sin = montar({ linea: 'point "el icono rojo"' });
+    const r = await sin.control.ejecutar(PETICION);
+    expect(r.plan.find((l) => l.linea.startsWith("point"))).toMatchObject({ ejecutada: false, codigo: "sin_motor" });
+    expect(sin.salidas).toEqual([]);
+    expect(sin.planificador.llamadas[0].sistema).not.toContain("Pointer lane");
+    const conVision = montar({ linea: "done", motores: [vision()] });
+    await conVision.control.ejecutar(PETICION);
+    expect(conVision.planificador.llamadas[0].sistema).toContain("Pointer lane");
   });
 });
 
-describe("ejecutor con point visual", () => {
-  const ctxBase: ContextoEjecucion = {
-    destino: "os",
-    modo: "conducir",
-    nivelDestino: "controlar",
-    cuadro: CUADRO,
+describe("ejecutarAnclajeGesto", () => {
+  const gesto = (extra: Partial<OpcionesAnclajeGesto>) => {
+    const pasos: string[] = [];
+    const paso = (nombre: string) => async () => (pasos.push(nombre), { ok: true });
+    const opciones: OpcionesAnclajeGesto = {
+      instruccion: "Archivar", tabla: { entradas: [{ info: boton("Archivar") }], recortada: false, cuadro: CUADRO }, captura: null, motores: [],
+      ajustes: con()(), ctxEjecucion: {}, senalar: paso("señala"), pulsar: paso("pulsa"), pantallaCambio: async () => true, ...extra,
+    };
+    return ejecutarAnclajeGesto(opciones).then((r) => ({ r, pasos }));
   };
 
-  it("point con instrucción resuelve y pasa por la compuerta con el texto del elemento", async () => {
-    // This test verifies the integration with the executor
-    // The executor's enOS method handles point visual anchoring when opcionesActuales has the required fields
-    expect(true).toBe(true); // Placeholder - full integration tested in session tests
+  it("señala antes de pulsar y dice de dónde salió el punto", async () => {
+    const { r, pasos } = await gesto({});
+    expect(pasos).toEqual(["señala", "pulsa"]);
+    expect(r).toMatchObject({ ok: true, intentos: 1, fuente: "tabla", punto: { x: 740, y: 110 } });
   });
 
-  it("máximo dos intentos si la pantalla no cambia", async () => {
-    expect(true).toBe(true);
-  });
-
-  it("interrupción del usuario cancela la orden", async () => {
-    expect(true).toBe(true);
-  });
-
-  it("modo guía (point_at) no ejecuta la pulsación", async () => {
-    const o = parsearLinea('point 500 300 "botón"', { ancho: 1280, alto: 800 });
-    expect(esModoGuia(o!)).toBe(true);
-    expect(esAnclajeVisual(o!)).toBe(false);
+  it("con la parada o tu entrada activas no pulsa", async () => {
+    for (const ctxEjecucion of [{ dobleEscActivo: true }, { entradaUsuarioActiva: true }]) {
+      const { r, pasos } = await gesto({ ctxEjecucion });
+      expect(pasos).toEqual(["señala"]);
+      expect(r).toMatchObject({ ok: false, intentos: 0, motivo: "interrumpido" });
+    }
   });
 });

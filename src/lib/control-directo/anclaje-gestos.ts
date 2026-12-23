@@ -1,5 +1,5 @@
 /**
- * Anclaje visual: conecta `resolverPunto` con el ejecutor para la orden `point "instrucción"`.
+ * Anclaje visual: el gesto de la orden `point "instrucción"`, que corre `SesionControl.anclar` (`sesion.ts`).
  * (FFS1221-07 · FF-GRA-22, FF-CAP-17..21, FF-CFG-21).
  *
  * Adaptado de Freefall (github.com/walidboulanouar/freefall, MIT, Walid Boulanouar): carril del puntero
@@ -8,18 +8,21 @@
  * Flujo:
  * 1. Resuelve el punto con `resolverPunto` (tabla → visión local → visión malla → externo).
  * 2. Señala con el compañero (`point_at`) antes de pulsar.
- * 3. Pasa por la compuerta con el texto del elemento encontrado, no solo con la instrucción.
- * 4. Pulsa (click). Tras pulsar, compara la pantalla: si nada cambió, como mucho un segundo intento.
+ * 3. Pulsa con `pulsar`: la sesión lo manda como `click X Y` por el decisor, la compuerta (con el elemento que
+ *    hay bajo el punto y la instrucción), la confirmación y el ejecutor de siempre.
+ * 4. Tras pulsar, compara la pantalla: si nada cambió, como mucho un segundo intento.
  * 5. La entrada de la persona lo interrumpe en el acto.
- * 6. En modo guía (`point X Y`) solo señala, nunca pulsa.
+ * 6. En modo guía (`soloSenalar`) señala y termina: nunca pulsa.
  */
 
-import { resolverPunto, type OpcionesAnclaje, type ResultadoAnclaje, type AjustesAnclaje, type TurnoAnclaje } from "./anclaje";
-import { ejecutarOrden, type ContextoEjecucion, type OpcionesOrden, type ResultadoEjecucion } from "./ejecutor";
-import { accionDeOrden, type AccionControl, type Orden } from "./sesion";
-import type { CapturaAnclaje, TablaAnclaje, MotorAnclaje } from "./anclaje-privacidad";
-import type { ElementoTabla } from "./tabla-elementos";
-import { MUTANTES, type Parseado } from "./gramatica";
+import { limitesAnclaje, resolverPunto, TurnoAnclaje, type AjustesAnclaje, type MotorAnclaje, type OpcionesAnclaje } from "./anclaje";
+import type { CapturaAnclaje, TablaAnclaje } from "./anclaje-privacidad";
+import type { ContextoEjecucion, ResultadoEjecucion } from "./ejecutor";
+import type { Orden } from "./gramatica-tipos";
+
+/** Pulsaciones de una instrucción, digan lo que digan los ajustes: la primera y un segundo intento. */
+const MAX_PULSACIONES = 2;
+type ResultadoPaso = Pick<ResultadoEjecucion, "ok" | "motivo">;
 
 export interface OpcionesAnclajeGesto {
   /** Instrucción de texto (p. ej. "el botón Publicar"). */
@@ -38,14 +41,16 @@ export interface OpcionesAnclajeGesto {
   reloj?: { ahora(): number; programar(ms: number, fn: () => void): () => void };
   /** Turno de anclaje compartido (plazo y pulsaciones). */
   turno?: TurnoAnclaje;
-  /** Contexto de ejecución (destino, modo, nivel, cuadro…). */
-  ctxEjecucion: ContextoEjecucion;
+  /** La parada y la entrada de la persona, leídas en cada paso (la sesión las da vivas). */
+  ctxEjecucion: Pick<ContextoEjecucion, "dobleEscActivo" | "entradaUsuarioActiva">;
+  /** Modo guía: señala y termina, sin pulsar. */
+  soloSenalar?: boolean;
   /** Función para señalar con el compañero (`point_at`). */
-  senalar: (punto: { x: number; y: number }, etiqueta?: string) => Promise<ResultadoEjecucion>;
+  senalar: (punto: { x: number; y: number }, etiqueta?: string) => Promise<ResultadoPaso>;
   /** Función para comparar la pantalla (devuelve true si cambió). */
   pantallaCambio: () => Promise<boolean>;
   /** Función para ejecutar el click en el punto resuelto. */
-  pulsar: (punto: { x: number; y: number }) => Promise<ResultadoEjecucion>;
+  pulsar: (punto: { x: number; y: number }) => Promise<ResultadoPaso>;
 }
 
 export interface ResultadoAnclajeGesto {
@@ -55,8 +60,6 @@ export interface ResultadoAnclajeGesto {
   confianza?: number;
   intentos: number;
   motivo?: string;
-  /** La orden original `point "instrucción"` ya no se usa; se sustituye por el click resuelto. */
-  ordenResuelta?: Orden;
 }
 
 /**
@@ -74,12 +77,13 @@ export async function ejecutarAnclajeGesto(opts: OpcionesAnclajeGesto): Promise<
     reloj,
     turno,
     ctxEjecucion,
+    soloSenalar,
     senalar,
     pantallaCambio,
     pulsar,
   } = opts;
 
-  const limites = turno ?? new TurnoAnclaje({ segundos: 20, pulsaciones: 2, confianzaMinima: 0.6, motor: null }, reloj ?? { ahora: () => Date.now(), programar: (ms, fn) => { const t = setTimeout(fn, ms); return () => clearTimeout(t); } });
+  const limites = turno ?? new TurnoAnclaje(limitesAnclaje(ajustes), reloj);
 
   // 1. Resolver el punto
   const opcionesAnclaje: OpcionesAnclaje = { tabla, captura, motores, ajustes, senal, reloj, turno: limites };
@@ -92,16 +96,17 @@ export async function ejecutarAnclajeGesto(opts: OpcionesAnclajeGesto): Promise<
   const { punto, fuente, confianza } = res;
 
   // 2. Señalar con el compañero antes de pulsar
-  await senalar(punto, instruccion);
+  const senalado = await senalar(punto, instruccion);
 
   // 3. Comprobar interrupción antes de pulsar
   if (senal?.aborted || ctxEjecucion.entradaUsuarioActiva || ctxEjecucion.dobleEscActivo) {
     return { ok: false, punto, fuente, confianza, intentos: 0, motivo: "interrumpido" };
   }
+  if (soloSenalar) return { ok: senalado.ok, punto, fuente, confianza, intentos: 0, motivo: senalado.motivo };
 
   // 4. Pulsar (máx 2 intentos si la pantalla no cambia)
   let intentos = 0;
-  const maxIntentos = limites.limites.pulsaciones;
+  const maxIntentos = Math.min(MAX_PULSACIONES, limites.limites.pulsaciones);
 
   while (intentos < maxIntentos) {
     if (senal?.aborted || ctxEjecucion.entradaUsuarioActiva || ctxEjecucion.dobleEscActivo) {
@@ -135,13 +140,13 @@ export async function ejecutarAnclajeGesto(opts: OpcionesAnclajeGesto): Promise<
  * Determina si una orden `point` es de anclaje visual (`point "instrucción"`)
  * o de modo guía (`point X Y` / `point #N`).
  */
-export function esAnclajeVisual(o: Orden): boolean {
+export function esAnclajeVisual(o: Orden): o is Extract<Orden, { verbo: "point" }> {
   return o.verbo === "point";
 }
 
 /**
- * Determina si una orden `point` es de modo guía (`point_at`).
+ * Determina si una orden `point` solo señala (`point X Y` o `point #N`): nunca pulsa.
  */
 export function esModoGuia(o: Orden): boolean {
-  return o.verbo === "point_at";
+  return o.verbo === "point_at" || o.verbo === "el_point";
 }
