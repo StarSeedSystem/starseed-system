@@ -1,7 +1,7 @@
 'use client';
 
 import type * as React from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { DashboardWidget } from "./dashboard-types";
 import type { WidgetType } from "./dashboard-types";
 import dynamic from "next/dynamic";
@@ -11,6 +11,10 @@ import { WidgetStyleOverrideProvider, TRINITY_TINTS, type TrinityNode, type Widg
 import { widgetLibre } from "@/components/widgets-libres/registro-libre";
 import { MarcoUnificado, type VarianteMarco } from "@/components/widgets-libres/marco-unificado";
 import { acentoDeTipo } from "@/components/widgets-libres/acentos-categoria";
+import { MarcoEstilo } from "@/components/widgets-estilos/marco-estilo";
+import { EstiloEnPrueba, EstiloWidgetContexto } from "@/components/widgets-estilos/contexto-estilo";
+import { buscarEstilo, useEstilosPropios } from "@/lib/widgets/estilos/almacen";
+import { estiloDeWidget } from "@/lib/estilos/seleccion";
 import { getManifest } from "./widget-manifest";
 import { WeatherLocationProvider, useWeatherLocationOpcional } from "@/modules/weather/context/weather-location-context";
 import catalogoReferencias from "@/../config/referencias-inspiracion.json";
@@ -330,12 +334,30 @@ function varianteDeMarco(v: WidgetStyleVariant | undefined): VarianteMarco {
 function WidgetRegistryInner({ widget, onUpdateSettings }: WidgetProps) {
     const { config } = useAppearance();
     const ubicacion = useWeatherLocationOpcional();
-    const clasico = config.widgets?.marco === "clasico";
+    const propios = useEstilosPropios();
+    // (EST1222B) Estilo elegido para este widget, para su tipo o para todo el tablero. Un id que ya
+    // no existe (estilo propio borrado) vuelve al diseño de siempre.
+    const enPrueba = useContext(EstiloEnPrueba);
+    const estilo = enPrueba ?? buscarEstilo(estiloDeWidget(config.estilos, widget.widget_type, widget.settings), propios);
+    const clasico = config.widgets?.marco === "clasico" && !estilo;
+    const sinEstilo = useMemo(
+        () => ({ tipo: widget.widget_type, estilo: null, ajustes: widget.settings ?? null, acento: null, acento2: null }),
+        [widget.widget_type, widget.settings],
+    );
+    const conEstilo = (contenido: ReactNode, libre: boolean) => {
+        if (!estilo) return <EstiloWidgetContexto.Provider value={sinEstilo}>{contenido}</EstiloWidgetContexto.Provider>;
+        const propio = acentoDeTipo(widget.widget_type);
+        return (
+            <MarcoEstilo estilo={estilo} tipo={widget.widget_type} ajustes={widget.settings} acento={propio.acento} acento2={propio.acento2} libre={libre}>
+                {contenido}
+            </MarcoEstilo>
+        );
+    };
 
     // (Ola 383) Marco libre: los tipos con diseño sin caja propio se pintan con él.
     if (!clasico) {
         const libre = widgetLibre(widget, onUpdateSettings);
-        if (libre) return libre;
+        if (libre) return conEstilo(libre, true);
     }
 
     let cuerpo = cuerpoClasico(widget, config.widgets?.weatherVariant, onUpdateSettings);
@@ -343,7 +365,7 @@ function WidgetRegistryInner({ widget, onUpdateSettings }: WidgetProps) {
         cuerpo = <WeatherLocationProvider>{cuerpo}</WeatherLocationProvider>;
     }
     // «Marco clásico» (Ajustes → Apariencia) es la salida de emergencia: la tarjeta de siempre.
-    if (clasico) return cuerpo;
+    if (clasico) return conEstilo(cuerpo, false);
 
     // (Ola L6) El resto de widgets estrena el material de los libres: vidrio + luz del acento
     // de su categoría (o el tinte Trinity que se eligió en su engranaje) + brillo + filo.
@@ -351,18 +373,19 @@ function WidgetRegistryInner({ widget, onUpdateSettings }: WidgetProps) {
     const nodo = widget.settings?.trinityNode as TrinityNode | undefined;
     const forzado = variante === "trinity" && nodo ? TRINITY_TINTS[nodo] : undefined;
     const acento = acentoDeTipo(widget.widget_type, forzado);
-    return (
+    return conEstilo(
         <MarcoUnificado
-            acento={acento.acento}
-            acento2={acento.acento2}
+            acento={estilo?.acento ?? acento.acento}
+            acento2={estilo?.acento2 ?? acento.acento2}
             etiqueta={getManifest(widget.widget_type)?.label ?? widget.widget_type}
-            variante={varianteDeMarco(variante)}
+            variante={estilo ? "transparente" : varianteDeMarco(variante)}
             compacto={config.widgets?.compact === true}
             tipo={widget.widget_type}
             familia={acento.familia}
         >
             {cuerpo}
-        </MarcoUnificado>
+        </MarcoUnificado>,
+        false,
     );
 }
 
@@ -523,9 +546,9 @@ function cuerpoClasico(
         case 'NATAL_CHART':
             return <NatalChartWidget />;
         case 'MESH_RADAR':
-            return <MeshRadarWidget />;
+            return <MeshRadarWidget ajustes={widget.settings} onAjustes={onUpdateSettings} />;
         case 'INTERNET_RADAR':
-            return <InternetRadarWidget />;
+            return <InternetRadarWidget ajustes={widget.settings} onAjustes={onUpdateSettings} />;
         case 'IMMERSION_PORTAL':
             return <ImmersionPortalWidget />;
 

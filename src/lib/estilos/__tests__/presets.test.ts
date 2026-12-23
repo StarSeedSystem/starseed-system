@@ -6,6 +6,9 @@ import { localizarPredeterminada } from "@/components/dashboard/pestanas/migraci
 import { plantillaDeSerie } from "@/lib/dock/iconos/plantillas-serie";
 import { conInicio, inicioIntacto, type Tableros } from "../inicio-preset";
 import { PRESETS_INICIO, presetPorId } from "../presets-inicio";
+import { estiloDeFabrica } from "@/lib/widgets/estilos/catalogo";
+import { estiloMenuDeSerie } from "../menus/catalogo";
+import { resolverTono, resolverTransparencia } from "../material/material";
 import { normalizarSeleccion, parcheSeleccion } from "../seleccion";
 
 const base = DEFAULT_DASHBOARD_TEMPLATES.find((t) => t.isDefault) ?? DEFAULT_DASHBOARD_TEMPLATES[0];
@@ -85,6 +88,19 @@ describe("Inicio de un preset", () => {
     expect(conInicio(sin, neon, deps).aplicado).toBe(false);
     expect(conInicio(sin, neon, deps, true).aplicado).toBe(true);
   });
+});
+
+it("cada estilo que nombra un preset existe en el catálogo de su área", () => {
+  for (const p of PRESETS_INICIO) {
+    const { widgets, menus, material } = p.estilos;
+    for (const id of [widgets?.porDefecto, ...Object.values(widgets?.porTipo ?? {})]) if (id) expect(estiloDeFabrica(id), `${p.id}: widget ${id}`).toBeTruthy();
+    for (const id of [menus?.todos, ...Object.values(menus?.porOrilla ?? {})]) if (id) expect(estiloMenuDeSerie(id), `${p.id}: menú ${id}`).toBeTruthy();
+    const [transparencia, oscuro, claro] = (material ?? "").split(":");
+    expect(resolverTransparencia(transparencia), `${p.id}: ${transparencia}`).toBeTruthy();
+    expect(resolverTono("oscuro", oscuro), `${p.id}: ${oscuro}`).toBeTruthy();
+    expect(resolverTono("claro", claro), `${p.id}: ${claro}`).toBeTruthy();
+    expect(plantillaDeSerie(p.iconos.plantilla), `${p.id}: iconos`).toBeTruthy();
+  }
 });
 
 it("cambiar de preset apaga los estilos por tipo del anterior", () => {

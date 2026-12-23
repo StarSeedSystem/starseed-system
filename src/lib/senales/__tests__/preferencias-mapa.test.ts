@@ -23,7 +23,7 @@ describe("sanearPreferencias", () => {
     });
     expect(p).toEqual({
       vista: "plano", vistaElegida: true, altura: "frescura", etiquetas: "seleccion",
-      ocultas: ["ble", "lora"], cuenta: "otra", ocultarDesconectados: true, girar: true, verPublicos: true,
+      ocultas: ["ble", "lora"], cuenta: "otra", ocultarDesconectados: true, girar: true, ocultarRadar: false, verPublicos: true,
       filtroEspectro: {},
     });
   });
@@ -41,6 +41,12 @@ describe("sanearPreferencias", () => {
     expect(p.vistaElegida).toBe(true);
     // Solo el «3d» sin elegir (el defecto viejo) migra al radar.
     expect(sanearPreferencias({ vista: "3d" }).vistaElegida).toBe(false);
+  });
+
+  it("(RAD1222) el radar se ve de fábrica; ocultarlo se recuerda y cualquier otra cosa no lo oculta", () => {
+    expect(sanearPreferencias({}).ocultarRadar).toBe(false);
+    expect(sanearPreferencias({ ocultarRadar: "si" }).ocultarRadar).toBe(false);
+    expect(sanearPreferencias({ ocultarRadar: true }).ocultarRadar).toBe(true);
   });
 
   it("ver los datos públicos de otras cuentas está encendido por defecto y solo un «false» explícito lo apaga", () => {

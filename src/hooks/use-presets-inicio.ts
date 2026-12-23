@@ -20,12 +20,14 @@ import { PRESET_ACTUAL, presetPorId, recortarConfig, type ConfigPreset, type Cur
 import { DEFAULT_CONFIG as CURSOR_FABRICA, setCursorFxConfig, useCursorFxConfig, type CursorFxConfig } from "@/components/desktop/cursor-fx";
 import { editarAjustesCursor, leerAjustesCursor } from "@/lib/desktop/cursor-ajustes";
 import { empaquetarPiezas, instalarPiezas, registrarPieza } from "@/lib/estilos/piezas-tema";
+import { empaquetarEstilosPropios, instalarEstilos } from "@/lib/widgets/estilos/almacen";
 import * as menusPropios from "@/lib/estilos/menus/propios";
 import { capturarTema, type TemaPropio } from "@/lib/estilos/tema-completo";
 import { crearIdTema, guardarTema, leerTemas, suscribirTemas, temasEnServidor, type ResultadoGuardar } from "@/lib/estilos/temas-almacen";
 import { parcheSeleccion, type SeleccionEstilos } from "@/lib/estilos/seleccion";
 
-// El material viaja entero en su id; los menús creados por la persona, no.
+// El material viaja entero en su id; los estilos de widget y de menú creados por la persona, no.
+registrarPieza("widgets", { empaquetar: empaquetarEstilosPropios, instalar: instalarEstilos });
 registrarPieza("menus", { empaquetar: menusPropios.empaquetar, instalar: menusPropios.instalar });
 
 export interface ResultadoPreset {

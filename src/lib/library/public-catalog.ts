@@ -42,12 +42,14 @@ export type PublicCategory =
     | "agent"
     /** Ola 1025U · V1b: plantillas y diseños de iconos del dock (JSON `starseed.iconos`). */
     | "iconos"
+    /** EST1222B: estilos de widget (JSON `starseed.estilo-widget`). */
+    | "estilos-widget"
     /** CUR1221C: cursores y preajustes del cursor StarSeed (JSON `starseed.cursor`). */
     | "cursores"
     | "otro";
 
 export const PUBLIC_CATEGORIES: PublicCategory[] = [
-    "publication", "research", "design", "iconos", "cursores", "animation", "board", "project",
+    "publication", "research", "design", "iconos", "estilos-widget", "cursores", "animation", "board", "project",
     "app", "widget", "page", "function", "ai-source", "agent", "repo", "otro",
 ];
 

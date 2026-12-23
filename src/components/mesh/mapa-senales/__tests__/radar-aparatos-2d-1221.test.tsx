@@ -10,6 +10,7 @@ import type { DetectedSignal } from "@/ai/astraura/mesh/signals";
 import { AHORA, aparato, fila, senal } from "@/lib/senales/__fixtures__/vivo";
 import { agruparPorAparato } from "@/lib/network/agrupar-por-aparato";
 import { colocarAparatos, LIENZO_POR_DEFECTO } from "@/lib/malla/senales/agrupar-aparatos";
+import { guardarPosicionCruda } from "@/lib/senales/geo/almacen-posicion";
 import { solapes } from "@/lib/malla/senales/posiciones-radar";
 
 const h = vi.hoisted(() => ({
@@ -266,5 +267,51 @@ describe("(1221) radar 2D: foco, orientación, ocultos y redimensionado", () => 
     // …y al volver a ocultar lo viejo, la ficha se cierra.
     fireEvent.click(screen.getByRole("button", { name: /desconectado hace más de un día/ }));
     expect(screen.queryByTestId("ficha")).not.toBeInTheDocument();
+  });
+});
+
+describe("(RAD1222) ocultar el radar y posiciones de la cuenta", () => {
+  const montar = async () => {
+    render(<MapaSenales compacto={false} />);
+    await act(async () => { await Promise.resolve(); });
+  };
+
+  it("«Ocultar radar» deja solo la lista, se recuerda y «Mostrar radar» lo devuelve", async () => {
+    await montar();
+    fireEvent.click(screen.getByRole("button", { name: "Ocultar radar" }));
+    expect(screen.queryByTestId("lienzo-senales")).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Tipo de vista" })).not.toBeInTheDocument();
+    expect(within(screen.getByRole("list", { name: "Aparatos detectados" })).getByRole("button", { name: /MaggaBook/ })).toBeInTheDocument();
+    cleanup();
+    await montar();
+    expect(screen.queryByTestId("lienzo-senales")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Mostrar radar" }));
+    expect(screen.getByTestId("radar-aparatos-2d")).toBeInTheDocument();
+  });
+
+  it("la cabecera cuenta las posiciones que enseña el radar", async () => {
+    await montar();
+    const fuentes = screen.getAllByTestId(/^marca-/).map((m) => m.getAttribute("data-fuente"));
+    const n = (f: string) => fuentes.filter((x) => x === f).length;
+    expect(screen.getByText(`${n("gps")} con GPS real`)).toBeInTheDocument();
+    expect(screen.getByText(`${n("rssi")} por radiofrecuencia`)).toBeInTheDocument();
+    expect(screen.getByText(`${n("sin medir")} sin posición`)).toBeInTheDocument();
+  });
+
+  it("sin la ubicación de este aparato ofrece activarla; con ella, el aviso se va", async () => {
+    await montar();
+    expect(screen.getByRole("button", { name: "Usar mi ubicación" })).toBeInTheDocument();
+    act(() => guardarPosicionCruda({ lat: 19.4, lon: -99.1, precisionM: 10, t: AHORA }));
+    expect(screen.queryByRole("button", { name: "Usar mi ubicación" })).not.toBeInTheDocument();
+  });
+
+  it("con las dos ubicaciones la marca va por GPS y la leyenda dice dónde está el norte", () => {
+    const grupos = agruparPorAparato(escena(), { miNeuronaId: "yo", ahora: AHORA });
+    const box = grupos.find((g) => g.nombre === "Maggabox")!;
+    const neurona = box.claves.find((c) => c.startsWith("neurona:"))!.slice("neurona:".length);
+    const miGps = { lat: 19.4, lon: -99.1, precisionM: 10, t: AHORA };
+    render(<RadarAparatos2D grupos={grupos} miGps={miGps} posiciones={{ [neurona]: { ...miGps, lat: 19.41 } }} ahora={AHORA} seleccionId={null} onSeleccionar={vi.fn()} />);
+    expect(screen.getByTestId(`marca-${box.id}`)).toHaveAttribute("data-fuente", "gps");
+    expect(screen.getByText(/arriba es el norte/)).toBeInTheDocument();
   });
 });

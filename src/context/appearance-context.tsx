@@ -26,6 +26,7 @@ import { registrarAdaptadoresApariencia } from "@/lib/variaciones/adaptadores/ap
 import type { SeleccionEstilos } from "@/lib/estilos/seleccion";
 import { EstilosContext } from "@/lib/estilos/contexto";
 // Petición a la Protomolécula (Ola 1026P · P3): solo la constante del aviso (módulo sin dependencias).
+import { EVENTO_APLICAR_ESTILO, leerDetalleEstilo, seleccionCon } from "@/lib/widgets/estilos/aplicar";
 import { EVENTO_APLICAR_FONDO } from "@/lib/protomolecula/peticion/fondo-evento";
 // Fuentes de la marca (DSN1019D): aquí se decide el tema y la tipografía del
 // OS, así que aquí se pide la hoja del papel en uso. Satoshi solo si el
@@ -1429,6 +1430,22 @@ export function AppearanceProvider({ children }: { children: React.ReactNode }) 
         };
         window.addEventListener(EVENTO_APLICAR_FONDO, alPedirFondo);
         return () => window.removeEventListener(EVENTO_APLICAR_FONDO, alPedirFondo);
+    }, []);
+
+    // Estilo de los widgets pedido desde fuera del tablero (Astraura, EST1222B): mismo aviso cancelable que el fondo.
+    useEffect(() => {
+        const alPedirEstilo = (e: Event): void => {
+            const d = leerDetalleEstilo((e as CustomEvent).detail);
+            if (!d || !e.cancelable) return;
+            e.preventDefault();
+            setConfig((prev) => {
+                pushHistory(prev);
+                return { ...prev, estilos: { ...prev.estilos, widgets: seleccionCon(prev.estilos, d.alcance, d.tipo, d.id) } };
+            });
+        };
+        window.addEventListener(EVENTO_APLICAR_ESTILO, alPedirEstilo);
+        return () => window.removeEventListener(EVENTO_APLICAR_ESTILO, alPedirEstilo);
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- solo usa actualizadores de estado
     }, []);
 
     // ── Variaciones públicas · familia de apariencia (VPU1019C) ─────────────

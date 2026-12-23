@@ -8,11 +8,16 @@
  *       · «gps»      — coordenadas de los dos extremos (la tuya y la suya): distancia y rumbo verdaderos.
  *       · «rssi»     — potencia recibida con el modelo log-distancia de su tipo de antena (tabla
  *                      `MODELO_RSSI`, abajo): metros con su incertidumbre; el RUMBO no se sabe.
+ *       · «red local» — hay un enlace directo ABIERTO por Bluetooth o por la misma red local: está a tu alrededor. La
+ *                      distancia es el alcance típico de ese medio, no una medida, y se dice.
  *       · «rtt»      — ida y vuelta medida del enlace: dice lo «cerca» que está por la red, NO metros (la
  *                      ida y vuelta la dominan el procesado y los saltos de red, no la luz).
  *       · «saltos»   — solo se sabe cuántos saltos hay hasta él (malla LoRa, relevo de otra neurona): anillo
  *                      exterior.
  *       · «sin medir» — nada medido: el borde, y se dice así.
+ *     El GPS solo da distancia y rumbo cuando los dos puntos se separan más que su precisión; por debajo de eso se
+ *     prefiere la potencia o el enlace directo, y si no los hay se avisa de que el rumbo no es fiable. Y una
+ *     coordenada vieja que contradice a un enlace directo abierto ahora mismo pierde (el aparato se movió).
  *     Sin rumbo medido, el ángulo es ESTABLE (derivado del id): el aparato no baila entre lecturas.
  *
  * 2 · `colocarEnRadar`: lleva esas posiciones a un lienzo de cualquier proporción (centrado, radio = lado
@@ -22,11 +27,11 @@
  *     cuánto se acomodó (`desplazadoRad`, `desplazadoRadio`).
  *
  * Escala radial (fracción del radio del radar), por zonas que no se mezclan:
- *   metros (gps/rssi) [0,16 … 0,68], log de 1 m a 10 km · red (rtt) [0,71 … 0,80], log de 1 a 1000 ms ·
+ *   metros (gps/rssi/red local) [0,16 … 0,68], log de 1 m a 10 km · red (rtt) [0,71 … 0,80], log de 1 a 1000 ms ·
  *   saltos [0,84 … 0,92] · sin medir 0,96.
  */
 
-export type FuentePosicion = "gps" | "rssi" | "rtt" | "saltos" | "sin medir";
+export type FuentePosicion = "gps" | "rssi" | "red local" | "rtt" | "saltos" | "sin medir";
 export type TipoRadio = "ble" | "wifi" | "lora" | "otro";
 
 export interface Coordenada {
@@ -53,6 +58,23 @@ export const MODELO_RSSI: Record<TipoRadio, { rssi1m: number; n: number; sigmaDb
   lora: { rssi1m: -17, n: 2.7, sigmaDb: 8, fuente: "14 dBm de emisión y 31 dB de pérdida a 1 m, exterior con obstáculos" },
   otro: { rssi1m: -45, n: 3, sigmaDb: 9, fuente: "valores conservadores" },
 };
+
+/**
+ * Alcance típico de un enlace directo abierto (m): dónde se dibuja y con qué margen. No es una medida: Bluetooth
+ * alcanza unos 10 m con paredes y la red local cubre una casa u oficina.
+ */
+export const ALCANCE_LOCAL = {
+  ble: { distanciaM: 5, incertidumbreM: 10, texto: "Bluetooth" },
+  wifi: { distanciaM: 15, incertidumbreM: 35, texto: "la misma red local" },
+} as const;
+export type EnlaceLocalMedio = keyof typeof ALCANCE_LOCAL;
+
+/** Una coordenada medida hace más que esto ya no sirve para colocar a nadie. */
+export const COORDENADA_CADUCA_MS = 24 * 60 * 60_000;
+/** Pasado esto, la posición se rotula como «última conocida». */
+export const COORDENADA_VIVA_MS = 3 * 60_000;
+/** Más lejos que esto no hay enlace Bluetooth ni de red local doméstica: la coordenada vieja miente. */
+const MAX_LOCAL_M = 300;
 
 /** Zonas radiales (fracción del radio). */
 export const ZONAS = {
@@ -126,6 +148,10 @@ export interface MedidasAparato {
   rttMs?: number | null;
   saltos?: number | null;
   gps?: Coordenada | null;
+  /** Hace cuánto se midió la más vieja de las dos coordenadas (ms); null = no se sabe. */
+  gpsEdadMs?: number | null;
+  /** Enlace directo abierto ahora mismo con él (el más corto): por eso está cerca. */
+  enlaceLocal?: EnlaceLocalMedio | null;
   /** Distancia y ángulo GPS ya calculados por su fuente (los dos extremos con GPS). */
   gpsCalculado?: { distanciaM: number; angulo: number; precisionM: number | null } | null;
 }
@@ -156,6 +182,7 @@ export function radioDe(p: Pick<PosicionEstimada, "fuente" | "distanciaM" | "rtt
   switch (p.fuente) {
     case "gps":
     case "rssi":
+    case "red local":
       return ZONAS.metros.desde + (ZONAS.metros.hasta - ZONAS.metros.desde) * log01(p.distanciaM ?? 1, 1, 10_000);
     case "rtt":
       return ZONAS.red.desde + (ZONAS.red.hasta - ZONAS.red.desde) * log01(p.rttMs ?? 1, 1, 1000);
@@ -172,6 +199,12 @@ function metros(m: number): string {
   return `${m.toFixed(1)} m`;
 }
 
+function hace(ms: number): string {
+  const min = Math.round(ms / 60_000);
+  if (min < 60) return `${min} min`;
+  return `${Math.round(min / 60)} h`;
+}
+
 /** De las medidas a una posición, con su fuente. `yo.gps`: tus coordenadas (sin ellas, el GPS ajeno no sirve). */
 export function estimarPosicion(m: MedidasAparato, yo: { gps?: Coordenada | null }): PosicionEstimada {
   const base = { id: m.id, rttMs: finito(m.rttMs) ? m.rttMs : null, saltos: finito(m.saltos) ? m.saltos : null };
@@ -184,13 +217,25 @@ export function estimarPosicion(m: MedidasAparato, yo: { gps?: Coordenada | null
       detalle: `GPS de los dos extremos: a ${metros(g.distanciaM)}${g.precisionM != null ? ` (±${metros(g.precisionM)})` : ""}, rumbo real.`,
     });
   }
+  const local = m.enlaceLocal ? ALCANCE_LOCAL[m.enlaceLocal] : null;
+  const hayRf = finito(m.rssiDbm) || (finito(m.distanciaRfM) && m.distanciaRfM > 0);
   if (m.gps && yo.gps && finito(m.gps.lat) && finito(m.gps.lon) && finito(yo.gps.lat) && finito(yo.gps.lon)) {
     const g = distanciaGps(yo.gps, m.gps);
     const prec = (m.gps.precisionM ?? 0) + (yo.gps.precisionM ?? 0);
-    return conRadio({
-      ...base, fuente: "gps", distanciaM: g.distanciaM, incertidumbreM: prec > 0 ? prec : null, angulo: g.angulo, anguloMedido: true,
-      detalle: `GPS de los dos extremos: a ${metros(g.distanciaM)}${prec > 0 ? ` (±${metros(prec)})` : ""}, rumbo real.`,
-    });
+    const edad = finito(m.gpsEdadMs) ? m.gpsEdadMs : 0;
+    const vieja = edad > COORDENADA_VIVA_MS;
+    // Los dos puntos caben en su margen de error: el GPS solo dice «aquí al lado», no hacia dónde.
+    const dentroDelMargen = g.distanciaM <= prec;
+    const contradicha = vieja && local != null && g.distanciaM - prec > MAX_LOCAL_M;
+    if (edad <= COORDENADA_CADUCA_MS && !contradicha && !(dentroDelMargen && (hayRf || local))) {
+      return conRadio({
+        ...base, fuente: "gps", distanciaM: g.distanciaM, incertidumbreM: prec > 0 ? prec : null,
+        angulo: dentroDelMargen && prec > 0 ? anguloEstable(m.id) : g.angulo, anguloMedido: !(dentroDelMargen && prec > 0),
+        detalle: `Ubicación de los dos aparatos: a ${metros(g.distanciaM)}${prec > 0 ? ` (±${metros(prec)})` : ""}, ${
+          dentroDelMargen && prec > 0 ? "más cerca que su margen de error, así que el rumbo no se sabe" : "rumbo real"
+        }.${vieja ? ` Última posición conocida, medida hace ${hace(edad)}.` : ""}`,
+      });
+    }
   }
   const angulo = anguloEstable(m.id);
   const tipo = m.tipoRadio ?? "otro";
@@ -206,6 +251,12 @@ export function estimarPosicion(m: MedidasAparato, yo: { gps?: Coordenada | null
       ...base, fuente: "rssi", distanciaM: m.distanciaRfM, incertidumbreM: finito(m.incertidumbreRfM) ? m.incertidumbreRfM : null,
       angulo, anguloMedido: false,
       detalle: `Estimada por la señal de radio que dio su fuente: ~${metros(m.distanciaRfM)}. El rumbo no se sabe.`,
+    });
+  }
+  if (local) {
+    return conRadio({
+      ...base, fuente: "red local", distanciaM: local.distanciaM, incertidumbreM: local.incertidumbreM, angulo, anguloMedido: false,
+      detalle: `Enlace directo abierto por ${local.texto}${base.rttMs != null ? ` (${Math.round(base.rttMs)} ms)` : ""}: está cerca de ti. La distancia es el alcance típico de ese medio, no una medida, y el rumbo no se sabe.`,
     });
   }
   if (base.rttMs != null) {

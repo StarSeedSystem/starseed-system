@@ -102,6 +102,7 @@ export const SYNCED_KEYS = [
     "starseed.dock.folders.v1",          // folders del OmniDock — dock-config.ts
     "starseed.estilos.menus.v1",         // (EST1222B) estilos de menú creados o instalados por la persona — lib/estilos/menus/propios.ts
     "starseed.dock.iconos.v1",           // (Ola 1025U · V1b) plantilla de iconos del perfil (forma, fondo, glifo) — lib/dock/iconos/almacen.ts
+    "starseed.widgets.estilos.v1",       // (EST1222B) estilos de widget propios — lib/widgets/estilos/almacen.ts
     "starseed.aurora.orb.pos.v1",        // posición del orbe de Aurora en pantalla — aurora-orb-bus.ts
     "starseed.temas.v1",                 // (PRE1222) temas completos guardados o instalados por la persona — lib/estilos/temas-almacen.ts
     "starseed.a11y.settings",            // accesibilidad (contraste, movimiento reducido…) — accessibility-settings.tsx
