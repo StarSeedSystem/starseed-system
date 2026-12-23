@@ -243,8 +243,10 @@ y después en Ajustes › Neurona y en la tarjeta de Red Mesh.
 | Android | «Compartir tu Wi-Fi por Bluetooth»: abre las pantallas de Bluetooth y de anclaje a red. Es opcional: solo hace falta con un nodo Linux sin cable cerca |
 | macOS, Windows, iOS | Nada: el sistema no deja que una app abra un Wi-Fi sin clave (§5) |
 
-- **Android no deja a una app encender «Anclaje de Bluetooth»**: el interruptor lo pulsa la persona. Tampoco dice si está
-  encendido; la lista pone «Concedido» solo mientras hay un nodo conectado.
+- **Android no deja a una app encender «Anclaje de Bluetooth»**: el interruptor lo pulsa la persona.
+- **Si está encendido, la app lo lee sola (INT1222-W)** con `BluetoothPan.isTetheringOn`, que Android deja usar por
+  reflexión y pide «Dispositivos cercanos». Las versiones hasta 0.6.1-prueba.92 no lo leen: ponen «Concedido» solo cuando
+  un nodo ya lo usa y se vuelve a la app (lo vio Maggasukha el 23-12); la lista lo dice y no pide repetirlo.
 - La app lleva dentro `deploy/internet-gratuito/` y ejecuta ese mismo guion (`wifi_gratis.rs`). La página web solo manda sí
   o no y una dirección Bluetooth, que Rust comprueba. El administrador copia los archivos a una carpeta suya y compara su
   huella con la que trae la app antes de ejecutar nada.
@@ -414,6 +416,7 @@ Por eso **el Wi-Fi abierto lo levantan nodos y routers**, y los teléfonos y ord
 | El enlace por Bluetooth no se llena y un silencio no apaga la red (INT1222-U, §3 y §4) | Hecho; en red simulada con 300 kb/s, nodo y aparato descargando a la vez: ningún corte y una página pequeña en unos 2 s |
 | Reparto por aparato en el nodo, la casa primero y una sola cuenta (INT1222-T, §2) | Hecho; medido en red simulada, **sin medir con una antena real**. Que la app firme después de aceptar en la ventana pide una versión nueva |
 | Encenderlo desde la lista de permisos de cada neurona (INT1222-V, §3) | Hecho, con pruebas; el diálogo de administrador y las pantallas de Android están **sin probar en un aparato**. Pide una versión nueva de la app |
+| Leer si «Anclaje de Bluetooth» está encendido (INT1222-W, §3) | Hecho; **sin probar en un teléfono**. Pide una versión nueva de la app. Para verlo desde la Mac: último campo (`bt`) de la línea `permisos-diag` de enlaces.log |
 | Antenas detectadas, modo automático y sugerencias (INT1222-I) | Hecho; el modo automático se probó con antenas simuladas. Leer las antenas en una neurona pide una versión nueva de la app |
 
 Maggabox (mirada el 2026-12-22, sin cambiar nada): su Wi-Fi (BCM4331, controlador `b43`) puede emitir, pero no a la vez

@@ -114,7 +114,8 @@ function reductor(e: EstadoAsistente, a: Accion): EstadoAsistente {
 
 export function AsistentePermisos() {
   const [estado, enviar] = useReducer(reductor, ASISTENTE_OCULTO);
-  const enCurso = useRef(false);
+  /** El permiso que se está esperando. Omitir o cerrar lo suelta: si no, los demás botones no harían nada hasta su tope. */
+  const enCurso = useRef<object | null>(null);
   const plataforma = useRef<{ plat: string; sesion: string | null } | null>(null);
   const visible = estado.fase !== "oculto";
   // (INT1222-V) Pregunta en pantalla: los términos del internet gratuito, y a quién se le contesta.
@@ -219,22 +220,35 @@ export function AsistentePermisos() {
   const pedir = useCallback(
     async (def: DefPermiso, e: EstadoAsistente) => {
       if (enCurso.current || !e.sistema) return;
-      enCurso.current = true;
+      const turnoMio = {};
+      enCurso.current = turnoMio;
+      const deps = depsReales();
+      const dormir = async (ms: number) => {
+        await deps.dormir(ms);
+        if (enCurso.current !== turnoMio) throw new Error("omitido");
+      };
       const accion = accionEn(e, def);
       enviar({ t: "pedir", id: def.id });
-      const r = await pedirPermisoInicio(def.id, e.sistema, { ...depsReales(), aceptarGratuito }, accion);
+      const r = await pedirPermisoInicio(def.id, e.sistema, { ...deps, dormir, aceptarGratuito }, accion);
+      if (enCurso.current !== turnoMio) return;
       const l = await leer();
+      if (enCurso.current !== turnoMio) return;
       enviar({ t: "estados", estados: l.estados });
       enviar({ t: "resultado", id: def.id, r });
-      enCurso.current = false;
+      enCurso.current = null;
     },
     [leer, aceptarGratuito],
   );
 
+  const soltar = (a: Accion) => {
+    enCurso.current = null;
+    enviar(a);
+  };
+
   const cerrar = () => {
     const g = leerGuardadoPermisos(leerAlmacen(CLAVE_PERMISOS_INICIO));
     escribirAlmacen(CLAVE_PERMISOS_INICIO, serializarGuardadoPermisos(guardadoTras(g, estado)));
-    enviar({ t: "cerrar" });
+    soltar({ t: "cerrar" });
   };
 
   if (estado.fase === "oculto" || !estado.sistema || !turno) return null;
@@ -242,8 +256,8 @@ export function AsistentePermisos() {
     <ListaPermisos
       estado={estado}
       onEmpezar={() => enviar({ t: "empezar" })}
-      onOmitir={() => enviar({ t: "omitir" })}
-      onOmitirTodo={() => enviar({ t: "omitir-todo" })}
+      onOmitir={() => soltar({ t: "omitir" })}
+      onOmitirTodo={() => soltar({ t: "omitir-todo" })}
       onPedir={(d) => void pedir(d, estado)}
       onCerrar={cerrar}
       onTerminos={terminos?.responder}

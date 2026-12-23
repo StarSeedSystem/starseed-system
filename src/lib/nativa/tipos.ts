@@ -74,6 +74,8 @@ export interface ServicioAndroid {
   pantalla_completa?: boolean | null;
   /** (INT1222-V) Hay un nodo recibiendo el Wi-Fi de este aparato por Bluetooth; ausente en un APK anterior. */
   comparte_bluetooth?: boolean | null;
+  /** (INT1222-W) El interruptor «Anclaje de Bluetooth», lo use alguien o no; ausente si no se puede leer. */
+  anclaje_bluetooth?: boolean | null;
 }
 
 export interface EstadoFondo {

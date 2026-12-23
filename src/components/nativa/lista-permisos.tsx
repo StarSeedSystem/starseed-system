@@ -11,7 +11,7 @@
  */
 
 import { Check, CircleAlert, CircleDashed, Clock, Loader2, Minus, ShieldCheck, X } from "lucide-react";
-import { ORDEN_GRUPOS, TITULO_GRUPO, textoEstado, type AccionPermiso } from "@/lib/nativa/permisos-registro";
+import { ORDEN_GRUPOS, TITULO_GRUPO, sinConfirmar, textoEstado, type AccionPermiso } from "@/lib/nativa/permisos-registro";
 import { enlaceDe, textoEnlace } from "@/lib/nativa/permisos-enlaces";
 import { TERMINOS } from "@/lib/malla/internet-gratuito/ajustes";
 import { accionEn, esperaSinRespuesta, permisoActual, textoResultado, type DefPermiso, type EstadoAsistente } from "@/lib/nativa/permisos-inicio";
@@ -63,6 +63,7 @@ export function ListaPermisos({ estado, onEmpezar, onOmitir, onOmitirTodo, onPed
   const esperando = estado.esperando !== null;
   // PRM1220A: si lo que se espera nunca lo confirma el sistema (Acceso total al disco), omitir y cerrar siguen activos.
   const bloqueado = esperando && !esperaSinRespuesta(estado);
+  const esperado = estado.lista.find((d) => d.id === estado.esperando);
   const porPedir = estado.cola.length - estado.indice;
   const accionActual = actual ? accionEn(estado, actual) : null;
 
@@ -145,7 +146,7 @@ export function ListaPermisos({ estado, onEmpezar, onOmitir, onOmitirTodo, onPed
                             )}
                             <span className={`block ${colorEstado(a)}`} data-testid={`estado-${d.id}`}>
                               {textoEstado(d, estado.estados[d.id], a)}
-                              {r && a !== "listo" && r !== "concedido" ? ` · ${textoResultado(r, estado.sistema)}` : ""}
+                              {r && a !== "listo" && r !== "concedido" && !(r === "omitido" && sinConfirmar(d, estado.estados[d.id])) ? ` · ${textoResultado(r, estado.sistema)}` : ""}
                             </span>
                           </span>
                           {puedeBoton && (
@@ -176,7 +177,9 @@ export function ListaPermisos({ estado, onEmpezar, onOmitir, onOmitirTodo, onPed
 
           {esperando && (
             <p role="status" className="mt-3 shrink-0 text-xs text-[#39FF14]/90">
-              Esperando al sistema… Si se abrió Ajustes, actívalo allí y vuelve: lo notamos solos. Si no ves el aviso, mira detrás de esta ventana.
+              {esperado && sinConfirmar(esperado, estado.estados[esperado.id])
+                ? "Actívalo en Ajustes y vuelve. Esta versión de la app puede no notarlo: si ya lo encendiste, sigue adelante sin repetirlo."
+                : "Esperando al sistema… Si se abrió Ajustes, actívalo allí y vuelve: lo notamos solos. Si no ves el aviso, mira detrás de esta ventana."}
             </p>
           )}
 

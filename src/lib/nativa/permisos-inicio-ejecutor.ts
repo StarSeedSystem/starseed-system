@@ -131,7 +131,7 @@ async function pedirLlamadas(d: DepsEjecutor): Promise<ResultadoPermiso> {
 
 /* ── (PRM1221C) Diagnóstico de la lista de permisos en Android, en enlaces.log ── */
 
-const PERMISOS_DIAGNOSTICO: IdPermiso[] = ["llamadas", "no-molestar", "todos-archivos", "accesibilidad", "cercanos"];
+const PERMISOS_DIAGNOSTICO: IdPermiso[] = ["llamadas", "no-molestar", "todos-archivos", "accesibilidad", "cercanos", "compartir-wifi"];
 const TEXTO_DIAGNOSTICO = /[^A-Za-z0-9 ._:,=+\-«»áéíóúñÁÉÍÓÚÑ]/g;
 
 /**
@@ -152,10 +152,10 @@ export function lineaDiagnosticoPermisos(nativo: EstadosSistema, llamadasOk: boo
 export function lineaDiagnosticoPermisosCorta(nativo: EstadosSistema, llamadasOk: boolean, llamadas: unknown, final: EstadosSistema): string {
   const c = (llamadas && typeof llamadas === "object" ? llamadas : {}) as { nativa?: unknown; pantalla_completa?: unknown };
   const corto: Record<string, string> = { concedido: "si", "no-concedido": "no", denegado: "neg", "no-aplica": "na", "sin-preguntar": "sp" };
-  const e = (x: EstadosSistema) => ["llamadas", "no-molestar", "todos-archivos", "accesibilidad"].map((id) => corto[x[id as IdPermiso] ?? ""] ?? (x[id as IdPermiso] ? "?" : "-")).join("/");
+  const e = (x: EstadosSistema) => ["llamadas", "no-molestar", "todos-archivos", "accesibilidad", "compartir-wifi"].map((id) => corto[x[id as IdPermiso] ?? ""] ?? (x[id as IdPermiso] ? "?" : "-")).join("/");
   const pc = String(c.pantalla_completa ?? "-").replace(TEXTO_DIAGNOSTICO, "").slice(0, 12);
   const lln = llamadasOk ? `ok,nativa=${c.nativa === true ? 1 : 0},pc=${pc}` : "fallo";
-  return `permisos-diag ll/nm/ta/ac servicio=${e(nativo)} lista=${e(final)} llamadas_nativas=${lln}`;
+  return `permisos-diag ll/nm/ta/ac/bt servicio=${e(nativo)} lista=${e(final)} llamadas_nativas=${lln}`;
 }
 
 const DIAGNOSTICO_CADA_MS = 60_000;
