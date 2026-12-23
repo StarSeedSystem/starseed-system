@@ -13,6 +13,7 @@ import {
     normalizeLayers,
     type BackgroundLayer,
 } from "@/lib/appearance/background-layers";
+import type { CapaFondo } from "@/lib/appearance/capa-fondo";
 import { ACTIVE_PROFILE_KEY, PROFILE_ACTIVE_EVENT } from "@/lib/profiles/profiles";
 // Catálogo de TEMAS/ESTILOS (theme-engine.ts + theme-catalog.ts): importar el
 // catálogo registra sus ~24 ThemePacks builtin (efecto de carga, side-effect
@@ -142,6 +143,8 @@ export interface AppearanceConfig {
         animation: "none" | "pan" | "zoom" | "pulse" | "scroll";
         overlayOpacity: number; // 0 to 1
         overlayColor: "black" | "white";
+        /** Opacidad y textura de la capa que va delante del fondo. Sin ella, como siempre (`capa-fondo.ts`). */
+        capa?: CapaFondo;
         // Materia Viva (opcional para que configs antiguas sigan siendo válidas)
         intensity?: number; // 0..1 — escala partículas/alpha de los fondos "materia-*"
         // ── Fondo animado "living" (canvas) — opcional, configs antiguas válidas ──

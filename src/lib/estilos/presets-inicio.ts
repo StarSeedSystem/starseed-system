@@ -9,6 +9,7 @@
  * Los ids de widgets, menús, iconos y material son de los catálogos de estilos (EST1222): un id que aún no esté
  * instalado se pinta como el de siempre, y los iconos llevan un respaldo de las plantillas que ya existían.
  */
+import { CAPA_DEFECTO, normalizarCapa, type CapaFondo } from "@/lib/appearance/capa-fondo";
 import type { AppearanceConfig } from "@/context/appearance-context";
 import type { WidgetType } from "@/components/dashboard/dashboard-types";
 import type { DefaultDashboardTemplate, WidgetPlantilla } from "@/components/dashboard/dashboard-defaults";
@@ -27,6 +28,8 @@ export interface ConfigPreset {
   background: Pick<Fondo, "type" | "value" | "blur" | "animation" | "overlayOpacity" | "overlayColor"> & {
     layers: Fondo["layers"];
     living: Fondo["living"];
+    /** Siempre completa: así un tema no hereda la capa que la persona puso al suyo. */
+    capa: CapaFondo;
     /** Ajustes de los fondos líquidos y de materia: solo los llevan los temas guardados por la persona. */
     webglVariant?: Fondo["webglVariant"];
     webglSpeed?: Fondo["webglSpeed"];
@@ -82,14 +85,14 @@ function w(type: WidgetType, x: number, y: number, ancho: number, alto: number, 
 
 function vivo(variant: NonNullable<Fondo["living"]>["variant"], colors: string[], speed: number, intensity: number): ConfigPreset["background"] {
   return {
-    type: "living", value: "", blur: 0, animation: "none", overlayOpacity: 0.1, overlayColor: "black", layers: [],
+    type: "living", value: "", blur: 0, animation: "none", overlayOpacity: 0.1, overlayColor: "black", layers: [], capa: { ...CAPA_DEFECTO },
     living: { variant, colors, speed, intensity, autoCycleSec: 0 },
   };
 }
 
 function degradado(value: string, overlayColor: Fondo["overlayColor"]): ConfigPreset["background"] {
   return {
-    type: "gradient", value, blur: 0, animation: "none", overlayOpacity: 0, overlayColor, layers: [],
+    type: "gradient", value, blur: 0, animation: "none", overlayOpacity: 0, overlayColor, layers: [], capa: { ...CAPA_DEFECTO },
     living: { variant: "aurora", colors: [], speed: 0.4, intensity: 0.7, autoCycleSec: 0 },
   };
 }
@@ -301,7 +304,7 @@ export function recortarConfig(config: AppearanceConfig): ConfigPreset {
     },
     background: {
       type: b.type, value: b.value, blur: b.blur, animation: b.animation, overlayOpacity: b.overlayOpacity,
-      overlayColor: b.overlayColor, layers: b.layers, living: b.living,
+      overlayColor: b.overlayColor, layers: b.layers, living: b.living, capa: normalizarCapa(b.capa),
       webglVariant: b.webglVariant, webglSpeed: b.webglSpeed, webglZoom: b.webglZoom, liquidColors: b.liquidColors, intensity: b.intensity,
     },
     buttons: { ...config.buttons },

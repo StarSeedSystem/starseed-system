@@ -4695,3 +4695,8 @@ su palabra. Contrato: `architecture/reparto-modelos-malla-1222.md` §7 y §8.
 - Arreglo: el telón fijo (`PerfStaticBackdrop`, opaco) tapaba los fondos de color, degradado, imagen y vivos; ahora los pinta o se pone detrás (`src/lib/appearance/telon-fondo.ts`). El Spline actual sigue igual.
 - Arreglo: sin internet, la escena Spline del fondo actual tumbaba el OS entero («error al cargar»); `LimiteSpline` deja el fondo estático y reintenta al volver la conexión.
 - (23-12, rama `claude/programas-otros-sistemas-1223`) CMP1223A. Programas de otros sistemas: página `/otros-sistemas` y puerta `src/lib/compat`. Trae un Linux integrado (v86, WebAssembly) que abre guiones y programas de Linux de 32 bits en todas las versiones, sin instalar nada; probado en Chromium. La app de escritorio usa además contenedor de Apple, WSL, Podman, Docker, Wine, Waydroid o QEMU (sistemas enteros: .iso, .img, .qcow2) si están instalados: es nativo, pide versión nueva y no se ha probado en aparatos. La lista de repositorios de Maggasukha (23-12) está en la Librería: 23 fichas nuevas en `config/repos-libreria-1223.json`. Contrato: `architecture/programas-de-otros-sistemas-1223.md`.
+
+## 2026-12-23 · CAP1223 · Nivelador de la capa del fondo (rama `claude/capa-fondo-1223`)
+
+- Ajustes › Apariencia › Fondo › «Capa sobre el fondo»: opacidad, latido y ocho texturas con fuerza y tamaño (`src/lib/appearance/capa-fondo.ts`). De fábrica todo se ve igual.
+- Spline, WebGL y vídeo parten de una capa al 100 % (`opacidad`); los demás fondos, de 0 % (`velo`). La capa viaja en los temas y elegir un estilo no hereda la anterior.
