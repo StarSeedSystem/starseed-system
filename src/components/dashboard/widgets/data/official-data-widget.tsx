@@ -23,7 +23,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Check, ChevronDown, CloudSun, ExternalLink, Newspaper, Orbit, Waves, type LucideIcon } from "lucide-react";
+import { Database, Check, ChevronDown, CloudSun, ExternalLink, Newspaper, Orbit, Waves, type LucideIcon } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { fuentePronostico } from "@/modules/weather/datos/open-meteo";
 import { fuenteEscalas, fuenteKp, resumirKp } from "@/modules/weather/datos/noaa";
@@ -32,7 +32,7 @@ import { COLOR_SEVERIDAD, nombreG, escalaG, severidadKp, textoCielo } from "@/mo
 import { useFuente, useUbicacionClima, useUnidades, type EstadoFuente } from "@/modules/weather/datos/hooks";
 import { iconoCielo, colorIcono } from "@/modules/weather/components/widgets/_clima/cielo";
 import { grados, velocidad } from "@/modules/weather/components/widgets/_clima/graficas";
-import { CargandoClima, ErrorClima, MarcoClima, MenuClima, MicroDato, RotuloClima, SelloFuente, estilosClima as s, type InfoMarco } from "@/modules/weather/components/widgets/_clima/piezas";
+import { CabeceraClima, CargandoClima, ErrorClima, MarcoClima, MenuClima, MicroDato, RotuloClima, SelloFuente, estilosClima as s, type InfoMarco } from "@/modules/weather/components/widgets/_clima/piezas";
 import { colorKp } from "@/modules/weather/components/widgets/_cosmos/piezas-cosmos";
 
 type IdFuente = "tiempo" | "espacio" | "sismos" | "noticias";
@@ -254,14 +254,16 @@ function Contenido({ info }: { info: InfoMarco }) {
     }, []);
     const actual = FUENTES.find((f) => f.id === fuente)!;
     const cabecera = (extra?: React.ReactNode) => (
-        <div className="flex min-w-0 items-center gap-2">
-            <div className="min-w-0 flex-1"><RotuloClima>Datos oficiales</RotuloClima></div>
-            {extra}
-            {base !== "micro" && base !== "s" && (
-                <MenuClima info={info} conUnidades={fuente === "tiempo"} conUbicacion={fuente === "tiempo" || fuente === "sismos"}
-                    ruta={actual.ruta} rutaEtiqueta={actual.id === "tiempo" ? "Abrir el tiempo" : "Abrir el clima espacial"} />
-            )}
-        </div>
+        <CabeceraClima
+            info={info} titulo="Datos oficiales" iconoCompuesta={Database}
+            acciones={<>
+                {extra}
+                {base !== "micro" && base !== "s" && (
+                    <MenuClima info={info} conUnidades={fuente === "tiempo"} conUbicacion={fuente === "tiempo" || fuente === "sismos"}
+                        ruta={actual.ruta} rutaEtiqueta={actual.id === "tiempo" ? "Abrir el tiempo" : "Abrir el clima espacial"} />
+                )}
+            </>}
+        />
     );
     const tarjeta = (id: IdFuente, compacta: boolean, n: number) => {
         const f = FUENTES.find((x) => x.id === id)!;

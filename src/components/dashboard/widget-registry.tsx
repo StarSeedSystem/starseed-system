@@ -16,6 +16,8 @@ import { EstiloEnPrueba, EstiloWidgetContexto } from "@/components/widgets-estil
 import { buscarEstilo, useEstilosPropios } from "@/lib/widgets/estilos/almacen";
 import { estiloDeWidget } from "@/lib/estilos/seleccion";
 import { getManifest } from "./widget-manifest";
+import { conCabeceraPrestada } from "@/lib/widgets/estilos/catalogo";
+import { CabeceraPrestada } from "@/components/widgets-libres/cabecera-prestada";
 import { WeatherLocationProvider, useWeatherLocationOpcional } from "@/modules/weather/context/weather-location-context";
 import catalogoReferencias from "@/../config/referencias-inspiracion.json";
 import type { Catalogo } from "@/lib/library/referencias/catalogo";
@@ -383,7 +385,9 @@ function WidgetRegistryInner({ widget, onUpdateSettings }: WidgetProps) {
             tipo={widget.widget_type}
             familia={acento.familia}
         >
-            {cuerpo}
+            {conCabeceraPrestada(widget.widget_type)
+                ? <CabeceraPrestada tipo={widget.widget_type}>{cuerpo}</CabeceraPrestada>
+                : cuerpo}
         </MarcoUnificado>,
         false,
     );

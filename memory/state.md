@@ -4667,3 +4667,14 @@ su palabra. Contrato: `architecture/reparto-modelos-malla-1222.md` §7 y §8.
 - «Radar de internet» y «Radar Mesh» usan las posiciones de RAD1222, con seis dibujos y «Solo lista».
 - Un estilo es un dato de vocabulario cerrado, nunca código. Contrato: `architecture/estilos-widgets-1222.md`.
 - **Pendiente:** composiciones propias para el resto de widgets.
+
+## 2026-12-23 — Composiciones para todos los widgets (EST1222W)
+**Sesión por:** Claude (carril de Claude)
+**Resumen ejecutivo:** los estilos de widget ya cambian también el interior de los demás widgets predeterminados, no solo de cinco.
+
+### Hecho
+- Ocho composiciones generales de cabecera y once diseños propios (actividad, avisos, estado del sistema y notas). Contrato: `architecture/estilos-widgets-1222.md` §1.
+- Dentro de un estilo, el marco común usa su acento ya compensado: en los tonos claros el acento sin compensar salía casi blanco sobre blanco.
+
+### Pendiente / Próximos pasos
+- Probar en una cuenta y aparatos reales, y la creación con Astraura contra un modelo real.

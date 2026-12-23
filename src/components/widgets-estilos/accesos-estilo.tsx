@@ -6,7 +6,7 @@ import { Palette } from "lucide-react";
 import type { DashboardWidget } from "@/components/dashboard/dashboard-types";
 import { useAppearance } from "@/context/appearance-context";
 import { buscarEstilo, useEstilosPropios } from "@/lib/widgets/estilos/almacen";
-import { CLAVE_DISENO_WIDGET, DISENOS_POR_TIPO, disenoInterior, estilosParaTipo } from "@/lib/widgets/estilos/catalogo";
+import { CLAVE_DISENO_WIDGET, disenoInterior, disenosDe, estilosParaTipo } from "@/lib/widgets/estilos/catalogo";
 import { TarjetaEstilo } from "./muestra-estilo";
 import { useAplicarEstilo, type CambiarAjustes } from "./use-aplicar-estilo";
 
@@ -21,14 +21,14 @@ export function EstilosDeWidget({ widget, onAjustes, onAbrirEstudio }: { widget:
   const estilo = buscarEstilo(actual, propios);
   const lista = estilosParaTipo(tipo, propios);
   const vistos = [...(estilo ? [estilo] : []), ...lista.filter((e) => e.id !== estilo?.id)].slice(0, 6);
-  const disenos = DISENOS_POR_TIPO[tipo];
+  const disenos = disenosDe(tipo);
   const activo = disenoInterior(tipo, widget.settings, estilo);
   return (
     <div className="space-y-2.5 border-b border-white/5 px-3 pb-3 pt-3">
       <div className="grid grid-cols-2 gap-1.5">
         {vistos.map((e) => <TarjetaEstilo key={e.id} compacta estilo={e} tipo={tipo} activo={estilo?.id === e.id} onElegir={() => aplicar(estilo?.id === e.id ? null : e.id, "este")} />)}
       </div>
-      {disenos && (
+      {disenos.length > 0 && (
         <label className="flex items-center justify-between gap-2 text-[12px] text-white/70">Diseño interior
           <select value={activo ?? "siempre"} onChange={(e) => onAjustes({ [CLAVE_DISENO_WIDGET]: e.target.value })} className="min-w-0 cursor-pointer rounded-lg bg-white/10 px-2 py-1 text-[12px] text-white outline-none focus-visible:ring-2 focus-visible:ring-white/80 [&>option]:bg-slate-900">
             <option value="siempre">El de siempre</option>

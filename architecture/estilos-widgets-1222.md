@@ -10,7 +10,11 @@ de fuera (archivo, Librería, Biblioteca, IA, otro dispositivo) pasa por `normal
 
 - **De fábrica:** 28 en `catalogo.ts`, en cinco familias (claros, naturaleza, creativos, sobrios, cósmicos).
 - **Propios:** `almacen.ts`, clave `starseed.widgets.estilos.v1` (hasta 60), sincronizada con la cuenta.
-- **Diseños interiores:** reloj, clima, tareas, eventos y accesos tienen además otras composiciones (`src/components/widgets-estilos/disenos/`). `"siempre"` = el original.
+- **Diseños interiores propios** (`DISENOS_POR_TIPO`, `src/components/widgets-estilos/disenos/`): reloj, clima, tareas, eventos, accesos, actividad, avisos, estado del sistema y notas. `"siempre"` = el original.
+- **Composiciones generales** (`COMPOSICIONES`, clave `TODOS` de `disenos`): titular, lomo, pestaña, medallón, banda, pie, consola y discreto. Mueven y visten la cabecera de cualquier widget (`cabecera-compuesta.tsx`) y dan trato a sus listas. Entran por las tres cabeceras del tablero: `CabeceraMarco`, `EncabezadoE` y `CabeceraClima` (clima, cosmos y datos oficiales). Un widget nuevo que use una de las tres ya las tiene.
+- **Qué manda:** lo elegido en el widget › el diseño propio que sugiere el estilo › su composición general › el original.
+- **Sin título de fábrica** (calculadora, lanzador, respuesta viva, Protomolécula): la composición solo sale si se elige en ese widget (`CabeceraPrestada`); ningún estilo se la impone.
+- **Tamaños:** en micro no hay composición. Música, radio, Audiomorphic e inmersivo solo enseñan cabecera en grande, así que en pequeño la composición no se nota. En dos columnas el lomo pasa a pestaña y el pie a titular.
 
 ## 2. Dónde se guarda la elección
 Manda lo más concreto: `widget.settings.estiloId` › `AppearanceConfig.estilos.widgets.porTipo[TIPO]` › `estilos.widgets.porDefecto` › diseño de siempre.
@@ -37,4 +41,5 @@ topográfico, mínimo y flor de la vida. Los nombres que se taparían no se pint
 «Solo lista» guarda `settings.radarOculto` en ese widget; si no se ha tocado, sigue la preferencia común de los mapas (`ocultarRadar`).
 
 ## 6. Pendiente
-Los widgets sin diseños interiores propios reciben el marco, los colores y la letra, no otra composición. El widget de Astraura lleva sus diseños aparte (WAS1222A).
+- Probar en una cuenta y aparatos reales, y la creación con Astraura contra un modelo real.
+- El widget de Astraura lleva sus diseños aparte (WAS1222A).
