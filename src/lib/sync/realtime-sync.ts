@@ -210,6 +210,7 @@ export function encolarAcotado<T>(cola: readonly T[], item: T, max = BROADCAST_C
 const EVENT_BY_KEY: Record<string, string[]> = {
     "starseed.desktops.v1": ["starseed:desktops"],
     "starseed.cursorfx.v1": ["starseed:cursorfx"],
+    "starseed.temas.v1": ["starseed:temas"],
     "starseed.cursor.ajustes.v1": ["starseed:cursor-ajustes"],
     "starseed.cursores.propios.v1": ["starseed:cursores-propios"],
     "starseed.cursor.orillas.v1": ["starseed:cursor-orillas"],

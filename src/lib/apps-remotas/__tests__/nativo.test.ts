@@ -6,7 +6,7 @@ import { describe, it, expect } from "vitest";
 import { crearSesion, type Sesion } from "../../recursos/sesion-prestamo";
 import { crearAnfitrion, type DepsAnfitrion } from "../anfitrion";
 import {
-  codigoPrestamo, crearCapturaNativa, dejarDePrestar, esRechazoQueCierra, pedirPrestamo, RechazoPrestamo,
+  codigoPrestamo, crearCapturaNativa, dejarDePrestar, esRechazoQueCierra, explicarPrestamo, pedirAppsAbiertas, pedirPrestamo, RechazoPrestamo, tamanoPng,
   type Invocar, type SesionNativa,
 } from "../nativo";
 
@@ -76,7 +76,7 @@ describe("préstamo nativo · flujo legítimo", () => {
     expect(await anfitrion.paso(ahora)).toBe(true);
     expect(rust.llamadas.at(-1)).toEqual({ comando: "capturar_ventana", args: { token: "tok-1", id: 7, anchoMax: 1280 } });
     expect(await anfitrion.entrada({ tipo: "raton", accion: "pulsar", x: 10.4, y: 20.6, boton: 0 }, ahora)).toBe(true);
-    expect(rust.llamadas.at(-1)?.args).toEqual({ token: "tok-1", id: 7, tipo: "click", x: 10, y: 21, texto: null });
+    expect(rust.llamadas.at(-1)?.args).toEqual({ token: "tok-1", id: 7, tipo: "click-ventana", x: 81, y: 286, texto: null });
     expect(await anfitrion.entrada({ tipo: "teclado", accion: "pulsar", tecla: "a" }, ahora)).toBe(true);
     expect(rust.llamadas.at(-1)?.args).toMatchObject({ tipo: "texto", texto: "a" });
   });
@@ -135,6 +135,7 @@ describe("préstamo nativo · rechazos", () => {
     const sesion = await pedirPrestamo(rust.invocar, { apps: ["Editor"], destino: "x" });
     const { anfitrion, ahora, pistas } = montar(rust, sesion);
     anfitrion.arrancar(ahora);
+    await anfitrion.paso(ahora);
     await dejarDePrestar(rust.invocar);
     expect(await anfitrion.entrada({ tipo: "raton", accion: "pulsar", x: 1, y: 1 }, ahora)).toBe(false);
     expect(pistas[0].parada).toBe(true);
@@ -170,7 +171,54 @@ describe("préstamo nativo · rechazos", () => {
     const capturar = crearCapturaNativa(rust.invocar, sesion);
     const antes = rust.llamadas.length;
     expect(await capturar({ comando: "entrada_ventana", ventana: "7", entrada: { tipo: "raton", accion: "mover", x: 1, y: 1 } })).toEqual({ aceptada: false });
-    expect(await capturar({ comando: "entrada_ventana", ventana: "7", entrada: { tipo: "teclado", accion: "pulsar", tecla: "Enter" } })).toEqual({ aceptada: false });
+    expect(await capturar({ comando: "entrada_ventana", ventana: "7", entrada: { tipo: "teclado", accion: "pulsar", tecla: "F5" } })).toEqual({ aceptada: false });
     expect(rust.llamadas.length).toBe(antes);
+  });
+});
+
+describe("(UNI1223A) usar la ventana desde otra neurona", () => {
+  /** Cabecera de un PNG de 800×500: firma, longitud, «IHDR», ancho y alto. */
+  const PNG = btoa(String.fromCharCode(0x89, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 3, 32, 0, 0, 1, 244));
+  const sesion: SesionNativa = { token: "t", ventanas: [{ id: 7, app_name: "E", title: "" }], inactividad_ms: 0, duracion_max_ms: 0 };
+  function conPng() {
+    const llamadas: Record<string, unknown>[] = [];
+    const capturar = crearCapturaNativa(async (comando, args) => {
+      llamadas.push({ comando, ...args });
+      return comando === "capturar_ventana" ? PNG : undefined;
+    }, sesion);
+    return { llamadas, capturar };
+  }
+  const clic = (x: number, y: number) => ({ comando: "entrada_ventana" as const, ventana: "7", entrada: { tipo: "raton" as const, accion: "pulsar" as const, x, y, boton: 0 } });
+
+  it("lee el tamaño real de la captura", () => {
+    expect(tamanoPng(PNG)).toEqual({ ancho: 800, alto: 500 });
+    expect(tamanoPng("no es png")).toBeNull();
+  });
+
+  it("el clic va en diezmilésimas de la ventana según el último fotograma, y sin fotograma no se manda", async () => {
+    const { llamadas, capturar } = conPng();
+    expect(await capturar(clic(1, 1))).toEqual({ aceptada: false });
+    expect(llamadas).toHaveLength(0);
+    expect(await capturar({ comando: "capturar_ventana", ventana: "7", ancho: 1280, alto: 720, fps: 30 })).toMatchObject({ ancho: 800, alto: 500 });
+    await capturar(clic(400, 125));
+    expect(llamadas.at(-1)).toMatchObject({ tipo: "click-ventana", x: 5000, y: 2500 });
+    await capturar(clic(9000, -4));
+    expect(llamadas.at(-1)).toMatchObject({ x: 10_000, y: 0 });
+  });
+
+  it("Enter y las flechas van como tecla, no como texto", async () => {
+    const { llamadas, capturar } = conPng();
+    await capturar({ comando: "entrada_ventana", ventana: "7", entrada: { tipo: "teclado", accion: "pulsar", tecla: "Enter" } });
+    expect(llamadas.at(-1)).toMatchObject({ tipo: "tecla", texto: "Enter" });
+  });
+
+  it("la lista de apps abiertas solo deja pasar nombres", async () => {
+    expect(await pedirAppsAbiertas(async () => ["Notas", 3, null, "Safari"])).toEqual(["Notas", "Safari"]);
+  });
+
+  it("explica los rechazos sin códigos internos", () => {
+    expect(explicarPrestamo("prestamo:sin-ventanas · nada")).toContain("no está abierta");
+    expect(explicarPrestamo("prestamo:caducada · fin")).not.toContain("prestamo:");
+    expect(explicarPrestamo("Tipo de entrada no soportado: click-ventana")).toContain("última versión");
   });
 });

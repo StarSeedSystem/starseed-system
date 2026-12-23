@@ -225,6 +225,22 @@ function Escena({ paso, quieto }: { paso: string; quieto: boolean }) {
                 </g>
             );
 
+        // ── Tu estilo: el mismo tablero cambia de colores ───────────────────
+        case "estilo":
+            return (
+                <g>
+                    {[[84, 22, 60, 34], [150, 22, 46, 34], [84, 62, 36, 22], [126, 62, 70, 22]].map(([x, y, w, h], i) => (
+                        <motion.rect
+                            key={i} x={x} y={y} width={w} height={h} rx="6" fill={i % 2 ? CIAN : FUCSIA} opacity="0.7"
+                            {...bucle({
+                                animate: { fill: [FUCSIA, CIAN, VIOLETA, FUCSIA] },
+                                transition: { duration: 6, delay: i * 0.5, repeat: Infinity, ease: "easeInOut" },
+                            })}
+                        />
+                    ))}
+                </g>
+            );
+
         // ── Bienvenida: la semilla se abre ─────────────────────────────────
         default:
             return (

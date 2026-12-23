@@ -27,6 +27,8 @@ import {
     Gem,
     // Protomolécula
     Atom,
+    // 2026-12-23: Programas de otros sistemas.
+    Boxes,
     // 2026-10-23: Convertir archivos (Filee).
     Replace,
     // SEM1223: Servidores StarSeed.
@@ -326,6 +328,17 @@ export const APP_CATALOG: StarseedApp[] = [
         open: { primary: "route", allowed: ["route", "tab"], route: "/documentos" },
     },
     {
+        id: "otros-sistemas",
+        name: "Programas de otros sistemas",
+        short: "Otros sistemas",
+        description: "Abre aquí programas hechos para otro sistema, con el Linux integrado o con el motor que tengas.",
+        icon: Boxes,
+        accent: "#10B981",
+        category: "sistema",
+        status: "native",
+        open: { primary: "route", allowed: ["route", "tab"], route: "/otros-sistemas" },
+    },
+    {
         id: "tabla",
         name: "Tablas de datos",
         short: "Tablas",
@@ -603,7 +616,7 @@ export function getApp(id: string): StarseedApp | undefined {
 export const APP_COLLECTIONS: Record<LauncherCollection, string[]> = {
     // 'starseed' = folder de inicio por defecto (marca + módulos clave)
     starseed: ["nexus", "cafe", "audiomorphic", "omnifrecuencias", "red-mesh", "senales", "canales", "estaciones", "fundamento", "messages", "contactos", "network", "musica", "clima", "imaginacion", "protomolecula"],
-    sistema: ["messages", "contactos", "documentos", "tabla", "dashboard-compartido", "juego", "programa", "escena", "sala-xr", "network", "library", "agent", "astraura-158", "imaginacion", "enjambre", "red-mesh", "senales", "red-feed", "voces", "mando", "poligenesis", "mundo-avatares", "laboratorio", "bots-astral", "protomolecula", "servidores-starseed"],
+    sistema: ["messages", "contactos", "documentos", "otros-sistemas", "tabla", "dashboard-compartido", "juego", "programa", "escena", "sala-xr", "network", "library", "agent", "astraura-158", "imaginacion", "enjambre", "red-mesh", "senales", "red-feed", "voces", "mando", "poligenesis", "mundo-avatares", "laboratorio", "bots-astral", "protomolecula", "servidores-starseed"],
     media: ["musica", "radio", "estaciones", "omnifrecuencias", "audiomorphic", "immersive", "camara", "galeria"],
     custom: [],
 };

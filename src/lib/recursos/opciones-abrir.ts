@@ -1,80 +1,29 @@
 // Menú «Abrir en…»: qué opciones hay para abrir una app en la red y por qué
 // (contrato architecture/apps-en-la-malla.md §5 y §12 · Ola 1017A, tarea O).
+// (UNI1223A) Quién decide es UNO: `comoAbrir` de `modos-app.ts`. Aquí solo se listan los sitios
+// posibles, cuál es el recomendado y por qué no sirve el que no sirve.
 // Puro: sin node:*, sin red, sin disco y sin reloj exterior (los topes de horario
-// los valida la bolsa en/oferta.ts con su `t` inyectado).
+// los valida la oferta con su `t` inyectado).
 
+import type { ModoEjecucion } from "../../components/dashboard/apps/launcher-types";
+import type { ResultadoPlanificacion } from "./bolsa";
+import { comoAbrir, type AppApertura } from "./modos-app";
 import { capacidadPrestable, type OfertaNeurona } from "./oferta";
 
-/** Los cinco modos del contrato §5. */
-export type ModoAbrir = "local" | "por-bandas" | "montada" | "transmitida" | "ramificada";
-
-/** Lo que el catálogo (o quien llame) cuenta de la app; campos medidos, nada inventado. */
-export interface AppAbrir {
-  id: string;
+/** Lo que el catálogo cuenta de la app: lo mismo que mira `comoAbrir`, más su nombre. */
+export interface AppAbrir extends AppApertura {
   nombre: string;
-  /** .app/.exe/AppImage: vive en un volumen y se monta (§7), nunca se copia al disco. */
-  nativa?: boolean;
-  /** WASM/web grande de la Biblioteca: solo se baja lo que se abre (§5 por-bandas). */
-  pesada?: boolean;
-  /** Mínimos medidos para correrla aquí; con «undefined», cualquier neurona basta. */
-  minNucleos?: number;
-  minRamMb?: number;
-}
-
-/** Datos de la neurona donde vive quien pregunta. */
-export interface NeuronaPropia {
-  nodoId: string;
-  nucleos: number;
-  ramLibreMb: number;
 }
 
 /** Una opción del menú: adonde, cómo y por qué (§12: «Abrir en…» con el motivo). */
 export interface OpcionAbrir {
   etiqueta: string;
-  modo: ModoAbrir;
+  modo: ModoEjecucion;
   destino: string;
   motivo: string;
   disponible: boolean;
-}
-
-/** Lo que a esta neurona le falta para la app, en texto legible («X núcleos, Y MB de RAM»). */
-function faltan(app: AppAbrir, recursos: { nucleos: number; ramLibreMb: number }): string[] {
-  const salida: string[] = [];
-  const nucleos = Math.max(0, (app.minNucleos ?? 0) - recursos.nucleos);
-  if (nucleos > 0) salida.push(`${nucleos} núcleos`);
-  const ram = Math.max(0, (app.minRamMb ?? 0) - recursos.ramLibreMb);
-  if (ram > 0) salida.push(`${ram} MB de RAM`);
-  return salida;
-}
-
-/**
- * Forma ligera de `comoAbrir` del contrato §5: modo con motivo para la neurona propia
- * (la planificación completa de vecinos vive en la bolsa). Regla 7 de §4: nunca «nada».
- */
-export function comoAbrir(
-  app: AppAbrir,
-  recursos: { nucleos: number; ramLibreMb: number },
-  conVecinos: boolean
-): { modo: ModoAbrir; motivo: string } {
-  const faltas = faltan(app, recursos);
-  const textoFaltas = `falta aquí: ${faltas.join(", ")}`;
-  if (app.nativa) {
-    const motivo =
-      conVecinos && faltas.length > 0
-        ? `Se monta como disco del sistema; las bandas llegan de la malla (${textoFaltas})`
-        : "Se monta como disco del sistema: la app conserva sus permisos y su firma";
-    return { modo: "montada", motivo };
-  }
-  if (app.pesada) {
-    return { modo: "por-bandas", motivo: "Solo se baja lo que se abre; cada banda llega verificada por la malla" };
-  }
-  if (faltas.length === 0) {
-    return { modo: "local", motivo: "Esta neurona cumple lo que la app pide" };
-  }
-  if (conVecinos) {
-    return { modo: "ramificada", motivo: `${textoFaltas}: el cálculo se reparte entre neuronas que prestan` };
-  }
-  return { modo: "local", motivo: `Se abre lo que se pueda aquí: ${textoFaltas.replace("falta aquí", "falta")}` };
+  /** La que elegiría `comoAbrir`. */
+  recomendada: boolean;
 }
 
 /** La oferta presta capacidad de verdad (tras topes, batería y uso del dueño). */
@@ -103,26 +52,28 @@ function ordenOfertas(a: OfertaNeurona, b: OfertaNeurona): number {
 export function opcionesAbrir(
   app: AppAbrir,
   ofertasVisibles: OfertaNeurona[],
-  neuronaPropia: NeuronaPropia
+  propia: OfertaNeurona,
+  { plan = { porParte: {} }, nombreDe = (id: string) => id }: { plan?: ResultadoPlanificacion; nombreDe?: (nodoId: string) => string } = {},
 ): OpcionAbrir[] {
-  const recursos = { nucleos: neuronaPropia.nucleos, ramLibreMb: neuronaPropia.ramLibreMb };
-  const conVecinos = ofertasVisibles.some((o) => o.apps.some((a) => a.id === app.id) && prestaCapacidad(o));
-  const aqui = comoAbrir(app, recursos, conVecinos);
+  const elegida = comoAbrir(app, propia, plan);
+  // «Aquí» es lo que se haría sin mandar la ventana a otra neurona.
+  const aqui = elegida.modo === "transmitida" ? comoAbrir(app, propia, { porParte: { ...plan.porParte, ventana: [] } }) : elegida;
   const opciones: OpcionAbrir[] = [
-    { etiqueta: "Aquí", modo: aqui.modo, destino: neuronaPropia.nodoId, motivo: aqui.motivo, disponible: true },
+    { etiqueta: "Aquí", modo: aqui.modo, destino: propia.nodoId, motivo: aqui.motivo, disponible: true, recomendada: elegida.modo !== "transmitida" },
   ];
-  const conLaApp = ofertasVisibles.filter((o) => o.apps.some((a) => a.id === app.id)).sort(ordenOfertas);
+  const conLaApp = ofertasVisibles.filter((o) => o.nodoId !== propia.nodoId && o.apps.some((a) => a.id === app.id)).sort(ordenOfertas);
   for (const oferta of conLaApp) {
     const disponible = prestaCapacidad(oferta);
-    const nucleos = capacidadPrestable(oferta).computo.nucleos;
+    const nombre = nombreDe(oferta.nodoId);
     opciones.push({
-      etiqueta: oferta.medio === "servidor" ? "En el servidor del grupo" : `Transmitida desde ${oferta.nodoId}`,
+      etiqueta: oferta.medio === "servidor" ? "En el servidor del grupo" : `En ${nombre}`,
       modo: "transmitida",
       destino: oferta.nodoId,
       motivo: disponible
-        ? `${oferta.nodoId} tiene la app y presta ${nucleos} núcleos: la ventana llega por la malla`
-        : `${oferta.nodoId} no presta ahora: ${razonDeNoPrestar(oferta)}`,
+        ? `Corre en ${nombre} y aquí ves su ventana. Allí hay que aceptar.`
+        : `${nombre} no presta ahora: ${razonDeNoPrestar(oferta)}`,
       disponible,
+      recomendada: elegida.modo === "transmitida" && elegida.destino === oferta.nodoId,
     });
   }
   return opciones;

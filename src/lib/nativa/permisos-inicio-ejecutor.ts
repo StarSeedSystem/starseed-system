@@ -13,6 +13,7 @@
 
 import type { EstadosSistema, IdPermiso, ResultadoPermiso, SistemaAsistente } from "./permisos-inicio";
 import { normalizarEncendido } from "@/lib/neurons/encendido";
+import { normalizarEmitir, telefonoPara } from "@/lib/malla/internet-gratuito/emitir";
 import { normalizarEstados, type AccionPermiso, type EstadoSistema } from "./permisos-registro";
 
 export interface DepsEjecutor {
@@ -24,6 +25,8 @@ export interface DepsEjecutor {
   pedirNotificaciones: (() => Promise<string | null>) | null;
   /** (PER1111S) Notificaciones ya concedidas, SIN preguntar (plugin de Tauri); null si no se puede saber. */
   notificacionesConcedidas?: (() => Promise<boolean | null>) | null;
+  /** (INT1222-V) Enseña los términos del internet gratuito si faltan. `false` = la persona no los acepta ahora. */
+  aceptarGratuito?: (() => Promise<boolean>) | null;
   dormir(ms: number): Promise<void>;
   ahora(): number;
 }
@@ -296,6 +299,9 @@ export interface LecturaSistema {
   estados: EstadosSistema;
 }
 
+/** (INT1222-V) ¿Sabe esta app de Android abrir «Anclaje de Bluetooth»? Lo dice la lista de pantallas de `permisos_sistema_estado`. Pura. */
+export const sabeCompartirWifi = (paneles: unknown): boolean => Array.isArray(paneles) && paneles.includes("compartir-wifi");
+
 /**
  * Lee el estado REAL de todo lo que este sistema deja leer, sin abrir ningún aviso. Lo que no se puede leer no
  * aparece (la lista lo dice). Una app anterior a PER1111S no tiene `permisos_sistema_estado`: se lee lo de siempre.
@@ -303,9 +309,11 @@ export interface LecturaSistema {
  */
 export async function leerEstadosSistema(sistema: SistemaAsistente | null, d: DepsEjecutor): Promise<LecturaSistema> {
   const out: LecturaSistema = { plataforma: null, sesion: null, estados: {} };
+  let paneles: unknown = null;
   try {
-    const r = await d.llamar<{ plataforma?: unknown; sesion?: unknown; estados?: unknown }>("permisos_sistema_estado");
+    const r = await d.llamar<{ plataforma?: unknown; sesion?: unknown; estados?: unknown; paneles?: unknown }>("permisos_sistema_estado");
     if (r.ok && r.valor) {
+      paneles = r.valor.paneles;
       out.estados = normalizarEstados(r.valor.estados);
       if (typeof r.valor.plataforma === "string") out.plataforma = r.valor.plataforma;
       if (typeof r.valor.sesion === "string" && r.valor.sesion) out.sesion = r.valor.sesion;
@@ -328,6 +336,8 @@ export async function leerEstadosSistema(sistema: SistemaAsistente | null, d: De
       // (PRM1220B) El servicio de accesibilidad (control entre neuronas) ya lo mide el control: se lee de ahí.
       const cc = await d.llamar<{ falta?: unknown }>("control_capacidades");
       poner("accesibilidad", cc.ok ? estadoAccesibilidadAndroid(cc.valor) : null);
+      // (INT1222-V) Una app anterior no sabe abrir «Anclaje de Bluetooth»: no hay nada que pedir.
+      if (!sabeCompartirWifi(paneles)) poner("compartir-wifi", "no-aplica");
       const vl = c.ok ? c.valor : c.motivo;
       anotarDiagnosticoPermisos(d, lineaDiagnosticoPermisos(nativos, c.ok, vl, out.estados), lineaDiagnosticoPermisosCorta(nativos, c.ok, vl, out.estados));
     }
@@ -345,6 +355,10 @@ export async function leerEstadosSistema(sistema: SistemaAsistente | null, d: De
     if (sistema === "macos" || sistema === "linux-x11" || sistema === "linux-wayland") {
       const en = await d.llamar("encendido_estado");
       poner("encendido", estadoEncendidoPermiso(en.ok ? en.valor : null));
+    }
+    if (sistema === "linux-x11" || sistema === "linux-wayland") {
+      const w = await d.llamar("wifi_gratis_estado", { detalle: false });
+      poner("emitir-wifi", estadoEmitirPermiso(w.ok ? w.valor : null));
     }
     if (sistema === "macos" && d.notificacionesConcedidas) {
       const n = await d.notificacionesConcedidas();
@@ -378,6 +392,7 @@ export function panelAndroid(id: IdPermiso): string {
     case "todos-archivos":
     case "notificaciones":
     case "bateria":
+    case "compartir-wifi":
       return id;
     default:
       return "app";
@@ -432,6 +447,22 @@ async function pedirEncendido(d: DepsEjecutor): Promise<ResultadoPermiso> {
   return r.valor === true ? "concedido" : "omitido";
 }
 
+/** (INT1222-V) Lo que mide `wifi_gratis.rs`, como permiso. Sin antena o con una app anterior no hay nada que pedir. Pura. */
+export function estadoEmitirPermiso(valor: unknown): EstadoSistema {
+  const e = normalizarEmitir(valor);
+  if (!e || (!e.antena && !e.activo)) return "no-aplica";
+  return e.activo ? "concedido" : "no-concedido";
+}
+
+/** Primero los términos (se comparte la conexión con otras personas) y después la contraseña de administrador. */
+async function pedirEmitirWifi(d: DepsEjecutor): Promise<ResultadoPermiso> {
+  if (!d.aceptarGratuito || !(await d.aceptarGratuito())) return "omitido";
+  const e = await d.llamar("wifi_gratis_estado", { detalle: true });
+  const r = await d.llamar<boolean>("wifi_gratis_fijar", { activo: true, telefono: telefonoPara(normalizarEmitir(e.ok ? e.valor : null)?.detalle ?? null) });
+  if (!r.ok) return "no-disponible";
+  return r.valor === true ? "concedido" : "omitido";
+}
+
 /**
  * Pide UN permiso al sistema y espera su respuesta. `accion` es la que enseña la lista (del registro): con
  * «abrir-ajustes» se abre la pantalla de Ajustes en vez de preguntar. Nunca lanza.
@@ -446,6 +477,7 @@ export async function pedirPermisoInicio(
     if (accion === "abrir-ajustes") return await abrirAjustesYEsperar(id, sistema, d);
     if (id === "arranque" && sistema !== "android") return await pedirArranque(sistema, d);
     if (id === "encendido") return await pedirEncendido(d);
+    if (id === "emitir-wifi") return await pedirEmitirWifi(d);
     if (sistema === "macos" && (id === "accesibilidad" || id === "pantalla" || id === "monitor-entrada")) return await pedirAvisoMacos(id, d);
     if (sistema !== "macos" && sistema !== "android") return "no-disponible";
     if (sistema === "android") {

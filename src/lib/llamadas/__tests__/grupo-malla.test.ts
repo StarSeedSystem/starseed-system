@@ -159,3 +159,25 @@ describe("paresSinEnlace", () => {
         expect(avisoParesSinEnlace([])).toBeNull();
     });
 });
+
+describe("GRP1223B · un aparato, una vez", () => {
+    const base = { miembros: ["u-ana"], miUid: "u-yo", pedido: "audio" as const };
+    const neurona = (id: string, uid: string, extra = {}) => ({ id: `neurona:${id}`, nombre: id, abierto: true, uid, neurona: id, ...extra });
+
+    it("dos neuronas de la misma cuenta son dos invitados", () => {
+        const p = planGrupoMalla({ ...base, enlaces: [neurona("tab", "u-yo", { esBluetooth: true }), neurona("movil", "u-yo")] });
+        expect(p.invitados.map((i) => i.neurona).sort()).toEqual(["movil", "tab"]);
+        expect(p.texto).toMatch(/3 aparatos/);
+    });
+
+    it("el mismo aparato por los dos caminos suena una vez, por el local, sin mirar mayúsculas", () => {
+        const p = planGrupoMalla({ ...base, enlaces: [neurona("TAB", "u-yo", { rttMs: 1 }), { id: "local:t", nombre: "t", abierto: true, uid: "u-yo", neurona: "tab", rttMs: 90 }] });
+        expect(p.invitados.map((i) => i.enlaceId)).toEqual(["local:t"]);
+    });
+
+    it("un enlace local que no dice su neurona: no se arriesga a que suene dos veces, y lo dice", () => {
+        const p = planGrupoMalla({ ...base, enlaces: [neurona("m", "u-ana"), { id: "local:a", nombre: "Ana", abierto: true, uid: "u-ana" }] });
+        expect(p.invitados.map((i) => i.enlaceId)).toEqual(["local:a"]);
+        expect(p.fuera.find((f) => f.enlaceId === "neurona:m")?.motivo).toMatch(/no dice de qué aparato es/);
+    });
+});

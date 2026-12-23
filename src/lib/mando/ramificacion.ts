@@ -42,6 +42,22 @@ import { filasRecientes } from "@/lib/mando/bus-remoto";
  */
 export const LATIDO_FRESCO_S = 300;
 
+/**
+ * Los latidos que cuentan como «en curso». PURA.
+ *
+ * (VIS1223A, 2026-12-23) Los de ESTA máquina ya pasaron su prueba en `leerLatidos`: su archivo se reescribió hace
+ * menos de 3 min, así que el orquestador vive y es él quien corta lo colgado. `claude -p` no escribe en su registro
+ * hasta acabar (659 bytes en 21 min, medido): por silencio, sus tareas desaparecían de la pantalla a los 5 min.
+ */
+export function latidosFrescos<T extends { cola?: string; tarea: string; quietoSegundos?: number }>(
+    todos: T[],
+    clavesDeAqui: Set<string>,
+): T[] {
+    return todos.filter(
+        (l) => clavesDeAqui.has(claveLatido(l.cola ?? "", l.tarea)) || (l.quietoSegundos ?? 0) <= LATIDO_FRESCO_S,
+    );
+}
+
 /** Un paso registrado de una tarea (escritura, tsc, tests, revision, integracion). */
 export interface PasoRama {
     t: string;
@@ -431,7 +447,7 @@ export async function construirRamificacion(cuantas = 4, horasBus = 24 * 30): Pr
     // antes. `quietoSegundos` es lo que el propio orquestador anota como tiempo sin avance:
     // por encima del umbral, ese agente ya no está trabajando y no se cuenta.
     // Es la misma honestidad que el resto de Genesis: mejor decir 6 que inflar a 12.
-    const latidos = todosLosLatidos.filter((l) => (l.quietoSegundos ?? 0) <= LATIDO_FRESCO_S);
+    const latidos = latidosFrescos(todosLosLatidos, idsMac);
     // Indexado por `cola|tarea`: un id solo no basta, porque se repite entre olas.
     const vivoPor = new Map<string, LatidoTarea>();
     for (const l of latidos) vivoPor.set(claveLatido(l.cola, l.tarea), l);

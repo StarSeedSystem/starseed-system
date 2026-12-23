@@ -61,7 +61,7 @@ describe("dónde ejecutar", () => {
       expect(l.disponible).toBe(!l.gasta);
       if (l.gasta) expect(l.motivo).toBe(NO_DISPONIBLE);
     }
-    expect(filaServidorStarseed()).toMatchObject({ disponible: false, motivo: NO_DISPONIBLE });
+    expect(filaServidorStarseed()).toMatchObject({ disponible: false, recomendada: false });
   });
   it("pide la ventana sin abrir nada por su cuenta", () => {
     const abrirAqui = vi.fn(), oye = vi.fn();

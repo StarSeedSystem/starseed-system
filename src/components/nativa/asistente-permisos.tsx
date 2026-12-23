@@ -42,6 +42,7 @@ import {
 } from "@/lib/nativa/permisos-inicio";
 import { leerEstadosSistema, pedirPermisoInicio, type DepsEjecutor } from "@/lib/nativa/permisos-inicio-ejecutor";
 import { aplicarDefectosAntenas } from "@/lib/nativa/defectos-antenas-aplicar";
+import { gratuitoActivo, leerGratuito } from "@/lib/malla/internet-gratuito/ajustes";
 import { ListaPermisos } from "./lista-permisos";
 
 /** (PRM1220C) Relecturas extra al volver de Ajustes (Kotlin reescribe el estado un poco después). */
@@ -116,6 +117,15 @@ export function AsistentePermisos() {
   const enCurso = useRef(false);
   const plataforma = useRef<{ plat: string; sesion: string | null } | null>(null);
   const visible = estado.fase !== "oculto";
+  // (INT1222-V) Pregunta en pantalla: los términos del internet gratuito, y a quién se le contesta.
+  const [terminos, setTerminos] = useState<{ responder: (acepta: boolean) => void } | null>(null);
+  const aceptarGratuito = useCallback(async () => {
+    if (gratuitoActivo(leerGratuito())) return true;
+    const acepta = await new Promise<boolean>((responder) => setTerminos({ responder }));
+    setTerminos(null);
+    // A demanda: el servicio de la puerta es pesado y esta ventana cuelga del layout raíz.
+    return acepta && (await import("@/lib/malla/puerta/servicio")).activarInternetGratuito(true);
+  }, []);
   // Turno: la lista solo se pinta cuando el primer plano está libre (ver el orden arriba).
   const [turno, setTurno] = useState(false);
   useEffect(() => {
@@ -212,13 +222,13 @@ export function AsistentePermisos() {
       enCurso.current = true;
       const accion = accionEn(e, def);
       enviar({ t: "pedir", id: def.id });
-      const r = await pedirPermisoInicio(def.id, e.sistema, depsReales(), accion);
+      const r = await pedirPermisoInicio(def.id, e.sistema, { ...depsReales(), aceptarGratuito }, accion);
       const l = await leer();
       enviar({ t: "estados", estados: l.estados });
       enviar({ t: "resultado", id: def.id, r });
       enCurso.current = false;
     },
-    [leer],
+    [leer, aceptarGratuito],
   );
 
   const cerrar = () => {
@@ -236,6 +246,7 @@ export function AsistentePermisos() {
       onOmitirTodo={() => enviar({ t: "omitir-todo" })}
       onPedir={(d) => void pedir(d, estado)}
       onCerrar={cerrar}
+      onTerminos={terminos?.responder}
     />
   );
 }

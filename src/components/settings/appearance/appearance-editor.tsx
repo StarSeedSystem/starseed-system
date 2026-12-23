@@ -3,6 +3,8 @@
 import React from "react";
 import Link from "next/link";
 import { ThemeGallery } from "./theme-gallery";
+import { ElegirEstilo } from "@/components/estilos/elegir-estilo";
+import { MisTemas } from "@/components/estilos/mis-temas";
 import { OsThemeSelector } from "./os-theme-selector";
 import { CursorConfigurador } from "@/components/desktop/cursor-configurador";
 import { MausbotAjustes } from "@/components/mausbot/mausbot-ajustes";
@@ -258,6 +260,13 @@ export function AppearanceEditor() {
                 </TabsList>
 
                 <TabsContent value="gallery" className="mt-4 animate-in fade-in slide-in-from-bottom-2 duration-300 space-y-8">
+                    {/* (PRE1222) Los mismos presets del final de la guía y los temas propios: todo el aspecto de una vez. */}
+                    <div>
+                        <h3 className="mb-1 text-sm font-semibold text-foreground">Estilo completo</h3>
+                        <p className="mb-3 text-[13px] text-muted-foreground">Cambia de una vez el fondo, los elementos, los iconos, el cursor y los widgets de tu Inicio.</p>
+                        <ElegirEstilo />
+                    </div>
+                    <MisTemas />
                     {/* Tema del sistema: identidad global vía data-os-theme (Café, etc.) */}
                     <OsThemeSelector />
                     {/* Cursor y animaciones de clic (triángulo StarSeed, onda líquida…). */}

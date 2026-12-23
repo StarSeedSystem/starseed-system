@@ -140,6 +140,10 @@ object Archivos {
             val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             j.put("pantalla_completa", Build.VERSION.SDK_INT < 34 || nm.canUseFullScreenIntent())
         } catch (e: Exception) {}
+        // (INT1222-V) Android no dice si «Anclaje de Bluetooth» está puesto: se sabe cuando un nodo ya lo está usando.
+        try {
+            j.put("comparte_bluetooth", java.net.NetworkInterface.getByName("bt-pan")?.isUp == true)
+        } catch (e: Exception) {}
         j.put(
             "ubicacion",
             concedido(ctx, android.Manifest.permission.ACCESS_FINE_LOCATION) ||

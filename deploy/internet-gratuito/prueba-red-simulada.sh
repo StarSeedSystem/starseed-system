@@ -289,7 +289,34 @@ hasta 12 bash -c "ip netns exec ${P}c2 curl -s -m2 http://10.83.0.1/ | grep -q '
 es "lo que estaba abierto también se corta" 000 "$(codigo c2 http://ejemplo.prueba:8080/)"
 es "aunque el router móvil tenga la misma dirección que el de casa, el nodo suelta el teléfono" datos "$(plan)"
 por wifi; hasta 12 bash -c "[ \"\$(ip netns exec ${P}c2 curl -s -o /dev/null -m2 -w '%{http_code}' http://ejemplo.prueba:8080/)\" = 200 ]" && bien "de vuelta en el Wi-Fi, sigue solo" || mal "no vuelve al volver al Wi-Fi"
+echo "— el teléfono, por Bluetooth: poca capacidad y respuestas que se pierden (INT1222-U)"
 kill "${NODO[a]}"; wait "${NODO[a]}" 2>/dev/null
+conf a 10.84.0.1 1200 1200 1200 ",\"telefonos\":[\"usbx\"],\"comoBluetooth\":\"usbx\",\"telefonoWifi\":\"$CASA\",\"dudaMs\":10000"; encender a; hasta 10 listo a; a_nodo p1 a; sleep 1; dhcp c2 >/dev/null; dhcp c1 >/dev/null
+en c1 curl -s -m5 http://10.83.0.1/ >"$T/ventana"; if grep -q "es lento" "$T/ventana" && ! grep -q "location.replace" "$T/ventana"; then bien "la ventana se abre desde el propio nodo, sin esperar a la de la web"; else mal "la ventana manda a la web por un enlace lento"; fi
+es "un aparato entra" 303 "$(aceptar c2)"
+# La radio: 300 kb/s por sentido y una fila larga, que es lo que atasca. En la Maggabox pasaban de 130 a 290.
+en tel tc qdisc add dev cable root tbf rate 300kbit burst 3000 limit 100000; en a tc qdisc add dev usbx root tbf rate 300kbit burst 3000 limit 100000
+n0="$(grep -c "en pausa" "$T/a.log")"
+for x in 1 2 3; do en a curl -s -o /dev/null -m 40 http://45.0.0.10:8080/enorme & PIDS+=($!); done # lo que hace el propio nodo
+sleep 12; en c2 curl -s -o /dev/null -m 25 -w '%{speed_download}' http://ejemplo.prueba:8080/enorme >"$T/r1" & x=$!
+sleep 10; t="$(en c2 curl -s -o /dev/null -m 9 -w '%{http_code} %{time_total}' http://ejemplo.prueba:8080/)"; wait $x
+case "$t" in "200 "[0-3].*) bien "con el nodo descargando y el aparato también, una página pequeña abre en ${t#* } s" ;; *) mal "con el enlace lleno, una página pequeña: $t" ;; esac
+v="$(awk '{printf "%d", $1*8/1000}' "$T/r1")"; if [ "$v" -ge 35 ]; then bien "al aparato le llega su parte: $v kb/s"; else mal "al aparato solo le llegan $v kb/s"; fi
+es "y en todo ese rato no se corta" "$n0" "$(grep -c "en pausa" "$T/a.log")"
+en a tc qdisc del dev usbx root; en tel tc qdisc del dev cable root; sleep 3
+for x in tel casa isp; do en "$x" iptables -A OUTPUT -p icmp --icmp-type time-exceeded -j DROP; done
+sleep 4; es "si las comprobaciones callan un momento, sigue" "200 $n0" "$(codigo c2 http://ejemplo.prueba:8080/) $(grep -c "en pausa" "$T/a.log")"
+hasta 20 bash -c "ip netns exec ${P}c2 curl -s -m2 http://10.83.0.1/ | grep -q 'no contesta bien'" && bien "si siguen calladas deja de compartir, y lo dice sin culpar a los datos móviles" || mal "sigue compartiendo sin saber por dónde sale"
+es "eso no basta para soltar el teléfono" esperar "$(plan)"
+for x in tel casa isp; do en "$x" iptables -F OUTPUT; done
+hasta 15 bash -c "[ \"\$(ip netns exec ${P}c2 curl -s -o /dev/null -m2 -w '%{http_code}' http://ejemplo.prueba:8080/)\" = 200 ]" && bien "al volver a contestar sigue solo, sin aceptar otra vez" || mal "no vuelve"
+en tel ip link set wifi down
+es "sin internet en el nodo, a quien llega se le abre la ventana igual" "302 http://10.83.0.1/" "$(en c1 curl -s -o /dev/null -m5 -w '%{http_code} %{redirect_url}' http://ejemplo.prueba/generate_204)"
+hasta 25 bash -c "ip netns exec ${P}c1 curl -s -m2 http://10.83.0.1/ | grep -q 'en pausa'" && bien "y le dice que espere, en vez de «sin internet»" || mal "no avisa de la pausa"
+en tel ip link set wifi up; en tel ip route replace default via 192.168.60.1 dev wifi
+hasta 20 bash -c "[ \"\$(ip netns exec ${P}c2 curl -s -o /dev/null -m2 -w '%{http_code}' http://ejemplo.prueba:8080/)\" = 200 ]" && bien "y al volver el internet, vuelve" || mal "no vuelve con el internet"
+kill "${NODO[a]}"; wait "${NODO[a]}" 2>/dev/null
+if en a ip link show ssg-tel >/dev/null 2>&1 || en a tc qdisc show dev usbx | grep -q clsact; then mal "al parar deja restos en el teléfono"; else bien "al parar no deja restos en la conexión del teléfono"; fi
 en a ip link set usbx down; en a ip link set wan up; en a ip route replace default via 192.168.50.1; en casa ip route replace default via 192.168.50.1
 fi
 

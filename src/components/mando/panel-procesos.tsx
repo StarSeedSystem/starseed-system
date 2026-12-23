@@ -29,6 +29,7 @@ import { ETAPAS } from "@/lib/mando/etapas";
 import { filaDeLatido } from "@/lib/mando/fila-agente";
 import { EnMarchaAhora } from "@/components/mando/en-marcha-ahora"; // MED1111E
 import { EspaciosNodos } from "@/components/mando/EspaciosNodos";
+import { TarjetaCuentaTareas } from "@/components/mando/cuenta-tareas"; // POT1223C
 
 /** Formatea una fecha ISO a hora local corta. */
 function horaCorta(fecha: string): string {
@@ -365,6 +366,53 @@ function Indicador({
     );
 }
 
+/** (POT1223C) Lee la cuenta de tareas y la pinta. Una lectura no empieza hasta que acaba la anterior. */
+function CuentaTareasEnVivo() {
+    const [lectura, setLectura] = useState<{ dato: unknown; ahoraMs: number } | null>(null);
+    const [nota, setNota] = useState<string | null>(null);
+
+    useEffect(() => {
+        let vivo = true;
+        let reloj: number | undefined;
+        const leer = async () => {
+            let espera = 120_000;
+            try {
+                const respuesta = await fetch("/api/mando/cuenta-tareas", { cache: "no-store" });
+                if (!respuesta.ok) throw new Error(`HTTP ${respuesta.status}`);
+                const { dato, recontando, aviso } = (await respuesta.json()) as {
+                    dato: unknown;
+                    recontando: boolean;
+                    aviso: string | null;
+                };
+                if (!vivo) return;
+                setLectura({ dato, ahoraMs: Date.now() });
+                setNota(recontando ? "Contando de nuevo…" : aviso);
+                if (recontando) espera = 15_000;
+            } catch {
+                if (!vivo) return;
+                // Se conserva lo último leído, pero su edad sigue corriendo.
+                setLectura((previa) => previa && { ...previa, ahoraMs: Date.now() });
+                setNota("No se pudo leer la cuenta de tareas. Se reintenta sola.");
+            }
+            reloj = window.setTimeout(() => void leer(), espera);
+        };
+        void leer();
+        return () => {
+            vivo = false;
+            window.clearTimeout(reloj);
+        };
+    }, []);
+
+    return (
+        <div className="space-y-1">
+            {lectura && <TarjetaCuentaTareas dato={lectura.dato} ahoraMs={lectura.ahoraMs} />}
+            {(nota || !lectura) && (
+                <p role="status" className="text-xs text-white/60">{nota ?? "Leyendo la cuenta de tareas…"}</p>
+            )}
+        </div>
+    );
+}
+
 export function PanelProcesos() {
     const [estado, setEstado] = useState<EstadoMando | null>(null);
     const [error, setError] = useState<string | null>(null);
@@ -434,6 +482,7 @@ export function PanelProcesos() {
         <div className="space-y-4">
             {/* (MED1111E) Lo primero: qué corre AHORA y qué acaba de terminar (carril de Claude, puerta, publicación). */}
             <EnMarchaAhora />
+            <CuentaTareasEnVivo />
             {/* (2026-09-15) Alex: «traslada y fusiona eso con la ventana de ramificación y
                 también la de Ramificación 1.58». Había TRES ventanas seguidas hablando de lo
                 mismo —quién trabaja ahora— cada una con su propio marco y su propio título:

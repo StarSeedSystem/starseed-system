@@ -43,6 +43,9 @@ export type IdPermiso =
   | "escribir-ajustes"
   | "todos-archivos"
   | "nfc"
+  // INT1222-V
+  | "emitir-wifi"
+  | "compartir-wifi"
   | "capacidades";
 
 export type GrupoPermiso = "malla" | "comunicacion" | "pantalla-control" | "segundo-plano" | "archivos" | "sistema";
@@ -70,6 +73,7 @@ export type AccionPermiso = "pedir" | "abrir-ajustes" | "por-uso" | "nada" | "ma
 
 export type IdFuncion =
   | "malla-radios"
+  | "internet-gratuito"
   | "mapa-senales"
   | "llamadas"
   | "avisos"
@@ -106,7 +110,7 @@ export interface DefPermiso {
 export const FASE_ACTUAL = 6;
 
 /** Sube cuando se AÑADE un permiso que se pide (no cuando cambia un texto). */
-export const VERSION_REGISTRO = 4;
+export const VERSION_REGISTRO = 5;
 
 export const TITULO_GRUPO: Record<GrupoPermiso, string> = {
   malla: "Tus antenas y la malla",
@@ -126,6 +130,7 @@ export type EstadoFuncion = "existe" | "a-medias" | "falta";
 /** Lo que cada función es HOY en el código (medido el 2026-11-11; contrato §3). */
 export const FUNCIONES: Record<IdFuncion, { titulo: string; estado: EstadoFuncion; fase: number }> = {
   "malla-radios": { titulo: "Antenas de la malla (Bluetooth, red local, Wi-Fi directo)", estado: "existe", fase: 1 },
+  "internet-gratuito": { titulo: "Internet gratuito para todos", estado: "existe", fase: 1 },
   "mapa-senales": { titulo: "Mapa de Señales con la posición de este aparato", estado: "existe", fase: 1 },
   llamadas: { titulo: "Llamadas de voz y vídeo", estado: "existe", fase: 1 },
   avisos: { titulo: "Avisos de mensajes y llamadas", estado: "existe", fase: 1 },
@@ -189,6 +194,20 @@ const BASE: Record<IdPermiso, Base> = {
     porQue: "Para enlazar dos aparatos acercándolos. Android lo da sin preguntar en cuanto la app lo declara.",
     desde: 3,
     funciones: ["malla-radios"],
+  },
+  "emitir-wifi": {
+    grupo: "malla",
+    titulo: "Emitir el Wi-Fi gratis",
+    porQue: "Para que este nodo ofrezca «StarSeed Internet Libre» a quien esté cerca, con StarSeed OS o sin él, con un límite para cada aparato.",
+    desde: 5,
+    funciones: ["internet-gratuito"],
+  },
+  "compartir-wifi": {
+    grupo: "malla",
+    titulo: "Compartir tu Wi-Fi por Bluetooth",
+    porQue: "Para que un nodo Linux sin cable de red reciba tu Wi-Fi por este aparato y pueda emitir el Wi-Fi gratis.",
+    desde: 5,
+    funciones: ["internet-gratuito"],
   },
   notificaciones: {
     grupo: "comunicacion",
@@ -361,6 +380,16 @@ const ANDROID: [IdPermiso, Especifico][] = [
   ["cercanos", { como: "aviso", lectura: "si", fase: 1 }],
   ["ubicacion", { como: "por-uso", lectura: "si", fase: 1, opcional: true, nota: "El aviso sale al pulsar «Usar mi ubicación», no al instalar. Android 12+ deja dar solo la ubicación aproximada; el mapa lo dice. Si la negaste, se cambia en Ajustes › Aplicaciones › StarSeed › Permisos › Ubicación." }],
   ["nfc", { como: "declaracion", lectura: "si", fase: 6 }],
+  [
+    "compartir-wifi",
+    {
+      como: "panel",
+      lectura: "no",
+      fase: 1,
+      opcional: true,
+      nota: "Solo hace falta si tienes cerca un nodo Linux sin cable de red. Apaga antes los datos móviles: así solo se comparte tu Wi-Fi.",
+    },
+  ],
   ["notificaciones", { como: "aviso", lectura: "si", fase: 1 }],
   ["microfono", { como: "aviso", lectura: "si", fase: 1 }],
   ["camara", { como: "aviso", lectura: "si", fase: 1 }],
@@ -413,6 +442,16 @@ const WINDOWS: [IdPermiso, Especifico][] = [
 const LINUX_X11: [IdPermiso, Especifico][] = [
   ["bluetooth", { como: "nada", lectura: "si", fase: 1 }],
   ["red-local", { como: "nada", lectura: "si", fase: 1 }],
+  [
+    "emitir-wifi",
+    {
+      como: "aviso",
+      lectura: "si",
+      fase: 1,
+      opcional: true,
+      nota: "Pide la contraseña de administrador e instala lo que falte para emitir (hostapd, dnsmasq y nftables). Se apaga desde esta misma lista.",
+    },
+  ],
   ["notificaciones", { como: "nada", lectura: "no", fase: 1 }],
   ["microfono", { como: "nada", lectura: "no", fase: 1 }],
   ["camara", { como: "nada", lectura: "no", fase: 1 }],

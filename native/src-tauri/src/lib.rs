@@ -111,6 +111,8 @@ mod almacenes_formatear;
 mod energia;
 // (ENC1222A) «Encenderse solo tras un corte de luz» (architecture/encendido-tras-corte.md).
 mod encendido;
+// (INT1222-V) «Emitir el Wi-Fi gratis» en un nodo Linux (architecture/internet-gratuito-malla-1222.md).
+mod wifi_gratis;
 // (WFD1108A) Enlace Wi-Fi directo entre neuronas, sin router (architecture/wifi-directo.md).
 mod enlace_wifi;
 mod enlace_wifi_logica;
@@ -166,6 +168,11 @@ mod recursos_ia;
 // (MOD1110B) Instalación guiada de Ollama: descarga del instalador OFICIAL a Descargas y apertura (escritorio).
 #[cfg(desktop)]
 mod ollama_instalador;
+// (CMP1223A) Programas de otros sistemas: contenedor de Linux, Wine o Waydroid si están instalados (escritorio).
+#[cfg(any(desktop, test))]
+mod compat_logica;
+#[cfg(desktop)]
+mod compat;
 #[cfg(desktop)]
 mod instancia_unica;
 #[cfg(desktop)]
@@ -1030,6 +1037,9 @@ macro_rules! registrar_comandos {
                 encendido::encendido_estado,
                 encendido::encendido_fijar,
                 encendido::encendido_abrir,
+                wifi_gratis::wifi_gratis_estado,
+                wifi_gratis::wifi_gratis_vincular,
+                wifi_gratis::wifi_gratis_fijar,
                 permisos_sistema::permisos_sistema_abrir,
                 recursos_ia::recursos_ia_detectar,
                 energia::energia_estado, // EFI1119B
@@ -1202,6 +1212,7 @@ macro_rules! registrar_comandos {
         prestamo_ventana::prestamo_ventana_iniciar, // SEG1111T
         prestamo_ventana::prestamo_ventana_parar, // SEG1111T
         prestamo_ventana::prestamo_ventana_estado, // SEG1111T
+        prestamo_ventana::prestamo_apps_abiertas, // UNI1223A
         servidor_local::servidor_local_estado,
         servidor_local::servidor_local_actualizar,
         servidor_local::servidor_local_buscar, // AND1114L
@@ -1213,6 +1224,9 @@ macro_rules! registrar_comandos {
         ollama_instalador::ollama_instalador_descargar, // MOD1110B
         ollama_instalador::ollama_instalador_cancelar, // MOD1110B
         ollama_instalador::ollama_instalador_abrir, // MOD1110B
+        compat::compat_estado, // CMP1223A
+        compat::compat_abrir, // CMP1223A
+        compat::compat_parar, // CMP1223A
     ]);
     #[cfg(all(not(desktop), not(all(target_os = "android", starseed_servidor_android))))]
     registrar_comandos!(builder []);

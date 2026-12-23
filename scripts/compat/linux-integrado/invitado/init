@@ -1,0 +1,10 @@
+#!/bin/busybox sh
+/bin/busybox --install -s
+mount -t devtmpfs dev /dev; mount -t proc p /proc; mount -t sysfs s /sys; mkdir -p /dev/pts; mount -t devpts d /dev/pts
+mount -t tmpfs t /tmp
+mount -t 9p -o trans=virtio,version=9p2000.L,msize=131072 host9p /host
+hostname starseed
+export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin HOME=/root TERM=dumb
+stty -F /dev/ttyS1 raw -echo 2>/dev/null
+cd /host
+while :; do setsid cttyhack sh -l </dev/ttyS0 >/dev/ttyS0 2>&1; sleep 1; done

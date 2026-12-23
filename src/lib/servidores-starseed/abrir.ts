@@ -3,7 +3,7 @@
  * Las dos que gastan salen apagadas con su motivo; ninguna envía nada a ningún sitio.
  */
 import type { OpcionAbrir } from "@/lib/recursos/opciones-abrir";
-import { NO_DISPONIBLE, puedeUsarse } from "./interruptores";
+import { puedeUsarse } from "./interruptores";
 
 export const DESTINO_STARSEED = "servidor-starseed";
 
@@ -24,7 +24,7 @@ export function lugaresParaEjecutar(): OpcionLugar[] {
 /** La fila de StarSeed para el menú «Abrir en…», con la forma que ya usan las demás. */
 export function filaServidorStarseed(): OpcionAbrir {
   const p = puedeUsarse("abrir");
-  return { etiqueta: "En servidores StarSeed", modo: "transmitida", destino: DESTINO_STARSEED, disponible: p.ok, motivo: p.ok ? "Se transmite desde un servidor StarSeed" : NO_DISPONIBLE };
+  return { etiqueta: "En servidores StarSeed", modo: "transmitida", destino: DESTINO_STARSEED, disponible: p.ok, motivo: p.ok ? "Se transmite desde un servidor StarSeed" : "faltan los servidores StarSeed reales", recomendada: false };
 }
 
 export const EVENTO_DONDE_EJECUTAR = "starseed:donde-ejecutar";
