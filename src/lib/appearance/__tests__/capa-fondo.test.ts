@@ -22,7 +22,9 @@ describe("capa del fondo", () => {
 
   it("cada textura se dibuja", () => {
     for (const { id } of TEXTURAS_CAPA.filter((t) => t.id !== "ninguna")) {
-      expect(estiloTextura({ ...CAPA_DEFECTO, textura: id })?.maskImage, id).toContain("data:image/svg+xml");
+      const estilo = estiloTextura({ ...CAPA_DEFECTO, textura: id });
+      expect(estilo?.maskImage, id).toContain("data:image/svg+xml");
+      expect(estilo?.backgroundColor, id).toBe("currentColor");
     }
   });
 

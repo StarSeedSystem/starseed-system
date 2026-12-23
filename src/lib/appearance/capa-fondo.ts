@@ -89,7 +89,8 @@ export function estiloTextura(capa: CapaFondo): CSSProperties | null {
   const { imagen, ancho, alto } = MASCARAS[capa.textura];
   const tamano = `${Math.round(ancho * capa.texturaTamano)}px ${Math.round(alto * capa.texturaTamano)}px`;
   return {
-    backgroundColor: "hsl(var(--foreground))",
+    // El color del texto del tema, heredado: `--foreground` ya trae su `hsl()` y envolverlo otra vez no pinta nada.
+    backgroundColor: "currentColor",
     opacity: capa.texturaFuerza * 0.5,
     maskImage: imagen, maskSize: tamano,
     WebkitMaskImage: imagen, WebkitMaskSize: tamano,

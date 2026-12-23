@@ -4698,5 +4698,5 @@ su palabra. Contrato: `architecture/reparto-modelos-malla-1222.md` §7 y §8.
 
 ## 2026-12-23 · CAP1223 · Nivelador de la capa del fondo (rama `claude/capa-fondo-1223`)
 
-- Ajustes › Apariencia › Fondo › «Capa sobre el fondo»: opacidad, latido y ocho texturas con fuerza y tamaño (`src/lib/appearance/capa-fondo.ts`). De fábrica todo se ve igual.
+- «Capa sobre el fondo», en Cuenta › Apariencia y en el Estudio de Diseño › Fondo: opacidad, latido y ocho texturas con fuerza y tamaño (`src/lib/appearance/capa-fondo.ts`). De fábrica todo se ve igual.
 - Spline, WebGL y vídeo parten de una capa al 100 % (`opacidad`); los demás fondos, de 0 % (`velo`). La capa viaja en los temas y elegir un estilo no hereda la anterior.
