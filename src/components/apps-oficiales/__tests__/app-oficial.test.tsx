@@ -15,6 +15,7 @@ vi.mock("@/lib/apps-oficiales/ultima-version", async () => {
     };
 });
 
+import { APPS_OFICIALES } from "@/lib/apps-oficiales/apps-oficiales";
 import { AppOficial, ESPERA_IFRAME_MS, claveVista } from "../app-oficial";
 
 function PortAntiguo() {
@@ -37,7 +38,8 @@ describe("AppOficial", () => {
         expect(iframe.getAttribute("src")).toBe("https://omnifrecuencias.vercel.app");
         expect(iframe.getAttribute("allow")).toContain("microphone");
         expect(iframe.hasAttribute("sandbox")).toBe(false);
-        expect(screen.getByText(/Versión oficial en línea · v2\.2\.0 · publicada el 23 dic/)).toBeTruthy();
+        const { tag } = APPS_OFICIALES.omnifrecuencias.respaldo;
+        expect(screen.getByText((t) => t.includes(`Versión oficial en línea · ${tag} · publicada el`))).toBeTruthy();
         expect(screen.getByRole("link", { name: "Código fuente" }).getAttribute("href")).toBe(
             "https://github.com/alexbordongarrigos/omnifrecuencias",
         );
