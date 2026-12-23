@@ -96,6 +96,9 @@ mod canal_actualizacion_red;
 mod avisos_mensajes;
 // (INT1222-M) Los enlaces `starseed://` que abren la app (lista cerrada → ruta fija).
 mod enlaces_app;
+// (ABR1223) «Abrir con StarSeed OS» desde el botón derecho, «Compartir» o «Abrir con» de cada sistema.
+mod archivos_abiertos;
+mod archivos_abiertos_logica;
 // (PENA1 · parte 2) Latido del banco de llamadas con la ventana en otro escritorio: el hilo vive en
 // `banco_latido` y solo macOS lo lanza; en el resto de plataformas el comando contesta «sin-soporte».
 mod banco_latido;
@@ -330,6 +333,9 @@ mod ubicacion_parche;
 // (NFC1126B) Lo usa build.rs (permiso NFC, servicio HCE con el AID de StarSeed y los Kotlin); aquí solo sus pruebas.
 #[cfg(test)]
 mod nfc_parche;
+// (ABR1223) Lo usa build.rs (la actividad «Abrir con StarSeed OS» de Android); aquí solo sus pruebas.
+#[cfg(test)]
+mod abrir_con_parche;
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Actualización automática INTELIGENTE del shell nativo (SOLO escritorio).
@@ -936,6 +942,8 @@ pub fn run() {
             // (INT1222-M) «Ya lo tengo: abrir StarSeed OS», desde la ventana del Wi-Fi gratuito.
             if nativa::es_starseed_os(app.handle()) {
                 enlaces_app::iniciar(app.handle());
+                // (ABR1223) Archivos con los que se abrió la app y su entrada en el menú del botón derecho.
+                archivos_abiertos::iniciar(app.handle());
             }
             // (PTA1108B) Estado del proxy de la puerta de internet (la página lo fija con `puerta_proxy_local`).
             puerta_proxy::iniciar(app.handle());
@@ -1091,6 +1099,11 @@ macro_rules! registrar_comandos {
                 avisos_mensajes::avisos_estado,
                 avisos_mensajes::avisos_pedir_permiso,
                 avisos_mensajes::avisos_pendiente,
+                archivos_abiertos::archivos_abiertos_lista, // ABR1223
+                archivos_abiertos::archivos_abiertos_leer, // ABR1223
+                archivos_abiertos::archivos_abiertos_descartar, // ABR1223
+                archivos_abiertos::archivos_abiertos_estado, // ABR1223
+                archivos_abiertos::archivos_abiertos_menu, // ABR1223
                 origen_local::origen_local_estado,
                 origen_local::rescate_origen_exportar,
                 origen_local::rescate_origen_estado,
@@ -1249,6 +1262,13 @@ macro_rules! registrar_comandos {
                     prestamo_ventana::al_salir(_app); // SEG1111T
                     instancia_unica::soltar();
                     servidor_local::apagar();
+                }
+            }
+            // (ABR1223) macOS e iOS entregan aquí los archivos que la persona abre con StarSeed OS.
+            #[cfg(any(target_os = "macos", target_os = "ios"))]
+            {
+                if let tauri::RunEvent::Opened { urls } = &_evento {
+                    archivos_abiertos::al_abrir_urls(_app, urls);
                 }
             }
             // macOS: con la ventana oculta, un clic en el icono del Dock la devuelve.

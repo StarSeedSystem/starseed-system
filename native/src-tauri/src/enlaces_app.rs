@@ -20,6 +20,9 @@
 pub const ENLACE_INTERNET: &str = "starseed://malla/internet-gratuito";
 /// La pantalla de la app que abre ese enlace.
 pub const RUTA_INTERNET: &str = "/red-mesh?vista=internet";
+/// (ABR1223) Lo lanza AbrirConStarSeed.kt cuando ya copió lo que la persona abrió o compartió. No lleva datos:
+/// la pantalla enseña lo que haya en el buzón de la app, así que otra app que lo use solo abre esa pantalla.
+pub const ENLACE_ARCHIVOS: &str = "starseed://malla/abrir-con";
 const MAX_ENLACE: usize = 200;
 
 /// La ruta de la web que abre un enlace, o None si no es de la lista. Pura.
@@ -29,6 +32,9 @@ pub fn ruta_de_enlace(enlace: &str) -> Option<&'static str> {
         return None;
     }
     let sin_extras = e.split(['?', '#']).next().unwrap_or(e).trim_end_matches('/');
+    if sin_extras.eq_ignore_ascii_case(ENLACE_ARCHIVOS) {
+        return Some(crate::archivos_abiertos_logica::RUTA_ABRIR);
+    }
     sin_extras.eq_ignore_ascii_case(ENLACE_INTERNET).then_some(RUTA_INTERNET)
 }
 
@@ -103,6 +109,8 @@ mod pruebas {
         ] {
             assert_eq!(ruta_de_enlace(malo), None, "{malo}");
         }
+        assert_eq!(ruta_de_enlace(ENLACE_ARCHIVOS), Some("/abrir-con"));
+        assert_eq!(ruta_de_enlace("starseed://malla/abrir-con?ruta=/etc/passwd"), Some("/abrir-con"), "lo que traiga el enlace se ignora");
         assert_eq!(ruta_de_enlace(&format!("{ENLACE_INTERNET}?{}", "x".repeat(300))), None);
         assert!(crate::avisos_mensajes::ruta_valida(RUTA_INTERNET));
     }

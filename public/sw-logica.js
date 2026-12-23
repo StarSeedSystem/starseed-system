@@ -21,6 +21,10 @@
   var PREFIJO_BUILD = "starseed-build-";
   var CACHE_API = "starseed-api-v1";
   var CACHE_META = "starseed-meta-v1";
+  // (ABR1223) «Compartir» de la app web instalada: lo recibido espera aquí a que la ventana lo recoja.
+  var CACHE_COMPARTIDO = "starseed-compartido-v1";
+  var RUTA_COMPARTIR = "/abrir-con/recibir";
+  var PREFIJO_COMPARTIDO = "/__starseed/compartido/";
   var CLAVE_ESTADO = "/__starseed/sw-precarga-estado";
   var MARCA_RSC = "__ss_rsc";
   var MAX_API = 150;
@@ -162,10 +166,14 @@
   }
 
   /**
-   * Qué es una petición: 'ignorar' (pasa sin tocar) | 'navegacion' | 'rsc' | 'estatico' | 'medio' | 'api' | 'otro'.
+   * Qué es una petición: 'ignorar' (pasa sin tocar) | 'navegacion' | 'rsc' | 'estatico' | 'medio' | 'api' | 'otro' | 'compartido'.
    * @param {{metodo:string,url:string,origen:string,modo?:string,cabeceras?:any}} p
    */
   function clasificarPeticion(p) {
+    if (p && String(p.metodo).toUpperCase() === "POST" && p.modo === "navigate") {
+      var c = aUrl(p.url);
+      return c && c.origin === p.origen && c.pathname === RUTA_COMPARTIR ? "compartido" : "ignorar";
+    }
     if (!p || String(p.metodo || "GET").toUpperCase() !== "GET") return "ignorar";
     var u = aUrl(p.url);
     if (!u || u.origin !== p.origen) return "ignorar";
@@ -546,7 +554,7 @@
    * termina de precargarse, con buildsSobrantes).
    */
   function cachesSobrantes(nombres, actuales) {
-    var quedan = [actuales && actuales.precache, actuales && actuales.runtime, CACHE_API, CACHE_META];
+    var quedan = [actuales && actuales.precache, actuales && actuales.runtime, CACHE_API, CACHE_META, CACHE_COMPARTIDO];
     return (nombres || []).filter(function (n) {
       n = String(n);
       if (n.indexOf("starseed-") !== 0) return false; // cachés ajenas (modelos de IA, pesos…): no se tocan
@@ -628,6 +636,9 @@
     PREFIJO_BUILD: PREFIJO_BUILD,
     CACHE_API: CACHE_API,
     CACHE_META: CACHE_META,
+    CACHE_COMPARTIDO: CACHE_COMPARTIDO,
+    RUTA_COMPARTIR: RUTA_COMPARTIR,
+    PREFIJO_COMPARTIDO: PREFIJO_COMPARTIDO,
     CLAVE_ESTADO: CLAVE_ESTADO,
     MARCA_RSC: MARCA_RSC,
     MAX_API: MAX_API,
