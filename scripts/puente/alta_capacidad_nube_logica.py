@@ -190,26 +190,43 @@ def abiertas(registro):
     return [s for s in _sesiones(registro) if not s.get("final")]
 
 
+def _marca_pisada(progreso, tid):
+    """(CAP1222F) «pendiente» o «en_curso» si la tarea sigue abierta pero ha perdido la marca de este carril; si no, None.
+
+    La tanda de la Mac guarda su copia en memoria y, hasta que atiende la orden de soltar, escribe encima «pendiente».
+    El 22-12 así se olvidaron cinco sesiones que estaban trabajando: contaban 0 y otro medio podía repetir su tarea."""
+    e = progreso.get(tid) if isinstance(progreso, dict) else None
+    estado = e.get("estado") if isinstance(e, dict) else None
+    return estado if estado in ("pendiente", "en_curso") else None
+
+
 def seguir(registro, ramas_remotas, progreso, ahora, gracia_h=8):
-    """{tarea: «traer» | «parada» | «devolver» | «esperar» | «olvidar»} por cada sesión abierta del registro."""
+    """{tarea: «traer» | «parada» | «devolver» | «esperar» | «reservar» | «olvidar»} por cada sesión abierta."""
     salida = {}
     for s in abiertas(registro):
         tid = str(s["tarea"])
-        if not _prestada(progreso, tid):
+        pisada = None if _prestada(progreso, tid) else _marca_pisada(progreso, tid)
+        caducada = ahora - float(s.get("t") or 0) > gracia_h * 3600
+        if not _prestada(progreso, tid) and (pisada is None or caducada):
             salida[tid] = "olvidar"
+        elif pisada == "en_curso":
+            salida[tid] = "esperar"  # la escribe otro medio: ni se corta ni se le quita
         elif s.get("rama_pedida") in ramas_remotas:
             salida[tid] = "traer"
         elif s.get("rama_parada") and s["rama_parada"] in ramas_remotas:
             salida[tid] = "parada"
-        elif ahora - float(s.get("t") or 0) > gracia_h * 3600:
+        elif caducada:
             salida[tid] = "devolver"
+        elif pisada:
+            salida[tid] = "reservar"
         else:
             salida[tid] = "esperar"
     return salida
 
 
 def sesiones_vivas(registro, progreso):
-    return sum(1 for s in abiertas(registro) if _prestada(progreso, str(s["tarea"])))
+    return sum(1 for s in abiertas(registro)
+               if _prestada(progreso, str(s["tarea"])) or _marca_pisada(progreso, str(s["tarea"])))
 
 
 def _num_archivos(tarea):
