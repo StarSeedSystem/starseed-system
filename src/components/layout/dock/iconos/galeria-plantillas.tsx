@@ -38,6 +38,8 @@ type Origen = "serie" | "biblioteca" | "libreria";
 /** Los iconos con los que se enseña cada plantilla en su tarjeta. */
 const MUESTRA = ["MessagesSquare", "Bell", "Users", "Settings", "Library", "Sparkles"] as const;
 
+const DESCRIPCION = "Cambia el aspecto de todos los iconos del dock de una vez. Se aplica a tu perfil y viaja con tu cuenta; cada icono sigue pudiéndose retocar por separado.";
+
 interface Props {
     abierto: boolean;
     alCerrar: () => void;
@@ -47,7 +49,14 @@ export function GaleriaPlantillas({ abierto, alCerrar }: Props) {
     return (
         <Dialog open={abierto} onOpenChange={(a) => { if (!a) alCerrar(); }}>
             <DialogContent className="max-h-[92dvh] max-w-4xl p-4 sm:p-6" aria-describedby="galeria-iconos-descripcion">
-                <ContenidoGaleria alCerrar={alCerrar} />
+                <DialogHeader>
+                    <DialogTitle className="flex items-center gap-2 pr-10"><Layers className="size-5 text-cyan-300" aria-hidden /> Plantillas de iconos</DialogTitle>
+                    <DialogDescription id="galeria-iconos-descripcion">{DESCRIPCION}</DialogDescription>
+                </DialogHeader>
+                <ContenidoGaleria />
+                <div className="flex justify-end border-t border-white/10 pt-3">
+                    <Button type="button" variant="ghost" onClick={alCerrar} className="cursor-pointer">Cerrar</Button>
+                </div>
             </DialogContent>
         </Dialog>
     );
@@ -114,7 +123,8 @@ function Tarjeta({ plantilla, aplicada, subtitulo, alAplicar, extra }: TarjetaPr
     );
 }
 
-function ContenidoGaleria({ alCerrar }: { alCerrar: () => void }) {
+/** El cuerpo de la galería; también va dentro de «Estilos», que añade su bloque para crear y lo que Astraura propone. */
+export function ContenidoGaleria({ crear, propuestas = [] }: { crear?: ReactNode; propuestas?: readonly PlantillaIconos[] }) {
     const perfil = usePerfilIconos();
     const { destinations, loading: cargandoDestinos } = useMyLibraryDestinations();
     const selfRef = destinations[0]?.ref;
@@ -201,13 +211,6 @@ function ContenidoGaleria({ alCerrar }: { alCerrar: () => void }) {
 
     return (
         <div className="space-y-4" data-galeria-plantillas="">
-            <DialogHeader>
-                <DialogTitle className="flex items-center gap-2 pr-10"><Layers className="size-5 text-cyan-300" aria-hidden /> Plantillas de iconos</DialogTitle>
-                <DialogDescription id="galeria-iconos-descripcion">
-                    Cambia el aspecto de todos los iconos del dock de una vez. Se aplica a tu perfil y viaja con tu cuenta; cada icono sigue pudiéndose retocar por separado.
-                </DialogDescription>
-            </DialogHeader>
-
             <div className="flex flex-col gap-2 rounded-2xl border border-white/10 bg-white/[0.03] p-3 sm:flex-row sm:items-center sm:justify-between" aria-live="polite">
                 <p className="text-xs">
                     {perfil.plantilla
@@ -287,6 +290,13 @@ function ContenidoGaleria({ alCerrar }: { alCerrar: () => void }) {
                 )}
             </div>
 
+            {crear}
+            {propuestas.length > 0 && (
+                <ul className="grid gap-3 sm:grid-cols-2">
+                    {propuestas.map((p) => <Tarjeta key={p.id} plantilla={p} aplicada={idAplicada === p.id} alAplicar={() => pedirAplicar(p)} extra={<Button type="button" variant="outline" onClick={() => setNueva(p)} className="cursor-pointer"><Library aria-hidden /> Guardar o compartir</Button>} />)}
+                </ul>
+            )}
+
             <section className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3" aria-label="Importar y crear">
                 <div className="flex flex-wrap items-center gap-2">
                     <Button type="button" variant="outline" onClick={() => entradaArchivo.current?.click()} className="cursor-pointer"><FileUp aria-hidden /> Importar archivo JSON</Button>
@@ -308,14 +318,11 @@ function ContenidoGaleria({ alCerrar }: { alCerrar: () => void }) {
                 {nueva && (
                     <div className="space-y-3 rounded-xl bg-black/20 p-3">
                         <Muestra plantilla={nueva} />
-                        <AccionesCompartir contenido={{ tipo: "plantilla", plantilla: nueva }} alGuardar={() => setGuardados(null)} />
+                        <AccionesCompartir key={nueva.id} contenido={{ tipo: "plantilla", plantilla: nueva }} alGuardar={() => setGuardados(null)} />
                     </div>
                 )}
             </section>
 
-            <div className="flex justify-end border-t border-white/10 pt-3">
-                <Button type="button" variant="ghost" onClick={alCerrar} className="cursor-pointer">Cerrar</Button>
-            </div>
         </div>
     );
 }

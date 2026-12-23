@@ -46,6 +46,7 @@ import {
     RUTAS_FUNCIONES, type AccionBasica, type ConfigFuncionBasica,
 } from "@/lib/dock/funciones-basicas";
 import { toast } from "sonner";
+import { CapaMenu, useEstiloMenu } from "@/components/estilos/capa-menu";
 import { EditorFuncionesRapidas } from "./dock/editor-funciones-rapidas";
 // Funciones rápidas (DCK1220A): glifos sueltos sin círculo, separador y estado honesto de cada una.
 import { GrupoFuncionesRapidas, SeparadorDock, useCapturaPortapapeles, useContextoFunciones } from "./dock/funciones-rapidas-dock";
@@ -155,6 +156,7 @@ export function OmniDock() {
     const [editMode, setEditMode] = useState(false);
     // Diseño de iconos (Ola 1025U · V1b): la plantilla del perfil; cada item puede traer además el suyo.
     const perfilIconos = usePerfilIconos();
+    const vestido = useEstiloMenu("anchor");
 
     // ── Funciones básicas del dock (Ola 1217b) ──
     const [funcionesBasicas, setFuncionesBasicas] = useState(() => loadFuncionesBasicas());
@@ -561,6 +563,8 @@ export function OmniDock() {
                             aria-hidden="true"
                             data-agarre-panel=""
                             data-tirador-cortina="anchor"
+                            data-menu-tirador={vestido?.estilo.tirador}
+                            style={vestido?.variables}
                             onClick={() => setActiveEdge(null)}
                             className="pointer-events-auto mb-1 grid h-6 w-28 cursor-grab touch-none place-items-center active:cursor-grabbing"
                         >
@@ -575,7 +579,7 @@ export function OmniDock() {
                             alCerrar={() => setQuitado(null)}
                         />
                     )}
-                    <div data-agarre-panel="" data-ss-coreo="dock" className={cn(
+                    <div data-agarre-panel="" data-ss-coreo="dock" {...vestido?.atributos} style={vestido?.variables} className={cn(
                         "omni-dock-pill glass-depth glass-edge glass-sheen-slow pointer-events-auto",
                         "bg-card/40 dark:bg-black/40 backdrop-blur-3xl border border-foreground/10",
                         // En móvil un radio moderado (los extremos redondeados de
@@ -588,6 +592,7 @@ export function OmniDock() {
                         // padding también en desktop; cómodo mantiene el tamaño histórico.
                         compact ? "p-1.5 lg:p-2.5" : "p-2 lg:p-5",
                     )}>
+                        {vestido && <CapaMenu />}
                         {/* Sombras de scroll: aparecen del lado donde hay más opciones */}
                         <div
                             aria-hidden
