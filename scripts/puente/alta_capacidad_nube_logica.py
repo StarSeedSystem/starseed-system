@@ -342,7 +342,9 @@ def candidatas(colas, progreso, registro, historial=None, ahora=None):
     registro y las que el historial bloquea (`bloqueadas_por_historial`). Orden: `alta_capacidad`,
     ≥ 3 archivos, ya fallidas y, al final, antigüedad en su cola."""
     progreso = progreso if isinstance(progreso, dict) else {}
-    vistas, en_registro, filas = set(), {str(s["tarea"]) for s in _sesiones(registro)}, []
+    # (CAP1222D) Una parada no hizo la tarea: que vuelva a salir lo decide el historial.
+    en_registro = {str(s["tarea"]) for s in _sesiones(registro) if s.get("final") != "parada"}
+    vistas, filas = set(), []
     dependencias, depende_de = {}, dependencias_de(colas)
     if historial is not None:
         en_registro |= bloqueadas_por_historial(historial, ahora if ahora is not None else 0.0)

@@ -215,6 +215,8 @@ class Seguir(Entorno):
         self.assertEqual(self._progreso()["T1"]["estado"], "pendiente")
         self.assertEqual(self._registro()[0]["final"], "parada")
         self.assertNotIn("T1", cli.L.bloqueadas_por_historial(cli.leer_historial(), AHORA))
+        cands = cli.L.candidatas([("c", [{"id": "T1"}])], self._progreso(), cli.leer_registro(), cli.leer_historial(), AHORA)
+        self.assertEqual([t["id"] for t, _cola in cands], ["T1"])
 
     def test_dos_paradas_no_se_relanzan_sin_fin(self):
         h = [{"tarea": "X", "t": AHORA - 7200, "parada": True}, {"tarea": "X", "t": AHORA - 3600, "parada": True}]
