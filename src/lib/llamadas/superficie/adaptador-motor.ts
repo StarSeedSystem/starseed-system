@@ -15,6 +15,7 @@ import { lienzoLigeroReciente } from "@/lib/llamadas/video-datos/lienzos";
 import type { CargaApp, CarrilesParVista, EstadoLlamada, ParticipanteLlamada } from "@/lib/llamadas/tipos";
 import type { Carril } from "@/lib/llamadas/carriles";
 import type { ResumenLlamada } from "@/lib/llamadas/motor";
+import { decidirPantallaGrupo } from "@/lib/llamadas/grupo-malla";
 import { MAX_PARTICIPANTES } from "@/lib/llamadas/tipos";
 import { avisoCamaraVirtual, PLAZO_IMAGEN_MS, probarImagen, textoCamaraFallida, type ResultadoImagen } from "./prueba-camara"; // LLA1112B
 import type { EstadoSuperficie, FinSuperficie, TipoSuperficie } from "./maquina";
@@ -39,6 +40,8 @@ import { leerMensajeApp, sumarChat, sumarReaccion, EMOJIS_REACCION, type Mensaje
 /** Lo que el adaptador necesita del motor (así se prueba con uno falso y funciona con el real). */
 export interface MotorMinimo {
   readonly miId: string;
+  /** (NEN1222K) La sala: dice si es una llamada de grupo sin servidor. */
+  readonly sesionId?: string;
   readonly cerrada: boolean;
   estado(): EstadoLlamada;
   suscribir(cb: (e: EstadoLlamada) => void): () => void;
@@ -467,7 +470,9 @@ export class AdaptadorMotor {
 
   private contextoMatriz(e: EstadoLlamada = this.lastEstado): ContextoMatriz {
     const otros = e.participantes.filter((p) => !p.yo);
+    const pantallaGrupo = decidirPantallaGrupo(this.motor.sesionId ?? "", e);
     return {
+      motivoPantallaGrupo: pantallaGrupo.ok ? null : pantallaGrupo.motivo,
       tipo: tipoDesdeEstado(e),
       medio: claseMedio(e),
       entorno: { ...this.deps.entorno(), camaras: e.dispositivos.camaras.length },

@@ -49,6 +49,7 @@ import { listarDispositivos, obtenerMedios, obtenerPantalla, obtenerPista, parar
 import { marcarOcupado } from "@/lib/actualizaciones/momento-navegador";
 import { AVISO_SIN_TURN, contieneTurn, servidoresIce } from "@/lib/llamadas/ice";
 import { clavePestana, type Identidad } from "@/lib/llamadas/identidad";
+import { decidirPantallaGrupo } from "@/lib/llamadas/grupo-malla";
 import {
     engancharBot,
     type EngancheBot,
@@ -712,11 +713,20 @@ export class MotorLlamada {
             this.dejarPantalla();
             return null;
         }
+        // (NEN1222K) En grupo sin servidor comparte uno a la vez y nunca en una llamada solo de voz.
+        const antes = decidirPantallaGrupo(this.sesionId, this.estado());
+        if (!antes.ok) return antes.motivo;
         const r = await obtenerPantalla();
         if (!r.pista) return r.error;
         if (this.cerrado) {
             r.pista.stop();
             return null;
+        }
+        // Mientras se elegía la ventana pudo empezar otra persona o entrar más gente.
+        const ahora = decidirPantallaGrupo(this.sesionId, this.estado());
+        if (!ahora.ok) {
+            r.pista.stop();
+            return ahora.motivo;
         }
         const local = this.asegurarLocal();
         this.pistaPantalla = r.pista;

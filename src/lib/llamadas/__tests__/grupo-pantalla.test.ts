@@ -25,11 +25,12 @@ class Flujo {
     removeTrack(p: Pista) { this.pistas = this.pistas.filter((x) => x !== p); }
 }
 
-const h = vi.hoisted(() => ({ pantallas: [] as unknown[] }));
+const h = vi.hoisted(() => ({ pantallas: [] as unknown[], alElegir: null as null | (() => Promise<void>) }));
 vi.mock("@/lib/llamadas/identidad", () => ({ clavePestana: (b: string) => b }));
 vi.mock("@/lib/llamadas/senalizacion", () => ({ abrirCanalLlamada: () => null }));
 vi.mock("@/lib/llamadas/medios", () => ({
     obtenerPantalla: async () => {
+        await h.alElegir?.();
         const pista = new Pista("video", "pantalla");
         h.pantallas.push(pista);
         return { pista, error: null };
@@ -40,6 +41,8 @@ vi.mock("@/lib/llamadas/medios", () => ({
 
 import { decidirPantallaGrupo, salaGrupoMalla } from "@/lib/llamadas/grupo-malla";
 import { MotorLlamada } from "@/lib/llamadas/motor";
+import { AdaptadorMotor } from "@/lib/llamadas/superficie/adaptador-motor";
+import { ENTORNO_ESCRITORIO } from "@/lib/llamadas/superficie/__tests__/motor-falso";
 
 /** `video()`: lo que esta conexión envía ahora por cada emisor de vídeo (solo debe haber uno). */
 class PCFalsa {
@@ -109,6 +112,7 @@ beforeEach(() => {
     vi.stubGlobal("MediaStream", Flujo);
     motores = [];
     h.pantallas = [];
+    h.alElegir = null;
     sala = new Sala();
 });
 afterEach(() => {
@@ -140,6 +144,53 @@ describe("la pantalla con varios pares", () => {
         await tic();
         expect(enviaAna()).toEqual([[null], [null], [null]]);
         expect(dana.estado().participantes.find((p) => p.id === "a")?.pantalla).toBe(false);
+    });
+});
+
+describe("la regla se aplica en la llamada", () => {
+    /** Lo que dice el botón «Compartir pantalla» (undefined: activo), con la llamada ya en curso. */
+    const boton = (m: MotorLlamada) => {
+        const estado = m.estado.bind(m);
+        const espia = vi.spyOn(m, "estado").mockImplementation(() => ({ ...estado(), fase: "en-curso" }));
+        const ad = new AdaptadorMotor(m, { titulo: "Grupo", unoAUno: false, entorno: () => ENTORNO_ESCRITORIO });
+        const motivos = ad.vista().motivos;
+        ad.destruir();
+        espia.mockRestore();
+        return motivos?.pantalla;
+    };
+
+    it("si otra persona comparte, el botón lo dice con su nombre y el motor no abre el selector", async () => {
+        const ana = await entrar("a");
+        const bea = await entrar("b");
+        await entrar("c");
+        expect(boton(bea)).toBeUndefined();
+        await ana.alternarPantalla();
+        await tic();
+        expect(boton(bea)).toContain("Ana ya comparte su pantalla");
+        expect(await bea.alternarPantalla()).toContain("Ana ya comparte su pantalla");
+        expect(bea.estado().pantalla).toBe(false);
+        expect(h.pantallas).toHaveLength(1);
+    });
+
+    it("si otra persona empieza mientras se elige la ventana, no se comparte y la pista se suelta", async () => {
+        const ana = await entrar("a");
+        const bea = await entrar("b");
+        h.alElegir = async () => {
+            h.alElegir = null;
+            await ana.alternarPantalla();
+            await tic();
+        };
+        expect(await bea.alternarPantalla()).toContain("Ana ya comparte su pantalla");
+        expect(bea.estado().pantalla).toBe(false);
+        expect(h.pantallas.map((p) => (p as Pista).readyState).sort()).toEqual(["ended", "live"]);
+    });
+
+    it("con cinco aparatos el botón y el motor explican que va solo con voz", async () => {
+        const ana = await entrar("a");
+        for (const id of ["b", "c", "d", "e"]) await entrar(id);
+        expect(boton(ana)).toMatch(/Sois 5 aparatos.*solo con voz/);
+        expect(await ana.alternarPantalla()).toMatch(/Sois 5 aparatos.*solo con voz/);
+        expect(h.pantallas).toHaveLength(0);
     });
 });
 

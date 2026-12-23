@@ -76,6 +76,8 @@ export interface ContextoMatriz {
   videoLigero?: boolean;
   /** (LLA1108H) La llamada sabe pedir sola el Wi-Fi directo (la pantalla irá por él). */
   escalaWifi?: boolean;
+  /** (NEN1222K) Por qué no puedo compartir la pantalla en esta llamada de grupo sin servidor (`decidirPantallaGrupo`). */
+  motivoPantallaGrupo?: string | null;
 }
 
 export interface Disponibilidad {
@@ -104,6 +106,7 @@ export function medioLlevaVideo(medio: ClaseMedioLlamada): Disponibilidad {
 
 function motivoPantalla(c: ContextoMatriz): Disponibilidad {
   if (!c.entorno.pantalla) return no(c.entorno.androidWebView ? MOTIVO_PANTALLA_ANDROID : c.entorno.macWebView ? MOTIVO_PANTALLA_MAC : MOTIVO_PANTALLA_NAVEGADOR);
+  if (c.motivoPantallaGrupo) return no(c.motivoPantallaGrupo);
   // (LLA1108H) La pantalla no cabe por Bluetooth ni por el enlace de datos, pero si la llamada pide sola el Wi-Fi directo lo dice.
   if (c.medio === "bluetooth" && c.escalaWifi) return no(MOTIVO_PANTALLA_BLUETOOTH);
   return medioLlevaVideo(c.medio);
