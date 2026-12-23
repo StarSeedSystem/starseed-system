@@ -1,6 +1,6 @@
 # Genesis · contexto compartido de los cuatro entornos
 
-> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-22 18:18:04 desde Genesis vivo.
+> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-22 18:36:12 desde Genesis vivo.
 > **No lo edites a mano: se regenera.** Lo permanente va en `metagenesis.md` y en `AGENTS.md`.
 
 Este archivo es el primer mensaje del chat principal en **Claude (Cowork)**, **Codex**,
@@ -15,23 +15,16 @@ mismo canal, así que ninguno necesita que otro le resuma nada.
 | Ola arriba | Ola A-desbloqueo · publicacion-7bc92543e |
 | Agentes escribiendo | **0** |
 | En esta ola | integradas 1 · en curso 0 · esperando aprobación 0 · pendientes 0 |
-| Últimas 4 olas | en curso 0 · pendientes 0 · integradas 2 |
-| HEAD | `bdee9c5fc7 chore(memoria): aprendizaje de la ola auto-1222-155644` |
-| Sin publicar | 57 commits |
+| Últimas 4 olas | en curso 0 · pendientes 1 · integradas 2 |
+| HEAD | `9d49ea91fd chore(memoria): aprendizaje de la ola auto-1222-183141` |
+| Sin publicar | 66 commits |
 | Árbol | limpio |
 
-## Quién escribe ahora (latido de `cola-auto-1222-155644.json`, hace 34s)
+## Quién escribe ahora (latido de `cola-auto-1222-183141.json`, hace 22s)
 
 | tarea | fase | modelo | lleva | quieto | bytes |
 |---|---|---|---|---|---|
-| `FFV1222A` | hecho | claude/opus | 4 min | 256 s | 25922 |
-| `FPR1221F` | hecho | claude/opus | 5 min | 305 s | 24035 |
-| `IMG-diaria-watchdog-de-dream-multi-proveedor` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 11 min | 645 s | 586 |
-| `IMG-diaria-unificar-los-tres-motores-de-perm` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 16 min | 989 s | 1324 |
-| `ENT-agentes-referencias-diseno-agentes-re-ae7614-v1` | hecho | openrouter/nvidia/nemotron-3-ultra | 17 min | 1003 s | 1622 |
-| `ENT-agentes-reimaginada-agentes-referenci-43e6e3-v2` | hecho | openrouter/z-ai/glm-5.3:free | 23 min | 1364 s | 669 |
-| `NEN1222D` | hecho | claude/opus | 31 min | 1844 s | 26632 |
-| `FVO1221Fc` | hecho | claude/opus | 60 min | 3628 s | 23536 |
+| `REAPLICAR-20261206-001153-d1b` | hecho |  | 3 min | 197 s | 319600 |
 
 **Estar quieta no es estar colgada:** un escritor gratuito puede pensar 5-15 min sin escribir un byte.
 El orquestador ya corta él solo la que se cuelga y pasa al siguiente escritor: no la sueltes a mano.
