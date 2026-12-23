@@ -4,6 +4,8 @@
 #   sudo nodo-linux.sh --activar --auto [...]   elige la antena, y la cambia sola si conectas un cable u otra antena
 #   sudo nodo-linux.sh --activar --radio wlan1 [--capacidad KBPS] [--malla IFAZ] [--limitada KBPS:MB_DIA] [--canal N] [--pais ES]
 #   sudo nodo-linux.sh --activar --cable eth1 [...]   la antena es un router cualquiera en modo punto de acceso, sin clave
+#       [--telefono-wifi]   el internet llega por un teléfono con cable USB: vale solo mientras esté en el Wi-Fi de casa
+#       [--minutos N]       se apaga solo a los N minutos y no vuelve al reiniciar
 #   sudo nodo-linux.sh --desactivar             lo deja como estaba
 #   sudo nodo-linux.sh --puertos                solo deja pasar a las demás neuronas por el cortafuegos (también lo hace --activar)
 #   nodo-linux.sh --servir CONFIG.json          lo que ejecuta el servicio (primer plano)
@@ -13,6 +15,7 @@ AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SERVICIO=starseed-internet-gratuito
 CONF=/etc/starseed/internet-gratuito.json
 DESTINO=/opt/starseed/internet-gratuito
+CASA=/var/lib/starseed/router-de-casa
 PUERTOS=/etc/starseed/puertos-neuronas # existe si los abrió este guion
 SSID="StarSeed Internet Libre"
 # Iguales en TODOS los nodos: para el aparato, cambiar de nodo es seguir en la misma red.
@@ -71,7 +74,8 @@ estado() {
   [ -z "$cf" ] || [ -f "$PUERTOS" ] || decir "El cortafuegos ($cf) está puesto y puede dejar fuera a las demás neuronas. Para dejarlas pasar: sudo nodo-linux.sh --puertos"
 }
 
-plan() { node "$AQUI/antenas.mjs" --plan; }
+plan() { node "$AQUI/antenas.mjs" --plan "$1"; } # config
+con_n() { iw phy "phy$(iw dev "$1" info 2>/dev/null | sed -n 's/.*wiphy //p')" info 2>/dev/null | grep -qE '^[[:space:]]*HT20(/HT40)?$'; } # ¿es Wi-Fi 4 o más?
 soltar_antena() { ! tiene nmcli || nmcli device set "$1" managed "$2" >/dev/null 2>&1 || true; }
 
 reglas() { # interfaz malla puerto kbpsInvitado kbpsInstalado
@@ -213,9 +217,11 @@ servir() {
   if [ "$auto" = true ]; then
     local antes="" motivo canal_plan
     while :; do
-      elegido="$(plan)"; IFS='|' read -r modo radio canal_plan motivo <<<"$elegido"
+      elegido="$(plan "$c")"; IFS='|' read -r modo radio canal_plan motivo <<<"$elegido"
       [ "$motivo" = "$antes" ] || { decir "$motivo"; antes="$motivo"; }
-      [ "$modo" = esperar ] || break
+      # Con el teléfono suelto, tampoco el propio nodo gasta sus datos. Vuelve al quitar y poner el cable.
+      [ "$modo" != datos ] || ! tiene nmcli || nmcli device disconnect "$radio" >/dev/null 2>&1 || true
+      [ "$modo" = esperar ] || [ "$modo" = datos ] || break
       sleep 20
     done
   fi
@@ -301,7 +307,7 @@ driver=nl80211
 ssid=$SSID
 hw_mode=$( [ "${canal:-6}" -gt 14 ] && echo a || echo g )
 channel=${canal:-6}
-ieee80211n=1
+ieee80211n=$(con_n "$radio" && echo 1 || echo 0)
 wmm_enabled=1
 ap_isolate=1
 max_num_sta=60
@@ -319,7 +325,8 @@ HOST
   if [ "$auto" = true ]; then
     ( distintos=0 # tres miradas seguidas distintas: un parpadeo no apaga la red
       while sleep 20; do
-        if [ "$(plan)" = "$elegido" ]; then distintos=0; else distintos=$((distintos + 1)); fi
+        ahora="$(plan "$c")"
+        case "$ahora" in "$elegido") distintos=0 ;; datos\|*) distintos=3 ;; *) distintos=$((distintos + 1)) ;; esac
         [ "$distintos" -lt 3 ] || { decir "cambió la conexión o la antena: se elige otra vez"; exit 0; }
       done ) &
     pids+=($!)
@@ -331,18 +338,18 @@ HOST
 }
 
 activar() {
-  local radio="" cable="" auto="" cap=20000 malla="" limitada="" canal=6 pais=""
+  local radio="" cable="" auto="" cap=20000 malla="" limitada="" canal=6 pais="" telefono="" casa="" minutos=0
   while [ $# -gt 0 ]; do
-    [ "$1" != --auto ] || { auto=1; shift; continue; }
+    case "$1" in --auto) auto=1; shift; continue ;; --telefono-wifi) telefono=1; shift; continue ;; esac
     [ $# -ge 2 ] || morir "falta el valor de $1"
     case "$1" in
-      --radio) radio="$2" ;; --cable) cable="$2" ;; --capacidad) cap="$2" ;; --malla) malla="$2" ;; --limitada) limitada="$2" ;; --canal) canal="$2" ;; --pais) pais="$2" ;;
+      --radio) radio="$2" ;; --cable) cable="$2" ;; --capacidad) cap="$2" ;; --malla) malla="$2" ;; --limitada) limitada="$2" ;; --canal) canal="$2" ;; --pais) pais="$2" ;; --minutos) minutos="$2" ;;
       *) morir "no conozco $1" ;;
     esac
     shift 2
   done
   [ "$(id -u)" = 0 ] || morir "hace falta sudo"
-  [[ "$cap" =~ ^[0-9]+$ && "$canal" =~ ^[0-9]+$ ]] || morir "--capacidad y --canal son números"
+  [[ "$cap" =~ ^[0-9]+$ && "$canal" =~ ^[0-9]+$ && "$minutos" =~ ^[0-9]+$ ]] || morir "--capacidad, --canal y --minutos son números"
   [[ -z "$limitada" || "$limitada" =~ ^[1-9][0-9]*:[1-9][0-9]*$ ]] || morir "--limitada va como KBPS:MB_DIA, por ejemplo 1000:200"
   local f; f="$(faltan)"
   [ -z "$cable" ] || f="$(for x in $f; do [ "$x" = hostapd ] || [ "$x" = iw ] || printf '%s ' "$x"; done)"
@@ -361,14 +368,19 @@ activar() {
   fi
   local ipm=""
   [ -z "$malla" ] || { ipm="$(ip -4 -o addr show dev "$malla" 2>/dev/null | sed -n '1s/.*inet \([0-9.]*\).*/\1/p')"; [ -n "$ipm" ] || morir "$malla no tiene dirección IPv4"; }
+  if [ -n "$telefono" ]; then
+    casa="$(node "$AQUI/antenas.mjs" --router-de-casa)"; casa="${casa:-$(cat "$CASA" 2>/dev/null || true)}"
+    [ -n "$casa" ] || morir "no se reconoce el camino de tu Wi-Fi, así que no se puede saber si el teléfono usa Wi-Fi o datos móviles. Conecta este nodo al Wi-Fi de casa y repite."
+  fi
   mkdir -p "$DESTINO" /etc/starseed /var/lib/starseed
+  [ -z "$casa" ] || echo "$casa" >"$CASA"
   install -m 755 "$AQUI/nodo-linux.sh" "$DESTINO/"; install -m 644 "$AQUI"/{portal,sesiones,direcciones,itinerancia,pagina,simbolo,antenas}.mjs "$DESTINO/"
   # El servicio es de root: su Node no puede ser uno que una persona sin permisos pueda cambiar.
   case "$(readlink -f "$(command -v node)")" in /usr/*) ;; *) install -m 755 "$(readlink -f "$(command -v node)")" "$DESTINO/node" ;; esac
   # Mitad para el nodo y mitad para la malla, sobre el 60 % de la capacidad (contrato §2).
-  RADIO="$radio" CABLE="$cable" AUTO="$auto" TOTAL=$(( cap * 6 / 10 / 2 )) MALLA="$malla" IPM="$ipm" LIM="$limitada" CANAL="$canal" PAIS="$pais" node -e '
+  RADIO="$radio" CABLE="$cable" AUTO="$auto" TOTAL=$(( cap * 6 / 10 / 2 )) MALLA="$malla" IPM="$ipm" LIM="$limitada" CANAL="$canal" PAIS="$pais" CASA="$casa" node -e '
     const e=process.env,[k,m]=e.LIM.split(":").map(Number),t=+e.TOTAL;
-    process.stdout.write(JSON.stringify({auto:!!e.AUTO,radio:e.RADIO,sinRadio:!!e.CABLE,canal:+e.CANAL,pais:e.PAIS||null,totalKbps:t,kbpsInvitado:Math.min(4000,t),kbpsInstalado:Math.min(8000,t),malla:e.MALLA?{interfaz:e.MALLA,ip:e.IPM}:null,limitada:e.LIM?{kbps:k,mbDia:m}:null},null,2)+"\n")' >"$CONF"
+    process.stdout.write(JSON.stringify({auto:!!e.AUTO,radio:e.RADIO,sinRadio:!!e.CABLE,canal:+e.CANAL,pais:e.PAIS||null,totalKbps:t,kbpsInvitado:Math.min(4000,t),kbpsInstalado:Math.min(8000,t),malla:e.MALLA?{interfaz:e.MALLA,ip:e.IPM}:null,limitada:e.LIM?{kbps:k,mbDia:m}:null,telefonoWifi:e.CASA||null},null,2)+"\n")' >"$CONF"
   [ -n "$auto" ] || soltar_antena "$radio" no
   cat >"/etc/systemd/system/$SERVICIO.service" <<UNIT
 [Unit]
@@ -384,16 +396,21 @@ WantedBy=multi-user.target
 UNIT
   puertos abrir
   systemctl daemon-reload
-  systemctl enable "$SERVICIO"
+  systemctl stop "$SERVICIO-fin.timer" 2>/dev/null || true
+  if [ "$minutos" -gt 0 ]; then
+    systemctl disable "$SERVICIO" 2>/dev/null || true
+    systemd-run --quiet --collect --unit="$SERVICIO-fin" --on-active="${minutos}min" "$DESTINO/nodo-linux.sh" --desactivar
+  else systemctl enable "$SERVICIO"; fi
   systemctl restart "$SERVICIO"
   sleep 4
   systemctl is-active --quiet "$SERVICIO" || morir "no arrancó: journalctl -u $SERVICIO -n 40"
-  if [ -z "$auto" ]; then decir "Encendido. Busca «$SSID» en cualquier aparato."; else decir "Encendido en automático. $(plan | cut -d'|' -f4)"; fi
+  if [ -z "$auto" ]; then decir "Encendido. Busca «$SSID» en cualquier aparato."; else decir "Encendido en automático. $(plan "$CONF" | cut -d'|' -f4)"; fi
 }
 
 desactivar() {
   [ "$(id -u)" = 0 ] || morir "hace falta sudo"
   local radio=""; [ ! -f "$CONF" ] || radio="$(leer "$CONF" radio)"
+  systemctl stop "$SERVICIO-fin.timer" 2>/dev/null || true
   systemctl disable --now "$SERVICIO" 2>/dev/null || true
   rm -f "/etc/systemd/system/$SERVICIO.service" "$CONF"
   systemctl daemon-reload
@@ -409,5 +426,5 @@ case "${1:---estado}" in
   --desactivar) desactivar ;;
   --puertos) [ "$(id -u)" = 0 ] || morir "hace falta sudo"; [ -n "$(cortafuegos)" ] || decir "No hay cortafuegos que abrir."; puertos abrir ;;
   --servir) servir "${2:-$CONF}" ;;
-  *) sed -n '2,10p' "$0"; exit 2 ;;
+  *) sed -n '2,12p' "$0"; exit 2 ;;
 esac

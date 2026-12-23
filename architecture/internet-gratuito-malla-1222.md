@@ -173,6 +173,24 @@ se gestiona solo.
 - **Avisos:** un aviso por situación y solo del propio aparato, en Notificaciones. Se apaga en la tarjeta. Los chats de
   grupos y páginas no reciben nada hasta que la persona marca cuáles; se publica en su nombre y sin el nombre del nodo.
 
+### Emitir hoy sin comprar nada: un teléfono con cable (INT1222-S)
+
+Un nodo con una sola antena no puede recibir y emitir a la vez. Con un teléfono conectado por USB, el teléfono recibe el
+Wi-Fi de casa y se lo pasa por el cable («Anclaje de USB»); la antena del nodo queda libre para emitir. No todos los
+teléfonos comparten su Wi-Fi así: algunos solo comparten los datos móviles.
+
+`sudo nodo-linux.sh --activar --auto --telefono-wifi [--minutos N]` · **nunca se usan los datos móviles del teléfono**:
+
+- Al activar, con la antena todavía en el Wi-Fi de casa, el nodo aprende su camino a internet: el router y el siguiente
+  que contesta detrás. Las dos cosas, porque `192.168.0.1` es también la dirección de otras muchas redes.
+- El teléfono vale mientras su camino sea ese mismo. El portal lo mira en cada vuelta (3 s); si cambia o no contesta,
+  corta a los invitados. El nodo suelta después el teléfono, para no gastar sus datos ni él mismo, y su antena vuelve al
+  Wi-Fi de siempre. Se repite quitando y poniendo el cable.
+- Sin `--telefono-wifi`, un teléfono por cable cuenta siempre como datos limitados, aunque el sistema no lo diga.
+- `--minutos N` lo apaga solo y no vuelve al reiniciar. Mientras emite, un nodo de una sola antena no está en la red de casa.
+
+Una antena que no declara Wi-Fi 4 (la de la Maggabox) emite como Wi-Fi g.
+
 ### La elección en la guía de introducción (INT1222-J)
 
 Pedido de Maggasukha (22-12): quien llega nuevo entiende la malla en la guía y ahí mismo elige.
@@ -275,7 +293,7 @@ en el nodo Linux la prioridad por firma sigue siendo el doble para todas las app
 |---|---|---|---|
 | Router doméstico | Sí, como antena de un nodo por cable (`--cable`) | Con OpenWrt | Modo punto de acceso y red sin clave |
 | Nodo Linux | Sí, si su Wi-Fi admite modo AP | Sí | hostapd, dnsmasq, nftables, tc |
-| Android | No desde una app normal | Sí: Wi-Fi Direct, Aware, Bluetooth | `startTethering` pide un permiso de sistema; el punto local de una app sale con clave al azar y sin internet |
+| Android | No desde una app normal; desde Android 16, sí en un teléfono dedicado (gestionado desde fábrica) | Sí: Wi-Fi Direct, Aware, Bluetooth | `startTethering` pide un permiso de sistema; el punto local de una app sale con clave al azar y sin internet |
 | Windows | Solo con clave | Sí | La API de zona con cobertura no ofrece red sin clave |
 | macOS | Solo si la persona enciende «Compartir Internet» | Sí | Apple no ofrece forma admitida para que lo haga una app |
 | iPhone y iPad | No | Con la app abierta | Sin API pública |
@@ -326,12 +344,13 @@ Por eso **el Wi-Fi abierto lo levantan nodos y routers**, y los teléfonos y ord
 | Límite de datos leído del sistema (INT1222-E) | Hecho; comprobado con lo que contestan la Mac y la Maggabox. Pide una versión nueva de la app |
 | Si el sistema tarda o deja de decir si hay límite (INT1222-P) | Hecho. La app pregunta otra vez en segundos; el nodo Linux no presta mientras lo último que supo sea «con límite». La parte de la app pide una versión nueva |
 | La app entra sola en el Wi-Fi gratuito (INT1222-C) | Hecho; la app de escritorio entra en el nodo de verdad en la red simulada. En Android compila y el nodo admite su firma, **sin probar en un teléfono**. Pide una versión nueva |
+| Emitir con internet de un teléfono por cable, sin tocar sus datos móviles (INT1222-S, §3) | Hecho; probado en red simulada (al pasar a datos corta en 0,3 s, allí con vueltas de 0,5 s), **sin probar con un teléfono** |
 | Antenas detectadas, modo automático y sugerencias (INT1222-I) | Hecho; el modo automático se probó con antenas simuladas. Leer las antenas en una neurona pide una versión nueva de la app |
 
 Maggabox (mirada el 2026-12-22, sin cambiar nada): su Wi-Fi (BCM4331, controlador `b43`) puede emitir, pero no a la vez
 que recibe, y es su única conexión. Tal como está sirve de relevo y de salida para aparatos con StarSeed OS. Para que
 ella misma emita el Wi-Fi abierto le hace falta un cable hasta el router o una antena USB; con `--activar --auto` lo
-detecta y empieza sola.
+detecta y empieza sola. También sirve un teléfono con cable (INT1222-S, §3).
 
 En el nodo Linux el límite de lo ofrecido se aplica al Wi-Fi gratuito; lo que el propio nodo usa no se frena.
 El primer segundo de cada descarga va sin freno por aparato (sí con el total del nodo): así cuenta nftables.
@@ -356,7 +375,8 @@ Siguiente, por orden:
 6. Apagar el Wi-Fi del teléfono dos minutos y volver: la ventana aparece otra vez.
 7. Con dos nodos: caminar de uno a otro con una llamada y una descarga. Ni ventana, ni cambio de IP, ni corte de más de
    un segundo. Apagar el primero: lo que salía por él se corta y se reabre en unos 15 s.
-8. Poner el nodo a salir por el teléfono con datos móviles: el Wi-Fi gratuito se pausa solo.
+8. Con `--telefono-wifi` y un teléfono por cable: apagar el Wi-Fi del teléfono. El Wi-Fi gratuito se pausa solo y el
+   teléfono no gasta datos.
 9. `--desactivar`: la red desaparece y el nodo queda como estaba.
 
 Con la app instalada y los términos aceptados (familia F17 del catálogo de pruebas). Cada aparato deja en `enlaces.log` una

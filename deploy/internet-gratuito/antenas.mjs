@@ -1,8 +1,9 @@
 /**
  * INT1222-I · Qué antenas tiene este nodo y con cuál emitir. Solo lee; quien cambia algo es `nodo-linux.sh`.
- *   node antenas.mjs --estado   en palabras     node antenas.mjs --plan   una línea: modo|antena|canal|motivo
+ *   node antenas.mjs --estado   en palabras     node antenas.mjs --plan [CONFIG.json]   una línea: modo|antena|canal|motivo
+ *   node antenas.mjs --router-de-casa   por dónde sale a internet el Wi-Fi de casa, para reconocer a un teléfono que lo use
  */
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import net from "node:net";
 import { pathToFileURL } from "node:url";
@@ -22,14 +23,16 @@ export function leerPhy(texto) {
     const emite = grupos.filter((g) => g.tipos.includes("AP"));
     return recibe.some((r) => emite.some((e) => r !== e || r.max >= 2));
   });
-  return { emite: modos.includes("AP"), aLaVez, canales };
+  return { emite: modos.includes("AP"), aLaVez, canales, n: /^\s*HT(20|20\/HT40)$/m.test(texto) };
 }
 
 /**
  * Con qué emitir, de mejor a peor: una antena que no da internet, o la misma que lo recibe si sabe hacer las dos cosas.
- * `cableConInternet`: antes de quitarle la red a una antena hay que saber que la otra salida funciona.
+ * `telefono`: null, «casa», «fuera» o «sin-permiso». `cableConInternet`: antes de quitarle la red a una antena hay que saber que la otra salida funciona.
  */
-export function elegirPlan({ salida, cableConInternet, antenas, canalLibre = 6 }) {
+export function elegirPlan({ salida, cableConInternet, antenas, canalLibre = 6, telefono = null }) {
+  if (telefono === "fuera") return { modo: "datos", antena: salida, motivo: "El teléfono conectado por cable no está en el Wi-Fi de casa. Para no gastar sus datos móviles, no se comparte." };
+  if (telefono === "sin-permiso") return { modo: "esperar", motivo: "El internet llega por un teléfono. Para compartirlo solo mientras use el Wi-Fi de casa, activa con --telefono-wifi." };
   if (!antenas.length) return { modo: "esperar", motivo: "Este nodo no tiene antena Wi-Fi." };
   const deSalida = antenas.find((a) => a.nombre === salida);
   const canalDe = (a) => (a.canales.includes(canalLibre) ? canalLibre : a.canales[0]);
@@ -65,13 +68,59 @@ const responde = (host, puerto) =>
     s.once("connect", () => fin(true)).once("error", () => fin(false)).once("timeout", () => fin(false));
   });
 
+/**
+ * INT1222-S · Un teléfono conectado por USB da lo mismo su Wi-Fi que sus datos móviles, y no dice cuál. Se le reconoce por
+ * el programa que lo atiende; dos de ellos valen también para adaptadores de red, que llevan dirección física de fábrica.
+ */
+export function esTelefono(programa, mac) {
+  return /^(rndis_host|ipheth|cdc_mbim|qmi_wwan)$/.test(programa) || (/^cdc_(ncm|ether)$/.test(programa) && (parseInt(mac, 16) & 2) !== 0);
+}
+export function telefonoPorCable(dev) {
+  try {
+    return esTelefono(realpathSync(`/sys/class/net/${dev}/device/driver`).split("/").pop(), leer(`/sys/class/net/${dev}/address`));
+  } catch {
+    return false;
+  }
+}
+
+/** Quién contesta en el salto `n` del camino a internet por `dev`. */
+export const quienContesta = (ping) => [...ping.matchAll(/^From (\d+(?:\.\d+){3}) /gm)].map((m) => m[1]);
+const enElSalto = async (dev, n) => {
+  const uno = (d) => new Promise((res) => execFile("ping", ["-n", "-c1", "-W2", `-t${n}`, "-I", dev, d], { timeout: 4000, env: { ...process.env, LC_ALL: "C" } }, (_, out) => res(quienContesta(String(out ?? "")))));
+  return [...new Set((await Promise.all(["1.1.1.1", "9.9.9.9"].map(uno))).flat())];
+};
+/**
+ * El camino de casa: el router y el primero que conteste detrás («192.168.0.1 10.4.96.1», o con «-» si alguno calla). El
+ * router solo no basta: esa misma dirección la usan millones de redes, también móviles.
+ */
+export async function aprenderCasa(dev, router) {
+  if (!router || !(await enElSalto(dev, 1)).includes(router)) return "";
+  const camino = [router];
+  for (let n = 2; n <= 4; n++) {
+    const vistos = [...new Set([...(await enElSalto(dev, n)), ...(await enElSalto(dev, n))])];
+    camino.push(vistos.join(",") || "-");
+    if (vistos.length) return camino.join(" ");
+  }
+  return "";
+}
+/** ¿Sale el teléfono por el Wi-Fi de casa? Es el mismo camino, un salto más lejos. En la duda, no: serían sus datos. */
+export async function telefonoEnCasa(dev, casa) {
+  const camino = String(casa ?? "").split(" ").map((x, i) => [i + 2, x.split(",")]).filter(([, x]) => /\d/.test(x[0]));
+  if (!dev || camino.length < 2) return false;
+  for (let intento = 0; intento < 2; intento++) {
+    const vistos = await Promise.all(camino.map(([n]) => enElSalto(dev, n)));
+    if (camino.every(([, quien], i) => vistos[i].some((v) => quien.includes(v)))) return true;
+  }
+  return false;
+}
+
 /** La salida a internet de menor métrica. La de la malla (9000) no cuenta: es prestada. */
 export function leerSalida(rutas) {
   const r = rutas.split("\n").filter((l) => l.startsWith("default")).map((l) => ({ dev: l.match(/ dev (\S+)/)?.[1], m: Number(l.match(/ metric (\d+)/)?.[1] ?? 0) }));
   return r.filter((x) => x.dev && x.m < 9000).sort((a, b) => a.m - b.m)[0]?.dev ?? null;
 }
 
-export async function mirarNodo() {
+export async function mirarNodo(cfg = {}) {
   const salida = leerSalida(orden("ip", "-4", "route", "show", "default"));
   const antenas = [], cables = [];
   for (const nombre of readdirSync("/sys/class/net").filter((n) => !APARTE.test(n))) {
@@ -91,13 +140,19 @@ export async function mirarNodo() {
   }
   const porAntena = antenas.some((a) => a.nombre === salida);
   const cableConInternet = !!salida && !porAntena && ((await responde("1.1.1.1", 443)) || (await responde("9.9.9.9", 443)));
-  return { salida, cableConInternet, antenas, cables };
+  let telefono = null;
+  if (salida && !cfg.limitada && (telefonoPorCable(salida) || cfg.telefonos?.includes(salida))) telefono = !cfg.telefonoWifi ? "sin-permiso" : (await telefonoEnCasa(salida, cfg.telefonoWifi)) ? "casa" : "fuera";
+  return { salida, cableConInternet, antenas, cables, telefono };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const n = await mirarNodo();
+  const n = await mirarNodo(JSON.parse((process.argv[3] && leer(process.argv[3])) || "{}"));
   const p = elegirPlan(n);
-  if (process.argv[2] === "--plan") console.log([p.modo, p.antena ?? "", p.canal ?? "", p.motivo].join("|"));
+  if (process.argv[2] === "--router-de-casa") {
+    // Con la antena todavía en el Wi-Fi de casa. Después ya no se ve.
+    const antena = n.antenas.find((a) => a.nombre === n.salida)?.nombre;
+    if (antena) console.log(await aprenderCasa(antena, /via (\S+)/.exec(orden("ip", "-4", "route", "show", "default", "dev", antena))?.[1]));
+  } else if (process.argv[2] === "--plan") console.log([p.modo, p.antena ?? "", p.canal ?? "", p.motivo].join("|"));
   else {
     console.log(`Salida a internet: ${n.salida ?? "ninguna"}`);
     for (const c of n.cables) console.log(`Cable ${c.nombre}: ${c.conectado ? "conectado" : "sin conectar"}`);

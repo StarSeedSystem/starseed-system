@@ -2,7 +2,7 @@
 # Prueba de extremo a extremo del Wi-Fi gratuito (INT1222) con espacios de red de Linux: un internet de mentira, una red de
 # casa, dos nodos unidos por la malla (el B sin internet propio) y dos aparatos sin StarSeed OS. Ejecuta los mismos
 # `nodo-linux.sh --servir` y `portal.mjs` que un nodo real; lo único que falta es la radio (hostapd), que aquí es un cable.
-#   sudo bash prueba-red-simulada.sh [navegar|limitada|caminar]   (sin nada, las tres partes; necesita ip, nft, tc, dnsmasq, busybox, curl, ping, node y python3)
+#   sudo bash prueba-red-simulada.sh [navegar|limitada|telefono|caminar]   (sin nada, todas; necesita ip, nft, tc, dnsmasq, busybox, curl, ping, node y python3)
 set -uo pipefail
 PARTE="${1:-todo}"
 AQUI="$(cd "$(dirname "$0")" && pwd)"
@@ -19,9 +19,9 @@ fin() {
   local p n
   for p in "${PIDS[@]}"; do kill "$p" 2>/dev/null; done
   sleep 1
-  for n in inet casa a b c mallas aire c1 c2; do for p in $(ip netns pids "$P$n" 2>/dev/null); do kill -9 "$p" 2>/dev/null; done; done
+  for n in inet casa a b c mallas aire c1 c2 tel movil isp; do for p in $(ip netns pids "$P$n" 2>/dev/null); do kill -9 "$p" 2>/dev/null; done; done
   wait 2>/dev/null
-  for n in inet casa a b c mallas aire c1 c2; do ip netns del "$P$n" 2>/dev/null; rm -rf "/etc/netns/$P$n"; done
+  for n in inet casa a b c mallas aire c1 c2 tel movil isp; do ip netns del "$P$n" 2>/dev/null; rm -rf "/etc/netns/$P$n"; done
   if [ "$FALLOS" -gt 0 ]; then echo "--- nodo A"; tail -25 "$T/a.log"; echo "--- nodo B"; tail -25 "$T/b.log"; [ ! -f "$T/c.log" ] || { echo "--- nodo C"; tail -25 "$T/c.log"; }; fi
   rm -rf "$T"
 }
@@ -177,9 +177,43 @@ echo calla >"$T/nm/dice"; sleep 2; es "y si el sistema deja de contestar sigue s
 echo no >"$T/nm/dice"; sleep 2; es "cuando dice que ya no hay límite, presta" 303 "$(aceptar c2)"
 fi
 
+if [ "$PARTE" = todo ] || [ "$PARTE" = telefono ]; then
+echo "— a A le llega internet por un teléfono con cable (INT1222-S)"
+kill "${NODO[a]}" 2>/dev/null; wait "${NODO[a]}" 2>/dev/null; en a ip link set wan down
+# teléfono → router de casa → proveedor → internet. El router de la red móvil tiene la MISMA dirección que el de casa.
+for n in tel movil isp; do ip netns add "$P$n"; en "$n" ip link set lo up; done
+cable t1 a usbx tel cable; cable t2 tel wifi casa tel; cable t3 tel datos movil lan; cable t4 casa sale isp casa; cable t5 movil sale isp movil; cable t6 isp fuera inet isp
+par() { en "$1" ip addr add "$2" dev "$3"; }
+par a 10.9.0.2/24 usbx; par tel 10.9.0.1/24 cable; par tel 192.168.60.7/24 wifi; par casa 192.168.60.1/24 tel; par tel 192.168.60.7/24 datos; par movil 192.168.60.1/24 lan
+par casa 10.4.96.2/24 sale; par isp 10.4.96.1/24 casa; par movil 100.64.0.2/24 sale; par isp 100.64.0.1/24 movil; par isp 45.1.0.1/24 fuera; par inet 45.1.0.2/24 isp; par inet 1.1.1.1/32 lo; par inet 9.9.9.9/32 lo
+en a ip route replace default via 10.9.0.1; en casa ip route replace default via 10.4.96.1; en movil ip route replace default via 100.64.0.1; en isp ip route replace default via 45.1.0.2
+for x in tel casa movil isp; do
+  en "$x" sh -c 'echo 1 >/proc/sys/net/ipv4/ip_forward; echo 0 >/proc/sys/net/ipv4/icmp_ratelimit; for f in /proc/sys/net/ipv4/conf/*/rp_filter; do echo 0 >"$f"; done'
+  en "$x" nft 'add table ip s; add chain ip s p { type nat hook postrouting priority 100; }; add rule ip s p masquerade'
+done
+por() { en tel ip route replace default via 192.168.60.1 dev "$1"; en tel sh -c 'echo 1 >/proc/sys/net/ipv4/route/flush'; en tel ip neigh flush all; } # wifi | datos
+plan() { en a node "$AQUI/antenas.mjs" --plan "$T/a.json" | cut -d'|' -f1; }
+por wifi
+CASA="$(en tel node -e 'import(process.argv[2]).then((m) => m.aprenderCasa("wifi", "192.168.60.1")).then(console.log)' - "$AQUI/antenas.mjs")"
+es "desde el Wi-Fi de casa se aprende su camino" "192.168.60.1 10.4.96.1" "$CASA"
+conf a 10.84.0.1 12000 4000 8000 ',"telefonos":["usbx"]'; encender a; hasta 10 listo a; a_nodo p2 a; sleep 1; dhcp c2 >/dev/null
+es "sin permiso escrito, un teléfono no se comparte ni por Wi-Fi" "503 esperar" "$(aceptar c2) $(plan)"
+kill "${NODO[a]}"; wait "${NODO[a]}" 2>/dev/null
+conf a 10.84.0.1 12000 4000 8000 ",\"telefonos\":[\"usbx\"],\"telefonoWifi\":\"$CASA\""; encender a; hasta 10 listo a; sleep 1; dhcp c2 >/dev/null
+es "con permiso y en el Wi-Fi de casa, sí" 303 "$(aceptar c2)"
+es "y se navega por él" 200 "$(codigo c2 http://ejemplo.prueba:8080/)"
+por datos; t0=$(date +%s%N)
+hasta 12 bash -c "ip netns exec ${P}c2 curl -s -m2 http://10.83.0.1/ | grep -q 'ha salido del Wi-Fi'" && bien "al pasar a datos móviles deja de compartir ($((($(date +%s%N) - t0) / 1000000)) ms), y la ventana dice por qué" || mal "sigue compartiendo con los datos del teléfono"
+es "lo que estaba abierto también se corta" 000 "$(codigo c2 http://ejemplo.prueba:8080/)"
+es "aunque el router móvil tenga la misma dirección que el de casa, el nodo suelta el teléfono" datos "$(plan)"
+por wifi; hasta 12 bash -c "[ \"\$(ip netns exec ${P}c2 curl -s -o /dev/null -m2 -w '%{http_code}' http://ejemplo.prueba:8080/)\" = 200 ]" && bien "de vuelta en el Wi-Fi, sigue solo" || mal "no vuelve al volver al Wi-Fi"
+kill "${NODO[a]}"; wait "${NODO[a]}" 2>/dev/null
+en a ip link set usbx down; en a ip link set wan up; en a ip route replace default via 192.168.50.1; en casa ip route replace default via 192.168.50.1
+fi
+
 if [ "$PARTE" = todo ] || [ "$PARTE" = caminar ]; then
 echo "— camina por tres nodos, cada uno con su propio internet, sin cortar nada (INT1222-H)"
-for n in a b; do kill "${NODO[$n]}"; wait "${NODO[$n]}" 2>/dev/null; en "$n" ip link set mesh down; done
+for n in a b; do kill "${NODO[$n]}" 2>/dev/null; wait "${NODO[$n]}" 2>/dev/null; en "$n" ip link set mesh down; done
 for n in c mallas; do ip netns add "$P$n"; en "$n" ip link set lo up; done
 en mallas ip link add malla type bridge; en mallas ip link set malla up
 cable 8 inet lan3 b wan; cable 9 inet lan4 c wan; cable c aire rc c radio

@@ -11,6 +11,7 @@ import { createSocket } from "node:dgram";
 import { promises as dns } from "node:dns";
 import { readFileSync, writeFileSync } from "node:fs";
 import { promisify } from "node:util";
+import { telefonoEnCasa, telefonoPorCable } from "./antenas.mjs";
 import { crearDirecciones, ipDeInvitado } from "./direcciones.mjs";
 import { crearItinerancia } from "./itinerancia.mjs";
 import { crearSesiones, estadoCaptivo, macValida } from "./sesiones.mjs";
@@ -19,7 +20,7 @@ import { paginaBienvenida, paginaConectado } from "./pagina.mjs";
 const orden = promisify(execFile);
 const cfg = {
   puerta: "10.83.0.1", puerto: 8380, interfaz: "ss-gratis", malla: null, puertoMalla: 8381, web: "https://starseed-os.vercel.app/",
-  abrirApp: "starseed://malla/internet-gratuito", totalKbps: 6000, kbpsInvitado: 4000, graciaMs: 60_000, cicloMs: 3000, limitada: null,
+  abrirApp: "starseed://malla/internet-gratuito", totalKbps: 6000, kbpsInvitado: 4000, graciaMs: 60_000, cicloMs: 3000, limitada: null, telefonoWifi: null,
   jardin: ["starseed-os.vercel.app", "nxstilnyidvkqeosofuh.supabase.co"], usoEn: "/var/lib/starseed/internet-gratuito-uso.json", tabla: "starseed_gratis",
   ...JSON.parse(readFileSync(process.argv[2] ?? "/etc/starseed/internet-gratuito.json", "utf8")),
 };
@@ -194,7 +195,8 @@ async function salidaPropia() {
     return { presta: false, motivo: "No se pudo comprobar la conexión del nodo." };
   }
   if (!dev) return { presta: false, motivo: "El nodo se ha quedado sin internet." };
-  let limitada = /^(wwan|ppp|rmnet|usb)/.test(dev) || (cfg.limitadas ?? []).includes(dev);
+  const telefono = telefonoPorCable(dev) || (cfg.telefonos ?? []).includes(dev);
+  let limitada = telefono || /^(wwan|ppp|rmnet|usb)/.test(dev) || (cfg.limitadas ?? []).includes(dev);
   try {
     const { stdout } = await orden("nmcli", ["-g", "GENERAL.METERED", "device", "show", dev]);
     const conLimite = /^yes/.test(stdout.trim());
@@ -204,7 +206,10 @@ async function salidaPropia() {
     /* Sin NetworkManager vale el nombre de la interfaz. Si solo ha dejado de contestar, sigue valiendo lo último que dijo. */
     if (teniaLimite.get(dev)) limitada = true;
   }
+  // Con permiso escrito a mano, un teléfono vale mientras vaya por el Wi-Fi de casa. Se mira en cada vuelta.
+  if (telefono && cfg.telefonoWifi && (await telefonoEnCasa(dev, cfg.telefonoWifi))) limitada = false;
   if (!limitada) return { presta: true, kbps: cfg.totalKbps, limitada };
+  if (!cfg.limitada && telefono && cfg.telefonoWifi) return { presta: false, motivo: "El teléfono del nodo ha salido del Wi-Fi, y sus datos móviles no se comparten." };
   if (!cfg.limitada) return { presta: false, motivo: "El nodo está usando datos móviles limitados, que no se comparten." };
   if (uso.bytes >= cfg.limitada.mbDia * 1024 ** 2) return { presta: false, motivo: "Se alcanzó el límite de datos compartidos de hoy." };
   return { presta: true, kbps: Math.min(cfg.totalKbps, cfg.limitada.kbps), limitada };
