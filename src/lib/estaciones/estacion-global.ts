@@ -13,11 +13,12 @@
 
 import { useSyncExternalStore } from "react";
 import { importarPrivada, llaveCasaConId, publicaDePrivada, temaPrivado, temaPublico } from "./cripto-estacion";
-import { crearCanalInternet, engancharEnlacesLocales } from "./canales-estacion";
+import { crearCanalInternet, engancharEnlacesLocales, engancharCanalNeurona } from "./canales-estacion";
 import { crearCanalRele, leerUrlRele } from "./canal-rele";
 import { guardarControlImportado, llaveDe, registroDe } from "./llaves-locales";
 import { MotorSonido, type EstadoMotor } from "./motor-estacion";
 import { SesionEnVivo, type CanalEstacion, type FotoSesion } from "./sesion-en-vivo";
+import { snapshotMallaNeuronas } from "@/lib/network/malla-neuronas";
 import {
   enlaceDeSesion,
   leerEnlaceSesion,
@@ -160,6 +161,24 @@ class EstacionGlobal {
       (c) => sesion.quitarCanal(c),
     );
     this.bajas.push(bajaLocal);
+
+    // Canal por transporte de neurona (Bluetooth, red local nativa) hacia neuronas propias/vinculadas
+    const malla = snapshotMallaNeuronas();
+    const neuronasObjetivo = malla.misDispositivos
+      .filter((d) => !d.esEsteDispositivo && d.neuronId)
+      .map((d) => d.neuronId);
+    if (neuronasObjetivo.length > 0) {
+      const bajaNeurona = await engancharCanalNeurona(
+        ficha.id,
+        ficha.privada ? token : null,
+        ficha.privada,
+        neuronasObjetivo,
+        (c) => sesion.agregarCanal(c),
+        (c) => sesion.quitarCanal(c),
+      );
+      this.bajas.push(bajaNeurona);
+    }
+
     sesion.arrancar();
     this.motor.seguir(() => (this.sesion ? { estado: this.sesion.foto().estado, ahora: this.sesion.ahora() } : null));
     this.bajas.push(this.latirFila(sesion));
