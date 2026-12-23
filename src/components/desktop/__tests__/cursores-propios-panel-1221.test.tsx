@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 const guardados = vi.hoisted(() => ({ items: [] as unknown[], publicos: [] as unknown[] }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => "/" }));
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), message: vi.fn() }) }));
 vi.mock("@/components/library/finder/publish-dialog", () => ({ PublishDialog: () => <div data-testid="publicar" /> }));
 vi.mock("@/lib/library/entity-library", () => ({
