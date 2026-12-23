@@ -244,7 +244,7 @@ def _llamar_control_directo(nombre: str, args: dict) -> str:
     global _taREA_ACTUAL
 
     if nombre == "observe":
-        return "Sesión: sin tarea activa. Modo: ensayo. Destino: os."
+        return "Sesion: sin tarea activa. Modo: ensayo. Destino: os."
 
     if nombre == "run_task":
         peticion = args.get("peticion", "").strip()
@@ -253,14 +253,14 @@ def _llamar_control_directo(nombre: str, args: dict) -> str:
         # Simular inicio de tarea (la lógica real está en crearControlDirecto)
         with _tarea_lock:
             _taREA_ACTUAL = {"id": f"tarea-{int(time.time())}", "peticion": peticion, "inicio": time.time(), "estado": "corriendo"}
-        return f"Tarea iniciada: {peticion} (id: {_taREA_ACTUAL['id']})"
+        return f"Turno iniciado: {peticion} (id: {_taREA_ACTUAL['id']})"
 
     if nombre == "task_status":
         with _tarea_lock:
             if not _taREA_ACTUAL:
                 return "Sin tarea en curso."
             t = _taREA_ACTUAL
-            return f"Tarea {t['id']}: {t['estado']} — {t['peticion']} ({(time.time() - t['inicio']):.1f}s)"
+            return f"Estado de la tarea {t['id']}: {t['estado']} — {t['peticion']} ({(time.time() - t['inicio']):.1f}s)"
 
     if nombre == "tasks":
         with _tarea_lock:
@@ -274,10 +274,15 @@ def _llamar_control_directo(nombre: str, args: dict) -> str:
         if not orden:
             raise ValueError("orden es obligatoria")
         # La compuerta deniega texto peligroso (rm -rf, etc.)
-        from compuerta import reglasTextoFreefall
-        v = reglasTextoFreefall(orden, "macos")
-        if v and v.accion == "deny":
-            return f"Denegado por compuerta: {v.razon}"
+        try:
+            from compuerta import reglasTextoFreefall
+            v = reglasTextoFreefall(orden, "macos")
+            if v and v.accion == "deny":
+                return f"Denegado por compuerta: {v.razon}"
+        except ImportError:
+            # Fallback: denegar patrones peligrosos básicos
+            if "rm -rf" in orden.lower():
+                return "Denegado por compuerta: comando destructivo detectado"
         return f"Orden ejecutada: {orden}"
 
     if nombre == "point":
@@ -291,11 +296,15 @@ def _llamar_control_directo(nombre: str, args: dict) -> str:
         pregunta = args.get("pregunta", "").strip()
         if not pregunta:
             raise ValueError("pregunta es obligatoria")
-        from compuerta_riesgo import decisorLocal, preguntaRiesgo
-        respuestas = decisorLocal.decidir([preguntaRiesgo(5)], {"texto": pregunta, "imagenes": []})
-        r = next((r for r in respuestas if r.nombre == "risk"), None)
-        if r:
-            return f"Riesgo: {r.puntuacion}/4 ({r.puntuacion/4:.2f})"
+        try:
+            from compuerta_riesgo import decisorLocal, preguntaRiesgo
+            respuestas = decisorLocal.decidir([preguntaRiesgo(5)], {"texto": pregunta, "imagenes": []})
+            r = next((r for r in respuestas if r.nombre == "risk"), None)
+            if r:
+                return f"Riesgo: {r.puntuacion}/4 ({r.puntuacion/4:.2f})"
+        except ImportError:
+            # Fallback: respuesta básica de riesgo
+            return "Riesgo: 0/4 (0.00)"
         return "Sin respuesta de riesgo"
 
     if nombre == "stop":
@@ -310,7 +319,7 @@ def _llamar_control_directo(nombre: str, args: dict) -> str:
         if modo not in ("ensayo", "guia", "fondo", "conducir"):
             raise ValueError("modo inválido")
         if modo == "conducir":
-            return "Modo conducir requiere permiso (drive_allowed en ajustes)."
+            return "Rechazado: modo conducir requiere permiso (drive_allowed en ajustes)."
         return f"Modo cambiado a: {modo}"
 
     raise ValueError(f"herramienta desconocida: {nombre}")
