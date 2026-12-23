@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { DE_SIEMPRE, leerDetalleEstilo, seleccionCon } from "../aplicar";
 import { adoptarEstilo, borrarEstiloPropio, empaquetarEstilosPropios, guardarEstiloPropio, instalarEstilos, leerEstilosPropios } from "../almacen";
-import { CATALOGO_ESTILOS, DISENOS_POR_TIPO, disenoInterior } from "../catalogo";
+import { CATALOGO_ESTILOS, CLAVE_COMPOSICION, COMPOSICIONES, conCabeceraPrestada, disenoInterior, DISENOS_POR_TIPO, disenosDe } from "../catalogo";
 import { horaEnPalabras } from "../hora-palabras";
 import { leerRespuestaEstilos, variarEstilo } from "../ia";
 import { CONTRASTE_MINIMO, contraste, normalizarEstilo, TINTA, type EstiloWidget } from "../modelo";
@@ -26,8 +26,34 @@ describe("catálogo de estilos", () => {
     expect(e.caracter.length).toBeGreaterThan(5);
     expect(legible(e)).toBe(true);
     expect(normalizarEstilo(e)).toEqual(e);
-    for (const [tipo, diseno] of Object.entries(e.disenos)) expect(DISENOS_POR_TIPO[tipo]?.map((d) => d.id)).toContain(diseno);
+    for (const [tipo, diseno] of Object.entries(e.disenos)) expect((tipo === CLAVE_COMPOSICION ? COMPOSICIONES : DISENOS_POR_TIPO[tipo])?.map((d) => d.id)).toContain(diseno);
+    expect(e.disenos[CLAVE_COMPOSICION]).toBeTruthy();
     expect(() => pintarEstilo(e, { acento: "#22d3ee", acento2: "#a78bfa", vivo: true })).not.toThrow();
+  });
+});
+
+describe("composiciones para todos los widgets", () => {
+  const con = (disenos: EstiloWidget["disenos"]): EstiloWidget => ({ ...base, disenos });
+
+  it("los 28 estilos usan las ocho y ninguna se queda sin estrenar", () => {
+    expect(new Set(CATALOGO_ESTILOS.map((e) => e.disenos[CLAVE_COMPOSICION])).size).toBe(COMPOSICIONES.length);
+  });
+
+  it("manda lo elegido en el widget, luego lo propio del tipo y al final la composición general", () => {
+    const e = con({ RECENT_ACTIVITY: "cronica", TODOS: "lomo" });
+    expect(disenoInterior("RECENT_ACTIVITY", { disenoInterior: "banda" }, e)).toBe("banda");
+    expect(disenoInterior("RECENT_ACTIVITY", null, e)).toBe("cronica");
+    expect(disenoInterior("MESSAGES", null, e)).toBe("lomo");
+    expect(disenoInterior("MESSAGES", { disenoInterior: "siempre" }, e)).toBeNull();
+    expect(disenoInterior("MESSAGES", null, null)).toBeNull();
+  });
+
+  it("no ofrece una cabecera donde no la hay, ni la impone en la calculadora", () => {
+    expect(disenosDe("CLOCK_DATE").some((d) => COMPOSICIONES.includes(d))).toBe(false);
+    expect(disenoInterior("CLOCK_DATE", null, con({ TODOS: "lomo" }))).toBeNull();
+    expect(conCabeceraPrestada("CALCULATOR")).toBe(true);
+    expect(disenoInterior("CALCULATOR", null, con({ TODOS: "lomo" }))).toBeNull();
+    expect(disenoInterior("CALCULATOR", { disenoInterior: "lomo" }, null)).toBe("lomo");
   });
 });
 

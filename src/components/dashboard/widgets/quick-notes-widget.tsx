@@ -24,6 +24,7 @@ import { cn } from '@/lib/utils';
 import { conAlfa } from '@/components/widgets-libres/acentos-categoria';
 import { timeAgo } from '../kit';
 import { useQuickNotes, type QuickNote } from '@/lib/notes/quick-notes';
+import { useDisenoInterior } from '@/components/widgets-estilos/contexto-estilo';
 import { useLienzoE, px, type LienzoE } from './paquete-e/lienzo';
 import { BotonE, CargandoE, EncabezadoE, PestanasE, RaizE, VacioE, estilosE } from './paquete-e/piezas';
 import { PintaSegmentos, alternarCasilla, casillasDe, coincideNota, etiquetasDe, lineasDe } from './paquete-e/notas';
@@ -55,6 +56,9 @@ function CuerpoNota({ nota, color, lineas: max, alCasilla, alEtiqueta, lienzo }:
 
 export function QuickNotesWidget() {
     const { ref, lienzo } = useLienzoE({ acento: '#f59e0b' });
+    const diseno = useDisenoInterior('QUICK_NOTES');
+    const adhesivas = diseno === 'adhesivas';
+    const cuaderno = diseno === 'cuaderno';
     const { notes, add, update, togglePin, remove } = useQuickNotes();
     const [borrador, setBorrador] = useState('');
     const [editando, setEditando] = useState<string | null>(null);
@@ -101,10 +105,17 @@ export function QuickNotesWidget() {
         const enEdicion = editando === n.id;
         return (
             <li key={n.id} className={cn(estilosE.entra, 'group relative min-w-0 break-inside-avoid')}>
-                <article className="relative overflow-hidden rounded-[18px] px-3 pb-2 pt-2.5 transition-transform duration-200 hover:-translate-y-0.5"
-                    style={{ background: `linear-gradient(160deg, ${conAlfa(color, 0.2)}, ${conAlfa(color, 0.07)})`, boxShadow: `inset 0 0 0 1px ${conAlfa(color, 0.35)}, 0 10px 22px -16px ${conAlfa(color, 0.9)}` }}>
+                <article data-diseno={adhesivas || cuaderno ? diseno : undefined}
+                    className={cn('relative overflow-hidden pb-2 pt-2.5 transition-transform duration-200', cuaderno ? 'pl-7 pr-2' : 'px-3 hover:-translate-y-0.5', adhesivas ? 'min-h-[104px] rounded-[3px]' : !cuaderno && 'rounded-[18px]')}
+                    style={adhesivas ? {
+                        // Cada nota, un poco torcida y siempre igual: el giro sale de su id.
+                        background: `linear-gradient(175deg, ${conAlfa(color, 0.5)}, ${conAlfa(color, 0.32)})`, boxShadow: '0 12px 18px -12px rgba(0,0,0,.6)',
+                        transform: enEdicion ? undefined : `rotate(${((n.id.charCodeAt(n.id.length - 1) % 5) - 2) * 0.6}deg)`,
+                    } : cuaderno ? {
+                        backgroundImage: `linear-gradient(90deg, transparent 17px, ${conAlfa(color, 0.7)} 17px 18.5px, transparent 18.5px), repeating-linear-gradient(180deg, transparent 0 21px, rgba(255,255,255,.16) 21px 22px)`,
+                    } : { background: `linear-gradient(160deg, ${conAlfa(color, 0.2)}, ${conAlfa(color, 0.07)})`, boxShadow: `inset 0 0 0 1px ${conAlfa(color, 0.35)}, 0 10px 22px -16px ${conAlfa(color, 0.9)}` }}>
                     {/* esquina doblada */}
-                    <span aria-hidden className="pointer-events-none absolute right-0 top-0 size-4" style={{ background: `linear-gradient(225deg, rgba(12,14,34,.9) 50%, ${conAlfa(color, 0.55)} 50%)` }} />
+                    {!cuaderno && !adhesivas && <span aria-hidden className="pointer-events-none absolute right-0 top-0 size-4" style={{ background: `linear-gradient(225deg, rgba(12,14,34,.9) 50%, ${conAlfa(color, 0.55)} 50%)` }} />}
                     {enEdicion ? (
                         <textarea autoFocus value={textoEdicion} onChange={(e) => setTextoEdicion(e.target.value)} onBlur={terminarEdicion} rows={Math.min(8, textoEdicion.split('\n').length + 1)}
                             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); terminarEdicion(); } if (e.key === 'Escape') setEditando(null); }}
@@ -194,7 +205,7 @@ export function QuickNotesWidget() {
                     <EncabezadoE lienzo={lienzo} icono={StickyNote} titulo="Notas" detalle={notes.length ? `${notes.length}` : undefined} />
                     {compositor()}
                     {barraBorrada}
-                    {vacio ?? <ul className={cn('flex min-h-0 flex-1 flex-col gap-2', estilosE.desliza)}>{notes.slice(0, 3).map((n) => papel(n, 4))}</ul>}
+                    {vacio ?? <ul className={cn('min-h-0 flex-1 gap-2', adhesivas && lienzo.ancho >= 260 ? 'grid grid-cols-2 content-start p-1' : 'flex flex-col', estilosE.desliza)}>{notes.slice(0, adhesivas ? 6 : 3).map((n) => papel(n, 4))}</ul>}
                 </div>
             </RaizE>
         );

@@ -7,7 +7,7 @@
  * `variarEstilo` hace variaciones por reglas, sin IA y sin red: es lo que se ofrece si no hay ninguna.
  */
 import { estadoTope, registrarMarca, type EstadoTope } from "@/lib/dock/iconos/ia-prompt";
-import { DISENOS_POR_TIPO } from "./catalogo";
+import { CLAVE_COMPOSICION, COMPOSICIONES, DISENOS_POR_TIPO } from "./catalogo";
 import {
   BORDES, FORMAS_ESTILO, LETRAS, MOVIMIENTOS, normalizarEstilo, PREFIJO_PROPIO, SOMBRAS, TEXTURAS, type EstiloWidget,
 } from "./modelo";
@@ -22,7 +22,7 @@ export interface EncargoEstilo { descripcion: string; tipo?: string; nombreTipo?
 
 export function construirEncargoEstilo(e: EncargoEstilo): MensajeIA[] {
   const n = Math.max(1, Math.min(CANTIDAD_IA, e.cantidad ?? CANTIDAD_IA));
-  const disenos = Object.entries(DISENOS_POR_TIPO).map(([t, l]) => `${t}: ${l.map((d) => d.id).join(" | ")}`).join("; ");
+  const disenos = [...Object.entries(DISENOS_POR_TIPO), [CLAVE_COMPOSICION, COMPOSICIONES] as const].map(([t, l]) => `${t}: ${l.map((d) => d.id).join(" | ")}`).join("; ");
   const system = [
     "Eres la diseñadora de widgets de StarSeed OS. Describes estilos visuales como DATOS JSON; nunca escribes CSS, HTML ni código.",
     `Responde SOLO con un array JSON de ${n} estilos distintos entre sí. Cada uno lleva exactamente estos campos:`,
@@ -34,7 +34,7 @@ export function construirEncargoEstilo(e: EncargoEstilo): MensajeIA[] {
     `"sombra": ${SOMBRAS.join(" | ")}; "textura": ${TEXTURAS.join(" | ")}; "fuerzaTextura": 0 a 1;`,
     `"letra": ${LETRAS.join(" | ")}; "movimiento": ${MOVIMIENTOS.join(" | ")};`,
     '"tinte": {"saturacion": 0 a 1.8, "matiz": -180 a 180, "sepia": 0 a 1} (1, 0, 0 deja los colores como son);',
-    `"disenos": objeto opcional con el diseño interior por tipo de widget. Valores: ${disenos}.`,
+    `"disenos": objeto opcional con el diseño interior por tipo de widget. ${CLAVE_COMPOSICION} es la composición de los demás widgets. Valores: ${disenos}.`,
     "Los textos, en español. El contenido debe leerse siempre bien.",
   ].join("\n");
   const user = [

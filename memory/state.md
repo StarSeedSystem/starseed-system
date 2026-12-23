@@ -4682,3 +4682,15 @@ su palabra. Contrato: `architecture/reparto-modelos-malla-1222.md` §7 y §8.
 - Los estilos propios de cada área viajan dentro por `registrarPieza` (`src/lib/estilos/piezas-tema.ts`): un área nueva se apunta ahí.
 - Un Inicio que la persona cambió se conserva; se ofrece poner el del tema.
 - Arreglo: el fondo elegido en el primer paso de la guía se guardaba y nunca se aplicaba.
+- Arreglo: el telón fijo (`PerfStaticBackdrop`, opaco) tapaba los fondos de color, degradado, imagen y vivos; ahora los pinta o se pone detrás (`src/lib/appearance/telon-fondo.ts`). El Spline actual sigue igual.
+
+## 2026-12-23 — Composiciones para todos los widgets (EST1222W)
+**Sesión por:** Claude (carril de Claude)
+**Resumen ejecutivo:** los estilos de widget ya cambian también el interior de los demás widgets predeterminados, no solo de cinco.
+
+### Hecho
+- Ocho composiciones generales de cabecera y once diseños propios (actividad, avisos, estado del sistema y notas). Contrato: `architecture/estilos-widgets-1222.md` §1.
+- Dentro de un estilo, el marco común usa su acento ya compensado: en los tonos claros el acento sin compensar salía casi blanco sobre blanco.
+
+### Pendiente / Próximos pasos
+- Probar en una cuenta y aparatos reales, y la creación con Astraura contra un modelo real.

@@ -8,7 +8,7 @@ import * as React from "react";
 import type { LucideIcon } from "lucide-react";
 import type { ActualClima, AireReal, ClimaReal, DiaClima, HoraClima } from "@/modules/weather/datos/open-meteo";
 import { diaDeHoy, proximasHoras } from "@/modules/weather/datos/open-meteo";
-import { CargandoClima, ErrorClima, LugarClima, MarcoClima, MenuClima, RotuloClima, SelloFuente, SinUbicacion, type AccionExtra, type InfoMarco } from "./piezas";
+import { CabeceraClima, CargandoClima, ErrorClima, LugarClima, MarcoClima, MenuClima, SelloFuente, SinUbicacion, textoLugar, type AccionExtra, type InfoMarco } from "./piezas";
 import { useDatosClima } from "./use-clima";
 
 export interface CtxMagnitud {
@@ -64,15 +64,11 @@ function Interior({ info, etiqueta, icono: Icono, aire, principal, render, extra
     const fuenteTexto = principal === "aire" ? "Open-Meteo · CAMS" : "Open-Meteo";
     const sello = <SelloFuente fuente={fuenteTexto} en={principal === "aire" ? d.aire.en : d.clima.en} />;
     const cabecera = (titulo: string, extra?: React.ReactNode) => (
-        <div className="flex min-w-0 items-center gap-2">
-            <Icono aria-hidden className="size-4 shrink-0" style={{ color: info.acento }} />
-            <div className="min-w-0 flex-1">
-                <RotuloClima>{titulo}</RotuloClima>
-                {(info.base === "m" || info.base === "l" || info.base === "xl") && d.ubicacion && <LugarClima nombre={d.ubicacion.nombre} elegida={d.ubicacion.elegida} className="text-[11px]" />}
-            </div>
-            {extra}
-            {info.base !== "micro" && menu}
-        </div>
+        <CabeceraClima
+            info={info} titulo={titulo} icono={Icono} subtitulo={textoLugar(d.ubicacion)}
+            detalle={(info.base === "m" || info.base === "l" || info.base === "xl") && d.ubicacion && <LugarClima nombre={d.ubicacion.nombre} elegida={d.ubicacion.elegida} className="text-[11px]" />}
+            acciones={<>{extra}{info.base !== "micro" && menu}</>}
+        />
     );
     return (
         <div className="relative h-full w-full" aria-label={etiqueta}>

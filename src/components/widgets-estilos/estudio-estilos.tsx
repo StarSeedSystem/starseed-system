@@ -23,7 +23,7 @@ import { acentoDeTipo } from "@/components/widgets-libres/acentos-categoria";
 import { adoptarEstilo, borrarEstiloPropio, buscarEstilo, guardarEstiloPropio, useEstilosPropios } from "@/lib/widgets/estilos/almacen";
 import type { AlcanceEstilo } from "@/lib/widgets/estilos/aplicar";
 import { CATEGORIA_ESTILOS, guardarEnBiblioteca, listarBiblioteca, listarLibreria, type ElementoEstilo } from "@/lib/widgets/estilos/biblioteca";
-import { CATALOGO_ESTILOS, CLAVE_DISENO_WIDGET, DISENOS_POR_TIPO, disenoInterior, estilosParaTipo, NOMBRE_FAMILIA } from "@/lib/widgets/estilos/catalogo";
+import { CATALOGO_ESTILOS, CLAVE_DISENO_WIDGET, disenoInterior, disenosDe, estilosParaTipo, NOMBRE_FAMILIA } from "@/lib/widgets/estilos/catalogo";
 import { MAX_DESCRIPCION_ESTILO, pedirEstilos, variarEstilo } from "@/lib/widgets/estilos/ia";
 import { FAMILIAS_ESTILO, PREFIJO_PROPIO, type EstiloWidget, type FamiliaEstilo } from "@/lib/widgets/estilos/modelo";
 import { empaquetarEstilo, leerPaqueteEstilo, MAX_ESTILO_CARACTERES, nombreArchivoEstilo } from "@/lib/widgets/estilos/paquete";
@@ -148,7 +148,7 @@ export function EstudioEstilos({ open, onOpenChange, widget, onAjustes, onAjuste
     }
     if (alcance === "este" && onAjustes) {
       // Un solo parche: dos escrituras seguidas partirían de la misma copia de los ajustes.
-      onAjustes({ estiloId: id ?? "siempre", ...(DISENOS_POR_TIPO[tipo] ? { [CLAVE_DISENO_WIDGET]: diseno || undefined } : {}) });
+      onAjustes({ estiloId: id ?? "siempre", ...(disenosDe(tipo).length ? { [CLAVE_DISENO_WIDGET]: diseno || undefined } : {}) });
     } else aplicar(id, alcance);
     toast.success(id ? `«${nombrado!.nombre}» aplicado` : "Diseño de siempre aplicado", {
       description: alcance === "este" ? "Solo en este widget." : alcance === "tipo" ? `En todos los widgets «${nombreTipo}».` : "En todo el tablero.",
@@ -177,7 +177,7 @@ export function EstudioEstilos({ open, onOpenChange, widget, onAjustes, onAjuste
   const catalogo = estilosParaTipo(tipo).filter((e) => familia === "todas" || e.familia === familia);
   const suyos = catalogo.filter((e) => e.disenos[tipo]);
   const resto = catalogo.filter((e) => !e.disenos[tipo]);
-  const disenos = DISENOS_POR_TIPO[tipo];
+  const disenos = disenosDe(tipo);
   const sugerido = disenoInterior(tipo, null, elegido);
   const enPrueba = React.useMemo(() => ({ ...widget, id: `${widget.id}-prueba`, settings: { ...widget.settings, [CLAVE_DISENO_WIDGET]: diseno || undefined, ...(elegido ? {} : { estiloId: "siempre" }) } }) as DashboardWidget, [widget, diseno, elegido]);
   const rejilla = (lista: EstiloWidget[]) => (
@@ -210,7 +210,7 @@ export function EstudioEstilos({ open, onOpenChange, widget, onAjustes, onAjuste
                 <span className="truncate text-[15px] font-semibold">{elegido?.nombre || (elegido ? "Sin nombre" : "Diseño de siempre")}</span>
                 {elegido?.caracter && <span className="text-[12.5px] text-white/60 max-md:hidden">{elegido.caracter}</span>}
               </div>
-              {disenos && alcance === "este" && (
+              {disenos.length > 0 && alcance === "este" && (
                 <label className="flex items-center justify-between gap-3 text-[12.5px] text-white/75">Diseño interior
                   <select value={diseno} onChange={(e) => setDiseno(e.target.value)} className="min-w-0 cursor-pointer rounded-lg bg-white/10 px-2.5 py-1.5 text-[13px] text-white outline-none focus-visible:ring-2 focus-visible:ring-white/80 [&>option]:bg-slate-900">
                     <option value="">{sugerido ? `El del estilo (${disenos.find((d) => d.id === sugerido)?.nombre})` : "El del estilo"}</option>
