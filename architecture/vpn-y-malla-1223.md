@@ -27,7 +27,7 @@ Probado en Linux con túneles de verdad; en macOS, Windows y Android solo con la
 
 ## VPN1223B · La VPN propia (opción 1, aprobada por Maggasukha el 23-12)
 
-Aprobado: la VPN **dentro** de StarSeed OS. **No** aprobado: red privada entre nodos (opción 2) ni VPN de todo el aparato (opción 3).
+Aprobado: la VPN **dentro** de StarSeed OS. **No** aprobado: red privada entre nodos (opción 2). La VPN de todo el aparato (opción 3) la pidió Maggasukha el 24-12, además de esta y siempre opcional: VPN1224A.
 Dónde está (pedido suyo): `/senales` › **VPN** (`?ver=vpn`) y Centro de Control (cortina derecha) › **VPN**. Un solo panel:
 `src/components/connectivity/panel-vpn.tsx`.
 
@@ -100,6 +100,34 @@ Una invitación es un código de un solo uso que caduca a los 7 días y vale par
 Probado el 24-12 en el A1 con cuentas inventadas y el motor de la app .92 (`servicios/salida-vpn/prueba-real`): sin el sí no entra;
 con él, conectado en medio segundo, 78 ms y 16 Mb/s, lo interno cerrado; al quitarla deja de salir.
 
+### VPN de todo el aparato (VPN1224A, opción 3)
+
+Señales › VPN › «VPN de todo el aparato» prepara un archivo de WireGuard para la VPN **propia de cada sistema**. Lo enciende y
+lo apaga el sistema, no StarSeed OS; por eso funciona desde la web y sin app nueva. `src/lib/network/vpn-sistema.ts` escribe el
+archivo (solo claves conocidas: `PostUp` y parecidas no pasan) y `components/connectivity/vpn-sistema.tsx` es la pantalla.
+
+| Sistema | Cómo se enciende | Qué queda fuera de la VPN | Límite del sistema |
+|---|---|---|---|
+| Android | App WireGuard, por QR; «VPN siempre activada» | StarSeed OS entera, si se elige | Una VPN a la vez. «Bloquear conexiones sin VPN» también corta lo excluido. Si la app excluida no está instalada, no arranca |
+| iPhone, iPad | App WireGuard, por QR; luego en Ajustes | Red local y direcciones elegidas | No se puede excluir una app |
+| Mac | App WireGuard, por archivo | Red local y direcciones elegidas | Igual que iPhone |
+| Windows | App WireGuard, como administrador | Red local y direcciones elegidas | Con la ruta `/0` WireGuard bloquea todo lo demás, también la red local: solo se usa en «Bloqueo total» |
+| Linux | NetworkManager, por la orden que da la pantalla | La red local, que tiene su propia ruta, y direcciones elegidas | Sin aplicación aparte |
+
+La exclusión es **por destino**: red local, enlace local, 100.64/10, multidifusión y el propio servidor. Bluetooth y LoRa no usan
+IP y no se enteran. Lo que StarSeed OS haga por internet (llamadas lejanas, sincronización) sale por la VPN, salvo en Android.
+
+- Un DNS que vive en una red excluida vuelve a entrar con su dirección exacta.
+- Si el servidor no da IPv6, se le pone una dirección muerta y se enruta por el túnel: se corta en vez de escaparse.
+- Con el nodo propio se pide un acceso nuevo por aparato. La clave privada nace en la pantalla, se enseña una vez y no se guarda.
+- Probado: `wg-quick strip` y la importación en NetworkManager 1.46. Sin probar en un aparato real con ninguno de los sistemas.
+
+Fases siguientes, que necesitan app nueva (la compilación la aprueba Maggasukha):
+
+- **B, sin firma de pago:** un toque dentro de StarSeed OS. Android con `VpnService` y `com.wireguard.android:tunnel`, más botón en
+  los ajustes rápidos; Linux por NetworkManager; Windows con el servicio de túnel de WireGuard, que pide administrador.
+- **C, con firma de pago de Apple:** Mac y iPhone por Network Extension.
+
 ### Límites
 
 - Necesita una versión nueva de la app (cambia el servidor local). En la web y en apps anteriores, el panel lo dice.
@@ -111,5 +139,5 @@ con él, conectado en medio segundo, 78 ms y 16 Mb/s, lo interno cerrado; al qui
 - Un perfil no se puede usar en dos aparatos a la vez: uno por neurona.
 
 **Probado** en Linux: contra un WireGuard de verdad (wireguard-go), con Chrome saliendo por el proxy, y la caída del servidor.
-**Sin probar:** la app compilada, macOS, Windows, Android y las pantallas de las invitaciones en la app instalada.
+**Sin probar:** Windows, la VPN de todo el aparato en un aparato real y las pantallas de las invitaciones en la app instalada.
 Pruebas: `servidor-local/__tests__/vpn.test.cjs`, `panel-vpn.test.tsx`, `vpn-propia.test.ts`, `servicio-vpn.test.ts`.
