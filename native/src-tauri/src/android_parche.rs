@@ -595,6 +595,19 @@ mod pruebas {
         }
     }
 
+    /// (INT1222-AA) Datos móviles: Kotlin apunta si se usan, si están encendidos y cuánto llevan gastado; la puerta local lo lee.
+    #[test]
+    fn kotlin_mide_los_datos_moviles() {
+        let arranque = KOTLIN.iter().find(|(n, _)| *n == "ArranqueStarSeed.kt").unwrap().1;
+        let antes = arranque.find("DatosMoviles.vigilar(app)").unwrap();
+        assert!(antes < arranque.find("RedMedida.vigilar(app)").unwrap(), "la red avisa a quien mide");
+        assert!(arranque.contains("TRANSPORT_CELLULAR") && arranque.contains("\"datos-moviles\" ->"));
+        let puerta = include_str!("../../servidor-local/puerta.cjs");
+        for t in ["\"datos-moviles.json\"", "movil", "encendidos", "arranque", "aparato", "tramos"] {
+            assert!(arranque.contains(t) && puerta.contains(t), "falta {t}");
+        }
+    }
+
     /// (INT1222-C) La app Android y la puerta local entran en el mismo Wi-Fi, con la misma prueba y los mismos archivos.
     #[test]
     fn kotlin_entra_sola_en_el_wifi_gratuito() {
