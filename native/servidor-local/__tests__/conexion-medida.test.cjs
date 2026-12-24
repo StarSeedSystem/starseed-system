@@ -84,3 +84,23 @@ test("un «no se sabe» se vuelve a preguntar pronto; una respuesta clara se gua
   assert.equal(await preguntar(), false);
   assert.equal(veces, 2);
 });
+
+// INT1222-AA · Los datos móviles los mide la app Android; aquí solo se leen, y lo raro no llega a la página.
+test("datos móviles: lo que midió la app, y nada fuera de Android", () => {
+  const { datosMoviles } = require("../puerta.cjs");
+  const con = (red, datos) => datosMoviles("android", (r) => {
+    const t = r.endsWith("datos-moviles.json") ? datos : red;
+    if (t === null) throw new Error("no está");
+    return t;
+  });
+  assert.deepEqual(con('{"medida":true,"movil":true}', '{"en":2000,"arranque":1000,"encendidos":true,"aparato":500,"tramos":[[0,7200000,300]]}'), {
+    movil: true, encendidos: true, en: 2000, arranque: 1000, aparato: 500, tramos: [[0, 7200000, 300]],
+  });
+  assert.deepEqual(con('{"movil":false}', '{"en":2000,"arranque":1000,"encendidos":null,"aparato":null,"tramos":null}'), {
+    movil: false, encendidos: null, en: 2000, arranque: 1000, aparato: null, tramos: null,
+  });
+  assert.deepEqual(con(null, '{"en":2000,"aparato":-2,"tramos":[[1,2],["a",2,3],[1,2,3]]}').tramos, [[1, 2, 3]]);
+  assert.equal(con(null, '{"en":2000,"aparato":-2}').aparato, null);
+  assert.equal(con('{"medida":true,"vpn":false}', null), null, "una app anterior no dice nada");
+  assert.equal(datosMoviles("darwin", () => '{"movil":true}'), null);
+});

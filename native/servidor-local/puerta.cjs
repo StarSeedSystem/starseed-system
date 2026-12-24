@@ -190,6 +190,35 @@ async function conexionMedida(so = process.platform, correrUna = correr, leer = 
   return null;
 }
 
+/**
+ * INT1222-AA · Datos móviles del teléfono, que mide la app (`datos-moviles.json`): si están encendidos, lo gastado por el
+ * aparato desde su `arranque` y lo de StarSeed por `tramos`. `movil`: internet sale ahora por ellos. `null` fuera de Android
+ * o con una app que aún no lo mide.
+ */
+function datosMoviles(so = process.platform, leer = (r) => fs.readFileSync(r, "utf8")) {
+  if (so !== "android") return null;
+  const de = (archivo) => {
+    try {
+      return JSON.parse(leer(path.join(os.homedir(), "starseed", archivo))) || {};
+    } catch {
+      return {};
+    }
+  };
+  const { movil } = de("red.json");
+  const d = de("datos-moviles.json");
+  if (typeof movil !== "boolean" && typeof d.en !== "number") return null;
+  const numero = (x) => (Number.isFinite(x) && x >= 0 ? x : null);
+  const tramos = Array.isArray(d.tramos) ? d.tramos.filter((t) => Array.isArray(t) && t.length === 3 && t.every((x) => numero(x) !== null)).slice(-400) : null;
+  return {
+    movil: typeof movil === "boolean" ? movil : null,
+    encendidos: typeof d.encendidos === "boolean" ? d.encendidos : null,
+    en: numero(d.en),
+    arranque: numero(d.arranque),
+    aparato: numero(d.aparato),
+    tramos,
+  };
+}
+
 // VPN1223A · Nombres que ponen a su interfaz las VPN corrientes. En macOS todas usan `utun`, y el sistema también las suyas (sin IPv4).
 const NOMBRE_TUNEL = /^(u?tun|tap|wg|wt\d|tailscale|zt|zerotier|nordlynx|proton|mullvad|ipsec|vti|gpd|cscotun|cloudflarewarp|nebula)/i;
 const ADAPTADOR_TUNEL = /TAP-|Wintun|WireGuard|OpenVPN|Tailscale|ZeroTier|NordLynx|Proton|Mullvad|AnyConnect|PANGP|Fortinet|WARP|\bVPN\b/i;
@@ -882,7 +911,7 @@ function crearPuertaLocal(opts) {
       }
       if (accion === "estado") return json(resp, 200, { activo, proxy: puertoProxy || null, tuberias: tuberias.size, pagina: hayPaginaViva(), subredes: subredesLocales(o.interfaces).slice(0, 8) /* PTA1108C */, ia: await puertosIaVivos() /* PTA1110A */ });
       if (accion === "antenas") return json(resp, 200, await antenasDelNodo()); // INT1222-I
-      if (accion === "conexion") return json(resp, 200, { medida: await medidaReciente() }); // INT1222-E
+      if (accion === "conexion") return json(resp, 200, { medida: await medidaReciente(), moviles: (o.datosMoviles || datosMoviles)() }); // INT1222-E y AA
       if (accion === "vpn") return json(resp, 200, await vpnReciente()); // VPN1223A
       if (accion === "tunel") {
         // VPN1223B · La VPN propia: `{ orden, … }` y siempre se contesta con el estado entero (nunca con una clave).
@@ -1132,4 +1161,4 @@ function habilitada(env) {
   return !(env && String(env.STARSEED_PUERTA) === "0");
 }
 
-module.exports = { PREFIJO, antenasDelNodo, conexionMedida, vpnActiva, entrarWifiGratuito, pedirPortal, recordarWifiGratuito, recibeYEmite, ipInterna, resolverSeguro, dentroDeConcesion, subredesLocales, concesionLimpia, crearPuertaLocal, habilitada };
+module.exports = { PREFIJO, antenasDelNodo, conexionMedida, datosMoviles, vpnActiva, entrarWifiGratuito, pedirPortal, recordarWifiGratuito, recibeYEmite, ipInterna, resolverSeguro, dentroDeConcesion, subredesLocales, concesionLimpia, crearPuertaLocal, habilitada };

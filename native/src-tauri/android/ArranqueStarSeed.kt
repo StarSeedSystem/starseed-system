@@ -4,6 +4,8 @@ package app.starseed.nativa
 
 import android.app.Activity
 import android.app.Application
+import android.app.usage.NetworkStats
+import android.app.usage.NetworkStatsManager
 import android.content.ContentProvider
 import android.content.ContentValues
 import android.content.Context
@@ -14,6 +16,7 @@ import android.net.LinkProperties
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
+import android.net.TrafficStats
 import android.net.Uri
 import android.net.wifi.WifiManager
 import android.net.wifi.WifiNetworkSuggestion
@@ -21,9 +24,14 @@ import android.os.Build
 import android.os.Bundle
 import android.os.FileObserver
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.Looper
+import android.os.Process
+import android.os.SystemClock
 import android.provider.Settings
+import android.telephony.TelephonyManager
 import android.util.Base64
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -44,6 +52,7 @@ class ArranqueStarSeed : ContentProvider() {
         PuenteNativo.arrancarGuardian(app)
         (app as? Application)?.registerActivityLifecycleCallbacks(Vigia)
         Vigia.vigilarCarpeta(app)
+        DatosMoviles.vigilar(app)
         RedMedida.vigilar(app)
         WifiGratuito.vigilar(app)
         return true
@@ -64,17 +73,18 @@ class ArranqueStarSeed : ContentProvider() {
  * (INT1222-E) ¿Tiene límite de datos la red por la que sale el aparato? Lo dice Android de cada red (también del Wi-Fi que
  * da otro teléfono) y se apunta en `red.json`, que lee la puerta local: así no se presta internet limitado sin permiso.
  * (VPN1223A) Con ella va si esa red es una VPN, para avisar de que puede esconder las neuronas cercanas.
+ * (INT1222-AA) Y si son datos móviles: con una VPN puesta, Android también lo dice de la red que lleva debajo.
  */
 object RedMedida : ConnectivityManager.NetworkCallback() {
     private const val ARCHIVO = "red.json"
     private var ctx: Context? = null
-    private var apuntado: Pair<Boolean?, Boolean?>? = null
+    private var apuntado: Triple<Boolean?, Boolean?, Boolean?>? = null
     private var hayApunte = false
 
     fun vigilar(app: Context) {
         if (ctx != null || Build.VERSION.SDK_INT < 24) return
         ctx = app
-        apuntar(null, null) // lo de la vez anterior ya no vale
+        apuntar(null, null, null) // lo de la vez anterior ya no vale
         try {
             (app.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).registerDefaultNetworkCallback(this)
         } catch (e: Exception) {
@@ -85,18 +95,101 @@ object RedMedida : ConnectivityManager.NetworkCallback() {
     override fun onCapabilitiesChanged(network: Network, c: NetworkCapabilities) {
         val libre = c.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) ||
             (Build.VERSION.SDK_INT >= 30 && c.hasCapability(NetworkCapabilities.NET_CAPABILITY_TEMPORARILY_NOT_METERED))
-        apuntar(!libre, c.hasTransport(NetworkCapabilities.TRANSPORT_VPN))
+        apuntar(!libre, c.hasTransport(NetworkCapabilities.TRANSPORT_VPN), c.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR))
     }
 
-    override fun onLost(network: Network) = apuntar(null, null)
+    override fun onLost(network: Network) = apuntar(null, null, null)
 
     @Synchronized
-    private fun apuntar(medida: Boolean?, vpn: Boolean?) {
-        val ahora = Pair(medida, vpn)
+    private fun apuntar(medida: Boolean?, vpn: Boolean?, movil: Boolean?) {
+        val ahora = Triple(medida, vpn, movil)
         if (hayApunte && ahora == apuntado) return
         hayApunte = true
         apuntado = ahora
-        ctx?.let { Archivos.escribir(it, ARCHIVO, JSONObject().put("medida", medida ?: JSONObject.NULL).put("vpn", vpn ?: JSONObject.NULL)) }
+        ctx?.let { Archivos.escribir(it, ARCHIVO, JSONObject().put("medida", medida ?: JSONObject.NULL).put("vpn", vpn ?: JSONObject.NULL).put("movil", movil ?: JSONObject.NULL)) }
+        DatosMoviles.enUso(movil == true)
+    }
+}
+
+/**
+ * (INT1222-AA) Datos móviles: si están encendidos y cuánto llevan gastado, para la línea del tiempo de «Datos móviles». Lo
+ * lee la puerta local en `datos-moviles.json`. Nada de esto pide permiso: `aparato` es lo del teléfono entero desde que se
+ * encendió y `tramos`, lo de StarSeed en los últimos días, que Android guarda también con la app cerrada.
+ */
+object DatosMoviles {
+    private const val ARCHIVO = "datos-moviles.json"
+    private const val CADA_MS = 60_000L
+    private const val VENTANA_MS = 8 * 24 * 3_600_000L
+    private var ctx: Context? = null
+    private var hilo: Handler? = null
+    @Volatile private var usandose = false
+
+    fun vigilar(app: Context) {
+        if (ctx != null) return
+        ctx = app
+        hilo = Handler(HandlerThread("starseed-datos-moviles").apply { start() }.looper)
+        medir()
+    }
+
+    /** Cambió la red por la que sale el aparato. Cada minuto se mide solo mientras sean datos móviles. */
+    fun enUso(si: Boolean) {
+        usandose = si
+        medir()
+    }
+
+    fun medir() {
+        val h = hilo ?: return
+        h.removeCallbacksAndMessages(null)
+        h.post {
+            apuntar()
+            if (usandose) h.postDelayed({ medir() }, CADA_MS)
+        }
+    }
+
+    private fun apuntar() {
+        val c = ctx ?: return
+        val ahora = System.currentTimeMillis()
+        val total = TrafficStats.getMobileRxBytes() + TrafficStats.getMobileTxBytes()
+        val j = JSONObject()
+        j.put("en", ahora)
+        j.put("arranque", ahora - SystemClock.elapsedRealtime())
+        j.put("encendidos", encendidos(c) ?: JSONObject.NULL)
+        j.put("aparato", if (total >= 0) total else JSONObject.NULL)
+        j.put("tramos", tramos(c, ahora) ?: JSONObject.NULL)
+        Archivos.escribir(c, ARCHIVO, j)
+    }
+
+    /** El interruptor de datos móviles, con una SIM puesta. `null`: este aparato no lo dice. */
+    private fun encendidos(c: Context): Boolean? = try {
+        val t = c.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
+        if (t == null || Build.VERSION.SDK_INT < 26) null else t.simState == TelephonyManager.SIM_STATE_READY && t.isDataEnabled
+    } catch (e: Exception) {
+        null
+    }
+
+    /** `[[inicio, fin, bytes], …]` de StarSeed por datos móviles. Preguntar por la propia app no pide permiso. */
+    private fun tramos(c: Context, ahora: Long): JSONArray? {
+        if (Build.VERSION.SDK_INT < 23) return null
+        var uso: NetworkStats? = null
+        return try {
+            val n = c.getSystemService(Context.NETWORK_STATS_SERVICE) as NetworkStatsManager
+            @Suppress("DEPRECATION")
+            uso = n.queryDetailsForUid(ConnectivityManager.TYPE_MOBILE, null, ahora - VENTANA_MS, ahora, Process.myUid())
+            val sumas = java.util.TreeMap<Long, LongArray>()
+            val b = NetworkStats.Bucket()
+            while (uso != null && uso.hasNextBucket()) {
+                uso.getNextBucket(b)
+                val s = sumas.getOrPut(b.startTimeStamp) { longArrayOf(b.endTimeStamp, 0L) }
+                s[1] += b.rxBytes + b.txBytes
+            }
+            val lista = JSONArray()
+            for ((inicio, s) in sumas) if (s[1] > 0) lista.put(JSONArray().put(inicio).put(s[0]).put(s[1]))
+            lista
+        } catch (e: Exception) {
+            null
+        } finally {
+            uso?.close()
+        }
     }
 }
 
@@ -363,6 +456,8 @@ object Vigia : Application.ActivityLifecycleCallbacks {
             // (INT1222-V) Dos pantallas del sistema, no de la app: si el aparato no las tiene, la de redes.
             "compartir-wifi" -> { abrirLaPrimera(a, Intent("android.settings.TETHER_SETTINGS"), Intent().setClassName("com.android.settings", "com.android.settings.TetherSettings"), Intent(Settings.ACTION_WIRELESS_SETTINGS)); return }
             "vincular-bluetooth" -> { abrirLaPrimera(a, Intent(Settings.ACTION_BLUETOOTH_SETTINGS), Intent(Settings.ACTION_WIRELESS_SETTINGS)); return }
+            // (INT1222-AA) El panel con el interruptor de datos móviles y el del Wi-Fi, encima de la app. Ninguna app puede apagarlos.
+            "datos-moviles" -> { abrirLaPrimera(a, Intent("android.settings.panel.action.INTERNET_CONNECTIVITY"), Intent("android.settings.DATA_USAGE_SETTINGS"), Intent(Settings.ACTION_WIRELESS_SETTINGS)); return }
             // (PIN1224A) Lo que mantiene viva la malla en segundo plano.
             "datos-segundo-plano" -> if (sdk >= 24) Intent(Settings.ACTION_IGNORE_BACKGROUND_DATA_RESTRICTIONS_SETTINGS, paquete) else null
             "sin-pausa" -> if (sdk >= 30) Intent(Intent.ACTION_AUTO_REVOKE_PERMISSIONS, paquete) else null
@@ -427,6 +522,7 @@ object Vigia : Application.ActivityLifecycleCallbacks {
         if (Archivos.activo(ctx)) ServicioAntenas.arrancar(ctx)
         // Al volver de Ajustes, los permisos pueden haber cambiado: se reescribe el estado.
         Archivos.escribirServicio(ctx, ServicioAntenas.vivo, ServicioAntenas.motivo)
+        DatosMoviles.medir() // al volver del panel, el interruptor puede haber cambiado
         atenderPeticion(ctx)
     }
 
