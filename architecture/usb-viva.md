@@ -14,7 +14,7 @@ USB de 32 GB; esa memoria se conserva intacta.
 
 | Volumen | Formato | Para qué |
 |---|---|---|
-| `StarSeed-Viva` (78 GB) | APFS | Respaldo. Las copias por día comparten lo que no cambió, así que casi no ocupan |
+| `StarSeed-Viva` (78 GB) | APFS cifrado | Respaldo. Las copias por día comparten lo que no cambió, así que casi no ocupan |
 | `StarSeedKit` (37 GB) | exFAT | Instaladores de cada sistema y modelos de IA. Se abre en Mac, Windows y Linux |
 
 ## Cómo funciona
@@ -23,8 +23,11 @@ USB de 32 GB; esa memoria se conserva intacta.
 - Se reconoce por el identificador del volumen, nunca por el nombre. Sin su ficha `.starseed/almacen.json` no se escribe.
 - Cada trabajo tiene su ritmo (`cada_horas`) y un tope de 45 minutos: lo que falte sigue en la próxima pasada.
 - Todo se compara por huella al copiarse. `verificar` relee una parte cada día y avisa si algo se dañó.
-- Lo que lleva claves solo va cifrado (`6-Boveda-cifrada`, GPG AES-256). La contraseña está en el llavero de la Mac y la sabe
-  Maggasukha. Sin ella esa carpeta no se puede abrir. **El resto no va cifrado.**
+- **`StarSeed-Viva` entera va cifrada** (cifrado de APFS, decisión de Maggasukha, 24-12). Al conectarla, el servicio la abre con la
+  contraseña del llavero de la Mac (`starseed-respaldo-claves`), así que MetaGenesis la usa y la actualiza sin preguntar. En otra Mac
+  se abre escribiendo esa contraseña, que puso Maggasukha. Nunca se escribe en la memoria, el repo, un chat ni un registro.
+- Lo que lleva claves va cifrado además dentro (`6-Boveda-cifrada`, GPG AES-256), con la misma contraseña.
+- `StarSeedKit` no va cifrado, para que se abra en cualquier equipo: ahí solo van instaladores, modelos y código.
 - Avisa en el canal Principal, como mucho una vez al día por causa: archivo dañado, cuatro fallos seguidos o siete días sin conectar.
 
 | Trabajo | Qué trae |
