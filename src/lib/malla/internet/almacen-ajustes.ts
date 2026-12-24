@@ -87,6 +87,7 @@ function validarAjustes(guardados: unknown, defectos: AjustesInternet): AjustesI
     banco: validarBanco(obj.banco, defectos.banco),
     porAudiencia,
     declaraLimitada: (obj.declaraLimitada === null || typeof obj.declaraLimitada === 'boolean') ? (obj.declaraLimitada as boolean | null) : defectos.declaraLimitada,
+    ...(typeof obj.declaradaEnDePago === 'boolean' ? { declaradaEnDePago: obj.declaradaEnDePago } : {}),
     compartirMedidas: typeof obj.compartirMedidas === 'boolean' ? obj.compartirMedidas : defectos.compartirMedidas,
   };
 }

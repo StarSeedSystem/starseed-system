@@ -464,6 +464,7 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
       const gratuito = crearEnlaceGratuito({
         ajustes: () => estado.gratuito ?? leerGratuito(),
         declarada: () => leerAjustes(almacenLocal, ajustesPorDefecto()).declaraLimitada,
+        declaradaEnDePago: () => leerAjustes(almacenLocal, ajustesPorDefecto()).declaradaEnDePago === true, // INT1222-Z
         fisico: () => fisico,
         medidaSistema: () => estado.conexionMedida,
         conInternet: () => sonda.conInternet,

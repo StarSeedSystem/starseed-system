@@ -110,6 +110,17 @@ describe('clasificarConexion', () => {
     });
   });
 
+  describe('«no es de pago» vale para la red en la que se dijo (INT1222-Z)', () => {
+    it('dicho en el Wi-Fi de casa no cubre los datos móviles ni otra red que el sistema marca con límite', () => {
+      expect(clasificarConexion({ declarada: false, tipo: 'cellular' })).toMatchObject({ estado: 'limitada', fuente: 'navegador' });
+      expect(clasificarConexion({ declarada: false, nativaMedida: true, tipo: 'wifi' })).toMatchObject({ estado: 'limitada', fuente: 'nativa' });
+      expect(clasificarConexion({ declarada: false, nativaMedida: null, tipo: 'wifi' })).toMatchObject({ estado: 'no-limitada', fuente: 'declarada' });
+    });
+    it('dicho estando ya en datos móviles, vale también ahí (plan sin límite)', () => {
+      expect(clasificarConexion({ declarada: false, declaradaEnDePago: true, tipo: 'cellular' })).toMatchObject({ estado: 'no-limitada', fuente: 'declarada' });
+    });
+  });
+
   describe('jerarquía de prioridad', () => {
     it('declarada gana a nativaMedida gana a navegador', () => {
       const r1 = clasificarConexion({ declarada: true, nativaMedida: false, tipo: 'cellular' });

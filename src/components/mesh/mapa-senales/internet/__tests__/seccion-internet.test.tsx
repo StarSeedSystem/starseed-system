@@ -71,6 +71,21 @@ describe("SeccionInternet", () => {
     expect(declaraGuardada()).toBe(false);
   });
 
+  it("recuerda si se dijo «sin pago» estando en datos móviles: solo entonces vale ahí (INT1222-Z)", () => {
+    const enDePago = () => (JSON.parse(window.localStorage.getItem(CLAVE) ?? "{}") as { declaradaEnDePago?: boolean }).declaradaEnDePago;
+    const pulsar = () => fireEvent.click(screen.getByRole("button", { name: /Declarar sin pago/i }));
+    renderSeccion();
+    pulsar();
+    expect(enDePago()).toBe(false);
+    Object.defineProperty(window.navigator, "connection", { value: { type: "cellular" }, configurable: true });
+    try {
+      pulsar();
+      expect(enDePago()).toBe(true);
+    } finally {
+      Reflect.deleteProperty(window.navigator, "connection");
+    }
+  });
+
   it("muestra el estado de la conexión y de dónde sale la fuente", () => {
     renderSeccion({ estado: "limitada", fuente: "navegador" });
     expect(screen.getByText("Limitada")).toBeInTheDocument();
