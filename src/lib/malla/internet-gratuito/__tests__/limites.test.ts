@@ -139,6 +139,17 @@ describe("ritmo", () => {
   it("con el límite en cero no envía nada", async () => {
     expect(await crearRitmo({ limiteKbps: () => 0, ...reloj() }).tomar("wifi", "propio", 1)).toBe(false);
   });
+  it("al salir de casa con datos móviles deja de ofrecer, aunque en casa se dijera «no es de pago» (INT1222-Z)", () => {
+    let tipoRed = "wifi";
+    const e = crearEnlaceGratuito({
+      ajustes: () => ({ ...GRATUITO_APAGADO, terminos: { version: 1, en: 1 } }),
+      declarada: () => false, fisico: () => ({ bateria: null, cargando: true }), conInternet: () => true,
+      almacen: { getItem: () => null, setItem: () => undefined }, antenaDe: () => "wifi", entorno: () => ({ tipoRed }), ...reloj(),
+    });
+    expect(e.presta()).toBe(true);
+    tipoRed = "cellular";
+    expect(e.oferta()).toEqual({ aporta: false, motivo: "limitada" });
+  });
   it("el tope del día de datos limitados sobrevive a un reinicio y corta", async () => {
     const m = new Map<string, string>();
     const almacen = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };

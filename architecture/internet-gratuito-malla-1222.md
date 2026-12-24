@@ -14,6 +14,8 @@ Wi-Fi abierto y gratuito que cualquier aparato puede usar, con o sin StarSeed OS
 3. **Datos móviles limitados: no se comparten.** Una conexión limitada no aporta internet salvo que la persona escriba
    a mano una velocidad y unos MB al día. Una conexión que el sistema no sabe clasificar **no se da por libre**: se
    pregunta una vez «¿esta conexión tiene límite de datos?». Un aparato así sigue siendo relevo, que no gasta saldo.
+   «Conexión no de pago» vale para la red en la que se dijo: marcada en el Wi-Fi de casa, no cubre los datos móviles ni
+   otra red que el sistema señale con límite (INT1222-Z). Quien tenga datos sin límite lo marca estando en ellos.
 4. **Primero quien aporta.** Los sistemas instalados tienen más peso que los invitados cuando falta capacidad. Lo que
    uno no usa, lo aprovecha el otro.
 5. **El invitado siempre puede entrar gratis.** Sin cuenta y sin instalar nada, con el Wi-Fi normal de su aparato.
@@ -442,6 +444,7 @@ Por eso **el Wi-Fi abierto lo levantan nodos y routers**, y los teléfonos y ord
 | Navegar por varias neuronas a la vez (INT1222-G, §2.6) | Hecho; medido con dos aparatos con la app a la vez y, sin ella: páginas enteras por dos neuronas y, al apagar una, las siguientes salen por la otra |
 | Un archivo grande a trozos por varias neuronas (INT1222-K, §2.6) | Hecho, con pruebas; medido sin la app entre la Mac y la Maggabox por el Wi-Fi de casa (§9), **sin medir con la app instalada**. No pide versión nueva: `puerta.cjs` llega con la capa del servidor local |
 | El límite de cada antena se mueve solo y cede ante la casa (INT1222-X, §2) | Hecho, con pruebas; medido sin la app entre la Mac y la Maggabox (§9), **sin medir con la app instalada**. Solo web |
+| «No de pago» solo vale en la red en la que se dijo (INT1222-Z, §1.3) | Hecho, con pruebas; **sin ver en un aparato**. Solo web |
 | Con la batería baja no se anuncia ni ofrece, y sigue usando la malla (INT1222-Y, §2) | Hecho, con pruebas; **sin ver en un aparato**. Solo web |
 | Tarjeta «Internet gratuito» en Conexiones › Internet | Hecha |
 | Portal y nodo Linux | Hecho; probado en red simulada con dos nodos y dos aparatos (`prueba-red-simulada.sh`) y, el 22-12, con la antena de la Maggabox y una tableta |
@@ -501,7 +504,8 @@ Con la app instalada y los términos aceptados (familia F17 del catálogo de pru
 línea `internet-gratuito activo=… con-limite=… wifi=… ofrece=… otras-cuentas=… usadas-a-la-vez=…
 atendidas-a-la-vez=…` cada vez que algo cambia:
 
-11. En cada aparato, `con-limite` coincide con lo que dice su sistema. Con datos móviles limitados sale `si` y no ofrece nada.
+11. En cada aparato, `con-limite` coincide con lo que dice su sistema. Con datos móviles limitados sale `si` y no ofrece nada. También si en
+    casa se marcó «conexión no de pago» (INT1222-Z).
 12. Dos aparatos de cuentas distintas, cerca y en el mismo Wi-Fi: en menos de un minuto `otras-cuentas=1` en los dos, sin
     preguntar. Se quita el Wi-Fi de uno: vuelve a salir por Bluetooth.
 13. El que se quedó sin internet abre una web por el otro. No ve su nombre, sus archivos ni sus otras neuronas.
