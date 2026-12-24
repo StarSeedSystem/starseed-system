@@ -183,7 +183,7 @@ export const AVAILABLE_WIDGETS: WidgetDefinition[] = [
     // ── Economy ──
     {
         type: 'ECONOMIC_OVERVIEW', title: 'Pulso Económico',
-        description: 'El valor fijo de la Semilla y cuántas semillas vale cada grano.',
+        description: 'El valor de la Semilla y cuántas semillas vale cada grano.',
         icon: <Zap className="h-5 w-5 text-emerald-400" />,
         primaryCategory: 'economia', secondaryCategories: [],
         tags: ['seeds', 'semillas', 'granos', 'finanzas', 'recursos'], isPopular: true,

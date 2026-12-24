@@ -1,0 +1,29 @@
+# La única parte con permisos de administrador (architecture/nodos-starseed-1224.md). Sin red: solo un socket local.
+[Unit]
+Description=StarSeed · ejecutor del nodo
+Requires=docker.service var-lib-starseed-nodo\x2dstarseed-disco.mount
+After=docker.service var-lib-starseed-nodo\x2dstarseed-disco.mount
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/starseed/nodo-ejecutor.env
+ExecStart=@NODE@ /opt/starseed/nodo/nodo-starseed/bin/ejecutor.mjs
+Restart=always
+RestartSec=5
+MemoryMax=384M
+UMask=0077
+RuntimeDirectory=starseed-nodo
+RuntimeDirectoryMode=0755
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/starseed/nodo-starseed /run
+ProtectKernelModules=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_UNIX AF_NETLINK AF_INET
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

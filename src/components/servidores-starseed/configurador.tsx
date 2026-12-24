@@ -90,7 +90,7 @@ export function Configurador() {
         <div className="min-w-0 space-y-4 lg:sticky lg:top-4 lg:self-start">
           <Tarjeta titulo="Costaría al mes">
             <p aria-live="polite" className="text-2xl font-bold tabular-nums text-foreground">{enSemillas(e.mes)}</p>
-            <p className="text-sm tabular-nums text-muted-foreground">{enUsd(e.mes)} · 100 Semillas equivalen a 1 USD de capacidad</p>
+            <p className="text-sm tabular-nums text-muted-foreground">{enUsd(e.mes)} · valor de partida, puede cambiar</p>
             {e.conceptos.length === 0
               ? <p className="mt-4 text-sm text-muted-foreground">Sube algún control para ver su coste.</p>
               : (
