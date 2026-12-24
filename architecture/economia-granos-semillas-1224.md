@@ -59,6 +59,27 @@ Los gastos fijos se reparten por tiempo de barra; la prueba válida es el mes en
 - Tarifas de `src/lib/servidores-starseed/tarifas.ts` que no cubren su coste: GPU de 24 GB (90, hacen falta 135), GPU de 80 GB
   (300, hacen falta 438) y procesador si es dedicado (1,5, hacen falta 4,82). La salida de datos está 12 veces por encima (2 frente a 0,16).
 
+## Niveles para elegir (`niveles.ts`, sin aprobar)
+
+Pedido de Maggasukha (24-12): revisar cuánta capacidad de servidor dan las Semillas de quien toma 1 o 2 bebidas al día.
+Cada nivel cambia a la vez el respaldo del Grano y las tarifas. Cuentas con la carta de ejemplo, 3.000 bebidas al mes y tope de 500 Semillas.
+
+| | Generoso (primera propuesta) | Equilibrado (recomendado) | Prudente |
+|---|---|---|---|
+| Respaldo, colchón y ventaja | 25, 15 y 20 % | 12,5, 15 y 10 % | 7,5, 15 y 0 % |
+| Mantenimiento y ampliación en la tarifa | 8 y 7 % | 10 y 20 % | 10 y 30 % |
+| Semillas por bebida media | 21,5 | 9,8 | 5,4 |
+| Semillas al mes con 1 y con 2 al día | 500 y 500 (tope) | 295 y 500 (tope) | 161 y 322 |
+| Horas de servidor pequeño (1 procesador compartido y 2 GB) | 455 y 455 | 84 y 143 | 35 y 70 |
+| Horas de servidor dedicado (2 procesadores y 8 GB) | 25 y 25 | 6,9 y 11,7 | 3,1 y 6,2 |
+| Horas de GPU de 24 GB | 3,7 y 3,7 | 1,7 y 2,9 | 0,7 y 1,5 |
+| Queda al Café al mes | 3,9 % | 6,2 % | 7,1 % |
+| Subida de carta para que quede el 12 % | 15,4 % | 11,0 % | 9,3 % |
+
+- **Regla:** si la ventaja no supera el colchón, el dinero apartado paga la tarifa entera, con mantenimiento y ampliación. En Generoso no llega.
+- Un servidor contratado entero se paga también parado: Equilibrado y Prudente cuentan que solo se usa el 30 % (Generoso, el 50 %).
+- Ni sin Granos queda el 12 % con la carta de ejemplo (queda el 8,5 %): los niveles no sustituyen a revisar precios o ventas.
+
 ## Límites de uso
 
 - Granos y Semillas solo pagan cosas de StarSeed y de afiliados con contrato, y nunca se convierten en dinero. Referencias:
