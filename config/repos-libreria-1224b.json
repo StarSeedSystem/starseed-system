@@ -1,0 +1,151 @@
+{
+  "ola": "Ola VPN1224B · VPN de todo el aparato sin apps externas",
+  "fecha": "2026-12-24",
+  "principio": "La VPN de todo el aparato funciona con lo que va dentro de StarSeed OS (Maggasukha, 24-12: «no debería de ser necesario instalar apps externas»). Mismo contrato de fichas que las tandas 1025–1224.",
+  "decisiones": [
+    "Viene preinstalada en la app y no como componente que se descarga: Android no deja añadir código nativo después de instalar, y en Mac y Windows ocupa menos de 10 MB.",
+    "En Linux no se añade nada: la lleva NetworkManager, que ya está en el sistema.",
+    "La app de WireGuard sigue sirviendo para los aparatos sin StarSeed OS: el archivo y el código QR no se quitan.",
+    "Las licencias completas van en public/vpn-aparato/LICENCIAS.txt."
+  ],
+  "licencias_verificadas": {
+    "WireGuard/wireguard-android": "Apache-2.0 (archivo de licencia de la versión 1.0.20260102, leído el 2026-12-24)",
+    "WireGuard/wireguard-windows": "MIT (archivo de licencia de la versión v1.1.1, leído el 2026-12-24)",
+    "cloudflare/boringtun": "BSD-3-Clause (archivo de licencia de la versión boringtun-0.7.1, leído el 2026-12-24)"
+  },
+  "paquetes": [
+    {
+      "id": "lib-wireguard-android",
+      "repo": "WireGuard/wireguard-android",
+      "nombre": "WireGuard para Android",
+      "titulo": "El túnel de la VPN de todo el aparato en Android",
+      "kind": "tool",
+      "icono": "ShieldCheck",
+      "grupo": "red",
+      "canal": "tags",
+      "patron_tag": "^1\\.0\\.\\d{8}$",
+      "licencia": "Apache-2.0",
+      "version_actual": "1.0.20260102",
+      "fecha_version": "2026-01-02",
+      "estado": "activo",
+      "actividad": "Repo leído el 2026-12-24 · 1.0.20260102 (2026-01-02) · Apache-2.0",
+      "area": [
+        "vpn",
+        "red",
+        "seguridad",
+        "libreria"
+      ],
+      "efecto": "HERRAMIENTA-AGENTE",
+      "preinstalar": "manual",
+      "claude": false,
+      "gratis": true,
+      "gratis_motivo": "Código libre (Apache-2.0).",
+      "corre_aqui": true,
+      "que_es": "Biblioteca oficial de WireGuard para poner una VPN en Android desde otra app. GitHub: https://github.com/WireGuard/wireguard-android",
+      "nota": "Es el motor de «VPN de todo el aparato» en Android: no hace falta instalar la app de WireGuard. Se usa su biblioteca «tunnel», sin las dos herramientas para superusuario.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace: esta pieza va dentro de la app instalada de StarSeed OS a partir de la primera versión que la incluya. Android 8 o posterior. La primera vez, Android pregunta si dejas que StarSeed OS cree la VPN.",
+      "requisitos": {
+        "so": [
+          "Android"
+        ],
+        "arquitecturas": [
+          "arm64",
+          "armv7",
+          "x86_64"
+        ],
+        "ram_gb": null,
+        "vram_gb": null,
+        "fuente": "Código y licencia del repo, y su compilación propia."
+      }
+    },
+    {
+      "id": "lib-wireguard-windows",
+      "repo": "WireGuard/wireguard-windows",
+      "nombre": "WireGuard para Windows",
+      "titulo": "El túnel de la VPN de todo el aparato en Windows",
+      "kind": "tool",
+      "icono": "ShieldCheck",
+      "grupo": "red",
+      "canal": "tags",
+      "patron_tag": "^v\\d+\\.\\d+(\\.\\d+)?$",
+      "licencia": "MIT",
+      "version_actual": "v1.1.1",
+      "fecha_version": "2026-09-20",
+      "estado": "activo",
+      "actividad": "Repo leído el 2026-12-24 · v1.1.1 (2026-09-20) · MIT",
+      "area": [
+        "vpn",
+        "red",
+        "seguridad",
+        "libreria"
+      ],
+      "efecto": "HERRAMIENTA-AGENTE",
+      "preinstalar": "manual",
+      "claude": false,
+      "gratis": true,
+      "gratis_motivo": "Código libre (MIT).",
+      "corre_aqui": true,
+      "que_es": "Código oficial de WireGuard para Windows, con una biblioteca pensada para ir dentro de otras apps. GitHub: https://github.com/WireGuard/wireguard-windows",
+      "nota": "Es el motor de «VPN de todo el aparato» en Windows: no hace falta instalar WireGuard. Se compila desde su código y va junto al archivo oficial firmado de WireGuardNT, que tiene su propia licencia.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace: esta pieza va dentro de la app instalada de StarSeed OS a partir de la primera versión que la incluya. Windows 10 u 11 de 64 bits. Al ponerla y al quitarla, Windows pide permiso de administrador.",
+      "requisitos": {
+        "so": [
+          "Windows"
+        ],
+        "arquitecturas": [
+          "x86_64"
+        ],
+        "ram_gb": null,
+        "vram_gb": null,
+        "fuente": "Código y licencia del repo, y su compilación propia."
+      }
+    },
+    {
+      "id": "lib-cloudflare-boringtun",
+      "repo": "cloudflare/boringtun",
+      "nombre": "boringtun",
+      "titulo": "WireGuard escrito en Rust, para la VPN del Mac y la de dentro de StarSeed OS",
+      "kind": "tool",
+      "icono": "ShieldCheck",
+      "grupo": "red",
+      "canal": "tags",
+      "patron_tag": "^boringtun-\\d+\\.\\d+\\.\\d+$",
+      "licencia": "BSD-3-Clause",
+      "version_actual": "boringtun-0.7.1",
+      "fecha_version": "2026-05-01",
+      "estado": "activo",
+      "actividad": "Repo leído el 2026-12-24 · boringtun-0.7.1 (2026-05-01) · BSD-3-Clause",
+      "area": [
+        "vpn",
+        "red",
+        "seguridad",
+        "libreria"
+      ],
+      "efecto": "HERRAMIENTA-AGENTE",
+      "preinstalar": "manual",
+      "claude": false,
+      "gratis": true,
+      "gratis_motivo": "Código libre (BSD-3-Clause).",
+      "corre_aqui": true,
+      "que_es": "El protocolo de WireGuard como biblioteca, hecho por Cloudflare. GitHub: https://github.com/cloudflare/boringtun",
+      "nota": "Mueve dos cosas: la VPN de dentro de StarSeed OS en todos los sistemas y «VPN de todo el aparato» en el Mac, sin instalar nada más.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace: esta pieza va dentro de la app instalada de StarSeed OS a partir de la primera versión que la incluya. En el Mac, encender la VPN de todo el aparato pide la contraseña del Mac. En iPhone y iPad solo Apple da el permiso para hacerlo, con cuenta de pago: ahí todavía no se puede.",
+      "requisitos": {
+        "so": [
+          "macOS",
+          "Windows",
+          "Linux",
+          "Android",
+          "Navegador con WebAssembly"
+        ],
+        "arquitecturas": [
+          "arm64",
+          "x86_64"
+        ],
+        "ram_gb": null,
+        "vram_gb": null,
+        "fuente": "Código y licencia del repo, y su compilación propia."
+      }
+    }
+  ]
+}

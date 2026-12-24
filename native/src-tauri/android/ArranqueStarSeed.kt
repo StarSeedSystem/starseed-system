@@ -367,6 +367,9 @@ object Vigia : Application.ActivityLifecycleCallbacks {
             "datos-segundo-plano" -> if (sdk >= 24) Intent(Settings.ACTION_IGNORE_BACKGROUND_DATA_RESTRICTIONS_SETTINGS, paquete) else null
             "sin-pausa" -> if (sdk >= 30) Intent(Intent.ACTION_AUTO_REVOKE_PERMISSIONS, paquete) else null
             "alarmas" -> if (sdk >= 31) Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, paquete) else null
+            // (VPN1224B) El aviso de Android para la VPN, y la pantalla donde se deja «siempre activa».
+            "vpn" -> { try { android.net.VpnService.prepare(a)?.let { a.startActivityForResult(it, 47151) } } catch (e: Exception) {}; return }
+            "vpn-ajustes" -> if (sdk >= 24) Intent(Settings.ACTION_VPN_SETTINGS) else null
             else -> null
         }
         if (intento == null) {

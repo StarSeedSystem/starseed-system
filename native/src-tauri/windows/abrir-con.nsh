@@ -8,3 +8,15 @@
     DeleteRegKey HKCU "Software\Classes\Applications\${MAINBINARYNAME}.exe"
   !endif
 !macroend
+
+; (VPN1224B) Quita la VPN de todo el aparato: su servicio y su carpeta, que lleva una clave. Solo al desinstalar de verdad: al
+; actualizar se queda puesta. Va antes de borrar los archivos porque lo hace el propio programa de la VPN.
+!macro NSIS_HOOK_PREUNINSTALL
+  !if "${BUNDLEID}" == "app.starseed.os"
+    ${If} $UpdateMode <> 1
+    ${AndIf} ${FileExists} "$INSTDIR\starseed-vpn.exe"
+      nsExec::Exec '"$INSTDIR\starseed-vpn.exe" raiz-quitar'
+      Pop $0
+    ${EndIf}
+  !endif
+!macroend

@@ -63,7 +63,7 @@ pub fn panel(plataforma: &str, id: &str) -> Option<&'static str> {
 }
 
 /// Pantallas de Android que Kotlin sabe abrir con `panel:<id>` (ArranqueStarSeed.kt › abrirPanel).
-pub const PANELES_ANDROID: [&str; 16] = [
+pub const PANELES_ANDROID: [&str; 18] = [
     "accesibilidad", "superposicion", "no-molestar", "escribir-ajustes", "todos-archivos", "notificaciones", "bateria", "app",
     // FAC1116: «instalar» y «llamadas» tienen su pantalla propia; «ajustes-restringidos» es la ficha de la app (el ajuste vive en su menú ⋮).
     "instalar", "llamadas", "ajustes-restringidos",
@@ -71,6 +71,8 @@ pub const PANELES_ANDROID: [&str; 16] = [
     "compartir-wifi", "vincular-bluetooth",
     // PIN1224A: lo que mantiene viva la malla con la app en segundo plano.
     "datos-segundo-plano", "sin-pausa", "alarmas",
+    // VPN1224B: el aviso de Android para la VPN, y la pantalla donde se deja «siempre activa».
+    "vpn", "vpn-ajustes",
 ];
 
 /// La acción que se escribe en `peticion.json` para abrir una pantalla de Android. Pura.
@@ -173,12 +175,12 @@ fn comunes(m: &mut BTreeMap<String, String>) {
 }
 
 fn paneles_de(plataforma: &str) -> Vec<String> {
-    const IDS: [&str; 28] = [
+    const IDS: [&str; 30] = [
         "accesibilidad", "pantalla", "monitor-entrada", "automatizacion", "disco-completo", "bluetooth", "microfono",
         "camara", "ubicacion-wifi", "red-local", "notificaciones", "arranque", "superposicion", "no-molestar",
         "escribir-ajustes", "todos-archivos", "bateria", "app", "instalar", "ubicacion",
         "carpetas", "llamadas", "ajustes-restringidos", "compartir-wifi", "vincular-bluetooth",
-        "datos-segundo-plano", "sin-pausa", "alarmas",
+        "datos-segundo-plano", "sin-pausa", "alarmas", "vpn", "vpn-ajustes",
     ];
     IDS.iter().filter(|id| panel(plataforma, id).is_some()).map(|s| s.to_string()).collect()
 }
@@ -395,6 +397,8 @@ fn linux_estado() -> EstadoLinux {
 #[tauri::command]
 pub fn permisos_sistema_estado() -> EstadoPermisosSistema {
     let plataforma = std::env::consts::OS.to_string();
+    #[allow(unused_mut)]
+    let mut paneles = paneles_de(&plataforma);
     let mut estados = BTreeMap::new();
     comunes(&mut estados);
     #[allow(unused_mut)]
@@ -407,6 +411,11 @@ pub fn permisos_sistema_estado() -> EstadoPermisosSistema {
     {
         let servicio = crate::android::dir_datos().and_then(|d| crate::android::leer_servicio(&d));
         estados.extend(estados_android(servicio.as_ref()));
+        // VPN1224B: solo se ofrece si este APK trae la VPN del aparato.
+        match crate::vpn_aparato::estado_android().filter(|e| e.disponible) {
+            Some(e) => estados.extend(e.permiso.map(|p| ("vpn".to_string(), p))),
+            None => paneles.retain(|p| !p.starts_with("vpn")),
+        }
     }
     #[cfg(target_os = "linux")]
     {
@@ -427,7 +436,7 @@ pub fn permisos_sistema_estado() -> EstadoPermisosSistema {
         estados.insert("pantalla".into(), "no-aplica".into());
         estados.insert("accesibilidad".into(), "no-aplica".into());
     }
-    EstadoPermisosSistema { version: VERSION_PERMISOS_SISTEMA, paneles: paneles_de(&plataforma), plataforma, sesion, estados, linux }
+    EstadoPermisosSistema { version: VERSION_PERMISOS_SISTEMA, paneles, plataforma, sesion, estados, linux }
 }
 
 /// Enseña el aviso del PROPIO sistema para `id` (solo los de `AVISOS_MACOS`). Devuelve si ya estaba concedido.
