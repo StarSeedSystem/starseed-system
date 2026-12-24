@@ -206,7 +206,8 @@ async function principal(): Promise<void> {
     puenteProxy: null,
     yo: `neurona-de-prueba-${N}`,
     transporte: { yo: () => `neurona-de-prueba-${N}`, vecinos: () => [], enviar: async () => false, alRecibir: () => () => undefined },
-    sonda: async () => ({ conInternet: salida, latenciaMs: salida ? 20 : null }),
+    // Lo que tarda de verdad, medido como en la app: con un número inventado, el límite vivo (INT1222-X) cree que siempre hay cola.
+    sonda: async () => ({ conInternet: salida, latenciaMs: salida ? ((await (await fetch(base + "sonda", { method: "POST", headers: { "content-type": "application/json" }, body: '{"host":"1.1.1.1","port":443}' })).json()) as { ms: number | null }).ms : null }),
     publico: async (nec) => {
       const v = crearVinculoVivo(nec, {
         llamar: (async (c: string, a?: Record<string, unknown>) => {

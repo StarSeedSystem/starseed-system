@@ -31,11 +31,32 @@ propio = malla = min(parte, límite escrito a mano)
 ```
 
 - La gama sale de la memoria y los núcleos. Con dato desconocido se toma la gama baja.
-- Batería baja sin cargar: la malla queda en 0 y se dice por qué. Por debajo del doble de la reserva, la mitad.
+- Por debajo del 60 % de batería y sin cargar, la mitad. Por debajo del 30 %, no ofrece nada y tampoco se anuncia como
+  salida, pero su dueño sigue usando la malla a esa mitad: es la única excepción a la regla del mismo número (INT1222-Y).
 - Relevo que recibe y emite por la **misma radio**: cada byte ocupa el aire dos veces, así que su capacidad útil es la
   mitad (la app aún no detecta sola este caso).
 - LoRa y NFC no llevan internet: transportan señalización, texto y localización. Su límite de internet es 0.
 - `ritmo.ts` aplica el límite de verdad: una fila por antena y sentido, que hace esperar los bytes que sobran.
+
+### El límite se mueve solo: primero la casa (INT1222-X)
+
+`src/lib/malla/internet-gratuito/capacidad-viva.ts`
+
+La capacidad de cada antena se aprende con lo que ya pasa por ella, sin pruebas de velocidad que gasten internet. Es la
+misma idea que en el nodo que emite Wi-Fi (INT1222-T), ahora dentro de la app.
+
+- **Mientras pasa internet de la malla** se mira cada 3 s cuánto tarda en contestar internet: tres conexiones al servidor
+  de siempre y cuenta la más rápida. Sin tráfico no se mide nada.
+- **Hay sitio:** el límite está lleno y todo contesta como de costumbre. La capacidad sube un 25 %.
+- **Alguien necesita la conexión:** contesta 40 ms más tarde que de costumbre dos veces seguidas. Baja a la mitad, y otra
+  vez si sigue. Nunca llega a cero.
+- **El aparato va justo:** los relojes de la página llegan medio segundo tarde. También baja.
+- **No vuelve a llenar la conexión:** tras una bajada se queda un 20 % por debajo de ese punto durante 10 minutos.
+- **«De costumbre»** es la respuesta más rápida de los últimos 10 minutos. Al cambiar de red se olvida todo.
+- **Sin internet propio** no hay retraso que mirar: sube si la antena llena el límite, y la ventana del túnel ya frena
+  cuando la cola crece.
+- **Lo demás sigue mandando:** el mismo límite para lo propio y para la malla, el tope escrito a mano, la batería y los
+  datos limitados.
 
 ### Que cada quien reciba lo justo (INT1222-D)
 
@@ -420,6 +441,8 @@ Por eso **el Wi-Fi abierto lo levantan nodos y routers**, y los teléfonos y ord
 | Reparto justo entre neuronas y peso por lo aportado (INT1222-D, §2) | Hecho; medido en tres aparatos con la app (§9): entre un 2 y un 14 % de diferencia |
 | Navegar por varias neuronas a la vez (INT1222-G, §2.6) | Hecho; medido con dos aparatos con la app a la vez y, sin ella: páginas enteras por dos neuronas y, al apagar una, las siguientes salen por la otra |
 | Un archivo grande a trozos por varias neuronas (INT1222-K, §2.6) | Hecho, con pruebas; medido sin la app entre la Mac y la Maggabox por el Wi-Fi de casa (§9), **sin medir con la app instalada**. No pide versión nueva: `puerta.cjs` llega con la capa del servidor local |
+| El límite de cada antena se mueve solo y cede ante la casa (INT1222-X, §2) | Hecho, con pruebas; medido sin la app entre la Mac y la Maggabox (§9), **sin medir con la app instalada**. Solo web |
+| Con la batería baja no se anuncia ni ofrece, y sigue usando la malla (INT1222-Y, §2) | Hecho, con pruebas; **sin ver en un aparato**. Solo web |
 | Tarjeta «Internet gratuito» en Conexiones › Internet | Hecha |
 | Portal y nodo Linux | Hecho; probado en red simulada con dos nodos y dos aparatos (`prueba-red-simulada.sh`) y, el 22-12, con la antena de la Maggabox y una tableta |
 | Caminar entre nodos sin cortes: misma dirección, llamadas y descargas siguen (INT1222-H, §3) | Hecho; probado en red simulada con tres nodos, cada uno con su salida, **sin probar con antenas reales** |
@@ -457,8 +480,6 @@ Siguiente, por orden:
 
 - **INT1222-A** · encender el Wi-Fi abierto en un nodo real y pasar el guion del §9.
 - **INT1222-F** · portal dentro del propio router OpenWrt, sin nodo al lado.
-- **INT1222-X** · medir la capacidad real de cada antena. Hoy todo Wi-Fi cuenta como 20 Mb/s y, sin saber la memoria del
-  aparato, el límite se queda en 4 Mb/s aunque el Wi-Fi dé mucho más.
 
 ## 9. Guion de prueba en aparatos
 
@@ -546,6 +567,21 @@ un archivo público de 10 MB. El Wi-Fi entre las dos daba en bruto unos 4 Mb/s, 
 | 1 (la Maggabox) | 1.500 kb/s | 1.105 kb/s |
 | 2 | 1.500 kb/s | 2.283 kb/s |
 | 2, y la Maggabox se apaga a mitad | 1.500 kb/s | 1.566 kb/s; el archivo llegó entero |
+
+El límite vivo (INT1222-X), el 24-12, sin tope a mano. En una sola máquina, una vecina dio 60 MB a 15 Mb/s de media (con
+el límite fijo de antes, 4). Por el Wi-Fi de casa, la Maggabox da internet a la Mac sin parar y «la casa» (otra descarga en
+la propia Maggabox) baja a turnos de 20 s, con la malla en marcha y parada:
+
+| Límite de la Maggabox | La casa con la malla | La casa sola | Cómo se movió |
+|---|---|---|---|
+| Vivo | 5,8 Mb/s | 6,6 Mb/s | De 4.000 a 2.000, 1.000 y 500 kb/s mientras la casa bajaba |
+| Fijo, como antes | 6,8 Mb/s | 8,5 Mb/s | Siempre 4.000 kb/s |
+
+Son medias de tres turnos, con otra prueba usando el mismo Wi-Fi y turnos de 4,5 a 9,4 Mb/s: enseñan que el límite cede, no
+cuánto gana la casa. En otra ronda, con la casa bajando solo 40 s, cayó a la mitad a los 12 s y volvió a subir hasta 3.125.
+La malla pesa más de lo que dice su límite porque la Maggabox recibe y reenvía por la misma antena.
+
+- El retraso de partida se mide de verdad. Con uno inventado de 20 ms, la primera ronda no pasó de 500 kb/s.
 
 ### En las apps instaladas (22-12, versión 0.6.1-prueba.91)
 
