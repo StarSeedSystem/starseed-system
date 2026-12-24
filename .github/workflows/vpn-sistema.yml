@@ -66,9 +66,9 @@ jobs:
         with:
           workspaces: native/vpn-sistema
       - name: Pruebas del motor (como administrador abre un túnel de verdad)
-        run: |
-          cargo test --locked --manifest-path native/vpn-sistema/Cargo.toml --no-run
-          sudo -E env "PATH=$PATH" cargo test --locked --manifest-path native/vpn-sistema/Cargo.toml
+        env:
+          CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER: sudo
+        run: cargo test --locked --manifest-path native/vpn-sistema/Cargo.toml
       - name: Sistema
         run: sudo apt-get update -qq && sudo apt-get install -y -qq network-manager nsis
       - name: El gancho del desinstalador de Windows compila
@@ -108,7 +108,10 @@ jobs:
       - name: El servidor de prueba
         run: cargo build --locked --example servidor_prueba --manifest-path native/vpn-sistema/Cargo.toml
       - name: Emulador
+        env:
+          ANDROID_AVD_HOME: ${{ runner.temp }}/avd
         run: |
+          mkdir -p "$ANDROID_AVD_HOME"
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           SDK="$ANDROID_HOME/cmdline-tools/latest/bin"

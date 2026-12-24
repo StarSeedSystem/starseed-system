@@ -11,6 +11,7 @@
 import { execFileSync, spawn } from "node:child_process";
 import { lookup } from "node:dns/promises";
 import fs from "node:fs";
+import { connect } from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -30,6 +31,10 @@ const admin = (...a) => JSON.parse(MAC ? correr("sudo", [BIN, ...a]) : correr(BI
 const ping = (ip) => intenta(() => correr("ping", MAC ? ["-c", "1", "-t", "3", ip] : ["-n", "1", "-w", "3000", ip])) !== null;
 /** Un nombre nuevo cada vez: ninguna respuesta puede salir de una memoria. */
 const nombre = async () => (await lookup(`p${Date.now()}.starseed.test`, 4).catch(() => null))?.address ?? null;
+const llega = (ip, puerto) => new Promise((r) => {
+  const s = connect({ host: ip, port: puerto, timeout: 8_000 }, () => { s.destroy(); r(true); });
+  s.once("error", () => r(false)).once("timeout", () => { s.destroy(); r(false); });
+});
 const rutas = () =>
   MAC
     ? correr("netstat", ["-rn", "-f", "inet"]).split("\n").filter((l) => /^(default|0\/1|128\.0\/1)\s/.test(l)).map((l) => l.trim().split(/\s+/).slice(0, 4).join(" ")).join("\n")
@@ -95,7 +100,8 @@ function diagnostico() {
 }
 
 await vuelta("Solo una red", "10.99.0.0/24", async () => {
-  comprobar("lo demás sigue por fuera", (await fetch("https://api.github.com/zen").catch(() => null))?.ok === true);
+  // Por dirección y no por nombre: los nombres los contesta el DNS de la VPN también cuando solo lleva una red.
+  comprobar("lo demás sigue por fuera", await llega("1.1.1.1", 443));
 });
 
 await vuelta("Todo el aparato", "0.0.0.0/0", async () => {
