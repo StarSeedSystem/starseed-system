@@ -1,17 +1,17 @@
 //! (CTL1119C) El ritmo de la pantalla de control, del lado del aparato. Lógica PURA, sin E/S ni reloj: la usan
 //! macOS, Linux y Android (cada uno mide su captura y pasa el retardo que devuelve el receptor, CTL1119B).
 //!
-//! Objetivo: 15 cuadros/s en red local. Se baja de nivel cuando capturar+codificar o el retardo no caben en ese
+//! Objetivo: hasta 30 cuadros/s si capturar y codificar cuesta poco, y 15 en un equipo más justo (CTL1224A). Se baja de nivel cuando capturar+codificar o el retardo no caben en ese
 //! presupuesto, y se sube solo tras muchas muestras buenas (histéresis: subir cuesta más que bajar, para no oscilar).
 //! No se mide «fps» a secas: con la pantalla quieta no hay cuadros nuevos y eso no es un enlace lento.
 //! También decide la vía de captura en Linux y detecta si un cuadro es igual al anterior por bloques.
 
-/// Objetivo de cuadros por segundo en red local.
+/// Cuadros por segundo que se piden también a un equipo justo.
 pub const OBJETIVO_FPS: u32 = 15;
 /// Presupuesto de un cuadro completo a 15 fps.
 pub const PERIODO_OBJETIVO_MS: u64 = 1000 / OBJETIVO_FPS as u64;
-/// Suelo y techo del intervalo entre capturas (nunca menos de 40 ms ni más de 250).
-pub const PERIODO_MIN_MS: u64 = 40;
+/// Suelo y techo del intervalo entre capturas (30 cuadros/s como mucho, 4 como poco).
+pub const PERIODO_MIN_MS: u64 = 33;
 pub const PERIODO_MAX_MS: u64 = 250;
 /// De mejor a peor: lado mayor y calidad JPEG. Incluye 1280/960/720/540/400.
 pub const NIVELES: [(u32, u8); 9] = [
@@ -25,17 +25,14 @@ pub const RETARDO_BUENO_MS: u64 = 40;
 /// Muestras seguidas para bajar y para volver a subir.
 pub const MUESTRAS_PARA_BAJAR: u32 = 6;
 pub const MUESTRAS_PARA_SUBIR: u32 = 24;
-/// Peticiones espaciadas ≥450 ms indican consumo por malla (≤2 cuadros/s): no penalizan el nivel local.
-pub const UMBRAL_MALLA_ENTREGA_MS: u64 = 450;
+/// Un cuadro que esperó más que esto no habla de un enlace lento: la página estaba parada o nadie miraba.
+pub const ESPERA_SIN_LECTOR_MS: u64 = 450;
 
-/// Calcula el retardo del receptor (ms) para alimentar `Ritmo::muestra`.
-pub fn retardo_para_ritmo(hubo_entrega_previa: bool, intervalo_ms: u64, atraso_cuadros: u32, periodo_ms: u64) -> u64 {
-    if !hubo_entrega_previa || intervalo_ms >= UMBRAL_MALLA_ENTREGA_MS {
-        return 0;
-    }
-    let por_reloj = intervalo_ms.saturating_sub(periodo_ms);
-    let por_cola = u64::from(atraso_cuadros).saturating_mul(periodo_ms);
-    por_reloj.max(por_cola).min(1000)
+/// Retardo del receptor (ms) para `Ritmo::muestra`: cuánto esperó, ya listo, el primer cuadro que aún no se había llevado.
+/// (CTL1224A) Antes se medía el tiempo entre entregas y una pantalla quieta contaba como lentitud: escribir una letra de vez
+/// en cuando bajaba la imagen hasta 400 px.
+pub fn retardo_de_espera(espera_ms: u64) -> u64 {
+    if espera_ms >= ESPERA_SIN_LECTOR_MS { 0 } else { espera_ms }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -70,9 +67,10 @@ impl Ritmo {
         Nivel { lado, calidad }
     }
 
-    /// Intervalo entre capturas: el objetivo, o lo que de verdad cuesta el cuadro si es más lento.
+    /// Intervalo entre capturas: hasta 30 por segundo mientras el trabajo ocupe como mucho la mitad del tiempo; un equipo más
+    /// justo se queda en el objetivo, o en lo que de verdad cuesta el cuadro si es más lento.
     pub fn periodo_ms(&self, trabajo_ms: u64) -> u64 {
-        trabajo_ms.max(PERIODO_OBJETIVO_MS).clamp(PERIODO_MIN_MS, PERIODO_MAX_MS)
+        trabajo_ms.saturating_mul(2).min(PERIODO_OBJETIVO_MS).max(trabajo_ms).clamp(PERIODO_MIN_MS, PERIODO_MAX_MS)
     }
 
     /// Una muestra medida (captura+codificación y retardo del receptor) → nivel siguiente, si toca cambiarlo.
@@ -117,25 +115,55 @@ pub fn nivel_mas_cercano(lado: u32, calidad: u8) -> usize {
     mejor
 }
 
-/// Huella rápida por bloques: muestrea 8×8 puntos (centro de cada bloque), no recorre la pantalla entera.
-/// En RGB/RGBA cuantiza a 5 bits para no considerar «cambio» un ruido de 1–2 niveles. `None` si no hay datos.
-pub fn huella_bloques(bytes: &[u8], canales: usize, ancho: u32, alto: u32) -> Option<u64> {
-    if canales == 0 || ancho < 8 || alto < 8 || bytes.len() < ancho as usize * alto as usize * canales {
-        return None;
-    }
-    let (w, h) = (ancho as usize, alto as usize);
-    let mut huella = 14_695_981_039_346_656_037u64;
-    for fy in 0..8usize {
-        for fx in 0..8usize {
-            let x = ((fx * 2 + 1) * w / 16).min(w - 1);
-            let y = ((fy * 2 + 1) * h / 16).min(h - 1);
-            let i = (y * w + x) * canales;
-            let v = (u16::from(bytes[i]) + u16::from(bytes[i + 1]) + u16::from(bytes[i + 2])) / 3;
-            huella ^= (u64::from(v >> 3)).wrapping_add((fx as u64) * 31 + (fy as u64) * 131);
-            huella = huella.wrapping_mul(1_099_511_628_211);
+/// Huella de la pantalla ENTERA (BGRA/BGRX, sin mirar el cuarto byte, que en X11 no significa nada). (CTL1224A) Antes se
+/// miraban 64 puntos: lo que cambiaba entre ellos —una letra, un menú pequeño— no se enviaba.
+pub fn huella_completa(bgra: &[u8]) -> u64 {
+    const PRIMO: u64 = 0x9E37_79B9_7F4A_7C15;
+    const SIN_ALFA: u64 = 0x00FF_FFFF_00FF_FFFF;
+    let mut h = [bgra.len() as u64, 1, 2, 3];
+    let mut trozos = bgra.chunks_exact(32);
+    for t in &mut trozos {
+        for (v, p) in h.iter_mut().zip(t.chunks_exact(8)) {
+            let n = u64::from_le_bytes([p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7]]) & SIN_ALFA;
+            *v = (*v ^ n).wrapping_mul(PRIMO).rotate_left(29);
         }
     }
-    Some(huella)
+    for p in trozos.remainder().chunks_exact(4) {
+        h[0] = (h[0] ^ (u64::from(u32::from_le_bytes([p[0], p[1], p[2], p[3]])) & SIN_ALFA)).wrapping_mul(PRIMO).rotate_left(29);
+    }
+    h.iter().fold(0, |a, v| (a ^ v).wrapping_mul(PRIMO).rotate_left(31))
+}
+
+/// Reduce una imagen BGRA haciendo la media de los píxeles que caen en cada uno (el texto pequeño sigue legible). `None` si
+/// faltan bytes o si se pide ampliar.
+pub fn reducir_bgra(raw: &[u8], ancho: u32, alto: u32, w: u32, h: u32) -> Option<Vec<u8>> {
+    let (sw, sh, dw, dh) = (ancho as usize, alto as usize, w as usize, h as usize);
+    if dw == 0 || dh == 0 || dw > sw || dh > sh || raw.len() < sw * sh * 4 {
+        return None;
+    }
+    let cortes: Vec<usize> = (0..=dw).map(|x| x * sw / dw).collect();
+    let mut salida = vec![255u8; dw * dh * 4];
+    let mut sumas = vec![[0u32; 3]; dw];
+    for (y, fila) in salida.chunks_exact_mut(dw * 4).enumerate() {
+        let (y0, y1) = (y * sh / dh, (y + 1) * sh / dh);
+        sumas.fill([0; 3]);
+        for origen in raw[y0 * sw * 4..y1 * sw * 4].chunks_exact(sw * 4) {
+            for (s, c) in sumas.iter_mut().zip(cortes.windows(2)) {
+                for p in origen[c[0] * 4..c[1] * 4].chunks_exact(4) {
+                    s[0] += u32::from(p[0]);
+                    s[1] += u32::from(p[1]);
+                    s[2] += u32::from(p[2]);
+                }
+            }
+        }
+        for ((o, s), c) in fila.chunks_exact_mut(4).zip(&sumas).zip(cortes.windows(2)) {
+            let n = ((c[1] - c[0]) * (y1 - y0)) as u32;
+            o[0] = (s[0] / n) as u8;
+            o[1] = (s[1] / n) as u8;
+            o[2] = (s[2] / n) as u8;
+        }
+    }
+    Some(salida)
 }
 
 /// Lo que el aparato sabe de su sesión gráfica y de lo que trae la AppImage.
@@ -219,7 +247,9 @@ mod pruebas {
         assert_eq!(tras(&mut r, 10, 20, MUESTRAS_PARA_SUBIR - 1), None, "subir es lento");
         let c = tras(&mut r, 10, 20, 1).expect("la muestra que completa la histéresis sube");
         assert_eq!(c, Cambio::Sube(r.nivel()));
-        assert_eq!(r.periodo_ms(10), PERIODO_OBJETIVO_MS);
+        assert_eq!(r.periodo_ms(10), PERIODO_MIN_MS, "con el trabajo hecho en 10 ms caben 30 por segundo");
+        assert_eq!(r.periodo_ms(25), 50, "a media carga, 20 por segundo");
+        assert_eq!(r.periodo_ms(45), PERIODO_OBJETIVO_MS, "un equipo justo se queda en 15");
     }
 
     #[test]
@@ -232,32 +262,39 @@ mod pruebas {
     }
 
     #[test]
-    fn ctl1119c_la_huella_ignora_ruido_de_un_nivel_pero_ve_un_cambio_y_no_inventa_sin_datos() {
-        let (w, h) = (64u32, 64u32);
-        let base = vec![100u8; (w * h * 3) as usize];
-        let h1 = huella_bloques(&base, 3, w, h).expect("hay datos");
-        let centro = (4 * w as usize + 4) * 3;
-        let mut ruido = base.clone();
-        ruido[centro] = ruido[centro].saturating_add(2);
-        assert_eq!(huella_bloques(&ruido, 3, w, h), Some(h1), "1–2 niveles no son un cambio");
-        let mut negro = base.clone();
-        negro[centro] = 0;
-        negro[centro + 1] = 0;
-        negro[centro + 2] = 0;
-        assert_ne!(huella_bloques(&negro, 3, w, h), Some(h1), "un bloque distinto sí se ve");
-        assert_eq!(huella_bloques(&base, 3, 4, 4), None);
-        assert_eq!(huella_bloques(&[0; 10], 3, 64, 64), None, "bytes de menos no se leen");
+    fn ctl1224a_la_huella_ve_un_solo_pixel_y_no_mira_el_cuarto_byte() {
+        let base = vec![100u8; 63 * 5 * 4]; // tamaño que no es múltiplo del trozo
+        let h = huella_completa(&base);
+        assert_eq!(huella_completa(&base.clone()), h);
+        for pixel in [0usize, 7, 100, 63 * 5 - 1] {
+            let mut otra = base.clone();
+            otra[pixel * 4 + 1] = 101;
+            assert_ne!(huella_completa(&otra), h, "el cambio del píxel {pixel} se tiene que ver");
+            let mut relleno = base.clone();
+            relleno[pixel * 4 + 3] = 7;
+            assert_eq!(huella_completa(&relleno), h, "el cuarto byte no es imagen");
+        }
     }
 
     #[test]
-    fn ctl1119c_modo_malla_espaciado_no_hunde_calidad_local() {
-        // Receptor por malla pidiendo cada ~1000 ms con muchos cuadros capturados entremedias: devuelve 0.
-        assert_eq!(retardo_para_ritmo(false, 0, 0, 66), 0);
-        assert_eq!(retardo_para_ritmo(true, 1000, 15, 66), 0);
-        assert_eq!(retardo_para_ritmo(true, 450, 8, 66), 0);
-        // Receptor fluido un poco lento (120 ms) sí reporta retardo real acotado.
-        assert_eq!(retardo_para_ritmo(true, 120, 0, 66), 54);
-        assert_eq!(retardo_para_ritmo(true, 200, 3, 66), 198);
+    fn ctl1224a_reducir_hace_la_media_y_no_lee_fuera() {
+        let raw = [10, 20, 30, 0, 40, 50, 60, 0, 70, 80, 90, 0, 100, 110, 120, 0];
+        assert_eq!(reducir_bgra(&raw, 2, 2, 1, 1), Some(vec![55, 65, 75, 255]));
+        assert_eq!(reducir_bgra(&raw, 2, 2, 2, 1), Some(vec![40, 50, 60, 255, 70, 80, 90, 255]));
+        // Una proporción que no es entera reparte todos los píxeles sin salirse.
+        assert_eq!(reducir_bgra(&[9u8; 7 * 5 * 4], 7, 5, 3, 2).map(|v| v.len()), Some(3 * 2 * 4));
+        assert_eq!(reducir_bgra(&raw, 2, 2, 4, 4), None);
+        assert_eq!(reducir_bgra(&raw[..8], 2, 2, 1, 1), None);
+    }
+
+    #[test]
+    fn ctl1224a_una_pantalla_quieta_o_sin_lector_no_cuenta_como_enlace_lento() {
+        assert_eq!(retardo_de_espera(3), 3);
+        assert_eq!(retardo_de_espera(120), 120);
+        assert_eq!(retardo_de_espera(2_000), 0);
+        let mut r = Ritmo::nuevo(1280, 60);
+        assert_eq!(tras(&mut r, 10, retardo_de_espera(4), 200), None, "escribir a ratos no baja la imagen");
+        assert_eq!(r.nivel().lado, 1280);
     }
 
     #[test]

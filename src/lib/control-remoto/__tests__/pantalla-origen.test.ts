@@ -249,6 +249,26 @@ describe("cuadros: uno cada vez, nunca en cola", () => {
         expect(pintor.pintados).toHaveLength(0);
         expect(n("control_pantalla_cuadro").length).toBeLessThan(60);
     });
+    it("CTL1224A: si la app ya esperó al cuadro, se vuelve a pedir sin espaciar; si contesta vacío al momento, se espacia", async () => {
+        for (const [tarda, tope] of [[120, 5], [2, 200]] as const) {
+            const esperas: number[] = [];
+            const d = (origen as unknown as { d: DepsOrigen }).d;
+            const base = d.invocar!;
+            d.invocar = async (c, a) => {
+                if (c === "control_pantalla_cuadro") ahora += tarda;
+                return base(c, a);
+            };
+            d.esperar = (ms) => {
+                esperas.push(ms);
+                return pausa(1);
+            };
+            await origen.ejecutar("pantalla-iniciar", {}, ctx());
+            await hasta(() => esperas.length >= 14);
+            await origen.parar("fin");
+            expect(Math.max(...esperas.slice(0, 14))).toBe(tope);
+            montar();
+        }
+    });
     it("tres cuadros ilegibles seguidos paran la pantalla", async () => {
         cuadros = [cuadro(1, 800, 1280, 45), cuadro(2, 800, 1280, 45), cuadro(3, 800, 1280, 45)];
         await origen.ejecutar("pantalla-iniciar", {}, ctx());

@@ -947,7 +947,7 @@ mod pruebas {
     #[test]
     fn los_argumentos_de_los_comandos_son_los_de_la_tabla_de_la_web() {
         let tabla = include_str!("../../../src/lib/control-remoto/nativo-comandos.ts");
-        let fuentes = [include_str!("control_entrada.rs"), include_str!("control_pantalla.rs")].join("\n");
+        let fuentes = [include_str!("control_entrada.rs"), include_str!("control_pantalla.rs")].join("\n").replace("pub async fn ", "pub fn ");
         let mut vistos = 0;
         for linea in tabla.lines() {
             let l = linea.trim();

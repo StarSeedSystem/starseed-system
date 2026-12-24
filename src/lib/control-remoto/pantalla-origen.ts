@@ -192,6 +192,9 @@ function esObjeto(x: unknown): x is Record<string, unknown> {
 
 const RE_MOTIVO = /^[a-z-]{1,32}$/;
 
+/** CTL1224A: una respuesta vacía que tardó al menos esto ya esperó dentro de la app a que hubiera un cuadro nuevo. */
+export const ESPERA_NATIVA_MS = 80;
+
 export class OrigenPantalla {
     private activas = new Map<string, Activa>();
     /** Captura compartida para todos los controladores simultáneos de este aparato. */
@@ -604,8 +607,15 @@ export class OrigenPantalla {
                     continue;
                 }
                 if (!bytes || bytes.length === 0) {
+                    // CTL1224A: la app nueva ya esperó ella a que hubiera cuadro (hasta 120 ms); se vuelve a pedir enseguida para no
+                    // añadir retraso. Las anteriores contestan vacío al momento: ahí se espacia, no se ocupa de más.
+                    if (this.d.ahora() - tPide >= ESPERA_NATIVA_MS) {
+                        vacios = 0;
+                        await this.d.esperar(5);
+                        continue;
+                    }
                     vacios += 1;
-                    await this.d.esperar(Math.min(200, 20 + vacios * 20)); // sin cuadro nuevo: se adapta, no se ocupa de más
+                    await this.d.esperar(Math.min(200, 20 + vacios * 20));
                     continue;
                 }
                 const h = leerCabeceraCuadro(bytes);
