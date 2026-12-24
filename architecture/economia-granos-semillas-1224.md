@@ -1,0 +1,73 @@
+# Economía de Granos y Semillas (ECO1224)
+
+Contrato de las ecuaciones que convierten gramos en Granos, Granos en Semillas y Semillas en servicios.
+Código: `src/lib/economia/` (módulo puro, sin red ni disco). Estado: ecuaciones y pruebas; **nada conectado
+a la base ni a las pantallas**. No es asesoría legal ni fiscal.
+
+## Acuerdos que respeta
+
+De `architecture/servidores-starseed-semillas-1223.md`: las Semillas no se venden ni se cambian por dinero, las
+compradas no caducan, nunca compran votos, alcance ni reputación, y las ganadas en el Café caducan a los 12 meses y
+tienen tope mensual (500).
+
+## Ecuaciones
+
+| Qué | Ecuación | Función |
+|---|---|---|
+| Valor de la Semilla en USD | `V(t) = 0,01 · Σ peso · cambio(0) / cambio(t)` | `valorSemilla` |
+| Coste del gramo servido | `c = precio por kilo / 1000 / (1 − merma)` | `costeGramo` |
+| Valor de 1 Grano | `g = respaldo · c` | `valorGrano` |
+| Grano a Semillas | `g · (1 + ventaja) / V` | `semillasPorGrano` |
+| Grano A a Grano B | `gA / gB · (1 − diferencial)` | `granoPorGrano` |
+| Ventaja máxima sin pérdida | `1 / parteServicio − 1` | `ventajaMaxima` |
+| Precio de la bebida con IVA | `(ingredientes + envase + fijos + Granos·(1+colchón)) / (1 − comisión·(1+IVA) − crecimiento) · (1+IVA)` | `cuentaBebida` |
+| Resultado del mes | contribución de la mezcla − gastos fijos | `cuentaMes` |
+| Tarifa de un servicio | `coste / ocupación / parteServicio / V` | `tarifaServicio` |
+| Precio de referencia | media con vida media de 3 meses, ±8 % al mes | `referencia` |
+| Cobertura | `min(1, reserva / deuda)` | `factorCobertura` |
+
+`parteServicio = 1 − mantenimiento − reserva − desarrollo − crecimiento − comisión`. 1 gramo servido = 1 Grano de ese
+ingrediente; el agua no da Granos. Un litro se trata como un kilo (leche y avena pesan alrededor de un 3 % más).
+Los gastos fijos se reparten por tiempo de barra; la prueba válida es el mes entero, no una bebida suelta.
+
+## Valores de partida (`parametros.ts`, 23-12-2026)
+
+- Canasta 40 % USD, 30 % EUR, 30 % MXN. 1 USD = 20,045 MXN = 0,9365 EUR ([Frankfurter](https://frankfurter.dev)).
+- Respaldo 25 %, colchón 15 %, ventaja 20 % (máxima 51,7 %), diferencial 1 %, mitad de la reserva en ingrediente ya comprado.
+- Servicios: mantenimiento 8 %, reserva 5 %, desarrollo 10 %, crecimiento 7 %, comisión 4,06 %.
+- **Supuestos que faltan por sustituir:** recetas, carta, ventas y gastos del Café; comisión en España; nodo con GPU propia.
+  Los precios de ingredientes son de menudeo o guía pública, no de las compras del Café.
+
+## Resultados que fijan las pruebas
+
+- México, 3.000 bebidas al mes: queda el 14,3 % de lo vendido sin IVA; equilibrio en 2.288 bebidas. Con respaldo del 100 % hay pérdida.
+- Reserva con los precios reales de 2016 a 2026 (café, cacao, azúcar): nunca por debajo de lo prometido.
+- 2.000 futuros de 60 meses con uso del 15 % mensual: sin colchón falta alguna vez en el 85 % (café) y 88,6 % (cacao);
+  con colchón e ingrediente guardado, 0 %. Con uso lento (3 %), cacao 4,7 %: la cobertura baja el valor para todos.
+- Tarifas de `src/lib/servidores-starseed/tarifas.ts` que no cubren su coste: GPU de 24 GB (90, hacen falta 135), GPU de 80 GB
+  (300, hacen falta 438) y procesador si es dedicado (1,5, hacen falta 4,82). La salida de datos está 12 veces por encima (2 frente a 0,16).
+
+## Límites de uso
+
+- Granos y Semillas solo pagan cosas de StarSeed y de afiliados con contrato, y nunca se convierten en dinero. Referencias:
+  [LRITF art. 24](https://mley.mx/LRITF/articulo/24/) y [MiCA art. 4](https://www.esma.europa.eu/publications-and-data/interactive-single-rulebook/mica/article-4-offers-public-crypto-assets-other).
+- Intercambio entre personas: apagado hasta consultar a un abogado.
+- Ningún agente cambia un valor solo: propone, se simula y lo aprueba una persona.
+
+## Propuesta de datos (sin migración ni aplicar)
+
+- `economia_parametros` (clave, valor, desde, autor, motivo, aprobado_por): un cambio es una fila nueva; se puede volver atrás.
+- `economia_precios` (ingrediente o divisa, fecha, precio, divisa, fuente).
+- `granos_lotes` (persona, ingrediente, cantidad, restante, valor al darse, caduca) y `granos_movimientos` (solo añadir).
+- Escritura solo por funciones del servidor. **Antes de encender los Granos hay que cerrar las políticas `own wallet` y
+  `own ledger`:** hoy son `ALL` para el dueño y dejan escribir el propio saldo.
+
+## Fuentes
+
+- Series: FRED [café](https://fred.stlouisfed.org/series/PCOFFOTMUSDM), [cacao](https://fred.stlouisfed.org/series/PCOCOUSDM),
+  [azúcar](https://fred.stlouisfed.org/series/PSUGAISAUSDM), [MXN](https://fred.stlouisfed.org/series/DEXMXUS), [EUR](https://fred.stlouisfed.org/series/DEXUSEU).
+- Ingredientes: [materia prima](https://lifinegocios.com/materia-prima-de-una-cafeteria-que-necesito-para-iniciar/), [leche](https://www.cronica.com.mx/nacional/2026/08/25/profeco-compara-precios-de-la-leche-encuentra-diferencias-de-hasta-20-pesos-por-litro/),
+  [cacao](https://eledenmx.com/productos/superfoods/cacao-en-polvo-100-natural), [matcha, maca y hongos](https://www.granelvital.mx/).
+- Local: [carta en México](https://cafeteriamos.com/blog/cuanto-cuesta-un-cafe-en-mexico), [gastos fijos](https://www.polotab.com/blog/serie-lanza-tu-cafeteria-2-el-plan-financiero-de-la-inversion-al-punto-de-equilibrio),
+  [España](https://cafedeespecialidad.com.es/articulo/margen-beneficio-cafeteria), [comisiones](https://terminalfintech.com/cuanto-cuesta-aceptar-tarjetas-en-mexico-comisiones-de-todas-las-terminales/).
+- Servidores: [Hetzner](https://docs.hetzner.com/general/infrastructure-and-availability/price-adjustment/), [RunPod](https://www.runpod.io/pricing), [luz](https://www.globalpetrolprices.com/Mexico/electricity_prices/).
