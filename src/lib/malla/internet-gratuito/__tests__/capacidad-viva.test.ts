@@ -178,7 +178,7 @@ describe("capacidad viva de cada antena (INT1222-X)", () => {
     const e = crearEnlaceGratuito({
       ajustes: () => ({ ...GRATUITO_APAGADO, terminos: { version: 1, en: 1 } }),
       declarada: () => false, fisico: () => ({ bateria: null, cargando: true }), conInternet: () => true,
-      almacen: { getItem: () => null, setItem: () => undefined }, antenaDe: () => "wifi", entorno: () => ({}),
+      mbGastados: () => 0, antenaDe: () => "wifi", entorno: () => ({}),
       retraso: async () => 30, ahora: () => t, esperar: (ms) => new Promise((seguir) => void duermen.push({ en: t + ms, seguir })),
     });
     e.anotarRetraso(30);

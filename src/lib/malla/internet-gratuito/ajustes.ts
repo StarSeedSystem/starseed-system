@@ -5,6 +5,7 @@
  */
 
 import type { AjustesPuerta, AjustePublico } from "@/lib/malla/puerta/politica";
+import { CUENTAS } from "./datos-moviles";
 import { ANTENAS, type Antena, type PermisoLimitada } from "./limites-antena";
 
 export const CLAVE_INTERNET_GRATUITO = "starseed.internet-gratuito.v1";
@@ -14,7 +15,7 @@ export const VERSION_TERMINOS = 2;
 export const TERMINOS: readonly string[] = [
   "Mientras esté encendido, este aparato es router de la malla pública: por sus antenas pasan datos cifrados de otras personas.",
   "En cada antena, lo que usas de la malla y lo que ofreces tienen el mismo límite por segundo. Se ajusta solo a la capacidad y a la batería, y puedes bajarlo.",
-  "Si tu conexión no tiene límite de datos, se comparte con la malla. Los datos móviles limitados no se comparten, salvo que escribas tú una velocidad y un tope al día.",
+  "Si tu conexión no tiene límite de datos, se comparte con la malla. Los datos móviles limitados no se comparten, salvo que escribas tú una velocidad y un tope de datos.",
   "Se une sin preguntar a las neuronas de otras cuentas y al Wi-Fi gratuito de StarSeed que tenga cerca. Esa unión solo lleva internet: no ven quién eres ni tus archivos.",
   "Otras personas saldrán a internet por tu conexión. Tu red local y tus aparatos no quedan a su alcance. Comprueba que tu operador permite compartirla.",
   "Puedes apagarlo cuando quieras: dejas de ofrecer y de usar la malla pública a la vez.",
@@ -27,11 +28,13 @@ export interface AjustesGratuito {
   manualKbps: Partial<Record<Antena, number>>;
   /** Permiso escrito a mano para prestar una conexión limitada. `null` = nunca. */
   limitada: PermisoLimitada | null;
+  /** Avisar cuando este aparato empiece a usar datos móviles. */
+  avisarMoviles: boolean;
   /** Capa pública que había antes de encender, para devolverla al apagar. */
   anterior: AjustePublico | null;
 }
 
-export const GRATUITO_APAGADO: AjustesGratuito = { v: 1, terminos: null, manualKbps: {}, limitada: null, anterior: null };
+export const GRATUITO_APAGADO: AjustesGratuito = { v: 1, terminos: null, manualKbps: {}, limitada: null, avisarMoviles: true, anterior: null };
 
 const positivo = (x: unknown, max: number): number | null =>
   typeof x === "number" && Number.isFinite(x) && x > 0 ? Math.min(max, Math.round(x)) : null;
@@ -47,15 +50,19 @@ export function sanearGratuito(crudo: unknown): AjustesGratuito {
     const n = positivo(manual[a], 1_000_000);
     if (n !== null) manualKbps[a] = n;
   }
-  const l = o.limitada as { kbps?: unknown; mbDia?: unknown } | null | undefined;
+  // `mbDia`: así se guardaba cuando el tope solo podía ser al día (hasta INT1222-Z).
+  const l = o.limitada as { [K in keyof PermisoLimitada | "mbDia"]?: unknown } | null | undefined;
   const kbps = positivo(l?.kbps, 1_000_000);
-  const mbDia = positivo(l?.mbDia, 1_000_000);
+  const mb = positivo(l?.mb ?? l?.mbDia, 1_000_000);
   const ant = o.anterior as AjustePublico | null | undefined;
   return {
     v: 1,
     terminos: t && t.version === VERSION_TERMINOS && typeof t.en === "number" ? { version: VERSION_TERMINOS, en: t.en } : null,
     manualKbps,
-    limitada: kbps !== null && mbDia !== null ? { kbps, mbDia } : null,
+    limitada: kbps !== null && mb !== null
+      ? { kbps, mb, cada: l?.cada === "mes" ? "mes" : "dia", cuenta: CUENTAS.find((c) => c === l?.cuenta) ?? "compartido", alLlegar: l?.alLlegar === "apagar" ? "apagar" : "parar" }
+      : null,
+    avisarMoviles: o.avisarMoviles !== false,
     anterior: ant && typeof ant === "object" && ant.topes && typeof ant.ofrecer === "boolean" && typeof ant.usar === "boolean" ? ant : null,
   };
 }

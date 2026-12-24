@@ -81,6 +81,9 @@ describe("Android como puerta · datos móviles (Nunca / Preguntar / Sí con top
     const aj = { ...AJUSTES_PUERTA_POR_DEFECTO, datosMoviles: { modo: "si" as const, bytesDia: 50 * MIB } };
     expect(decidirServir(aj, mia, movil, { bytesHoyGrupo: 0, tunelesGrupo: 0, bytesMovilHoy: 10 * MIB }).veredicto).toBe("permitir");
     expect(decidirServir(aj, mia, movil, { bytesHoyGrupo: 0, tunelesGrupo: 0, bytesMovilHoy: 50 * MIB })).toMatchObject({ veredicto: "denegar", motivo: "tope-movil" });
+    // INT1222-AB: el tope escrito en «Datos móviles» también vale para mis neuronas.
+    expect(decidirServir(aj, mia, movil, { bytesHoyGrupo: 0, tunelesGrupo: 0, topeDatos: true })).toMatchObject({ veredicto: "denegar", motivo: "tope-movil" });
+    expect(decidirServir(aj, mia, buena, { bytesHoyGrupo: 0, tunelesGrupo: 0, topeDatos: true }).veredicto).toBe("permitir");
     // Wi‑Fi no gasta el tope móvil.
     expect(decidirServir(aj, mia, buena, { bytesHoyGrupo: 0, tunelesGrupo: 0, bytesMovilHoy: 999 * MIB }).veredicto).toBe("permitir");
   });

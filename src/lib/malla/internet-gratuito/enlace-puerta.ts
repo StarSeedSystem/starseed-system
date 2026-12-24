@@ -7,14 +7,14 @@ import { clasificarConexion } from "@/lib/malla/internet/conexion-limitada";
 import type { EstadoConexion } from "@/lib/malla/internet/tipos";
 import { gratuitoActivo, type AjustesGratuito } from "./ajustes";
 import { crearCapacidadViva } from "./capacidad-viva";
-import { bateriaBaja, gamaDeAparato, limiteAntena, ofertaInternet, type Antena, type LimiteAntena, type OfertaInternet } from "./limites-antena";
+import { bateriaBaja, gamaDeAparato, limiteAntena, ofertaInternet, type Antena, type LimiteAntena, type OfertaInternet, type PermisoLimitada } from "./limites-antena";
+import type { MedidorDatos } from "./medidor-datos";
 import { crearRepartoPuertas } from "./reparto-puertas";
 import { crearRitmo } from "./ritmo";
 import type { EntradaTabla } from "@/lib/malla/puerta/tabla";
 
 /** A partir de aquí una vecina cuenta como que aporta: pesa el doble cuando varias piden a la vez. */
 const APORTA_BYTES = 1024 * 1024;
-const CLAVE_USO_LIMITADA = "starseed.internet-gratuito.limitada-hoy.v1";
 
 /** Antena de un enlace del transporte universal. Los de radio desconocida cuentan como Wi-Fi. */
 export function antenaDeEnlace(tipoEnlace: string, etiqueta = ""): Antena {
@@ -51,6 +51,10 @@ export interface EnlaceGratuito {
   anotarRetraso(ms: number | null): void;
   /** INT1222-X · Cambió la red: la capacidad aprendida ya no vale. */
   otraRed(): void;
+  /** Esta conexión tiene límite de datos, lo diga el sistema o la persona. */
+  conLimite(): boolean;
+  /** INT1222-AB · Con límite y ya gastado lo que la persona permitió: no se comparte ni con la malla pública ni con nadie. */
+  topeAlcanzado(): boolean;
 }
 
 /** Con menos y sin cargador no se presta internet a otras cuentas. */
@@ -66,8 +70,8 @@ export function crearEnlaceGratuito(deps: {
   /** Lo que dice el sistema de esta conexión: con límite, sin él, o no lo dice. */
   medidaSistema?: () => boolean | null;
   conInternet: () => boolean;
-  /** Cuenta lo prestado hoy por conexión limitada. Guardado: reiniciar la app no devuelve el tope del día. */
-  almacen: Pick<Storage, "getItem" | "setItem">;
+  /** MB gastados en lo que va de día o de mes por conexiones con límite (`medidor-datos.ts`). */
+  mbGastados: MedidorDatos["mb"];
   antenaDe: (vecino: string) => Antena;
   /** INT1222-X · Cuánto tarda en contestar internet ahora, en ms. `null` sin internet propio; `Infinity` si no contestó. */
   retraso?: () => Promise<number | null>;
@@ -78,28 +82,14 @@ export function crearEnlaceGratuito(deps: {
 }): EnlaceGratuito {
   const entorno = deps.entorno ?? leerEntorno;
   const ahora = deps.ahora ?? (() => Date.now());
-  const hoy = (): string => {
-    const d = new Date(ahora());
-    return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
-  };
-  const usadosHoy = (): number => {
-    try {
-      const o = JSON.parse(deps.almacen.getItem(CLAVE_USO_LIMITADA) ?? "null") as { dia?: string; bytes?: number } | null;
-      return o?.dia === hoy() && typeof o.bytes === "number" && o.bytes >= 0 ? o.bytes : 0;
-    } catch {
-      return 0;
-    }
-  };
+  const gastados = (p: PermisoLimitada | null): number => (p ? deps.mbGastados(p.cuenta, p.cada) : 0);
   const conexion = (): EstadoConexion => {
     const e = entorno();
-    const m = deps.medidaSistema?.() ?? null;
-    // Un «sin límite» del sistema no tapa los datos móviles ni el ahorro de datos: ahí manda lo prudente.
-    const nativaMedida = m === false && (e.tipoRed === "cellular" || e.ahorroDatos === true) ? null : m;
-    return clasificarConexion({ declarada: deps.declarada(), declaradaEnDePago: deps.declaradaEnDePago?.(), nativaMedida, tipo: e.tipoRed, saveData: e.ahorroDatos, effectiveType: e.tipoEfectivo }).estado;
+    return clasificarConexion({ declarada: deps.declarada(), declaradaEnDePago: deps.declaradaEnDePago?.(), nativaMedida: deps.medidaSistema?.(), tipo: e.tipoRed, saveData: e.ahorroDatos, effectiveType: e.tipoEfectivo }).estado;
   };
   const oferta = (): OfertaInternet => {
     const a = deps.ajustes();
-    return ofertaInternet({ activo: gratuitoActivo(a), conInternet: deps.conInternet(), bateriaBaja: bateriaBaja({ ...deps.fisico(), bateriaMin: BATERIA_MIN }), conexion: conexion(), permisoLimitada: a.limitada, mbLimitadaHoy: usadosHoy() / 1024 ** 2 });
+    return ofertaInternet({ activo: gratuitoActivo(a), conInternet: deps.conInternet(), bateriaBaja: bateriaBaja({ ...deps.fisico(), bateriaMin: BATERIA_MIN }), conexion: conexion(), permisoLimitada: a.limitada, mbGastados: gastados(a.limitada) });
   };
   const esperar = deps.esperar ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   /** Lo que de verdad puede pasar por esa antena en ese sentido, con el tope de una conexión limitada. */
@@ -146,7 +136,6 @@ export function crearEnlaceGratuito(deps: {
     limites: (antenas = ["cable", "wifi", "bluetooth"]) => antenas.map(limite),
     ritmo: (vecino, lado, bytes, quien = vecino) => {
       if (!gratuitoActivo(deps.ajustes())) return Promise.resolve(true);
-      if (lado === "ofrecido" && oferta().motivo === "limitada-con-permiso") deps.almacen.setItem(CLAVE_USO_LIMITADA, JSON.stringify({ dia: hoy(), bytes: usadosHoy() + bytes }));
       if (lado === "propio") {
         if (!aportado.has(vecino) && aportado.size >= 256) aportado.delete(aportado.keys().next().value as string);
         aportado.set(vecino, (aportado.get(vecino) ?? 0) + bytes);
@@ -156,5 +145,10 @@ export function crearEnlaceGratuito(deps: {
     },
     anotarRetraso: (ms) => viva.anotar(ms),
     otraRed: () => viva.olvidar(),
+    conLimite: () => conexion() === "limitada",
+    topeAlcanzado: () => {
+      const p = deps.ajustes().limitada;
+      return p !== null && gastados(p) >= p.mb && conexion() === "limitada";
+    },
   };
 }

@@ -141,6 +141,10 @@ contadorBanco?: ContadorBanco;
    * pública: mis neuronas y mis grupos no pasan por aquí. Sin esto no hay límite por segundo.
    */
   ritmoPublico?: (vecino: string, lado: "ofrecido" | "propio", bytes: number, quien?: string) => Promise<boolean>;
+  /** INT1222-AB · Bytes que acaban de salir por el internet de esta neurona, sean de quien sean. */
+  alServir?: (bytes: number) => void;
+  /** INT1222-AB · Se gastó lo que la persona permitió de una conexión con límite: se deja de compartir por ella. */
+  topeDatos?: () => boolean;
   /**
    * INT1222-G · Con varias puertas públicas a la vez, elige una de `candidatas` (de mejor a peor) para que no salga todo
    * por la misma. `enUso`: túneles propios que ya van por esa puerta. Sin esto se usa siempre la mejor.
@@ -460,13 +464,15 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
     }
   };
   const usoDe = (g: string): number => (g === "mias" ? uso.mias : g === "publica" ? uso.publica : g.startsWith("g:") ? uso.grupos[g] ?? 0 : uso.otras);
-  const contar = (g: string, n: number, servidoPorPuerta = false): void => {
+  const contar = (g: string, n: number, salePorMiInternet = false): void => {
     rotar();
     if (g === "mias") uso.mias += n;
     else if (g === "publica") uso.publica += n;
     else if (g.startsWith("g:")) uso.grupos[g] = (uso.grupos[g] ?? 0) + n;
     else uso.otras += n;
-    if (servidoPorPuerta && deps.estado().medida) uso.movil += n; // PTA1110B: lo que sale por datos móviles
+    if (!salePorMiInternet) return;
+    if (deps.estado().medida) uso.movil += n; // PTA1110B: lo que sale por datos móviles
+    deps.alServir?.(n);
   };
   const claveCubo = (a: Ambito, g?: string): string => (a === "grupo" && g ? `g:${g}` : a === "grupo" ? "otras" : a);
   const ambitoDe = (e: { vecino: string; anuncio: AnuncioPuerta }, aj: AjustesPuerta) =>
@@ -658,7 +664,7 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
     s.bytes += parte.length;
     s.ultimo = t;
     medir(s, parte.length);
-    if (s.rol !== "cliente") contar(s.grupo, parte.length, s.rol === "puerta");
+    if (s.rol !== "cliente") contar(s.grupo, parte.length, s.rol === "puerta" && s.haciaInternet);
     if (s.rol !== "rele") deps.contadorBanco?.contar(s.ambito, parte.length); // AUD1117: lo que se presta o se usa, por audiencia
     void enviarDat(l, n, parte).then((ok) => {
       if (!ok) cerrar(s, "enlace-caido");
@@ -798,7 +804,7 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
     // INT1222: lo que se RECIBE también gasta antena. En un relé se cuenta al reenviar, en `mandarDatos`.
     if (s.rol !== "rele" && !(await turnoPublico(s, l.vecino, bytes.length))) throw new Error("sin-capacidad");
     if (s.rol === "puerta") {
-      contar(s.grupo, bytes.length, true);
+      contar(s.grupo, bytes.length, s.haciaInternet);
       deps.contadorBanco?.contar(s.ambito, bytes.length); // AUD1117
       s.bytes += bytes.length;
       await s.socket?.escribir(bytes);
@@ -914,7 +920,7 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
     // AUD1117 · Modo banco: la ración del día manda sobre otras cuentas; «mias» nunca se raciona y un relé no gasta la ración.
     if (s.rol === "puerta" && deps.contadorBanco && !deps.contadorBanco.revisar(s.ambito).permitido) return true;
     if (s.publica && deps.estado().prestaPublica === true) return false; // INT1222: su tope de datos limitados es aparte
-    return s.rol === "puerta" && deps.estado().medida && uso.movil >= a.datosMoviles.bytesDia;
+    return s.rol === "puerta" && s.haciaInternet === true && deps.estado().medida && (deps.topeDatos?.() === true || uso.movil >= a.datosMoviles.bytesDia);
   }
 
   function auditar(s: Sesion, resultado: string): void {
@@ -1142,10 +1148,9 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
     let motivoPuerta = "sin-salida";
     if (deps.abrirTcp && !aReleSinCapa) {
       rotar();
-      const movilHoy = uso.movil;
       // Una capa privada no gasta internet ni red medida: se sirve aunque esta neurona no tenga salida a internet.
       const estServir = ev.ok && ev.capa ? { ...deps.estado(), conInternet: true, medida: false } : deps.estado();
-      const dec = decidirServir(aj, sol, estServir, { bytesHoyGrupo: usoDe(grupo), tunelesGrupo: tunelesDe((x) => x.rol === "puerta"), bytesMovilHoy: movilHoy });
+      const dec = decidirServir(aj, sol, estServir, { bytesHoyGrupo: usoDe(grupo), tunelesGrupo: tunelesDe((x) => x.rol === "puerta"), bytesMovilHoy: uso.movil, topeDatos: deps.topeDatos?.() });
       motivoPuerta = dec.motivo;
       let veredicto = dec.veredicto;
       if (veredicto === "preguntar") {

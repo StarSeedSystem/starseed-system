@@ -11,6 +11,7 @@
 
 import type { GestorPuerta, SocketSalida } from "@/lib/malla/puerta/tunel";
 import type { RespaldoFetch } from "@/lib/malla/puerta/fetch-puerta";
+import type { LecturaMoviles } from "@/lib/malla/internet-gratuito/datos-moviles";
 import type { Pedir } from "@/lib/malla/internet-gratuito/descarga-trozos"; // INT1222-K
 import type { Concesion } from "@/lib/malla/puerta/capas"; // PTA1108C
 import { rutaDeSesion, sesionDescargaPara, sesionPruebaPara } from "@/lib/malla/puerta/prueba-internet"; // LAB1220D
@@ -62,15 +63,22 @@ export async function leerIaLocal(post: PostLocal): Promise<number[]> {
   }
 }
 
-/** INT1222-E · ¿Tiene límite de datos la conexión de esta máquina, según su sistema? `null` = no lo dice (o la app es anterior). */
-export async function leerConexionMedida(post: PostLocal): Promise<boolean | null> {
+/** Lo que dice el sistema de la conexión de esta máquina. */
+export interface LecturaConexion {
+  /** INT1222-E · ¿Tiene límite de datos? `null` = no lo dice (o la app es anterior). */
+  medida: boolean | null;
+  /** INT1222-AB · Datos móviles. `null` = no es Android, o la app es anterior. */
+  moviles: LecturaMoviles | null;
+}
+
+export async function leerConexionSistema(post: PostLocal): Promise<LecturaConexion> {
   try {
     const r = await post("conexion", "{}");
-    if (!r.ok) return null;
-    const m = ((await r.json()) as { medida?: unknown }).medida;
-    return typeof m === "boolean" ? m : null;
+    if (!r.ok) return { medida: null, moviles: null };
+    const j = (await r.json()) as { medida?: unknown; moviles?: LecturaMoviles | null };
+    return { medida: typeof j.medida === "boolean" ? j.medida : null, moviles: j.moviles ?? null };
   } catch {
-    return null;
+    return { medida: null, moviles: null };
   }
 }
 

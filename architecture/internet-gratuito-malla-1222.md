@@ -12,7 +12,7 @@ Wi-Fi abierto y gratuito que cualquier aparato puede usar, con o sin StarSeed OS
    aparato por aparato, o una vez para todos los de la cuenta con «Ajustes automáticos» (INT1222-J). Apagarlo apaga las
    dos y devuelve los ajustes que había.
 3. **Datos móviles limitados: no se comparten.** Una conexión limitada no aporta internet salvo que la persona escriba
-   a mano una velocidad y unos MB al día. Una conexión que el sistema no sabe clasificar **no se da por libre**: se
+   a mano una velocidad y un límite de MB, al día o al mes («Datos móviles», abajo). Una conexión que el sistema no sabe clasificar **no se da por libre**: se
    pregunta una vez «¿esta conexión tiene límite de datos?». Un aparato así sigue siendo relevo, que no gasta saldo.
    «Conexión no de pago» vale para la red en la que se dijo: marcada en el Wi-Fi de casa, no cubre los datos móviles ni
    otra red que el sistema señale con límite (INT1222-Z). Quien tenga datos sin límite lo marca estando en ellos.
@@ -21,6 +21,21 @@ Wi-Fi abierto y gratuito que cualquier aparato puede usar, con o sin StarSeed OS
 5. **El invitado siempre puede entrar gratis.** Sin cuenta y sin instalar nada, con el Wi-Fi normal de su aparato.
 6. **La puerta no lee el contenido.** Entre neuronas el túnel es TLS de punta a punta. Un Wi-Fi abierto clásico no va
    cifrado por el aire: el invitado tiene la protección de HTTPS y la ventana se lo dice.
+
+### Datos móviles (INT1222-AB)
+
+En Red Mesh, dentro de «Internet gratuito». El sistema los detecta solo y no los comparte sin un límite escrito a mano.
+
+- **Detectar.** Android dice si internet sale por los datos móviles, también con una VPN por medio, y si el interruptor
+  está encendido (`puerta/conexion` › `moviles`, INT1222-AA, pide app nueva). Con una app anterior solo se sabe lo que dice
+  el navegador (`cellular`) o el sistema (conexión con límite).
+- **Apagarlos.** Ninguna app puede. El botón abre el interruptor de Android. Se avisa una vez al día si se están usando.
+- **Medidor** (`datos-moviles.ts`, `medidor-datos.ts`). Por horas, 32 días, guardado en el aparato. Tres cuentas, cada una
+  dentro de la siguiente: lo compartido (lo cuenta la puerta, también lo que se presta a mis neuronas), StarSeed OS y el
+  teléfono entero (los dice Android). La última se cuenta desde la primera lectura.
+- **Límite.** MB al día o al mes (desde el día 1), sobre cualquiera de las tres cuentas. Al llegar se deja de compartir o se
+  apaga el internet gratuito. Vale también para mis neuronas, aunque «Compartir también por datos móviles» diga que sí.
+- Sin la medida de Android solo se cuenta lo compartido, y la tarjeta se llama «Datos con límite».
 
 ## 2. Límite por segundo de cada antena
 
@@ -445,6 +460,7 @@ Por eso **el Wi-Fi abierto lo levantan nodos y routers**, y los teléfonos y ord
 | Un archivo grande a trozos por varias neuronas (INT1222-K, §2.6) | Hecho, con pruebas; medido sin la app entre la Mac y la Maggabox por el Wi-Fi de casa (§9), **sin medir con la app instalada**. No pide versión nueva: `puerta.cjs` llega con la capa del servidor local |
 | El límite de cada antena se mueve solo y cede ante la casa (INT1222-X, §2) | Hecho, con pruebas; medido sin la app entre la Mac y la Maggabox (§9), **sin medir con la app instalada**. Solo web |
 | «No de pago» solo vale en la red en la que se dijo (INT1222-Z, §1.3) | Hecho, con pruebas; **sin ver en un aparato**. Solo web |
+| Datos móviles: se detectan solos, medidor por horas, límite y aviso (INT1222-AA y AB, §1) | Hecho, con pruebas; **sin ver en un teléfono**. Los MB de StarSeed OS y del teléfono piden app nueva |
 | Con la batería baja no se anuncia ni ofrece, y sigue usando la malla (INT1222-Y, §2) | Hecho, con pruebas; **sin ver en un aparato**. Solo web |
 | Tarjeta «Internet gratuito» en Conexiones › Internet | Hecha |
 | Portal y nodo Linux | Hecho; probado en red simulada con dos nodos y dos aparatos (`prueba-red-simulada.sh`) y, el 22-12, con la antena de la Maggabox y una tableta |
@@ -513,6 +529,9 @@ atendidas-a-la-vez=…` cada vez que algo cambia:
     tercero anota `usadas-a-la-vez=2` y cada uno de los otros `atendidas-a-la-vez=1`.
 15. Un aparato ofrece y dos descargan a la vez: los dos bajan a una velocidad parecida (±20 %) aunque uno abra más descargas.
 16. Cerca de un nodo, un teléfono con la app: se conecta y navega sin ventana (`wifi=dentro`), también con datos móviles.
+17. Un teléfono con la app nueva pasa del Wi-Fi a datos móviles: la línea añade `moviles=en-uso`, sale `ofrece=limitada` y
+    llega un aviso. Los MB de Red Mesh › Datos móviles se parecen a los que da Android en su uso de datos (±10 %).
+18. Con un límite de 5 MB escrito a mano, al llegar sale `ofrece=tope-dia` y quien descargaba por él se corta.
 
 ### Sin la app (`scripts/malla/neurona-sin-app.ts`)
 
