@@ -1,0 +1,8 @@
+[Unit]
+Description=StarSeed · aplica las altas y bajas de la VPN
+After=wg-quick@starseed-vpn.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/nodo-vpn.sh sincronizar

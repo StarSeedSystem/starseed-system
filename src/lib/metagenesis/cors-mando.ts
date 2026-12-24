@@ -7,7 +7,7 @@
  *   · Solo los orígenes del OS: `https://starseed-os.vercel.app` y `http://localhost:9002`
  *     (más los de `METAGENESIS_ORIGENES_EXTRA`, separados por comas, si algún día hay dominio
  *     propio). Nunca `*`.
- *   · Se permite la cabecera `Authorization` (el token de la sesión) y `Content-Type`.
+ *   · Se permiten `Authorization` (el token de la sesión), `Content-Type` y `Range` (leer un archivo por trozos).
  *   · SIN credenciales entre orígenes: no hay `Access-Control-Allow-Credentials`, así que las
  *     cookies no viajan; la sesión va solo en el token, que el guardián verifica.
  *   · A una petición del mismo origen (la propia Mac) no se le toca nada.
@@ -18,7 +18,7 @@
 export const ORIGENES_OS = ["https://starseed-os.vercel.app", "http://localhost:9002"] as const;
 
 const METODOS = "GET, POST, PUT, PATCH, DELETE, OPTIONS";
-const CABECERAS = "Authorization, Content-Type";
+const CABECERAS = "Authorization, Content-Type, Range";
 
 function esRuta(pathname: string): boolean {
     return /^\/api\/mando(\/|$)/.test(pathname);

@@ -13,6 +13,8 @@ vi.mock("@/utils/supabase/client", () => {
       return q;
     };
     q.eq = () => q;
+    q.select = () => q;
+    q.maybeSingle = async () => ({ data: null, error: null });
     q.then = (resolve: (v: unknown) => void) => resolve({ error: null });
     return q;
   };

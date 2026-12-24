@@ -29,6 +29,9 @@ import {
 } from "@/lib/brains/brains";
 import { getEntityState, setEntityState, currentUserRef } from "@/lib/sync/entity-state";
 import { listMemoryFiles } from "@/lib/cerebro/memory-files";
+// Cifrado opcional (CIF1224A): nada sale en claro de un cerebro que debe ir cifrado.
+import { prepararSalida } from "@/lib/cifrado/salida";
+import { esCifrado } from "@/lib/cifrado/nucleo.mjs";
 // (Ola 374) Google Drive como medio de cualquier cerebro: backends kind
 // 'gdrive' con scope:'brain' scope_ref:<brainId> se sincronizan aquí igual
 // que los destinos "starseed"/"external" de siempre — mismo ciclo, mismo
@@ -312,7 +315,7 @@ export async function provisionStarseedStore(brain: Brain): Promise<StarseedStor
     if (!ref) return null;
     const key = `${MANIFEST_KEY_PREFIX}${brain.id}`;
     const existing = await getEntityState<StarseedStoreManifest>(ref, key);
-    const files = await listMemoryFiles(brain.id);
+    const files = await listMemoryFiles(brain.id, { forma: "guardada" });
     const now = new Date().toISOString();
     const manifest: StarseedStoreManifest = {
       brainId: brain.id,
@@ -615,7 +618,7 @@ export function informeUbicacionesCerebro(
 /* ------------------------------------------------------------------ */
 
 export interface MemoryDestinationSyncStep {
-  kind: "starseed" | "external" | "local" | "p2p" | "gdrive" | "capsula" | "almacen";
+  kind: "starseed" | "external" | "local" | "p2p" | "gdrive" | "capsula" | "almacen" | "nodo-starseed";
   ok: boolean;
   detail: string;
 }
@@ -801,8 +804,20 @@ export async function syncBrainMemoryNow(brain: Brain): Promise<MemoryDestinatio
       });
     }
 
-    if (dest.external.length && !soloLocal && canFetch()) {
-      const files = await listMemoryFiles(brain.id);
+    // Con el cifrado a medias (queda algo en claro que debería ir cifrado) no sale nada.
+    let sinCifrar = 0;
+    if (!soloLocal) sinCifrar = await prepararSalida(brain);
+    if (sinCifrar > 0) {
+      steps.push({
+        kind: "local",
+        ok: false,
+        detail: `Quedan ${sinCifrar} memoria(s) sin cifrar: termina el cifrado en Seguridad y privacidad. No se ha enviado ninguna copia fuera de StarSeed.`,
+      });
+    }
+    const puedeSalir = !soloLocal && sinCifrar === 0;
+
+    if (dest.external.length && puedeSalir && canFetch()) {
+      const files = await listMemoryFiles(brain.id, { forma: "guardada" });
       const bundle = {
         starseedBrainMemory: 1,
         brainId: brain.id,
@@ -832,19 +847,31 @@ export async function syncBrainMemoryNow(brain: Brain): Promise<MemoryDestinatio
           });
         }
       }
-    } else if (dest.external.length && !soloLocal) {
+    } else if (dest.external.length && puedeSalir) {
       steps.push({ kind: "external", ok: false, detail: "Sin red disponible para sincronizar destinos externos." });
+    }
+
+    // Servidor StarSeed elegido para este cerebro (SEM1224): comprueba el cifrado por su cuenta.
+    if (puedeSalir && canFetch()) {
+      const { sincronizarCerebroAlojado } = await import("@/lib/servidores-starseed/alojar");
+      const r = await sincronizarCerebroAlojado(brain.id);
+      if (r) steps.push({ kind: "nodo-starseed", ok: r.ok, detail: r.texto });
     }
 
     // Cápsula Memvid del cerebro (MVD1027E) — destino «capsula». Solo archivos
     // NUEVOS o CAMBIADOS frente a la huella guardada en el estado del cerebro; sin
     // servidor de cápsulas el paso lo dice y los demás destinos siguen igual.
-    if (dest.capsula.enabled && !soloLocal) {
+    if (dest.capsula.enabled && puedeSalir) {
       if (!canFetch()) {
         steps.push({ kind: "capsula", ok: false, detail: "Sin red disponible para la cápsula Memvid." });
       } else {
         try {
-          const files = await listMemoryFiles(brain.id);
+          const todos = await listMemoryFiles(brain.id, { forma: "guardada" });
+          // La cápsula es un índice de búsqueda en claro: lo cifrado no entra.
+          const files = todos.filter((f) => !esCifrado(f.content));
+          if (files.length < todos.length) {
+            steps.push({ kind: "capsula", ok: true, detail: `${todos.length - files.length} memoria(s) cifradas se quedan fuera de la cápsula, que guarda el texto en claro.` });
+          }
           const plan = await planCapsulaCerebro(brain.id, files, dest.capsula.huellas);
           if (plan.enviar.length === 0) {
             steps.push({ kind: "capsula", ok: true, detail: "Cápsula al día: 0 archivos nuevos o cambiados." });
@@ -887,7 +914,7 @@ export async function syncBrainMemoryNow(brain: Brain): Promise<MemoryDestinatio
     // (que son endpoints propios genéricos): Drive tiene su propio driver y
     // su propia carpeta por cerebro. Igual que arriba, "local" aplaza el
     // envío y NUNCA se reactiva un backend que el usuario desactivó.
-    if (!soloLocal && canFetch()) {
+    if (puedeSalir && canFetch()) {
       try {
         const gdriveBackends = (await listBackends("brain", brain.id)).filter((b) => b.kind === "gdrive" && b.enabled !== false);
         for (const b of gdriveBackends) {

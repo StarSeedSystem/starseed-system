@@ -1,0 +1,11 @@
+OTROS PROYECTOS
+===============
+
+Una carpeta por cada repositorio de las dos cuentas de GitHub, con su
+«repositorio.git» (código e historial completo), y además:
+
+  Documentos   Fundamentos, biblioteca y manuales del ecosistema.
+  Medios       Vídeos, presentaciones, símbolos e iconos.
+  Maggabox     Los proyectos que se guardan en el nodo Maggabox.
+
+Aquí nada se borra solo: si algo se quita de la Mac, la copia se queda.

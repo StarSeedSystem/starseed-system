@@ -72,6 +72,8 @@ vigente); «aceptar sin preguntar» solo por neurona reconocida y apagado por de
   decide su asamblea (PoliGenesis). Lo mismo vale para internet y procesamiento ofrecidos como
   señales de capas (`internet-compartido` y `capacidad-por-malla` ya existen: se reutilizan).
 
+> **Cifrado opcional** del contenido de un cerebro o de una capa: `architecture/cifrado-cerebros-1224.md`.
+
 ## 6. Formatear y modificar
 
 Desde el OS, en la neurona que tiene el medio conectado: formatear (con el formato que se elija),

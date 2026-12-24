@@ -27,6 +27,10 @@ export interface DepsEjecutor {
   notificacionesConcedidas?: (() => Promise<boolean | null>) | null;
   /** (INT1222-V) Enseña los términos del internet gratuito si faltan. `false` = la persona no los acepta ahora. */
   aceptarGratuito?: (() => Promise<boolean>) | null;
+  /** (PIN1224A) Cuándo volvió la persona a la ventana tras irse a Ajustes con ESTA petición; null si no se fue o sigue fuera. */
+  vuelta?: (() => number | null) | null;
+  /** (PIN1224A) La persona omitió esta petición: se deja de esperar. */
+  cancelada?: (() => boolean) | null;
   dormir(ms: number): Promise<void>;
   ahora(): number;
 }
@@ -34,19 +38,23 @@ export interface DepsEjecutor {
 export interface OpcionesEspera {
   intervaloMs: number;
   topeMs: number;
+  /** En una pantalla de Ajustes: al volver sin concederlo se espera esto y se sigue con el siguiente. */
+  trasVolverMs?: number;
 }
 
 /** Repite `leer` hasta que `listo` lo dé por bueno o se acabe el tope. Devuelve la última lectura. Pura (con deps). */
 export async function esperarHasta<T>(
   leer: () => Promise<T>,
   listo: (x: T) => boolean,
-  deps: Pick<DepsEjecutor, "dormir" | "ahora">,
+  deps: Pick<DepsEjecutor, "dormir" | "ahora" | "vuelta" | "cancelada">,
   op: OpcionesEspera,
 ): Promise<{ valor: T; agotado: boolean }> {
   const fin = deps.ahora() + op.topeMs;
   let valor = await leer();
   while (!listo(valor)) {
-    if (deps.ahora() >= fin) return { valor, agotado: true };
+    if (deps.ahora() >= fin || deps.cancelada?.()) return { valor, agotado: true };
+    const vuelta = op.trasVolverMs === undefined ? null : deps.vuelta?.() ?? null;
+    if (vuelta !== null && deps.ahora() - vuelta >= op.trasVolverMs!) return { valor, agotado: true };
     await deps.dormir(op.intervaloMs);
     valor = await leer();
   }
@@ -54,7 +62,7 @@ export async function esperarHasta<T>(
 }
 
 const ESPERA_AVISO: OpcionesEspera = { intervaloMs: 1_000, topeMs: 90_000 };
-const ESPERA_AJUSTES: OpcionesEspera = { intervaloMs: 2_000, topeMs: 120_000 };
+const ESPERA_AJUSTES: OpcionesEspera = { intervaloMs: 2_000, topeMs: 120_000, trasVolverMs: 6_000 };
 
 /* ── Bluetooth (macOS) ── */
 
@@ -202,6 +210,23 @@ async function pedirUbicacionWifi(d: DepsEjecutor): Promise<ResultadoPermiso> {
   return r === "esperar" ? "omitido" : r;
 }
 
+/* ── Android: ubicación del mapa (PIN1224A: también desde la lista) ── */
+
+/** Lo que dice `ubicacion_estado` tras preguntar. La aproximada también vale (el mapa lo dice). Pura. */
+export function resultadoUbicacionMapa(estado: unknown): ResultadoPermiso {
+  const p = estado && typeof estado === "object" ? (estado as { permiso?: unknown }).permiso : null;
+  if (p === "concedido" || p === "aproximado") return "concedido";
+  if (p === "denegado" || p === "restringido") return "denegado";
+  return p === "no-disponible" ? "no-disponible" : "omitido";
+}
+
+async function pedirUbicacionMapa(d: DepsEjecutor): Promise<ResultadoPermiso> {
+  // Solo interesa el permiso: que haya o no una posición en este momento da igual.
+  if (!(await d.llamar("ubicacion_ahora", { pedir: true })).ok) return "no-disponible";
+  const r = await d.llamar("ubicacion_estado");
+  return r.ok ? resultadoUbicacionMapa(r.valor) : "omitido";
+}
+
 /* ── macOS: red local ── */
 
 /**
@@ -300,7 +325,17 @@ export interface LecturaSistema {
 }
 
 /** (INT1222-V) ¿Sabe esta app de Android abrir «Anclaje de Bluetooth»? Lo dice la lista de pantallas de `permisos_sistema_estado`. Pura. */
-export const sabeCompartirWifi = (paneles: unknown): boolean => Array.isArray(paneles) && paneles.includes("compartir-wifi");
+export const sabeCompartirWifi = (paneles: unknown): boolean => sabeAbrir(paneles, "compartir-wifi");
+const sabeAbrir = (paneles: unknown, id: IdPermiso): boolean => Array.isArray(paneles) && paneles.includes(id);
+
+/** (PIN1224A) Pantallas de Android que solo abre una app nueva: con una anterior no hay nada que pedir. */
+const PANELES_NUEVOS_ANDROID: readonly IdPermiso[] = ["compartir-wifi", "datos-segundo-plano", "sin-pausa", "alarmas"];
+
+/** (PIN1224A) «Preparar este Linux» como permiso. Una app anterior no lo mide: no hay nada que pedir. Pura. */
+export function estadoPrepararLinux(linux: unknown): EstadoSistema {
+  const p = linux && typeof linux === "object" ? (linux as { preparado?: unknown }).preparado : null;
+  return p === true ? "concedido" : p === false ? "no-concedido" : "no-aplica";
+}
 
 /**
  * Lee el estado REAL de todo lo que este sistema deja leer, sin abrir ningún aviso. Lo que no se puede leer no
@@ -310,10 +345,12 @@ export const sabeCompartirWifi = (paneles: unknown): boolean => Array.isArray(pa
 export async function leerEstadosSistema(sistema: SistemaAsistente | null, d: DepsEjecutor): Promise<LecturaSistema> {
   const out: LecturaSistema = { plataforma: null, sesion: null, estados: {} };
   let paneles: unknown = null;
+  let linux: unknown = null;
   try {
-    const r = await d.llamar<{ plataforma?: unknown; sesion?: unknown; estados?: unknown; paneles?: unknown }>("permisos_sistema_estado");
+    const r = await d.llamar<{ plataforma?: unknown; sesion?: unknown; estados?: unknown; paneles?: unknown; linux?: unknown }>("permisos_sistema_estado");
     if (r.ok && r.valor) {
       paneles = r.valor.paneles;
+      linux = r.valor.linux;
       out.estados = normalizarEstados(r.valor.estados);
       if (typeof r.valor.plataforma === "string") out.plataforma = r.valor.plataforma;
       if (typeof r.valor.sesion === "string" && r.valor.sesion) out.sesion = r.valor.sesion;
@@ -325,6 +362,8 @@ export async function leerEstadosSistema(sistema: SistemaAsistente | null, d: De
   const poner = (id: IdPermiso, e: EstadoSistema | null) => {
     if (e && !out.estados[id]) out.estados[id] = e;
   };
+  // (PIN1224A) Una app que sabe pedir la VPN de todo el aparato: se le pide a ella. Si no, la lista solo acompaña.
+  if (sabeAbrir(paneles, "vpn")) poner("vpn", "no-concedido");
   try {
     if (sistema === "android") {
       const radio = await radioBle(d);
@@ -336,8 +375,8 @@ export async function leerEstadosSistema(sistema: SistemaAsistente | null, d: De
       // (PRM1220B) El servicio de accesibilidad (control entre neuronas) ya lo mide el control: se lee de ahí.
       const cc = await d.llamar<{ falta?: unknown }>("control_capacidades");
       poner("accesibilidad", cc.ok ? estadoAccesibilidadAndroid(cc.valor) : null);
-      // (INT1222-V) Una app anterior no sabe abrir «Anclaje de Bluetooth»: no hay nada que pedir.
-      if (!sabeCompartirWifi(paneles)) poner("compartir-wifi", "no-aplica");
+      // (INT1222-V) Una app anterior no sabe abrir «Anclaje de Bluetooth» ni las de PIN1224A: no hay nada que pedir.
+      for (const id of PANELES_NUEVOS_ANDROID) if (!sabeAbrir(paneles, id)) poner(id, "no-aplica");
       const vl = c.ok ? c.valor : c.motivo;
       anotarDiagnosticoPermisos(d, lineaDiagnosticoPermisos(nativos, c.ok, vl, out.estados), lineaDiagnosticoPermisosCorta(nativos, c.ok, vl, out.estados));
     }
@@ -357,6 +396,7 @@ export async function leerEstadosSistema(sistema: SistemaAsistente | null, d: De
       poner("encendido", estadoEncendidoPermiso(en.ok ? en.valor : null));
     }
     if (sistema === "linux-x11" || sistema === "linux-wayland") {
+      poner("preparar-linux", estadoPrepararLinux(linux));
       const w = await d.llamar("wifi_gratis_estado", { detalle: false });
       poner("emitir-wifi", estadoEmitirPermiso(w.ok ? w.valor : null));
     }
@@ -393,6 +433,10 @@ export function panelAndroid(id: IdPermiso): string {
     case "notificaciones":
     case "bateria":
     case "compartir-wifi":
+    case "vpn":
+    case "datos-segundo-plano":
+    case "sin-pausa":
+    case "alarmas":
       return id;
     default:
       return "app";
@@ -463,6 +507,13 @@ async function pedirEmitirWifi(d: DepsEjecutor): Promise<ResultadoPermiso> {
   return r.valor === true ? "concedido" : "omitido";
 }
 
+/** (PIN1224A) El guion que la app lleva dentro, con el diálogo de administrador del sistema. */
+async function pedirPrepararLinux(d: DepsEjecutor): Promise<ResultadoPermiso> {
+  const r = await d.llamar<boolean>("permisos_sistema_pedir", { id: "preparar-linux" });
+  if (!r.ok) return "no-disponible";
+  return r.valor === true ? "concedido" : "omitido";
+}
+
 /**
  * Pide UN permiso al sistema y espera su respuesta. `accion` es la que enseña la lista (del registro): con
  * «abrir-ajustes» se abre la pantalla de Ajustes en vez de preguntar. Nunca lanza.
@@ -478,11 +529,14 @@ export async function pedirPermisoInicio(
     if (id === "arranque" && sistema !== "android") return await pedirArranque(sistema, d);
     if (id === "encendido") return await pedirEncendido(d);
     if (id === "emitir-wifi") return await pedirEmitirWifi(d);
+    if (id === "preparar-linux") return await pedirPrepararLinux(d);
+    if (sistema === "windows" && (id === "microfono" || id === "camara")) return await pedirMedio(d, id === "microfono" ? "audio" : "video");
     if (sistema === "macos" && (id === "accesibilidad" || id === "pantalla" || id === "monitor-entrada")) return await pedirAvisoMacos(id, d);
     if (sistema !== "macos" && sistema !== "android") return "no-disponible";
     if (sistema === "android") {
       if (id === "cercanos") return await pedirCercanos(d);
       if (id === "llamadas") return await pedirLlamadas(d);
+      if (id === "ubicacion") return await pedirUbicacionMapa(d);
       return await pedirPorKotlin(d, id);
     }
     switch (id) {

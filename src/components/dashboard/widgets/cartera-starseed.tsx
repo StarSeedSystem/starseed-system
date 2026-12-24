@@ -6,7 +6,7 @@
 // Datos REALES del proyecto del OS: `wallets` + `economy_ledger` (con sesión, RLS por
 // auth.uid()) y el catálogo público de granos `grain_types`. La cartera está en BETA: es
 // de solo lectura y ninguna operación mueve valor real — se dice en la interfaz.
-// La Semilla tiene un valor fijo y no se cambia por dinero: aquí no hay precio, curva ni
+// La Semilla no cotiza ni se cambia por dinero: aquí no hay precio, curva ni
 // equivalencia en euros (la «Bolsa de la Semilla» simulada se retiró el 23-12-2026).
 // Sin sondeo ni tiempo real: se relee al volver a la pestaña si caducó (10 min) o con
 // «Actualizar».

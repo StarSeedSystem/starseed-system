@@ -189,12 +189,15 @@ export function yaPedido(g: Pick<GuardadoPermisos, "avisos">, id: IdPermiso): bo
 
 /** Los permisos que se pueden pedir ahora y no están concedidos (todos, o solo los que esa persona no vio). */
 export function colaDe(sistema: SistemaAsistente, g: GuardadoPermisos, estados: EstadosSistema = {}, forzar = false): DefPermiso[] {
-  return catalogoDe(sistema).filter(
+  const cola = catalogoDe(sistema).filter(
     (d) =>
       d.fase <= FASE_ACTUAL &&
       esAccionable(accionConMatriz(sistema, d, estados[d.id], yaPedido(g, d.id))) &&
       (forzar || !g.vistos.includes(d.id)),
   );
+  // (PIN1224A) Primero lo que se encadena solo; al final lo que decide la persona, y lo último lo que sale de la ventana.
+  const turno = (d: DefPermiso) => (d.como === "guiado" ? 2 : d.decide ? 1 : 0);
+  return cola.sort((a, b) => turno(a) - turno(b));
 }
 
 /** Los permisos que aún no se le han preguntado en este sistema y que hace falta pedir (en orden). */
@@ -268,6 +271,8 @@ export function abrirAsistente(
   const cola = colaDe(sistema, g, estados, forzar);
   const base = { ...ASISTENTE_OCULTO, sistema, lista: catalogoDe(sistema), cola, estados, avisos: [...(g.avisos ?? [])] };
   if (!cola.length) return forzar ? { ...base, fase: "resumen" } : ASISTENTE_OCULTO;
+  // Al repasarla, si solo queda lo guiado no hay nada que encadenar: se enseña la lista, con su botón.
+  if (forzar && cola.every((d) => d.como === "guiado")) return { ...base, cola: [], fase: "resumen" };
   return { ...base, fase: "presentacion" };
 }
 
@@ -278,6 +283,15 @@ export function permisoActual(e: EstadoAsistente): DefPermiso | null {
 /** La acción que toca a `d` en este estado. */
 export function accionEn(e: EstadoAsistente, d: DefPermiso) {
   return accionConMatriz(e.sistema, d, e.estados[d.id], e.avisos.includes(d.id));
+}
+
+/**
+ * (PIN1224A) El permiso que la cadena automática puede pedir AHORA, o null si toca esperar: no hay ninguno, el sistema
+ * aún no contestó al anterior, o es de los que decide la persona. Pura.
+ */
+export function siguienteAutomatico(e: EstadoAsistente): DefPermiso | null {
+  const d = permisoActual(e);
+  return d && !e.esperando && !d.decide && d.como !== "guiado" ? d : null;
 }
 
 /** Avanza saltando lo que entretanto quedó concedido (la persona lo dio en Ajustes por su cuenta). */
@@ -316,7 +330,8 @@ export function reducirAsistente(e: EstadoAsistente, ev: EventoAsistente): Estad
       // Un solo aviso del sistema a la vez: mientras haya uno sin contestar, no se pide otro.
       if (e.esperando || e.fase === "oculto" || e.fase === "presentacion") return e;
       const d = ev.id ? e.lista.find((x) => x.id === ev.id) ?? null : permisoActual(e);
-      if (!d || !esAccionable(accionEn(e, d))) return e;
+      // Lo guiado no se le pide al sistema: la ventana lleva a su sitio.
+      if (!d || !esAccionable(accionEn(e, d)) || accionEn(e, d) === "guiar") return e;
       const aviso = d.como === "aviso-y-panel" && accionEn(e, d) === "pedir";
       return { ...e, esperando: d.id, avisos: aviso && !e.avisos.includes(d.id) ? [...e.avisos, d.id] : e.avisos };
     }
@@ -325,8 +340,12 @@ export function reducirAsistente(e: EstadoAsistente, ev: EventoAsistente): Estad
       if (e.esperando !== ev.id) return e;
       const resultados = { ...e.resultados, [ev.id]: ev.r };
       const actual = permisoActual(e);
-      if (actual && actual.id === ev.id) return avanzar(e, e.indice + 1, resultados);
-      return { ...e, esperando: null, resultados };
+      // (PIN1224A) Lo que el sistema no deja leer se sabe por lo que contestó al pedirlo.
+      const def = e.lista.find((x) => x.id === ev.id);
+      const medido = def?.lectura === "no" && (ev.r === "concedido" || ev.r === "denegado");
+      const n = medido ? { ...e, estados: { ...e.estados, [ev.id]: ev.r } } : e;
+      if (actual && actual.id === ev.id) return avanzar(n, e.indice + 1, resultados);
+      return { ...n, esperando: null, resultados };
     }
     case "estados": {
       const n = { ...e, estados: { ...e.estados, ...ev.estados } };

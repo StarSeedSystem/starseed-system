@@ -10,11 +10,12 @@
  * línea antes que estrecharse, y los textos se parten antes que salirse.
  */
 
-import { Check, CircleAlert, CircleDashed, Clock, Loader2, Minus, ShieldCheck, X } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { ArrowRight, Check, CircleAlert, CircleDashed, Clock, Loader2, Minus, ShieldCheck, X } from "lucide-react";
 import { ORDEN_GRUPOS, TITULO_GRUPO, sinConfirmar, textoEstado, type AccionPermiso } from "@/lib/nativa/permisos-registro";
 import { enlaceDe, textoEnlace } from "@/lib/nativa/permisos-enlaces";
 import { TERMINOS } from "@/lib/malla/internet-gratuito/ajustes";
-import { accionEn, esperaSinRespuesta, permisoActual, textoResultado, type DefPermiso, type EstadoAsistente } from "@/lib/nativa/permisos-inicio";
+import { accionEn, esperaSinRespuesta, permisoActual, siguienteAutomatico, textoResultado, type DefPermiso, type EstadoAsistente } from "@/lib/nativa/permisos-inicio";
 import { PanelEncendido } from "@/components/neurona/panel-encendido";
 import { PanelWifiGratis } from "@/components/neurona/panel-wifi-gratis";
 import { PanelPermisosLinux } from "@/components/neurona/permisos-linux";
@@ -28,6 +29,7 @@ const NOMBRE_SISTEMA: Record<string, string> = {
 };
 
 export function textoBoton(d: DefPermiso, a: AccionPermiso): string {
+  if (a === "guiar") return "Preparar la VPN";
   return a === "abrir-ajustes" ? "Abrir Ajustes" : ["arranque", "encendido", "emitir-wifi"].includes(d.id) ? "Activar" : "Permitir";
 }
 
@@ -36,6 +38,7 @@ function Icono({ a, esperando }: { a: AccionPermiso; esperando: boolean }) {
   if (a === "listo") return <Check className="size-4 text-emerald-300" aria-hidden />;
   if (a === "mas-adelante") return <Clock className="size-4 text-white/35" aria-hidden />;
   if (a === "nada" || a === "por-uso") return <Minus className="size-4 text-white/40" aria-hidden />;
+  if (a === "guiar") return <ArrowRight className="size-4 text-sky-300" aria-hidden />;
   if (a === "abrir-ajustes") return <CircleAlert className="size-4 text-amber-300" aria-hidden />;
   return <CircleDashed className="size-4 text-white/45" aria-hidden />;
 }
@@ -43,7 +46,7 @@ function Icono({ a, esperando }: { a: AccionPermiso; esperando: boolean }) {
 function colorEstado(a: AccionPermiso): string {
   if (a === "listo") return "text-emerald-300/90";
   if (a === "abrir-ajustes") return "text-amber-300/90";
-  if (a === "pedir") return "text-white/60";
+  if (a === "pedir" || a === "guiar") return "text-white/60";
   return "text-white/40";
 }
 
@@ -56,9 +59,12 @@ export interface PropsListaPermisos {
   onCerrar: () => void;
   /** (INT1222-V) Lo que se le pregunta a la persona antes de emitir. Con esto puesto, solo se ve la pregunta. */
   onTerminos?: ((acepta: boolean) => void) | null;
+  /** (PIN1224A) Los permisos se piden solos, uno detrás de otro. */
+  automatico?: boolean;
+  onAutomatico?: (encendido: boolean) => void;
 }
 
-export function ListaPermisos({ estado, onEmpezar, onOmitir, onOmitirTodo, onPedir, onCerrar, onTerminos }: PropsListaPermisos) {
+export function ListaPermisos({ estado, onEmpezar, onOmitir, onOmitirTodo, onPedir, onCerrar, onTerminos, automatico = false, onAutomatico }: PropsListaPermisos) {
   const actual = permisoActual(estado);
   const esperando = estado.esperando !== null;
   // PRM1220A: si lo que se espera nunca lo confirma el sistema (Acceso total al disco), omitir y cerrar siguen activos.
@@ -66,6 +72,15 @@ export function ListaPermisos({ estado, onEmpezar, onOmitir, onOmitirTodo, onPed
   const esperado = estado.lista.find((d) => d.id === estado.esperando);
   const porPedir = estado.cola.length - estado.indice;
   const accionActual = actual ? accionEn(estado, actual) : null;
+  // (PIN1224A) El que toca siempre a la vista: la cadena avanza sola por una lista más larga que la ventana.
+  const carril = useRef<HTMLDivElement>(null);
+  const idActual = actual?.id;
+  useEffect(() => {
+    if (idActual) carril.current?.querySelector(`[data-testid="permiso-${idActual}"]`)?.scrollIntoView?.({ block: "nearest" });
+  }, [idActual]);
+  // Mientras la cadena avanza sola sobra el botón de pedir; vuelve cuando la persona la para o cuando le toca decidir.
+  const encadenando = automatico && !!actual && (estado.esperando === actual.id || !!siguienteAutomatico(estado));
+  const decide = automatico && !!actual && !encadenando;
 
   return (
     <div
@@ -86,7 +101,7 @@ export function ListaPermisos({ estado, onEmpezar, onOmitir, onOmitirTodo, onPed
           <div className="min-w-0 flex-1">
             <h2 className="text-base font-semibold">Permisos de tu neurona</h2>
             <p className="mt-0.5 text-xs leading-relaxed text-white/60">
-              {NOMBRE_SISTEMA[estado.sistema ?? ""] ?? "Este sistema"}: lo que StarSeed OS necesita, para qué y cómo está ahora. Se piden de uno en uno; lo que omitas
+              {NOMBRE_SISTEMA[estado.sistema ?? ""] ?? "Este sistema"}: lo que StarSeed OS necesita, para qué y cómo está ahora. Se piden solos, uno detrás de otro; lo que omitas
               no se vuelve a preguntar solo y lo retomas aquí desde los ajustes de la neurona.
             </p>
           </div>
@@ -105,7 +120,7 @@ export function ListaPermisos({ estado, onEmpezar, onOmitir, onOmitirTodo, onPed
           <TerminosGratuito onTerminos={onTerminos} />
         ) : (
           <>
-          <div className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1" data-testid="carril-permisos">
+          <div ref={carril} className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1" data-testid="carril-permisos">
             {ORDEN_GRUPOS.map((g) => {
               const items = estado.lista.filter((d) => d.grupo === g);
               if (!items.length) return null;
@@ -119,9 +134,9 @@ export function ListaPermisos({ estado, onEmpezar, onOmitir, onOmitirTodo, onPed
                       const espera = estado.esperando === d.id;
                       const r = estado.resultados[d.id];
                       // (FAC1116) Qué pantalla se abre y qué pulsar allí; donde el sistema no deja abrir nada, se dice y no hay botón.
-                      const enlace = a === "abrir-ajustes" || a === "pedir" ? enlaceDe(estado.sistema, d.id) : null;
+                      const enlace = a === "abrir-ajustes" || a === "pedir" || a === "guiar" ? enlaceDe(estado.sistema, d.id) : null;
                       const sinEnlace = a === "abrir-ajustes" && enlace?.nivel === "sin-enlace";
-                      const puedeBoton = estado.fase === "resumen" && (a === "pedir" || a === "abrir-ajustes") && !sinEnlace;
+                      const puedeBoton = estado.fase === "resumen" && (a === "pedir" || a === "abrir-ajustes" || a === "guiar") && !sinEnlace;
                       return (
                         <li
                           key={d.id}
@@ -139,7 +154,7 @@ export function ListaPermisos({ estado, onEmpezar, onOmitir, onOmitirTodo, onPed
                             </span>
                             <span className="block leading-relaxed text-white/55">{d.porQue}</span>
                             {d.nota && <span className="block text-[11px] leading-relaxed text-white/40">{d.nota}</span>}
-                            {enlace && a !== "listo" && (a === "abrir-ajustes" || enlace.nivel === "aviso" || enlace.nivel === "sin-enlace") && (
+                            {enlace && a !== "listo" && (a === "abrir-ajustes" || enlace.nivel === "aviso" || enlace.nivel === "guia" || enlace.nivel === "sin-enlace") && (
                               <span className="block text-[11px] leading-relaxed text-sky-200/80" data-testid={`enlace-${d.id}`} data-nivel={enlace.nivel}>
                                 {textoEnlace(enlace)}
                               </span>
@@ -168,7 +183,7 @@ export function ListaPermisos({ estado, onEmpezar, onOmitir, onOmitirTodo, onPed
             })}
             {estado.sistema?.startsWith("linux") && (
               <div className="mt-3">
-                <PanelPermisosLinux plataforma="linux" />
+                <PanelPermisosLinux key={estado.resultados["preparar-linux"] ?? "sin-dato"} plataforma="linux" />
               </div>
             )}
             <PanelWifiGratis key={`wifi-${estado.estados["emitir-wifi"] ?? estado.estados["compartir-wifi"] ?? "sin-dato"}`} />
@@ -182,6 +197,11 @@ export function ListaPermisos({ estado, onEmpezar, onOmitir, onOmitirTodo, onPed
                 : "Esperando al sistema… Si se abrió Ajustes, actívalo allí y vuelve: lo notamos solos. Si no ves el aviso, mira detrás de esta ventana."}
             </p>
           )}
+          {decide && (
+            <p role="status" data-testid="decide-persona" className="mt-3 shrink-0 text-xs text-sky-200/90">
+              Este lo decides tú, porque cambia algo más que un permiso. Puedes omitirlo sin perder nada de lo anterior.
+            </p>
+          )}
 
           <footer className="mt-3 flex shrink-0 flex-wrap items-center justify-end gap-2">
             {estado.fase === "presentacion" && (
@@ -191,7 +211,7 @@ export function ListaPermisos({ estado, onEmpezar, onOmitir, onOmitirTodo, onPed
                   Ahora no
                 </button>
                 <button type="button" onClick={onEmpezar} className="min-h-9 cursor-pointer rounded-lg border border-[#39FF14]/40 bg-[#39FF14]/15 px-3.5 py-1.5 text-xs font-medium text-[#39FF14] hover:bg-[#39FF14]/25">
-                  Empezar
+                  Permitir todo
                 </button>
               </>
             )}
@@ -203,6 +223,17 @@ export function ListaPermisos({ estado, onEmpezar, onOmitir, onOmitirTodo, onPed
                 <button type="button" disabled={bloqueado} onClick={onOmitir} className="min-h-9 cursor-pointer rounded-lg border border-white/15 px-3 py-1.5 text-xs text-white/75 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40">
                   Omitir este
                 </button>
+                {encadenando ? (
+                  <button type="button" onClick={() => onAutomatico?.(false)} className="min-h-9 cursor-pointer rounded-lg border border-[#39FF14]/40 bg-[#39FF14]/15 px-3.5 py-1.5 text-xs font-medium text-[#39FF14] hover:bg-[#39FF14]/25">
+                    Pausar
+                  </button>
+                ) : (
+                <>
+                {!automatico && onAutomatico && (
+                  <button type="button" onClick={() => onAutomatico(true)} className="min-h-9 cursor-pointer rounded-lg border border-white/15 px-3 py-1.5 text-xs text-white/75 hover:bg-white/10">
+                    Seguir solo
+                  </button>
+                )}
                 <button
                   type="button"
                   disabled={esperando}
@@ -210,8 +241,10 @@ export function ListaPermisos({ estado, onEmpezar, onOmitir, onOmitirTodo, onPed
                   data-testid="boton-pedir-actual"
                   className="min-h-9 max-w-full cursor-pointer break-words rounded-lg border border-[#39FF14]/40 bg-[#39FF14]/15 px-3.5 py-1.5 text-xs font-medium text-[#39FF14] hover:bg-[#39FF14]/25 disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  {accionActual === "abrir-ajustes" ? `Abrir Ajustes: ${actual.titulo}` : `${textoBoton(actual, accionActual)} ${actual.titulo}`}
+                  {accionActual === "guiar" ? textoBoton(actual, accionActual) : accionActual === "abrir-ajustes" ? `Abrir Ajustes: ${actual.titulo}` : `${textoBoton(actual, accionActual)} ${actual.titulo}`}
                 </button>
+                </>
+                )}
               </>
             )}
             {estado.fase === "resumen" && (

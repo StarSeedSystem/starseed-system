@@ -1,0 +1,11 @@
+# Todo lo que corre para las personas vive aquí dentro: aunque el código del nodo falle, no puede pasar de esto.
+# instalar.sh ajusta los números a lo que ofrece el nodo (/etc/starseed/nodo-starseed.env).
+[Unit]
+Description=StarSeed · contenedores y neuronas virtuales del nodo
+
+[Slice]
+CPUWeight=40
+CPUQuota=@CPU@%
+MemoryMax=@RAM@M
+MemorySwapMax=0
+TasksMax=4096

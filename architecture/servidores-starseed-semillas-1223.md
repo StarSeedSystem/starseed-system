@@ -3,13 +3,17 @@
 Pedido por Maggasukha el 2026-12-23. Concepto completo: documento «Servidores StarSeed y Semillas» del proyecto.
 Este contrato cubre solo lo construido: base, cartera y pantallas como simulador.
 
+> **24-12:** las tablas ya están aplicadas y hay un nodo de prueba para una cuenta de prueba: `nodos-starseed-1224.md`. Para las
+> demás cuentas todo sigue apagado como dice este contrato.
+
 ## 1. Lo que manda
 
 - **Nada de esto limita StarSeed OS.** El programa sigue abierto y completo; los servidores son capacidad extra y opcional.
 - **Propósito (se explica en pantalla):** todo el dinero recuperado se destina a mantener y desarrollar lo adquirido y
   todo StarSeed. Comercio justo, sin fines de lucro; la meta es dar Semillas gratuitas cada semana o cada mes.
   El texto vive en `textos.ts` y sale en «Qué es», en la cartera, junto al precio y antes de abrir algo.
-- **100 Semillas = 1 USD de capacidad**, fijo. No se venden ni se cambian por dinero, ni entre personas.
+- **100 Semillas = 1 USD de capacidad** como valor de partida; después sigue una canasta de 40 % dólar, 30 % euro
+  y 30 % peso mexicano (Maggasukha, 24-12; la calcula `src/lib/economia`, PR 60). No se venden ni se cambian por dinero, ni entre personas.
 - **Nunca compran** votos, alcance ni reputación. Las compradas no caducan.
 - **Lo apagado se dice:** sin servidores no se inventan regiones ni capacidad, no se pide tarjeta, no hay lista de espera.
 
@@ -22,12 +26,13 @@ Este contrato cubre solo lo construido: base, cartera y pantallas como simulador
 ## 3. Tarifas
 
 `tarifas.ts` lleva una **tarifa de ejemplo**, rotulada así en pantalla. La real saldrá de lo que cuesten los servidores.
-Casos de control: grupo de 500 GB con una neurona de 2 procesadores y 4 GB y 10 h de GPU = 6.460 Semillas al mes siempre
-encendida y 3.030 suspendiéndose (240 h); una hora de GPU de 24 GB con 8 procesadores y 16 GB ≈ 118.
+Casos de control: grupo de 500 GB con una neurona de 2 procesadores y 4 GB y 10 h de GPU = 6.936,6 Semillas al mes siempre
+encendida y 4.280,8 suspendiéndose (240 h); una hora de GPU de 24 GB con 8 procesadores y 16 GB ≈ 240. Son promedios para las
+pruebas (Maggasukha, 24-12): una bebida media del Café ≈ 1 hora de 2 procesadores compartidos y 4 GB (5,42 Semillas).
 
 ## 4. Cartera
 
-Migración `supabase/migrations/20261224100000_semillas_cartera.sql`. **No está aplicada en la base real**; aplicarla pide
+Migración `supabase/migrations/20261224100000_semillas_cartera.sql`. **Aplicada el 24-12-2026** con su sí; cada cambio nuevo pide
 el sí de Maggasukha. Cada entrega es un lote con origen (`regalo`, `ganada`, `plan`, `comprada`) y caducidad.
 
 - Se **aparta** el máximo antes de empezar (`semillas_reservar`), se **cobra lo medido** y vuelve el resto
@@ -61,3 +66,12 @@ son de ejemplo y lo dicen.
 - Hecho el 23-12, con el sí de Maggasukha: retirada la «Bolsa de la Semilla» simulada (precio variable en euros, curva y
   variación) de «Cartera», «Pulso económico» y los avisos del exocórtex. Ningún widget lee `seed_market`; la tabla sigue en la
   base, sin uso en el OS. El portal Nexus es otro repositorio y no se ha tocado.
+
+## 8. Para qué usarlo (SEM1224)
+
+`casos.ts` es la lista única de usos. Cada uno dice **primero cómo hacerlo gratis**, después cuándo compensa un servidor, y propone capas que se
+encienden, se apagan y se ajustan una a una (clave `starseed.servidores.casos.v1`, con la cuenta). Elegir no contrata ni gasta nada. Copias, VPN y GPU
+llevan «Próximamente» (`lista: false`) hasta que un nodo las ofrezca con Semillas.
+
+Se ve en `/servidores-starseed?pestana=casos&caso=<id>`, en el paso `servidores-starseed` de la guía de introducción y, como sugerencia de una línea
+(`SugerenciaServidor`), en Neuronas y en la VPN. Un uso nuevo es una entrada en `CASOS`; no se escriben precios a mano en las pantallas.

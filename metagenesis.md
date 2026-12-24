@@ -1783,3 +1783,14 @@ Los directores piden un espacio dedicado para cada trabajo pesado y el gobernado
 
 ## Biblioteca y Google Drive: los mismos folders (ESP-DRV1206)
 Regla de Maggasukha (06-12): lo aprobado o relevante para la producción vive en todos los medios —la Biblioteca de su cuenta (capa «Producción StarSeed» en la Maggabox) y Google Drive (Pláticas y videos › Producción StarSeed)— en los mismos folders con los mismos archivos, y se envía por el canal de diseño con los enlaces directos de ambos. `parte_avance.publicar` lo hace solo: copia a Drive cada carpeta de la capa que nombra el parte (`scripts/puente/espejo_capa.py`, nunca borra en Drive) y añade su enlace. Pendientes: que la Biblioteca abra directo la carpeta y el archivo (BIB1206A) y la sincronía viva desde la Maggabox sin depender de la Mac (BIB1201C).
+
+## USB viva: el respaldo que se pone al día solo (USV1223A · Maggasukha, 23-12)
+La memoria USB de 128 GB conectada a la Mac (`StarSeed-Viva` y `StarSeedKit`) guarda copias vivas de los tres programas en todos sus
+formatos, MetaGenesis, Google Drive, claves cifradas y modelos de IA ligeros. Corre sola al conectarla y cada 30 min; es un cerebro
+de la cuenta (`/almacenes`). Lo pesado que sobre en la Mac o el A1 se propone ahí, con aprobación. **Nada importante vive solo en ella** y
+no se le borra nada a mano. Estado: `python3 scripts/puente/usb_viva.py estado`. Contrato: `architecture/usb-viva.md`. La USB de 32 GB
+se conserva intacta; la segunda de 128 GB está libre.
+**Se ve y se abre desde cualquier neurona** en `/almacenes/usb` (también desde el cerebro y el medidor «Almacenamiento») con una cuenta
+que ya tenga acceso de desarrollo a MetaGenesis; cada archivo se abre en «Abrir con StarSeed OS». `StarSeed-Viva` va cifrada y la Mac la
+abre sola con su llavero: la contraseña nunca se escribe en la memoria, el repo, un chat ni un registro. Sin la memoria se abre lo que
+tiene copia en la Mac; con la Mac apagada solo se ve la ficha y sus otros medios.

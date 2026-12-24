@@ -65,15 +65,18 @@ class TraceraTope(unittest.TestCase):
             # (2026-12-21, SUP1221B) Antes dormía 0,15 s para un temporizador de 0,1 s: con la Mac cargada el
             # hilo de faulthandler no llegó a escribir y la publicación de b1c2e2584f salió roja. Se espera a
             # que escriba (hasta 10 s) y se cancela siempre.
+            # (2026-12-24, SUP1224A) Se lee por un descriptor PROPIO. faulthandler escribe en el descriptor de `tmp`
+            # y comparte su posición: el `tmp.seek(0)` de antes la devolvía al principio y el resto de la traza
+            # pisaba la cabecera («Timeout» quedaba reducido a «T…»). Con la Mac cargada eso tumbó la tanda
+            # c94ae4bd1f de la autopublicación.
             faulthandler.dump_traceback_later(0.1, exit=False, file=tmp)
             try:
                 limite = time.time() + 10
                 contenido = ""
                 while time.time() < limite and "most recent call" not in contenido:
                     time.sleep(0.05)
-                    tmp.flush()
-                    tmp.seek(0)
-                    contenido = tmp.read()
+                    with open(tmp.name, encoding="utf-8", errors="replace") as lector:
+                        contenido = lector.read()
             finally:
                 faulthandler.cancel_dump_traceback_later()
         

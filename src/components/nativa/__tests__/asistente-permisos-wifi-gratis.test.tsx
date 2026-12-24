@@ -15,7 +15,7 @@ beforeEach(() => {
       invoke: async (c: string, a?: { activo?: boolean }) => {
         ordenes.push(c);
         if (c === "permisos_inicio_estado") return { plataforma: "linux" };
-        if (c === "permisos_sistema_estado") return { plataforma: "linux", sesion: "x11", estados: {} };
+        if (c === "permisos_sistema_estado") return { plataforma: "linux", sesion: "x11", estados: { "preparar-linux": "concedido", arranque: "concedido" } };
         if (c === "wifi_gratis_estado") return { activo: emite, antena: true, detalle: null };
         if (c === "wifi_gratis_fijar") return (emite = a?.activo === true);
         throw new Error("no");
@@ -36,7 +36,7 @@ const pulsar = async (nombre: string | RegExp) => {
 describe("AsistentePermisos: emitir el Wi-Fi gratis (INT1222-V)", () => {
   it("«Ahora no» no toca el nodo ni acepta nada", async () => {
     render(<AsistentePermisos />);
-    await pulsar(/Empezar/);
+    await pulsar("Permitir todo");
     await pulsar("Activar Emitir el Wi-Fi gratis");
     await pulsar("Ahora no");
     await waitFor(() => expect(screen.queryByTestId("terminos-gratuito")).toBeNull());
@@ -46,7 +46,7 @@ describe("AsistentePermisos: emitir el Wi-Fi gratis (INT1222-V)", () => {
 
   it("aceptar los guarda como en Red Mesh y enciende el nodo", async () => {
     render(<AsistentePermisos />);
-    await pulsar(/Empezar/);
+    await pulsar("Permitir todo");
     await pulsar("Activar Emitir el Wi-Fi gratis");
     await pulsar("Aceptar y seguir");
     await waitFor(() => expect(ordenes).toContain("wifi_gratis_fijar"), { timeout: 8000 });

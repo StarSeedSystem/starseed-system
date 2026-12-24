@@ -363,6 +363,10 @@ object Vigia : Application.ActivityLifecycleCallbacks {
             // (INT1222-V) Dos pantallas del sistema, no de la app: si el aparato no las tiene, la de redes.
             "compartir-wifi" -> { abrirLaPrimera(a, Intent("android.settings.TETHER_SETTINGS"), Intent().setClassName("com.android.settings", "com.android.settings.TetherSettings"), Intent(Settings.ACTION_WIRELESS_SETTINGS)); return }
             "vincular-bluetooth" -> { abrirLaPrimera(a, Intent(Settings.ACTION_BLUETOOTH_SETTINGS), Intent(Settings.ACTION_WIRELESS_SETTINGS)); return }
+            // (PIN1224A) Lo que mantiene viva la malla en segundo plano.
+            "datos-segundo-plano" -> if (sdk >= 24) Intent(Settings.ACTION_IGNORE_BACKGROUND_DATA_RESTRICTIONS_SETTINGS, paquete) else null
+            "sin-pausa" -> if (sdk >= 30) Intent(Intent.ACTION_AUTO_REVOKE_PERMISSIONS, paquete) else null
+            "alarmas" -> if (sdk >= 31) Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, paquete) else null
             else -> null
         }
         if (intento == null) {

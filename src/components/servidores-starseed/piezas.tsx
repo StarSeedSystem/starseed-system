@@ -1,7 +1,7 @@
 "use client";
 
 /** Piezas comunes de los servidores StarSeed: el propósito, el aviso de ejemplo y el botón apagado con su motivo. */
-import type { ReactNode } from "react";
+import { useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { FlaskConical, HeartHandshake, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { NO_DISPONIBLE } from "@/lib/servidores-starseed/interruptores";
@@ -94,4 +94,55 @@ export function Deslizador({ id, etiqueta, valor, min = 0, max, paso = 1, texto,
         className="mt-1 h-11 w-full cursor-pointer accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" />
     </div>
   );
+}
+
+const BOTON = "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50";
+const TONOS = {
+  principal: "border-primary/60 bg-primary/20 text-foreground hover:bg-primary/30",
+  normal: "border-border/60 text-foreground hover:bg-foreground/10",
+  peligro: "border-red-400/50 bg-red-500/10 text-red-200 hover:bg-red-500/20",
+} as const;
+
+export function Boton({ tono = "normal", className, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { tono?: keyof typeof TONOS }) {
+  return <button type="button" {...p} className={cn(BOTON, TONOS[tono], className)} />;
+}
+
+export const CAMPO = "min-h-11 w-full min-w-0 rounded-xl border border-border/60 bg-background/60 px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
+
+export function Campo({ id, etiqueta, ayuda, children }: { id: string; etiqueta: string; ayuda?: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0 space-y-1.5">
+      <label htmlFor={id} className="block text-sm font-medium text-foreground">{etiqueta}</label>
+      {children}
+      {ayuda && <p className="text-xs leading-relaxed text-muted-foreground">{ayuda}</p>}
+    </div>
+  );
+}
+
+export function MensajeError({ children }: { children: ReactNode }) {
+  return children ? <p role="alert" className="rounded-xl border border-red-400/40 bg-red-500/10 px-3 py-2 text-sm text-red-100">{children}</p> : null;
+}
+
+/** Una acción a la vez, con su error a la vista. `hacer` devuelve true si salió bien. */
+export function useAccion() {
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState("");
+  const enMarcha = useRef(false);
+  const hacer = async (f: () => Promise<unknown>): Promise<boolean> => {
+    if (enMarcha.current) return false;
+    enMarcha.current = true;
+    setOcupado(true);
+    setError("");
+    try {
+      await f();
+      return true;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo completar.");
+      return false;
+    } finally {
+      enMarcha.current = false;
+      setOcupado(false);
+    }
+  };
+  return { ocupado, error, hacer };
 }

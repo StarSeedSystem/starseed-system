@@ -1,0 +1,36 @@
+STARSEED VIVA · la parte de respaldo
+====================================
+
+Aquí viven las copias de todo lo que se construye en StarSeed. Se ponen al día
+solas: basta con conectar la memoria a la Mac. No hay que copiar nada a mano.
+
+Esta parte está cifrada: en otra Mac hace falta la contraseña de la bóveda.
+
+QUÉ HAY EN CADA CARPETA
+
+  1-StarSeed-OS        El sistema operativo: código e historial completo.
+  2-Audiomorphic       El programa Audiomorphic: lo mismo.
+  3-Omnifrecuencias    El programa Omnifrecuencias: lo mismo.
+  4-Otros-proyectos    Los demás repositorios, documentos, vídeos y diseños.
+  5-MetaGenesis        La memoria de MetaGenesis, con una versión por día.
+  6-Boveda-cifrada     Claves, ajustes y base de datos. Cerrada con contraseña.
+  7-Google-Drive       Las carpetas de los proyectos que están en Google Drive.
+  8-Archivo-de-la-Mac  Lo que ya no cabía en la Mac.
+  9-Archivo-del-A1     Lo que no cabe en el servidor A1 y no le hace falta.
+  ESTADO.txt           Cuándo se actualizó cada cosa y si algo falló.
+
+LA OTRA PARTE DE LA MEMORIA
+
+  «StarSeedKit» aparece como un segundo disco. Tiene los instaladores, el código
+  en ZIP y los modelos de IA. Se abre también en Windows, Linux y Android.
+
+PARA RECUPERAR ALGO
+
+  Lee «COMO-RECUPERAR.txt». Copia lo que necesites fuera de la memoria; no
+  trabajes directamente aquí, porque la próxima copia puede cambiarlo.
+
+IMPORTANTE
+
+  Esta memoria es una copia más, nunca la única. Lo que está en la carpeta 8
+  sí puede existir solo aquí: no la borres sin mirar antes.
+  Antes de desconectarla, pulsa el botón de expulsar en el Finder.

@@ -7,6 +7,7 @@
  */
 
 import { useSyncExternalStore } from "react";
+import { leerUrlGuardada, type AlmacenPuerta } from "@/lib/datos/puerta-a1-tipos";
 import { postLocalPorDefecto, type PostLocal } from "@/lib/malla/puerta/puente-local";
 
 export type Via = "vpn" | "directo" | "malla" | "bloquear";
@@ -152,3 +153,52 @@ export const vpnPropia = crearVpnPropia((...a) => postLocalPorDefecto()(...a));
 
 export const useVpnPropia = (vpn: VpnPropia = vpnPropia): EstadoVpnPropia | null | undefined =>
   useSyncExternalStore(vpn.suscribir, vpn.estado, () => undefined);
+
+/** Si es la VPN la que no deja ver `url`, la frase para la persona; `null` = la VPN no tiene que ver. */
+export function avisoDeVpn(e: EstadoVpnPropia | null | undefined, url: string): string | null {
+  if (!e?.encendida) return null;
+  let host: string;
+  try { host = new URL(url).hostname; } catch { return null; }
+  // Lo último que el proxy decidió para ese sitio (las reglas pueden llevarlo directo o bloquearlo). Solo recuerda los
+  // últimos 30: si ya no está, vale lo general.
+  const via = e.recientes.find((r) => r.host === host)?.via ?? (e.ajustes.navegador === "todo" ? "vpn" : null);
+  if (via === "bloquear") return "Tienes una regla de la VPN que bloquea este sitio. Se cambia en Señales › VPN.";
+  const conectada = e.perfiles.some((p) => p.estado === "conectado");
+  if (via === "vpn" && e.ajustes.corte && !conectada) return "Tu VPN no contesta y tienes puesto cortar si cae. Se cambia en Señales › VPN.";
+  return null;
+}
+
+/** El sitio de la puerta de datos de StarSeed, si este aparato ya lo conoce. */
+export function sitioPuertaDatos(almacen: Pick<AlmacenPuerta, "getItem"> | null | undefined, ahora = Date.now()): string | null {
+  const url = process.env.NEXT_PUBLIC_PUERTA_DATOS_URL || leerUrlGuardada(almacen, ahora)?.url;
+  try { return url ? new URL(url).hostname : null; } catch { return null; }
+}
+
+/**
+ * La puerta de datos es de StarSeed, pero su nombre no lo dice: sin una regla saldría por la VPN y se cortaría con ella.
+ * Se compara el sitio exacto, nunca un patrón: un nombre parecido lo puede tener cualquiera. `null` = nada que cambiar;
+ * una regla que la persona haya puesto para ese sitio por otro camino se respeta.
+ */
+export function reglasConPuertaDatos(a: Pick<AjustesVpn, "starseed" | "reglas">, sitio: string | null): ReglaVpn[] | null {
+  if (!sitio) return null;
+  const suya = a.reglas.find((r) => r.patron === sitio);
+  if (a.starseed === "directo") return suya ? null : [{ patron: sitio, via: "directo", perfil: null }, ...a.reglas];
+  return suya?.via === "directo" ? a.reglas.filter((r) => r !== suya) : null;
+}
+
+/** Mantiene esa regla al día mientras la app esté abierta. Devuelve cómo dejarlo. */
+export function cuidarPuertaDatos(vpn: VpnPropia, sitio: () => string | null): () => void {
+  let enCurso = false;
+  let ultimo = "";
+  return vpn.suscribir(() => {
+    const e = vpn.estado();
+    if (enCurso || !e?.ajustes || !e.perfiles.length) return;
+    const reglas = reglasConPuertaDatos(e.ajustes, sitio());
+    const pedido = reglas ? JSON.stringify(reglas) : "";
+    // Si la app no la guarda (lista llena), no se insiste con lo mismo.
+    if (!reglas || pedido === ultimo) return;
+    ultimo = pedido;
+    enCurso = true;
+    void vpn.orden("ajustes", { ajustes: { reglas } }).catch(() => { ultimo = ""; }).finally(() => { enCurso = false; });
+  });
+}

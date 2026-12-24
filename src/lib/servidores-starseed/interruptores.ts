@@ -19,7 +19,7 @@ export const INTERRUPTORES: Interruptores = {
   regiones: {},
 };
 
-export const NO_DISPONIBLE = "Todavía no disponible: faltan los servidores StarSeed reales.";
+export const NO_DISPONIBLE = "Próximamente: faltan los servidores StarSeed reales.";
 
 export type Permiso = { ok: true } | { ok: false; motivo: string };
 

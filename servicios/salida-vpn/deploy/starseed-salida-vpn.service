@@ -1,0 +1,24 @@
+[Unit]
+Description=StarSeed · invitaciones de la VPN del nodo
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=starseed
+Group=starseed
+EnvironmentFile=/etc/starseed/salida-vpn.env
+ExecStart=/usr/local/bin/node /opt/starseed/salida-vpn/salida-vpn/bin/salida-vpn.mjs
+Restart=always
+RestartSec=10
+MemoryMax=160M
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/starseed/salida-vpn
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

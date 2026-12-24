@@ -13,6 +13,7 @@
 
 import { listMemoryFiles, saveMemoryFile } from "@/lib/cerebro/memory-files";
 import { saveBrain, type Brain } from "@/lib/brains/brains";
+import { cifradoVigente, enAlcance, estaCerrada, leerCifrado } from "@/lib/cifrado/cerebros";
 import { upsertGrant } from "@/lib/sharing/access";
 import { pushPreferences } from "@/lib/settings-sync";
 import {
@@ -117,6 +118,10 @@ async function sincronizarCerebros(
 
   const archivosCerebro = await listMemoryFiles(cerebro.id);
   const archivosOtro = await listMemoryFiles(otro.id);
+  const rechazar = (motivo: string): ResultadoSincronizacion => ({ ok: false, operaciones: 0, estado: vinculo.estado ?? "pendiente", motivo });
+  if ([...archivosCerebro, ...archivosOtro].some(estaCerrada)) {
+    return rechazar("Hay memorias cifradas y cerradas en esta neurona. Ábrelas con la contraseña y vuelve a sincronizar.");
+  }
   const claves = clavesDeAlcance(vinculo);
   const prefsCerebro = leerConfiguraciones(cerebro, claves);
   const prefsOtro = leerConfiguraciones(otro, claves);
@@ -135,7 +140,23 @@ async function sincronizarCerebros(
 
   const mapaCerebro = new Map(archivosCerebro.map((a) => [a.name, a]));
   const mapaOtro = new Map(archivosOtro.map((a) => [a.name, a]));
+  // Copiar una memoria cifrada a un sitio que no cifra la dejaría en claro sin que nadie lo pidiera.
+  const alcanceDe = async (b: Brain) => {
+    const v = await cifradoVigente(b.id);
+    return v.ok ? v.cifrado : leerCifrado(b.config);
+  };
+  const [cifradoCerebro, cifradoOtro] = [await alcanceDe(cerebro), await alcanceDe(otro)];
+  for (const op of plan) {
+    if (op.tipo === "carpeta" || op.tipo === "config") continue;
+    const archivo = (op.de === "origen" ? mapaCerebro : mapaOtro).get(op.nombre);
+    if (archivo?.cifrado && !enAlcance(op.a === "destino" ? cifradoOtro : cifradoCerebro, archivo)) {
+      const hacia = op.a === "destino" ? otro : cerebro;
+      return rechazar(`«${op.nombre}» está cifrada y en «${hacia.name}» quedaría en claro. Cifra también esa memoria en «${hacia.name}», o sácala del vínculo.`);
+    }
+  }
+
   let operaciones = 0;
+  let fallos = 0;
   let cambiosEnEsteAparato = false;
 
   for (const op of plan) {
@@ -171,6 +192,7 @@ async function sincronizarCerebros(
       sync: origenArchivo.sync,
     });
     if (guardado) operaciones += 1;
+    else fallos += 1;
   }
 
   if (cambiosEnEsteAparato) {
@@ -178,6 +200,10 @@ async function sincronizarCerebros(
     if (!subida.ok) {
       // Se copió en este aparato, pero no se pudo subir a la cuenta
     }
+  }
+
+  if (fallos > 0) {
+    return { ok: false, operaciones, estado: vinculo.estado ?? "pendiente", motivo: `No se pudieron guardar ${fallos} memoria(s).` };
   }
 
   const aviso = await guardarUltimaSync(cerebro, vinculo);

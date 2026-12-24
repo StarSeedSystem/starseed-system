@@ -1,0 +1,9 @@
+ARCHIVO DEL A1
+==============
+
+El A1 es el servidor en la nube de MetaGenesis. Su disco es pequeño, así que lo
+que no necesita para funcionar se guarda aquí. La Maggabox tiene otra copia.
+
+  opencode-historial-…      Conversaciones antiguas de los agentes de código.
+                            Están comprimidas con zstd. Para abrirlas:
+                            zstd -d opencode.db.zst

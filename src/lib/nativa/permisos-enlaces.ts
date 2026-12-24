@@ -9,6 +9,7 @@
  *   · lista       → se abre la pantalla de la categoría: hay que localizar StarSeed en la lista que sale.
  *   · ficha       → el sistema no tiene pantalla propia: se abre la ficha de la app y se entra en «Permisos».
  *   · aviso       → no hay pantalla previa: el propio sistema pregunta al usarlo.
+ *   · guia        → se prepara dentro de StarSeed OS (la VPN de todo el aparato): la lista lleva hasta allí.
  *   · sin-enlace  → este sistema no deja abrir una pantalla fiable. Se DICE; no se abre otra distinta.
  *   · no-hace-falta → este sistema no lo pide.
  * NINGÚN camino concede nada solo: abrir una pantalla deja el interruptor en manos de la persona (contrato §1).
@@ -18,7 +19,7 @@
 
 import type { IdPermiso, SistemaPermisos } from "./permisos-registro";
 
-export type NivelEnlace = "directo" | "lista" | "ficha" | "aviso" | "sin-enlace" | "no-hace-falta";
+export type NivelEnlace = "directo" | "lista" | "ficha" | "aviso" | "guia" | "sin-enlace" | "no-hace-falta";
 
 export interface Enlace {
   nivel: NivelEnlace;
@@ -33,6 +34,12 @@ const l = (pantalla: string, pulsa: string): Enlace => ({ nivel: "lista", pantal
 const f = (pulsa: string): Enlace => ({ nivel: "ficha", pantalla: "Información de la app StarSeed OS", pulsa });
 const av = (pulsa: string): Enlace => ({ nivel: "aviso", pantalla: "Aviso del sistema", pulsa });
 const sin = (pantalla: string, pulsa: string): Enlace => ({ nivel: "sin-enlace", pantalla, pulsa });
+/** (PIN1224A) No es una pantalla del sistema: es la parte de StarSeed OS donde se prepara, y lo que preguntará el sistema. */
+const guia = (pregunta: string): Enlace => ({
+  nivel: "guia",
+  pantalla: "StarSeed OS › Señales › VPN › VPN de todo el aparato",
+  pulsa: `Pulsa «Preparar la VPN», elige tu nodo o tu proveedor y te da el archivo o el QR. ${pregunta}`,
+});
 const nada = (pulsa: string): Enlace => ({ nivel: "no-hace-falta", pantalla: "—", pulsa });
 
 const MAC = "Ajustes del Sistema › Privacidad y seguridad › ";
@@ -54,6 +61,7 @@ const MACOS: Partial<Record<IdPermiso, Enlace>> = {
   carpetas: macPane("Archivos y carpetas", "Activa las carpetas que quieras compartir bajo StarSeed OS."),
   arranque: l("Ajustes del Sistema › General › Ítems de inicio", "En «Permitir en segundo plano» activa StarSeed OS."),
   encendido: av("macOS pide la contraseña de administrador: escríbela y pulsa «OK»."),
+  vpn: guia("Al añadirla, macOS pregunta si WireGuard puede añadir configuraciones de VPN: pulsa «Permitir»."),
   capacidades: nada("Leer las capacidades del aparato no pide nada."),
 };
 
@@ -69,6 +77,7 @@ const WINDOWS: Partial<Record<IdPermiso, Enlace>> = {
   pantalla: nada("Windows no pide permiso para compartir pantalla; marca con un borde la ventana que se comparte."),
   accesibilidad: nada("Windows no pide permiso para mandar teclas y clics (no llega a ventanas de administrador)."),
   arranque: d("Configuración › Aplicaciones › Inicio", "Activa StarSeed OS en la lista."),
+  vpn: guia("Al instalar WireGuard, Windows pide permiso de administrador: pulsa «Sí»."),
   capacidades: nada("Leer las capacidades del aparato no pide nada."),
 };
 
@@ -96,6 +105,10 @@ const ANDROID: Partial<Record<IdPermiso, Enlace>> = {
   instalar: d("Ajustes › Aplicaciones › Acceso especial › Instalar apps desconocidas › StarSeed OS", "Activa «Permitir desde esta fuente»."),
   "no-molestar": l("Ajustes › Notificaciones › Acceso a No molestar", "Pulsa StarSeed OS y activa «Permitir acceso a No molestar»."),
   "escribir-ajustes": d("Ajustes › Aplicaciones › Acceso especial › Modificar ajustes del sistema › StarSeed OS", "Activa «Permitir modificar los ajustes del sistema»."),
+  vpn: guia("La primera vez que la enciendas, Android muestra «Solicitud de conexión»: pulsa «Aceptar»."),
+  "datos-segundo-plano": d(AND_APP + " › Datos móviles", "Activa «Permitir uso de datos mientras Ahorro de datos está activado»."),
+  "sin-pausa": f("Desactiva «Gestionar la app si no se usa» (en otras marcas: «Pausar la actividad de la app si no se usa»)."),
+  alarmas: d("Ajustes › Aplicaciones › Acceso especial › Alarmas y recordatorios › StarSeed OS", "Activa «Permitir configurar alarmas y recordatorios»."),
   capacidades: nada("Leer las capacidades del aparato no pide nada."),
 };
 
@@ -111,6 +124,8 @@ const LINUX_X11: Partial<Record<IdPermiso, Enlace>> = {
   accesibilidad: nada("En X11 cualquier app puede mandar teclas y clics: no hay nada que pedir."),
   arranque: sin("Aplicaciones al inicio de tu escritorio", LINUX_COMUN + "StarSeed OS crea su entrada en ~/.config/autostart; para quitarla, bórrala desde el gestor de inicio de tu escritorio."),
   encendido: av("Linux pide la contraseña de administrador: escríbela y pulsa «Autenticar»."),
+  vpn: guia("Al importarla, Linux puede pedir la contraseña de administrador."),
+  "preparar-linux": av("Linux pide la contraseña de administrador: escríbela y pulsa «Autenticar». Después cierra sesión y vuelve a entrar."),
   capacidades: nada("Leer las capacidades del aparato no pide nada."),
 };
 const LINUX_WAYLAND: Partial<Record<IdPermiso, Enlace>> = {
@@ -153,6 +168,7 @@ export function textoEnlace(e: Enlace | null): string {
     case "ficha":
       return `Android no tiene una pantalla propia para esto: se abre «${e.pantalla}». ${e.pulsa}`;
     case "aviso":
+    case "guia":
       return e.pulsa;
     case "sin-enlace":
       return `No hay enlace directo en este sistema. ${e.pulsa}`;

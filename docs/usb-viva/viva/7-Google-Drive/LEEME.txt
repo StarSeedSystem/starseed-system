@@ -1,0 +1,10 @@
+GOOGLE DRIVE
+============
+
+Las carpetas de los proyectos, con los mismos nombres que en Google Drive.
+Los documentos de Google se guardan como Word (.docx), Excel (.xlsx) y
+PowerPoint (.pptx) para poder abrirlos sin internet.
+
+La copia solo lee Google Drive: nunca cambia ni borra nada allí. Si algo se
+borra en Google Drive, aquí se conserva.
+Lo privado no está aquí: va en 6-Boveda-cifrada/google-drive.

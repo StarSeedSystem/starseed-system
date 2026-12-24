@@ -16,6 +16,7 @@
 
 import type { CanalStarSeed, HistorialCanal } from "./canales";
 import { leerCanales, leerHistorial, registrarPublicacion } from "./canales";
+import { esCifrado } from "@/lib/cifrado/nucleo.mjs";
 import { llamarModelo, saludCruda } from "@/lib/mando/modelos-disponibles";
 import { proveedoresDisponibles } from "@/lib/mando/proveedores-catalogo";
 
@@ -291,6 +292,8 @@ async function leerMemorias(cerebroId: string): Promise<string[]> {
             .limit(50);
         const filas = Array.isArray(data) ? (data as Array<{ name?: string; content?: string }>) : [];
         return filas
+            // Lo cifrado no se puede leer en el servidor, y mandarlo a un modelo sería ruido.
+            .filter((f) => !esCifrado(f.content))
             .map((f) => `${f.name ?? ""}\n${f.content ?? ""}`.trim())
             .filter((x) => x.length > 0);
     } catch {

@@ -1,6 +1,7 @@
 /**
- * Tarifa de EJEMPLO y cálculo del coste (contrato §3). Sirve para el simulador: la tarifa real saldrá del coste de los
- * servidores que se consigan. 100 Semillas equivalen a 1 USD de capacidad; ese valor es fijo, las tarifas no.
+ * Tarifa de EJEMPLO y cálculo del coste (contrato §3) para el simulador: promedios para las pruebas (Maggasukha, 24-12) con
+ * la regla «una bebida del Café ≈ 1 hora de 2 procesadores compartidos y 4 GB» (architecture/economia-granos-semillas-1224.md).
+ * La tarifa real saldrá del coste de los servidores que se consigan. El valor de partida es 100 Semillas = 1 USD y puede cambiar: el de hoy, como todos los precios reales, sale de la base (`semillas_mi_cartera`).
  */
 export const SEMILLAS_POR_USD = 100;
 export const HORAS_MES = 730;
@@ -13,25 +14,31 @@ export interface Tarifa {
   discoGbMes: number;
   vcpuHora: number;
   ramGbHora: number;
+  /** Procesador y memoria reservados solo para ti. */
+  vcpuDedicadaHora: number;
+  ramDedicadaGbHora: number;
   gpuHora: Record<Gpu, number>;
   salidaGb: number;
 }
 export type Gpu = "ninguna" | "24" | "80";
 
 export const TARIFA_EJEMPLO: Tarifa = {
-  desde: "2026-12-23",
+  desde: "2026-12-24",
   ejemplo: true,
-  almacenGbMes: 0.9,
-  discoGbMes: 12,
-  vcpuHora: 1.5,
-  ramGbHora: 1,
-  gpuHora: { ninguna: 0, "24": 90, "80": 300 },
-  salidaGb: 2,
+  almacenGbMes: 1.6,
+  discoGbMes: 15,
+  vcpuHora: 1.35,
+  ramGbHora: 0.68,
+  vcpuDedicadaHora: 13,
+  ramDedicadaGbHora: 3.3,
+  gpuHora: { ninguna: 0, "24": 218, "80": 706 },
+  salidaGb: 0.27,
 };
 
 export type Ambito = "privado" | "grupo" | "publico";
 export type Zona = "cercana" | "america" | "europa" | "asia";
 export type Encendido = "suspender" | "siempre";
+export type Reparto = "compartido" | "dedicado";
 
 export interface Configuracion {
   ambito: Ambito;
@@ -41,6 +48,7 @@ export interface Configuracion {
   copias: number;
   vcpu: number;
   ramGb: number;
+  reparto: Reparto;
   discoGb: number;
   encendido: Encendido;
   /** Horas al mes de la neurona virtual cuando se suspende sola. */
@@ -61,8 +69,14 @@ const usable = (n: number, max: number): number => (Number.isFinite(n) ? Math.mi
 const numero = new Intl.NumberFormat("es-MX", { maximumFractionDigits: 2 });
 const dolares = new Intl.NumberFormat("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const enSemillas = (n: number): string => `${numero.format(n)} Semillas`;
+const fino = new Intl.NumberFormat("es-MX", { maximumSignificantDigits: 2 });
+/** Para costes pequeños: 0.0023 no se enseña como 0. */
+export const enSemillasFino = (n: number): string => (n >= 1 ? enSemillas(n) : `${fino.format(n)} Semillas`);
 export const enUsd = (semillas: number): string => `${dolares.format(semillas / SEMILLAS_POR_USD)} USD`;
 export const enTamano = (gb: number): string => (gb >= 1000 ? `${numero.format(gb / 1000)} TB` : `${numero.format(gb)} GB`);
+
+const maquinaHora = (vcpu: number, ramGb: number, reparto: Reparto, t: Tarifa): number =>
+  reparto === "dedicado" ? vcpu * t.vcpuDedicadaHora + ramGb * t.ramDedicadaGbHora : vcpu * t.vcpuHora + ramGb * t.ramGbHora;
 
 export function estimarMes(c: Configuracion, t: Tarifa = TARIFA_EJEMPLO): Estimacion {
   const horas = c.encendido === "siempre" ? HORAS_MES : usable(c.horasMes, HORAS_MES);
@@ -73,7 +87,7 @@ export function estimarMes(c: Configuracion, t: Tarifa = TARIFA_EJEMPLO): Estima
   const salida = usable(c.salidaGb, 100_000);
   const conceptos: Concepto[] = [
     { id: "almacen", nombre: "Almacén", detalle: `${enTamano(almacen)}${copias > 1 ? ` × ${copias} copias` : ""}`, semillas: redondear(almacen * copias * t.almacenGbMes) },
-    { id: "neurona", nombre: "Neurona virtual", detalle: `${vcpu} procesadores, ${ram} GB de memoria, ${horas} h al mes`, semillas: redondear((vcpu * t.vcpuHora + ram * t.ramGbHora) * horas) },
+    { id: "neurona", nombre: "Neurona virtual", detalle: `${vcpu} procesadores ${c.reparto === "dedicado" ? "dedicados" : "compartidos"}, ${ram} GB de memoria, ${horas} h al mes`, semillas: redondear(maquinaHora(vcpu, ram, c.reparto, t) * horas) },
     { id: "disco", nombre: "Disco rápido", detalle: enTamano(disco), semillas: redondear(disco * t.discoGbMes) },
     { id: "gpu", nombre: "GPU", detalle: `${c.gpu} GB, ${gpuHoras} h al mes`, semillas: redondear(gpuHoras * t.gpuHora[c.gpu]) },
     { id: "salida", nombre: "Datos que salen", detalle: enTamano(salida), semillas: redondear(salida * t.salidaGb) },
@@ -85,13 +99,13 @@ export function estimarMes(c: Configuracion, t: Tarifa = TARIFA_EJEMPLO): Estima
 
 /** Coste por hora de una sesión en marcha (ficha previa a «En servidores StarSeed»). */
 export function estimarHora(m: { vcpu: number; ramGb: number; gpu: Gpu }, t: Tarifa = TARIFA_EJEMPLO): number {
-  return redondear(m.vcpu * t.vcpuHora + m.ramGb * t.ramGbHora + t.gpuHora[m.gpu]);
+  return redondear(maquinaHora(m.vcpu, m.ramGb, "compartido", t) + t.gpuHora[m.gpu]);
 }
 
 export interface Plantilla { id: string; nombre: string; para: string; incluye: string; config: Configuracion }
 
 const base: Configuracion = {
-  ambito: "privado", zona: "cercana", almacenGb: 100, copias: 1, vcpu: 0, ramGb: 0, discoGb: 0,
+  ambito: "privado", zona: "cercana", almacenGb: 100, copias: 1, vcpu: 0, ramGb: 0, reparto: "compartido", discoGb: 0,
   encendido: "suspender", horasMes: 0, gpu: "ninguna", gpuHorasMes: 0, salidaGb: 0,
 };
 

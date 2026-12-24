@@ -32,4 +32,18 @@ describe("DIR1125O · almacenamiento de todos los medios", () => {
         expect(d.filas[3].detalle?.discoLibres).toBeUndefined();
         expect(d.aviso).toBeUndefined();
     });
+
+    it("USV1223A · la USB StarSeed Viva dice si está conectada, desde cuándo no y para qué es", () => {
+        const usb = { nodoId: "usb-viva", medio: "usb", discoLibreGb: 80, discoTotalGb: 115, rol: "respaldos vivos" };
+        const fila = (extra: Record<string, unknown>) => {
+            const nodos = leerNodosAlmacenamiento({ nodos: [...crudo.nodos, { ...usb, ...extra }] });
+            expect(nodos.map((n) => n.nombre)).toEqual(["Mac", "Maggabox", "A1", "USB StarSeed Viva", "Drive"]);
+            return detalleDeMedidor("almacenamiento", { almacenamiento: { nodos } }).filas[3];
+        };
+        expect(fila({ conectado: true })).toMatchObject({ estado: "libre", porque: "80 GB de 115 GB libres · respaldos vivos" });
+        expect(fila({ conectado: false, desde: "2026-12-23" })).toMatchObject({
+            estado: "desconectado",
+            porque: "desconectado desde 2026-12-23 (sin montar) · respaldos vivos",
+        });
+    });
 });

@@ -71,7 +71,7 @@ describe("ListaPermisos (PER1111S)", () => {
   });
 
   it("INT1222-V: antes de emitir solo se ve la pregunta de los términos, y contesta lo que se pulsa", () => {
-    const e = reducirAsistente(abrirAsistente("linux", GUARDADO_VACIO, false, { "emitir-wifi": "no-concedido" }), { t: "empezar" });
+    const e = reducirAsistente(abrirAsistente("linux", GUARDADO_VACIO, false, { "preparar-linux": "concedido", arranque: "concedido", "emitir-wifi": "no-concedido" }), { t: "empezar" });
     pintar(e);
     expect(screen.getByTestId("boton-pedir-actual").textContent).toBe("Activar Emitir el Wi-Fi gratis");
     cleanup();

@@ -63,12 +63,14 @@ pub fn panel(plataforma: &str, id: &str) -> Option<&'static str> {
 }
 
 /// Pantallas de Android que Kotlin sabe abrir con `panel:<id>` (ArranqueStarSeed.kt › abrirPanel).
-pub const PANELES_ANDROID: [&str; 13] = [
+pub const PANELES_ANDROID: [&str; 16] = [
     "accesibilidad", "superposicion", "no-molestar", "escribir-ajustes", "todos-archivos", "notificaciones", "bateria", "app",
     // FAC1116: «instalar» y «llamadas» tienen su pantalla propia; «ajustes-restringidos» es la ficha de la app (el ajuste vive en su menú ⋮).
     "instalar", "llamadas", "ajustes-restringidos",
     // INT1222-V: «Anclaje de Bluetooth» y la pantalla de Bluetooth, para el nodo que emite el Wi-Fi gratis sin cable.
     "compartir-wifi", "vincular-bluetooth",
+    // PIN1224A: lo que mantiene viva la malla con la app en segundo plano.
+    "datos-segundo-plano", "sin-pausa", "alarmas",
 ];
 
 /// La acción que se escribe en `peticion.json` para abrir una pantalla de Android. Pura.
@@ -151,6 +153,9 @@ pub fn estados_android(s: Option<&crate::android::ServicioAndroid>) -> BTreeMap<
         ("ubicacion", s.ubicacion),
         // (PRM1221C) «llamadas» = llamadas sobre la pantalla de bloqueo (pantalla completa).
         ("llamadas", s.pantalla_completa),
+        ("datos-segundo-plano", s.datos_segundo_plano),
+        ("sin-pausa", s.sin_pausa),
+        ("alarmas", s.alarmas),
     ] {
         if let Some(v) = v {
             m.insert(id.into(), b(v));
@@ -171,11 +176,12 @@ fn comunes(m: &mut BTreeMap<String, String>) {
 }
 
 fn paneles_de(plataforma: &str) -> Vec<String> {
-    const IDS: [&str; 25] = [
+    const IDS: [&str; 28] = [
         "accesibilidad", "pantalla", "monitor-entrada", "automatizacion", "disco-completo", "bluetooth", "microfono",
         "camara", "ubicacion-wifi", "red-local", "notificaciones", "arranque", "superposicion", "no-molestar",
         "escribir-ajustes", "todos-archivos", "bateria", "app", "instalar", "ubicacion",
         "carpetas", "llamadas", "ajustes-restringidos", "compartir-wifi", "vincular-bluetooth",
+        "datos-segundo-plano", "sin-pausa", "alarmas",
     ];
     IDS.iter().filter(|id| panel(plataforma, id).is_some()).map(|s| s.to_string()).collect()
 }
@@ -756,6 +762,21 @@ mod pruebas {
         assert_eq!(lee(r#"{"comparte_bluetooth":true,"anclaje_bluetooth":false}"#).as_deref(), Some("concedido"));
         assert!(paneles_de("android").contains(&"compartir-wifi".to_string()));
         assert!(!paneles_de("linux").contains(&"compartir-wifi".to_string()));
+    }
+
+    #[test]
+    fn android_mide_lo_que_mantiene_viva_la_malla_pin1224a() {
+        let lee = |j: &str| estados_android(Some(&serde_json::from_str(j).unwrap()));
+        let m = lee(r#"{"datos_segundo_plano":false,"sin_pausa":true,"alarmas":false}"#);
+        assert_eq!(m.get("datos-segundo-plano").map(String::as_str), Some("no-concedido"));
+        assert_eq!(m.get("sin-pausa").map(String::as_str), Some("concedido"));
+        assert_eq!(m.get("alarmas").map(String::as_str), Some("no-concedido"));
+        for id in ["datos-segundo-plano", "sin-pausa", "alarmas"] {
+            assert!(!lee(r#"{"vivo":true}"#).contains_key(id), "un APK anterior no mide {id}");
+            assert_eq!(accion_panel_android(id), Some(format!("panel:{id}")));
+            assert!(paneles_de("android").contains(&id.to_string()));
+            assert!(!paneles_de("macos").contains(&id.to_string()));
+        }
     }
 
     #[test]

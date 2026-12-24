@@ -152,6 +152,18 @@ object Archivos {
         } catch (e: Exception) {}
         // (INT1222-W) El interruptor «Anclaje de Bluetooth», lo use alguien o no.
         AnclajeBluetooth.encendido(ctx)?.let { j.put("anclaje_bluetooth", it) }
+        // (PIN1224A) Lo que deja viva la malla en segundo plano. Solo se lee; en un Android sin ese ajuste no hace falta.
+        try {
+            val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+            j.put("datos_segundo_plano", sdk < 24 || cm.restrictBackgroundStatus != android.net.ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED)
+        } catch (e: Exception) {}
+        try {
+            j.put("sin_pausa", sdk < 30 || ctx.packageManager.isAutoRevokeWhitelisted)
+        } catch (e: Exception) {}
+        try {
+            val am = ctx.getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager
+            j.put("alarmas", sdk < 31 || am.canScheduleExactAlarms())
+        } catch (e: Exception) {}
         j.put(
             "ubicacion",
             concedido(ctx, android.Manifest.permission.ACCESS_FINE_LOCATION) ||

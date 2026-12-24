@@ -1,0 +1,14 @@
+BÓVEDA CIFRADA
+==============
+
+Todo lo de esta carpeta está cerrado con contraseña (cifrado AES-256). Quien
+encuentre la memoria no puede abrirlo.
+
+  claves             Claves, firmas de las apps y accesos a los servidores.
+  ajustes-de-la-mac  Ajustes de MetaGenesis, Hermes y los servicios.
+  base-de-datos      La base de datos de StarSeed OS, una copia por semana.
+  google-drive       Lo privado y los respaldos que estaban en Google Drive.
+
+La contraseña está en el llavero de la Mac: «starseed-respaldo-claves».
+Guárdala también en otro lugar seguro: si se pierde la Mac y no está en ningún
+otro sitio, esto no se puede abrir.

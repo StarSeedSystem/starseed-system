@@ -1,0 +1,334 @@
+{
+ "_que_es": "Qué guarda la USB «StarSeed Viva», de dónde lo toma y cada cuánto. Lo lee scripts/puente/usb_viva.py. Contrato: architecture/usb-viva.md. Aquí no va ninguna clave.",
+ "volumenes": {
+  "viva": {
+   "uuid": "ECAD009A-0E83-42B3-B638-C98F13B610AD",
+   "nombre": "StarSeed-Viva",
+   "cifrado": true,
+   "minimo_libre_gb": 5
+  },
+  "kit": {
+   "uuid": "A9ABA8F5-355D-320B-A3BA-335D2D35D62D",
+   "nombre": "StarSeedKit",
+   "minimo_libre_gb": 2
+  }
+ },
+ "cada_horas": {
+  "repos": 1,
+  "codigo": 1,
+  "instaladores": 3,
+  "memoria": 6,
+  "carpetas": 12,
+  "estado": 24,
+  "base": 168,
+  "drive": 24,
+  "modelos": 168,
+  "guias": 24,
+  "verificar": 24
+ },
+ "cerebro": {
+  "descripcion": "Respaldo vivo de StarSeed OS, Audiomorphic, Omnifrecuencias, MetaGenesis y Google Drive en una memoria USB. Se actualiza sola al conectarse a la Mac.",
+  "carpetas": [
+   {"ruta": "1-StarSeed-OS", "que": "Código con toda su historia, copias por día e instaladores de cada sistema", "tambien_en": ["GitHub", "Mac"], "trabajos": ["repos", "codigo", "instaladores"]},
+   {"ruta": "2-Audiomorphic", "que": "Código, instaladores y carpeta de trabajo de Audiomorphic", "tambien_en": ["GitHub", "Mac"], "trabajos": ["repos", "codigo", "instaladores", "carpetas"]},
+   {"ruta": "3-Omnifrecuencias", "que": "Código, instaladores y carpeta de trabajo de Omnifrecuencias", "tambien_en": ["GitHub", "Maggabox"], "trabajos": ["repos", "codigo", "instaladores", "carpetas"]},
+   {"ruta": "4-Otros-proyectos", "que": "Los demás repositorios, documentos y medios", "tambien_en": ["GitHub", "Mac"], "trabajos": ["repos", "carpetas"]},
+   {"ruta": "5-MetaGenesis", "que": "La memoria de trabajo de MetaGenesis", "tambien_en": ["Mac", "Google Drive"], "trabajos": ["memoria", "carpetas"]},
+   {"ruta": "6-Boveda-cifrada", "que": "Claves, ajustes y base de datos, siempre cifrados", "tambien_en": ["Maggabox", "Google Drive"], "trabajos": ["estado", "base"]},
+   {"ruta": "7-Google-Drive", "que": "Copia de las carpetas de los proyectos en Google Drive", "tambien_en": ["Google Drive"], "trabajos": ["drive"]},
+   {"ruta": "8-Archivo-de-la-Mac", "que": "Lo que venía en la USB de 32 GB y lo pesado que ya no cabe en la Mac", "tambien_en": [], "trabajos": []},
+   {"ruta": "9-Archivo-del-A1", "que": "Lo que no cabe en el servidor A1 y no necesita para funcionar", "tambien_en": ["Maggabox"], "trabajos": []}
+  ]
+ },
+ "cuentas_github": [
+  "StarSeedSystem",
+  "alexbordongarrigos"
+ ],
+ "programas": [
+  {
+   "repo": "StarSeedSystem/starseed-system",
+   "nombre": "StarSeed-OS",
+   "carpeta": "1-StarSeed-OS",
+   "local": "~/Documents/starseed-os-main",
+   "versiones": 2,
+   "siempre": [
+    "canal-pruebas",
+    "servidor-local"
+   ]
+  },
+  {
+   "repo": "alexbordongarrigos/Audiomorphic-AR-app",
+   "nombre": "Audiomorphic",
+   "carpeta": "2-Audiomorphic",
+   "versiones": 2,
+   "siempre": []
+  },
+  {
+   "repo": "alexbordongarrigos/omnifrecuencias",
+   "nombre": "Omnifrecuencias",
+   "carpeta": "3-Omnifrecuencias",
+   "versiones": 2,
+   "siempre": []
+  }
+ ],
+ "carpetas": [
+  {
+   "id": "memoria-de-documentos",
+   "origen": "~/Documents/starseed_memory_root",
+   "destino": "5-MetaGenesis/memoria-de-documentos"
+  },
+  {
+   "id": "starseed-memory-root-antigua",
+   "origen": "~/Documents/starseed-memory-root",
+   "destino": "5-MetaGenesis/memoria-antigua"
+  },
+  {
+   "id": "audiomorphic-full",
+   "origen": "~/Documents/Audiomorphic FULL",
+   "destino": "2-Audiomorphic/carpeta-de-trabajo"
+  },
+  {
+   "id": "omnifrecuencias-trabajo",
+   "origen": "~/StarSeed-almacen/omnifrecuencias",
+   "destino": "3-Omnifrecuencias/carpeta-de-trabajo"
+  },
+  {
+   "id": "maggaananda",
+   "origen": "~/Documents/MaggaAnanda",
+   "destino": "4-Otros-proyectos/MaggaAnanda/carpeta-de-trabajo"
+  },
+  {
+   "id": "biblioteca",
+   "origen": "~/Documents/Biblioteca StarSeed",
+   "destino": "4-Otros-proyectos/Documentos/Biblioteca StarSeed"
+  },
+  {
+   "id": "fundamentos",
+   "origen": "~/Documents/Fundamentos de Sociedad StarSeed",
+   "destino": "4-Otros-proyectos/Documentos/Fundamentos de Sociedad StarSeed"
+  },
+  {
+   "id": "ecosistema",
+   "origen": "~/Documents/StarSeed Ecosistema",
+   "destino": "4-Otros-proyectos/Documentos/StarSeed Ecosistema"
+  },
+  {
+   "id": "videos",
+   "origen": "~/Documents/Videos y Presentaciones StarSeed",
+   "destino": "4-Otros-proyectos/Medios/Videos y Presentaciones StarSeed"
+  },
+  {
+   "id": "invitacion",
+   "origen": "~/Documents/Invitación de Evento Manifiesto StarSeed",
+   "destino": "4-Otros-proyectos/Medios/Invitación de Evento Manifiesto StarSeed"
+  },
+  {
+   "id": "pre-evento",
+   "origen": "~/Documents/Pre-evento manifiesto StarSeed",
+   "destino": "4-Otros-proyectos/Medios/Pre-evento manifiesto StarSeed"
+  },
+  {
+   "id": "simbolos",
+   "origen": "~/Documents/simbolos",
+   "destino": "4-Otros-proyectos/Medios/simbolos"
+  },
+  {
+   "id": "iconos",
+   "origen": "~/Documents/iconos",
+   "destino": "4-Otros-proyectos/Medios/iconos"
+  },
+  {
+   "id": "respaldos-documentos",
+   "origen": "~/Documents/StarSeed-respaldos",
+   "destino": "8-Archivo-de-la-Mac/respaldos-de-documentos"
+  },
+  {
+   "id": "maggabox-proyectos",
+   "origen": "starseed-maggabox:StarSeed-almacen/proyectos",
+   "destino": "4-Otros-proyectos/Maggabox/proyectos"
+  },
+  {
+   "id": "maggabox-desde-mac",
+   "origen": "starseed-maggabox:StarSeed-almacen/pesados/desde-mac",
+   "destino": "8-Archivo-de-la-Mac/desde-la-maggabox"
+  }
+ ],
+ "estado_cifrado": {
+  "rutas": [
+   ".starseed",
+   ".hermes",
+   ".config/opencode",
+   ".config/gh",
+   ".local/bin",
+   "Library/LaunchAgents"
+  ],
+  "excluir": [
+   ".starseed/cargo-target",
+   ".starseed/astraura-voice",
+   ".starseed/produccion",
+   ".starseed/arsenal",
+   ".starseed/venvs",
+   ".starseed/venv-cuentas",
+   ".starseed/herramientas",
+   ".starseed/cuarentena",
+   ".starseed/kimodo",
+   ".starseed/recogida-worktrees.jsonl",
+   ".starseed/usb-viva/tmp",
+   ".starseed/usb-viva/codigo",
+   ".credentials.json",
+   ".hermes/state.db*",
+   ".hermes/venvs",
+   ".hermes/tools",
+   ".hermes/installs",
+   ".hermes/node",
+   ".hermes/lsp",
+   ".hermes/bin",
+   "node_modules",
+   "venv",
+   ".venv",
+   "__pycache__",
+   "*.sock",
+   "*.log",
+   "*.tmp*",
+   ".hermes/hermes-agent",
+   ".hermes/cache",
+   ".hermes/logs",
+   ".hermes/backups",
+   "Cache",
+   "Caches"
+  ],
+  "conservar": 7
+ },
+ "drive": [
+  {
+   "cuenta": "alex",
+   "ruta": "Fundación Starseed"
+  },
+  {
+   "cuenta": "alex",
+   "ruta": "StarSeed Café"
+  },
+  {
+   "cuenta": "alex",
+   "ruta": "StarSeed Network: Sistema Operativo Social Descentralizado "
+  },
+  {
+   "cuenta": "alex",
+   "ruta": "StarSeed · Memoria"
+  },
+  {
+   "cuenta": "alex",
+   "ruta": "Diagramas"
+  },
+  {
+   "cuenta": "alex",
+   "ruta": "Proyectos de apps"
+  },
+  {
+   "cuenta": "alex",
+   "ruta": "StarSeed · Síntesis diarias de avances"
+  },
+  {
+   "cuenta": "alex",
+   "ruta": "StarSeed · Síntesis diarias de contactos",
+   "cifrar": true
+  },
+  {
+   "cuenta": "alex",
+   "ruta": "StarSeed · Privado (no compartir)",
+   "cifrar": true
+  },
+  {
+   "cuenta": "alex",
+   "ruta": "StarSeed-respaldos-mac",
+   "cifrar": true
+  },
+  {
+   "cuenta": "alex",
+   "ruta": "StarSeed_Memory_Root"
+  },
+  {
+   "cuenta": "alex",
+   "ruta": "Pláticas y videos"
+  }
+ ],
+ "modelos": [
+  {
+   "archivo": "llama-b13597-bin-macos-arm64.tar.gz",
+   "bytes": 17895380,
+   "sha256": "3bbd1c19990ab24a46a4b1642ccaf8cb4aacd15b8ec00cf941d77dc30fb7d2d9",
+   "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13597/llama-b13597-bin-macos-arm64.tar.gz",
+   "carpeta": "Motor-de-IA/descargas",
+   "extraer_en": "Motor-de-IA/mac"
+  },
+  {
+   "archivo": "llama-b13597-bin-win-cpu-x64.zip",
+   "bytes": 27749835,
+   "sha256": "3a8c3b12644b3a8ad30b72eab46c876f9cb96cfffc7fdec5f1503ba9573794f2",
+   "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13597/llama-b13597-bin-win-cpu-x64.zip",
+   "carpeta": "Motor-de-IA/descargas",
+   "extraer_en": "Motor-de-IA/windows"
+  },
+  {
+   "archivo": "llama-b13597-bin-win-cpu-arm64.zip",
+   "bytes": 15572667,
+   "sha256": "ef1a3ab3c264a0c74ed4be5783b9cdf4f99aa91d0cd1cf305768842f6e16078c",
+   "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13597/llama-b13597-bin-win-cpu-arm64.zip",
+   "carpeta": "Motor-de-IA/descargas",
+   "extraer_en": "Motor-de-IA/windows-arm"
+  },
+  {
+   "archivo": "llama-b13597-bin-ubuntu-x64.tar.gz",
+   "bytes": 24794785,
+   "sha256": "293962eee48528f6db337469c03056ab02c59c910e8951a18ba9022d304470d5",
+   "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13597/llama-b13597-bin-ubuntu-x64.tar.gz",
+   "carpeta": "Motor-de-IA/descargas",
+   "extraer_en": "Motor-de-IA/linux"
+  },
+  {
+   "archivo": "llama-b13597-bin-ubuntu-arm64.tar.gz",
+   "bytes": 20220658,
+   "sha256": "a4e8c22931fdd87fcc7b726be1a3a68105f482279c33df319bf70dbc49a8aa4a",
+   "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13597/llama-b13597-bin-ubuntu-arm64.tar.gz",
+   "carpeta": "Motor-de-IA/descargas",
+   "extraer_en": "Motor-de-IA/linux-arm"
+  },
+  {
+   "archivo": "Qwen3.5-0.8B-Q4_K_M.gguf",
+   "bytes": 532517120,
+   "sha256": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
+   "url": "https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-Q4_K_M.gguf"
+  },
+  {
+   "archivo": "Qwen3.5-2B-Q4_K_M.gguf",
+   "bytes": 1280835840,
+   "sha256": "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223",
+   "url": "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/main/Qwen3.5-2B-Q4_K_M.gguf",
+   "para_preguntar": true
+  },
+  {
+   "archivo": "Qwen3.5-4B-Q4_K_M.gguf",
+   "bytes": 2740937888,
+   "sha256": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+   "url": "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/main/Qwen3.5-4B-Q4_K_M.gguf"
+  },
+  {
+   "archivo": "Ternary-Bonsai-2-9B-Q2_0.gguf",
+   "bytes": 2556640128,
+   "sha256": "1f884aa56aacd2bbbb2e4b7abaead2b1102b74a9c75a23fc33dab916813a384d",
+   "url": "https://huggingface.co/prism-ml/Ternary-Bonsai-2-9B-gguf/resolve/main/Ternary-Bonsai-2-9B-Q2_0.gguf"
+  },
+  {
+   "archivo": "qwen2.5-coder-7b.gguf",
+   "bytes": 4683073536,
+   "sha256": "509287f78cb4d4cf6b3843734733b914b2c158e43e22a7f4bf5e963800894d3c",
+   "url": "https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct-GGUF/resolve/main/qwen2.5-coder-7b-instruct-q4_k_m.gguf"
+  },
+  {
+   "archivo": "Ternary-Bonsai-2.5-27B-PTQ1_0.gguf",
+   "bytes": 5993834848,
+   "sha256": "929560ec9d37cf3cadd4b00cc87b51c570082a628dd830b4692dc0b2ed18dbbe",
+   "url": "https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-GGUF/resolve/main/Ternary-Bonsai-2.5-27B-PTQ1_0.gguf"
+  }
+ ]
+}

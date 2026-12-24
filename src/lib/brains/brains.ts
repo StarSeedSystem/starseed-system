@@ -440,6 +440,24 @@ export async function getBrain(id: string): Promise<Brain | null> {
   }
 }
 
+/**
+ * El cifrado (`config.cifrado`) solo lo cambia `src/lib/cifrado/activar.ts`. Aquí se
+ * conserva el que haya en la base: una pantalla con el cerebro leído hace un rato no
+ * puede quitarlo sin querer. Un cerebro nuevo (copia, importado) nace sin él.
+ */
+async function configConCifradoVigente(brain: Partial<Brain>): Promise<Record<string, unknown>> {
+  const { cifrado: recibido, ...config } = (brain.config ?? {}) as Record<string, unknown>;
+  if (!brain.id) return config;
+  try {
+    const { data, error } = await createClient().from("brains").select("config").eq("id", brain.id).maybeSingle();
+    if (error) return recibido === undefined ? config : { ...config, cifrado: recibido };
+    const vigente = (data as { config?: Record<string, unknown> } | null)?.config?.cifrado;
+    return vigente === undefined || vigente === null ? config : { ...config, cifrado: vigente };
+  } catch {
+    return recibido === undefined ? config : { ...config, cifrado: recibido };
+  }
+}
+
 /** Inserta o actualiza un cerebro. Devuelve la fila guardada (o null). */
 export async function saveBrain(brain: Partial<Brain>): Promise<Brain | null> {
   try {
@@ -452,7 +470,7 @@ export async function saveBrain(brain: Partial<Brain>): Promise<Brain | null> {
       scope: brain.scope || "account",
       scope_ref: brain.scope && brain.scope !== "account" ? brain.scope_ref ?? null : null,
       description: brain.description ?? "",
-      config: brain.config ?? {},
+      config: await configConCifradoVigente(brain),
       includes: brain.includes ? normalizeIncludes(brain.includes) : emptyIncludes(),
       servers: Array.isArray(brain.servers) ? brain.servers : [],
       updated_at: new Date().toISOString(),
@@ -711,6 +729,8 @@ export async function assembleBrainBundle(brainId: string): Promise<BrainBundle 
   const nameOf = (refs: NamedRef[], ids: string[]) =>
     ids.map((id) => refs.find((r) => r.id === id)?.name ?? id);
 
+  // La copia exportada no lleva el cifrado: podría incluir la llave de un cerebro público.
+  const { cifrado: _cifrado, ...config } = brain.config ?? {};
   return {
     starseedBrain: 1,
     exportedAt: new Date().toISOString(),
@@ -718,7 +738,7 @@ export async function assembleBrainBundle(brainId: string): Promise<BrainBundle 
       name: brain.name,
       scope: brain.scope,
       description: brain.description,
-      config: brain.config,
+      config,
       bindScope: inc.bindScope,
       permissions: inc.permissions,
       aiProvider: inc.aiProvider,

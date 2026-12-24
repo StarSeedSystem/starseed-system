@@ -467,6 +467,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         void import("@/lib/pwa/precarga-cliente")
             .then((m) => m.olvidarSesionSinConexion())
             .catch(() => undefined);
+        // (CIF1224A) Las llaves de los cerebros cifrados se olvidan en este aparato.
+        await import("@/lib/cifrado/llavero").then((m) => m.olvidarTodas()).catch(() => undefined);
         lastProfileUserRef.current = null;
         setSession(null);
         setUser(null);

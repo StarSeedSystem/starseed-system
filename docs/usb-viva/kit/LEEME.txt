@@ -1,0 +1,25 @@
+STARSEED KIT · se abre en cualquier computadora
+===============================================
+
+  Instaladores    StarSeed OS, Audiomorphic y Omnifrecuencias para Mac,
+                  Windows, Linux y Android. Entra en la versión y lee su LEEME:
+                  dice qué archivo es el de tu sistema.
+  Codigo          El código completo de cada programa, en ZIP.
+  Modelos-de-IA   Modelos de inteligencia artificial que funcionan sin internet.
+  Motor-de-IA     El programa que los hace funcionar (llama.cpp).
+
+PARA HABLAR CON LA IA SIN INTERNET
+  Mac:      doble clic en «Abrir IA en Mac.command»
+  Windows:  doble clic en «Abrir IA en Windows.bat»
+  Linux:    en la terminal, sh "abrir-ia-en-linux.sh"
+  Se abre una página en el navegador. Todo ocurre en esa computadora: nada sale
+  a internet. Para terminar, cierra la ventana negra.
+
+LA OTRA PARTE DE LA MEMORIA, «StarSeed-Viva»
+  Guarda los respaldos y está cifrada. En la Mac de StarSeed se abre sola. En
+  otra Mac, conéctala y escribe la contraseña de la bóveda, la que puso
+  Maggasukha. Si no aparece, abre «Utilidad de Discos», elige «StarSeed-Viva» y
+  pulsa «Montar». Windows y Linux no la abren.
+
+Se actualiza sola al conectarla a la Mac de StarSeed. Lo que guardes en
+«Instaladores», «Codigo» o «Motor-de-IA» puede reemplazarse.

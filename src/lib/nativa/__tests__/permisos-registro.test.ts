@@ -52,12 +52,12 @@ describe("registro único (PER1111S)", () => {
       expect(accionDe(d, undefined)).not.toBe("mas-adelante");
     }
   });
-  it("con FASE_ACTUAL = 6 macOS suma Monitorización de entrada y Acceso total al disco, y Windows no cambia", () => {
+  it("con FASE_ACTUAL = 6 macOS suma Monitorización de entrada y Acceso total al disco, y Windows pide lo suyo (PIN1224A)", () => {
     expect(accionDe(defDe("macos", "monitor-entrada")!, undefined)).toBe("pedir");
     expect(accionDe(defDe("macos", "disco-completo")!, undefined)).toBe("abrir-ajustes");
     const win = registroDe("windows");
     for (const d of win) expect(accionDe(d, undefined)).not.toBe("mas-adelante");
-    expect(win.filter((d) => ["pedir", "abrir-ajustes"].includes(accionDe(d, undefined))).map((d) => d.id)).toEqual(["arranque"]);
+    expect(win.filter((d) => ["pedir", "abrir-ajustes"].includes(accionDe(d, undefined))).map((d) => d.id)).toEqual(["ubicacion", "microfono", "camara", "arranque"]);
   });
   it("Wayland pregunta la pantalla al usarla; X11 no pide nada", () => {
     expect(defDe("linux-wayland", "pantalla")!.como).toBe("por-uso");
@@ -87,7 +87,7 @@ describe("acción por estado", () => {
     expect(accionDe(defDe("macos", "camara")!, "sin-preguntar")).toBe("pedir");
   });
   it("por uso y nada: no se pide", () => {
-    expect(accionDe(defDe("windows", "microfono")!, undefined)).toBe("por-uso");
+    expect(accionDe(defDe("windows", "red-local")!, undefined)).toBe("por-uso");
     expect(accionDe(defDe("windows", "pantalla")!, undefined)).toBe("nada");
   });
   it("el texto de estado nunca inventa: lo que no se lee lo dice", () => {

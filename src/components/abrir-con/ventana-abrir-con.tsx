@@ -6,6 +6,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { FileUp, FolderOpen, Library, Share2, ShieldCheck, Shapes, X } from "lucide-react";
 import { humanFileSize } from "@/lib/files/os-files";
@@ -88,6 +89,19 @@ export function VentanaAbrirCon() {
                                 <button type="button" className={BOTON} onClick={() => void quitarEntrante(actual.id)} aria-label={`Quitar ${actual.nombre} de la ventana`}><X className="h-3.5 w-3.5" aria-hidden /> Quitar</button>
                             </div>
                             <VisorArchivo key={actual.id} archivo={actual} alPedirOtrasFormas={() => setPanel("formas")} />
+                            {actual.datos?.length ? (
+                                <dl className="grid min-w-0 gap-x-4 gap-y-1 rounded-2xl border border-white/10 bg-black/20 p-3 text-xs sm:grid-cols-[auto_1fr]" aria-label="Información del archivo">
+                                    {actual.datos.map((d) => (
+                                        <div key={d.etiqueta} className="contents">
+                                            <dt className="text-white/50">{d.etiqueta}</dt>
+                                            <dd className="min-w-0 break-words text-white/80">
+                                                {d.enlace?.startsWith("/") ? <Link href={d.enlace} className="underline underline-offset-2 hover:text-white">{d.valor}</Link>
+                                                    : d.enlace ? <a href={d.enlace} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-white">{d.valor}</a> : d.valor}
+                                            </dd>
+                                        </div>
+                                    ))}
+                                </dl>
+                            ) : null}
                         </div>
                         <aside className="flex w-full min-w-0 flex-col gap-4 rounded-3xl border border-white/10 bg-black/30 p-4 lg:w-80 lg:shrink-0" aria-label="Qué hacer con el archivo">
                             <div className="grid grid-cols-3 gap-1 rounded-2xl bg-white/5 p-1" role="group" aria-label="Acciones">
@@ -105,7 +119,7 @@ export function VentanaAbrirCon() {
                     </div>
                 </>
             )}
-            <p className="flex items-start gap-2 text-xs text-white/50"><ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden /> El archivo se queda en este aparato hasta que lo guardes o lo compartas. El original no se modifica ni se borra.</p>
+            <p className="flex items-start gap-2 text-xs text-white/50"><ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden /> {actual?.origen === "cerebro" ? "El archivo se lee de su cerebro y no se copia a ningún otro sitio hasta que lo guardes o lo compartas." : "El archivo se queda en este aparato hasta que lo guardes o lo compartas."} El original no se modifica ni se borra.</p>
             <AjusteMenuSistema />
         </div>
     );

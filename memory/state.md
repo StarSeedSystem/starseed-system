@@ -4732,3 +4732,11 @@ su palabra. Contrato: `architecture/reparto-modelos-malla-1222.md` §7 y §8.
 - Sin aprobar: red privada entre nodos y VPN de todo el aparato.
 - (23-12, rama `claude/boxcraft-1223`) CMP1223B. BoxCraft (storytold/boxcraft) en la Librería y conectado a la app de escritorio: instala un sistema desde una .iso y lo conserva, y recibe máquinas exportadas (.ova, .ovf). QEMU abre además discos de VirtualBox e Hyper-V (.vdi, .vhd). BoxCraft no publica instaladores todavía: se compila con Rust. Es nativo: pide versión nueva de la app.
 - (23-12, rama `claude/anclaje-bluetooth-1223`) INT1222-W. La app tardaba en reconocer «Anclaje de Bluetooth» porque solo miraba si un nodo lo estaba usando (`bt-pan`) y solo al volver a primer plano. Ahora Kotlin lee el interruptor y reescribe el estado en cuanto cambia (nativo: pide versión nueva). En la web: la lista dice cuándo no puede confirmarlo, y «Omitir este» deja pedir el siguiente permiso al momento (antes los demás botones no respondían hasta 2 min).
+
+## 2026-12-24 · CIF1224A · Cifrado opcional en los cerebros y las capas
+
+Pedido por Maggasukha. Cada cerebro (privado, de grupo o público) puede cifrar su contenido, entero o por capas, desde
+Ajustes › Seguridad y privacidad, con contraseña y código de recuperación. Lo que sale a Drive, a servidores externos y a
+las copias del aparato va cifrado. `scripts/cifrar-capa.mjs` hace lo mismo con una carpeta de cualquier disco. El
+interruptor «Cifrado local», que no hacía nada, se sustituye por este panel. Sin migración. Contrato y límites:
+`architecture/cifrado-cerebros-1224.md`.

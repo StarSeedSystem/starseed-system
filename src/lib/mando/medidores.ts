@@ -2427,6 +2427,7 @@ const RANGO_ALMACENAMIENTO: Record<string, number> = {
     maggabox: 1,
     "maggabox · almacén usb (btrfs)": 1.5,
     a1: 2,
+    "usb starseed viva": 2.5,
     drive: 3,
 };
 
@@ -2438,6 +2439,7 @@ function discoMedido(valor: unknown): number | null {
 /** (MAG1120) «mac-local» → «Mac», «maggabox» → «Maggabox», «a1-oracle» → «A1». PURA. */
 export function nombreDeNodoAlmacenamiento(nodoId: string, medio?: string): string {
     const id = nodoId.toLowerCase();
+    if (id === "usb-viva") return "USB StarSeed Viva"; // USV1223A
     if (id.includes("drive")) return "Drive"; // DIR1125O
     if (id.includes("maggabox")) return "Maggabox";
     if (/(^|[-_])a1|oracle/.test(id)) return "A1";
@@ -2490,6 +2492,9 @@ export function leerNodosAlmacenamiento(crudo: unknown): NodoAlmacenamiento[] {
             ...(total !== null ? { discoTotalGb: total } : {}),
             ...(rol ? { rol } : {}),
             ...(uso !== null ? { usoGb: uso } : {}),
+            // USV1223A: una memoria externa dice si está conectada y desde cuándo no.
+            ...(typeof n.conectado === "boolean" ? { conectado: n.conectado } : {}),
+            ...(typeof n.desde === "string" && n.desde ? { desde: n.desde } : {}),
             ...(discos.length ? { discos } : {}),
         });
         if (usb && !tieneExterno) {
@@ -2518,7 +2523,7 @@ export function textoDiscoAlmacenamiento(n: NodoAlmacenamiento): string {
 
 /** DIR1125O: el porqué de la fila: cuánto queda, de cuánto y para qué es ese medio. Sin datos nuevos, el texto de siempre. PURA. */
 function porqueDeAlmacenamiento(n: NodoAlmacenamiento): string {
-    if (n.conectado === false) return `${textoDiscoAlmacenamiento(n)} (sin montar)`;
+    if (n.conectado === false) return `${textoDiscoAlmacenamiento(n)} (sin montar)${n.rol ? ` · ${n.rol}` : ""}`;
     if (n.discoTotalGb === undefined && n.usoGb === undefined && !n.rol) return `disco libre en ${n.nombre} (${n.medio})`;
     const cifra = Number.isFinite(n.discoLibreGb) ? `${textoDiscoAlmacenamiento(n)} libres` : textoDiscoAlmacenamiento(n);
     return n.rol ? `${cifra} · ${n.rol}` : `${cifra} en ${n.nombre}`;

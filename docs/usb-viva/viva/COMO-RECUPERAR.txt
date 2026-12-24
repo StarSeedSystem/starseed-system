@@ -1,0 +1,31 @@
+CÓMO RECUPERAR COSAS
+====================
+
+ABRIR ESTA PARTE EN OTRA MAC
+  Está cifrada. Al conectarla, la Mac pide una contraseña: es la misma de la
+  bóveda, la que puso Maggasukha. En la Mac de StarSeed se abre sola.
+  Windows y Linux no abren esta parte; StarSeedKit sí.
+
+EL CÓDIGO DE UN PROGRAMA, con todo su historial
+  En la Terminal, por ejemplo para StarSeed OS:
+    git clone "/Volumes/StarSeed-Viva/1-StarSeed-OS/repositorio.git" ~/starseed-os
+  Para ver también lo que estaba en la Mac sin publicar:
+    git -C "/Volumes/StarSeed-Viva/1-StarSeed-OS/repositorio.git" for-each-ref refs/mac
+
+LA MEMORIA DE METAGENESIS DE UN DÍA
+  5-MetaGenesis/memoria-por-dia/AAAA-MM-DD. Cópiala a donde la necesites.
+
+ALGO DE LA BÓVEDA (archivos que terminan en .gpg)
+  Hace falta la contraseña de la bóveda. En la Mac está en el llavero con el
+  nombre «starseed-respaldo-claves». Con gpg instalado:
+    gpg --output ajustes.tar.gz --decrypt ajustes-AAAA-MM-DD.tar.gz.gpg
+    tar -xzf ajustes.tar.gz
+
+LA BASE DE DATOS
+    gpg --output base.dump --decrypt starseed-os-AAAA-MM-DD.dump.gpg
+    pg_restore --list base.dump          (mirar qué contiene)
+    pg_restore -d "<dirección de la base nueva>" base.dump
+  Nunca la restaures encima de la base en uso.
+
+UN PROGRAMA PARA INSTALAR
+  Está en el otro disco: StarSeedKit/Instaladores.

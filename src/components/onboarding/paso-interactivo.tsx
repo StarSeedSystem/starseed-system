@@ -3,6 +3,7 @@
 /**
  * PasoInteractivo — lo que la persona DECIDE dentro de la guía de introducción (INT1222):
  *   · `internet-gratuito` — aceptar los ajustes automáticos para toda la cuenta, o configurar cada nodo y neurona;
+ *   · `servidores-starseed` — qué capas opcionales harían falta en cada caso; no contrata nada;
  *   · `terminos`          — leer los términos por áreas y aceptarlos.
  * Lo carga a demanda `DecisionPaso` (`guia-completa-ui.tsx`), igual en la ventana de acceso y en el recorrido de
  * Aurora. Nada viene marcado de antemano.
@@ -21,6 +22,8 @@ const cargando = () => <p role="status" className="py-3 text-xs text-white/70">C
 const TarjetaInternetGratuito = dynamic(() => import("@/components/mesh/mapa-senales/internet/tarjeta-internet-gratuito").then((m) => m.TarjetaInternetGratuito), { ssr: false, loading: cargando });
 const SugerenciasAntenas = dynamic(() => import("@/components/mesh/mapa-senales/internet/sugerencias-antenas").then((m) => m.SugerenciasAntenas), { ssr: false, loading: cargando });
 
+const CasosServidores = dynamic(() => import("@/components/servidores-starseed/casos-servidores").then((m) => m.CasosServidores), { ssr: false, loading: cargando });
+
 const FOCO = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300";
 const BOTON = `inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-xl border border-white/15 bg-white/[0.04] px-3 text-[13px] font-medium text-white transition-colors duration-200 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50 ${FOCO}`;
 const CAJA = "space-y-2.5 rounded-xl border border-white/12 bg-white/[0.03] p-3 text-left";
@@ -30,7 +33,7 @@ export function PasoInteractivo({ id, className }: { id: PasoConDecision; classN
   // `data-sin-arrastre`: aquí se leen listas largas y se marcan casillas; las flechas no cambian de paso.
   return (
     <div className={className} data-sin-arrastre data-testid={`paso-interactivo-${id}`}>
-      {id === "terminos" ? <AceptarTerminos /> : <ElegirInternetGratuito />}
+      {id === "terminos" ? <AceptarTerminos /> : id === "servidores-starseed" ? <CasosServidores compacto /> : <ElegirInternetGratuito />}
     </div>
   );
 }

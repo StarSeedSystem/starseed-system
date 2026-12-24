@@ -10,6 +10,8 @@
  * sale por el canal de datos de la misma conexión si está abierto; si no, por el canal de control. Como mucho 60
  * por segundo; los `gesto` que esperan turno se funden (se juntan los puntos de cada dedo, nunca se pierde un dedo).
  * Se manda una a una y en orden: la puerta exige `seq` creciente.
+ * CTL1223A: si el otro lado lo admite, los trozos intermedios de un arrastre van por un segundo canal sin reenvíos
+ * (`entrada-rapida.ts`); apoyar, levantar y todo lo demás siguen por el fiable.
  *
  * El estado dice lo que sabe y desde cuándo (`desde`): nada se enseña como vivo si no llegan cuadros.
  */
@@ -27,6 +29,8 @@ import { FUENTE_DEFECTO, debePasarAProyeccion, decidirCuadro, fuenteRealValida, 
 import { type AjustesSesion, AJUSTES_DEFECTO } from "./ajustes-sesion";
 import { comprobarWebRtcUtilizable, decidirViaPantalla } from "./canal"; // CTL1119F
 import { esLinuxEscritorio } from "./webrtc-linux";
+import { CANAL_MOVIMIENTO, INIT_MOVIMIENTO, RECHAZOS_DE_VIEJO, asentar, esMovimiento, esperaAsiento } from "./entrada-rapida"; // CTL1223A
+import { objetivoBuferMs, ponerBufer } from "./bufer-video"; // CTL1223A
 import { añadirCuadro, añadirAcuse, actualizarMedio, calcularMetricas, EstadoCalidad, lineaRegistro, marcarRegistro, tocaRegistro, type AcuseOrden, type CuadroRecibido, type MetricasCalidad, type TipoMedio, VENTANA_FPS_MS, INTERVALO_REGISTRO_MS } from "./calidad"; // CTL1119B
 
 export type EntradaControl =
@@ -212,10 +216,10 @@ export interface PeerDestinoLike {
     localDescription: { sdp?: string } | null;
     connectionState?: string;
     onicecandidate: ((e: { candidate: { candidate: string } | null }) => void) | null;
-    ontrack: ((e: { track: unknown; streams?: unknown[] }) => void) | null;
+    ontrack: ((e: { track: unknown; streams?: unknown[]; receiver?: unknown }) => void) | null;
     onconnectionstatechange: (() => void) | null;
     addTransceiver(tipo: string, init: { direction: string }): unknown;
-    createDataChannel(nombre: string, init: { ordered: boolean }): CanalDestinoLike;
+    createDataChannel(nombre: string, init: { ordered: boolean; maxRetransmits?: number }): CanalDestinoLike;
     createOffer(): Promise<{ type?: string; sdp?: string }>;
     setLocalDescription(d?: unknown): Promise<void>;
     setRemoteDescription(d: { type: string; sdp: string }): Promise<void>;
@@ -278,6 +282,17 @@ export class PantallaDestino {
     private peer: PeerDestinoLike | null = null;
     private canal: CanalDestinoLike | null = null;
     private quitarMedio: (() => void) | null = null; // CTL1117B
+    /** CTL1223A: el canal sin reenvíos de los movimientos (null si el aparato no lo admite o está cerrado) y lo que hace falta para usarlo bien. */
+    private canalMovimiento: CanalDestinoLike | null = null;
+    private admiteMovimiento = false;
+    private fiablesSinAcuse = new Set<string>();
+    private movimientos = new WeakSet<object>();
+    /** Los asientos: aunque parecen un movimiento, van por el canal fiable. */
+    private fijos = new WeakSet<object>();
+    private gestoEnviado: Gesto | null = null;
+    private porAsentar: { gesto: Gesto; nonce: string } | null = null;
+    private receptor: unknown = null;
+    private buferMs: number | null = null;
     private cola: EntradaControl[] = [];
     private bombeando = false;
     private marcasEnvio: number[] = [];
@@ -432,6 +447,7 @@ export class PantallaDestino {
             this.poner({ motivo: "La otra neurona está iniciando la captura…" });
             this.anotar(`control-senal paso=primer-cuadro lado=controlador resultado=esperando plazo_ms=${PRIMER_CUADRO_MAX_MS}`);
         }
+        this.admiteMovimiento = res.canal_movimiento === true; // CTL1223A: un aparato anterior confundiría el segundo canal con el primero
         const webrtcAparato = typeof res.webrtc === "boolean" ? res.webrtc : undefined;
         // CTL1119F: decidir la vía de pantalla según capacidades (WebRTC o malla).
         let viaRazon: { via: "webrtc" | "malla"; razon: string } | null = null;
@@ -493,9 +509,19 @@ export class PantallaDestino {
         canal.onclose = () => {
             if (this.canal === canal) this.canal = null;
         };
+        if (this.admiteMovimiento) {
+            const rapido = peer.createDataChannel(CANAL_MOVIMIENTO, { ...INIT_MOVIMIENTO });
+            this.canalMovimiento = rapido;
+            rapido.onmessage = (e) => this.alMensajeCanal(e.data);
+            rapido.onclose = () => {
+                if (this.canalMovimiento === rapido) this.canalMovimiento = null;
+            };
+        }
         peer.ontrack = (e) => {
             const f = (e.streams?.[0] as MediaStream | undefined) ?? this.d.flujoDe(e.track);
             if (f) this.poner({ flujo: f });
+            this.receptor = e.receiver ?? null; // CTL1223A
+            this.buferMs = null;
         };
         peer.onconnectionstatechange = () => {
             const s = peer.connectionState;
@@ -573,6 +599,8 @@ export class PantallaDestino {
         this.quitarMedio = null;
         this.peer = null;
         this.canal = null;
+        this.canalMovimiento = null;
+        this.receptor = null;
         this.candidatos = [];
         const l = this.d.malla.crearLienzo();
         this.lienzoMalla = l;
@@ -977,10 +1005,22 @@ export class PantallaDestino {
             if (rtt !== null) {
                 this.rtt = rtt;
                 this.publicarLatencia();
+                this.ajustarBufer(rtt);
             }
         } catch {
             /* sin estadísticas: la latencia sale de las órdenes */
         }
+    }
+
+    /** CTL1223A: el vídeo espera lo justo para la red que hay. */
+    private ajustarBufer(rtt: number): void {
+        if (!this.receptor) return;
+        const ms = objetivoBuferMs(rtt, this.buferMs);
+        if (ms === this.buferMs) return;
+        this.buferMs = ms;
+        const puesto = ponerBufer(this.receptor, ms);
+        this.anotar(`control-video paso=bufer lado=controlador ms=${ms} rtt=${Math.round(rtt)} resultado=${puesto ? "ok" : "sin-soporte"}`);
+        if (!puesto) this.receptor = null;
     }
 
     /** PRU1129A: suma cuadros al total acumulado (nunca baja) y lo deja visible en la instantánea. */
@@ -1092,14 +1132,23 @@ export class PantallaDestino {
         const args = aArgs(e);
         const o: OpcionesOrdenDestino = { nivel: "controlar", sesion: this.token };
         const canal = this.canal;
+        const mueve = !this.fijos.has(e) && !this.reintentadas.has(e) && esMovimiento(e, this.gestoEnviado);
+        this.porAsentar = null; // llega algo más nuevo
+        if (e.tipo === "gesto") this.gestoEnviado = e;
         const sale = await this.enCarril(async (): Promise<RespuestaOrden | null> => {
             if (this.cerrada) return null;
             if (canal && canal.readyState === "open" && (this.d.medio?.canalDatosOk() ?? true)) { // CTL1117B
                 const f = await this.d.firmar(nombre, args, o);
                 if (f) {
                     try {
-                        canal.send(JSON.stringify(f.sobre));
+                        // CTL1223A: un movimiento nunca adelanta a una orden fiable sin acuse (lo nativo rechazaría la adelantada y se perdería un clic).
+                        const rapido = this.canalMovimiento?.readyState === "open" ? this.canalMovimiento : null;
+                        (mueve && rapido && this.fiablesSinAcuse.size === 0 ? rapido : canal).send(JSON.stringify(f.sobre));
                         this.pendientes.set(f.nonce, { nombre, t: this.d.ahora(), entrada: e });
+                        if (mueve && rapido) {
+                            this.movimientos.add(e);
+                            this.vigilarAsiento(e, f.nonce);
+                        } else this.fiablesSinAcuse.add(f.nonce);
                         if (this.pendientes.size > 512) this.pendientes.delete(this.pendientes.keys().next().value as string);
                         return null;
                     } catch {
@@ -1115,6 +1164,20 @@ export class PantallaDestino {
         if (sale) this.alRespuestaEntrada(sale, e, "control");
     }
 
+    /** CTL1223A: si el último movimiento no tiene acuse y no sale nada detrás, su posición se repite por el canal fiable. */
+    private vigilarAsiento(gesto: Gesto, nonce: string): void {
+        const esto = { gesto, nonce };
+        this.porAsentar = esto;
+        this.despues(esperaAsiento(this.rtt), () => {
+            if (this.cerrada || this.porAsentar !== esto || this.cola.length > 0) return;
+            this.porAsentar = null;
+            const fijo = asentar(gesto);
+            this.fijos.add(fijo);
+            this.cola.push(fijo);
+            void this.bombear();
+        });
+    }
+
     private alMensajeCanal(data: unknown): void {
         if (typeof data !== "string" || data.length > 8192) return;
         let x: unknown;
@@ -1124,6 +1187,9 @@ export class PantallaDestino {
             return;
         }
         if (!esRespuesta(x)) return;
+        this.fiablesSinAcuse.delete(x.nonce); // CTL1223A
+        // Cumplido o frenado por la persona: no hay nada que asentar. Rechazado por viejo o por el tope: la posición sigue pendiente.
+        if (this.porAsentar?.nonce === x.nonce && !RECHAZOS_DE_VIEJO.has(x.motivo)) this.porAsentar = null;
         const p = this.pendientes.get(x.nonce);
         if (!p) return;
         this.pendientes.delete(x.nonce);
@@ -1157,6 +1223,8 @@ export class PantallaDestino {
             }
             return;
         }
+        // CTL1223A: un movimiento viejo no se repite (el puntero retrocedería) ni es un aviso para la persona.
+        if (entrada && this.movimientos.has(entrada) && RECHAZOS_DE_VIEJO.has(r.motivo)) return;
         if (FATALES.has(r.motivo)) {
             if (r.motivo === "sin-sesion" || r.motivo === "sesion-caducada") this.registro.olvidar(this.neurona, this.token);
             return void this.cerrar(claveParadaNativa(r.motivo, r.resultado), false); // CTL1117C
@@ -1220,6 +1288,8 @@ export class PantallaDestino {
             /* ya cerrada */
         }
         this.canal = null;
+        this.canalMovimiento = null;
+        this.receptor = null;
         this.peer = null;
         this.quitarMedio?.(); // CTL1117B
         this.quitarMedio = null;

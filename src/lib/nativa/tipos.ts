@@ -76,6 +76,10 @@ export interface ServicioAndroid {
   comparte_bluetooth?: boolean | null;
   /** (INT1222-W) El interruptor «Anclaje de Bluetooth», lo use alguien o no; ausente si no se puede leer. */
   anclaje_bluetooth?: boolean | null;
+  /** (PIN1224A) Lo que deja viva la malla en segundo plano; ausentes en un APK anterior. */
+  datos_segundo_plano?: boolean | null;
+  sin_pausa?: boolean | null;
+  alarmas?: boolean | null;
 }
 
 export interface EstadoFondo {

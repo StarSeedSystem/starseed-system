@@ -16,6 +16,7 @@ import {
   permisosPendientes,
   reducirAsistente,
   serializarGuardadoPermisos,
+  siguienteAutomatico,
   sistemaDeAsistente,
   textoResultado,
   type EstadoAsistente,
@@ -53,14 +54,15 @@ describe("qué se pide en cada sistema (PER1111S)", () => {
       "accesibilidad",
       "monitor-entrada",
       "arranque",
-      "encendido",
       "disco-completo",
+      "encendido",
+      "vpn",
     ]);
   });
   it("Android: todos los permisos accionables se piden al instalar", () => {
     expect(ids(permisosPendientes("android", GUARDADO_VACIO))).toEqual([
       "cercanos",
-      "compartir-wifi",
+      "ubicacion",
       "notificaciones",
       "microfono",
       "camara",
@@ -68,10 +70,15 @@ describe("qué se pide en cada sistema (PER1111S)", () => {
       "accesibilidad",
       "superposicion",
       "bateria",
+      "datos-segundo-plano",
+      "sin-pausa",
+      "alarmas",
       "todos-archivos",
       "instalar",
       "no-molestar",
       "escribir-ajustes",
+      "compartir-wifi",
+      "vpn",
     ]);
     const lista = ids(catalogoDe("android"));
     for (const id of ["pantalla", "accesibilidad", "superposicion", "todos-archivos", "no-molestar", "escribir-ajustes"]) expect(lista).toContain(id);
@@ -81,9 +88,11 @@ describe("qué se pide en cada sistema (PER1111S)", () => {
       for (const d of colaDe(s, GUARDADO_VACIO)) expect(d.fase, `${s}/${d.id}`).toBeLessThanOrEqual(FASE_ACTUAL);
     }
   });
-  it("Windows y Linux: solo «abrir al iniciar sesión» (y, en Linux, emitir el Wi-Fi gratis y encenderse solo); lo demás o no se pide o lo pregunta el sistema al usarlo", () => {
+  it("Windows y Linux: todo lo que se puede pedir de antemano (PIN1224A); lo demás o no se pide o lo pregunta el sistema al usarlo", () => {
     for (const s of ["windows", "linux-x11", "linux-wayland"] as const) {
-      expect(ids(permisosPendientes(s, GUARDADO_VACIO))).toEqual(s === "windows" ? ["arranque"] : ["emitir-wifi", "arranque", "encendido"]);
+      expect(ids(permisosPendientes(s, GUARDADO_VACIO))).toEqual(
+        s === "windows" ? ["ubicacion", "microfono", "camara", "arranque", "vpn"] : ["preparar-linux", "arranque", "emitir-wifi", "encendido", "vpn"],
+      );
     }
   });
   it("hay lista en los cuatro sistemas; Linux distingue X11 de Wayland", () => {
@@ -109,7 +118,7 @@ describe("qué se pide en cada sistema (PER1111S)", () => {
 describe("estado real: lo concedido no se pide nunca", () => {
   it("si Alex ya activó a mano Accesibilidad y Grabación de pantalla, la actualización no se las pide", () => {
     const estados = { accesibilidad: "concedido", pantalla: "concedido" } as const;
-    expect(ids(permisosPendientes("macos", VISTO_V2_MACOS, estados))).toEqual(["monitor-entrada", "arranque", "encendido", "disco-completo"]);
+    expect(ids(permisosPendientes("macos", VISTO_V2_MACOS, estados))).toEqual(["monitor-entrada", "arranque", "disco-completo", "encendido", "vpn"]);
   });
   it("instalación nueva con todo concedido: no se abre sola", () => {
     const todo = Object.fromEntries(catalogoDe("android").map((d) => [d.id, "concedido"]));
@@ -144,18 +153,23 @@ describe("estado real: lo concedido no se pide nunca", () => {
 describe("versión: solo se vuelve a abrir por permisos nuevos", () => {
   it("instalación nueva: se abre sola con todos los que hay que pedir", () => {
     expect(debeAbrirseSolo("macos", GUARDADO_VACIO)).toBe(true);
-    expect(abrirAsistente("macos", GUARDADO_VACIO).cola).toHaveLength(12);
+    expect(abrirAsistente("macos", GUARDADO_VACIO).cola).toHaveLength(13);
   });
   it("tras una actualización que añade permisos, se pregunta SOLO lo nuevo a quien vio la versión anterior", () => {
-    expect(ids(permisosPendientes("macos", VISTO_V2_MACOS))).toEqual(["pantalla", "accesibilidad", "monitor-entrada", "arranque", "encendido", "disco-completo"]);
+    expect(ids(permisosPendientes("macos", VISTO_V2_MACOS))).toEqual(["pantalla", "accesibilidad", "monitor-entrada", "arranque", "disco-completo", "encendido", "vpn"]);
     // En Android esta actualización añade los accesos especiales (fase <= 6): se preguntan una sola vez.
     expect(ids(permisosPendientes("android", VISTO_V2_ANDROID))).toEqual([
-      "compartir-wifi",
+      "ubicacion",
       "accesibilidad",
       "superposicion",
+      "datos-segundo-plano",
+      "sin-pausa",
+      "alarmas",
       "todos-archivos",
       "no-molestar",
       "escribir-ajustes",
+      "compartir-wifi",
+      "vpn",
     ]);
     expect(debeAbrirseSolo("android", VISTO_V2_ANDROID)).toBe(true);
   });
@@ -169,11 +183,11 @@ describe("versión: solo se vuelve a abrir por permisos nuevos", () => {
   it("desde los ajustes de la neurona se repasa todo lo pedible aún sin conceder, también lo omitido", () => {
     const e = aplicar(abrirAsistente("android", GUARDADO_VACIO), { t: "omitir-todo" });
     const g = guardadoTras(GUARDADO_VACIO, e);
-    expect(abrirAsistente("android", g, true).cola).toHaveLength(13);
-    expect(abrirAsistente("android", g, true, { cercanos: "concedido" }).cola).toHaveLength(12);
+    expect(abrirAsistente("android", g, true).cola).toHaveLength(18);
+    expect(abrirAsistente("android", g, true, { cercanos: "concedido" }).cola).toHaveLength(17);
   });
   it("desde Ajustes con todo concedido: la lista se enseña igual (resumen), no se oculta", () => {
-    const e = abrirAsistente("linux", GUARDADO_VACIO, true, { "emitir-wifi": "concedido", arranque: "concedido", encendido: "concedido" });
+    const e = abrirAsistente("linux", GUARDADO_VACIO, true, { "preparar-linux": "concedido", "emitir-wifi": "concedido", arranque: "concedido", encendido: "concedido" });
     expect(e.fase).toBe("resumen");
     expect(e.lista.length).toBeGreaterThan(5);
   });
@@ -183,7 +197,7 @@ describe("lo negado o la omisión no se vuelven a preguntar solos", () => {
   it("lo omitido cuenta como visto", () => {
     const e = aplicar(abrirAsistente("macos", GUARDADO_VACIO), { t: "empezar" }, { t: "omitir" }, { t: "omitir-todo" });
     const g = guardadoTras(GUARDADO_VACIO, e);
-    expect(g.vistos).toHaveLength(12);
+    expect(g.vistos).toHaveLength(13);
     expect(g.resultados.bluetooth).toBe("omitido");
     expect(debeAbrirseSolo("macos", g)).toBe(false);
   });
@@ -236,7 +250,7 @@ describe("máquina de estados: de uno en uno", () => {
   it("lo que no se puede pedir (por uso o declaración) no se pide aunque se toque", () => {
     const e = aplicar(abrirAsistente("android", GUARDADO_VACIO, true), { t: "empezar" }, { t: "omitir-todo" });
     expect(aplicar(e, { t: "pedir", id: "pantalla" })).toBe(e);
-    expect(aplicar(e, { t: "pedir", id: "ubicacion" })).toBe(e);
+    expect(aplicar(e, { t: "pedir", id: "vpn" })).toBe(e); // PIN1224A: guiado, la ventana lleva a su sitio
     expect(aplicar(e, { t: "pedir", id: "nfc" })).toBe(e);
   });
   it("desde el resumen se puede pedir uno concreto y el resultado no mueve la cola", () => {
@@ -247,9 +261,9 @@ describe("máquina de estados: de uno en uno", () => {
   });
   it("recorrer todos termina en el resumen con cada resultado", () => {
     let e = inicio();
-    for (const d of e.cola) e = aplicar(e, { t: "pedir" }, { t: "resultado", id: d.id, r: d.id === "camara" ? "denegado" : "concedido" });
+    for (const d of e.cola) e = d.como === "guiado" ? aplicar(e, { t: "omitir" }) : aplicar(e, { t: "pedir" }, { t: "resultado", id: d.id, r: d.id === "camara" ? "denegado" : "concedido" });
     expect(e.fase).toBe("resumen");
-    expect(e.indice).toBe(12);
+    expect(e.indice).toBe(13);
     expect(e.resultados.camara).toBe("denegado");
     expect(aplicar(e, { t: "cerrar" }).fase).toBe("oculto");
   });
@@ -259,6 +273,37 @@ describe("máquina de estados: de uno en uno", () => {
     expect(e.resultados.bluetooth).toBe("concedido");
     expect(e.resultados["red-local"]).toBe("omitido");
     expect(e.resultados.arranque).toBe("omitido");
+  });
+});
+
+describe("la cadena automática (PIN1224A)", () => {
+  it("encadena todo lo que es solo un permiso y se para en lo que decide la persona y en lo guiado", () => {
+    for (const s of ["macos", "android", "windows", "linux"] as const) {
+      let e = aplicar(abrirAsistente(s, GUARDADO_VACIO), { t: "empezar" });
+      const solos: string[] = [];
+      for (let d = siguienteAutomatico(e); d; d = siguienteAutomatico(e)) {
+        solos.push(d.id);
+        e = aplicar(e, { t: "pedir" });
+        expect(siguienteAutomatico(e), "nunca dos a la vez").toBeNull();
+        e = aplicar(e, { t: "resultado", id: d.id, r: "omitido" });
+      }
+      const resto = e.cola.slice(e.indice);
+      expect(resto.every((d) => d.decide || d.como === "guiado"), s).toBe(true);
+      expect(resto.at(-1)?.id, s).toBe("vpn");
+      expect(solos).toEqual(e.cola.slice(0, e.indice).map((d) => d.id));
+      for (const id of ["encendido", "emitir-wifi", "compartir-wifi", "vpn"]) expect(solos, `${s}/${id}`).not.toContain(id);
+    }
+  });
+  it("lo que el sistema no deja leer se sabe por su respuesta", () => {
+    const e = aplicar(abrirAsistente("windows", GUARDADO_VACIO, false, { ubicacion: "concedido" }), { t: "empezar" }, { t: "pedir" }, { t: "resultado", id: "microfono", r: "concedido" });
+    expect(e.estados.microfono).toBe("concedido");
+  });
+  it("al repasarla con todo dado salvo la VPN, se enseña la lista con su botón", () => {
+    const todo = Object.fromEntries(catalogoDe("android").map((d) => [d.id, "concedido"]));
+    delete todo.vpn;
+    const e = abrirAsistente("android", GUARDADO_VACIO, true, todo);
+    expect(e.fase).toBe("resumen");
+    expect(accionEn(e, e.lista.find((d) => d.id === "vpn")!)).toBe("guiar");
   });
 });
 
@@ -294,10 +339,10 @@ describe("contrato Rust ↔ web", () => {
   const ktPuente = readFileSync(join(process.cwd(), "native/src-tauri/android/PuenteNativo.kt"), "utf8");
   it("Rust y Kotlin saben los mismos permisos de Android que se piden por `permiso:`", () => {
     const lista = rs.match(/PERMISOS_ANDROID: \[&str; \d+\] = \[([^\]]*)\]/)![1].match(/"([a-z]+)"/g)!.map((x) => x.replace(/"/g, ""));
-    // «cercanos» y «llamadas» tienen su propio camino (ble/enlace_wifi y llamada_nativa_*), no `permisos_inicio_pedir`.
+    // «cercanos» y «llamadas» tienen su propio camino (ble/enlace_wifi y llamada_nativa_*), y «ubicacion» el suyo (ubicacion_ahora), no `permisos_inicio_pedir`.
     // Los accesos especiales (panel) van por `panel:<id>`, no por `permiso:<id>`.
     const web = colaDe("android", GUARDADO_VACIO)
-      .filter((d) => (d.como === "aviso" || d.id === "instalar") && d.id !== "cercanos" && d.id !== "llamadas")
+      .filter((d) => (d.como === "aviso" || d.id === "instalar") && d.id !== "cercanos" && d.id !== "llamadas" && d.id !== "ubicacion")
       .map((d) => d.id);
     expect([...lista].sort()).toEqual([...web].sort());
     for (const id of lista.filter((x) => x !== "bateria")) expect(kt, id).toContain(`"${id}"`);
@@ -307,6 +352,6 @@ describe("contrato Rust ↔ web", () => {
     const paneles = sis.match(/PANELES_ANDROID: \[&str; \d+\] =\s*\[([^\]]*)\]/)![1].match(/"([a-z-]+)"/g)!.map((x) => x.replace(/"/g, ""));
     expect(kt).toContain('removePrefix("panel:")');
     for (const p of paneles.filter((x) => x !== "app")) expect(kt, p).toContain(`"${p}" ->`);
-    for (const campo of ["superposicion", "no_molestar", "escribir_ajustes", "todos_archivos", "ubicacion", "comparte_bluetooth", "anclaje_bluetooth"]) expect(ktPuente, campo).toContain(`"${campo}"`);
+    for (const campo of ["superposicion", "no_molestar", "escribir_ajustes", "todos_archivos", "ubicacion", "comparte_bluetooth", "anclaje_bluetooth", "datos_segundo_plano", "sin_pausa", "alarmas"]) expect(ktPuente, campo).toContain(`"${campo}"`);
   });
 });

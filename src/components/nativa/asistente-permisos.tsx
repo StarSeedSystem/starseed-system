@@ -19,6 +19,11 @@
  * Esta ventana está hecha a mano y un diálogo Radix modal deja `pointer-events:none` en <body>: si se pintara encima, los
  * toques caerían en el diálogo de debajo (y lo cerrarían). Por eso espera a que el primer plano quede libre y, mientras
  * se ve, se marca con `data-ss-primer-plano` para que las demás esperen a que termine. No se pierde ninguna: solo se turnan.
+ *
+ * LA CADENA AUTOMÁTICA (PIN1224A, 2026-12-24): tras «Permitir todo» cada permiso se pide solo cuando el anterior tiene
+ * respuesta. Se espera a que la persona tenga esta ventana delante, y se para en lo que decide ella (`decide`) y en lo
+ * guiado (la VPN de todo el aparato), que quedan al final. La app NUNCA contesta por ella (contrato §1). Lo contestado se
+ * guarda al momento: si el sistema obliga a reabrir la app, sigue por donde iba.
  * También aplica, una vez por versión, los defectos de antenas encendidas (`aplicarDefectosAntenas`).
  */
 
@@ -32,10 +37,12 @@ import {
   abrirAsistente,
   accionEn,
   debeAbrirseSolo,
+  esperaSinRespuesta,
   guardadoTras,
   leerGuardadoPermisos,
   reducirAsistente,
   serializarGuardadoPermisos,
+  siguienteAutomatico,
   sistemaDeAsistente,
   type DefPermiso,
   type EstadoAsistente,
@@ -47,6 +54,12 @@ import { ListaPermisos } from "./lista-permisos";
 
 /** (PRM1220C) Relecturas extra al volver de Ajustes (Kotlin reescribe el estado un poco después). */
 const RELECTURAS_AL_VOLVER_MS = [1_500, 4_000] as const;
+/** (PIN1224A) Respiro entre un permiso y el siguiente, para que se lea cuál toca. */
+const PAUSA_ENTRE_PERMISOS_MS = 1_200;
+/** (PIN1224A) Dónde se prepara la VPN de todo el aparato. */
+export const RUTA_VPN_APARATO = "/senales?ver=vpn&aparato=1";
+
+const delante = () => document.visibilityState === "visible" && document.hasFocus();
 
 function leerAlmacen(clave: string): string | null {
   try {
@@ -62,6 +75,12 @@ function escribirAlmacen(clave: string, valor: string): void {
   } catch {
     /* sin almacenamiento: se vuelve a preguntar la próxima vez */
   }
+}
+
+/** Añade a lo guardado lo contestado en este recorrido. */
+function guardar(e: EstadoAsistente): void {
+  const g = leerGuardadoPermisos(leerAlmacen(CLAVE_PERMISOS_INICIO));
+  escribirAlmacen(CLAVE_PERMISOS_INICIO, serializarGuardadoPermisos(guardadoTras(g, e)));
 }
 
 async function plataformaDeLaApp(): Promise<string> {
@@ -114,8 +133,9 @@ function reductor(e: EstadoAsistente, a: Accion): EstadoAsistente {
 
 export function AsistentePermisos() {
   const [estado, enviar] = useReducer(reductor, ASISTENTE_OCULTO);
-  /** El permiso que se está esperando. Omitir o cerrar lo suelta: si no, los demás botones no harían nada hasta su tope. */
-  const enCurso = useRef<object | null>(null);
+  /** La petición que espera respuesta (solo una). `salio`/`volvio`: la persona se fue a Ajustes y cuándo regresó. */
+  const enCurso = useRef<{ cancelada: boolean; salio: boolean; volvio: number | null } | null>(null);
+  const [automatico, setAutomatico] = useState(false);
   const plataforma = useRef<{ plat: string; sesion: string | null } | null>(null);
   const visible = estado.fase !== "oculto";
   // (INT1222-V) Pregunta en pantalla: los términos del internet gratuito, y a quién se le contesta.
@@ -204,15 +224,26 @@ export function AsistentePermisos() {
       leerYa();
       for (const ms of RELECTURAS_AL_VOLVER_MS) tiempos.push(setTimeout(leerYa, ms));
     };
-    const alVolver = () => {
-      if (document.visibilityState === "visible") releer();
+    const seFue = () => {
+      if (enCurso.current) Object.assign(enCurso.current, { salio: true, volvio: null });
     };
-    window.addEventListener("focus", releer);
+    const regreso = () => {
+      const c = enCurso.current;
+      if (c?.salio && c.volvio === null) c.volvio = Date.now();
+      releer();
+    };
+    const alVolver = () => {
+      if (document.visibilityState === "visible") regreso();
+      else seFue();
+    };
+    window.addEventListener("blur", seFue);
+    window.addEventListener("focus", regreso);
     document.addEventListener("visibilitychange", alVolver);
     return () => {
       vivo = false;
       for (const t of tiempos) clearTimeout(t);
-      window.removeEventListener("focus", releer);
+      window.removeEventListener("blur", seFue);
+      window.removeEventListener("focus", regreso);
       document.removeEventListener("visibilitychange", alVolver);
     };
   }, [visible, leer]);
@@ -220,44 +251,79 @@ export function AsistentePermisos() {
   const pedir = useCallback(
     async (def: DefPermiso, e: EstadoAsistente) => {
       if (enCurso.current || !e.sistema) return;
-      const turnoMio = {};
-      enCurso.current = turnoMio;
-      const deps = depsReales();
-      const dormir = async (ms: number) => {
-        await deps.dormir(ms);
-        if (enCurso.current !== turnoMio) throw new Error("omitido");
-      };
       const accion = accionEn(e, def);
+      if (accion === "guiar") {
+        // Cuenta como visto (no vuelve a salir sola), nunca como concedido.
+        guardar({ ...e, resultados: { ...e.resultados, [def.id]: "omitido" } });
+        enviar({ t: "cerrar" });
+        window.location.assign(RUTA_VPN_APARATO);
+        return;
+      }
+      const c = { cancelada: false, salio: false, volvio: null as number | null };
+      enCurso.current = c;
       enviar({ t: "pedir", id: def.id });
-      const r = await pedirPermisoInicio(def.id, e.sistema, { ...deps, dormir, aceptarGratuito }, accion);
-      if (enCurso.current !== turnoMio) return;
+      const deps = { ...depsReales(), aceptarGratuito, vuelta: () => c.volvio, cancelada: () => c.cancelada };
+      const r = await pedirPermisoInicio(def.id, e.sistema, deps, accion);
       const l = await leer();
-      if (enCurso.current !== turnoMio) return;
       enviar({ t: "estados", estados: l.estados });
-      enviar({ t: "resultado", id: def.id, r });
+      if (c.cancelada) return;
       enCurso.current = null;
+      enviar({ t: "resultado", id: def.id, r });
     },
     [leer, aceptarGratuito],
   );
 
-  const soltar = (a: Accion) => {
+  /** La persona deja de esperar: la petición en curso ya no cuenta y se puede pedir otra. */
+  const soltar = () => {
+    if (estado.esperando && !esperaSinRespuesta(estado)) return;
+    if (enCurso.current) enCurso.current.cancelada = true;
     enCurso.current = null;
-    enviar(a);
   };
 
+  // (PIN1224A) Lo contestado se guarda al momento, no solo al cerrar.
+  useEffect(() => {
+    if (visible) guardar(estado);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo cambia lo guardado cuando cambian estos dos.
+  }, [visible, estado.resultados, estado.avisos]);
+
+  // (PIN1224A) La cadena: el siguiente se pide solo, con esta ventana delante y sin nada pendiente.
+  useEffect(() => {
+    if (!automatico || !turno) return;
+    const d = siguienteAutomatico(estado);
+    if (!d) return;
+    const reloj = setInterval(() => {
+      if (enCurso.current || !delante()) return;
+      clearInterval(reloj);
+      void pedir(d, estado);
+    }, PAUSA_ENTRE_PERMISOS_MS);
+    return () => clearInterval(reloj);
+  }, [automatico, turno, estado, pedir]);
+
   const cerrar = () => {
-    const g = leerGuardadoPermisos(leerAlmacen(CLAVE_PERMISOS_INICIO));
-    escribirAlmacen(CLAVE_PERMISOS_INICIO, serializarGuardadoPermisos(guardadoTras(g, estado)));
-    soltar({ t: "cerrar" });
+    soltar();
+    guardar(estado);
+    setAutomatico(false);
+    enviar({ t: "cerrar" });
   };
 
   if (estado.fase === "oculto" || !estado.sistema || !turno) return null;
   return (
     <ListaPermisos
       estado={estado}
-      onEmpezar={() => enviar({ t: "empezar" })}
-      onOmitir={() => soltar({ t: "omitir" })}
-      onOmitirTodo={() => soltar({ t: "omitir-todo" })}
+      onEmpezar={() => {
+        setAutomatico(true);
+        enviar({ t: "empezar" });
+      }}
+      onOmitir={() => {
+        soltar();
+        enviar({ t: "omitir" });
+      }}
+      onOmitirTodo={() => {
+        soltar();
+        enviar({ t: "omitir-todo" });
+      }}
+      automatico={automatico}
+      onAutomatico={setAutomatico}
       onPedir={(d) => void pedir(d, estado)}
       onCerrar={cerrar}
       onTerminos={terminos?.responder}

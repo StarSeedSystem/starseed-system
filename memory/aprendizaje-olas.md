@@ -9860,3 +9860,169 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `FPR1221G` — otra cosa: traída del carril en la nube (https://claude.ai/code/session_015VPPBYrXV8CCMWDaGxF8xN)
 - `FRE1221F` — otra cosa: traída del carril en la nube (https://claude.ai/code/session_015VPPBWxFiMuPrWrXFqgQot)
 - `REAPLICAR-20261206-001153-d1b` — otra cosa: raíz Git no verificada: worktree conservado
+
+## 2026-12-23 23:47 · auto-1222-183629
+
+**Lo que se pidió.** Así es StarSeed OS hoy
+
+**Resultado.** 41 de 184 integradas. 143 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 143 tareas se fueron por lo mismo — otra cosa (SIN12234, SIN12231, SIN12235, IRD12231, ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1, SIN12232). Es 78 % de la ola.
+- explabs/gpt-6-luna no integró ninguna de sus 29 tareas.
+- codex/gpt-4o no integró ninguna de sus 16 tareas.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 14 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 6 tareas.
+- groq/qwen/qwen3.8-27b no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/muse-ember-1.1-free no integró ninguna de sus 4 tareas.
+- cloudroom:acp-opencode/opencode/big-pickle no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/nemotron-3.5-lightning-free no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/flint-v1.1-free no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/deepseek-v4.1-flash-free no integró ninguna de sus 2 tareas.
+- cloudroom:acp-opencode/opencode/hy4-flash-free no integró ninguna de sus 2 tareas.
+- nvidia/nvidia/nemotron-3-ultra-550b-a55b integró 4 tareas sin fallar una.
+
+**Lo que quedó fuera, una por una:**
+- `SIN12234` — otra cosa: sin proveedores tras 6 vueltas: queda para otra tanda
+- `SIN12231` — otra cosa: sin proveedores tras 6 vueltas: queda para otra tanda
+- `SIN12235` — otra cosa: sin proveedores tras 6 vueltas: queda para otra tanda
+- `IRD12231` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-23-1.json
+- `ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1` — otra cosa: sin proveedores tras 6 vueltas: queda para otra tanda
+- `SIN12232` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-noticias.json
+- `SA122334` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/astraura--coherencia-triada.md
+- `SA122337` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/social--ux-accesibilidad-diseno.md
+- `SA122316` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/avatares--ux-accesibilidad-diseno.md
+- `SA122317` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/avatares--rendimiento-consumo.md
+- `SIN12236` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-guiones.json
+- `SIN12237` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-youtube.json
+- `SA122338` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/social--rendimiento-consumo.md
+- `SA122340` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/social--pruebas-fiabilidad.md
+- `SA122336` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/social--arquitectura-deuda.md
+- `SA1223102` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/multiverso--seguridad-privacidad.md
+- `SA122326` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/laboratorio--pruebas-fiabilidad.md
+- `IRD12233` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-23-3.json · cloudroom-suenos
+- `SA1223101` — otra cosa: huérfana: ninguna cola fuente la define ya (estaba pendiente)
+- `SIN12233` — otra cosa: 4 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-referencias.json · cloudroom-suenos
+- `SA1223105` — otra cosa: huérfana: ninguna cola fuente la define ya (estaba pendiente)
+- `SA1223104` — otra cosa: huérfana: ninguna cola fuente la define ya (estaba pendiente)
+- `SA1223103` — otra cosa: huérfana: ninguna cola fuente la define ya (estaba pendiente)
+- `SA122399` — otra cosa: huérfana: ninguna cola fuente la define ya (estaba pendiente)
+- `SA1223100` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/multiverso--ux-accesibilidad-diseno.md
+- `SA122398` — otra cosa: huérfana: ninguna cola fuente la define ya (estaba pendiente)
+- `SA122381` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/mando--seguridad-privacidad.md
+- `SA122388` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/dashboards--seguridad-privacidad.md
+- `SA122394` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/gobernanza--rendimiento-consumo.md
+- `SA122395` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/gobernanza--seguridad-privacidad.md
+- `SA122396` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/gobernanza--pruebas-fiabilidad.md
+- `SA122397` — otra cosa: huérfana: ninguna cola fuente la define ya (estaba pendiente)
+- `SA122393` — otra cosa: huérfana: ninguna cola fuente la define ya (estaba pendiente)
+- `SA122392` — otra cosa: huérfana: ninguna cola fuente la define ya (estaba pendiente)
+- `SA122391` — otra cosa: huérfana: ninguna cola fuente la define ya (estaba pendiente)
+- `SA122389` — otra cosa: huérfana: ninguna cola fuente la define ya (estaba pendiente)
+- `SA122390` — otra cosa: huérfana: ninguna cola fuente la define ya (estaba pendiente)
+- `SA122387` — otra cosa: huérfana: ninguna cola fuente la define ya (estaba pendiente)
+- `SA122386` — otra cosa: huérfana: ninguna cola fuente la define ya (estaba pendiente)
+- `SA122385` — otra cosa: huérfana: ninguna cola fuente la define ya (estaba pendiente)
+- `SA122383` — otra cosa: huérfana: ninguna cola fuente la define ya (estaba pendiente)
+- `SA122384` — otra cosa: huérfana: ninguna cola fuente la define ya (estaba pendiente)
+- `SA122382` — otra cosa: huérfana: ninguna cola fuente la define ya (estaba pendiente)
+- `SA122379` — otra cosa: huérfana: ninguna cola fuente la define ya (estaba pendiente)
+- `SA122380` — otra cosa: huérfana: ninguna cola fuente la define ya (estaba pendiente)
+- `SA122373` — otra cosa: huérfana: ninguna cola fuente la define ya (estaba pendiente)
+- `SA122360` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/conexiones--seguridad-privacidad.md
+- `SA122374` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/memoria--seguridad-privacidad.md
+- `SA122375` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/memoria--pruebas-fiabilidad.md
+- `SA122376` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/memoria--coherencia-triada.md
+- `SA122377` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/memoria--funcional-caracteristicas.md
+- `SA122378` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/mando--arquitectura-deuda.md
+- `SA122372` — otra cosa: huérfana: ninguna cola fuente la define ya (estaba pendiente)
+- `SA122371` — otra cosa: huérfana: ninguna cola fuente la define ya (estaba pendiente)
+- `SA122362` — otra cosa: huérfana: ninguna cola fuente la define ya (estaba pendiente)
+- `SA122363` — otra cosa: huérfana: ninguna cola fuente la define ya (estaba pendiente)
+- `SA122361` — otra cosa: huérfana: ninguna cola fuente la define ya (estaba pendiente)
+- `SA122341` — otra cosa: huérfana: ninguna cola fuente la define ya (estaba pendiente)
+- `SA122359` — otra cosa: huérfana: ninguna cola fuente la define ya (estaba reasignada)
+- `SA122358` — otra cosa: huérfana: ninguna cola fuente la define ya (estaba pendiente)
+- `SA122357` — otra cosa: huérfana: ninguna cola fuente la define ya (estaba pendiente)
+- `SA122356` — otra cosa: huérfana: ninguna cola fuente la define ya (estaba pendiente)
+- `SA122354` — otra cosa: huérfana: ninguna cola fuente la define ya (estaba pendiente)
+- `SA122355` — otra cosa: huérfana: ninguna cola fuente la define ya (estaba pendiente)
+- `SA122346` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/creacion--seguridad-privacidad.md
+- `SA122348` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/creacion--coherencia-triada.md
+- `SA122349` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/creacion--funcional-caracteristicas.md
+- `SA122350` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/biblioteca--arquitectura-deuda.md
+- `SA122351` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/biblioteca--ux-accesibilidad-diseno.md
+- `SA122352` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/biblioteca--rendimiento-consumo.md
+- `SA122353` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/biblioteca--seguridad-privacidad.md
+- `SA122345` — otra cosa: huérfana: ninguna cola fuente la define ya (estaba pendiente)
+- `SA122347` — otra cosa: huérfana: ninguna cola fuente la define ya (estaba pendiente)
+- `SA122344` — otra cosa: huérfana: ninguna cola fuente la define ya (estaba pendiente)
+- `SA122343` — otra cosa: huérfana: ninguna cola fuente la define ya (estaba pendiente)
+- `SA122342` — otra cosa: huérfana: ninguna cola fuente la define ya (estaba pendiente)
+- `SA122339` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/social--seguridad-privacidad.md
+- `SA122329` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/astraura--arquitectura-deuda.md · cloudroom-suenos
+- `SA122330` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/astraura--ux-accesibilidad-diseno.md
+- `SA122331` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/astraura--rendimiento-consumo.md
+- `SA122332` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/astraura--seguridad-privacidad.md
+- `SA122333` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/astraura--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122335` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/astraura--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122325` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/laboratorio--seguridad-privacidad.md
+- `SA122328` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/laboratorio--funcional-caracteristicas.md
+- `SA122318` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/avatares--seguridad-privacidad.md
+- `SA122319` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/avatares--pruebas-fiabilidad.md
+- `SA122320` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/avatares--coherencia-triada.md
+- `SA122321` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/avatares--funcional-caracteristicas.md
+- `SA122322` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/laboratorio--arquitectura-deuda.md
+- `SA122323` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/laboratorio--ux-accesibilidad-diseno.md
+- `SA122324` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/laboratorio--rendimiento-consumo.md
+- `SA122327` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/laboratorio--coherencia-triada.md · cloudroom-suenos
+- `SA12239` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/voz--ux-accesibilidad-diseno.md · cloudroom-suenos
+- `SA122310` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/voz--rendimiento-consumo.md · cloudroom-suenos
+- `SA122311` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/voz--seguridad-privacidad.md
+- `SA122312` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/voz--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122313` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/voz--coherencia-triada.md
+- `SA122314` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/voz--funcional-caracteristicas.md
+- `SA122315` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/avatares--arquitectura-deuda.md
+- `SA122367` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/nube--seguridad-privacidad.md
+- `SA122368` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/nube--pruebas-fiabilidad.md
+- `SA122369` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/nube--coherencia-triada.md
+- `SA122370` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/nube--funcional-caracteristicas.md
+- `SA12232` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/rito--ux-accesibilidad-diseno.md
+- `SA12233` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/rito--rendimiento-consumo.md
+- `SA12234` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/rito--seguridad-privacidad.md
+- `SA12235` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/rito--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA12236` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/rito--coherencia-triada.md
+- `SA12237` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/rito--funcional-caracteristicas.md · cloudroom-suenos
+- `SA12238` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/voz--arquitectura-deuda.md
+- `SA122364` — otra cosa: huérfana: ninguna cola fuente la define ya (estaba pendiente)
+- `SA122365` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/nube--ux-accesibilidad-diseno.md · cloudroom-suenos
+- `SA122366` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/nube--rendimiento-consumo.md · cloudroom-suenos
+- `RIM-agentes-reimaginada-agentes-referenci-348734-v3` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-agentes-reimaginada-agentes-referencias-diseno-agente-348734-v2.json
+- `ENT-agentes-referencias-diseno-agentes-re-0a212e-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-0a212e-v1.json
+- `ENT-agentes-referencias-diseno-agentes-re-177944-v1` — otra cosa: 1 hallazgos · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-177944-v1.json · clo
+- `ENT-agentes-referencias-diseno-agentes-re-d1b40d-v1` — otra cosa: 1 hallazgos · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-d1b40d-v1.json · clo
+- `ENT-agentes-referencias-diseno-agentes-re-8d703d-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-8d703d-v1.json
+- `REAPLICAR-20261206-001153-d1b` — otra cosa: su parche ya está en main (fdf297380f), comprobado por la sesión que la abrió
+- `FRE1221Db` — otra cosa: NO APLICA: main` ya guarda cada sesión en el registro local. No cambié ningún archivo
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+- `IRD12221` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-22-1.json
+- `IRD12222` — otra cosa: 4 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-22-2.json · cloudroom-suenos
+- `IRD12223` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-22-3.json
+- `RIM-agentes-referencias-diseno-agentes-re-ce71ed-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-agentes-referencias-diseno-agentes-referencias-diseno-ce71ed-v1.json
+- `RIM-agentes-referencias-diseno-agentes-re-932162-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-agentes-referencias-diseno-agentes-referencias-diseno-932162-v1.json
+- `ENT-agentes-referencias-diseno-agentes-re-0180b1-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-0180b1-v1.json
+- `ENT-agentes-referencias-diseno-agentes-re-6f6c14-v1` — otra cosa: 1 hallazgos · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-6f6c14-v1.json · clo
+- `ENT-agentes-reimaginada-agentes-referenci-424108-v2` — otra cosa: 1 hallazgos · starseed_memory_root/imaginacion/agentes/entregable-agentes-reimaginada-agentes-referencias-diseno-agente-424108-v2.json · clo
+- `FFM1222A` — otra cosa: continúa como FFM1222Ab desde la rama nube/51230853762 (traer_nube)
+- `ENT-agentes-reimaginada-agentes-reimagina-2a82f1-v3` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-reimaginada-agentes-reimaginada-agentes-refer-2a82f1-v3.json
+- `ENT-agentes-referencias-diseno-agentes-re-d35161-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-d35161-v1.json
+- `RIM-agentes-referencias-diseno-agentes-re-d6ca49-v2` — otra cosa: 1 hallazgos · starseed_memory_root/imaginacion/agentes/reimaginada-agentes-referencias-diseno-agentes-referencias-diseno-d6ca49-v1.json · cl
+- `ENT-agentes-referencias-diseno-agentes-re-f24cfa-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-f24cfa-v1.json
+- `ENT-agentes-referencias-diseno-agentes-re-e2c2ed-v1` — otra cosa: 1 hallazgos · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-e2c2ed-v1.json · clo
+- `ENT-agentes-referencias-diseno-agentes-re-c9c8e1-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-c9c8e1-v1.json
+- `ENT-agentes-referencias-diseno-agentes-re-c45dcc-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-c45dcc-v1.json
+- `POT1223L` — otra cosa: continúa como POT1223Lb desde la rama nube/cc-20261222/ola/POT1223L (traer_nube)
+- `POT1223M` — otra cosa: continúa como POT1223Mb desde la rama nube/51260839721 (traer_nube)
+- `SA12231` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/rito--arquitectura-deuda.md
+- `DSM1222L-d2` — otra cosa: NO APLICA: No cambié ningún archivo
+- `IRD12232` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-23-2.json · cloudroom-suenos
