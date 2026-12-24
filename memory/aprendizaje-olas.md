@@ -10026,3 +10026,10 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `SA12231` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-23/rito--arquitectura-deuda.md
 - `DSM1222L-d2` — otra cosa: NO APLICA: No cambié ningún archivo
 - `IRD12232` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-23-2.json · cloudroom-suenos
+
+## 2026-12-24 09:11 · mg-oracle-1224-0112
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `REAPLICAR-20261220-183708` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/REAPLICAR-20261220-183708 conservada)
