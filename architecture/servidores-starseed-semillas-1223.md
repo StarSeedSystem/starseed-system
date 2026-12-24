@@ -26,8 +26,9 @@ Este contrato cubre solo lo construido: base, cartera y pantallas como simulador
 ## 3. Tarifas
 
 `tarifas.ts` lleva una **tarifa de ejemplo**, rotulada así en pantalla. La real saldrá de lo que cuesten los servidores.
-Casos de control: grupo de 500 GB con una neurona de 2 procesadores y 4 GB y 10 h de GPU = 6.460 Semillas al mes siempre
-encendida y 3.030 suspendiéndose (240 h); una hora de GPU de 24 GB con 8 procesadores y 16 GB ≈ 118.
+Casos de control: grupo de 500 GB con una neurona de 2 procesadores y 4 GB y 10 h de GPU = 6.936,6 Semillas al mes siempre
+encendida y 4.280,8 suspendiéndose (240 h); una hora de GPU de 24 GB con 8 procesadores y 16 GB ≈ 240. Son promedios para las
+pruebas (Maggasukha, 24-12): una bebida media del Café ≈ 1 hora de 2 procesadores compartidos y 4 GB (5,42 Semillas).
 
 ## 4. Cartera
 
