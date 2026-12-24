@@ -427,3 +427,20 @@ Formato: `prueba-control fin id=<id> ok=<true|false> motivo=<motivo>`
 - **(ii) `src/app/api/banco-llamadas/__tests__/route.test.ts`**: Tests `POST /api/banco-llamadas tipo resultado-prueba` — escribe archivo, rechaza id inválido, rechaza fuera de macOS, rechaza origen ajeno, rechaza sin carpeta.
 - **(iii) `src/lib/banco-llamadas/__tests__/app-sondeo-prueba.test.ts`**: Sondeo sin serie armada atiende orden prueba-control y NO orden de llamada.
 - **(iv) `scripts/puente/test_pruebas_malla_pru1128a.py`**: pytest end-to-end `cmd_lanzar` contra carpeta temporal con actor de ensayo que deja `.resultado.json` → devuelve 0.
+
+## 18. PSP1224A · Probar por dentro, sin la pantalla (2026-12-24)
+
+`python3 scripts/puente/pruebas_malla.py dentro <prueba> --en <aparato> [--con <otro>]`. `--en` es la neurona que la hace; si no es la Mac, se le pide por la malla (§PSP1224A de `control-remoto-entre-neuronas.md`).
+
+| Prueba | Qué demuestra | Qué NO demuestra |
+|---|---|---|
+| `lectura --que permisos\|vpn\|medios` | lo que la app de ese aparato sabe de sí misma | que el sistema lo respete |
+| `descarga` | 8,6 MB bajados a trozos por varias neuronas, con la huella comprobada y una quitada a mitad | un apagón: la pérdida es SIMULADA (se cierran sus túneles de esa descarga y no se vuelve a elegir) |
+| `llamada` | que a cada lado LLEGAN sonido e imagen (contadores en cuatro ventanas de 5 s) y que la 1 a 1 se contesta sola | que se oiga por el altavoz o se pinte en pantalla |
+| `vpn` | encender, internet por el túnel, contadores y volver a como estaba | nada si la VPN no está puesta o le falta el permiso: lo dice y no toca nada |
+| `mensaje`, `archivo`, `internet` | lo de siempre, ahora desde cualquier neurona | |
+
+- **«sin-medir» no es «si».** Hasta ahora `prueba-llamada` escribía `audio=si` sin mirarlo. F5 solo es `ok` con sonido e imagen medidos en los dos lados (`aqui=`, `alli=`); una línea de una app anterior se queda en `parcial`. F3 es `ok` con `huella-igual=si`.
+- **La VPN queda como estaba.** Encendida: se mide y no se toca. Apagada: se apaga pase lo que pase, insistiendo; si la app se cierra a mitad, la marca guardada la apaga al reabrirse. Si no se pudo, `motivo=vpn-no-se-apaga`.
+- **El teléfono con la pantalla apagada** puede dormir el procesador aunque la app siga viva. En Android ayuda «Sin límite de batería», que se da una vez. Los diálogos de VPN y de compartir pantalla solo los acepta quien tiene el aparato.
+- La línea entera viaja en `<id>.resultado.json` (`linea`, 2.000 caracteres): el registro corta a 200.

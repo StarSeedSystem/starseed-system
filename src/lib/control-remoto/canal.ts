@@ -16,7 +16,7 @@
  */
 
 import { CANAL_CONTROL, AUD_CONTROL, VIDA_ORDEN_MS, esRespuesta, leerOrden, type RespuestaOrden } from "./orden";
-import { PuertaControl, sanearPermiso, LATIDO_CADA_MS, noReabreSola, type PermisoControl } from "./sesion";
+import { PuertaControl, sanearPermiso, LATIDO_CADA_MS, esLecturaSinSesion, noReabreSola, type PermisoControl } from "./sesion";
 import type { Args, Nivel } from "./niveles";
 import { abrirRespuesta, esRespuestaSellada, sellarOrden, sellarRespuesta } from "./sellado"; // ORD1114Q
 import { alPararNativo, puenteNativoControl, capacidadesNativas, type CapacidadesNativas } from "./nativo"; // ORD1114Q
@@ -610,7 +610,7 @@ export class SesionHacia {
     async orden(nombre: string, args: Args = {}): Promise<RespuestaOrden> {
         // CTL1124F: una lectura no abre sesión jamás. Sin token se manda SIN sesión (la puerta la atiende si ya
         // nos aceptó) y así elegir o mirar una neurona no deja control abierto ni la reabre tras «Terminar».
-        if (!this.token && nombre === "leer-estado") {
+        if (!this.token && esLecturaSinSesion(nombre)) {
             const soloLectura = await this.mandar(this.para, nombre, args, { nivel: "ver" });
             if (soloLectura.ok) this.registro.usada(this.para);
             return soloLectura;

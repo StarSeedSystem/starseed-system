@@ -11,8 +11,10 @@
 
 import type { GestorPuerta, SocketSalida } from "@/lib/malla/puerta/tunel";
 import type { RespaldoFetch } from "@/lib/malla/puerta/fetch-puerta";
+import type { LecturaMoviles } from "@/lib/malla/internet-gratuito/datos-moviles";
+import type { Pedir } from "@/lib/malla/internet-gratuito/descarga-trozos"; // INT1222-K
 import type { Concesion } from "@/lib/malla/puerta/capas"; // PTA1108C
-import { rutaDeSesion, sesionPruebaPara } from "@/lib/malla/puerta/prueba-internet"; // LAB1220D
+import { rutaDeSesion, sesionDescargaPara, sesionPruebaPara } from "@/lib/malla/puerta/prueba-internet"; // LAB1220D
 
 export type PostLocal = (accion: string, cuerpo?: BodyInit | null, cabeceras?: Record<string, string>, senal?: AbortSignal) => Promise<Response>;
 
@@ -61,15 +63,22 @@ export async function leerIaLocal(post: PostLocal): Promise<number[]> {
   }
 }
 
-/** INT1222-E · ¿Tiene límite de datos la conexión de esta máquina, según su sistema? `null` = no lo dice (o la app es anterior). */
-export async function leerConexionMedida(post: PostLocal): Promise<boolean | null> {
+/** Lo que dice el sistema de la conexión de esta máquina. */
+export interface LecturaConexion {
+  /** INT1222-E · ¿Tiene límite de datos? `null` = no lo dice (o la app es anterior). */
+  medida: boolean | null;
+  /** INT1222-AB · Datos móviles. `null` = no es Android, o la app es anterior. */
+  moviles: LecturaMoviles | null;
+}
+
+export async function leerConexionSistema(post: PostLocal): Promise<LecturaConexion> {
   try {
     const r = await post("conexion", "{}");
-    if (!r.ok) return null;
-    const m = ((await r.json()) as { medida?: unknown }).medida;
-    return typeof m === "boolean" ? m : null;
+    if (!r.ok) return { medida: null, moviles: null };
+    const j = (await r.json()) as { medida?: unknown; moviles?: LecturaMoviles | null };
+    return { medida: typeof j.medida === "boolean" ? j.medida : null, moviles: j.moviles ?? null };
   } catch {
-    return null;
+    return { medida: null, moviles: null };
   }
 }
 
@@ -190,11 +199,14 @@ export interface HandleAtencion {
 export function atenderEntradas(post: PostLocal, gestor: Pick<GestorPuerta, "abrirTunel">, alAbrir?: (info: { puerta: string; enlace: string; saltos: number; host: string }) => void): HandleAtencion {
   let vivo = true;
 
-  async function servir(t: { id: string; host: string; port: number; prueba?: unknown }): Promise<void> {
+  async function servir(t: { id: string; host: string; port: number; prueba?: unknown; trozo?: unknown }): Promise<void> {
     const id = encodeURIComponent(t.id);
     // LAB1220D · una prueba de internet en curso fija la ruta SOLO para su host (lista cerrada) y anota lo que pasó.
     const prueba = sesionPruebaPara(t.host, t.prueba); // LAB1221: solo la petición con el token de la sesión
-    const tunel = prueba ? await gestor.abrirTunel(t.host, t.port, rutaDeSesion(prueba)) : await gestor.abrirTunel(t.host, t.port);
+    const descarga = sesionDescargaPara(t.host, t.prueba); // PSP1224A: lo mismo, con el token de una descarga de prueba
+    const opciones = prueba ? rutaDeSesion(prueba) : descarga ? { trozo: true, excluir: [...descarga.excluir] } : t.trozo === true ? { trozo: true } : null;
+    const tunel = await (opciones ? gestor.abrirTunel(t.host, t.port, opciones) : gestor.abrirTunel(t.host, t.port));
+    if (descarga && "error" in tunel) descarga.error = tunel.error;
     if (prueba) {
       if ("error" in tunel) prueba.error = tunel.error;
       else prueba.apertura = { puerta: tunel.puerta, vecino: tunel.vecino, enlace: tunel.enlace, saltos: tunel.saltos };
@@ -209,10 +221,15 @@ export function atenderEntradas(post: PostLocal, gestor: Pick<GestorPuerta, "abr
     const cerrarTodo = (): void => {
       if (fin) return;
       fin = true;
+      descarga?.abiertos.delete(abierto);
       tunel.cerrar();
       void post(`cerrar?id=${id}`).catch(() => undefined);
     };
+    const abierto = { puerta: tunel.puerta, cerrar: cerrarTodo };
+    if (descarga?.excluir.has(tunel.puerta)) return cerrarTodo(); // se quitó mientras se abría
+    descarga?.abiertos.add(abierto);
     tunel.alCerrar((m) => {
+      descarga?.abiertos.delete(abierto);
       if (prueba) prueba.cierre = m; // LAB1220D: p. ej. «cuota» a media descarga
       if (!fin) {
         fin = true;
@@ -222,6 +239,7 @@ export function atenderEntradas(post: PostLocal, gestor: Pick<GestorPuerta, "abr
     // malla → Node (navegador/TLS)
     tunel.alDatos(async (b) => {
       if (fin) return;
+      descarga?.usadas.set(tunel.puerta, (descarga.usadas.get(tunel.puerta) ?? 0) + b.length);
       const w = await post(`escribir?id=${id}`, b as unknown as BodyInit);
       if (!w.ok) cerrarTodo();
     });
@@ -249,7 +267,7 @@ export function atenderEntradas(post: PostLocal, gestor: Pick<GestorPuerta, "abr
           await dormir(ESPERA_REINTENTO_MS * 4);
           continue;
         }
-        const j = (await r.json()) as { tuberias?: Array<{ id: string; host: string; port: number; prueba?: unknown }> };
+        const j = (await r.json()) as { tuberias?: Array<{ id: string; host: string; port: number; prueba?: unknown; trozo?: unknown }> };
         for (const t of j.tuberias ?? []) void servir(t).catch(() => undefined);
       } catch {
         await dormir(ESPERA_REINTENTO_MS);
@@ -265,13 +283,13 @@ export function atenderEntradas(post: PostLocal, gestor: Pick<GestorPuerta, "abr
 }
 
 /** `RespaldoFetch` por el `fetch` TLS de Node. `estado` dice si hay salida propia, puertas y si el ajuste está activo. */
-export function respaldoFetchLocal(post: PostLocal, estado: { activo: () => boolean; hayPuertas: () => boolean; sinSalida: () => boolean; requiereCapa?: (url: string) => boolean }): RespaldoFetch {
+export function respaldoFetchLocal(post: PostLocal, estado: { activo: () => boolean; hayPuertas: () => boolean; sinSalida: () => boolean; requiereCapa?: (url: string) => boolean }, prueba?: string): RespaldoFetch & { pedir: Pedir } {
   return {
     ...estado,
-    async pedir(url, init) {
+    async pedir(url, init, trozo?: boolean) {
       const cabeceras: Array<[string, string]> = [];
       new Headers(init.headers).forEach((v, k) => cabeceras.push([k, v]));
-      const peticion = encodeURIComponent(JSON.stringify({ url, metodo: init.method ?? "GET", cabeceras, ...(estado.requiereCapa?.(url) ? { capa: true } : {}) /* PTA1108C */ }));
+      const peticion = encodeURIComponent(JSON.stringify({ url, metodo: init.method ?? "GET", cabeceras, ...(estado.requiereCapa?.(url) ? { capa: true } : {}) /* PTA1108C */, ...(trozo ? { trozo: true } : {}) /* INT1222-K */, ...(prueba ? { prueba } : {}) /* PSP1224A */ }));
       const r = await post("fetch", init.cuerpo ?? null, { "x-puerta-peticion": peticion }, init.signal ?? undefined);
       const meta = r.headers.get("x-puerta-respuesta");
       if (!r.ok || !meta) throw new TypeError("puerta: " + r.status);

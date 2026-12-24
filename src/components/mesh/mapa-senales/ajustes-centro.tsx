@@ -53,6 +53,7 @@ import {
 } from "@/lib/neurons/aparatos-de-neurona";
 import type { CentroNeurona } from "@/lib/senales/centro";
 import { describirRadarPublico } from "@/lib/senales/radar-publico";
+import { BotonRepasarPermisos } from "@/components/nativa/boton-repasar-permisos";
 import { FotoPerfil } from "./foto-perfil";
 import { InterruptorModoBanco } from "./internet/interruptor-modo-banco";
 import { SugerenciaModoBanco } from "./internet/sugerencia-modo-banco";
@@ -271,7 +272,7 @@ export function AjustesNeurona({ centro, neuronaId, verPublicos, onVerPublicos, 
     const actualizar = () => {
       const entrada = {
         nativaMedida: estadoPuerta().conexionMedida, // INT1222-E: lo que dice el sistema, en la app
-        tipo: conn?.type,
+        tipo: estadoPuerta().moviles?.movil ? "cellular" : conn?.type, // INT1222-AB
         saveData: conn?.saveData,
         effectiveType: conn?.effectiveType,
       };
@@ -425,6 +426,8 @@ export function AjustesNeurona({ centro, neuronaId, verPublicos, onVerPublicos, 
     <section aria-label="Ajustes de mi neurona" data-testid="ajustes-neurona" className="space-y-2.5 rounded-2xl border border-white/10 bg-black/30 p-2.5">
       {/* (DIR1128A) Los ajustes NO esperan a la red: antes todo el bloque (nombre, identidad del aparato) quedaba detrás
           de «Cargando aparatos…» hasta que respondía la lista de neuronas; sin conexión o con la red lenta no se veía nada. */}
+      {/* (PIN1224D) La ventana de permisos dice «lo retomas desde los ajustes de la neurona»: esta es su entrada. */}
+      <BotonRepasarPermisos />
       {cargandoAparatos && (
         <div className="flex items-center gap-1.5 text-[11px] text-white/60" data-testid="cargando-aparatos">
           <div className="h-3 w-3 animate-pulse rounded-full bg-sky-400/50" aria-hidden />

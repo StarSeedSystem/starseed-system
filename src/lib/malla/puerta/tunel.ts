@@ -141,11 +141,15 @@ contadorBanco?: ContadorBanco;
    * pública: mis neuronas y mis grupos no pasan por aquí. Sin esto no hay límite por segundo.
    */
   ritmoPublico?: (vecino: string, lado: "ofrecido" | "propio", bytes: number, quien?: string) => Promise<boolean>;
+  /** INT1222-AB · Bytes que acaban de salir por el internet de esta neurona, sean de quien sean. */
+  alServir?: (bytes: number) => void;
+  /** INT1222-AB · Se gastó lo que la persona permitió de una conexión con límite: se deja de compartir por ella. */
+  topeDatos?: () => boolean;
   /**
    * INT1222-G · Con varias puertas públicas a la vez, elige una de `candidatas` (de mejor a peor) para que no salga todo
    * por la misma. `enUso`: túneles propios que ya van por esa puerta. Sin esto se usa siempre la mejor.
    */
-  repartirPublica?: (host: string, candidatas: EntradaTabla[], enUso: (puerta: string) => number) => EntradaTabla | null;
+  repartirPublica?: (host: string, candidatas: EntradaTabla[], enUso: (puerta: string) => number, trozo?: boolean) => EntradaTabla | null;
   /**
    * LAB1220E · Testigo de una orden de prueba: como relé o puerta, anota SOLO tamaño, huella y si los bytes tienen forma
    * TLS (el cifrado del túnel es el TLS de punta a punta). Nunca los bytes. Lo enciende la orden; sin él, nada cambia.
@@ -234,6 +238,8 @@ export interface OpcionesAbrirTunel {
   soloVecino?: string;
   /** LAB1220D · Solo por este carril en el primer salto. */
   soloCarril?: Carril;
+  /** INT1222-K · Parte de un archivo grande: sale por la puerta más libre, aunque el resto del sitio vaya por otra. */
+  trozo?: boolean;
 }
 
 export interface GestorPuerta {
@@ -243,6 +249,11 @@ export interface GestorPuerta {
   actividad(): ActividadSesion[];
   /** PTA1110A · Capacidad medida de cada carril con tráfico. */
   carriles(): CarrilVista[];
+  /** INT1222-K · Neuronas vecinas por las que puede bajar a la vez un archivo de ese sitio. */
+  caminos(host: string, port: number): number;
+  /** INT1222-K · «espera»: la persona pausó (o se le está preguntando) una descarga de ese sitio. «no»: la paró o no quiere descargas por la malla. */
+  permisoTrozos(host: string): "si" | "espera" | "no";
+  /** Con una descarga a trozos, pausar, reanudar o cancelar uno vale para todos. */
   pausar(id: string): void;
   reanudar(id: string): void;
   cancelar(id: string): void;
@@ -286,6 +297,9 @@ const PLAZO_FIN_MS = 10_000;
 const INACTIVIDAD_MS = 120_000;
 const MAX_AUDITORIA = 100;
 const MAX_SESIONES = 64;
+/** INT1222-K · Cierres que decide la persona: una descarga a trozos no los rodea por otra neurona. */
+const PARADA_POR_PERSONA = ["cancelada", "solo-wifi", "sin-carril-rapido"];
+const MEMORIA_PARADA_MS = 60_000;
 const MAX_INTENTOS_PUERTAS = 3;
 /** INT1222-D · La puerta va bien, pero tiene todos sus túneles ocupados: ni se la castiga ni se falla sin esperar un poco. */
 const LLENA: readonly string[] = ["tuneles", "ocupada"];
@@ -399,6 +413,8 @@ interface Sesion {
   pausadaDesde: number;
   reanudar?: () => void;
   grandeVisto: boolean;
+  /** INT1222-K · Parte de un archivo que baja por varias neuronas. */
+  trozo?: boolean;
   /** Resuelve la espera de apertura del lado `b`. */
   alApertura?: (r: { ok: true } | { ok: false; m: string } | { esp: true }) => void;
   datos?: (b: Uint8Array) => Promise<void> | void;
@@ -428,6 +444,8 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
   const porLado = new Map<string, { s: Sesion; l: Lado }>();
   const ring: AuditoriaPuerta[] = [];
   const uso = { dia: "", mias: 0, otras: 0, publica: 0, movil: 0, grupos: {} as Record<string, number> };
+  /** INT1222-K · Sitios cuya descarga paró la persona, y hasta cuándo no se retoma sola. */
+  const paradas = new Map<string, number>();
   const metas = new Map<string, MetaVecino>(); // PTA1110B: lo último que se sabe de cada vecina
   let baja: (() => void) | null = null;
   let bajaBin: (() => void) | null = null; // PTA1110A
@@ -446,13 +464,15 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
     }
   };
   const usoDe = (g: string): number => (g === "mias" ? uso.mias : g === "publica" ? uso.publica : g.startsWith("g:") ? uso.grupos[g] ?? 0 : uso.otras);
-  const contar = (g: string, n: number, servidoPorPuerta = false): void => {
+  const contar = (g: string, n: number, salePorMiInternet = false): void => {
     rotar();
     if (g === "mias") uso.mias += n;
     else if (g === "publica") uso.publica += n;
     else if (g.startsWith("g:")) uso.grupos[g] = (uso.grupos[g] ?? 0) + n;
     else uso.otras += n;
-    if (servidoPorPuerta && deps.estado().medida) uso.movil += n; // PTA1110B: lo que sale por datos móviles
+    if (!salePorMiInternet) return;
+    if (deps.estado().medida) uso.movil += n; // PTA1110B: lo que sale por datos móviles
+    deps.alServir?.(n);
   };
   const claveCubo = (a: Ambito, g?: string): string => (a === "grupo" && g ? `g:${g}` : a === "grupo" ? "otras" : a);
   const ambitoDe = (e: { vecino: string; anuncio: AnuncioPuerta }, aj: AjustesPuerta) =>
@@ -460,6 +480,11 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
   const esPublica = (e: EntradaTabla, aj: AjustesPuerta): boolean => ambitoDe(e, aj).ambito === "publica";
   /** Túneles que esta neurona tiene abiertos por esa puerta. */
   const tunelesPor = (puerta: string): number => [...sesiones.values()].filter((s) => s.rol === "cliente" && !s.cerrada && s.info?.puerta === puerta).length;
+  /** Entre quién se reparte. Lo mío va por lo mío; una página normal solo se reparte entre puertas públicas, los trozos de un archivo también entre las mías. */
+  const paraRepartir = (c: EntradaTabla[], aj: AjustesPuerta, trozo: boolean): EntradaTabla[] => {
+    const a = c.length ? ambitoDe(c[0], aj).ambito : null;
+    return a === "publica" || trozo ? c.filter((x) => ambitoDe(x, aj).ambito === a) : [];
+  };
   const usable = (e: { vecino: string; anuncio: AnuncioPuerta }, aj: AjustesPuerta): boolean => {
     const r = ambitoDe(e, aj);
     if (!r.permitido) return false;
@@ -639,7 +664,7 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
     s.bytes += parte.length;
     s.ultimo = t;
     medir(s, parte.length);
-    if (s.rol !== "cliente") contar(s.grupo, parte.length, s.rol === "puerta");
+    if (s.rol !== "cliente") contar(s.grupo, parte.length, s.rol === "puerta" && s.haciaInternet);
     if (s.rol !== "rele") deps.contadorBanco?.contar(s.ambito, parte.length); // AUD1117: lo que se presta o se usa, por audiencia
     void enviarDat(l, n, parte).then((ok) => {
       if (!ok) cerrar(s, "enlace-caido");
@@ -779,7 +804,7 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
     // INT1222: lo que se RECIBE también gasta antena. En un relé se cuenta al reenviar, en `mandarDatos`.
     if (s.rol !== "rele" && !(await turnoPublico(s, l.vecino, bytes.length))) throw new Error("sin-capacidad");
     if (s.rol === "puerta") {
-      contar(s.grupo, bytes.length, true);
+      contar(s.grupo, bytes.length, s.haciaInternet);
       deps.contadorBanco?.contar(s.ambito, bytes.length); // AUD1117
       s.bytes += bytes.length;
       await s.socket?.escribir(bytes);
@@ -895,7 +920,7 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
     // AUD1117 · Modo banco: la ración del día manda sobre otras cuentas; «mias» nunca se raciona y un relé no gasta la ración.
     if (s.rol === "puerta" && deps.contadorBanco && !deps.contadorBanco.revisar(s.ambito).permitido) return true;
     if (s.publica && deps.estado().prestaPublica === true) return false; // INT1222: su tope de datos limitados es aparte
-    return s.rol === "puerta" && deps.estado().medida && uso.movil >= a.datosMoviles.bytesDia;
+    return s.rol === "puerta" && s.haciaInternet === true && deps.estado().medida && (deps.topeDatos?.() === true || uso.movil >= a.datosMoviles.bytesDia);
   }
 
   function auditar(s: Sesion, resultado: string): void {
@@ -908,6 +933,11 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
     if (s.cerrada) return;
     s.cerrada = true;
     sesiones.delete(s.id);
+    if (s.rol === "cliente" && PARADA_POR_PERSONA.includes(motivo)) {
+      paradas.delete(s.host);
+      if (paradas.size >= 64) paradas.delete(paradas.keys().next().value as string);
+      paradas.set(s.host, ahora() + MEMORIA_PARADA_MS);
+    }
     for (const l of [s.a, s.b]) {
       if (!l) continue;
       if (l !== desde) void T.enviar(l.vecino, { k: "fin", s: l.sid, m: motivo, n: l.tx }).catch(() => undefined);
@@ -987,7 +1017,7 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
     if (!aj0.usarPuertas || aj0.modoUso === "nunca") return { error: "desactivado" };
     if (sesiones.size >= MAX_SESIONES) return { error: "demasiados-tuneles" };
     // PTA1110A · qué puede salir por la malla (navegación, datos, IA…) y a qué puertos públicos.
-    const tipo = o.tipo ?? clasificarTrafico(host, port, { hostsStarSeed: deps.hostsStarSeed?.() });
+    const tipo = o.tipo ?? (o.trozo ? "descargas" : null) ?? clasificarTrafico(host, port, { hostsStarSeed: deps.hostsStarSeed?.() });
     if (aj0.usos && aj0.usos[tipo] === false) return { error: "uso-desactivado" };
     if (!destinoNecesitaCapa(host) && !destinoInterno(host) && veredictoPuerto(aj0, port) === "no") return { error: "puerto-no-permitido" };
     const probadas = new Set<string>(o.excluir ?? []);
@@ -999,15 +1029,15 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
     for (let i = 0; i < MAX_INTENTOS_PUERTAS; i++) {
       const candidatas = deps.tabla.candidatas({ excluir: probadas, evitarMedida: o.evitarMedida, host, puerto: port, filtro: (x) => carrilPermitido(aj0, x.tipoEnlace, x.enlace) && usable(x, aj0) && enRuta(x) }); // PTA1108C: la puerta que tenga la capa del destino · PTA1110A: solo por los carriles permitidos · PTA1110B: y por los ámbitos que el usuario dejó usar
       if (!candidatas.length) break;
-      // INT1222-G: lo mío va por lo mío. Solo se reparte cuando la mejor puerta ya es pública.
-      const publicas = fijada || !esPublica(candidatas[0], aj0) ? [] : candidatas.filter((x) => esPublica(x, aj0));
-      const e = (publicas.length > 1 && deps.repartirPublica?.(host, publicas, tunelesPor)) || candidatas[0];
+      const varias = fijada ? [] : paraRepartir(candidatas, aj0, o.trozo === true); // INT1222-G
+      const e = (varias.length > 1 && deps.repartirPublica?.(host, varias, tunelesPor, o.trozo)) || candidatas[0];
       probadas.add(e.anuncio.id);
       const s: Sesion = {
         id: nuevoId(), rol: "cliente", a: null, b: null, cerrada: false, abierta: false, de: yo, host, puerto: port,
         bytes: 0, grupo: "mias", ambito: "mias", desde: ahora(), ultimo: ahora(), backlog: [],
         info: { puerta: e.anuncio.id, enlace: e.enlace, saltos: e.anuncio.saltos },
         ...camposNuevos(tipo, e.enlace),
+        ...(o.trozo ? { trozo: true, grandeVisto: true } : {}), // por la primera conexión ya se preguntó
       };
       sesiones.set(s.id, s);
       const f = capacidadesPropias();
@@ -1118,10 +1148,9 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
     let motivoPuerta = "sin-salida";
     if (deps.abrirTcp && !aReleSinCapa) {
       rotar();
-      const movilHoy = uso.movil;
       // Una capa privada no gasta internet ni red medida: se sirve aunque esta neurona no tenga salida a internet.
       const estServir = ev.ok && ev.capa ? { ...deps.estado(), conInternet: true, medida: false } : deps.estado();
-      const dec = decidirServir(aj, sol, estServir, { bytesHoyGrupo: usoDe(grupo), tunelesGrupo: tunelesDe((x) => x.rol === "puerta"), bytesMovilHoy: movilHoy });
+      const dec = decidirServir(aj, sol, estServir, { bytesHoyGrupo: usoDe(grupo), tunelesGrupo: tunelesDe((x) => x.rol === "puerta"), bytesMovilHoy: uso.movil, topeDatos: deps.topeDatos?.() });
       motivoPuerta = dec.motivo;
       let veredicto = dec.veredicto;
       if (veredicto === "preguntar") {
@@ -1310,6 +1339,14 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
     for (const s of [...sesiones.values()]) if (t - s.ultimo > inactividad) cerrar(s, "inactivo");
   }
 
+  /** INT1222-K · Esa sesión y, si es de una descarga a trozos, las demás partes. */
+  const mismaDescarga = (id: string): Sesion[] => {
+    const s = sesiones.get(id);
+    if (!s) return [];
+    if (s.rol !== "cliente" || s.tipo !== "descargas") return [s];
+    const partes = [...sesiones.values()].filter((o) => o.rol === "cliente" && o.host === s.host && o.tipo === "descargas");
+    return partes.some((o) => o.trozo) ? partes : [s];
+  };
   const comparten = (): Sesion[] => [...sesiones.values()].filter((s) => s.rol !== "cliente" && s.abierta);
 
   return {
@@ -1368,23 +1405,32 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
         rttMs: e.srtt ? Math.round(e.srtt) : null,
         tunelesActivos: [...sesiones.values()].filter((s) => s.abierta && (s.a?.vecino === e.vecino || s.b?.vecino === e.vecino)).length,
       })),
+    caminos(host, port) {
+      const aj = deps.ajustes();
+      const c = paraRepartir(deps.tabla.candidatas({ host, puerto: port, filtro: (x) => carrilPermitido(aj, x.tipoEnlace, x.enlace) && usable(x, aj) }), aj, true);
+      const sinLimite = c.filter((x) => !x.anuncio.medida);
+      return new Set((sinLimite.length ? sinLimite : c).map((x) => x.vecino)).size;
+    },
+    permisoTrozos(host) {
+      if (deps.ajustes().usos?.descargas === false || (paradas.get(host) ?? 0) > ahora()) return "no";
+      return [...sesiones.values()].some((s) => s.rol === "cliente" && s.host === host && s.pausada) ? "espera" : "si";
+    },
     pausar(id) {
-      const s = sesiones.get(id);
-      if (s && s.rol === "cliente") {
+      for (const s of mismaDescarga(id)) {
+        if (s.rol !== "cliente") continue;
         s.pausada = true;
         s.pausadaDesde = ahora();
       }
     },
     reanudar(id) {
-      const s = sesiones.get(id);
-      if (!s) return;
-      s.pausada = false;
-      s.esperaCarril = false;
-      s.reanudar?.();
+      for (const s of mismaDescarga(id)) {
+        s.pausada = false;
+        s.esperaCarril = false;
+        s.reanudar?.();
+      }
     },
     cancelar(id) {
-      const s = sesiones.get(id);
-      if (s) cerrar(s, "cancelada");
+      for (const s of mismaDescarga(id)) cerrar(s, "cancelada");
     },
     tunelesPropios: () => [...sesiones.values()].filter((s) => s.rol === "cliente" && s.abierta && s.info).map((s) => ({ ...(s.info as { puerta: string; enlace: string; saltos: number }), vecino: s.b?.vecino ?? "" })),
   };

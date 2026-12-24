@@ -4,6 +4,7 @@
  * (`vpn_aparato.rs`); el archivo con la clave se le entrega una vez y no vuelve. Contrato: `architecture/vpn-y-malla-1223.md`.
  */
 
+import { marcarPermisoEnMarcha } from "@/lib/nativa/permisos-cadena";
 import { puenteNativo } from "@/lib/nativa/puente";
 import type { SistemaVpn } from "./vpn-sistema";
 
@@ -23,6 +24,8 @@ export interface EstadoVpnAparato {
   error: string | null;
   /** Mac y Windows: la parte instalada con permiso de administrador es de otra versión de la app. */
   vieja: boolean;
+  /** Android: si el sistema ya dejó a la app poner su VPN. Los demás no lo dicen. */
+  permiso?: "concedido" | "no-concedido" | null;
 }
 
 export interface VpnAparato {
@@ -42,11 +45,23 @@ export const vpnAparato: VpnAparato = {
     return r.ok ? (r.valor ?? null) : null;
   },
   async orden(orden, datos) {
-    const r = await puenteNativo().llamar<EstadoVpnAparato>(`vpn_aparato_${orden}`, datos);
-    if (!r.ok || !r.valor) throw new Error((!r.ok && r.motivo) || "La app no contestó.");
-    return r.valor;
+    // Al encenderla, Android abre su pregunta por encima de la app: que un cambio de versión no la cierre a mitad (PIN1224C).
+    if (orden === "encender") marcarPermisoEnMarcha(Date.now());
+    try {
+      const r = await puenteNativo().llamar<EstadoVpnAparato>(`vpn_aparato_${orden}`, datos);
+      if (!r.ok || !r.valor) throw new Error((!r.ok && r.motivo) || "La app no contestó.");
+      return r.valor;
+    } finally {
+      if (orden === "encender") marcarPermisoEnMarcha(null);
+    }
   },
-  ajustesDelSistema: async () => (await puenteNativo().llamar("permisos_sistema_abrir", { id: "vpn-ajustes" })).ok,
+  async ajustesDelSistema() {
+    // Solo abre la pantalla: la marca se queda y caduca sola, porque la persona sigue allí cuando esto ya ha contestado.
+    marcarPermisoEnMarcha(Date.now());
+    const { ok } = await puenteNativo().llamar("permisos_sistema_abrir", { id: "vpn-ajustes" });
+    if (!ok) marcarPermisoEnMarcha(null);
+    return ok;
+  },
 };
 
 const SISTEMA: Record<string, SistemaVpn> = { android: "android", ios: "iphone", macos: "mac", windows: "windows", linux: "linux" };

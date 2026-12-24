@@ -12,13 +12,30 @@ Wi-Fi abierto y gratuito que cualquier aparato puede usar, con o sin StarSeed OS
    aparato por aparato, o una vez para todos los de la cuenta con «Ajustes automáticos» (INT1222-J). Apagarlo apaga las
    dos y devuelve los ajustes que había.
 3. **Datos móviles limitados: no se comparten.** Una conexión limitada no aporta internet salvo que la persona escriba
-   a mano una velocidad y unos MB al día. Una conexión que el sistema no sabe clasificar **no se da por libre**: se
+   a mano una velocidad y un límite de MB, al día o al mes («Datos móviles», abajo). Una conexión que el sistema no sabe clasificar **no se da por libre**: se
    pregunta una vez «¿esta conexión tiene límite de datos?». Un aparato así sigue siendo relevo, que no gasta saldo.
+   «Conexión no de pago» vale para la red en la que se dijo: marcada en el Wi-Fi de casa, no cubre los datos móviles ni
+   otra red que el sistema señale con límite (INT1222-Z). Quien tenga datos sin límite lo marca estando en ellos.
 4. **Primero quien aporta.** Los sistemas instalados tienen más peso que los invitados cuando falta capacidad. Lo que
    uno no usa, lo aprovecha el otro.
 5. **El invitado siempre puede entrar gratis.** Sin cuenta y sin instalar nada, con el Wi-Fi normal de su aparato.
 6. **La puerta no lee el contenido.** Entre neuronas el túnel es TLS de punta a punta. Un Wi-Fi abierto clásico no va
    cifrado por el aire: el invitado tiene la protección de HTTPS y la ventana se lo dice.
+
+### Datos móviles (INT1222-AB)
+
+En Red Mesh, dentro de «Internet gratuito». El sistema los detecta solo y no los comparte sin un límite escrito a mano.
+
+- **Detectar.** Android dice si internet sale por los datos móviles, también con una VPN por medio, y si el interruptor
+  está encendido (`puerta/conexion` › `moviles`, INT1222-AA, pide app nueva). Con una app anterior solo se sabe lo que dice
+  el navegador (`cellular`) o el sistema (conexión con límite).
+- **Apagarlos.** Ninguna app puede. El botón abre el interruptor de Android. Se avisa una vez al día si se están usando.
+- **Medidor** (`datos-moviles.ts`, `medidor-datos.ts`). Por horas, 32 días, guardado en el aparato. Tres cuentas, cada una
+  dentro de la siguiente: lo compartido (lo cuenta la puerta, también lo que se presta a mis neuronas), StarSeed OS y el
+  teléfono entero (los dice Android). La última se cuenta desde la primera lectura.
+- **Límite.** MB al día o al mes (desde el día 1), sobre cualquiera de las tres cuentas. Al llegar se deja de compartir o se
+  apaga el internet gratuito. Vale también para mis neuronas, aunque «Compartir también por datos móviles» diga que sí.
+- Sin la medida de Android solo se cuenta lo compartido, y la tarjeta se llama «Datos con límite».
 
 ## 2. Límite por segundo de cada antena
 
@@ -31,11 +48,32 @@ propio = malla = min(parte, límite escrito a mano)
 ```
 
 - La gama sale de la memoria y los núcleos. Con dato desconocido se toma la gama baja.
-- Batería baja sin cargar: la malla queda en 0 y se dice por qué. Por debajo del doble de la reserva, la mitad.
+- Por debajo del 60 % de batería y sin cargar, la mitad. Por debajo del 30 %, no ofrece nada y tampoco se anuncia como
+  salida, pero su dueño sigue usando la malla a esa mitad: es la única excepción a la regla del mismo número (INT1222-Y).
 - Relevo que recibe y emite por la **misma radio**: cada byte ocupa el aire dos veces, así que su capacidad útil es la
   mitad (la app aún no detecta sola este caso).
 - LoRa y NFC no llevan internet: transportan señalización, texto y localización. Su límite de internet es 0.
 - `ritmo.ts` aplica el límite de verdad: una fila por antena y sentido, que hace esperar los bytes que sobran.
+
+### El límite se mueve solo: primero la casa (INT1222-X)
+
+`src/lib/malla/internet-gratuito/capacidad-viva.ts`
+
+La capacidad de cada antena se aprende con lo que ya pasa por ella, sin pruebas de velocidad que gasten internet. Es la
+misma idea que en el nodo que emite Wi-Fi (INT1222-T), ahora dentro de la app.
+
+- **Mientras pasa internet de la malla** se mira cada 3 s cuánto tarda en contestar internet: tres conexiones al servidor
+  de siempre y cuenta la más rápida. Sin tráfico no se mide nada.
+- **Hay sitio:** el límite está lleno y todo contesta como de costumbre. La capacidad sube un 25 %.
+- **Alguien necesita la conexión:** contesta 40 ms más tarde que de costumbre dos veces seguidas. Baja a la mitad, y otra
+  vez si sigue. Nunca llega a cero.
+- **El aparato va justo:** los relojes de la página llegan medio segundo tarde. También baja.
+- **No vuelve a llenar la conexión:** tras una bajada se queda un 20 % por debajo de ese punto durante 10 minutos.
+- **«De costumbre»** es la respuesta más rápida de los últimos 10 minutos. Al cambiar de red se olvida todo.
+- **Sin internet propio** no hay retraso que mirar: sube si la antena llena el límite, y la ventana del túnel ya frena
+  cuando la cola crece.
+- **Lo demás sigue mandando:** el mismo límite para lo propio y para la malla, el tope escrito a mano, la batería y los
+  datos limitados.
 
 ### Que cada quien reciba lo justo (INT1222-D)
 
@@ -103,9 +141,29 @@ página abre conexiones a muchos sitios, así que se suman las conexiones de tod
 - **Los datos contados de otra persona no se tocan** si hay otra puerta sin límite.
 - **Si una vecina se va,** lo que iba por ella se corta y, al reabrirse, sale por las demás.
 
-Lo que no hace, y por qué: **una sola conexión no se parte.** Va cifrada de punta a punta con la web de destino, que espera
+Lo que no hace, y por qué: **una sola conexión no se parte** (un archivo grande sí, con varias conexiones: siguiente
+apartado). Va cifrada de punta a punta con la web de destino, que espera
 todo desde una misma dirección; partirla pide un punto de salida común, elegido por la persona. Tampoco se suman Wi-Fi y
 Bluetooth hacia la **misma** vecina: el Bluetooth añadiría un 1 o 2 % y retrasaría el resto; se usa cuando el Wi-Fi no llega.
+
+### Un archivo grande, a trozos por varias a la vez (INT1222-K)
+
+La primera petición sale como siempre. Si el sitio deja pedir partes (`accept-ranges`), dice con qué versión del archivo
+contesta (`etag` o `last-modified`) y el archivo pasa de 4 MB, las demás neuronas van bajando lo que viene detrás. Quien
+lo pidió recibe una respuesta normal, seguida y en orden (`descarga-trozos.ts`).
+
+- **Hasta cuatro a la vez,** con trozos de unos 10 s (de 1 a 6 MB); lo último se reparte a partes iguales. Cada trozo va a
+  la neurona más libre y no mueve por dónde sale el resto del sitio. También se reparte entre neuronas de mi cuenta.
+- **Si una se va, otra sigue justo donde se quedó.** Con una sola neurona también: ya no se empieza de cero.
+- **Nunca mezcla dos versiones:** si el archivo cambia a mitad, falla y lo dice.
+- **Pausar, reanudar o cancelar vale para todos los trozos,** y lo que la persona para no se retoma por otro lado.
+- **Los datos contados de otra persona no se tocan** si hay otra puerta sin límite.
+- **Al cancelar se deja de gastar el internet de la vecina.** Antes el túnel seguía abierto y ella bajaba el archivo
+  hasta el final. Además, un archivo de más de 64 MB se cortaba: el tope contaba todo y ahora cuenta lo que está sin recoger.
+
+Vale para lo que StarSeed OS baja por dentro cuando el aparato no tiene internet propio (los archivos de la cuenta, por
+ejemplo). Lo que baja una web abierta en el navegador va cifrado entre el navegador y la web, y sigue por una sola neurona.
+Cada antena mantiene su límite (§2): repartir suma cuando cada vecina da menos de lo que admite mi antena.
 
 ### Que la página llegue entera y rápido (INT1222-L)
 
@@ -399,6 +457,11 @@ Por eso **el Wi-Fi abierto lo levantan nodos y routers**, y los teléfonos y ord
 | Límite aplicado a los túneles públicos de la app | Hecho; medido en tres aparatos con la app (§9) |
 | Reparto justo entre neuronas y peso por lo aportado (INT1222-D, §2) | Hecho; medido en tres aparatos con la app (§9): entre un 2 y un 14 % de diferencia |
 | Navegar por varias neuronas a la vez (INT1222-G, §2.6) | Hecho; medido con dos aparatos con la app a la vez y, sin ella: páginas enteras por dos neuronas y, al apagar una, las siguientes salen por la otra |
+| Un archivo grande a trozos por varias neuronas (INT1222-K, §2.6) | Hecho, con pruebas; medido sin la app entre la Mac y la Maggabox por el Wi-Fi de casa (§9), **sin medir con la app instalada**. No pide versión nueva: `puerta.cjs` llega con la capa del servidor local |
+| El límite de cada antena se mueve solo y cede ante la casa (INT1222-X, §2) | Hecho, con pruebas; medido sin la app entre la Mac y la Maggabox (§9), **sin medir con la app instalada**. Solo web |
+| «No de pago» solo vale en la red en la que se dijo (INT1222-Z, §1.3) | Hecho, con pruebas; **sin ver en un aparato**. Solo web |
+| Datos móviles: se detectan solos, medidor por horas, límite y aviso (INT1222-AA y AB, §1) | Hecho, con pruebas; **sin ver en un teléfono**. Los MB de StarSeed OS y del teléfono piden app nueva |
+| Con la batería baja no se anuncia ni ofrece, y sigue usando la malla (INT1222-Y, §2) | Hecho, con pruebas; **sin ver en un aparato**. Solo web |
 | Tarjeta «Internet gratuito» en Conexiones › Internet | Hecha |
 | Portal y nodo Linux | Hecho; probado en red simulada con dos nodos y dos aparatos (`prueba-red-simulada.sh`) y, el 22-12, con la antena de la Maggabox y una tableta |
 | Caminar entre nodos sin cortes: misma dirección, llamadas y descargas siguen (INT1222-H, §3) | Hecho; probado en red simulada con tres nodos, cada uno con su salida, **sin probar con antenas reales** |
@@ -416,7 +479,7 @@ Por eso **el Wi-Fi abierto lo levantan nodos y routers**, y los teléfonos y ord
 | El enlace por Bluetooth no se llena y un silencio no apaga la red (INT1222-U, §3 y §4) | Hecho; en red simulada con 300 kb/s, nodo y aparato descargando a la vez: ningún corte y una página pequeña en unos 2 s |
 | Reparto por aparato en el nodo, la casa primero y una sola cuenta (INT1222-T, §2) | Hecho; medido en red simulada, **sin medir con una antena real**. Que la app firme después de aceptar en la ventana pide una versión nueva |
 | Encenderlo desde la lista de permisos de cada neurona (INT1222-V, §3) | Hecho, con pruebas; el diálogo de administrador y las pantallas de Android están **sin probar en un aparato**. Pide una versión nueva de la app |
-| Leer si «Anclaje de Bluetooth» está encendido (INT1222-W, §3) | Hecho; **sin probar en un teléfono**. Pide una versión nueva de la app. Para verlo desde la Mac: último campo (`bt`) de la línea `permisos-diag` de enlaces.log |
+| Leer si «Anclaje de Bluetooth» está encendido (INT1222-W, §3) | Hecho; el 24-12, con la 0.6.1-prueba.93, la Maggaphone lo lee encendido sin ningún nodo conectado. Para verlo desde la Mac: último campo (`bt`) de la línea `permisos-diag` de enlaces.log |
 | Antenas detectadas, modo automático y sugerencias (INT1222-I) | Hecho; el modo automático se probó con antenas simuladas. Leer las antenas en una neurona pide una versión nueva de la app |
 
 Maggabox (mirada el 2026-12-22, sin cambiar nada): su Wi-Fi (BCM4331, controlador `b43`) puede emitir, pero no a la vez
@@ -436,7 +499,6 @@ Siguiente, por orden:
 
 - **INT1222-A** · encender el Wi-Fi abierto en un nodo real y pasar el guion del §9.
 - **INT1222-F** · portal dentro del propio router OpenWrt, sin nodo al lado.
-- **INT1222-K** · bajar un archivo grande a trozos por varias neuronas a la vez, donde la web lo permita.
 
 ## 9. Guion de prueba en aparatos
 
@@ -458,7 +520,8 @@ Con la app instalada y los términos aceptados (familia F17 del catálogo de pru
 línea `internet-gratuito activo=… con-limite=… wifi=… ofrece=… otras-cuentas=… usadas-a-la-vez=…
 atendidas-a-la-vez=…` cada vez que algo cambia:
 
-11. En cada aparato, `con-limite` coincide con lo que dice su sistema. Con datos móviles limitados sale `si` y no ofrece nada.
+11. En cada aparato, `con-limite` coincide con lo que dice su sistema. Con datos móviles limitados sale `si` y no ofrece nada. También si en
+    casa se marcó «conexión no de pago» (INT1222-Z).
 12. Dos aparatos de cuentas distintas, cerca y en el mismo Wi-Fi: en menos de un minuto `otras-cuentas=1` en los dos, sin
     preguntar. Se quita el Wi-Fi de uno: vuelve a salir por Bluetooth.
 13. El que se quedó sin internet abre una web por el otro. No ve su nombre, sus archivos ni sus otras neuronas.
@@ -466,6 +529,9 @@ atendidas-a-la-vez=…` cada vez que algo cambia:
     tercero anota `usadas-a-la-vez=2` y cada uno de los otros `atendidas-a-la-vez=1`.
 15. Un aparato ofrece y dos descargan a la vez: los dos bajan a una velocidad parecida (±20 %) aunque uno abra más descargas.
 16. Cerca de un nodo, un teléfono con la app: se conecta y navega sin ventana (`wifi=dentro`), también con datos móviles.
+17. Un teléfono con la app nueva pasa del Wi-Fi a datos móviles: la línea añade `moviles=en-uso`, sale `ofrece=limitada` y
+    llega un aviso. Los MB de Red Mesh › Datos móviles se parecen a los que da Android en su uso de datos (±10 %).
+18. Con un límite de 5 MB escrito a mano, al llegar sale `ofrece=tope-dia` y quien descargaba por él se corta.
 
 ### Sin la app (`scripts/malla/neurona-sin-app.ts`)
 
@@ -473,6 +539,7 @@ Una neurona en la terminal con el mismo código que la app para saludar, cifrar,
 mueve los bytes (Node en vez de la capa nativa). Con `esbuild` queda en un archivo que corre en cualquier nodo con Node.
 
 - `--papel puerta` ofrece internet; `--papel cliente --plan "paginas|URL|URL"` navega por ella y mide.
+- `--plan "bajar|URL"` pide un archivo como lo pide la app por dentro, a trozos si se puede, y dice su huella.
 - `--ida-vuelta`, `--picos` y `--kbps` imitan un Wi-Fi peor en una sola máquina; `--sitio-local` evita salir a internet.
 - `--plan "esperar|2;…"` espera segundos; `esperar|<hora unix>` hace que dos clientes empiecen a la vez.
 - `--una-por-mensaje` se comporta como una app anterior, que abre una conexión por trama.
@@ -504,6 +571,40 @@ Con la conexión abierta (INT1222-N), dos puertas en la Maggabox y un cliente en
 El arranque de 69 s era `nmcli`: no contestaba en los 4 s que se le esperaban y, sin saber si su conexión tenía límite, la
 Maggabox no ofrecía internet. Las rondas son pocas y el Wi-Fi varía de una a otra (en bruto, de 4,8 a 6,6 Mb/s): valen para
 ver que funciona, no para comparar velocidades al detalle.
+
+Un archivo a trozos (INT1222-K), el 24-12, todo en una sola máquina, con 6 ms añadidos y un sitio propio con TLS. Cada
+vecina ofrecía un máximo fijo, y la huella del archivo coincidió siempre:
+
+| Vecinas | Máximo de cada una | Archivo | Velocidad |
+|---|---|---|---|
+| 1 | 1.500 kb/s | 8 MB | 1.501 kb/s |
+| 2 | 1.500 kb/s | 5 y 14 MB | 2.861 y 2.790 kb/s |
+| 3 | 1.200 kb/s | 12 MB | 3.280 kb/s |
+| 2, y una se apaga a mitad | 1.500 kb/s | 8 MB | 1.825 kb/s; la otra siguió en el byte donde se quedó |
+
+Lo mismo por el Wi-Fi de casa, también el 24-12: quien baja en la Mac, una vecina en la Maggabox y otra en la propia Mac, y
+un archivo público de 10 MB. El Wi-Fi entre las dos daba en bruto unos 4 Mb/s, y la huella coincidió siempre:
+
+| Vecinas | Máximo de cada una | Velocidad |
+|---|---|---|
+| 1 (la Maggabox) | 1.500 kb/s | 1.105 kb/s |
+| 2 | 1.500 kb/s | 2.283 kb/s |
+| 2, y la Maggabox se apaga a mitad | 1.500 kb/s | 1.566 kb/s; el archivo llegó entero |
+
+El límite vivo (INT1222-X), el 24-12, sin tope a mano. En una sola máquina, una vecina dio 60 MB a 15 Mb/s de media (con
+el límite fijo de antes, 4). Por el Wi-Fi de casa, la Maggabox da internet a la Mac sin parar y «la casa» (otra descarga en
+la propia Maggabox) baja a turnos de 20 s, con la malla en marcha y parada:
+
+| Límite de la Maggabox | La casa con la malla | La casa sola | Cómo se movió |
+|---|---|---|---|
+| Vivo | 5,8 Mb/s | 6,6 Mb/s | De 4.000 a 2.000, 1.000 y 500 kb/s mientras la casa bajaba |
+| Fijo, como antes | 6,8 Mb/s | 8,5 Mb/s | Siempre 4.000 kb/s |
+
+Son medias de tres turnos, con otra prueba usando el mismo Wi-Fi y turnos de 4,5 a 9,4 Mb/s: enseñan que el límite cede, no
+cuánto gana la casa. En otra ronda, con la casa bajando solo 40 s, cayó a la mitad a los 12 s y volvió a subir hasta 3.125.
+La malla pesa más de lo que dice su límite porque la Maggabox recibe y reenvía por la misma antena.
+
+- El retraso de partida se mide de verdad. Con uno inventado de 20 ms, la primera ronda no pasó de 500 kb/s.
 
 ### En las apps instaladas (22-12, versión 0.6.1-prueba.91)
 

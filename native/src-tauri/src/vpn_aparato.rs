@@ -270,7 +270,7 @@ mod sistema {
         if let Orden::Guardar(c, nombre) = orden {
             let uuid = importar(&c.a_texto(false))?;
             // Nace encendida y automática; aquí las dos cosas las decide la persona.
-            let lista = nmcli(&["connection", "modify", "uuid", &uuid, "connection.autoconnect", "no", "connection.id", &format!("StarSeed · {nombre}")])
+            let lista = nmcli(&["connection", "modify", "uuid", &uuid, "connection.autoconnect", "no", "connection.id", &l::nombre_en_nm(&nombre)])
                 .and_then(|_| nmcli(&["-t", "-f", "UUID,AUTOCONNECT,STATE", "connection", "show"]));
             if lista.as_deref().ok().and_then(|t| l::conexion_nm(t, &uuid)).is_some_and(|(_, e)| !e.is_empty()) {
                 let _ = nmcli(&["connection", "down", "uuid", &uuid]);

@@ -125,10 +125,12 @@ fn iniciar(app: &tauri::AppHandle, sesion: &str, lado: u32, calidad: u32, prefer
 }
 
 /// Seam 1: el cuadro más nuevo que `desde` (cabecera de 12 bytes + JPEG) o cero bytes.
-#[tauri::command(async)]
-pub fn control_pantalla_cuadro(app: tauri::AppHandle, webview: tauri::Webview, sesion: String, desde: Option<u32>) -> Result<tauri::ipc::Response, String> {
+/// (CTL1224A) En el escritorio espera un poco a que haya cuadro: va en un hilo que se puede bloquear, no en los de las órdenes.
+#[tauri::command]
+pub async fn control_pantalla_cuadro(app: tauri::AppHandle, webview: tauri::Webview, sesion: String, desde: Option<u32>) -> Result<tauri::ipc::Response, String> {
     crate::control_neuronas::pagina_ok(&app, &webview)?;
-    Ok(tauri::ipc::Response::new(cuadro(&app, &sesion, desde.unwrap_or(0))))
+    let bytes = tauri::async_runtime::spawn_blocking(move || cuadro(&app, &sesion, desde.unwrap_or(0))).await.map_err(|e| e.to_string())?;
+    Ok(tauri::ipc::Response::new(bytes))
 }
 
 #[cfg(not(any(target_os = "android", target_os = "macos", target_os = "linux")))]

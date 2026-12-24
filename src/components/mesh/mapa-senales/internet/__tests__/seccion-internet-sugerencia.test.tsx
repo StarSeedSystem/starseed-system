@@ -195,8 +195,8 @@ describe("SeccionInternet - sugerencia de modo banco", () => {
 
   it("no sugiere si ya declaró que no es de pago", async () => {
     mockConexion("cellular");
-    // Pre-set the declaration to false
-    window.localStorage.setItem(CLAVE_CONEXION, JSON.stringify({ declaraLimitada: false }));
+    // Lo dijo estando ya en datos móviles (INT1222-Z): si lo dijo en casa, aquí no vale.
+    window.localStorage.setItem(CLAVE_CONEXION, JSON.stringify({ declaraLimitada: false, declaradaEnDePago: true }));
     
     renderSeccion();
     await esperarSinSugerencia();

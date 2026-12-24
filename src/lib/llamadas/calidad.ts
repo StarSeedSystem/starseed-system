@@ -100,6 +100,15 @@ export function extraerMetricasAudio(entradas: Iterable<EntradaStats> | { forEac
     return { perdidos, recibidos, jitterMs };
 }
 
+/** (PSP1224A) Cuadros de vídeo recibidos hasta ahora (los decodificados o, si el navegador no los cuenta, los recibidos). */
+export function extraerCuadrosVideo(entradas: { forEach: (cb: (v: EntradaStats) => void) => void } | Iterable<EntradaStats>): number {
+    let cuadros = 0;
+    (entradas as { forEach?: (cb: (v: EntradaStats) => void) => void }).forEach?.((s) => {
+        if (s?.type === "inbound-rtp" && (s.kind ?? s.mediaType) === "video") cuadros += Math.max(0, num(s.framesDecoded) ?? num(s.framesReceived) ?? 0);
+    });
+    return cuadros;
+}
+
 /** Porcentaje de pérdida entre dos muestras (la pérdida reciente, no la acumulada). */
 export function perdidaEntre(previo: Pick<MetricasPar, "perdidos" | "recibidos"> | null, actual: Pick<MetricasPar, "perdidos" | "recibidos">): number | null {
     const dp = actual.perdidos - (previo?.perdidos ?? 0);

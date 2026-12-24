@@ -757,6 +757,8 @@ export class PantallaDestino {
                 añadirCuadro(this.calidad, { t, bytes: jpeg.length, ancho, alto, codec: "jpeg", completo: true });
                 // CTL1124D: con el primer cuadro ya se conoce la resolución, aunque la pantalla no cambie y no llegue otro.
                 if (pintados === 1) this.actualizarCalidad();
+                // VPN1224D: la ventana deja de decir «todavía no manda su pantalla» con el primer cuadro, no con el siguiente aviso.
+                if (pintados === 1) this.poner({ cuadrosRecibidos: this.cuadrosRecibidos });
             }
             const ms = this.d.ahora() - t0;
             coste = mediaCoste(coste, ms);

@@ -43,6 +43,8 @@ export interface AjustesInternet {
   banco: AjustesBanco;
   porAudiencia: Record<Audiencia, AjustesAudiencia>;
   declaraLimitada: boolean | null;
+  /** «No es de pago» se dijo estando en datos móviles o en una red con límite. Sin esto, ahí no vale (INT1222-Z). */
+  declaradaEnDePago?: boolean;
   compartirMedidas: boolean;
 }
 

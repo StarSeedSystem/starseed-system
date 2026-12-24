@@ -4741,9 +4741,26 @@ las copias del aparato va cifrado. `scripts/cifrar-capa.mjs` hace lo mismo con u
 interruptor «Cifrado local», que no hacía nada, se sustituye por este panel. Sin migración. Contrato y límites:
 `architecture/cifrado-cerebros-1224.md`.
 
+## 2026-12-24 — Pruebas de las neuronas por dentro, sin la pantalla (PSP1224A)
+**Sesión por:** Claude, a petición de Maggasukha.
+**Resumen ejecutivo:** las pruebas de la malla se lanzan entre dos neuronas cualesquiera con órdenes firmadas, sin controlar la pantalla. Solo web.
+
+### Hecho
+- Lectura de permisos y VPN, descarga por varias neuronas quitando una, llamada con sonido e imagen medidos y contestada sola, y VPN que se prueba y queda como estaba.
+- `pruebas_malla.py dentro` y el catálogo con pruebas que no salen de la Mac. Contratos: `architecture/automejora-pruebas-malla.md` §18 y `architecture/control-remoto-entre-neuronas.md` §PSP1224A.
+
+### Pendiente / Próximos pasos
+- Correrlas en los aparatos cuando la web esté publicada: no hay ninguna medida real todavía.
+
 ## 2026-12-24 · HRV1224 · Herramientas gratuitas del vídeo del 22-12 (rama `claude/herramientas-video-1224`)
 
 Pedido por Maggasukha. De las diez herramientas, siete ya estaban en MetaGenesis. Entran SkillSpector (escáner antes de
 enlazar cualquier skill), la revisión de seguridad de Cloudflare y diez skills de Anthropic. last30days pasa a alimentar la
 síntesis de diseño. Probado: instalación real en un contenedor limpio. Sin probar: la Mac, el A1 y la Maggabox, y
 Reddit y Hacker News en vivo. Contrato: `architecture/herramientas-video-1224.md`.
+- (24-12, rama `claude/descarga-por-varias-1224`) INT1222-K. Un archivo grande baja a trozos por hasta cuatro neuronas a la vez y, si una se va, otra sigue donde se quedó (`internet-gratuito/descarga-trozos.ts`). Vale para lo que el OS baja con `fetchConPuerta`, no para lo que abre el navegador. De paso, dos fallos de `puerta.cjs`: al cancelar, la vecina seguía bajando hasta el final, y todo archivo de más de 64 MB se cortaba. `puerta.cjs` viaja en la capa del servidor local (`servidor-capa.yml`): no pide compilar la app, al contrario de lo que dicen las entradas de INT1222-L y P. Contrato: `architecture/internet-gratuito-malla-1222.md` §2.6 y §9.
+
+- (24-12, rama `claude/capacidad-antenas-1224`) INT1222-X. El límite de cada antena ya no se queda en el valor supuesto (4 Mb/s en Wi-Fi): `internet-gratuito/capacidad-viva.ts` lo aprende con lo que ya pasa. Sube si está lleno e internet contesta como siempre, y baja a la mitad si contesta 40 ms más tarde dos veces seguidas. Solo web. En una sola máquina, 15 Mb/s de media; entre la Mac y la Maggabox cede cuando la casa usa su internet. El Wi-Fi varía tanto entre turnos que no se puede decir cuánto gana la casa. Sin medir con la app instalada. Contrato: `architecture/internet-gratuito-malla-1222.md` §2 y §9.
+- (24-12, misma rama) INT1222-Y. Con menos del 30 % de batería y sin cargar, un aparato tenía límite 0 también para lo propio (se quedaba sin internet gratuito) y seguía anunciándose como salida (`ofrece=libre kbps=…:0`, visto en la Maggaboard). Ahora dice `ofrece=bateria`, no se anuncia y conserva la mitad para sí. Es la única excepción a «el mismo número».
+- (24-12, rama `claude/sin-limite-por-red-1224`) INT1222-Z. «Conexión no de pago» se guardaba una vez por aparato y ganaba a todo: marcada en el Wi-Fi de casa, un teléfono seguía ofreciendo internet al salir con datos móviles. Ahora vale solo en la red en la que se dijo (`declaradaEnDePago`); lo guardado antes no cubre los datos móviles.
+- (24-12, rama `claude/datos-moviles-1224`) INT1222-AB, con la parte nativa de INT1222-AA (PR #81). El sistema detecta solo los datos móviles y deja de compartir. Red Mesh › «Datos móviles» enseña los MB hora a hora, el botón que abre el interruptor de Android (ninguna app puede apagarlos) y un límite al día o al mes que para de compartir o apaga el internet gratuito. El límite guardado antes (`mbDia`) sigue valiendo. Los MB de StarSeed OS y del teléfono piden la app nueva; sin ella solo se cuenta lo compartido. Sin ver en un teléfono. Contrato: `architecture/internet-gratuito-malla-1222.md` §1.

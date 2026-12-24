@@ -81,3 +81,14 @@ describe("REL1222A · Android: el relevo nunca con la app a la vista", () => {
     expect(decidirRelevoNativo(estado(), ctx({ android: false, visible: true })).accion).toBe("aplicar");
   });
 });
+
+describe("PIN1224C · un permiso a medias no se corta con un cambio de versión", () => {
+  it("en Android, oculta por estar en Ajustes: espera; al acabar el permiso, aplica", () => {
+    const r = decidirRelevoNativo(estado(), ctx({ android: true, visible: false, pidiendoPermiso: true }));
+    expect(r).toMatchObject({ accion: "esperar", motivo: "pidiendo-permiso" });
+    expect(decidirRelevoNativo(estado(), ctx({ android: true, visible: false })).accion).toBe("aplicar");
+  });
+  it("en el escritorio tampoco se recarga la página a mitad", () => {
+    expect(decidirRelevoNativo(estado(), ctx({ pidiendoPermiso: true })).accion).toBe("esperar");
+  });
+});

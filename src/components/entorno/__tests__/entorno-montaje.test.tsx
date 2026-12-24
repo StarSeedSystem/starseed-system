@@ -84,3 +84,24 @@ describe("EntornoMontaje · Cuenta detectada en este dispositivo", () => {
     expect(screen.queryByText("Cuenta detectada en este dispositivo")).toBeNull();
   });
 });
+
+describe("EntornoMontaje · sin sesión en una página servida desde esta máquina", () => {
+  afterEach(() => { cleanup(); delete (window as unknown as { __TAURI__?: unknown }).__TAURI__; });
+  beforeEach(() => {
+    sesion = null; ruta = "/escritorios"; snap = { ...snapshot(null), otrasCuentas: [] };
+    sessionStorage.clear();
+  });
+
+  it("en el navegador sigue siendo el aviso de desarrollo", async () => {
+    await montar();
+    expect(screen.getByText("Modo local (dev)")).toBeTruthy();
+  });
+
+  it("en la app instalada no habla de desarrollo ni de cookies: pide iniciar sesión", async () => {
+    (window as unknown as { __TAURI__?: unknown }).__TAURI__ = { core: { invoke: async () => null } };
+    await montar();
+    expect(screen.getByText("Aún no has iniciado sesión")).toBeTruthy();
+    expect(screen.queryByText(/dev|cookies|producción/)).toBeNull();
+    expect(screen.getByRole("link", { name: "Iniciar sesión" }).getAttribute("href")).toBe("/login");
+  });
+});

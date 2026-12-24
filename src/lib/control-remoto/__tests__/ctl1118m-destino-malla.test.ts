@@ -163,6 +163,21 @@ describe("CTL1118M · pantalla por la malla (destino)", () => {
         await d.cerrar("fin", false);
         expect(liberado).toBe(true);
     });
+    it("VPN1224D · contesta pero sin imagen: la cuenta sigue a cero, y el primer cuadro avisa a la ventana en el momento", async () => {
+        numero = 0; // el aparato responde «nada nuevo»: pantalla apagada o StarSeed OS abriéndose
+        const d = montar();
+        await d.iniciar();
+        await vi.advanceTimersByTimeAsync(300);
+        expect(d.instantanea()).toMatchObject({ estado: "en-vivo", via: "malla" });
+        expect(d.instantanea().cuadrosRecibidos ?? 0).toBe(0);
+        const avisados: number[] = [];
+        d.suscribir(() => void avisados.push(d.instantanea().cuadrosRecibidos ?? 0));
+        numero = 1;
+        await vi.advanceTimersByTimeAsync(3000);
+        expect(pintados.length).toBe(1);
+        expect(avisados).toContain(1);
+        await d.cerrar("fin", false);
+    });
     it("DIR1125B · si el primer cuadro no se pinta se vuelve a pedir el MISMO (la otra pantalla puede no cambiar) y queda dicho en el registro", async () => {
         fallosPintar = 2;
         const d = montar();

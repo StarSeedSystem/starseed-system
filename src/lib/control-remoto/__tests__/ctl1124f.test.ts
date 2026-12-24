@@ -76,9 +76,9 @@ function crearPuerta(controladores: PermisoControl["controladores"]) {
 }
 
 describe("CTL1124F · reglas puras", () => {
-    it("solo «leer-estado» se atiende sin sesión", () => {
-        expect(esLecturaSinSesion("leer-estado")).toBe(true);
-        for (const otra of ["abrir-sesion", "cerrar-sesion", "leer-aparato", "llamar", "gesto"]) {
+    it("solo leer el estado, los permisos y la VPN se atiende sin sesión", () => {
+        for (const si of ["leer-estado", "leer-permisos", "leer-vpn"]) expect(esLecturaSinSesion(si)).toBe(true);
+        for (const otra of ["abrir-sesion", "cerrar-sesion", "leer-aparato", "leer-medios", "leer-prueba", "prueba-malla", "llamar", "gesto"]) {
             expect(esLecturaSinSesion(otra)).toBe(false);
         }
     });

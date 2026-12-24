@@ -2,6 +2,8 @@ import { EstadoConexion, FuenteLimitada } from './tipos';
 
 type EntradaClasificacion = {
   declarada?: boolean | null;
+  /** «No es de pago» se dijo estando en una red de pago (`esRedDePago`): vale también ahí. */
+  declaradaEnDePago?: boolean;
   nativaMedida?: boolean | null;
   tipo?: string;
   saveData?: boolean;
@@ -14,6 +16,11 @@ type ResultadoClasificacion = {
   motivo: string;
 };
 
+/** El sistema o el navegador dicen que esta red tiene límite, o son datos móviles. */
+export function esRedDePago(red: { nativaMedida?: boolean | null; tipo?: string }): boolean {
+  return red.nativaMedida === true || red.tipo === 'cellular';
+}
+
 export function clasificarConexion(entrada: EntradaClasificacion): ResultadoClasificacion {
   if (entrada.declarada !== null && entrada.declarada !== undefined) {
     if (entrada.declarada === true) {
@@ -23,7 +30,8 @@ export function clasificarConexion(entrada: EntradaClasificacion): ResultadoClas
         motivo: 'La persona declaró que es conexión limitada',
       };
     }
-    if (entrada.declarada === false) {
+    // INT1222-Z · Se guarda una vez por aparato: dicho en el Wi-Fi de casa, no puede gastar los datos móviles al salir.
+    if (entrada.declarada === false && (entrada.declaradaEnDePago || !esRedDePago(entrada))) {
       return {
         estado: 'no-limitada',
         fuente: 'declarada',
@@ -40,7 +48,8 @@ export function clasificarConexion(entrada: EntradaClasificacion): ResultadoClas
         motivo: 'La marca de red indica conexión limitada',
       };
     }
-    if (entrada.nativaMedida === false) {
+    // Un «sin límite» del sistema no tapa los datos móviles ni el ahorro de datos: ahí manda lo prudente.
+    if (entrada.nativaMedida === false && entrada.tipo !== 'cellular' && entrada.saveData !== true) {
       return {
         estado: 'no-limitada',
         fuente: 'nativa',

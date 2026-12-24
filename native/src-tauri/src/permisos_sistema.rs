@@ -63,7 +63,7 @@ pub fn panel(plataforma: &str, id: &str) -> Option<&'static str> {
 }
 
 /// Pantallas de Android que Kotlin sabe abrir con `panel:<id>` (ArranqueStarSeed.kt › abrirPanel).
-pub const PANELES_ANDROID: [&str; 18] = [
+pub const PANELES_ANDROID: [&str; 19] = [
     "accesibilidad", "superposicion", "no-molestar", "escribir-ajustes", "todos-archivos", "notificaciones", "bateria", "app",
     // FAC1116: «instalar» y «llamadas» tienen su pantalla propia; «ajustes-restringidos» es la ficha de la app (el ajuste vive en su menú ⋮).
     "instalar", "llamadas", "ajustes-restringidos",
@@ -73,6 +73,8 @@ pub const PANELES_ANDROID: [&str; 18] = [
     "datos-segundo-plano", "sin-pausa", "alarmas",
     // VPN1224B: el aviso de Android para la VPN, y la pantalla donde se deja «siempre activa».
     "vpn", "vpn-ajustes",
+    // INT1222-AA: el interruptor de datos móviles.
+    "datos-moviles",
 ];
 
 /// La acción que se escribe en `peticion.json` para abrir una pantalla de Android. Pura.

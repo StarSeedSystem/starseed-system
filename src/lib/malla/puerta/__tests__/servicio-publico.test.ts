@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { aliasPublico } from "@/lib/malla/internet-gratuito/identidad-efimera";
 import type { NecesidadVinculo, VinculoVivo } from "@/lib/malla/internet-gratuito/vinculo-publico-real";
 import { activarInternetGratuito, estadoPuerta, iniciarPuertaMalla, lineaInternetGratuito } from "../servicio";
-import { wifiGratuito, type PostLocal } from "../puente-local";
+import { leerConexionSistema, wifiGratuito, type PostLocal } from "../puente-local";
 import type { TransportePuerta } from "../tunel";
 
 const vecinas = (n: number) => vi.waitFor(() => expect(estadoPuerta().gratuitoVivo?.vecinos).toBe(n), 3000);
@@ -120,6 +120,17 @@ describe("INT1222-C · el Wi-Fi gratuito visto desde la página", () => {
   });
 });
 
+describe("INT1222-AB · lo que dice el sistema de la conexión", () => {
+  const post = (cuerpo: unknown, ok = true) => (async () => ({ ok, json: async () => cuerpo })) as unknown as PostLocal;
+  it("lee el límite y los datos móviles; con una app anterior o en otro sistema, no se saben", async () => {
+    const moviles = { movil: true, encendidos: true, en: 5, arranque: 1, aparato: 9, tramos: [[1, 2, 3]] };
+    expect(await leerConexionSistema(post({ medida: true, moviles }))).toEqual({ medida: true, moviles });
+    expect(await leerConexionSistema(post({ medida: false }))).toEqual({ medida: false, moviles: null });
+    expect(await leerConexionSistema(post({}, false))).toEqual({ medida: null, moviles: null });
+    expect(await leerConexionSistema((async () => Promise.reject(new Error("sin puerta"))) as unknown as PostLocal)).toEqual({ medida: null, moviles: null });
+  });
+});
+
 describe("INT1222 · la línea del registro para las rondas de pruebas", () => {
   it("cuenta el estado sin nombres ni direcciones", () => {
     const base = estadoPuerta();
@@ -127,8 +138,9 @@ describe("INT1222 · la línea del registro para las rondas de pruebas", () => {
     expect(linea).toBe("internet-gratuito activo=no con-limite=no-se-sabe wifi=no-se-sabe ofrece=midiendo otras-cuentas=0 usadas-a-la-vez=0 atendidas-a-la-vez=0 kbps=-");
     const viva = lineaInternetGratuito({
       ...base, conexionMedida: false, wifiGratuito: "dentro",
+      moviles: { movil: false, encendidos: true, en: 1, arranque: 1, aparato: 1, tramos: null },
       gratuitoVivo: { vecinos: 2, usadas: 2, atendidas: 1, oferta: { aporta: true, motivo: "libre" } as never, limites: [{ antena: "wifi", propioKbps: 900, mallaKbps: 900, motivo: "ok" }, { antena: "lora", propioKbps: 0, mallaKbps: 0, motivo: "solo-senal" }] },
     });
-    expect(viva).toContain("con-limite=no wifi=dentro ofrece=libre otras-cuentas=2 usadas-a-la-vez=2 atendidas-a-la-vez=1 kbps=wifi:900");
+    expect(viva).toContain("con-limite=no moviles=encendidos wifi=dentro ofrece=libre otras-cuentas=2 usadas-a-la-vez=2 atendidas-a-la-vez=1 kbps=wifi:900");
   });
 });

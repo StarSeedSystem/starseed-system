@@ -20,8 +20,8 @@ ESTADOS = ("pendiente", "pendiente-persona", "aceptada", "ok", "parcial", "fallo
 # Carriles que la orden del banco acepta en `via` (src/lib/banco-llamadas/ordenes-malla.ts, VIAS).
 VIAS = ("auto", "lan-tcp", "ble-gatt", "ble-l2cap", "wifi-direct", "wifi-aware", "cuenta", "rele")
 ORDEN_POR_FAMILIA = {"F2": "prueba-mensaje", "F3": "prueba-archivo", "F4": "prueba-control", "F5": "prueba-llamada"}
-# La app de la Mac ejecuta ella misma estas tres órdenes (app.ts no mira `origen`): solo valen desde la Mac.
-ORDENES_SOLO_MAC = ("prueba-mensaje", "prueba-archivo", "prueba-llamada")
+# Las recoge la app de la Mac. Si salen de otra neurona, se la pide a ella con `desde` (PSP1224A): la Mac debe estar aceptada allí.
+ORDENES_DE_LA_APP = ("prueba-mensaje", "prueba-archivo", "prueba-llamada")
 # La app solo confirma estos dos carriles en las órdenes de la malla; el resto contesta «carril-no-disponible».
 VIAS_CONFIRMADAS = ("auto", "cuenta")
 BYTES_PRUEBA = 1_048_576
@@ -82,8 +82,6 @@ def impedimento(prueba: dict[str, Any]) -> str | None:
     orden = orden_de(prueba)
     if orden is None:
         return "no hay orden del banco que demuestre esta prueba"
-    if orden["tipo"] in ORDENES_SOLO_MAC and prueba["origen"] != "mac":
-        return "esta orden la ejecuta la app de la Mac: solo mide pruebas que salen de la Mac"
     return None
 
 
@@ -98,11 +96,13 @@ def siguiente(catalogo: dict[str, Any], vivas: set[str], aceptadas: set[tuple[st
         if p.get("estado") != "pendiente" or impedimento(p):
             continue
         tipo = ORDEN_POR_FAMILIA[p["familia"]]
-        if not (p["quien"] == "orden" or (p["quien"] == "direccion" and tipo in ORDENES_SOLO_MAC)):
+        if not (p["quien"] == "orden" or (p["quien"] == "direccion" and tipo in ORDENES_DE_LA_APP)):
             continue
         a, b = p["origen"], p["destino"]
         if not {"mac", a, b} <= vivas or (a, b) not in aceptadas:
             continue
+        if tipo in ORDENES_DE_LA_APP and a != "mac" and ("mac", a) not in aceptadas:
+            continue  # la Mac no puede pedírsela
         candidatas.append((p["quien"] != "orden", p["carril"] not in VIAS_CONFIRMADAS, i, p))
     return min(candidatas, key=lambda c: c[:3])[3] if candidatas else None
 
@@ -159,9 +159,18 @@ def veredicto(prueba: dict[str, Any], linea: str | None, aceptada: bool, motivo:
             return "parcial", f"llegó, pero por {via or 'un camino sin anotar'} y no por {carril}"
         return "ok", f"llegó con acuse por {via or 'camino sin anotar'}"
     if familia == "F3":
-        return "parcial", "se envió; la app todavía no lee la huella en el aparato que recibe"
+        igual = _campo(linea, "huella-igual")
+        if igual == "si":
+            return "ok", "llegó entero: la misma huella en los dos aparatos"
+        return "parcial", "se envió; no se midió la huella en el aparato que recibe"
     if familia == "F5":
-        return "parcial", "la llamada abrió; la app todavía no mide el audio ni el vídeo de cada lado"
+        audio, video = _campo(linea, "audio"), _campo(linea, "video")
+        # `aqui`/`alli`: lo midió cada lado. Las apps anteriores escribían audio=si sin medir nada.
+        if audio == "si" and video == "si" and _campo(linea, "aqui") and _campo(linea, "alli"):
+            return "ok", "llegaron sonido e imagen a los dos lados"
+        if not _campo(linea, "aqui"):
+            return "parcial", "la llamada abrió; esa versión de la app no mide el sonido ni la imagen"
+        return "parcial", f"la llamada abrió; sonido: {audio or 'sin-medir'}, imagen: {video or 'sin-medir'}"
     if familia == "F4":
         try:
             fps = float(_campo(linea, "fps") or "")

@@ -9,13 +9,13 @@ import { CasosServidores } from "../casos-servidores";
 import { LugarEnServidor } from "../lugar-en-servidor";
 import SincroniaServidores from "../sincronia-servidores";
 
-const { rpc, alojar, dejar, app, pasada } = vi.hoisted(() => ({ rpc: vi.fn(), alojar: vi.fn(), dejar: vi.fn(), pasada: vi.fn(), app: { nativa: false, version: null as string | null } }));
+const { rpc, alojar, dejar, recuperar, app, pasada } = vi.hoisted(() => ({ rpc: vi.fn(), alojar: vi.fn(), dejar: vi.fn(), recuperar: vi.fn(), pasada: vi.fn(), app: { nativa: false, version: null as string | null } }));
 vi.mock("@/utils/supabase/client", () => ({ createClient: () => ({ rpc, auth: { getSession: async () => ({ data: { session: { access_token: "s" } } }), onAuthStateChange: () => ({}) } }) }));
-vi.mock("@/lib/servidores-starseed/alojar", () => ({ alojar, dejar, sobrantes: async () => [], sincronizar: vi.fn(), sincronizarLoQueToque: pasada }));
+vi.mock("@/lib/servidores-starseed/alojar", () => ({ alojar, dejar, sobrantes: async () => [], recuperarVersion: recuperar, leerVersion: async () => "lo de antes", versionesAnteriores: async () => [{ ruta: "v1", memoriaId: "a", nombre: "a.md", guardada: 1 }], sincronizar: vi.fn(), sincronizarLoQueToque: pasada }));
 vi.mock("@/lib/nativa/puente", () => ({ esAppNativa: () => app.nativa }));
 vi.mock("@/lib/nativa/info-neurona", () => ({ leerVersionNativa: async () => ({ version: app.version }) }));
 vi.mock("@/lib/neurons/neurons", () => ({ thisDeviceId: () => "n1" }));
-vi.mock("@/lib/brains/brains", () => ({ getBrain: vi.fn() }));
+vi.mock("@/lib/brains/brains", () => ({ getBrain: async (id: string) => ({ id }) }));
 vi.mock("@/context/appearance-context", () => ({ useAppearance: () => ({ config: { themeStore: { activeMode: "primary" } } }) }));
 
 const TARIFA = { almacenGbMes: 1.6, discoGbMes: 15, vcpuHora: 1.35, ramGbHora: 0.68, salidaGb: 0.27, iaMilTokens: 0.2, vpnGb: 2 };
@@ -54,6 +54,21 @@ describe("dónde vive un cerebro", () => {
     fireEvent.click(no);
     fireEvent.click(screen.getByRole("button", { name: "Guardar el cambio" }));
     await waitFor(() => expect(dejar).toHaveBeenCalledWith(expect.objectContaining({ id: "a1" }), SUJETO, false));
+  });
+
+  it("deja ver y recuperar una versión anterior, con confirmación", async () => {
+    ponerLugar("cerebro:c1", { nodoId: "a1", papel: "respaldo" });
+    recuperar.mockReset().mockResolvedValue(undefined);
+    pintar();
+    fireEvent.click(await screen.findByRole("button", { name: "Versiones anteriores" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Ver a\.md/ }));
+    expect(await screen.findByText("lo de antes")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^Recuperar a\.md/ }));
+    const d = await screen.findByRole("alertdialog");
+    expect(recuperar).not.toHaveBeenCalled();
+    fireEvent.click(within(d).getByRole("button", { name: "Recuperar" }));
+    expect(await screen.findByText("«a.md» recuperada.")).toBeInTheDocument();
+    expect(recuperar).toHaveBeenCalledWith(expect.objectContaining({ id: "a1" }), { id: "c1" }, expect.objectContaining({ ruta: "v1" }));
   });
 
   it("en una versión oficial de la app dice «Próximamente», no se puede elegir y no pregunta a la base", async () => {

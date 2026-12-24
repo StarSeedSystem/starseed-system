@@ -13,7 +13,7 @@ import { RacionBanco } from "./racion-banco";
 import { InterruptorModoMesh } from "./interruptor-modo-mesh";
 import { SugerenciaModoBanco } from "./sugerencia-modo-banco";
 import { leerConexion, suscribirConexion } from "@/lib/malla/internet/lector-conexion";
-import { clasificarConexion } from "@/lib/malla/internet/conexion-limitada";
+import { clasificarConexion, esRedDePago } from "@/lib/malla/internet/conexion-limitada";
 import { estadoPuerta, suscribirPuerta } from "@/lib/malla/puerta/servicio";
 import { debeSugerir, registrarNegativa } from "@/lib/malla/internet/sugerencia-banco";
 
@@ -58,15 +58,20 @@ const CLASIFICACION_INICIAL: { estado: EstadoConexion; fuente: FuenteLimitada } 
   fuente: "ninguna",
 };
 
-function leerDeclarada(): boolean | null {
+function leerDeclarada(): { declarada: boolean | null; declaradaEnDePago: boolean } {
   try {
-    const crudo = window.localStorage.getItem(CLAVE_CONEXION);
-    if (!crudo) return null;
-    const parsed = JSON.parse(crudo) as { declaraLimitada?: boolean | null };
-    return parsed.declaraLimitada ?? null;
+    const parsed = JSON.parse(window.localStorage.getItem(CLAVE_CONEXION) ?? "{}") as { declaraLimitada?: boolean | null; declaradaEnDePago?: boolean };
+    return { declarada: parsed.declaraLimitada ?? null, declaradaEnDePago: parsed.declaradaEnDePago === true };
   } catch {
-    return null;
+    return { declarada: null, declaradaEnDePago: false };
   }
+}
+
+/** Lo que dicen de esta conexión el navegador y, en la app, el sistema (INT1222-E). */
+function conexionDeAhora() {
+  const { conexionMedida, moviles } = estadoPuerta();
+  const c = leerConexion({ navigator: { connection: (window.navigator as any).connection }, nativa: { medida: () => conexionMedida } });
+  return moviles?.movil ? { ...c, tipo: "cellular" } : c; // INT1222-AB
 }
 
 function leerNegativa(): { en: number; conexion: string } | null {
@@ -106,16 +111,7 @@ export function SeccionInternet({ textos, extra, clasificacion: clasificacionPro
   React.useEffect(() => {
     if (!usaCalculoInterno) return;
     const actualizar = () => {
-      const declarada = leerDeclarada();
-      // INT1222-E: en la app, lo que dice el sistema de esta conexión.
-      const conexion = leerConexion({ navigator: { connection: (window.navigator as any).connection }, nativa: { medida: () => estadoPuerta().conexionMedida } });
-      const resultado = clasificarConexion({
-        declarada,
-        nativaMedida: conexion.nativaMedida,
-        tipo: conexion.tipo,
-        saveData: conexion.saveData,
-        effectiveType: conexion.effectiveType,
-      });
+      const resultado = clasificarConexion({ ...leerDeclarada(), ...conexionDeAhora() });
       setClasificacionInterna((a) => (a.estado === resultado.estado && a.fuente === resultado.fuente ? a : { estado: resultado.estado, fuente: resultado.fuente }));
     };
 
@@ -198,14 +194,15 @@ export function SeccionInternet({ textos, extra, clasificacion: clasificacionPro
       <div className="flex gap-2">
         <button
           type="button"
-          onClick={() => cambiar({ declaraLimitada: true })}
+          // Si el sistema ya lo sabe no se guarda: valdría también para el Wi-Fi de casa.
+          onClick={() => cambiar({ declaraLimitada: esRedDePago(conexionDeAhora()) ? null : true })}
           className="flex-1 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-[11px] font-medium text-white/90 transition-colors duration-200 cursor-pointer hover:border-emerald-400/25 hover:bg-emerald-500/10"
         >
           {e.declararDePago}
         </button>
         <button
           type="button"
-          onClick={() => cambiar({ declaraLimitada: false })}
+          onClick={() => cambiar({ declaraLimitada: false, declaradaEnDePago: esRedDePago(conexionDeAhora()) })}
           className="flex-1 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-[11px] font-medium text-white/90 transition-colors duration-200 cursor-pointer hover:border-emerald-400/25 hover:bg-emerald-500/10"
         >
           {e.declararNoDePago}

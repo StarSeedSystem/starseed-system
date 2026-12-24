@@ -2,19 +2,25 @@ import { describe, expect, it } from "vitest";
 import { AJUSTES_PUERTA_POR_DEFECTO, decidirServir } from "@/lib/malla/puerta/politica";
 import { apagar, encender, GRATUITO_APAGADO, gratuitoActivo, sanearGratuito } from "../ajustes";
 import { crearEnlaceGratuito } from "../enlace-puerta";
-import { ANTENAS, gamaDeAparato, limiteAntena, ofertaInternet, type EntradaLimite } from "../limites-antena";
+import { ANTENAS, gamaDeAparato, limiteAntena, ofertaInternet, type EntradaLimite, type PermisoLimitada } from "../limites-antena";
+import { crearMedidorDatos } from "../medidor-datos";
 import { crearRitmo } from "../ritmo";
 
+const reloj = () => {
+  let t = 0;
+  return { ahora: () => t, esperar: async (ms: number) => void (t += ms) };
+};
+const permiso: PermisoLimitada = { kbps: 500, mb: 100, cada: "dia", cuenta: "compartido", alLlegar: "parar" };
 const base: EntradaLimite = { antena: "wifi", capacidadKbps: 40_000, gama: "media", bateria: null, cargando: false, bateriaMin: 0.3 };
 
 describe("límite por antena", () => {
-  it("lo propio y lo ofrecido son siempre el mismo número", () => {
+  it("lo propio y lo ofrecido son el mismo número, salvo con la batería baja, que no ofrece", () => {
     for (const antena of ANTENAS)
       for (const gama of ["baja", "media", "alta"] as const)
         for (const bateria of [null, 0.1, 0.45, 0.9])
           for (const manualKbps of [null, 0, 700, 1e9]) {
             const l = limiteAntena({ ...base, antena, gama, bateria, manualKbps });
-            expect(l.mallaKbps).toBe(l.propioKbps);
+            expect(l.mallaKbps).toBe(bateria === 0.1 ? 0 : l.propioKbps);
             expect(l.propioKbps + l.mallaKbps).toBeLessThanOrEqual(50_000);
           }
   });
@@ -27,8 +33,9 @@ describe("límite por antena", () => {
   it("relevar por la misma radio cuesta el doble de aire", () => {
     expect(limiteAntena({ ...base, mismaRadio: true }).mallaKbps).toBe(6_000);
   });
-  it("con poca batería deja de ofrecer; cargando, no", () => {
-    expect(limiteAntena({ ...base, bateria: 0.2 })).toMatchObject({ mallaKbps: 0, motivo: "bateria" });
+  it("con poca batería deja de ofrecer y sigue usando la mitad; cargando, todo igual", () => {
+    expect(limiteAntena({ ...base, bateria: 0.2 })).toMatchObject({ propioKbps: 6_000, mallaKbps: 0, motivo: "bateria" });
+    expect(limiteAntena({ ...base, bateria: 0.2, manualKbps: 700 })).toMatchObject({ propioKbps: 700, mallaKbps: 0, motivo: "bateria" });
     expect(limiteAntena({ ...base, bateria: 0.2, cargando: true }).mallaKbps).toBe(12_000);
     expect(limiteAntena({ ...base, bateria: 0.5 })).toMatchObject({ mallaKbps: 6_000, motivo: "bateria-justa" });
   });
@@ -39,15 +46,28 @@ describe("límite por antena", () => {
 });
 
 describe("cuándo se presta la salida", () => {
-  const e = { activo: true, conInternet: true, conexion: "limitada" as const, permisoLimitada: null, mbLimitadaHoy: 0 };
+  const e = { activo: true, conInternet: true, conexion: "limitada" as const, permisoLimitada: null, mbGastados: 0 };
   it("datos limitados: nunca sin permiso escrito a mano, y solo hasta su tope", () => {
     expect(ofertaInternet(e)).toEqual({ aporta: false, motivo: "limitada" });
-    expect(ofertaInternet({ ...e, permisoLimitada: { kbps: 500, mbDia: 100 } })).toMatchObject({ aporta: true, topeKbps: 500 });
-    expect(ofertaInternet({ ...e, permisoLimitada: { kbps: 500, mbDia: 100 }, mbLimitadaHoy: 100 })).toEqual({ aporta: false, motivo: "tope-dia" });
+    expect(ofertaInternet({ ...e, permisoLimitada: permiso })).toMatchObject({ aporta: true, topeKbps: 500 });
+    expect(ofertaInternet({ ...e, permisoLimitada: permiso, mbGastados: 100 })).toEqual({ aporta: false, motivo: "tope-dia" });
+    expect(ofertaInternet({ ...e, permisoLimitada: { ...permiso, cada: "mes" }, mbGastados: 100 })).toEqual({ aporta: false, motivo: "tope-mes" });
+  });
+  it("con la batería baja no se anuncia como salida, pero sigue navegando por la malla", async () => {
+    const fisico = { bateria: 0.2, cargando: false };
+    const e2 = crearEnlaceGratuito({
+      ajustes: () => ({ ...GRATUITO_APAGADO, terminos: { version: 1, en: 1 } }),
+      declarada: () => false, fisico: () => fisico, conInternet: () => true, mbGastados: () => 0, antenaDe: () => "wifi", entorno: () => ({}), ...reloj(),
+    });
+    expect(e2.presta()).toBe(false);
+    expect(e2.oferta()).toEqual({ aporta: false, motivo: "bateria" });
+    expect(await e2.ritmo("v", "propio", 1024)).toBe(true);
+    fisico.cargando = true;
+    expect(e2.presta()).toBe(true);
   });
   it("una conexión sin clasificar no se da por libre", () => {
     expect(ofertaInternet({ ...e, conexion: "desconocida" })).toEqual({ aporta: false, motivo: "desconocida" });
-    expect(ofertaInternet({ ...e, conexion: "desconocida", permisoLimitada: { kbps: 1, mbDia: 1 } }).aporta).toBe(false);
+    expect(ofertaInternet({ ...e, conexion: "desconocida", permisoLimitada: permiso }).aporta).toBe(false);
   });
   it("la puerta lo respeta también si el navegador no ve que la red es limitada", () => {
     const aj = encender(GRATUITO_APAGADO, AJUSTES_PUERTA_POR_DEFECTO, 1).puerta;
@@ -80,10 +100,6 @@ describe("términos", () => {
 });
 
 describe("ritmo", () => {
-  const reloj = () => {
-    let t = 0;
-    return { ahora: () => t, esperar: async (ms: number) => void (t += ms) };
-  };
   it("la media no pasa del límite", async () => {
     const r = reloj();
     const ritmo = crearRitmo({ limiteKbps: () => 800, ...r });
@@ -126,17 +142,40 @@ describe("ritmo", () => {
   it("con el límite en cero no envía nada", async () => {
     expect(await crearRitmo({ limiteKbps: () => 0, ...reloj() }).tomar("wifi", "propio", 1)).toBe(false);
   });
-  it("el tope del día de datos limitados sobrevive a un reinicio y corta", async () => {
+  it("al salir de casa con datos móviles deja de ofrecer, aunque en casa se dijera «no es de pago» (INT1222-Z)", () => {
+    let tipoRed = "wifi";
+    const e = crearEnlaceGratuito({
+      ajustes: () => ({ ...GRATUITO_APAGADO, terminos: { version: 1, en: 1 } }),
+      declarada: () => false, fisico: () => ({ bateria: null, cargando: true }), conInternet: () => true,
+      mbGastados: () => 0, antenaDe: () => "wifi", entorno: () => ({ tipoRed }), ...reloj(),
+    });
+    expect(e.presta()).toBe(true);
+    tipoRed = "cellular";
+    expect(e.oferta()).toEqual({ aporta: false, motivo: "limitada" });
+  });
+  it("el permiso guardado antes, con tope al día, sigue valiendo igual", () => {
+    expect(sanearGratuito({ limitada: { kbps: 500, mbDia: 100 } }).limitada).toEqual(permiso);
+    const mensual: PermisoLimitada = { ...permiso, cada: "mes", cuenta: "aparato", alLlegar: "apagar" };
+    expect(sanearGratuito({ limitada: mensual }).limitada).toEqual(mensual);
+  });
+  it("el tope de datos limitados sobrevive a un reinicio y corta", () => {
     const m = new Map<string, string>();
     const almacen = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
-    const nuevo = () => crearEnlaceGratuito({
-      ajustes: () => ({ ...GRATUITO_APAGADO, terminos: { version: 1, en: 1 }, limitada: { kbps: 1000, mbDia: 1 } }),
-      declarada: () => true, fisico: () => ({ bateria: null, cargando: true }), conInternet: () => true, almacen, antenaDe: () => "wifi", entorno: () => ({}), ...reloj(),
-    });
+    const nuevo = () => {
+      const datos = crearMedidorDatos({ almacen });
+      const enlace = crearEnlaceGratuito({
+        ajustes: () => ({ ...GRATUITO_APAGADO, terminos: { version: 1, en: 1 }, limitada: { ...permiso, mb: 1 } }),
+        declarada: () => true, fisico: () => ({ bateria: null, cargando: true }), conInternet: () => true, mbGastados: datos.mb, antenaDe: () => "wifi", entorno: () => ({}), ...reloj(),
+      });
+      return { datos, enlace };
+    };
     const a = nuevo();
-    expect(a.presta()).toBe(true);
-    await a.ritmo("v", "ofrecido", 1024 * 1024);
-    expect(a.presta()).toBe(false);
-    expect(nuevo().oferta()).toEqual({ aporta: false, motivo: "tope-dia" });
+    expect(a.enlace.presta()).toBe(true);
+    expect(a.enlace.topeAlcanzado()).toBe(false);
+    a.datos.contar(1024 * 1024);
+    expect(a.enlace.presta()).toBe(false);
+    const b = nuevo();
+    expect(b.enlace.oferta()).toEqual({ aporta: false, motivo: "tope-dia" });
+    expect(b.enlace.topeAlcanzado()).toBe(true);
   });
 });

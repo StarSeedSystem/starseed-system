@@ -38,25 +38,24 @@ export function sitioDe(host: string): string {
 const libre = (p: PuertaDisponible): number => Math.min(p.antenaKbps, p.puertaKbps ?? Infinity) / (1 + p.saltos) / (1 + p.enUso) / (1 + p.fallos);
 
 export interface RepartoPuertas {
-  /** `puertas` viene de mejor a peor. Devuelve la elegida, o `null` si no hay ninguna. */
-  elegir(host: string, puertas: readonly PuertaDisponible[]): string | null;
+  /** `puertas` viene de mejor a peor. Devuelve la elegida, o `null` si no hay ninguna. Un `trozo` de archivo va a la más libre y no mueve el resto del sitio (INT1222-K). */
+  elegir(host: string, puertas: readonly PuertaDisponible[], trozo?: boolean): string | null;
 }
 
 export function crearRepartoPuertas(deps: { ahora?: () => number } = {}): RepartoPuertas {
   const ahora = deps.ahora ?? (() => Date.now());
   const sitios = new Map<string, { puerta: string; t: number }>();
   return {
-    elegir(host, puertas) {
+    elegir(host, puertas, trozo = false) {
       if (!puertas.length) return null;
+      // Repartir no es motivo para gastar los datos contados de nadie si hay otra puerta sin límite.
+      const sinLimite = puertas.filter((p) => !p.medida);
+      const masLibre = (): PuertaDisponible => (sinLimite.length ? sinLimite : puertas).reduce((a, b) => (libre(b) > libre(a) ? b : a));
+      if (trozo) return masLibre().id;
       const sitio = sitioDe(host);
       const antes = sitios.get(sitio);
       sitios.delete(sitio); // vuelve a entrar al final: el primero del mapa es el que lleva más sin usarse
-      let elegida = antes && ahora() - antes.t <= MEMORIA_SITIO_MS ? puertas.find((p) => p.id === antes.puerta) : undefined;
-      if (!elegida) {
-        // Repartir no es motivo para gastar los datos contados de nadie si hay otra puerta sin límite.
-        const sinLimite = puertas.filter((p) => !p.medida);
-        elegida = (sinLimite.length ? sinLimite : puertas).reduce((a, b) => (libre(b) > libre(a) ? b : a));
-      }
+      const elegida = (antes && ahora() - antes.t <= MEMORIA_SITIO_MS ? puertas.find((p) => p.id === antes.puerta) : undefined) ?? masLibre();
       if (sitios.size >= MAX_SITIOS) sitios.delete(sitios.keys().next().value as string);
       sitios.set(sitio, { puerta: elegida.id, t: ahora() });
       return elegida.id;

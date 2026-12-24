@@ -53,6 +53,11 @@ export function HistoriaVentanaControl({ modo = "flotante", nivel = "controlar" 
         aparato: { volumen: { multimedia: 0.4, llamada: 0.7, timbre: 0.8, alarma: 0.5 }, brillo: 0.6, bateria: 0.87, cargando: false, red: { wifi: true, datos: false, bluetooth: true } },
         latenciaMs: 42,
         fps: 30,
+        calidad: { fps: 29.6, rttMs: 42, kbps: 3400, resolucion: { ancho: 1200, alto: 2000 }, codec: null, calidad: null, perdidaPct: 0, medio: "red-local", lado: "controlador", cuadrosEnVentana: 90, acusesEnVentana: 0 },
+        color: "#ddc23c",
+        miColor: "#3c9fdd",
+        fuenteReal: "accesibilidad",
+        alCambiarFuente: () => undefined,
         alEnviar: (e) => setEnviado((l) => [...l.slice(-40), e]),
         alCerrar: () => setCerrada(true),
     };
