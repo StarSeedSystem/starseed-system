@@ -12,6 +12,7 @@ import json, os, sys
 H = os.path.expanduser("~")
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ARS = os.path.join(H, ".starseed", "arsenal")
+HRV = os.path.join(H, "StarSeed-almacen", "arsenal", "repos-1224")  # herramientas_1224.py
 PY = os.path.join(H, ".starseed", "venvs", "estudio", "bin", "python")
 PYT = "~/.starseed/venvs/estudio/bin/python"  # forma para textos (sin rutas personales)
 
@@ -91,6 +92,23 @@ ARSENAL = [
      "licencia": "MIT", "nodos": ["mac"], "ruta": ARS + "/acestep.cpp/build/ace-synth",
      "como": "scripts/arsenal/musica_ace.sh \"estilo\" salida.mp3 60 90 \"D major\" (instrumental, Metal; modelos GGUF desde la Maggabox bajo demanda)",
      "etapas": ["08", "09", "ps"]},
+    # HRV1224 · las del vídeo «10 Free GitHub Repos» que ya vivían en MetaGenesis sin figurar aquí, y las nuevas
+    {"id": "hyperframes", "nombre": "HyperFrames", "repo": "heygen-com/hyperframes", "tipo": "skill", "licencia": "Apache-2.0",
+     "nodos": ["mac", "maggabox", "a1"], "ruta": os.path.join(R, "vendor", "habilidades", "hyperframes"),
+     "como": "skill «hyperframes» (vendor/habilidades/hyperframes): vídeo y animación desde HTML, sin créditos; el avatar de HeyGen es de pago y pide aprobación",
+     "etapas": ["04", "08", "09", "ida"]},
+    {"id": "diagram-design", "nombre": "Diagram Design", "repo": "cathrynlavery/diagram-design", "tipo": "skill", "licencia": "MIT",
+     "nodos": ["mac", "maggabox", "a1"], "ruta": os.path.join(R, "vendor", "habilidades", "diagram-design"),
+     "como": "skill «diagram-design» (vendor/habilidades/diagram-design): diagramas editoriales en HTML y SVG con la marca, para explicar el sistema",
+     "etapas": ["02", "03", "04", "09"]},
+    {"id": "last30days", "nombre": "last30days", "repo": "mvanhorn/last30days-skill", "tipo": "skill", "licencia": "MIT",
+     "nodos": ["mac", "maggabox", "a1"], "ruta": os.path.join(HRV, "mvanhorn__last30days-skill", "skills", "last30days"),
+     "como": "skill «last30days»: qué se comenta de un tema en el último mes (Reddit, Hacker News, YouTube); alimenta la síntesis de diseño",
+     "etapas": ["01", "02", "09"]},
+    {"id": "anthropic-skills", "nombre": "Skills de Anthropic", "repo": "anthropics/skills", "tipo": "skill", "licencia": "Apache-2.0 en las diez elegidas",
+     "nodos": ["mac", "maggabox", "a1"], "ruta": os.path.join(HRV, "anthropics__skills", "skills"),
+     "como": "skills «canvas-design», «theme-factory», «algorithmic-art» y «web-artifacts-builder»: carteles, temas, arte generativo y piezas web",
+     "etapas": ["02", "03", "06", "09"]},
 ]
 
 

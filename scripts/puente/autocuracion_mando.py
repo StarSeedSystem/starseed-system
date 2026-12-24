@@ -968,6 +968,19 @@ def _explabs_en_fondo():
     return True
 
 
+def _herramientas_en_fondo(ahora):
+    """(HRV1224) SkillSpector, last30days y las skills de la tanda, si a esta máquina le faltan."""
+    import subprocess
+
+    import herramientas_1224 as H
+    if not H.toca(ahora):
+        return False
+    with open("/tmp/starseed-herramientas-1224.log", "a", encoding="utf-8") as log:
+        subprocess.Popen(["nice", "-n", "15", sys.executable, os.path.join(DIRECTORIO, "herramientas_1224.py"), "instalar"], cwd=RAIZ,
+                         stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
+    return True
+
+
 def _a1_en_fondo():
     """(CAP1026J) `a1_autocuracion.py` suelto: sonda del A1 (SSH + servicios) y, si está colgado, reinicio por la
     API de Oracle. Se limita solo (una sonda cada 5 min, su propio cerrojo)."""
@@ -2388,6 +2401,14 @@ def revisar(ahora=None, sondear_fn=sondear, reiniciar_fn=_reiniciar, limpiar_fn=
             hechos.extend(hechos_agenda)
         except Exception as e:
             hechos.append("no pude consultar la agenda de directores: %s: %s" % (type(e).__name__, e))
+
+    # 12 · Herramientas de los agentes (HRV1224): en CADA máquina, sin mirar quién dirige. Se limita sola (un intento al día).
+    if limpiar_fn is limpiar:
+        try:
+            if _herramientas_en_fondo(ahora):
+                hechos.append("instalo en esta máquina las herramientas que faltan (HRV1224)")
+        except Exception as e:
+            hechos.append("no pude lanzar la instalación de herramientas: %s" % type(e).__name__)
 
     estado.update({"visto": time.strftime("%Y-%m-%d %H:%M:%S"), "responde": any(sondas),
                    "por_que": porque, "libre_gb": None if libre is None else round(libre, 1),
