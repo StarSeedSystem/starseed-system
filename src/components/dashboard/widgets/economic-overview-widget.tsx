@@ -1,7 +1,7 @@
 'use client';
 
 // ════════════════════════════════════════════════════════════════
-// Pulso económico — el valor fijo de la Semilla y lo que vale cada grano (Ola 0929, paquete B).
+// Pulso económico — el valor de partida de la Semilla y lo que vale cada grano (Ola 0929, paquete B).
 // ----------------------------------------------------------------
 // La Semilla NO cotiza: el valor de partida es 100 Semillas = 1 USD de capacidad de servidor y no
 // se cambian por dinero (Maggasukha, 23-12-2026; architecture/servidores-starseed-semillas-1223.md).
@@ -10,11 +10,11 @@
 // Comparte la lectura con la Cartera (misma clave), sin sondeo ni tiempo real.
 //
 //   micro      → 100 semillas = 1 USD.
-//   s          → el valor fijo.
+//   s          → el valor de partida.
 //   m          → + los tres granos de más valor.
-//   panorámico → valor fijo a la izquierda, granos a la derecha.
-//   torre / l  → valor fijo, granos y la calculadora «¿Cuánto vale?» (l).
-//   xl         → valor fijo y calculadora a la izquierda, granos a la derecha.
+//   panorámico → valor de partida a la izquierda, granos a la derecha.
+//   torre / l  → valor de partida, granos y la calculadora «¿Cuánto vale?» (l).
+//   xl         → valor de partida y calculadora a la izquierda, granos a la derecha.
 // Estados honestos: cargando, error con reintento y catálogo vacío.
 // ════════════════════════════════════════════════════════════════
 
@@ -74,7 +74,7 @@ function Cuerpo({ size, granos }: { size: ElementSize; granos: ResultadoDato<Gra
     return <RaizB ref={ref} lienzo={lienzo} visible={visible}>{contenido}</RaizB>;
 }
 
-/** El valor de la Semilla: fijo, de uso y no convertible en dinero. */
+/** El valor de la Semilla: de partida, de uso y no convertible en dinero. */
 function ValorFijo({ lienzo, detalle }: { lienzo: LienzoB; detalle?: boolean }) {
     const xl = lienzo.base === "xl";
     const estrecho = lienzo.base === "s" || lienzo.clase === "torre";
@@ -82,9 +82,9 @@ function ValorFijo({ lienzo, detalle }: { lienzo: LienzoB; detalle?: boolean }) 
         <div className="flex items-center gap-3">
             <SemillaGlifo lado={xl ? 52 : estrecho ? 30 : 40} color={lienzo.acento} />
             <div className="min-w-0">
-                {lienzo.base !== "s" && <RotuloB>Valor fijo</RotuloB>}
+                {lienzo.base !== "s" && <RotuloB>Valor de partida</RotuloB>}
                 <p className={cn("whitespace-nowrap font-light tabular-nums leading-tight text-white", xl ? "text-[22px]" : estrecho ? "text-[14px]" : "text-[18px]")}>{entero(SEMILLAS_POR_USD)} semillas = 1 USD</p>
-                <p className="text-[11px] leading-snug text-white/60">de servidor{lienzo.base === "s" ? ", valor fijo" : ""}.{detalle && " No cotizan ni se cambian por dinero."}</p>
+                <p className="text-[11px] leading-snug text-white/60">de servidor{lienzo.base === "s" ? ", valor de partida" : ""}.{detalle && " No cotizan ni se cambian por dinero."}</p>
             </div>
         </div>
     );

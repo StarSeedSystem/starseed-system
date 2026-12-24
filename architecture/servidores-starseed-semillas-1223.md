@@ -12,7 +12,8 @@ Este contrato cubre solo lo construido: base, cartera y pantallas como simulador
 - **Propósito (se explica en pantalla):** todo el dinero recuperado se destina a mantener y desarrollar lo adquirido y
   todo StarSeed. Comercio justo, sin fines de lucro; la meta es dar Semillas gratuitas cada semana o cada mes.
   El texto vive en `textos.ts` y sale en «Qué es», en la cartera, junto al precio y antes de abrir algo.
-- **100 Semillas = 1 USD de capacidad** como valor de partida; puede cambiar (Maggasukha, 24-12). No se venden ni se cambian por dinero, ni entre personas.
+- **100 Semillas = 1 USD de capacidad** como valor de partida; después sigue una canasta de 40 % dólar, 30 % euro
+  y 30 % peso mexicano (Maggasukha, 24-12; la calcula `src/lib/economia`, PR 60). No se venden ni se cambian por dinero, ni entre personas.
 - **Nunca compran** votos, alcance ni reputación. Las compradas no caducan.
 - **Lo apagado se dice:** sin servidores no se inventan regiones ni capacidad, no se pide tarjeta, no hay lista de espera.
 
