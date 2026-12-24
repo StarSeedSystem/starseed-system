@@ -23,12 +23,14 @@ describe("interruptores", () => {
 });
 
 describe("tarifas: los casos del documento", () => {
-  const grupo: Configuracion = { almacenGb: 500, copias: 1, ambito: "grupo", vcpu: 2, ramGb: 4, discoGb: 0, encendido: "siempre", horasMes: 240, gpu: "24", gpuHorasMes: 10, salidaGb: 0, zona: "cercana" };
+  const grupo: Configuracion = { almacenGb: 500, copias: 1, ambito: "grupo", vcpu: 2, ramGb: 4, reparto: "compartido", discoGb: 0, encendido: "siempre", horasMes: 240, gpu: "24", gpuHorasMes: 10, salidaGb: 0, zona: "cercana" };
   it("grupo siempre encendido y suspendiéndose", () => {
-    expect(estimarMes(grupo).mes).toBe(6460);
-    expect(estimarMes({ ...grupo, encendido: "suspender" }).mes).toBe(3030);
+    expect(estimarMes(grupo).mes).toBe(6936.6);
+    expect(estimarMes({ ...grupo, encendido: "suspender" }).mes).toBe(4280.8);
+    expect(estimarMes({ ...grupo, encendido: "suspender", reparto: "dedicado" }).mes).toBe(12_388);
   });
-  it("la hora con GPU de 24 GB", () => expect(Math.round(estimarHora({ vcpu: 8, ramGb: 16, gpu: "24" }))).toBe(118));
+  it("la hora con GPU de 24 GB", () => expect(Math.round(estimarHora({ vcpu: 8, ramGb: 16, gpu: "24" }))).toBe(240));
+  it("una bebida media del Café ≈ 1 hora del servidor de referencia", () => expect(estimarHora({ vcpu: 2, ramGb: 4, gpu: "ninguna" })).toBe(5.42));
   it("sin nada elegido cuesta cero", () => {
     expect(estimarMes({ ...grupo, almacenGb: 0, vcpu: 0, ramGb: 0, gpu: "ninguna" }).mes).toBe(0);
   });

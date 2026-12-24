@@ -12,6 +12,7 @@ const TAMANOS = [0, 10, 50, 100, 250, 500, 1000, 2000, 4000, 8000];
 const AMBITOS = [["privado", "Privado"], ["grupo", "De un grupo"], ["publico", "Público"]] as const;
 const ZONAS = [["cercana", "La más cercana"], ["america", "América"], ["europa", "Europa"], ["asia", "Asia y Pacífico"]] as const;
 const ENCENDIDOS = [["suspender", "Suspender sin uso"], ["siempre", "Siempre encendida"]] as const;
+const REPARTOS = [["compartido", "Compartido"], ["dedicado", "Dedicado"]] as const;
 const GPUS = [["ninguna", "Ninguna"], ["24", "24 GB"], ["80", "80 GB"]] as const;
 
 const EXPLICA_AMBITO: Record<Configuracion["ambito"], string> = {
@@ -65,6 +66,8 @@ export function Configurador() {
             <div className="space-y-4">
               <Deslizador id="ss-vcpu" etiqueta="Procesadores" max={32} valor={c.vcpu} texto={String(c.vcpu)} alCambiar={(vcpu) => poner({ vcpu })} />
               <Deslizador id="ss-ram" etiqueta="Memoria" max={128} paso={2} valor={c.ramGb} texto={`${c.ramGb} GB`} alCambiar={(ramGb) => poner({ ramGb })} />
+              <Eleccion etiqueta="Procesador y memoria" opciones={REPARTOS} valor={c.reparto} alCambiar={(reparto) => poner({ reparto })} />
+              <p className="text-sm text-muted-foreground">{c.reparto === "dedicado" ? "Reservados solo para ti: rinden siempre igual y cuestan más." : "Se reparten con otras personas: basta para casi todo."}</p>
               <Deslizador id="ss-disco" etiqueta="Disco rápido" max={500} paso={10} valor={c.discoGb} texto={`${c.discoGb} GB`} alCambiar={(discoGb) => poner({ discoGb })} />
               <Eleccion etiqueta="Encendido" opciones={ENCENDIDOS} valor={c.encendido} alCambiar={(encendido) => poner({ encendido })} />
               {c.encendido === "suspender" && (
