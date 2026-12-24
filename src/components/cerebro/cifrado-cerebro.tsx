@@ -8,7 +8,7 @@
  */
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Copy, KeyRound, Loader2, Lock, LockOpen, ShieldCheck, TriangleAlert } from "lucide-react";
+import { Check, Copy, KeyRound, Loader2, Lock, LockOpen, ShieldCheck, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -30,6 +30,8 @@ import { alCambiarCifrado, olvidarClave } from "@/lib/cifrado/llavero";
 import { normalizarCodigo, problemaContrasena } from "@/lib/cifrado/nucleo.mjs";
 
 const BOTON = "h-auto cursor-pointer whitespace-normal py-1.5";
+/** Lo elegido lleva una marca: en el modo de máximo ahorro los fondos se apagan y el color no basta. */
+const MARCADO = <Check className="h-4 w-4 shrink-0" aria-hidden />;
 const CAMPO = "h-9 border-white/15 bg-black/40";
 
 function CampoSecreto({ id, etiqueta, valor, onCambio, nuevo }: { id: string; etiqueta: string; valor: string; onCambio: (v: string) => void; nuevo?: boolean }) {
@@ -61,7 +63,7 @@ function CodigoRecuperacion({ codigo, accion, ocupado, onListo }: { codigo: stri
   return (
     <div className="space-y-2 rounded-xl border border-amber-400/30 bg-amber-500/5 p-3">
       <p className="flex items-center gap-1.5 text-sm font-semibold text-amber-100"><KeyRound className="h-4 w-4 shrink-0" />Guarda este código de recuperación</p>
-      <p className="select-all break-all rounded-lg bg-black/40 p-2 font-mono text-sm" data-testid="codigo-recuperacion">{codigo}</p>
+      <p className="select-all break-words rounded-lg bg-black/40 p-2 font-mono text-sm" data-testid="codigo-recuperacion">{codigo}</p>
       <p className="text-xs leading-relaxed text-white/70">
         Solo se enseña ahora. Abre el cerebro si olvidas la contraseña. Apúntalo fuera de este aparato: si pierdes la contraseña y el código, nadie puede recuperar lo cifrado, tampoco StarSeed.
       </p>
@@ -85,8 +87,8 @@ function ElegirAlcance({ valor, onCambio }: { valor: AlcanceCifrado; onCambio: (
     <fieldset className="space-y-2">
       <legend className="mb-1 text-xs font-semibold text-white/80">Qué se cifra</legend>
       <div className="flex flex-wrap gap-2">
-        <Button type="button" size="sm" variant={valor.tipo === "todo" ? "default" : "outline"} aria-pressed={valor.tipo === "todo"} className={BOTON} onClick={() => onCambio({ tipo: "todo" })}>Todo el cerebro</Button>
-        <Button type="button" size="sm" variant={valor.tipo === "capas" ? "default" : "outline"} aria-pressed={valor.tipo === "capas"} className={BOTON} onClick={() => onCambio({ tipo: "capas", ids })}>Solo algunas capas</Button>
+        <Button type="button" size="sm" variant={valor.tipo === "todo" ? "default" : "outline"} aria-pressed={valor.tipo === "todo"} className={BOTON} onClick={() => onCambio({ tipo: "todo" })}>{valor.tipo === "todo" && MARCADO}Todo el cerebro</Button>
+        <Button type="button" size="sm" variant={valor.tipo === "capas" ? "default" : "outline"} aria-pressed={valor.tipo === "capas"} className={BOTON} onClick={() => onCambio({ tipo: "capas", ids })}>{valor.tipo === "capas" && MARCADO}Solo algunas capas</Button>
       </div>
       {valor.tipo === "memorias" && <p className="text-xs text-white/60">Ahora se cifran solo estas memorias: {valor.nombres.join(", ")}.</p>}
       {valor.tipo === "capas" && (
@@ -96,7 +98,7 @@ function ElegirAlcance({ valor, onCambio }: { valor: AlcanceCifrado; onCambio: (
               const si = ids.includes(t.id);
               return (
                 <Button key={t.id} type="button" size="sm" variant={si ? "default" : "outline"} aria-pressed={si} title={t.blurb} className={`${BOTON} text-xs`} onClick={() => onCambio({ tipo: "capas", ids: si ? ids.filter((x) => x !== t.id) : [...ids, t.id] })}>
-                  {t.label}
+                  {si && MARCADO}{t.label}
                 </Button>
               );
             })}
@@ -210,8 +212,8 @@ export function CifradoCerebroPanel({ brainId, publico }: { brainId: string; pub
           <fieldset className="space-y-2">
             <legend className="mb-1 text-xs font-semibold text-white/80">Quién lo abre</legend>
             <div className="flex flex-wrap gap-2">
-              <Button type="button" size="sm" variant={!publicar ? "default" : "outline"} aria-pressed={!publicar} className={BOTON} onClick={() => setPublicar(false)}>Solo quien tenga la contraseña</Button>
-              <Button type="button" size="sm" variant={publicar ? "default" : "outline"} aria-pressed={publicar} className={BOTON} onClick={() => setPublicar(true)}>Quien pueda leer el cerebro</Button>
+              <Button type="button" size="sm" variant={!publicar ? "default" : "outline"} aria-pressed={!publicar} className={BOTON} onClick={() => setPublicar(false)}>{!publicar && MARCADO}Solo quien tenga la contraseña</Button>
+              <Button type="button" size="sm" variant={publicar ? "default" : "outline"} aria-pressed={publicar} className={BOTON} onClick={() => setPublicar(true)}>{publicar && MARCADO}Quien pueda leer el cerebro</Button>
             </div>
             <p className="text-xs leading-relaxed text-white/60">
               {publicar
