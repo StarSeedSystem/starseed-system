@@ -1,6 +1,6 @@
 # Genesis · contexto compartido de los cuatro entornos
 
-> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-24 04:12:20 desde Genesis vivo.
+> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-24 09:55:19 desde Genesis vivo.
 > **No lo edites a mano: se regenera.** Lo permanente va en `metagenesis.md` y en `AGENTS.md`.
 
 Este archivo es el primer mensaje del chat principal en **Claude (Cowork)**, **Codex**,
@@ -16,20 +16,15 @@ mismo canal, así que ninguno necesita que otro le resuma nada.
 | Agentes escribiendo | **0** |
 | En esta ola | integradas 1 · en curso 0 · esperando aprobación 0 · pendientes 0 |
 | Últimas 4 olas | en curso 0 · pendientes 0 · integradas 3 |
-| HEAD | `2fc8c1b2a0 chore(memoria): aprendizaje de la ola 311-puente-verificable` |
-| Sin publicar | 2 commits |
+| HEAD | `5c1a50f7d8 chore(memoria): aprendizaje de la ola 311-puente-verificable` |
+| Sin publicar | 1 commits |
 | Árbol | limpio |
 
-## Quién escribe ahora (latido de `cola-311-puente-verificable.json`, hace 15s)
+## Quién escribe ahora (latido de `cola-311-puente-verificable.json`, hace 10s)
 
 | tarea | fase | modelo | lleva | quieto | bytes |
 |---|---|---|---|---|---|
-| `ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1` | hecho | groq/openai/gpt-oss-120b | 3 min | 196 s | 24741 |
-| `SIN12231` | hecho | groq/openai/gpt-oss-120b | 23 min | 1352 s | 14414 |
-| `MNU1217Qs` | hecho | claude/opus | 50 min | 2985 s | 223666 |
-| `DR1223-2` | hecho | claude/sonnet | 58 min | 3469 s | 27377 |
-| `REAPLICAR-20261220-183708` | hecho | claude/opus | 89 min | 5339 s | 210531 |
-| `SIN12234` | hecho | groq/openai/gpt-oss-120b | 111 min | 6676 s | 11754 |
+| `MNU1217Qs` | hecho |  | 3 min | 187 s | 253613 |
 
 **Estar quieta no es estar colgada:** un escritor gratuito puede pensar 5-15 min sin escribir un byte.
 El orquestador ya corta él solo la que se cuelga y pasa al siguiente escritor: no la sueltes a mano.
