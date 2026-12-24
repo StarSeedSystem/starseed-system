@@ -90,6 +90,8 @@ const HostVentanasCreacion = dynamic(() => import("@/components/creacion/host-ve
 });
 // SEM1223: ventana «Dónde ejecutar…» de los menús del clic derecho.
 const VentanaDondeEjecutar = dynamic(() => import("@/components/servidores-starseed/ventana-donde-ejecutar"), { ssr: false });
+// SEM1224: lo que vive en un servidor StarSeed se mantiene al día. Sin nada alojado no pide nada.
+const SincroniaServidores = dynamic(() => import("@/components/servidores-starseed/sincronia-servidores"), { ssr: false });
 const VariacionesHost = dynamic(() => import("@/components/variaciones/variaciones-host").then((m) => m.VariacionesHost), {
   ssr: false,
 });
@@ -148,6 +150,7 @@ export default function AppGlobals() {
       <VariacionesHost />
       <LimiteDeFallo seccion="global/ventanas-creacion" variante="invisible"><HostVentanasCreacion /></LimiteDeFallo>
       <LimiteDeFallo seccion="global/donde-ejecutar" variante="invisible"><VentanaDondeEjecutar /></LimiteDeFallo>
+      <LimiteDeFallo seccion="global/sincronia-servidores" variante="invisible"><SincroniaServidores /></LimiteDeFallo>
       {/* NEU1126E (parte 2): la ventana de neurona («comparte neurona» / «aparato nuevo») en toda la
           app; antes solo existía dentro de Ajustes › Neuronas y por eso nunca salía. */}
       <LimiteDeFallo seccion="global/ventana-neurona" variante="invisible"><VentanaNeuronaGlobal /></LimiteDeFallo>

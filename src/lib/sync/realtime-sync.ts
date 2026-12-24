@@ -311,6 +311,8 @@ const EVENT_BY_KEY: Record<string, string[]> = {
     // Avisos vistos/hechos/pospuestos (avisos-cuenta.ts): refresco en vivo de las ventanas
     // de arranque (`useAviso`) cuando otro medio de la cuenta marca algo.
     "starseed.avisos.vistos.v1": ["starseed:avisos"],
+    "starseed.servidores.lugares.v1": ["starseed:servidores-lugares"],
+    "starseed.servidores.casos.v1": ["starseed:servidores-casos"],
 
     // Bots de IA (Ola 1025U · U3, bloqueo-bots.ts): al llegar la regla de otro medio, el feed se refiltra al instante.
     "starseed.agentes-red.bloqueo.v1": ["starseed:agentes-red-bloqueo"],

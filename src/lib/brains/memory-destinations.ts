@@ -618,7 +618,7 @@ export function informeUbicacionesCerebro(
 /* ------------------------------------------------------------------ */
 
 export interface MemoryDestinationSyncStep {
-  kind: "starseed" | "external" | "local" | "p2p" | "gdrive" | "capsula" | "almacen";
+  kind: "starseed" | "external" | "local" | "p2p" | "gdrive" | "capsula" | "almacen" | "nodo-starseed";
   ok: boolean;
   detail: string;
 }
@@ -849,6 +849,13 @@ export async function syncBrainMemoryNow(brain: Brain): Promise<MemoryDestinatio
       }
     } else if (dest.external.length && puedeSalir) {
       steps.push({ kind: "external", ok: false, detail: "Sin red disponible para sincronizar destinos externos." });
+    }
+
+    // Servidor StarSeed elegido para este cerebro (SEM1224): comprueba el cifrado por su cuenta.
+    if (puedeSalir && canFetch()) {
+      const { sincronizarCerebroAlojado } = await import("@/lib/servidores-starseed/alojar");
+      const r = await sincronizarCerebroAlojado(brain.id);
+      if (r) steps.push({ kind: "nodo-starseed", ok: r.ok, detail: r.texto });
     }
 
     // Cápsula Memvid del cerebro (MVD1027E) — destino «capsula». Solo archivos

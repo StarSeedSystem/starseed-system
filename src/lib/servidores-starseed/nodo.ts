@@ -17,7 +17,7 @@ export interface Recurso {
 }
 export interface Ficha { id: string; nombre: string; oferta: Capacidad; libre: Capacidad; tarifa: TarifaNodo; ia: string[] }
 export interface Mio { recursos: Recurso[]; usadoBytes: number; eventos: { t: number; que: string }[] }
-export interface ArchivoNodo { ruta: string; bytes: number; tipo: string; cambiado: number; enlace: string | null }
+export interface ArchivoNodo { ruta: string; bytes: number; tipo: string; huella: string; modificado: number; enlace: string | null }
 export interface SalidaOrden { codigo: number | null; texto: string; carpeta?: string; agotado?: boolean; cortado?: boolean }
 
 export class ErrorNodo extends Error {
@@ -69,10 +69,12 @@ export const ponerEnRecurso = (n: Destino, id: string, ruta: string, datos: Blob
 export const sacarDeRecurso = async (n: Destino, id: string, ruta: string) => (await pedir(n, `/v1/recursos/${id}/archivo?ruta=${encodeURIComponent(ruta)}`, { plazoMs: 600_000 })).blob();
 
 export const archivos = async (n: Destino, prefijo = "") => (await json<{ archivos: ArchivoNodo[] }>(n, `/v1/archivos?prefijo=${encodeURIComponent(prefijo)}`)).archivos;
-export const subir = (n: Destino, ruta: string, datos: Blob, tipo = datos.type) =>
-  json<object>(n, `/v1/archivos/${enRuta(ruta)}`, { metodo: "PUT", cuerpo: datos, cabeceras: { "content-type": tipo || "application/octet-stream" }, plazoMs: 3_600_000 });
+export const subir = (n: Destino, ruta: string, datos: Blob, tipo = datos.type, cifrado = false) =>
+  json<object>(n, `/v1/archivos/${enRuta(ruta)}`, { metodo: "PUT", cuerpo: datos, cabeceras: { "content-type": tipo || "application/octet-stream", ...(cifrado ? { "x-cifrado": "1" } : {}) }, plazoMs: 3_600_000 });
 export const bajar = async (n: Destino, ruta: string) => (await pedir(n, `/v1/archivos/${enRuta(ruta)}`, { plazoMs: 3_600_000 })).blob();
 export const quitarArchivo = (n: Destino, ruta: string) => json<object>(n, `/v1/archivos/${enRuta(ruta)}`, { metodo: "DELETE" });
+/** Falla si en el destino ya hay algo. */
+export const moverArchivo = (n: Destino, ruta: string, a: string) => json<object>(n, `/v1/archivos/${enRuta(ruta)}`, { metodo: "POST", json: { mover: a } });
 export const compartirArchivo = async (n: Destino, ruta: string, si: boolean) => (await json<{ enlace: string | null }>(n, `/v1/archivos/${enRuta(ruta)}`, { metodo: "POST", json: { compartir: si } })).enlace;
 
 export const preguntar = (n: Destino, modelo: string, mensajes: { role: string; content: string }[], maximo = 512, senal?: AbortSignal) =>
