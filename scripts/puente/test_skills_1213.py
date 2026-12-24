@@ -199,7 +199,9 @@ class Skills1213(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()) as sal: self.assertEqual(S.main(args), 0)
         self.assertIn("EN SECO", sal.getvalue())
         self.assertFalse(os.path.lexists(os.path.join(self.casa, ".claude", "skills", "mi-skill")))
-        with contextlib.redirect_stdout(io.StringIO()) as sal: self.assertEqual(S.main(args + ["--aplicar"]), 0)
+        with contextlib.redirect_stdout(io.StringIO()) as sal, \
+                mock.patch.object(S.escaner_skills, "filtrar_plan", lambda plan: plan):  # sin escáner real en la prueba
+            self.assertEqual(S.main(args + ["--aplicar"]), 0)
         self.assertIn("creados 4", sal.getvalue())
         self.assertTrue(os.path.islink(os.path.join(self.casa, ".claude", "skills", "mi-skill")))
 

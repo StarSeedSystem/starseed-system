@@ -43,6 +43,20 @@ export function describirError(crudo: unknown, opciones: { enLinea?: boolean } =
   const http = httpDeTexto(t);
   const enLinea = opciones.enLinea ?? true;
 
+  // (ACT1224A) El updater de Tauri: «None of the fallback platforms `[…]` were found in the response `platforms` object».
+  if (/were found in the response.*platforms`? object|platforms`? object.*were found|was not found in the response `?platforms/.test(e)) {
+    return { codigo: "sin-plataforma", http, texto: "Esta versión de prueba aún no tiene paquete para tu sistema.", reintentable: true, esperarRed: false };
+  }
+  const deOtra = /signed for version (\S+) but the update endpoint announced version (\S+?)\.?(?:\s|$)/.exec(e);
+  if (deOtra) {
+    return {
+      codigo: "sin-plataforma",
+      http,
+      texto: `El paquete publicado para tu sistema es de la ${deOtra[1]}, no de la ${deOtra[2]}, así que no se instala. La versión que tienes sigue funcionando.`,
+      reintentable: true,
+      esperarRed: false,
+    };
+  }
   if (/signature|firma/.test(e) && !/firmada? por|firma de la misma/.test(e)) {
     return { codigo: "firma", http, texto: "La firma de la versión nueva no es válida, así que no se instala. Reintenta más tarde.", reintentable: true, esperarRed: false };
   }
@@ -51,9 +65,6 @@ export function describirError(crudo: unknown, opciones: { enLinea?: boolean } =
   }
   if (http === 404 || /not found|no existe|no est[aá] en el release/.test(e)) {
     return { codigo: "no-existe", http: 404, texto: "Esa versión aún no está publicada para este sistema. Lo intentaré de nuevo más tarde.", reintentable: true, esperarRed: false };
-  }
-  if (/were found in the response.*platforms object|platforms object.*were found/.test(e)) {
-    return { codigo: "sin-plataforma", http, texto: "Esta versión de prueba aún no tiene paquete para tu sistema.", reintentable: true, esperarRed: false };
   }
   if (/not allowed|no est[aá] permitido|permission|permiso/.test(e) && !/github/.test(e)) {
     return { codigo: "sin-permiso", http, texto: "Esta app no tiene permiso para buscar actualizaciones. Instala la versión nueva desde la Librería.", reintentable: false, esperarRed: false };

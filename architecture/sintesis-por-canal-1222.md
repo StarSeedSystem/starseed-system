@@ -15,6 +15,8 @@ canal Principal con lo avanzado y los próximos pasos, todas con opciones que me
 
 - `scripts/puente/sintesis_canales.py`: ajustes, botones, órdenes y aprendizaje. Sin red.
 - `scripts/puente/sintesis_canales_fuentes.py`: de dónde salen los datos.
+- `scripts/puente/herramientas_1224.py`: trae last30days, que da a la síntesis de diseño lo más comentado del mes en Reddit,
+  Hacker News y YouTube, sin claves ni sesión (HRV1224, `architecture/herramientas-video-1224.md`).
 - `scripts/puente/sintesis_canales_motor.py`: redacta, sube el documento, entrega y hace los formatos de NotebookLM. **Corre en
   el A1**, que está siempre encendido (`starseed-sintesis-canales.timer`, cada 10 minutos; `starseed-sintesis-formatos.timer`, aparte, porque un vídeo puede tardar una hora; `starseed-sintesis-contactos.service`,
   lector del bot de Contactos).

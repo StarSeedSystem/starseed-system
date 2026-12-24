@@ -111,6 +111,37 @@ def _afin(descripcion, seguidores, consulta):
     return 50 <= int(seguidores or 0) <= 80_000 and any(p[:9] in SC._plano(descripcion) for p in palabras)
 
 
+#: Lo único que ve last30days: ni claves, ni llavero, ni cookies, ni la carpeta personal (su casa es una propia).
+SOLO_PUBLICO = {"LAST30DAYS_ALLOW_ENGINE_PLAN": "1", "LAST30DAYS_SKIP_KEYCHAIN": "1", "LANG": "C.UTF-8"}
+
+
+def comunidad(consulta, correr=None, casa=None, tope=TOPE_WEB):
+    """Lo más comentado del mes en Reddit, Hacker News y YouTube, con la skill last30days (MIT) en modo público.
+
+    La primera vez se trae sola, en su commit fijo. No usa claves: cada fuente que no contesta queda fuera."""
+    import herramientas_1224 as H
+    py = H.python_nuevo()
+    if not py:
+        raise RuntimeError("falta Python 3.12")
+    motor = os.path.join(H.traer("mvanhorn/last30days-skill", casa), H.SKILL_LAST30DAYS, "scripts", "last30days.py")
+    propia = os.path.join(casa or os.path.expanduser("~"), ".starseed", "last30days")
+    os.makedirs(propia, exist_ok=True)
+    r = (correr or subprocess.run)(
+        [py, "-I", motor, consulta, "--emit", "json", "--quick", "--days", "30", "--no-browser-cookies", "--web-backend", "none",
+         "--search", "reddit,hackernews,youtube"],
+        capture_output=True, text=True, timeout=180, cwd=propia,
+        env={**SOLO_PUBLICO, "HOME": propia, "PATH": os.environ.get("PATH", "")})
+    if r.returncode:
+        raise RuntimeError("last30days salió con %s" % r.returncode)
+    d = json.loads(r.stdout)
+    hallado = [{"titulo": _texto(x.get("title"), 160), "enlace": x["url"], "fuente": x.get("source"), "fecha": x.get("published_at"),
+                "resumen": _texto(x.get("summary"), 260), "reacciones": sum(v for v in (x.get("engagement") or {}).values() if isinstance(v, (int, float)))}
+               for x in d.get("results") or [] if str(x.get("url") or "").startswith("https://")]
+    if not hallado and not {"ok", "no-results"} & set((d.get("source_status") or {}).values()):
+        raise RuntimeError("ninguna fuente contestó")
+    return hallado[:tope]
+
+
 def redes(consulta, abrir=None, tope=TOPE_WEB):
     """Cuentas públicas de Bluesky y Mastodon que tratan un tema (sin iniciar sesión)."""
     q, salida, fallos = urllib.parse.quote(consulta), [], 0
@@ -188,7 +219,7 @@ def _drive_texto(doc):
 
 # ─── Contexto de cada síntesis ────────────────────────────────────────────────
 
-def reunir(canal, ahora, base=None, abrir=None, drive=None, raiz=RAIZ, correr=None):
+def reunir(canal, ahora, base=None, abrir=None, drive=None, raiz=RAIZ, correr=None, mes=None):
     """Todo lo que el redactor puede usar. `faltan` dice qué fuente no contestó."""
     hoy = date.fromisoformat(SC.hoy_mx(ahora))
     ctx, faltan = {"fecha": hoy.isoformat()}, []
@@ -215,6 +246,7 @@ def reunir(canal, ahora, base=None, abrir=None, drive=None, raiz=RAIZ, correr=No
         traer("noticias_de_diseno", lambda: revistas(ahora, abrir))
         traer("herramientas_abiertas", lambda: repositorios(consulta, desde, abrir))
         traer("debates", lambda: debates(consulta, abrir))
+        traer("comunidad_del_mes", lambda: (mes or comunidad)(consulta))
     elif canal == "contactos":
         tema, consulta = TEMAS_CONTACTOS[hoy.weekday()]
         ctx["tema_de_busqueda"] = tema

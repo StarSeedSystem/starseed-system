@@ -7,13 +7,13 @@
  */
 
 import { leerInstalada, type Medio } from "./version-por-medio";
-import { decidirAviso, limpiarVersion, MEDIOS_CON_VENTANA, type DecisionAviso, type RespuestaUpdater } from "./decision-aviso";
+import { decidirAviso, limpiarVersion, MEDIOS_CON_VENTANA, textoPreparando, type DecisionAviso, type RespuestaUpdater } from "./decision-aviso";
 import { guardarUltimaComprobacion } from "./ultima-comprobacion";
 import { decidirActualizacionAndroid } from "@/lib/nativa/actualizador-android";
 import { buscarActualizacionNativa } from "@/lib/nativa/info-neurona";
 import { esVersionMasNueva, esVersionSemver } from "@/lib/version/os-release";
 import type { VersionPublicada } from "@/lib/version/versiones-publicadas";
-import { canalDe, elegirPublicada, siguePruebas, type Canal, type CanalPruebas } from "./canal-pruebas";
+import { canalDe, elegirPublicada, pruebaSinInstalador, siguePruebas, type Canal, type CanalPruebas } from "./canal-pruebas";
 import { leerOptaPruebas } from "./optar-pruebas";
 import { describirError } from "./errores";
 import { anotarIntento, type PasoActualizacion } from "./registro-intento";
@@ -54,7 +54,7 @@ export interface OpcionesComprobar {
 
 /** null si este medio no tiene ventana propia (web, PWA, iOS: se actualizan solos). */
 export async function comprobarActualizacion(opciones: OpcionesComprobar = {}): Promise<ResultadoComprobar | null> {
-  const { medio, version } = await leerInstalada();
+  const { medio, version, info } = await leerInstalada();
   if (!MEDIOS_CON_VENTANA.includes(medio)) return null;
   const instalada = esVersionSemver(version) ? limpiarVersion(version) : null;
   // (ACT1115H) Cada salida de la búsqueda deja su línea en el registro del aparato.
@@ -109,11 +109,20 @@ export async function comprobarActualizacion(opciones: OpcionesComprobar = {}): 
     oficial: ultima ? { version: ultima.version, fecha: ultima.fecha, notas: ultima.notas, apk: apkOficial } : null,
     pruebas,
     optaPruebas,
+    plataforma: info?.plataforma,
   });
   const canal: Canal = elegida.canal;
   const publicada = limpiarVersion(elegida.version) || null;
   const vistas = opciones.forzar ? {} : (opciones.vistas ?? {});
   const nueva = !!publicada && esVersionSemver(publicada) && esVersionMasNueva(publicada, instalada);
+  // (ACT1224A) El canal de pruebas anuncia una versión que no tiene instalador para este sistema: no se ofrece.
+  const sinInstalador = medio === "escritorio" && enPruebas ? pruebaSinInstalador(pruebas, info?.plataforma) : null;
+  if (!nueva && sinInstalador && esVersionMasNueva(sinInstalador, instalada)) {
+    const texto = textoPreparando(sinInstalador, medio);
+    guardarUltimaComprobacion({ resultado: "preparando", instalada, publicada: sinInstalador, texto });
+    anotar(canalApp, sinInstalador, "preparando", `la ${sinInstalador} está publicada pero no trae instalador para ${info?.plataforma}`);
+    return sin({ tipo: "preparando", version: sinInstalador, texto }, sinInstalador);
+  }
   if (!nueva || (!opciones.forzar && publicada && vistas[publicada])) {
     guardarUltimaComprobacion({
       resultado: nueva ? "nueva" : "al-dia",
@@ -132,10 +141,14 @@ export async function comprobarActualizacion(opciones: OpcionesComprobar = {}): 
   if (medio === "escritorio") {
     const b = await buscarActualizacionNativa();
     if (b.estado === "ok") {
-      updater = { estado: "ok", disponible: b.busqueda.disponible };
+      // Un manifiesto anterior a ACT1224A anuncia a este sistema una prueba que no es la de su paquete: no cuenta.
+      const deOtra = !!sinInstalador && limpiarVersion(b.busqueda.disponible) === sinInstalador;
+      updater = { estado: "ok", disponible: deOtra ? null : b.busqueda.disponible };
       notasUpdater = b.busqueda.notas;
       fechaUpdater = b.busqueda.fecha;
-    } else updater = b.estado === "sin-comando" ? { estado: "sin-comando" } : { estado: "error", motivo: b.motivo };
+    } else if (b.estado === "sin-comando") updater = { estado: "sin-comando" };
+    // (ACT1224A) «No hay paquete para este sistema» no es un fallo: la versión aún se está preparando para él.
+    else updater = describirError(b.motivo).codigo === "sin-plataforma" ? { estado: "ok", disponible: null } : { estado: "error", motivo: b.motivo };
   } else {
     // El .apk de la versión elegida (oficial: el del Release; pruebas: el de latest-prueba-android.json).
     apk = elegida.apk;
