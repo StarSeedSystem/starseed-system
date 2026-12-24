@@ -158,7 +158,7 @@ export function VpnInvitaciones({ mias, importar, cliente = salidaVpn }: PropsIn
             </div>
           )}
           <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); void invitar(); }}>
-            <input aria-label="Nombre de la persona" className={cn(CAMPO, "flex-1")} placeholder="Nombre de la persona" maxLength={40} value={nombre} onChange={(e) => setNombre(e.target.value)} />
+            <input aria-label="Nombre de la persona" className={cn(CAMPO, "basis-full")} placeholder="Nombre de la persona" maxLength={40} value={nombre} onChange={(e) => setNombre(e.target.value)} />
             <select aria-label="Cuánto dura" className={cn(CAMPO, "cursor-pointer")} value={dias} onChange={(e) => setDias(Number(e.target.value))}>
               {DURA.map(([d, t]) => <option key={d} value={d}>{t}</option>)}
             </select>
