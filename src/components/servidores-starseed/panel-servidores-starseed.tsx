@@ -2,17 +2,22 @@
 
 /**
  * Servidores StarSeed (SEM1223 · architecture/servidores-starseed-semillas-1223.md): simulador de los servicios
- * opcionales de pago. Todo está apagado: no hay servidores, no se contrata, no se pide tarjeta.
+ * opcionales de pago. Para casi todas las cuentas está apagado: no se contrata ni se pide tarjeta. Las cuentas de prueba
+ * (NOD1224) usan de verdad los nodos de prueba, con Semillas simuladas.
  */
 import { useEffect, useState } from "react";
-import { Cloud, Gauge, Info, SlidersHorizontal, Wallet } from "lucide-react";
+import { Cloud, FlaskConical, Gauge, Info, Server, SlidersHorizontal, Wallet } from "lucide-react";
 import { SectionTabs } from "@/components/ui/section-tabs";
 import { NO_DISPONIBLE } from "@/lib/servidores-starseed/interruptores";
 import { REGLAS } from "@/lib/servidores-starseed/textos";
+import { useCuentaStarseed } from "@/lib/servidores-starseed/cuenta";
+import { CarteraReal } from "./cartera-real";
 import { CarteraSemillas } from "./cartera-semillas";
 import { Configurador } from "./configurador";
 import { Limites } from "./limites";
-import { AvisoProposito, Tarjeta } from "./piezas";
+import { LimitesReales } from "./limites-reales";
+import { MiServidor } from "./mi-servidor";
+import { AvisoProposito, MensajeError, Tarjeta } from "./piezas";
 
 const PESTANAS = [
   { value: "que-es", label: "Qué es", icon: Info },
@@ -20,6 +25,8 @@ const PESTANAS = [
   { value: "cartera", label: "Cartera", icon: Wallet },
   { value: "limites", label: "Límites y avisos", icon: Gauge },
 ];
+
+const PESTANAS_CUENTA = [{ value: "servidor", label: "Mi servidor", icon: Server }, ...PESTANAS];
 
 const SERVICIOS_FUTUROS = [
   ["Almacén en la nube", "Espacio para cerebros privados, de grupo o públicos, desde pocos GB hasta varios TB."],
@@ -55,10 +62,13 @@ function QueEs({ alSimular }: { alSimular: () => void }) {
 }
 
 export function PanelServidoresStarseed() {
-  const [pestana, setPestana] = useState("que-es");
+  const [elegida, setPestana] = useState("");
+  const cuenta = useCuentaStarseed();
+  const lista = cuenta.estado === "lista" ? cuenta : null;
+  const pestana = lista ? elegida || "servidor" : elegida && elegida !== "servidor" ? elegida : "que-es";
   useEffect(() => {
     const pedida = new URLSearchParams(window.location.search).get("pestana");
-    if (pedida && PESTANAS.some((p) => p.value === pedida)) setPestana(pedida);
+    if (pedida && PESTANAS_CUENTA.some((p) => p.value === pedida)) setPestana(pedida);
   }, []);
   return (
     <main className="min-h-screen px-4 pb-32 pt-8 md:px-8">
@@ -66,13 +76,17 @@ export function PanelServidoresStarseed() {
         <header className="space-y-2">
           <h1 className="flex items-center gap-3 text-2xl font-bold text-foreground"><Cloud className="size-6 shrink-0 text-sky-300" aria-hidden /> Servidores StarSeed</h1>
           <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">Capacidad extra y opcional para cuando tus aparatos no alcancen. StarSeed OS sigue completo y gratuito sin ella.</p>
-          <p className="inline-block rounded-full border border-amber-400/40 bg-amber-500/15 px-3 py-1 text-sm text-amber-100">{NO_DISPONIBLE}</p>
+          {lista?.cartera.prueba
+            ? <p className="flex items-start gap-2 rounded-xl border border-amber-400/40 bg-amber-500/15 px-3 py-2 text-sm text-amber-100"><FlaskConical className="mt-0.5 size-4 shrink-0" aria-hidden /> Modo de prueba: los servicios son reales y las compras, simuladas. No se cobra nada.</p>
+            : !lista && <p className="inline-block rounded-full border border-amber-400/40 bg-amber-500/15 px-3 py-1 text-sm text-amber-100">{NO_DISPONIBLE}</p>}
+          {cuenta.estado === "error" && <MensajeError>{cuenta.motivo}</MensajeError>}
         </header>
-        <SectionTabs items={PESTANAS} value={pestana} onValueChange={setPestana} ariaLabel="Secciones de Servidores StarSeed" />
+        <SectionTabs items={lista ? PESTANAS_CUENTA : PESTANAS} value={pestana} onValueChange={setPestana} ariaLabel="Secciones de Servidores StarSeed" />
+        {pestana === "servidor" && lista && <MiServidor cartera={lista.cartera} nodos={lista.nodos} />}
         {pestana === "que-es" && <QueEs alSimular={() => setPestana("simulador")} />}
         {pestana === "simulador" && <Configurador />}
-        {pestana === "cartera" && <CarteraSemillas />}
-        {pestana === "limites" && <Limites />}
+        {pestana === "cartera" && (lista ? <CarteraReal cartera={lista.cartera} /> : <CarteraSemillas />)}
+        {pestana === "limites" && (lista ? <LimitesReales cartera={lista.cartera} /> : <Limites />)}
       </div>
     </main>
   );

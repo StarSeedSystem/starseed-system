@@ -3,7 +3,7 @@
 // ════════════════════════════════════════════════════════════════
 // Pulso económico — el valor fijo de la Semilla y lo que vale cada grano (Ola 0929, paquete B).
 // ----------------------------------------------------------------
-// La Semilla NO cotiza: 100 Semillas equivalen siempre a 1 USD de capacidad de servidor y no
+// La Semilla NO cotiza: el valor de partida es 100 Semillas = 1 USD de capacidad de servidor y no
 // se cambian por dinero (Maggasukha, 23-12-2026; architecture/servidores-starseed-semillas-1223.md).
 // Por eso se retiraron el precio en euros, la curva y la variación de la «Bolsa de la Semilla»
 // simulada. Lo que queda es real: el catálogo de granos (`grain_types`, semillas por 100 g).
@@ -60,7 +60,7 @@ function Cuerpo({ size, granos }: { size: ElementSize; granos: ResultadoDato<Gra
     if (b === "micro") {
         contenido = (
             <MicroB cifra={`${entero(SEMILLAS_POR_USD)} = 1 USD`} rotulo="semillas"
-                etiqueta={`${entero(SEMILLAS_POR_USD)} semillas equivalen siempre a 1 USD de servidor.`} />
+                etiqueta={`${entero(SEMILLAS_POR_USD)} semillas equivalen de partida a 1 USD de servidor.`} />
         );
     } else if (b === "s") {
         contenido = <div className="flex h-full min-h-0 flex-col justify-center"><ValorFijo lienzo={lienzo} /></div>;

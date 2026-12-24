@@ -10,7 +10,7 @@
 
 import { DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent, DropdownMenuPortal } from "@/components/ui/dropdown-menu";
 import { Cloud, Volume2 } from "lucide-react";
-import { pedirDondeEjecutar } from "@/lib/servidores-starseed/abrir";
+import { archivoDe, pedirDondeEjecutar } from "@/lib/servidores-starseed/abrir";
 import { useAurora } from "@/components/aurora/aurora-provider";
 import { useSavedLibrary } from "@/lib/library-store";
 import type { PersonalityProfile } from "@/lib/aurora/personalities";
@@ -168,7 +168,7 @@ export function FinderContextMenu({
                     <ExternalLink className="h-3.5 w-3.5" /> Abrir
                 </DropdownMenuItem>
                 {isItem && (
-                    <DropdownMenuItem className="cursor-pointer gap-2 text-xs" onClick={wrap(() => pedirDondeEjecutar({ nombre: targetItem?.title || "este archivo", abrirAqui: onOpen }))}>
+                    <DropdownMenuItem className="cursor-pointer gap-2 text-xs" onClick={wrap(() => pedirDondeEjecutar({ nombre: targetItem?.title || "este archivo", abrirAqui: onOpen, archivo: targetItem && archivoDe(targetItem.title, targetItem.url, targetItem.content) }))}>
                         <Cloud className="h-3.5 w-3.5" /> Dónde ejecutar…
                     </DropdownMenuItem>
                 )}

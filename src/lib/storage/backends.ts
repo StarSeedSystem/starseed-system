@@ -30,6 +30,7 @@ import {
 
 // Driver REAL de NEURONA/A1 (Ola 1017A · tarea K): volumen por bandas en otra
 // neurona o en el A1, con el transporte del anfitrión inyectado (ver abajo).
+import type { NodoStarseed } from "@/lib/servidores-starseed/cuenta";
 import { crearDriverNeurona, type DriverNeurona, type TransporteNeurona } from "./neurona-driver";
 
 // Tipos de almacén (manifiesto portable .starseed/almacen.json).
@@ -66,7 +67,9 @@ export type StorageKindId =
   | "casaos"       // CasaOS / neurona propia (servidor casero por endpoint)
   | "ipfs"         // IPFS (almacenamiento por contenido, descentralizado)
   // Volumen por bandas en otra neurona o en el A1 (Ola 1017A · tarea K)
-  | "neurona";
+  | "neurona"
+  // Tu almacén en un nodo StarSeed, pagado con Semillas (NOD1224)
+  | "nodo-starseed";
 
 export type StorageScope = "account" | "profile" | "group" | "page" | "brain" | "vault";
 
@@ -478,6 +481,16 @@ export const STORAGE_KINDS: StorageKind[] = [
     ],
     unlimited: true,
     defaultRules: { realDriver: true, porBandas: true, prestado: true, prefersLarge: true },
+    defaultQuotaMb: null,
+  },
+  {
+    id: "nodo-starseed",
+    label: "Nodo StarSeed",
+    icon: "🌱",
+    blurb: "Tu almacén en un servidor StarSeed, pagado con Semillas. Créalo antes en Servidores StarSeed. Hoy es un nodo de prueba: no lo uses como única copia.",
+    fields: [{ key: "nodoId", label: "Nodo (vacío: el que tengas autorizado)" }],
+    unlimited: false,
+    defaultRules: { realDriver: true },
     defaultQuotaMb: null,
   },
 ];
@@ -901,7 +914,7 @@ export async function resolveBackendFor(
 
 /* ══════════════ DRIVERS REALES vs ANDAMIAJE (Adenda 66 §13.1 · Ola 374) ═════
  * A partir de aquí la capa deja de ser solo un registro: los backends con
- * DRIVER REAL hacen I/O de verdad. Hoy son tres:
+ * DRIVER REAL hacen I/O de verdad. Los principales:
  *   · `starseed` → Supabase del OS (bucket `os-files`): lo usa todo el sistema.
  *   · `gcs`      → Google Cloud Storage vía `/api/storage/gcs/sign` (URLs
  *                  firmadas V4; credencial solo en el servidor; prefijo `<uid>/`).
@@ -913,7 +926,18 @@ export async function resolveBackendFor(
  * ─────────────────────────────────────────────────────────────────────────── */
 
 /** Kinds cuyo driver de lectura/escritura es REAL (no andamiaje). */
-export const REAL_DRIVER_KINDS: string[] = ["starseed", "gcs", "gdrive", "neurona"];
+export const REAL_DRIVER_KINDS: string[] = ["starseed", "gcs", "gdrive", "neurona", "nodo-starseed"];
+
+/** El almacén de la cuenta en un nodo StarSeed autorizado. Se carga a demanda: casi ninguna cuenta lo usa. */
+async function conNodoStarseed(b: StorageBackend, f: (nodo: NodoStarseed, api: typeof import("@/lib/servidores-starseed/nodo")) => Promise<BackendIoResult>): Promise<BackendIoResult> {
+  const [{ refrescarCuenta, nodoAutorizado }, api] = await Promise.all([import("@/lib/servidores-starseed/cuenta"), import("@/lib/servidores-starseed/nodo")]);
+  const cuenta = await refrescarCuenta();
+  const pedido = (b.config as Record<string, unknown>)?.nodoId;
+  const nodo = pedido && cuenta.estado === "lista" ? cuenta.nodos.find((n) => n.id === pedido && n.topeDia !== null) : nodoAutorizado(cuenta);
+  if (!nodo) return { ok: false, error: "Tu cuenta no tiene un nodo StarSeed autorizado: míralo en Servidores StarSeed." };
+  try { return await f(nodo, api); }
+  catch (e) { return { ok: false, error: e instanceof Error ? e.message : "El nodo no respondió." }; }
+}
 
 /** Token vigente de Google Drive, o el motivo honesto por el que no lo hay. */
 async function gdriveToken(): Promise<{ ok: true; token: string } | { ok: false; error: string }> {
@@ -1066,6 +1090,17 @@ export async function testBackend(b: StorageBackend): Promise<BackendTestResult>
       ? { ok: true, real: true, detail: "La neurona/A1 anfitriona respondió a la sonda: canal de bandas vivo." }
       : { ok: false, real: true, detail: "La neurona/A1 no respondió a la sonda: el canal está registrado pero el anfitrión no contesta." };
   }
+  if (b.kind === "nodo-starseed") {
+    let detail = "";
+    const r = await conNodoStarseed(b, async (nodo, api) => {
+      const m = await api.mio(nodo);
+      const a = m.recursos.find((x) => x.tipo === "almacen");
+      if (!a) return { ok: false, error: `Falta crear tu almacén en ${nodo.nombre}: hazlo en Servidores StarSeed.` };
+      detail = `Almacén en ${nodo.nombre}: ${Math.round(m.usadoBytes / 1_048_576)} de ${a.config.discoMb} MB usados.`;
+      return { ok: true };
+    });
+    return { ok: r.ok, real: true, detail: r.ok ? detail : r.error ?? "" };
+  }
   return {
     ok: false,
     real: false,
@@ -1111,6 +1146,13 @@ export async function putObjectToBackend(
     options.onProgress?.(100);
     return { ok: r.ok, path, error: r.error };
   }
+  if (b.kind === "nodo-starseed") {
+    return conNodoStarseed(b, async (nodo, api) => {
+      await api.subir(nodo, path, file, options.contentType || file.type);
+      options.onProgress?.(100);
+      return { ok: true, path };
+    });
+  }
   return scaffoldResult(b);
 }
 
@@ -1136,6 +1178,10 @@ export async function getObjectUrlFromBackend(b: StorageBackend, path: string): 
     if (!fileId) return { ok: false, path, error: `No se encontró «${path}» en la carpeta de Google Drive.` };
     const enlace = await gdriveObtenerEnlaceVista(t.token, fileId);
     return { ok: enlace.ok, url: enlace.url, path, error: enlace.error };
+  }
+  if (b.kind === "nodo-starseed") {
+    // Una dirección local de esta pestaña: leer el archivo no lo hace público.
+    return conNodoStarseed(b, async (nodo, api) => ({ ok: true, path, url: URL.createObjectURL(await api.bajar(nodo, path)) }));
   }
   return scaffoldResult(b);
 }
@@ -1163,6 +1209,12 @@ export async function deleteObjectFromBackend(b: StorageBackend, path: string): 
     // Borrar el volumen borra el manifiesto y sus bandas en el anfitrión.
     const borrado = await drv.borrar(path);
     return borrado ? { ok: true, path } : { ok: false, path, error: "El anfitrión no atendió el borrado del volumen." };
+  }
+  if (b.kind === "nodo-starseed") {
+    return conNodoStarseed(b, async (nodo, api) => {
+      await api.quitarArchivo(nodo, path).catch((e: unknown) => { if ((e as { codigo?: number }).codigo !== 404) throw e; });
+      return { ok: true, path };
+    });
   }
   return scaffoldResult(b);
 }
