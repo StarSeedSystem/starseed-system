@@ -8,6 +8,7 @@
  */
 
 import type { EstadoConexion } from "@/lib/malla/internet/tipos";
+import type { Cuenta, Periodo } from "./datos-moviles";
 
 export const ANTENAS = ["cable", "wifi", "halow", "bluetooth", "movil", "lora", "nfc"] as const;
 export type Antena = (typeof ANTENAS)[number];
@@ -87,12 +88,19 @@ export function limiteAntena(e: EntradaLimite): LimiteAntena {
 /** Permiso escrito a mano para prestar una conexión limitada. Sin él, no se presta. */
 export interface PermisoLimitada {
   kbps: number;
-  mbDia: number;
+  /** Al llegar a estos MB… */
+  mb: number;
+  /** …en un día, o en un mes desde el día 1… */
+  cada: Periodo;
+  /** …contando lo que se comparte, todo StarSeed OS o el teléfono entero… */
+  cuenta: Cuenta;
+  /** …se deja de compartir hasta el periodo siguiente, o se apaga el internet gratuito. */
+  alLlegar: "parar" | "apagar";
 }
 
 export type OfertaInternet =
-  | { aporta: true; topeKbps: number | null; mbDia: number | null; motivo: "libre" | "limitada-con-permiso" }
-  | { aporta: false; motivo: "apagado" | "sin-internet" | "bateria" | "limitada" | "desconocida" | "tope-dia" };
+  | { aporta: true; topeKbps: number | null; motivo: "libre" | "limitada-con-permiso" }
+  | { aporta: false; motivo: "apagado" | "sin-internet" | "bateria" | "limitada" | "desconocida" | "tope-dia" | "tope-mes" };
 
 /** ¿Esta neurona presta su salida a internet a la malla pública AHORA? */
 export function ofertaInternet(e: {
@@ -101,15 +109,16 @@ export function ofertaInternet(e: {
   bateriaBaja?: boolean;
   conexion: EstadoConexion;
   permisoLimitada: PermisoLimitada | null;
-  mbLimitadaHoy: number;
+  /** Lo gastado de lo que cuenta ese permiso. */
+  mbGastados: number;
 }): OfertaInternet {
   if (!e.activo) return { aporta: false, motivo: "apagado" };
   if (!e.conInternet) return { aporta: false, motivo: "sin-internet" };
   if (e.bateriaBaja) return { aporta: false, motivo: "bateria" };
-  if (e.conexion === "no-limitada") return { aporta: true, topeKbps: null, mbDia: null, motivo: "libre" };
+  if (e.conexion === "no-limitada") return { aporta: true, topeKbps: null, motivo: "libre" };
   if (e.conexion === "desconocida") return { aporta: false, motivo: "desconocida" };
   const p = e.permisoLimitada;
-  if (!p || p.kbps <= 0 || p.mbDia <= 0) return { aporta: false, motivo: "limitada" };
-  if (e.mbLimitadaHoy >= p.mbDia) return { aporta: false, motivo: "tope-dia" };
-  return { aporta: true, topeKbps: p.kbps, mbDia: p.mbDia, motivo: "limitada-con-permiso" };
+  if (!p || p.kbps <= 0 || p.mb <= 0) return { aporta: false, motivo: "limitada" };
+  if (e.mbGastados >= p.mb) return { aporta: false, motivo: p.cada === "mes" ? "tope-mes" : "tope-dia" };
+  return { aporta: true, topeKbps: p.kbps, motivo: "limitada-con-permiso" };
 }

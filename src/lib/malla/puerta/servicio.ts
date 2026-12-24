@@ -36,7 +36,11 @@ import { ajustesPorDefecto } from "@/lib/malla/internet/defectos-audiencia";
 import { safeGet, safeSet } from "@/lib/safe-storage";
 // INT1222 · Internet gratuito: límite por segundo y por antena de la capa pública, y cuándo se presta la salida.
 import { convieneVelar, crearAvisoDespierto, type ConPantallaApagada } from "@/lib/malla/internet-gratuito/despierto";
-import { antenaDeEnlace, crearEnlaceGratuito } from "@/lib/malla/internet-gratuito/enlace-puerta";
+import { avisosDatos } from "@/lib/malla/internet-gratuito/avisos-datos";
+import type { LecturaMoviles, RegistroDatos } from "@/lib/malla/internet-gratuito/datos-moviles";
+import { antenaDeEnlace, crearEnlaceGratuito, leerEntorno } from "@/lib/malla/internet-gratuito/enlace-puerta";
+import { crearMedidorDatos } from "@/lib/malla/internet-gratuito/medidor-datos";
+import { suscribirConexion } from "@/lib/malla/internet/lector-conexion";
 import { apagar as apagarGratuito, encender as encenderGratuito, gratuitoActivo, guardarGratuito, leerGratuito, VERSION_TERMINOS, type AjustesGratuito } from "@/lib/malla/internet-gratuito/ajustes";
 import { esIdPublico } from "@/lib/malla/internet-gratuito/identidad-efimera";
 import { componerTransporte, type TransporteConPublico } from "@/lib/malla/internet-gratuito/transporte-publico";
@@ -44,7 +48,7 @@ import type { NecesidadVinculo, VinculoVivo } from "@/lib/malla/internet-gratuit
 import { esAppNativa } from "@/lib/nativa/puente";
 import type { LimiteAntena, OfertaInternet } from "@/lib/malla/internet-gratuito/limites-antena";
 import { tocaSondarWeb } from "@/lib/malla/puerta/sonda-economica"; // DIR1129G
-import { activarModoLocal, atenderEntradas, crearAbrirTcpLocal, leerIaLocal, leerSubredesLocales, postLocalPorDefecto, puertaLocalDisponible, respaldoFetchLocal, leerConexionMedida, sondaPropiaNode, wifiGratuito, type EstadoWifiGratuito, type HandleAtencion, type PostLocal } from "@/lib/malla/puerta/puente-local";
+import { activarModoLocal, atenderEntradas, crearAbrirTcpLocal, leerIaLocal, leerSubredesLocales, postLocalPorDefecto, puertaLocalDisponible, respaldoFetchLocal, leerConexionSistema, sondaPropiaNode, wifiGratuito, type EstadoWifiGratuito, type HandleAtencion, type PostLocal } from "@/lib/malla/puerta/puente-local";
 import { crearVpnPropia, cuidarPuertaDatos, sitioPuertaDatos, vpnPropia } from "@/lib/network/vpn-propia"; // VPN1223B
 // PTA1108B: el webview, el navegador de la app y las descargas de Rust salen por el proxy local de la puerta.
 import { crearSincroProxy, puenteProxyPorDefecto, textoVia, type PuenteProxy, type SincroProxy } from "@/lib/malla/puerta/proxy-nativo";
@@ -92,6 +96,10 @@ export interface EstadoServicioPuerta {
   gratuitoVivo: { oferta: OfertaInternet; limites: LimiteAntena[]; /** Neuronas de otras cuentas unidas ahora, solo para internet público. */ vecinos: number; /** Lo más que se ha visto desde que arrancó: puertas públicas usadas a la vez y neuronas atendidas a la vez. */ usadas?: number; atendidas?: number } | null;
   /** INT1222-E · ¿Tiene límite de datos esta conexión, según el sistema? `null` = no lo dice. */
   conexionMedida: boolean | null;
+  /** INT1222-AB · Datos móviles, según Android. `null` = no es Android, o la app es anterior. */
+  moviles: LecturaMoviles | null;
+  /** INT1222-AB · Lo gastado por conexiones con límite, hora a hora. `null` hasta la primera vuelta. */
+  datosLimitados: RegistroDatos | null;
   /** INT1222-C · Si este aparato está en el Wi-Fi gratuito de StarSeed y si la app ya entró sola. */
   wifiGratuito: EstadoWifiGratuito | null;
   /** INT1222-R · Android: si sigue compartiendo con la pantalla apagada. `null` = no aplica. */
@@ -124,7 +132,7 @@ export interface EstadoServicioPuerta {
 
 const VACIO: EstadoServicioPuerta = {
   activo: false, nativo: false, conInternet: true, puertas: [], internetPor: null, compartiendo: [], auditoria: [],
-  bytesHoy: { mias: 0, otras: 0 }, preguntas: [], ajustes: AJUSTES_PUERTA_POR_DEFECTO, gratuito: null, gratuitoVivo: null, conexionMedida: null, wifiGratuito: null, pantallaApagada: null, proxyLocal: null, capasPropias: [],
+  bytesHoy: { mias: 0, otras: 0 }, preguntas: [], ajustes: AJUSTES_PUERTA_POR_DEFECTO, gratuito: null, gratuitoVivo: null, conexionMedida: null, moviles: null, datosLimitados: null, wifiGratuito: null, pantallaApagada: null, proxyLocal: null, capasPropias: [],
   actividad: [], carriles: [], bytesPorSegundo: null, avisos: [], preguntaUso: null, preguntaGrande: null, iaPorMalla: [],
   rol: null, movil: { medida: false, bytesHoy: 0 }, ambitoUso: null,
 };
@@ -193,7 +201,7 @@ async function sondearSalidaNode(post: PostLocal, previa: SondaSalida): Promise<
   return { conInternet: r.ok, latenciaMs: r.ms };
 }
 
-async function leerEstadoFisico(sistema: boolean | null): Promise<Pick<EstadoPropio, "bateria" | "cargando" | "medida">> {
+async function leerEstadoFisico(conLimite: boolean): Promise<Pick<EstadoPropio, "bateria" | "cargando" | "medida">> {
   let bateria: number | null = null;
   let cargando = false;
   try {
@@ -206,7 +214,7 @@ async function leerEstadoFisico(sistema: boolean | null): Promise<Pick<EstadoPro
     /* sin API de batería: se da por suficiente */
   }
   const c = (navigator as Navigator & { connection?: { type?: string; saveData?: boolean } }).connection;
-  const medida = c?.type === "cellular" || c?.saveData === true || sistema === true; // INT1222-E
+  const medida = c?.type === "cellular" || c?.saveData === true || conLimite; // INT1222-E
   return { bateria, cargando, medida };
 }
 
@@ -328,7 +336,7 @@ export function lineaInternetGratuito(e: EstadoServicioPuerta): string {
   const siNo = (v: boolean | null): string => (v === null ? "no-se-sabe" : v ? "si" : "no");
   const v = e.gratuitoVivo;
   const limites = (v?.limites ?? []).filter((l) => l.motivo !== "solo-senal").map((l) => `${l.antena}:${Math.round(l.mallaKbps)}`).join(",");
-  return `internet-gratuito activo=${siNo(!!e.gratuito && gratuitoActivo(e.gratuito))} con-limite=${siNo(e.conexionMedida)} wifi=${e.wifiGratuito ?? "no-se-sabe"} ofrece=${v ? v.oferta.motivo : "midiendo"} otras-cuentas=${v?.vecinos ?? 0} usadas-a-la-vez=${v?.usadas ?? 0} atendidas-a-la-vez=${v?.atendidas ?? 0}${e.pantallaApagada ? ` pantalla-apagada=${e.pantallaApagada}` : ""} kbps=${limites || "-"}`;
+  return `internet-gratuito activo=${siNo(!!e.gratuito && gratuitoActivo(e.gratuito))} con-limite=${siNo(e.conexionMedida)}${e.moviles ? ` moviles=${e.moviles.movil ? "en-uso" : e.moviles.encendidos ? "encendidos" : "no"}` : ""} wifi=${e.wifiGratuito ?? "no-se-sabe"} ofrece=${v ? v.oferta.motivo : "midiendo"} otras-cuentas=${v?.vecinos ?? 0} usadas-a-la-vez=${v?.usadas ?? 0} atendidas-a-la-vez=${v?.atendidas ?? 0}${e.pantallaApagada ? ` pantalla-apagada=${e.pantallaApagada}` : ""} kbps=${limites || "-"}`;
 }
 
 /** PSP1224A · cuántas neuronas pueden bajar a la vez de ese sitio ahora mismo. */
@@ -463,6 +471,7 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
       if (sincroProxy) bajas.push(cuidarPuertaDatos(vpn, () => sitioPuertaDatos(almacenLocal)));
       const despierto = crearAvisoDespierto(); // INT1222-R
       bajas.push(() => void despierto(false, false));
+      const datos = crearMedidorDatos({ almacen: almacenLocal }); // INT1222-AB
       const gratuito = crearEnlaceGratuito({
         ajustes: () => estado.gratuito ?? leerGratuito(),
         declarada: () => leerAjustes(almacenLocal, ajustesPorDefecto()).declaraLimitada,
@@ -470,7 +479,9 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
         fisico: () => fisico,
         medidaSistema: () => estado.conexionMedida,
         conInternet: () => sonda.conInternet,
-        almacen: almacenLocal,
+        mbGastados: datos.mb,
+        // Con una VPN el navegador no ve los datos móviles; Android sí.
+        entorno: () => ({ ...leerEntorno(), ...(estado.moviles?.movil ? { tipoRed: "cellular" } : {}) }),
         antenaDe: (v) => {
           const m = meta(v);
           return antenaDeEnlace(m.tipoEnlace, m.etiqueta);
@@ -489,6 +500,10 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
         estado: estadoPropio,
         contadorBanco,
         ritmoPublico: (v, lado, n, quien) => gratuito.ritmo(v, lado, n, quien), // INT1222
+        alServir: (n) => {
+          if (fisico.medida || gratuito.conLimite()) datos.contar(n);
+        },
+        topeDatos: () => gratuito.topeAlcanzado(),
         repartirPublica: (h, c, uso, trozo) => gratuito.repartir(h, c, uso, trozo), // INT1222-G
         anuncioPropio: () => {
           const e = estadoPropio();
@@ -586,6 +601,30 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
         void sincroProxy.sincronizar({ puerto: e.proxyLocal, neurona: mejor?.nombre ?? null, via: mejor ? textoVia(mejor.enlace, mejor.saltos) : null });
       };
 
+      /** INT1222-AB · Avisa de los datos móviles y hace lo que la persona pidió al llegar a su límite. */
+      const cuidarDatos = (): void => {
+        const g = estado.gratuito ?? leerGratuito();
+        if (gratuitoActivo(g)) {
+          const avisos = avisosDatos({
+            avisar: g.avisarMoviles,
+            movil: estado.moviles?.movil === true || leerEntorno().tipoRed === "cellular",
+            comparte: gratuito.oferta().aporta,
+            tope: gratuito.topeAlcanzado(),
+            permiso: g.limitada,
+            ahora: Date.now(),
+            porPrimeraVez: datos.porPrimeraVez,
+          });
+          if (g.limitada?.alLlegar === "apagar" && avisos.some((a) => a.id === "tope")) activarInternetGratuito(false);
+          if (avisos.length) {
+            void import("@/lib/notifications/app-notify").then(({ notifyFromApp }) => {
+              for (const a of avisos) notifyFromApp({ appId: "senales", title: a.titulo, body: a.texto, icon: "Smartphone", level: a.id === "tope" ? "warning" : "info", actions: [{ label: "Ver gasto y límites", href: "/red-mesh#datos-moviles" }], dedupeKey: `datos-moviles:${a.id}` });
+            }).catch(() => undefined);
+          }
+        }
+        const registro = datos.cerrarVuelta();
+        if (registro) publicar({ datosLimitados: registro });
+      };
+
       // Salida propia, estado físico y modo «salir por la malla» (solo con lado de Node).
       const ciclo = async (): Promise<void> => {
         if (!vivo) return;
@@ -611,8 +650,10 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
         } else if (++fallosSonda >= 2 || !sonda.conInternet) {
           sonda = medida;
         }
-        const sistema = nativo ? await leerConexionMedida(post) : null;
+        const { medida: sistema, moviles } = nativo ? await leerConexionSistema(post) : { medida: null, moviles: null };
         if (sistema !== estado.conexionMedida) publicar({ conexionMedida: sistema });
+        if (moviles || estado.moviles) publicar({ moviles });
+        datos.anotar(moviles);
         const wifi = nativo ? await wifiGratuito(post, gratuitoActivo(estado.gratuito ?? leerGratuito())) : null;
         if (wifi !== estado.wifiGratuito) publicar({ wifiGratuito: wifi });
         // Va por el registro de llamadas porque es el que se copia a la Mac. Solo cuando cambia algo que no sea la velocidad.
@@ -621,7 +662,7 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
           ultimaLinea = linea.split(" kbps=")[0];
           void import("@/lib/llamadas/voz-datos/diagnostico").then((m) => m.anotarLlamada("web-version", null, linea)).catch(() => undefined);
         }
-        fisico = await leerEstadoFisico(sistema);
+        fisico = await leerEstadoFisico(sistema === true || moviles?.movil === true);
         // PTA1108C: capas que esta neurona alcanza (servidores propios, LAN, routers).
         try {
           capasDetectadas = detectarCapas(await fuentesCapasReales({ vecinosLan: () => cacheVecinosLan, subredes: nativo ? () => leerSubredesLocales(post) : undefined, iaLocal: nativo ? () => leerIaLocal(post) : undefined /* PTA1110A */ }));
@@ -661,6 +702,7 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
             registrarPuerta(usar ? `modo malla encendido (sin salida propia; ${candidatas.length} puerta(s))` : "modo malla apagado");
           }
         }
+        if (nativo) cuidarDatos();
         refrescarVista();
         if (nativo) {
           const pantallaApagada = await despierto(convieneVelar(gratuito.oferta().aporta, fisico), gestor.compartiendo().some((c) => c.grupo === "publica"));
@@ -728,6 +770,14 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
       };
       window.addEventListener("online", alRed);
       window.addEventListener("offline", alRed);
+      // Del Wi-Fi a los datos móviles no hay «offline»: se mira enseguida, sin esperar a la próxima vuelta.
+      let tipoRed = leerEntorno().tipoRed;
+      bajas.push(suscribirConexion({ navigator: window.navigator as Navigator & { connection?: undefined } }, () => {
+        const ahoraTipo = leerEntorno().tipoRed;
+        if (ahoraTipo === tipoRed) return;
+        tipoRed = ahoraTipo;
+        alRed();
+      }));
       bajas.push(() => {
         window.removeEventListener("online", alRed);
         window.removeEventListener("offline", alRed);

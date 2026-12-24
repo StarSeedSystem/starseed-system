@@ -5,11 +5,11 @@ import { crearGestorPuerta, type GestorPuerta, type MetaVecino, type SocketSalid
 import { crearRitmo } from "../ritmo";
 
 /** Dos neuronas unidas en memoria: «cli» sin internet y «pue» con salida. El sitio manda `bajada` al abrirse. */
-function pareja(o: { misma: boolean; kbps: number; bajada: number; est?: () => EstadoPropio }) {
+function pareja(o: { misma: boolean; kbps: number; bajada: number; est?: () => EstadoPropio; moviles?: AjustesPuerta["datosMoviles"]; alServir?: (n: number) => void; topeDatos?: () => boolean }) {
   const oyentes = new Map<string, (v: string, t: Trama, m: MetaVecino) => void>();
   const lados: string[] = [];
   const publica = { ...AJUSTES_PUERTA_POR_DEFECTO.publica, ofrecer: true, usar: true };
-  const aj: AjustesPuerta = { ...AJUSTES_PUERTA_POR_DEFECTO, publica };
+  const aj: AjustesPuerta = { ...AJUSTES_PUERTA_POR_DEFECTO, publica, ...(o.moviles ? { datosMoviles: o.moviles } : {}) };
   const nodo = (id: string, otro: string, est: () => EstadoPropio): GestorPuerta => {
     const ritmo = crearRitmo({ limiteKbps: () => o.kbps });
     return crearGestorPuerta({
@@ -23,6 +23,7 @@ function pareja(o: { misma: boolean; kbps: number; bajada: number; est?: () => E
       tabla: new TablaPuertas(() => Date.now(), id),
       ajustes: () => aj,
       estado: est,
+      ...(id === "pue" ? { alServir: o.alServir, topeDatos: o.topeDatos } : {}),
       miCuenta: () => (o.misma ? "yo" : id),
       anuncioPropio: () => (est().conInternet ? crearAnuncioPropio({ id, uid: o.misma ? "yo" : id, capas: ["internet"], latenciaMs: 5, estado: est(), op: true, ahora: Date.now() }) : null),
       ritmoPublico: (_v, lado, n) => (lados.push(`${id}:${lado}`), ritmo.tomar("wifi", lado, n)),
@@ -83,5 +84,18 @@ describe("INT1222 · el límite por segundo se aplica a los túneles públicos",
     const r = await descargar({ misma: false, kbps: 1000, bajada: TAM, est: () => ({ conInternet: true, bateria: null, cargando: true, medida: false, prestaPublica: presta }) });
     expect(r.motivo).toBe("cuota");
     expect(r.bytes).toBeLessThan(TAM);
+  });
+  it("INT1222-AB · cuenta lo que sale también para mis neuronas, y el tope escrito lo corta por datos móviles", async () => {
+    const con: EstadoPropio = { conInternet: true, bateria: null, cargando: true, medida: true, prestaPublica: false };
+    const moviles = { modo: "si" as const, bytesDia: 1024 ** 3 };
+    let servidos = 0;
+    const alServir = (n: number) => void (servidos += n);
+    const r = await descargar({ misma: true, kbps: 1000, bajada: TAM, est: () => con, moviles, alServir });
+    expect(r.bytes).toBe(TAM);
+    expect(servidos).toBe(TAM);
+    servidos = 0;
+    const cortada = await descargar({ misma: true, kbps: 1000, bajada: TAM, est: () => con, moviles, alServir, topeDatos: () => servidos >= 5 * 4096 });
+    expect(cortada.motivo).toBe("cuota");
+    expect(cortada.bytes).toBeLessThan(TAM);
   });
 });

@@ -370,7 +370,7 @@ export function decidirServir(
   aj: AjustesPuerta,
   s: Solicitante,
   est: EstadoPropio,
-  uso: { bytesHoyGrupo: number; tunelesGrupo: number; /** PTA1110B · bytes servidos hoy por red medida */ bytesMovilHoy?: number },
+  uso: { bytesHoyGrupo: number; tunelesGrupo: number; /** PTA1110B · bytes servidos hoy por red medida */ bytesMovilHoy?: number; topeDatos?: boolean },
 ): Decision {
   const amb: Ambito = s.ambito ?? (s.mismaCuenta ? "mias" : "otras");
   const cfgG = amb === "grupo" && s.grupo ? aj.grupos[s.grupo] : undefined;
@@ -386,6 +386,7 @@ export function decidirServir(
   if (amb === "publica" && est.prestaPublica === false) return no("red-medida"); // INT1222
   if (est.medida && !(amb === "publica" && est.prestaPublica === true)) {
     // PTA1110B · «Compartir también por datos móviles»: Nunca / Preguntar / Sí con tope. Lo público jamás sale por datos móviles.
+    if (uso.topeDatos) return no("tope-movil"); // INT1222-AB: el tope que la persona escribió vale también para lo mío
     const modo: ModoMovil = amb === "publica" ? "nunca" : t.permitirRedMedida ? "si" : aj.datosMoviles.modo;
     if (modo === "nunca") return no("red-medida");
     if (modo === "preguntar") {
