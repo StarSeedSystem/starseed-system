@@ -1,0 +1,152 @@
+{
+ "ola": "Ola HRV1224 · herramientas gratuitas del vídeo del 22-12",
+ "fecha": "2026-12-24",
+ "principio": "De las herramientas del vídeo solo se añade la ficha que faltaba; las demás ya estaban y se conectan donde sirven. Mismo contrato de fichas que las tandas 1025–1223.",
+ "decisiones": [
+  "Lemo-Opuscar, HyperFrames, ECC, last30days, Superpowers, Diagram Design, Orca y Firecrawl ya tenían ficha: no se duplican.",
+  "Orca se queda en manual: MetaGenesis tiene un solo orquestador y la Mac tiene 8 GB de memoria.",
+  "El avatar de HeyGen es de pago en cuanto se usa en serio: solo con la aprobación de Maggasukha.",
+  "Firecrawl necesita clave y sus créditos gratuitos se acaban: sigue como última opción para leer una web."
+ ],
+ "licencias_verificadas": {
+  "NVIDIA/SkillSpector": "Apache-2.0 (LICENSE en c41a67a, leído el 2026-12-24)",
+  "cloudflare/security-audit-skill": "MIT (LICENSE en ff8913c, leído el 2026-12-24)",
+  "anthropics/skills": "Apache-2.0 (LICENSE.txt de cada una de las diez skills elegidas en 719bc4d, leído el 2026-12-24; el repo no tiene licencia general)"
+ },
+ "paquetes": [
+  {
+   "id": "lib-nvidia-skillspector",
+   "repo": "NVIDIA/SkillSpector",
+   "nombre": "SkillSpector",
+   "titulo": "Escáner de seguridad para las skills de los agentes",
+   "kind": "tool",
+   "icono": "ShieldCheck",
+   "grupo": "agentes",
+   "canal": "commits",
+   "licencia": "Apache-2.0",
+   "version_actual": "c41a67a",
+   "fecha_version": "2026-12-18",
+   "estado": "activo",
+   "actividad": "Repo leído el 2026-12-24 · c41a67a (2026-12-18) · Apache-2.0",
+   "area": [
+    "metagenesis",
+    "agentes",
+    "enjambre",
+    "seguridad"
+   ],
+   "efecto": "HERRAMIENTA-AGENTE",
+   "preinstalar": "manual",
+   "claude": false,
+   "gratis": true,
+   "gratis_motivo": "Código libre (Apache-2.0). El análisis con modelos, que es opcional, no se usa.",
+   "corre_aqui": true,
+   "que_es": "Lee una skill antes de instalarla y busca órdenes escondidas, robo de claves y código peligroso. GitHub: https://github.com/NVIDIA/SkillSpector",
+   "nota": "MetaGenesis lo pasa a cada skill de terceros antes de dársela a un agente (scripts/puente/escaner_skills.py). Corre en local, sin modelos ni claves.",
+   "aviso": "Instalar en la Librería solo registra la ficha y el enlace. La instalación en los nodos la hace scripts/puente/herramientas_1224.py. Su nota global da muchas falsas alarmas: marca como no instalables skills oficiales, así que aquí decide dónde está el hallazgo. Puede consultar en OSV.dev el nombre y la versión de las dependencias.",
+   "requisitos": {
+    "so": [
+     "macOS",
+     "Linux",
+     "Windows"
+    ],
+    "arquitecturas": [
+     "arm64",
+     "x86_64"
+    ],
+    "ram_gb": null,
+    "vram_gb": null,
+    "fuente": "PyPI skillspector 2.14.0 (Python 3.12 o 3.13) y prueba propia el 2026-12-24."
+   }
+  },
+  {
+   "id": "lib-cloudflare-security-audit-skill",
+   "repo": "cloudflare/security-audit-skill",
+   "nombre": "Security Audit",
+   "titulo": "Revisión de seguridad de un cambio o de un programa entero",
+   "kind": "tool",
+   "icono": "ShieldCheck",
+   "grupo": "agentes",
+   "canal": "commits",
+   "licencia": "MIT",
+   "version_actual": "ff8913c",
+   "fecha_version": "2026-12-17",
+   "estado": "activo",
+   "actividad": "Repo leído el 2026-12-24 · ff8913c (2026-12-17) · MIT",
+   "area": [
+    "metagenesis",
+    "agentes",
+    "enjambre",
+    "seguridad",
+    "claude"
+   ],
+   "efecto": "HERRAMIENTA-AGENTE",
+   "preinstalar": "manual",
+   "claude": "skill",
+   "gratis": true,
+   "gratis_motivo": "Código libre (MIT). Lo que gasta es el modelo que la ejecuta.",
+   "corre_aqui": true,
+   "que_es": "Skill de Cloudflare que guía a un agente para encontrar fallos de seguridad y probarlos. GitHub: https://github.com/cloudflare/security-audit-skill",
+   "nota": "La usan los agentes que revisan en MetaGenesis, en su modo de revisar un solo cambio.",
+   "aviso": "Instalar en la Librería solo registra la ficha y el enlace. La revisión de un cambio usa un agente y tarda minutos. La auditoría completa es otra cosa: su documentación calcula entre 17 y 51 dólares y de 1 a 2,5 horas en un repositorio mediano, así que solo se lanza con la aprobación de Maggasukha.",
+   "requisitos": {
+    "so": [
+     "macOS",
+     "Linux",
+     "Windows"
+    ],
+    "arquitecturas": [
+     "arm64",
+     "x86_64"
+    ],
+    "ram_gb": null,
+    "vram_gb": null,
+    "fuente": "README (Node 18 o posterior)."
+   }
+  },
+  {
+   "id": "lib-anthropics-skills",
+   "repo": "anthropics/skills",
+   "nombre": "Skills de Anthropic",
+   "titulo": "Carteles, temas, arte generativo, piezas web y documentos de Office",
+   "kind": "tool",
+   "icono": "Sparkles",
+   "grupo": "audiovisual",
+   "canal": "commits",
+   "licencia": "Apache-2.0",
+   "version_actual": "719bc4d",
+   "fecha_version": "2026-12-22",
+   "estado": "activo",
+   "actividad": "Repo leído el 2026-12-24 · 719bc4d (2026-12-22) · Apache-2.0",
+   "area": [
+    "metagenesis",
+    "agentes",
+    "audiovisual",
+    "estudio-audiovisual",
+    "claude"
+   ],
+   "efecto": "HERRAMIENTA-AGENTE",
+   "preinstalar": "manual",
+   "claude": "skill",
+   "gratis": true,
+   "gratis_motivo": "Código libre (Apache-2.0 en las skills elegidas).",
+   "corre_aqui": true,
+   "que_es": "La colección de skills que publica Anthropic. GitHub: https://github.com/anthropics/skills",
+   "nota": "Entran diez de las diecinueve: canvas-design, algorithmic-art, theme-factory y web-artifacts-builder para el canal de diseño; docx, pdf, pptx y xlsx para los documentos; webapp-testing y mcp-builder para el código.",
+   "aviso": "Instalar en la Librería solo registra la ficha y el enlace. El repositorio no tiene una licencia general: cada skill trae la suya y las diez elegidas son Apache-2.0. No entran brand-guidelines (es la marca de Anthropic), doc-coauthoring (sin licencia propia) ni las que ya había.",
+   "requisitos": {
+    "so": [
+     "macOS",
+     "Linux",
+     "Windows"
+    ],
+    "arquitecturas": [
+     "arm64",
+     "x86_64"
+    ],
+    "ram_gb": null,
+    "vram_gb": null,
+    "fuente": "LICENSE.txt de cada skill."
+   }
+  }
+ ]
+}

@@ -16,8 +16,10 @@ CLI: skills_1213.py [--aplicar] [--fichas R] [--seleccion R] [--candidatas R]
 [--registro R] [--base R] [--casa R] [--rol R] [--espejo-mac] [--desde HOST]
 [--lanzador CMD]"""
 from __future__ import annotations
-import json, os, sys, subprocess, re
+import collections, json, os, sys, subprocess, re
 from typing import Any, Optional, Callable
+
+import escaner_skills
 
 CASA = os.path.expanduser("~")
 RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -422,6 +424,11 @@ def main(argv: Any) -> int:
             print("Con --espejo-mac --aplicar se espejarían a ~/.starseed/skills-1213/")
         imprimir_informe(plan, conteo_por_repo, espejo_mac, omitidos_por_choque)
         return 0
+
+    if aplicar_flag:
+        # (HRV1224) Nada de terceros llega a un agente sin pasar por el escáner; lo que frena no se copia ni se enlaza.
+        plan = escaner_skills.filtrar_plan(plan)
+        conteo_por_repo = dict(collections.Counter(a["repo"] for a in plan))
 
     if espejo_mac:
         print("=== Espejo MAC (rsync) ===")

@@ -4753,3 +4753,10 @@ interruptor «Cifrado local», que no hacía nada, se sustituye por este panel. 
 
 ### Pendiente / Próximos pasos
 - Correrlas en los aparatos cuando la web esté publicada: no hay ninguna medida real todavía.
+
+## 2026-12-24 · HRV1224 · Herramientas gratuitas del vídeo del 22-12 (rama `claude/herramientas-video-1224`)
+
+Pedido por Maggasukha. De las diez herramientas, siete ya estaban en MetaGenesis. Entran SkillSpector (escáner antes de
+enlazar cualquier skill), la revisión de seguridad de Cloudflare y diez skills de Anthropic. last30days pasa a alimentar la
+síntesis de diseño. Probado: instalación real en un contenedor limpio. Sin probar: la Mac, el A1 y la Maggabox, y
+Reddit y Hacker News en vivo. Contrato: `architecture/herramientas-video-1224.md`.

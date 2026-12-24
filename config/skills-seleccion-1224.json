@@ -1,0 +1,136 @@
+{
+ "version": "1.0",
+ "fecha": "2026-12-24",
+ "descripcion": "Selección de la tanda HRV1224 para skills_1213.py: sirve a la vez de --seleccion y de --candidatas. De cada repo entra solo la lista blanca. Fuera a propósito: frontend-design y skill-creator (ya llegan por la tanda 1213), brand-guidelines (es la marca de Anthropic), doc-coauthoring (sin licencia propia) y bench/ de security-audit-skill (variantes de prueba).",
+ "roles": [
+  "escritor-codigo",
+  "revisor",
+  "director-audiovisual",
+  "investigacion",
+  "diseno",
+  "hermes-por-canal"
+ ],
+ "limites": {
+  "max_skills_por_coleccion_grande": 4,
+  "max_skills_nuevas_por_ide": 20,
+  "max_skills_repo_pequeno": 15
+ },
+ "repos_pequenos_enteros": [],
+ "colecciones_grandes": {
+  "anthropics/skills": {
+   "total_skills": 19,
+   "lista_blanca": {
+    "escritor-codigo": [
+     "webapp-testing",
+     "mcp-builder"
+    ],
+    "director-audiovisual": [
+     "canvas-design",
+     "algorithmic-art"
+    ],
+    "diseno": [
+     "theme-factory",
+     "web-artifacts-builder",
+     "canvas-design"
+    ],
+    "hermes-por-canal": [
+     "docx",
+     "pdf",
+     "pptx",
+     "xlsx"
+    ]
+   }
+  },
+  "cloudflare/security-audit-skill": {
+   "total_skills": 2,
+   "lista_blanca": {
+    "revisor": [
+     "security-audit"
+    ]
+   }
+  }
+ },
+ "excluidos_duplicados": [],
+ "colecciones": {
+  "anthropics/skills": {
+   "total_skills": 19,
+   "candidatas_por_rol": {
+    "escritor-codigo": [
+     {
+      "nombre": "webapp-testing",
+      "ruta": "skills/webapp-testing",
+      "desc": "Toolkit for interacting with and testing local web applications using Playwright. Supports verifying frontend "
+     },
+     {
+      "nombre": "mcp-builder",
+      "ruta": "skills/mcp-builder",
+      "desc": "Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with externa"
+     }
+    ],
+    "director-audiovisual": [
+     {
+      "nombre": "canvas-design",
+      "ruta": "skills/canvas-design",
+      "desc": "Create beautiful visual art in .png and .pdf documents using design philosophy. You should use this skill when"
+     },
+     {
+      "nombre": "algorithmic-art",
+      "ruta": "skills/algorithmic-art",
+      "desc": "Creating algorithmic art using p5.js with seeded randomness and interactive parameter exploration. Use this wh"
+     }
+    ],
+    "diseno": [
+     {
+      "nombre": "theme-factory",
+      "ruta": "skills/theme-factory",
+      "desc": "Toolkit for styling artifacts with a theme. These artifacts can be slides, docs, reportings, HTML landing page"
+     },
+     {
+      "nombre": "web-artifacts-builder",
+      "ruta": "skills/web-artifacts-builder",
+      "desc": "Suite of tools for creating elaborate, multi-component claude.ai HTML artifacts using modern frontend web tech"
+     },
+     {
+      "nombre": "canvas-design",
+      "ruta": "skills/canvas-design",
+      "desc": "Create beautiful visual art in .png and .pdf documents using design philosophy. You should use this skill when"
+     }
+    ],
+    "hermes-por-canal": [
+     {
+      "nombre": "docx",
+      "ruta": "skills/docx",
+      "desc": "Use this skill whenever the user wants to create, read, edit, or manipulate Word documents (.docx files) or Wo"
+     },
+     {
+      "nombre": "pdf",
+      "ruta": "skills/pdf",
+      "desc": "Use this skill whenever the user wants to do anything with PDF files. This includes reading or extracting text"
+     },
+     {
+      "nombre": "pptx",
+      "ruta": "skills/pptx",
+      "desc": "Use this skill any time a .pptx or .potx file is involved in any way — as input, output, or both. This include"
+     },
+     {
+      "nombre": "xlsx",
+      "ruta": "skills/xlsx",
+      "desc": "Use this skill any time a spreadsheet file is the primary input or output. This means any task where the user "
+     }
+    ]
+   }
+  },
+  "cloudflare/security-audit-skill": {
+   "total_skills": 2,
+   "candidatas_por_rol": {
+    "revisor": [
+     {
+      "nombre": "security-audit",
+      "ruta": "skills/security-audit",
+      "desc": "Security review of one change (diff) or of a codebase"
+     }
+    ]
+   }
+  }
+ }
+}
