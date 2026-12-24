@@ -83,13 +83,19 @@ export function publicaDe(privada: Uint8Array): Uint8Array {
   return Uint8Array.from({ length: 32 }, () => { const x = Number(u & BYTE); u >>= OCHO; return x; });
 }
 
-/** Activa un acceso aprobado en ESTE aparato: crea su clave, la da de alta en el nodo y la entrega al motor. No enciende nada. */
-export async function activarAqui(cliente: ClienteSalida, id: string, importar: (texto: string, nombre: string) => Promise<unknown>): Promise<boolean> {
+/** Da de alta un acceso aprobado con una clave recién creada y devuelve su archivo de WireGuard. La privada solo va en él. */
+export async function crearPerfil(cliente: ClienteSalida, id: string): Promise<{ texto: string; nombre: string }> {
   const privada = crypto.getRandomValues(new Uint8Array(32));
   const c = await cliente.orden<Activado>("activar", { id, publica: base64(publicaDe(privada)) });
   const texto = [
     "[Interface]", `PrivateKey = ${base64(privada)}`, `Address = ${c.ip}/32`, "DNS = 1.1.1.1, 9.9.9.9", "MTU = 1420", "",
     "[Peer]", `PublicKey = ${c.servidor}`, `PresharedKey = ${c.compartida}`, `Endpoint = ${c.punto}`, "AllowedIPs = 0.0.0.0/0", "PersistentKeepalive = 25", "",
   ].join("\n");
-  return Boolean(await importar(texto, c.nombre));
+  return { texto, nombre: c.nombre };
+}
+
+/** Activa un acceso aprobado en ESTE aparato: lo entrega al motor. No enciende nada. */
+export async function activarAqui(cliente: ClienteSalida, id: string, importar: (texto: string, nombre: string) => Promise<unknown>): Promise<boolean> {
+  const { texto, nombre } = await crearPerfil(cliente, id);
+  return Boolean(await importar(texto, nombre));
 }

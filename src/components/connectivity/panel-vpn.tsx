@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { estadoProxyNativo, suscribirProxyNativo } from "@/lib/malla/puerta/proxy-nativo";
 import { useVpnPropia, vpnPropia, type AjustesVpn, type CambioAjustes, type EstadoVpnPropia, type PerfilVpn, type RespuestaVpn, type Via, type VpnPropia } from "@/lib/network/vpn-propia";
 import { VpnInvitaciones } from "./vpn-invitaciones"; // VPN1223F
+import { VpnSistema } from "./vpn-sistema"; // VPN1224A
 
 const CAJA = "rounded-xl border border-slate-400/25 bg-slate-400/[0.06]";
 const CAMPO = "min-w-0 rounded-lg border border-slate-400/30 !bg-black/30 px-2 py-1.5 text-xs text-inherit placeholder:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400";
@@ -317,12 +318,15 @@ export function PanelVpn({ vpn = vpnPropia, className }: { vpn?: VpnPropia; clas
   if (e === undefined) return <p className={cn("p-3 text-xs opacity-60", className)} role="status">Mirando la VPN de este aparato…</p>;
   if (e === null) {
     return (
-      <div className={cn(CAJA, "flex items-start gap-2 px-3 py-3 text-xs leading-relaxed", className)} role="status" data-vpn-propia="no">
-        <Shield className="mt-0.5 h-4 w-4 shrink-0 opacity-60" aria-hidden />
-        <span>
-          <span className="block text-sm font-medium">La VPN funciona en la app instalada</span>
-          Necesita la app de StarSeed OS en su última versión. Una página web no puede abrir una VPN.
-        </span>
+      <div className={cn("space-y-3", className)}>
+        <div className={cn(CAJA, "flex items-start gap-2 px-3 py-3 text-xs leading-relaxed")} role="status" data-vpn-propia="no">
+          <Shield className="mt-0.5 h-4 w-4 shrink-0 opacity-60" aria-hidden />
+          <span>
+            <span className="block text-sm font-medium">La VPN de dentro funciona en la app instalada</span>
+            Necesita la app de StarSeed OS en su última versión. Desde aquí puedes preparar la de todo el aparato.
+          </span>
+        </div>
+        <VpnSistema />
       </div>
     );
   }
@@ -392,6 +396,7 @@ export function PanelVpn({ vpn = vpnPropia, className }: { vpn?: VpnPropia; clas
       {e.perfiles.length > 0 && <ul className="space-y-2" aria-label="Servidores">{e.perfiles.map((p, i) => <Perfil key={p.id} p={p} i={i} e={e} mandar={mandar} />)}</ul>}
       <VpnInvitaciones mias={e.perfiles.map((p) => p.publica)} importar={(texto, nombre) => mandar("importar", { texto, nombre })} />
       <Anadir mandar={mandar} abierto={!e.perfiles.length} />
+      <VpnSistema />
 
       {e.perfiles.length > 0 && (
         <>

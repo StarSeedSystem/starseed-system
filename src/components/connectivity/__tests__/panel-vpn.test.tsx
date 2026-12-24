@@ -18,10 +18,11 @@ const boton = (name: string | RegExp) => screen.getByRole("button", { name });
 describe("panel de la VPN propia", () => {
   afterEach(cleanup);
 
-  it("en la web lo dice y no ofrece nada que no funcione", () => {
+  it("en la web lo dice y solo ofrece preparar la VPN del sistema", () => {
     const { container } = montar(null);
     expect(container.querySelector('[data-vpn-propia="no"]')?.textContent).toContain("app de StarSeed OS");
-    expect(container.querySelectorAll("button, input").length).toBe(0);
+    expect(screen.queryByRole("switch")).toBeNull();
+    expect([...container.querySelectorAll("button, input")].every((x) => x.closest("details"))).toBe(true);
   });
 
   it("sin servidores no se puede encender, y se añade uno pegando el archivo", async () => {
