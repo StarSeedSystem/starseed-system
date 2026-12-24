@@ -58,6 +58,7 @@ import {
   ArrowUp,
   Binary,
   Brain,
+  Antenna,
   CircleUser,
   Command as CommandIcon,
   CornerDownLeft,
@@ -70,6 +71,7 @@ import {
   Sparkles,
   SlidersHorizontal,
   UserCog,
+  ShieldCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useModalA11y } from "@/hooks/use-modal-a11y";
@@ -171,6 +173,22 @@ function extraDestinations(): PaletteDestination[] {
       color: "cyan",
       keywords:
         "control remoto terminal pantalla screen remote escritorio remoto otra neurona monitor teclado raton",
+    },
+    {
+      id: "extra:senales",
+      label: "Señales",
+      path: "/senales",
+      icon: Antenna,
+      color: "cyan",
+      keywords: "antena antenas radar malla mesh bluetooth wifi internet conexiones permisos de antenas pedir control mis neuronas",
+    },
+    {
+      id: "extra:senales-vpn",
+      label: "Señales › VPN",
+      path: "/senales?ver=vpn",
+      icon: ShieldCheck,
+      color: "cyan",
+      keywords: "vpn wireguard tunel ip privada privacidad todo el aparato invitaciones",
     },
   ];
 }

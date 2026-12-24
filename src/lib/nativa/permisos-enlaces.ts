@@ -38,7 +38,7 @@ const sin = (pantalla: string, pulsa: string): Enlace => ({ nivel: "sin-enlace",
 const guia = (pregunta: string): Enlace => ({
   nivel: "guia",
   pantalla: "StarSeed OS › Señales › VPN › VPN de todo el aparato",
-  pulsa: `Pulsa «Preparar la VPN», elige tu nodo o tu proveedor y te da el archivo o el QR. ${pregunta}`,
+  pulsa: `Pulsa «Preparar la VPN» y elige tu nodo o el archivo de otro proveedor. Queda puesta y apagada hasta que la enciendas. ${pregunta}`,
 });
 const nada = (pulsa: string): Enlace => ({ nivel: "no-hace-falta", pantalla: "—", pulsa });
 
