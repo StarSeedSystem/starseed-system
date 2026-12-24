@@ -274,6 +274,13 @@ describe("VEN1115L · estados dichos con palabras", () => {
         render(<VentanaControl {...props().p} />);
         expect(screen.getByTestId("ventana-control-mensaje").textContent).toContain("Esperando la imagen");
     });
+    it("VPN1224D · en vivo por la malla sin ningún cuadro lo dice; con el primero se quita", () => {
+        const { p } = props({ via: "malla", lienzo: document.createElement("canvas"), pantalla: { ancho: 720, alto: 1280, giro: 0 }, sinImagenAun: true });
+        const r = render(<VentanaControl {...p} />);
+        expect(screen.getByTestId("ventana-control-mensaje").textContent).toContain("todavía no manda su pantalla");
+        r.rerender(<VentanaControl {...p} sinImagenAun={false} />);
+        expect(screen.queryByTestId("ventana-control-mensaje")).toBeNull();
+    });
 });
 
 describe("VEN1115L · modo flotante", () => {
