@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { VentanaControl, olvidarLugarVentana } from "../ventana-control";
+import { anchoCabecera, VentanaControl, olvidarLugarVentana } from "../ventana-control";
 import type { EntradaControl, PropsVentanaControl } from "../tipos";
 
 const TODAS = ["atras", "inicio", "recientes", "notificaciones", "ajustes-rapidos", "bloquear", "captura", "menu-energia"];
@@ -322,6 +322,22 @@ describe("VEN1115L · modo flotante", () => {
         a.unmount();
         render(<VentanaControl {...props({ modo: "flotante" }).p} />);
         expect(parseFloat(screen.getByTestId("ventana-control").style.width)).toBe(w);
+    });
+    it("VPN1224E · con el medidor en marcha la cabecera conserva Terminar, reducir y pantalla completa a cualquier ancho", () => {
+        expect([1280, 700, 420, 360].map(anchoCabecera)).toEqual(["amplia", "media", "estrecha", "minima"]);
+        const calidad = { fps: 29.6, rttMs: 42, kbps: 3400, resolucion: null, codec: null, calidad: null, perdidaPct: 0, medio: "red-local" as const, lado: "controlador" as const, cuadrosEnVentana: 0, acusesEnVentana: 0 };
+        for (const ancho of [1280, 360]) {
+            vi.stubGlobal("innerWidth", ancho);
+            const r = render(<VentanaControl {...props({ modo: "flotante", calidad }).p} />);
+            // El medidor entero no cabe en una ventana flotante: sus datos siguen en la fila de estado.
+            expect(screen.queryByTestId("medidor-calidad")).toBeNull();
+            expect(screen.getByTestId("ventana-control-terminar").textContent).toBe("Terminar");
+            expect(screen.getByRole("button", { name: "Controles" })).toBeTruthy();
+            expect(screen.getByRole("button", { name: /Reducir el control/ })).toBeTruthy();
+            fireEvent.click(screen.getByRole("button", { name: /^Pantalla completa/ }));
+            expect(!!screen.queryByTestId("medidor-calidad")).toBe(ancho === 1280);
+            r.unmount();
+        }
     });
     it("en 360 px de ancho cabe entera", () => {
         vi.stubGlobal("innerWidth", 360);
