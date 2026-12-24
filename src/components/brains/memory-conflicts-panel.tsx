@@ -14,8 +14,9 @@ import { AlertTriangle, Check, GitMerge, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
+import { alCambiarCifrado } from "@/lib/cifrado/llavero";
 import {
-  listConflicts,
+  abrirConflictos,
   resolveConflict,
   subscribeBrainConflicts,
   BRAIN_OFFLINE_FLUSH_EVENT,
@@ -29,16 +30,18 @@ export default function MemoryConflictsPanel({ brainId }: { brainId: string }) {
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const reload = useCallback(() => {
-    setConflicts(listConflicts(brainId));
+    void abrirConflictos(brainId).then(setConflicts);
   }, [brainId]);
 
   useEffect(() => {
     reload();
     const unsub1 = subscribeBrainConflicts(reload);
+    const unsub2 = alCambiarCifrado(reload);
     const onFlush = () => reload();
     if (typeof window !== "undefined") window.addEventListener(BRAIN_OFFLINE_FLUSH_EVENT, onFlush);
     return () => {
       unsub1();
+      unsub2();
       if (typeof window !== "undefined") window.removeEventListener(BRAIN_OFFLINE_FLUSH_EVENT, onFlush);
     };
   }, [reload]);
@@ -76,7 +79,9 @@ export default function MemoryConflictsPanel({ brainId }: { brainId: string }) {
             versión conservar.
           </p>
 
-          {editingId === c.id ? (
+          {c.cerrado ? (
+            <p className="mt-2 text-[11px] text-white/60">Está cifrada y cerrada en esta neurona: ábrela para comparar las dos versiones.</p>
+          ) : editingId === c.id ? (
             <div className="mt-2 space-y-2">
               <Textarea
                 value={draft}

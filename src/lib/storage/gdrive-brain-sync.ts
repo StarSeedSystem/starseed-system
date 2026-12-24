@@ -196,7 +196,8 @@ export async function sincronizarCerebroConDrive(
   }
 
   const [archivosLocales, listado] = await Promise.all([
-    listMemoryFiles(brainId),
+    // Tal como están guardadas: lo cifrado sube cifrado (CIF1224A).
+    listMemoryFiles(brainId, { forma: "guardada" }),
     listarArchivosDeCarpeta(token, folderId),
   ]);
   if (!listado.ok) {
@@ -261,7 +262,8 @@ export async function sincronizarCerebroConDrive(
       } else if (accion.tipo === "bajar_actualizacion") {
         const r = await descargar(token, accion.remoto.fileId);
         if (!r.ok || r.contenido === undefined) { errores.push(`«${accion.local.name}»: ${r.error || "no se pudo descargar de Drive."}`); continue; }
-        await updateMemoryContent(original.id, r.contenido);
+        const escrito = await updateMemoryContent(original.id, r.contenido);
+        if (!escrito) { errores.push(`«${accion.local.name}»: no se pudo guardar lo que hay en Drive (si está cifrada, ábrela primero en esta neurona).`); continue; }
         await setMemorySource(original.id, "gdrive", { ...original.server_config, fileId: accion.remoto.fileId, folderId }, true);
         bajados++;
       }
@@ -280,7 +282,7 @@ export async function sincronizarCerebroConDrive(
     try {
       const r = await descargar(token, nuevo.fileId);
       if (!r.ok || r.contenido === undefined) { errores.push(`«${nuevo.name}» (nuevo en Drive): ${r.error || "no se pudo descargar."}`); continue; }
-      await saveMemoryFile({
+      const creado = await saveMemoryFile({
         brain_id: brainId,
         name: nuevo.name,
         content: r.contenido,
@@ -289,6 +291,7 @@ export async function sincronizarCerebroConDrive(
         meta: { origin: "gdrive-discovery" },
         sync: true,
       });
+      if (!creado) { errores.push(`«${nuevo.name}» (nuevo en Drive): no se pudo guardar (si el cerebro está cifrado, ábrelo primero en esta neurona).`); continue; }
       bajados++;
     } catch (e) {
       errores.push(`«${nuevo.name}» (nuevo en Drive): ${(e as Error)?.message || "error inesperado."}`);

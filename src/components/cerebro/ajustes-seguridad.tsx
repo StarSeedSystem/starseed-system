@@ -4,11 +4,10 @@
  * Controlado por props: enseña `valor` y avisa con `onCambio(parcial)`; no guarda nada. Las marcas salen de
  * `APLICACION` (ajustes.ts). Cada acceso guarda `quien` como «tipo:id», con los tipos de los permisos universales. */
 
-import { useState } from "react";
-import { Lock, Plus, ShieldCheck, X } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { Lock, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { APLICACION, type AjustesObjetivo } from "@/lib/cerebros/ajustes";
 import type { GranteeKind } from "@/lib/sharing/access";
@@ -17,9 +16,11 @@ export type NivelAjustes = "cerebro" | "memoria" | "carpeta";
 type NivelAcceso = AjustesObjetivo["acceso"][number]["nivel"];
 
 export interface AjustesSeguridadProps {
-  valor: Pick<AjustesObjetivo, "privacidad" | "cifradoLocal" | "acceso">;
+  valor: Pick<AjustesObjetivo, "privacidad" | "acceso">;
   onCambio: (parcial: Partial<AjustesObjetivo>) => void;
   nivel: NivelAjustes;
+  /** Panel del cifrado: es del cerebro entero y se aplica al momento, no con «Guardar cambios» (CIF1224A). */
+  cifrado?: ReactNode;
 }
 
 const PRIVACIDADES: { id: AjustesObjetivo["privacidad"]; texto: string; ayuda: string }[] = [
@@ -50,7 +51,7 @@ function textoQuien(quien: string): string {
   return t && resto.length ? `${t.texto} · ${resto.join(":")}` : quien;
 }
 
-export function AjustesSeguridad({ valor, onCambio, nivel }: AjustesSeguridadProps) {
+export function AjustesSeguridad({ valor, onCambio, nivel, cifrado }: AjustesSeguridadProps) {
   const [tipo, setTipo] = useState<(typeof QUIENES)[number]["id"]>("profile");
   const [ref, setRef] = useState("");
   const [nivelNuevo, setNivelNuevo] = useState<NivelAcceso>("leer");
@@ -79,12 +80,7 @@ export function AjustesSeguridad({ valor, onCambio, nivel }: AjustesSeguridadPro
         </p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <Switch id="cifrado-local" checked={valor.cifradoLocal} onCheckedChange={(v) => onCambio({ cifradoLocal: v })} />
-        <label htmlFor="cifrado-local" className="flex cursor-pointer items-center gap-1.5 text-sm"><ShieldCheck className="h-4 w-4 text-white/60" />Cifrado local</label>
-        <MarcaAplicacion estado={marcaDe("cifradoLocal", nivel)} />
-        <p className="w-full text-xs text-white/60">Cifrará en este aparato lo que guarde el cerebro; llega con su tarea propia.</p>
-      </div>
+      {cifrado}
 
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-semibold">Lista de acceso</h3><MarcaAplicacion estado={marcaDe("acceso", nivel)} /></div>

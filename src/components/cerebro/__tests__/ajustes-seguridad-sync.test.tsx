@@ -24,7 +24,7 @@ describe("AjustesSeguridad", () => {
     for (const t of ["Privado", "Perfil", "Grupo", "Público"]) expect(screen.getByRole("button", { name: t })).toBeInTheDocument();
     expect(screen.getByText(/pestaña Públicos/)).toBeInTheDocument();
     expect(screen.getByText(/Con Compartir o Telepatía lo leen quienes tengan permiso; escribir sigue siendo solo tuyo/)).toBeInTheDocument();
-    const marcas = [APLICACION.privacidad, APLICACION.cifradoLocal, APLICACION.acceso].map(textoMarca);
+    const marcas = [APLICACION.privacidad, APLICACION.acceso].map(textoMarca);
     expect(screen.getAllByText(/Se aplica ya|Solo se guarda por ahora/).map((n) => n.textContent)).toEqual(marcas);
     fireEvent.click(screen.getByRole("button", { name: "Grupo" }));
     expect(onCambio).toHaveBeenCalledWith({ privacidad: "grupo" });
@@ -34,17 +34,16 @@ describe("AjustesSeguridad", () => {
 
   it("memoria: todo «solo se guarda por ahora» y sin la nota de Públicos", () => {
     montar(<AjustesSeguridad valor={base} onCambio={vi.fn()} nivel="memoria" />);
-    expect(screen.getAllByText("Solo se guarda por ahora")).toHaveLength(3);
+    expect(screen.getAllByText("Solo se guarda por ahora")).toHaveLength(2);
     expect(screen.queryByText(/pestaña Públicos/)).toBeNull();
     expect(screen.getByText(/la lectura compartida es por cerebro entero/i)).toBeInTheDocument();
   });
 
-  it("cifrado local y lista de acceso emiten solo lo que cambia", () => {
+  it("la lista de acceso emite solo lo que cambia y el panel de cifrado se enseña", () => {
     const onCambio = vi.fn();
     const valor = { ...base, acceso: [{ quien: "account:ana", nivel: "leer" as const }] };
-    montar(<AjustesSeguridad valor={valor} onCambio={onCambio} nivel="carpeta" />);
-    fireEvent.click(screen.getByRole("switch"));
-    expect(onCambio).toHaveBeenLastCalledWith({ cifradoLocal: true });
+    montar(<AjustesSeguridad valor={valor} onCambio={onCambio} nivel="carpeta" cifrado={<p>Cifrado del cerebro</p>} />);
+    expect(screen.getByText("Cifrado del cerebro")).toBeInTheDocument();
     expect(screen.getByText("Cuenta · ana")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Nivel de Cuenta · ana"), { target: { value: "admin" } });
     expect(onCambio).toHaveBeenLastCalledWith({ acceso: [{ quien: "account:ana", nivel: "admin" }] });

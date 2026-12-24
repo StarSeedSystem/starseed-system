@@ -31,6 +31,10 @@ import {
   type MemoryFile,
   type MemorySource,
 } from "@/lib/cerebro/memory-files";
+import { AvisoCifrado } from "@/components/cerebro/cifrado-cerebro";
+import { abrirFilaRealtime } from "@/lib/cerebro/memory-files";
+import { estaCerrada } from "@/lib/cifrado/cerebros";
+import { alCambiarCifrado } from "@/lib/cifrado/llavero";
 import { useRealtimeRows } from "@/lib/realtime/realtime";
 import {
   Plus,
@@ -64,8 +68,10 @@ export default function MemoriaPanel({
       await ensureSeedFiles(brainId);
       return listMemoryFiles(brainId);
     },
-    { filter, idKey: "id" },
+    { filter, idKey: "id", abrir: abrirFilaRealtime },
   );
+  // Al abrir o cerrar una llave cambia lo que se puede leer: se carga otra vez.
+  useEffect(() => alCambiarCifrado((d) => { if (!d.visto) void reload(); }), [reload]);
 
   const [activeId, setActiveId] = useState<string | null>(null);
   const [draft, setDraft] = useState<string>("");
@@ -102,7 +108,7 @@ export default function MemoriaPanel({
   useEffect(() => {
     if (active && !dirty) setDraft(active.content);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeId]);
+  }, [activeId, active?.cifrado?.estado]);
 
   const onEdit = (value: string) => {
     setDraft(value);
@@ -278,13 +284,17 @@ export default function MemoriaPanel({
               </Button>
             </div>
 
-            <Textarea
-              value={draft}
-              onChange={(e) => onEdit(e.target.value)}
-              spellCheck={false}
-              className="min-h-[340px] font-mono text-sm leading-relaxed bg-black/30 border-white/10"
-              placeholder="# Escribe tu markdown aquí…"
-            />
+            {estaCerrada(active) && active.cifrado ? (
+              <AvisoCifrado marca={active.cifrado} />
+            ) : (
+              <Textarea
+                value={draft}
+                onChange={(e) => onEdit(e.target.value)}
+                spellCheck={false}
+                className="min-h-[340px] font-mono text-sm leading-relaxed bg-black/30 border-white/10"
+                placeholder="# Escribe tu markdown aquí…"
+              />
+            )}
 
             {/* Fuente / servidor del fichero */}
             <SourceEditor file={active} onChanged={reload} />

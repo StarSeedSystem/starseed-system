@@ -26,6 +26,10 @@ import {
   type MemoryFile,
 } from "@/lib/cerebro/memory-files";
 import { inferMemoryType, isImportantMemory } from "@/lib/brains/memory-types";
+// Cifrado opcional (CIF1224A): lo que este módulo deja en el aparato va en su forma guardada.
+import { MOTIVO_CERRADA, abrirTexto, estaCerrada, formaGuardada } from "@/lib/cifrado/cerebros";
+import { alCambiarCifrado } from "@/lib/cifrado/llavero";
+import { esCifrado } from "@/lib/cifrado/nucleo.mjs";
 
 /* ------------------------------------------------------------------ */
 /* Claves + utilidades SSR-safe                                        */
@@ -109,7 +113,8 @@ export function readMirror(brainId: string): MirrorEntry[] {
  */
 export async function exportBrainMemory(brainId: string, brainName?: string): Promise<string> {
   try {
-    const files = await listMemoryFiles(brainId);
+    // Tal como está en la nube: lo cifrado se copia cifrado, y se puede restaurar así.
+    const files = await listMemoryFiles(brainId, { forma: "guardada" });
     const entries = files.map(toMirrorEntry);
     writeJson(mirrorKey(brainId), entries);
     const bundle = {
@@ -196,7 +201,12 @@ export async function importBrainMemory(
       if (saved) imported++;
     }
     await exportBrainMemory(brainId); // refresca el mirror con el resultado real
-    return { ok: imported > 0, imported, message: `${imported}/${files.length} memorias importadas.` };
+    const cerradas = files.filter((f) => esCifrado(f?.content)).length;
+    return {
+      ok: imported > 0,
+      imported,
+      message: `${imported}/${files.length} memorias importadas.${cerradas ? ` ${cerradas} vienen cifradas: se abren con la contraseña o el código que tenían.` : ""}`,
+    };
   } catch (e) {
     return { ok: false, imported: 0, message: `Archivo inválido: ${e instanceof Error ? e.message : String(e)}` };
   }
@@ -238,8 +248,13 @@ function writeOfflineQueue(brainId: string, queue: QueuedChange[]): void {
 export async function writeMemoryContentResilient(
   file: Pick<MemoryFile, "id" | "brain_id" | "name" | "updated_at">,
   content: string,
-): Promise<{ synced: boolean }> {
+): Promise<{ synced: boolean; motivo?: string }> {
   const brainId = file.brain_id ?? "__account__";
+
+  // Cerrada con llave en esta neurona: ni se escribe ni se deja una copia en claro esperando.
+  const meta = readMirror(brainId).find((m) => m.id === file.id)?.meta ?? {};
+  const local = await formaGuardada({ id: file.id, brain_id: file.brain_id, name: file.name, meta }, content, false);
+  if (!local.ok) return { synced: false, motivo: local.motivo || MOTIVO_CERRADA };
 
   // Optimista: refleja el cambio en el mirror local de inmediato.
   try {
@@ -249,7 +264,7 @@ export async function writeMemoryContentResilient(
       id: file.id,
       brain_id: file.brain_id,
       name: file.name,
-      content,
+      content: local.content,
       meta: idx >= 0 ? mirror[idx].meta : {},
       updated_at: new Date().toISOString(),
     };
@@ -275,7 +290,7 @@ export async function writeMemoryContentResilient(
     brainId,
     fileId: file.id,
     fileName: file.name,
-    content,
+    content: local.content,
     baseUpdatedAt: file.updated_at,
     queuedAt: new Date().toISOString(),
   });
@@ -297,8 +312,27 @@ export interface MemoryConflict {
   baseUpdatedAt?: string;
   detectedAt: string;
   resolved: boolean;
+  /** Está cifrado y cerrado en esta neurona: los textos no se pueden enseñar. */
+  cerrado?: boolean;
 }
 
+/** Los conflictos sin resolver con sus textos abiertos (en el aparato se guardan cifrados si toca). */
+export async function abrirConflictos(brainId: string): Promise<MemoryConflict[]> {
+  const deCerebro = brainId === "__account__" ? null : brainId;
+  const out: MemoryConflict[] = [];
+  for (const c of listConflicts(brainId)) {
+    const localContent = await abrirTexto(c.localContent, deCerebro);
+    const remoteContent = await abrirTexto(c.remoteContent, deCerebro);
+    out.push(
+      localContent === null || remoteContent === null
+        ? { ...c, localContent: "", remoteContent: "", cerrado: true }
+        : { ...c, localContent, remoteContent },
+    );
+  }
+  return out;
+}
+
+/** Lo guardado en el aparato, tal cual: para enseñarlo usa `abrirConflictos`. */
 export function listConflicts(brainId: string): MemoryConflict[] {
   return readJson<MemoryConflict[]>(conflictsKey(brainId), []).filter((c) => !c.resolved);
 }
@@ -329,6 +363,7 @@ export async function resolveConflict(
     const finalText =
       resolution === "local" ? c.localContent : resolution === "remote" ? c.remoteContent : mergedText ?? c.remoteContent;
     const ok = await updateMemoryContent(c.fileId, finalText);
+    if (!ok && esCifrado(c.localContent)) return false; // cerrada: el conflicto sigue ahí
     all[idx] = { ...c, resolved: true };
     writeJson(conflictsKey(brainId), all);
     emit(BRAIN_CONFLICTS_EVENT, { brainId });
@@ -398,22 +433,34 @@ export async function flushOfflineQueue(brainId: string): Promise<FlushResult> {
         continue;
       }
 
+      const local = await abrirTexto(change.content, remote.brain_id);
+      if (local === null || estaCerrada(remote)) {
+        remaining.push(change); // cifrada y cerrada aquí: espera a que se abra
+        continue;
+      }
+
       const type = inferMemoryType(remote.name, remote.meta);
       if (isImportantMemory(remote.meta, type.id)) {
+        const guardar = async (texto: string) => formaGuardada(remote, texto, false);
+        const [mio, suyo] = [await guardar(local), await guardar(remote.content)];
+        if (!mio.ok || !suyo.ok) {
+          remaining.push(change);
+          continue;
+        }
         pushConflict({
           id: newChangeId(),
           brainId,
           fileId: change.fileId,
           fileName: change.fileName,
-          localContent: change.content,
-          remoteContent: remote.content,
+          localContent: mio.content,
+          remoteContent: suyo.content,
           baseUpdatedAt: change.baseUpdatedAt,
           detectedAt: new Date().toISOString(),
           resolved: false,
         });
         result.conflicts++;
       } else {
-        const merged = mergedMarkdown(change.content, remote.content);
+        const merged = mergedMarkdown(local, remote.content);
         const ok = await updateMemoryContent(change.fileId, merged);
         if (ok) result.autoMerged++;
         else remaining.push(change);
@@ -425,6 +472,54 @@ export async function flushOfflineQueue(brainId: string): Promise<FlushResult> {
     return result;
   } catch {
     return result;
+  }
+}
+
+/**
+ * Un cerebro que ya está cifrado no puede dejar copias en claro en este aparato:
+ * el espejo, la cola y los conflictos pasan a su forma cifrada (lo que quedó fuera
+ * del alcance sigue igual). Con la llave cerrada, lo del espejo se quita porque está
+ * en la nube, pero la cola se conserva hasta que se abra: son cambios que nadie más tiene.
+ */
+export async function protegerCopiasLocales(brainId: string): Promise<void> {
+  if (!isClient()) return;
+  try {
+    const espejo = readMirror(brainId);
+    const fichas = new Map(espejo.map((m) => [m.id, m.meta]));
+    const cerrar = async (id: string, name: string, texto: string): Promise<string> => {
+      const f = await formaGuardada({ id, brain_id: brainId, name, meta: fichas.get(id) ?? {} }, texto, false);
+      return f.ok ? f.content : texto;
+    };
+    if (espejo.some((m) => !esCifrado(m.content))) {
+      const limpio: MirrorEntry[] = [];
+      for (const m of espejo) {
+        const f = await formaGuardada({ id: m.id, brain_id: brainId, name: m.name, meta: m.meta ?? {} }, m.content, false);
+        if (f.ok) limpio.push({ ...m, content: f.content });
+      }
+      writeJson(mirrorKey(brainId), limpio);
+    }
+
+    const cola = readOfflineQueue(brainId);
+    if (cola.length > 0) {
+      const nueva: QueuedChange[] = [];
+      for (const c of cola) nueva.push({ ...c, content: await cerrar(c.fileId, c.fileName, c.content) });
+      writeOfflineQueue(brainId, nueva);
+    }
+
+    const conflictos = readJson<MemoryConflict[]>(conflictsKey(brainId), []).filter((c) => !c.resolved);
+    if (window.localStorage.getItem(conflictsKey(brainId)) !== null) {
+      const nuevos: MemoryConflict[] = [];
+      for (const c of conflictos) {
+        nuevos.push({
+          ...c,
+          localContent: await cerrar(c.fileId, c.fileName, c.localContent),
+          remoteContent: await cerrar(c.fileId, c.fileName, c.remoteContent),
+        });
+      }
+      writeJson(conflictsKey(brainId), nuevos);
+    }
+  } catch {
+    /* no-op defensivo */
   }
 }
 
@@ -462,6 +557,11 @@ export function startOfflineSync(): void {
       for (const brainId of brainsWithPendingQueue()) void flushOfflineQueue(brainId);
     };
     window.addEventListener("online", flushAll);
+    // Al ver un cerebro cifrado, o al abrir su llave, se limpian sus copias en claro.
+    alCambiarCifrado((d) => {
+      if (d.visto && d.brainId) void protegerCopiasLocales(d.brainId);
+      else if (d.abierta && isOnline()) flushAll();
+    });
     if (isOnline()) flushAll(); // por si había cola de una sesión anterior
   } catch {
     /* no-op defensivo */
@@ -489,7 +589,8 @@ export async function createMemoryBranch(
       name: `${original.name.replace(/\.md$/i, "")} (${branchLabel}).md`,
       content,
       source: "starseed",
-      meta: { ...original.meta, branchOf: original.id, branchLabel },
+      // La rama se queda en la capa del original (de ella depende que vaya cifrada).
+      meta: { ...original.meta, type: inferMemoryType(original.name, original.meta).id, branchOf: original.id, branchLabel },
     });
   } catch {
     return null;

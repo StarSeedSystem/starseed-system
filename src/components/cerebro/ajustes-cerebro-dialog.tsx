@@ -12,6 +12,7 @@ import { listMemoryFiles } from "@/lib/cerebro/memory-files";
 import { ajustesEfectivos, conAjustes, leerAjustes, type AjustesCerebro, type AjustesObjetivo } from "@/lib/cerebros/ajustes";
 import { AjustesMedios } from "@/components/cerebro/ajustes-medios";
 import { AjustesSeguridad } from "@/components/cerebro/ajustes-seguridad";
+import { CifradoCerebroPanel } from "@/components/cerebro/cifrado-cerebro";
 import { AjustesSync } from "@/components/cerebro/ajustes-sync";
 import { valoresRecomendadosDeSeccion, type SeccionAjustesPilar } from "@/components/cerebro/panel-ajustes-pilar";
 
@@ -116,7 +117,7 @@ export function AjustesCerebroContenido({ cerebro, seccion, reinicio, onHecho, o
   const contenidoSeccion = seccion === "general"
     ? <AjustesMedios valor={valor} onCambio={cambiar} cerebro={cerebro} privacidad={valor.privacidad} nivel={nivel} />
     : seccion === "privacidad"
-      ? <AjustesSeguridad valor={valor} onCambio={cambiar} nivel={nivel} />
+      ? <AjustesSeguridad valor={valor} onCambio={cambiar} nivel={nivel} cifrado={<CifradoCerebroPanel brainId={cerebro.id} publico={cerebro.scope !== "account"} />} />
       : seccion === "sincronia"
         ? <AjustesSync valor={valor} onCambio={cambiar} cerebro={cerebro} />
         : (
