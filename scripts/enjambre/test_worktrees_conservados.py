@@ -125,6 +125,21 @@ class WorktreesConservadosTest(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "raíz Git no verificada.*rc=124.*TIMEOUT"):
                 enjambre.worktree("T1")
 
+    def test_un_plazo_agotado_al_pedir_la_raiz_se_reintenta_con_mas_tiempo(self):
+        wt = enjambre.worktree("T1")
+        real, plazos = enjambre.sh, []
+
+        def lento(cmd, **kw):
+            if "--show-toplevel" in cmd:
+                plazos.append(kw["timeout"])
+                if len(plazos) == 1:
+                    return 124, "TIMEOUT 30s\n"
+            return real(cmd, **kw)
+
+        with patch.object(enjambre, "sh", side_effect=lento):
+            self.assertEqual(enjambre.worktree("T1"), wt)
+        self.assertEqual(plazos, [30, 180])
+
     def test_status_fallido_no_avanza_a_puertas(self):
         wt = enjambre.worktree("T1")
         with patch.object(enjambre, "worktree", return_value=wt), \

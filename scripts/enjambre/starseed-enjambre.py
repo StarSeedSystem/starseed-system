@@ -6929,6 +6929,8 @@ def worktree(tid):
                 "directorio sin worktree Git: conservado para recuperación"
             )
         rc, cima = sh(["git", "rev-parse", "--show-toplevel"], cwd=wt, timeout=30)
+        if rc == 124:  # (VGR-122408) Mac cargada: un plazo agotado no dice nada del worktree
+            rc, cima = sh(["git", "rev-parse", "--show-toplevel"], cwd=wt, timeout=180)
         if rc or os.path.realpath(_primera_linea(cima)) != wt:
             raise RuntimeError("raíz Git no verificada: worktree conservado (rc=%s: %s)"
                                % (rc, " ".join(str(cima).split())[:100]))
