@@ -1,5 +1,6 @@
 """Repositorios Git temporales: un fallo nunca debe borrar trabajo."""
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -94,6 +95,35 @@ class WorktreesConservadosTest(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             enjambre.worktree("T1")
         self.assertTrue((wt / ".git").exists())
+
+    def test_avisos_de_git_por_stderr_no_rompen_la_identidad(self):
+        # sh() pega stderr detrás de stdout: un aviso de git no puede cambiar la raíz ni la rama.
+        wt = enjambre.worktree("T1")
+        real = enjambre.sh
+
+        def con_aviso(cmd, **kw):
+            rc, out = real(cmd, **kw)
+            return rc, out + "warning: unable to access 'x': Operation not permitted\n"
+
+        with patch.object(enjambre, "sh", side_effect=con_aviso):
+            self.assertEqual(enjambre.worktree("T1"), wt)
+
+    def test_registro_podado_aparta_la_carpeta_y_rehace_desde_la_rama(self):
+        wt = Path(enjambre.worktree("T1"))
+        (wt / "avance.txt").write_text("sin commit")
+        sha = self.git("rev-parse", "ola/T1")
+        shutil.rmtree(self.raiz / ".git" / "worktrees" / "T1")
+        self.assertEqual(enjambre.worktree("T1"), str(wt))
+        self.assertEqual(self.git("rev-parse", "HEAD", cwd=wt), sha)
+        apartadas = list((self.base / "_sin_registro").iterdir())
+        self.assertEqual(len(apartadas), 1)
+        self.assertEqual((apartadas[0] / "avance.txt").read_text(), "sin commit")
+
+    def test_el_fallo_de_la_raiz_dice_el_motivo(self):
+        enjambre.worktree("T1")
+        with patch.object(enjambre, "sh", return_value=(124, "TIMEOUT 30s\n")):
+            with self.assertRaisesRegex(RuntimeError, "raíz Git no verificada.*rc=124.*TIMEOUT"):
+                enjambre.worktree("T1")
 
     def test_status_fallido_no_avanza_a_puertas(self):
         wt = enjambre.worktree("T1")
