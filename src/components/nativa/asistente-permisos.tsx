@@ -23,7 +23,7 @@
  * LA CADENA AUTOMÁTICA (PIN1224A, 2026-12-24): tras «Permitir todo» cada permiso se pide solo cuando el anterior tiene
  * respuesta. Se espera a que la persona tenga esta ventana delante, y se para en lo que decide ella (`decide`) y en lo
  * guiado (la VPN de todo el aparato), que quedan al final. La app NUNCA contesta por ella (contrato §1). Lo contestado se
- * guarda al momento: si el sistema obliga a reabrir la app, sigue por donde iba.
+ * guarda al momento: si el sistema obliga a reabrir la app, sigue por donde iba y sin repetir el toque (PIN1224C).
  * También aplica, una vez por versión, los defectos de antenas encendidas (`aplicarDefectosAntenas`).
  */
 
@@ -36,6 +36,7 @@ import {
   EVENTO_ABRIR_ASISTENTE,
   abrirAsistente,
   accionEn,
+  catalogoDe,
   debeAbrirseSolo,
   esperaSinRespuesta,
   guardadoTras,
@@ -48,6 +49,7 @@ import {
   type EstadoAsistente,
 } from "@/lib/nativa/permisos-inicio";
 import { leerEstadosSistema, pedirPermisoInicio, type DepsEjecutor } from "@/lib/nativa/permisos-inicio-ejecutor";
+import { CLAVE_CADENA, cadenaVigente, lineaPaso, lineasLista, marcarPermisoEnMarcha } from "@/lib/nativa/permisos-cadena";
 import { aplicarDefectosAntenas } from "@/lib/nativa/defectos-antenas-aplicar";
 import { gratuitoActivo, leerGratuito } from "@/lib/malla/internet-gratuito/ajustes";
 import { ListaPermisos } from "./lista-permisos";
@@ -56,6 +58,8 @@ import { ListaPermisos } from "./lista-permisos";
 const RELECTURAS_AL_VOLVER_MS = [1_500, 4_000] as const;
 /** (PIN1224A) Respiro entre un permiso y el siguiente, para que se lea cuál toca. */
 const PAUSA_ENTRE_PERMISOS_MS = 1_200;
+/** (PIN1224C) El registro del enlace tarda en arrancar: el estado de la lista se anota cuando ya puede viajar a la Mac. */
+const DIAGNOSTICO_TRAS_ABRIR_MS = 45_000;
 /** (PIN1224A) Dónde se prepara la VPN de todo el aparato. */
 export const RUTA_VPN_APARATO = "/senales?ver=vpn&aparato=1";
 
@@ -81,6 +85,11 @@ function escribirAlmacen(clave: string, valor: string): void {
 function guardar(e: EstadoAsistente): void {
   const g = leerGuardadoPermisos(leerAlmacen(CLAVE_PERMISOS_INICIO));
   escribirAlmacen(CLAVE_PERMISOS_INICIO, serializarGuardadoPermisos(guardadoTras(g, e)));
+}
+
+/** Una línea en enlaces.log (el espejo la lleva a la Mac): así se ve en un aparato real qué contestó cada permiso. */
+function anotarPermisos(lineas: string[]): void {
+  void import("@/lib/llamadas/voz-datos/diagnostico").then((m) => lineas.forEach((l) => m.anotarLlamada("web-version", null, l))).catch(() => undefined);
 }
 
 async function plataformaDeLaApp(): Promise<string> {
@@ -136,6 +145,11 @@ export function AsistentePermisos() {
   /** La petición que espera respuesta (solo una). `salio`/`volvio`: la persona se fue a Ajustes y cuándo regresó. */
   const enCurso = useRef<{ cancelada: boolean; salio: boolean; volvio: number | null } | null>(null);
   const [automatico, setAutomatico] = useState(false);
+  /** (PIN1224C) «Permitir todo» sigue valiendo si el sistema reabre la app a mitad; pausar o cerrar lo borra. */
+  const cadena = useCallback((si: boolean) => {
+    setAutomatico(si);
+    escribirAlmacen(CLAVE_CADENA, si ? String(Date.now()) : "");
+  }, []);
   const plataforma = useRef<{ plat: string; sesion: string | null } | null>(null);
   const visible = estado.fase !== "oculto";
   // (INT1222-V) Pregunta en pantalla: los términos del internet gratuito, y a quién se le contesta.
@@ -170,6 +184,7 @@ export function AsistentePermisos() {
   useEffect(() => {
     if (!esAppNativa()) return;
     let vivo = true;
+    let diagnostico: ReturnType<typeof setTimeout> | undefined;
     void (async () => {
       const p = puenteNativo();
       await aplicarDefectosAntenas({
@@ -189,12 +204,23 @@ export function AsistentePermisos() {
       const { plat, sesion, estados } = await leer();
       if (!vivo) return;
       const g = leerGuardadoPermisos(leerAlmacen(CLAVE_PERMISOS_INICIO));
-      if (debeAbrirseSolo(plat, g, estados, sesion)) enviar({ t: "abrir", estado: abrirAsistente(plat, g, false, estados, sesion) });
+      const sistema = sistemaDeAsistente(plat, sesion);
+      if (sistema) diagnostico = setTimeout(() => anotarPermisos(lineasLista(catalogoDe(sistema).map((d) => d.id), estados)), DIAGNOSTICO_TRAS_ABRIR_MS);
+      if (!debeAbrirseSolo(plat, g, estados, sesion)) return;
+      const abierto = abrirAsistente(plat, g, false, estados, sesion);
+      enviar({ t: "abrir", estado: abierto });
+      const sigue = cadenaVigente(leerAlmacen(CLAVE_CADENA), Date.now());
+      anotarPermisos([`permisos-cadena abre=sola sigue=${sigue ? "si" : "no"} faltan=${abierto.cola.length}`]);
+      if (sigue) {
+        cadena(true);
+        enviar({ t: "empezar" });
+      }
     })();
     return () => {
       vivo = false;
+      clearTimeout(diagnostico);
     };
-  }, [leer]);
+  }, [leer, cadena]);
 
   // Desde los ajustes de la neurona: la lista entera, con todo lo pedible aún sin conceder.
   useEffect(() => {
@@ -263,8 +289,12 @@ export function AsistentePermisos() {
       enCurso.current = c;
       enviar({ t: "pedir", id: def.id });
       const deps = { ...depsReales(), aceptarGratuito, vuelta: () => c.volvio, cancelada: () => c.cancelada };
+      const t0 = Date.now();
+      marcarPermisoEnMarcha(t0);
       const r = await pedirPermisoInicio(def.id, e.sistema, deps, accion);
       const l = await leer();
+      if (!c.cancelada) anotarPermisos([lineaPaso(def.id, accion, r, Date.now() - t0)]);
+      if (enCurso.current === c) marcarPermisoEnMarcha(null);
       enviar({ t: "estados", estados: l.estados });
       if (c.cancelada) return;
       enCurso.current = null;
@@ -278,11 +308,15 @@ export function AsistentePermisos() {
     if (estado.esperando && !esperaSinRespuesta(estado)) return;
     if (enCurso.current) enCurso.current.cancelada = true;
     enCurso.current = null;
+    marcarPermisoEnMarcha(null);
   };
 
   // (PIN1224A) Lo contestado se guarda al momento, no solo al cerrar.
   useEffect(() => {
-    if (visible) guardar(estado);
+    if (!visible) return;
+    guardar(estado);
+    // (PIN1224C) Cada respuesta alarga la vigencia de la cadena.
+    if (automatico) escribirAlmacen(CLAVE_CADENA, String(Date.now()));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- solo cambia lo guardado cuando cambian estos dos.
   }, [visible, estado.resultados, estado.avisos]);
 
@@ -302,7 +336,8 @@ export function AsistentePermisos() {
   const cerrar = () => {
     soltar();
     guardar(estado);
-    setAutomatico(false);
+    cadena(false);
+    anotarPermisos(lineasLista(estado.lista.map((d) => d.id), estado.estados));
     enviar({ t: "cerrar" });
   };
 
@@ -311,7 +346,7 @@ export function AsistentePermisos() {
     <ListaPermisos
       estado={estado}
       onEmpezar={() => {
-        setAutomatico(true);
+        cadena(true);
         enviar({ t: "empezar" });
       }}
       onOmitir={() => {
@@ -323,7 +358,7 @@ export function AsistentePermisos() {
         enviar({ t: "omitir-todo" });
       }}
       automatico={automatico}
-      onAutomatico={setAutomatico}
+      onAutomatico={cadena}
       onPedir={(d) => void pedir(d, estado)}
       onCerrar={cerrar}
       onTerminos={terminos?.responder}
