@@ -24,6 +24,7 @@ pantalla fiable, la interfaz lo DICE y no abre otra distinta.
 | lista | se abre la categoría; hay que localizar StarSeed OS en la lista |
 | ficha de la app | el sistema no tiene pantalla propia: se abre la ficha de la app y se entra en «Permisos» |
 | aviso del sistema | no hay pantalla previa: el propio sistema pregunta al usarlo |
+| guía en la app | no es un interruptor del sistema: la ventana lleva a la pantalla de StarSeed OS que lo prepara (PIN1224A) |
 | **sin enlace** | el sistema no deja abrir una pantalla fiable (se dice en la interfaz) |
 | no se pide | este sistema no lo pide |
 
@@ -67,6 +68,7 @@ pantalla fiable, la interfaz lo DICE y no abre otra distinta.
 | `macos/carpetas` | **directo** | Ajustes del Sistema › Privacidad y seguridad › Archivos y carpetas | Activa las carpetas que quieras compartir bajo StarSeed OS. |
 | `macos/arranque` | lista | Ajustes del Sistema › General › Ítems de inicio | En «Permitir en segundo plano» activa StarSeed OS. |
 | `macos/encendido` | aviso del sistema | Aviso del sistema | macOS pide la contraseña de administrador: escríbela y pulsa «OK». |
+| `macos/vpn` | guía en la app | StarSeed OS › Señales › VPN › VPN de todo el aparato | Pulsa «Preparar la VPN», elige tu nodo o tu proveedor y te da el archivo o el QR. Al añadirla, macOS pregunta si WireGuard puede añadir configuraciones de VPN: pulsa «Permitir». |
 | `macos/capacidades` | no se pide | — | Leer las capacidades del aparato no pide nada. |
 
 ### Android 12–16
@@ -89,6 +91,10 @@ pantalla fiable, la interfaz lo DICE y no abre otra distinta.
 | `android/instalar` | **directo** | Ajustes › Aplicaciones › Acceso especial › Instalar apps desconocidas › StarSeed OS | Activa «Permitir desde esta fuente». |
 | `android/no-molestar` | lista | Ajustes › Notificaciones › Acceso a No molestar | Pulsa StarSeed OS y activa «Permitir acceso a No molestar». |
 | `android/escribir-ajustes` | **directo** | Ajustes › Aplicaciones › Acceso especial › Modificar ajustes del sistema › StarSeed OS | Activa «Permitir modificar los ajustes del sistema». |
+| `android/vpn` | guía en la app | StarSeed OS › Señales › VPN › VPN de todo el aparato | Pulsa «Preparar la VPN», elige tu nodo o tu proveedor y te da el archivo o el QR. La primera vez que la enciendas, Android muestra «Solicitud de conexión»: pulsa «Aceptar». |
+| `android/datos-segundo-plano` | **directo** | Ajustes › Aplicaciones › StarSeed OS › Datos móviles | Activa «Permitir uso de datos mientras Ahorro de datos está activado». |
+| `android/sin-pausa` | ficha de la app | Información de la app StarSeed OS | Desactiva «Gestionar la app si no se usa» (en otras marcas: «Pausar la actividad de la app si no se usa»). |
+| `android/alarmas` | **directo** | Ajustes › Aplicaciones › Acceso especial › Alarmas y recordatorios › StarSeed OS | Activa «Permitir configurar alarmas y recordatorios». |
 | `android/capacidades` | no se pide | — | Leer las capacidades del aparato no pide nada. |
 
 ### Windows 10/11
@@ -105,6 +111,7 @@ pantalla fiable, la interfaz lo DICE y no abre otra distinta.
 | `windows/pantalla` | no se pide | — | Windows no pide permiso para compartir pantalla; marca con un borde la ventana que se comparte. |
 | `windows/accesibilidad` | no se pide | — | Windows no pide permiso para mandar teclas y clics (no llega a ventanas de administrador). |
 | `windows/arranque` | **directo** | Configuración › Aplicaciones › Inicio | Activa StarSeed OS en la lista. |
+| `windows/vpn` | guía en la app | StarSeed OS › Señales › VPN › VPN de todo el aparato | Pulsa «Preparar la VPN», elige tu nodo o tu proveedor y te da el archivo o el QR. Al instalar WireGuard, Windows pide permiso de administrador: pulsa «Sí». |
 | `windows/capacidades` | no se pide | — | Leer las capacidades del aparato no pide nada. |
 
 ### Linux (X11)
@@ -121,6 +128,8 @@ pantalla fiable, la interfaz lo DICE y no abre otra distinta.
 | `linux-x11/accesibilidad` | no se pide | — | En X11 cualquier app puede mandar teclas y clics: no hay nada que pedir. |
 | `linux-x11/arranque` | **sin enlace** | Aplicaciones al inicio de tu escritorio | Linux no tiene una pantalla de permisos única: cada escritorio (GNOME, KDE…) pone la suya y la app no puede saber cuál es, así que no abre ninguna. StarSeed OS crea su entrada en ~/.config/autostart; para quitarla, bórrala desde el gestor de inicio de tu escritorio. |
 | `linux-x11/encendido` | aviso del sistema | Aviso del sistema | Linux pide la contraseña de administrador: escríbela y pulsa «Autenticar». |
+| `linux-x11/vpn` | guía en la app | StarSeed OS › Señales › VPN › VPN de todo el aparato | Pulsa «Preparar la VPN», elige tu nodo o tu proveedor y te da el archivo o el QR. Al importarla, Linux puede pedir la contraseña de administrador. |
+| `linux-x11/preparar-linux` | aviso del sistema | Aviso del sistema | Linux pide la contraseña de administrador: escríbela y pulsa «Autenticar». Después cierra sesión y vuelve a entrar. |
 | `linux-x11/capacidades` | no se pide | — | Leer las capacidades del aparato no pide nada. |
 
 ### Linux (Wayland)
@@ -137,6 +146,8 @@ pantalla fiable, la interfaz lo DICE y no abre otra distinta.
 | `linux-wayland/accesibilidad` | aviso del sistema | Aviso del sistema | Wayland solo deja mandar teclas y clics por el portal de Escritorio remoto, que pregunta en cada sesión: pulsa «Permitir». |
 | `linux-wayland/arranque` | **sin enlace** | Aplicaciones al inicio de tu escritorio | Linux no tiene una pantalla de permisos única: cada escritorio (GNOME, KDE…) pone la suya y la app no puede saber cuál es, así que no abre ninguna. StarSeed OS crea su entrada en ~/.config/autostart; para quitarla, bórrala desde el gestor de inicio de tu escritorio. |
 | `linux-wayland/encendido` | aviso del sistema | Aviso del sistema | Linux pide la contraseña de administrador: escríbela y pulsa «Autenticar». |
+| `linux-wayland/vpn` | guía en la app | StarSeed OS › Señales › VPN › VPN de todo el aparato | Pulsa «Preparar la VPN», elige tu nodo o tu proveedor y te da el archivo o el QR. Al importarla, Linux puede pedir la contraseña de administrador. |
+| `linux-wayland/preparar-linux` | aviso del sistema | Aviso del sistema | Linux pide la contraseña de administrador: escríbela y pulsa «Autenticar». Después cierra sesión y vuelve a entrar. |
 | `linux-wayland/capacidades` | no se pide | — | Leer las capacidades del aparato no pide nada. |
 
 

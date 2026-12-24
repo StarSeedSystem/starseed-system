@@ -30,7 +30,7 @@ const COMPONENTES_FIN: &str = "<!-- STARSEED-SEGUNDO-PLANO:COMPONENTES:FIN -->";
 /// no lista la app en «Acceso a todos los archivos» ni en «Acceso a No molestar», así que la
 /// lista de permisos de StarSeed nunca podía verlos concedidos (APK 0.6.1-prueba.88 sin ellos).
 /// (INT1222-C) CHANGE_WIFI_STATE: sugerir a Android el Wi-Fi gratuito de StarSeed para que se conecte solo.
-pub const PERMISOS: [&str; 13] = [
+pub const PERMISOS: [&str; 14] = [
     "android.permission.FOREGROUND_SERVICE",
     "android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE",
     "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
@@ -44,6 +44,8 @@ pub const PERMISOS: [&str; 13] = [
     "android.permission.MANAGE_EXTERNAL_STORAGE",
     "android.permission.ACCESS_NOTIFICATION_POLICY",
     "android.permission.WAKE_LOCK",
+    // PIN1224A · Reabrir la app al momento tras actualizarse (CapasAndroid.kt): sin declararlo, Android 12+ no lo ofrece.
+    "android.permission.SCHEDULE_EXACT_ALARM",
 ];
 
 // ─── (MIC1108A) Micrófono, cámara y auriculares — contrato apps-autonomas-sin-internet.md §13 ───

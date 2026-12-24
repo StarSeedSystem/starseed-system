@@ -92,7 +92,7 @@ de la fase 4).
 | Permiso | Nombre en el sistema | Cómo | Pantalla (intent) | Leer | Tienda (Play) |
 |---|---|---|---|---|---|
 | Dispositivos cercanos | `BLUETOOTH_SCAN/CONNECT/ADVERTISE` (12+), `NEARBY_WIFI_DEVICES` (13+); ubicación hasta 12 | aviso | ficha de la app | sí | normal con `neverForLocation` |
-| Ubicación (mapa) — `ubicacion` (UBI1114K) | `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` (aproximada o exacta, Android 12+) | aviso, solo con `pedir` (`ubicacion_ahora`) | ficha de la app | sí (`servicio.json › ubicacion`) | sensible: declarar uso en primer plano; nunca `ACCESS_BACKGROUND_LOCATION` |
+| Ubicación (mapa) — `ubicacion` (UBI1114K) | `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` (aproximada o exacta, Android 12+) | aviso, con `pedir` (`ubicacion_ahora`): desde el mapa o desde la lista (PIN1224A) | ficha de la app | sí (`servicio.json › ubicacion`) | sensible: declarar uso en primer plano; nunca `ACCESS_BACKGROUND_LOCATION` |
 | NFC | `NFC` | declaración (normal, sin pregunta) | — | sí (`NfcAdapter.isEnabled`) | normal |
 | UWB | `UWB_RANGING` (12+) | aviso | — | sí | normal. No hay función que lo use aún |
 | Notificaciones | `POST_NOTIFICATIONS` (13+) | aviso | `ACTION_APP_NOTIFICATION_SETTINGS` | sí | normal |
@@ -104,6 +104,9 @@ de la fase 4).
 | Sin límite de batería | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | aviso del sistema (diálogo) | `ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | sí | Play lo limita a casos aceptados (mensajería/mesh entra) |
 | Segundo plano / al encender | servicio en primer plano `connectedDevice`/`dataSync`, `RECEIVE_BOOT_COMPLETED` | declaración | — | sí | 14+: cada tipo de servicio en primer plano se justifica |
 | Acceso a todos los archivos | `MANAGE_EXTERNAL_STORAGE` (11+) | panel | `ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION` + `package:` | sí: `Environment.isExternalStorageManager` | Play solo para gestores de archivos/copias |
+| Datos en segundo plano con Ahorro de datos — `datos-segundo-plano` (PIN1224A) | — (excepción del Ahorro de datos) | panel | `ACTION_IGNORE_BACKGROUND_DATA_RESTRICTIONS_SETTINGS` + `package:` | sí: `ConnectivityManager.restrictBackgroundStatus` | normal |
+| No pausar la app sin uso — `sin-pausa` (PIN1224A, 11+) | hibernación de apps | panel | `Intent.ACTION_AUTO_REVOKE_PERMISSIONS` + `package:` | sí: `isAutoRevokeWhitelisted` | normal |
+| Alarmas y recordatorios — `alarmas` (PIN1224A, 12+) | `SCHEDULE_EXACT_ALARM` | panel | `ACTION_REQUEST_SCHEDULE_EXACT_ALARM` + `package:` | sí: `canScheduleExactAlarms` | hay que justificarlo |
 | Fotos y vídeos | `READ_MEDIA_*` (13+; selección parcial 14+) | aviso | — | sí | normal |
 | Instalar apps desconocidas | `REQUEST_INSTALL_PACKAGES` | panel | `ACTION_MANAGE_UNKNOWN_APP_SOURCES` | sí | Play lo prohíbe salvo tiendas; fuera de Play, sí |
 | Acceso a No molestar | `ACCESS_NOTIFICATION_POLICY` | panel | `ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS` | sí: `isNotificationPolicyAccessGranted` | normal |
@@ -543,10 +546,10 @@ ajustes y capacidades): TODO el registro del sistema, cada uno con su estado rea
 
 | Sistema | Se pide hoy | Se enseña sin pedir |
 |---|---|---|
-| macOS | Bluetooth, red local, ubicación (opc.), notificaciones, micro, cámara, **Grabación de pantalla (opc.), Accesibilidad (opc.)**, abrir al iniciar (opc.) | Monitorización de entrada (f3), Automatización (f4, por uso), carpetas (por uso), acceso total al disco (f6), capacidades |
-| Android | cercanos, notificaciones, micro, cámara, llamadas (opc.), batería (opc.), instalar (opc.) | captura de pantalla (f2, por uso), accesibilidad y superposición (f3), No molestar y modificar ajustes (f5), todos los archivos y NFC (f6), capacidades |
-| Windows | abrir al iniciar (opc.) | Bluetooth, red local (Firewall), ubicación 24H2, notificaciones, micro, cámara, pantalla, control, capacidades |
-| Linux X11 / Wayland | abrir al iniciar (opc.) | lo demás (Wayland: pantalla por uso, control por portal f3) |
+| macOS | Bluetooth, red local, ubicación (opc.), notificaciones, micro, cámara, **Grabación de pantalla (opc.), Accesibilidad (opc.)**, abrir al iniciar (opc.), VPN guiada | Monitorización de entrada (f3), Automatización (f4, por uso), carpetas (por uso), acceso total al disco (f6), capacidades |
+| Android | cercanos, ubicación del mapa, datos en segundo plano, sin pausa, alarmas, notificaciones, micro, cámara, llamadas (opc.), batería (opc.), instalar (opc.), accesos especiales (opc.), VPN guiada | captura de pantalla (f2, por uso), accesibilidad y superposición (f3), No molestar y modificar ajustes (f5), todos los archivos y NFC (f6), capacidades |
+| Windows | ubicación, micro, cámara, abrir al iniciar (opc.), VPN guiada | Bluetooth, red local (Firewall), notificaciones, pantalla, control, capacidades |
+| Linux X11 / Wayland | antenas y control, abrir al iniciar (opc.), encenderse solo y emitir el Wi-Fi (opc.), VPN guiada | lo demás (Wayland: pantalla por uso, control por portal f3) |
 
 **Cuándo aparece:** la primera vez; tras una actualización que **añade** permisos, solo con los nuevos (`desde` y
 `vistos`; p. ej. de la versión 2 a la 3 en macOS: Pantalla, Accesibilidad y abrir al iniciar); y siempre desde
@@ -567,6 +570,22 @@ pero el estado sigue releyéndose.
   anterior no diga «no»). Windows/X11: pantalla y control «no-aplica». Linux: sesión.
 - `permisos_sistema_pedir {id}` → solo macOS: `accesibilidad`, `pantalla`, `monitor-entrada` con sus API públicas.
 - `permisos_sistema_abrir {id}` → `open x-apple.systempreferences:…` / `explorer ms-settings:…` / Kotlin `panel:<id>`.
+
+**Una sola pasada (PIN1224A, 2026-12-24).** Pedido de Maggasukha: que la ventana inicial lo pida todo, solo y de una vez.
+- Tras «Permitir todo», cada permiso se pide solo cuando el anterior tiene respuesta (`siguienteAutomatico`), con la ventana
+  delante y nunca dos a la vez. Hay «Pausar», «Seguir solo», «Omitir» y «Omitir todo». Si la persona vuelve de Ajustes sin
+  concederlo, a los 6 s se sigue con el siguiente. Lo contestado se guarda al momento.
+- La cadena no contesta por nadie (§1): el «Permitir» del sistema lo pulsa siempre la persona.
+- Se para en lo que cambia algo más que un permiso (`decide`: encenderse solo, emitir o compartir el Wi-Fi), que queda al
+  final, y lo último es la VPN de todo el aparato.
+- **VPN (`vpn`):** la de dentro de StarSeed OS no necesita permiso. La de todo el aparato la prepara Señales › VPN y la ventana
+  lleva allí; nunca se da por concedida. Cuando una app traiga el servicio de VPN, dirá «vpn» en `paneles` y en `estados.vpn`
+  de `permisos_sistema_estado`, y la misma ventana se la pedirá al sistema con `permisos_sistema_abrir {id:"vpn"}`.
+- Nuevos en la lista: ubicación del mapa (Android, Windows), micrófono y cámara (Windows), «Antenas y control en este Linux»
+  (`preparar-linux`), y en Android `datos-segundo-plano`, `sin-pausa` y `alarmas`. Estos tres necesitan un APK nuevo: con uno
+  anterior salen como «no aplica», porque no sabe abrir su pantalla.
+- Siguen al usarse, porque el sistema no deja pedirlos antes: compartir pantalla en Android y Wayland, Automatización y
+  carpetas en macOS y el Firewall de Windows. La web, la PWA y el iPhone no tienen esta ventana.
 
 **Qué no se pudo probar sin aparato (lo debe probar la build):** que `AXIsProcessTrustedWithOptions` y
 `CGRequestScreenCaptureAccess` enseñen su aviso desde la app firmada; que `CGPreflightScreenCaptureAccess` cambie a
