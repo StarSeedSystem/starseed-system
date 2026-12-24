@@ -93,7 +93,8 @@ export function ListaPermisos({ estado, onEmpezar, onOmitir, onOmitirTodo, onPed
       onPointerDown={(e) => e.stopPropagation()}
       className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/60 backdrop-blur-sm ss-capa-modal"
     >
-      <div className="flex w-[min(36rem,94vw)] flex-col ss-ventana-limite !overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-b from-white/[0.07] to-black/70 p-4 sm:p-5 text-white shadow-2xl backdrop-blur-xl">
+      {/* El fondo casi opaco es a propósito: en Linux el desenfoque no se pinta y se leía el escritorio a través de la lista. */}
+      <div className="flex w-[min(36rem,94vw)] flex-col ss-ventana-limite !overflow-hidden rounded-3xl border border-white/10 bg-[#0b0d13]/95 bg-gradient-to-b from-white/[0.07] to-black/40 p-4 sm:p-5 text-white shadow-2xl backdrop-blur-xl">
         <header className="flex shrink-0 items-start gap-3">
           <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl border border-[#39FF14]/30 bg-[#39FF14]/10 text-[#39FF14]">
             <ShieldCheck className="size-5" aria-hidden />

@@ -7,6 +7,7 @@
  */
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { SlidersHorizontal } from "lucide-react";
 import { PuntoColor } from "../punto-control";
 import { CapaOndas, useOndas } from "./onda-toque";
 import { PALABRAS_INDICADOR } from "@/lib/control-remoto/palabras-indicador";
@@ -16,7 +17,7 @@ import { GestorToque } from "./gestor-toque";
 import { trocear } from "./texto";
 import { SelectorFuente } from "./selector-fuente";
 import { rotuloVia } from "@/lib/control-remoto/cuadro-malla";
-import { VigiaVideo } from "@/lib/control-remoto/vigia-video";
+import { ContadorPintados, VigiaVideo } from "@/lib/control-remoto/vigia-video";
 import {
     ESPERA_PRIMER_CUADRO_MS,
     SILENCIO_CUADRO_MS,
@@ -44,9 +45,21 @@ export type { EntradaControl, PropsVentanaControl, FuentePedida } from "./tipos"
 
 const BARRA_PX = 40;
 const FILA_PX = 36;
-const ANCHO_MIN = 240;
+const ANCHO_MIN = 264; // lo justo para que quepan los botones de la cabecera
 const ANCHO_CON_MANDOS = 340; // con los mandos abiertos la ventana no baja de aquí: la pantalla se ajusta con bandas
 const ANCHO_DEFECTO = 420;
+
+/**
+ * VPN1224E · qué cabe en la cabecera según el ancho de la PROPIA ventana (los cortes `sm:`/`md:` miran la pantalla
+ * entera). Terminar, pantalla completa y reducir están siempre; lo que se quita sigue en las filas de abajo.
+ */
+export type AnchoCabecera = "amplia" | "media" | "estrecha" | "minima";
+export function anchoCabecera(px: number): AnchoCabecera {
+    if (px >= 940) return "amplia";
+    if (px >= 560) return "media";
+    if (px >= 380) return "estrecha";
+    return "minima";
+}
 const CLAVE_MEMORIA = "starseed.ventana-control.lugar";
 
 const TEXTO_ESTADO: Record<PropsVentanaControl["estado"], string> = {
@@ -276,18 +289,28 @@ function Pantalla({ p, activo, gestor }: { p: PropsVentanaControl; activo: boole
         const flujo = p.flujo;
         if (!flujo || p.lienzo) return;
         const vigia = new VigiaVideo();
+        let contador: ContadorPintados | null = null;
+        let contado: HTMLVideoElement | null = null;
         const i = setInterval(() => {
             const v = video.current;
             if (!v) return;
-            const pintados = v.getVideoPlaybackQuality?.().totalVideoFrames;
-            const r = vigia.mirar({ ahora: Date.now(), fps: fpsRef.current, pintados: typeof pintados === "number" ? pintados : null, oculta: document.hidden });
+            if (!contador || contado !== v) {
+                contador?.soltar();
+                contador = new ContadorPintados(v);
+                contado = v;
+            }
+            const r = vigia.mirar({ ahora: Date.now(), fps: fpsRef.current, ...contador.leer(), oculta: document.hidden });
             setCongelado(r === "rendido");
             if (r !== "reenganchar") return;
             v.srcObject = null;
             v.srcObject = flujo;
+            contador.reenganchar();
             void v.play?.().catch?.(() => undefined);
         }, 1000);
-        return () => clearInterval(i);
+        return () => {
+            clearInterval(i);
+            contador?.soltar();
+        };
     }, [p.flujo, p.lienzo]);
 
     /** Caja de la imagen en coordenadas del cliente, medida en el momento (la ventana se mueve). */
@@ -456,6 +479,7 @@ function mensajeSobrePantalla(p: PropsVentanaControl): string | null {
         case "cerrada": return `Sesión cerrada${por}`;
         default:
             if (!p.pantalla || (!p.flujo && !p.lienzo)) return `Esperando la imagen de ${p.nombre}${por}`;
+            if (p.sinImagenAun) return `${p.nombre} contesta, pero todavía no manda su pantalla. Puede tenerla apagada o estar abriendo StarSeed OS.`;
             return null;
     }
 }
@@ -476,7 +500,7 @@ function FilaEstado({ p }: { p: PropsVentanaControl }) {
         ["Cuadros/s", dato(p.fps === undefined ? null : `${Math.round(p.fps)}`)],
     ];
     return (
-        <ul aria-label="Estado del aparato" data-testid="ventana-control-estado-aparato" className="flex min-h-[2.25rem] flex-wrap gap-x-3 gap-y-0.5 px-3 py-1 text-[11px] text-white/60">
+        <ul aria-label="Estado del aparato" data-testid="ventana-control-estado-aparato" className="flex min-h-[2.25rem] shrink-0 flex-wrap gap-x-3 gap-y-0.5 px-3 py-1 text-[11px] text-white/60">
             {items.map(([k, v]) => (
                 <li key={k} className="whitespace-nowrap">
                     {k}: <span className="tabular-nums text-white/85">{v}</span>
@@ -495,7 +519,7 @@ function FilaFuente({ p }: { p: PropsVentanaControl }) {
     if (p.via === "malla") {
         // CTL1118M: la pantalla va por la malla (sin WebRTC): la ventana dice la vía real y los cuadros/s medidos.
         return (
-            <div data-testid="ventana-control-fuente" className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 pb-1 text-[11px] text-white/60">
+            <div data-testid="ventana-control-fuente" className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 px-3 pb-1 text-[11px] text-white/60">
                 <span data-testid="ventana-control-via" className="tabular-nums text-white/85">
                     {rotuloVia("malla", p.enlaceVia ?? null, p.fps)}
                 </span>
@@ -505,7 +529,7 @@ function FilaFuente({ p }: { p: PropsVentanaControl }) {
     if (!real && p.fps === undefined) return null;
     const ayuda = ayudaFluida(real);
     return (
-        <div data-testid="ventana-control-fuente" className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 pb-1 text-[11px] text-white/60">
+        <div data-testid="ventana-control-fuente" className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 px-3 pb-1 text-[11px] text-white/60">
             <span data-testid="ventana-control-fuente-real" className="tabular-nums text-white/85">
                 {rotuloFuenteMedida(real, p.fps)}
             </span>
@@ -832,22 +856,26 @@ export function VentanaControl(props: PropsVentanaControl) {
         }
     };
 
+    // En página y a pantalla completa la ventana ocupa la vista; en flotante manda su propio ancho.
+    const cabecera = anchoCabecera(modo === "pagina" || pantallaCompleta ? vista.w : wVentana);
+    const holgada = cabecera === "amplia" || cabecera === "media";
+
     const chip = (
         <span
             data-testid="ventana-control-chip"
-            className={`inline-flex min-w-[6.5rem] items-center justify-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${
+            className={`${!minimizada && cabecera === "minima" ? "sr-only" : "inline-flex"} ${holgada ? "min-w-[6.5rem]" : "min-w-0"} items-center justify-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ${
                 estado === "en-vivo" ? "bg-emerald-500/20 text-emerald-300" : estado === "cerrada" ? "bg-white/10 text-white/60" : "bg-amber-400/20 text-amber-200"
             }`}
         >
             {TEXTO_ESTADO[estado]}
         </span>
     );
-    const medidor = props.calidad && estado === "en-vivo" ? (
+    const medidor = cabecera === "amplia" && props.calidad && estado === "en-vivo" ? (
         <MedidorPresentacional metricas={props.calidad} className="ml-1" />
     ) : null;
     const nota = nivel === "ver" ? (
-        <span data-testid="ventana-control-solo-ver" className="whitespace-nowrap rounded-full border border-white/15 px-2 py-0.5 text-[11px] text-white/70">
-            Solo mirar
+        <span data-testid="ventana-control-solo-ver" title="Solo mirar" className="shrink-0 whitespace-nowrap rounded-full border border-white/15 px-2 py-0.5 text-[11px] text-white/70">
+            {cabecera === "minima" ? "Mirar" : "Solo mirar"}
         </span>
     ) : null;
 
@@ -858,7 +886,7 @@ export function VentanaControl(props: PropsVentanaControl) {
             aria-pressed={pantallaCompleta}
             data-testid="ventana-control-pantalla-completa"
             aria-label={pantallaCompleta ? `Salir de pantalla completa de ${nombre}` : `Pantalla completa de ${nombre}`}
-            className="min-h-10 min-w-10 cursor-pointer rounded-lg px-2 text-[13px] text-white/80 hover:bg-white/10"
+            className="min-h-10 min-w-10 shrink-0 cursor-pointer rounded-lg px-2 text-[13px] text-white/80 hover:bg-white/10"
         >
             {pantallaCompleta ? "⤡" : "⤢"}
         </button>
@@ -873,12 +901,12 @@ export function VentanaControl(props: PropsVentanaControl) {
             title="Terminar esta sesión (el permiso entre neuronas sigue activo)"
             className="min-h-8 shrink-0 cursor-pointer rounded-full border border-[#DC143C]/60 bg-[#DC143C]/20 px-2.5 text-[11px] font-medium text-rose-100 transition-colors hover:bg-[#DC143C]/35"
         >
-            Terminar control
+            {holgada ? "Terminar control" : "Terminar"}
         </button>
     );
 
     const botonCerrar = (
-        <button type="button" onClick={props.alCerrar} aria-label={`Cerrar el control de ${nombre}`} className="min-h-10 min-w-10 cursor-pointer rounded-lg text-white/80 hover:bg-white/10">
+        <button type="button" onClick={props.alCerrar} aria-label={`Cerrar el control de ${nombre}`} className="min-h-10 min-w-10 shrink-0 cursor-pointer rounded-lg text-white/80 hover:bg-white/10">
             ✕
         </button>
     );
@@ -894,8 +922,8 @@ export function VentanaControl(props: PropsVentanaControl) {
     );
 
     /** CTL1117I: «Tus toques» con mi color, para saber con qué color me ven las demás neuronas. */
-    const leyendaMia = props.miColor && nivel === "controlar" && (
-        <span data-testid="ventana-control-leyenda-mia" className="hidden shrink-0 items-center gap-1 text-[11px] text-white/60 sm:flex" title={PALABRAS_INDICADOR.toques.mios}>
+    const leyendaMia = cabecera === "amplia" && props.miColor && nivel === "controlar" && (
+        <span data-testid="ventana-control-leyenda-mia" className="flex shrink-0 items-center gap-1 text-[11px] text-white/60" title={PALABRAS_INDICADOR.toques.mios}>
             <PuntoColor color={props.miColor} />
             {PALABRAS_INDICADOR.toques.mios}
         </span>
@@ -938,10 +966,9 @@ export function VentanaControl(props: PropsVentanaControl) {
                     {nota}
                     {chip}
                     {medidor}
-                    {nivel === "ver" && mostrarSelector && selector}
                     {botonTerminar}
                     {botonPantallaCompleta}
-                    {botonCerrar}
+                    {cabecera !== "minima" && botonCerrar}
                 </header>
                 {props.ranuraMedio}
                 {bloqueSeleccionCompartida}
@@ -950,6 +977,7 @@ export function VentanaControl(props: PropsVentanaControl) {
                         <Pantalla p={props} activo={activo} gestor={g} />
                         <FilaEstado p={props} />
                         <FilaFuente p={props} />
+                        {nivel === "ver" && mostrarSelector && <div className="shrink-0 px-3 pb-2">{selector}</div>}
                     </div>
                     {nivel === "controlar" && (
                         <div className="max-h-[45%] shrink-0 overflow-y-auto border-t border-white/10 md:max-h-none md:w-80 md:border-l md:border-t-0">
@@ -976,7 +1004,6 @@ export function VentanaControl(props: PropsVentanaControl) {
                     {nombre}
                 </button>
                 {chip}
-                {props.alCambiarFuente && selector}
                 <button
                     type="button"
                     onClick={props.alCerrar}
@@ -1027,23 +1054,23 @@ export function VentanaControl(props: PropsVentanaControl) {
                 {nota}
                 {chip}
                 {medidor}
-                {nivel === "ver" && mostrarSelector && selector}
                 {nivel === "controlar" && (
-                    <button type="button" onClick={() => setMandosAbiertos((v) => !v)} aria-pressed={mandosAbiertos} className="min-h-10 cursor-pointer rounded-lg px-2 text-[12px] text-white/80 hover:bg-white/10">
-                        Controles
+                    <button type="button" onClick={() => setMandosAbiertos((v) => !v)} aria-pressed={mandosAbiertos} aria-label="Controles" title="Controles" className="flex min-h-10 min-w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg px-2 text-[12px] text-white/80 hover:bg-white/10">
+                        {holgada ? "Controles" : <SlidersHorizontal className="h-4 w-4" aria-hidden />}
                     </button>
                 )}
                 {botonTerminar}
                 {botonPantallaCompleta}
-                <button type="button" onClick={() => setMinimizada(true)} aria-label={`Reducir el control de ${nombre} a una pastilla`} className="min-h-10 min-w-10 cursor-pointer rounded-lg text-white/80 hover:bg-white/10">
+                <button type="button" onClick={() => setMinimizada(true)} aria-label={`Reducir el control de ${nombre} a una pastilla`} className="min-h-10 min-w-10 shrink-0 cursor-pointer rounded-lg text-white/80 hover:bg-white/10">
                     ▁
                 </button>
-                {botonCerrar}
+                {cabecera !== "minima" && botonCerrar}
             </header>
             {props.ranuraMedio}
             {bloqueSeleccionCompartida}
+            {/* VPN1224E · si la ventana no cabe entera, cede la imagen (con bandas) y no las filas de estado; los mandos ceden antes. */}
             <div
-                className={pantallaCompleta ? "relative flex min-h-0 flex-1 flex-col" : "relative flex shrink-0 flex-col"}
+                className={pantallaCompleta ? "relative flex min-h-0 flex-1 flex-col" : "relative flex min-h-[7rem] shrink flex-col"}
                 style={pantallaCompleta ? undefined : { height: Math.min(wVentana * aspecto, altoPantallaMax) }}
                 data-testid="ventana-control-marco"
             >
@@ -1051,8 +1078,9 @@ export function VentanaControl(props: PropsVentanaControl) {
             </div>
             <FilaEstado p={props} />
             <FilaFuente p={props} />
+            {nivel === "ver" && mostrarSelector && <div className="shrink-0 px-3 pb-2">{selector}</div>}
             {nivel === "controlar" && mandosAbiertos && (
-                <div className="min-h-0 shrink overflow-y-auto border-t border-white/10">
+                <div className="min-h-0 shrink-[1000] overflow-y-auto border-t border-white/10">
                     <Controles p={props} modoTeclado={modoTeclado} alCambiarModoTeclado={setModoTeclado} />
                     {mostrarSelector && selector}
                 </div>
