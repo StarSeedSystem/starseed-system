@@ -77,9 +77,10 @@ try {
   await prueba("el disco tiene tope", async () => assert.match((await orden(a, "head -c 200M /dev/zero > lleno; ls -l lleno | cut -d' ' -f5; rm lleno", 60)).texto, /No space|quota/i));
   await prueba("la memoria tiene tope", async () => assert.notEqual((await orden(a, "python3 -c 'x=bytearray(700*1024*1024); print(len(x))'")).codigo, 0));
   await prueba("los procesos tienen tope", async () => {
-    await orden(a, "for i in $(seq 1 400); do sleep 5 & done 2>/dev/null; wait", 15).catch(() => {});
-    assert.ok(Number((await orden(a, "ls -d /proc/[0-9]* | wc -l")).texto) < 260);
-    await new Promise((r) => setTimeout(r, 7000)); // que terminen los de esta prueba
+    const r = await orden(a, "for i in $(seq 1 400); do sleep 3 & done; wait", 15);
+    assert.match(r.texto, /fork/i);
+    await new Promise((f) => setTimeout(f, 6000)); // que terminen los de esta prueba
+    assert.ok(Number((await orden(a, "ls -d /proc/[0-9]* | wc -l")).texto) < 20);
   });
   await prueba("sin permisos y sin Docker a la vista", async () => {
     assert.match((await orden(a, "grep CapEff /proc/self/status")).texto, /0000000000000000/);
