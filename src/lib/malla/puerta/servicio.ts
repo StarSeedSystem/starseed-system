@@ -165,15 +165,29 @@ export async function sondearSalida(fetchCrudo: typeof fetch = fetch, ahora: () 
   }
 }
 
-/** PTA1110A · Sonda de la salida PROPIA hecha por Node (no por el webview): un TCP directo al Supabase del OS (o a 1.1.1.1:443). */
-async function sondearSalidaNode(post: PostLocal, previa: SondaSalida): Promise<SondaSalida> {
-  let host = "1.1.1.1";
+function hostDeSonda(): string {
   try {
-    if (process.env.NEXT_PUBLIC_SUPABASE_URL) host = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname;
+    if (process.env.NEXT_PUBLIC_SUPABASE_URL) return new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname;
   } catch {
     /* se usa el de respaldo */
   }
-  const r = await sondaPropiaNode(post, host, 443);
+  return "1.1.1.1";
+}
+
+/** INT1222-X · La más rápida de tres: el Wi-Fi tiene respuestas sueltas lentas; una cola las retrasa todas. */
+async function medirRetraso(post: PostLocal): Promise<number | null> {
+  let mejor = Infinity;
+  for (let i = 0; i < 3; i++) {
+    const r = await sondaPropiaNode(post, hostDeSonda(), 443);
+    if (r === null) return null;
+    if (r.ok && r.ms !== null) mejor = Math.min(mejor, r.ms);
+  }
+  return mejor;
+}
+
+/** PTA1110A · Sonda de la salida PROPIA hecha por Node (no por el webview): un TCP directo al Supabase del OS (o a 1.1.1.1:443). */
+async function sondearSalidaNode(post: PostLocal, previa: SondaSalida): Promise<SondaSalida> {
+  const r = await sondaPropiaNode(post, hostDeSonda(), 443);
   // Node no contestó (sin lado de Node): se conserva lo que ya se sabía en vez de inventar un corte.
   if (r === null) return previa;
   return { conInternet: r.ok, latenciaMs: r.ms };
@@ -458,6 +472,8 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
           const m = meta(v);
           return antenaDeEnlace(m.tipoEnlace, m.etiqueta);
         },
+        retraso: () => (nativo && sonda.conInternet ? medirRetraso(post) : Promise.resolve(null)), // INT1222-X
+        aLaVista: () => typeof document === "undefined" || document.visibilityState !== "hidden",
       });
       const estadoPropio = (): EstadoPropio => ({ conInternet: sonda.conInternet, ...fisico, prestaPublica: gratuito.presta() });
       const decisor = new DecisorRol(); // PTA1110B: papeles que cambian solos, sin parpadeo
@@ -588,6 +604,7 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
         if (medida.conInternet) {
           fallosSonda = 0;
           sonda = medida;
+          if (nativo) gratuito.anotarRetraso(medida.latenciaMs); // INT1222-X
         } else if (++fallosSonda >= 2 || !sonda.conInternet) {
           sonda = medida;
         }
@@ -703,6 +720,7 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
       bajas.push(() => relojCiclo && clearTimeout(relojCiclo));
       const alRed = (): void => {
         forzarSondaWeb = true; // DIR1129G
+        gratuito.otraRed(); // INT1222-X
         void ciclo();
       };
       window.addEventListener("online", alRed);
