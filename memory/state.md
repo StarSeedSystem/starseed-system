@@ -4740,3 +4740,10 @@ Ajustes › Seguridad y privacidad, con contraseña y código de recuperación. 
 las copias del aparato va cifrado. `scripts/cifrar-capa.mjs` hace lo mismo con una carpeta de cualquier disco. El
 interruptor «Cifrado local», que no hacía nada, se sustituye por este panel. Sin migración. Contrato y límites:
 `architecture/cifrado-cerebros-1224.md`.
+
+## 2026-12-24 · HRV1224 · Herramientas gratuitas del vídeo del 22-12 (rama `claude/herramientas-video-1224`)
+
+Pedido por Maggasukha. De las diez herramientas, siete ya estaban en MetaGenesis. Entran SkillSpector (escáner antes de
+enlazar cualquier skill), la revisión de seguridad de Cloudflare y diez skills de Anthropic. last30days pasa a alimentar la
+síntesis de diseño. Probado: instalación real en un contenedor limpio. Sin probar: la Mac, el A1 y la Maggabox, y
+Reddit y Hacker News en vivo. Contrato: `architecture/herramientas-video-1224.md`.

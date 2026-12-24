@@ -40,6 +40,7 @@ SIN_EFECTOS_REALES = {
     "_explabs_en_fondo": lambda: True,
     "_relevo_claude": lambda: {},
     "_a1_en_fondo": lambda: True,
+    "_herramientas_en_fondo": lambda ahora: False,
 }
 
 

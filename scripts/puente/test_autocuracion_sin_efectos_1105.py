@@ -24,7 +24,8 @@ import autocuracion_mando as A  # noqa: E402
 
 #: Lo real que `revisar` lanza cuando `limpiar_fn is limpiar` (y nada lo inyecta).
 EFECTOS = ("limpiar_worktrees", "_lider", "_orquestador_al_dia", "_servicios_al_dia",
-           "_reparar_medidores_en_fondo", "_explabs_en_fondo", "_relevo_claude", "_a1_en_fondo")
+           "_reparar_medidores_en_fondo", "_explabs_en_fondo", "_relevo_claude", "_a1_en_fondo",
+           "_herramientas_en_fondo")
 
 
 def _git(cwd, *args):

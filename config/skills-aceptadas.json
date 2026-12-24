@@ -1,0 +1,5 @@
+{
+ "cb1cbae2d97fc3f987ed9968dd18155dbf5fb73bd8d3a083f1404aa1f9db9a8d": "last30days · scripts/evaluate_search_quality.py, leído el 2026-12-24 en d95277f: es la prueba de calidad de sus autores; manda la clave de Gemini solo a Gemini, la skill no la llama en uso normal y aquí corre sin claves.",
+ "0e77f95dc36b53c9e62cc0020bfa0c416ffc51c8b18853c5fe631d013559bb47": "diagram-design · scripts/report_issue.py, leído el 2026-12-24 en aadb033: llama a «gh» con argumentos sueltos, sin terminal, así que no se le puede colar una orden. Publica un aviso solo con aprobación explícita, y la regla de la casa de no abrir avisos sin permiso sigue mandando.",
+ "da4bcc8f37c57ace9aaf2929d718e33fd486d712eef1b723cb5efa56fc6ec354": "diagram-design · scripts/report_issue.py, leído el 2026-12-24 en aadb033: llama a «gh» con argumentos sueltos, sin terminal, así que no se le puede colar una orden. Publica un aviso solo con aprobación explícita, y la regla de la casa de no abrir avisos sin permiso sigue mandando."
+}
