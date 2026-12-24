@@ -28,6 +28,7 @@ import { DecisorRol, textoCambioRol, type RolMalla } from "@/lib/malla/puerta/ro
 import { nodosIaPorMalla, type NodoIaMalla } from "@/lib/malla/puerta/ia"; // PTA1110A
 import { carrilPermitido, type EleccionGrande } from "@/lib/malla/puerta/politica"; // PTA1110A
 import { registrarRespaldoFetch } from "@/lib/malla/puerta/fetch-puerta";
+import { pedirATrozos } from "@/lib/malla/internet-gratuito/descarga-trozos";
 // AUD1117 · Modo banco: los bytes que se prestan o se usan se cuentan por audiencia y la ración del día raciona.
 import { crearContadorBanco } from "@/lib/malla/internet/almacen-contadores";
 import { leerAjustes } from "@/lib/malla/internet/almacen-ajustes";
@@ -164,15 +165,29 @@ export async function sondearSalida(fetchCrudo: typeof fetch = fetch, ahora: () 
   }
 }
 
-/** PTA1110A · Sonda de la salida PROPIA hecha por Node (no por el webview): un TCP directo al Supabase del OS (o a 1.1.1.1:443). */
-async function sondearSalidaNode(post: PostLocal, previa: SondaSalida): Promise<SondaSalida> {
-  let host = "1.1.1.1";
+function hostDeSonda(): string {
   try {
-    if (process.env.NEXT_PUBLIC_SUPABASE_URL) host = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname;
+    if (process.env.NEXT_PUBLIC_SUPABASE_URL) return new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname;
   } catch {
     /* se usa el de respaldo */
   }
-  const r = await sondaPropiaNode(post, host, 443);
+  return "1.1.1.1";
+}
+
+/** INT1222-X · La más rápida de tres: el Wi-Fi tiene respuestas sueltas lentas; una cola las retrasa todas. */
+async function medirRetraso(post: PostLocal): Promise<number | null> {
+  let mejor = Infinity;
+  for (let i = 0; i < 3; i++) {
+    const r = await sondaPropiaNode(post, hostDeSonda(), 443);
+    if (r === null) return null;
+    if (r.ok && r.ms !== null) mejor = Math.min(mejor, r.ms);
+  }
+  return mejor;
+}
+
+/** PTA1110A · Sonda de la salida PROPIA hecha por Node (no por el webview): un TCP directo al Supabase del OS (o a 1.1.1.1:443). */
+async function sondearSalidaNode(post: PostLocal, previa: SondaSalida): Promise<SondaSalida> {
+  const r = await sondaPropiaNode(post, hostDeSonda(), 443);
   // Node no contestó (sin lado de Node): se conserva lo que ya se sabía en vez de inventar un corte.
   if (r === null) return previa;
   return { conInternet: r.ok, latenciaMs: r.ms };
@@ -449,6 +464,7 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
       const gratuito = crearEnlaceGratuito({
         ajustes: () => estado.gratuito ?? leerGratuito(),
         declarada: () => leerAjustes(almacenLocal, ajustesPorDefecto()).declaraLimitada,
+        declaradaEnDePago: () => leerAjustes(almacenLocal, ajustesPorDefecto()).declaradaEnDePago === true, // INT1222-Z
         fisico: () => fisico,
         medidaSistema: () => estado.conexionMedida,
         conInternet: () => sonda.conInternet,
@@ -457,6 +473,8 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
           const m = meta(v);
           return antenaDeEnlace(m.tipoEnlace, m.etiqueta);
         },
+        retraso: () => (nativo && sonda.conInternet ? medirRetraso(post) : Promise.resolve(null)), // INT1222-X
+        aLaVista: () => typeof document === "undefined" || document.visibilityState !== "hidden",
       });
       const estadoPropio = (): EstadoPropio => ({ conInternet: sonda.conInternet, ...fisico, prestaPublica: gratuito.presta() });
       const decisor = new DecisorRol(); // PTA1110B: papeles que cambian solos, sin parpadeo
@@ -469,7 +487,7 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
         estado: estadoPropio,
         contadorBanco,
         ritmoPublico: (v, lado, n, quien) => gratuito.ritmo(v, lado, n, quien), // INT1222
-        repartirPublica: (h, c, uso) => gratuito.repartir(h, c, uso), // INT1222-G
+        repartirPublica: (h, c, uso, trozo) => gratuito.repartir(h, c, uso, trozo), // INT1222-G
         anuncioPropio: () => {
           const e = estadoPropio();
           // PTA1110B: también si solo se ofrece a algún grupo o a la capa pública.
@@ -587,6 +605,7 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
         if (medida.conInternet) {
           fallosSonda = 0;
           sonda = medida;
+          if (nativo) gratuito.anotarRetraso(medida.latenciaMs); // INT1222-X
         } else if (++fallosSonda >= 2 || !sonda.conInternet) {
           sonda = medida;
         }
@@ -672,26 +691,24 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
       if (nativo) {
         handle = atenderEntradas(post, gestor, () => refrescarVista());
         bajas.push(() => handle?.detener());
-        bajas.push(
-          registrarRespaldoFetch(
-            respaldoFetchLocal(post, {
-              activo: () => aj.usarPuertas,
-              hayPuertas: () => gestorTabla.candidatas().length > 0,
-              sinSalida: () => !sonda.conInternet,
-              // PTA1108C: destino privado que ESTA neurona no alcanza y que alguna puerta ofrece como capa.
-              requiereCapa: (url) => {
-                try {
-                  const u = new URL(url);
-                  const puerto = Number(u.port || (u.protocol === "http:" ? 80 : 443)); // PTA1110A: http también
-                  if (!destinoNecesitaCapa(u.hostname) || capaDeDestino(capasDetectadas, u.hostname, puerto)) return false;
-                  return gestorTabla.capaParaDestino(u.hostname, puerto) !== null;
-                } catch {
-                  return false;
-                }
-              },
-            }),
-          ),
-        );
+        const respaldo = respaldoFetchLocal(post, {
+          activo: () => aj.usarPuertas,
+          hayPuertas: () => gestorTabla.candidatas().length > 0,
+          sinSalida: () => !sonda.conInternet,
+          // PTA1108C: destino privado que ESTA neurona no alcanza y que alguna puerta ofrece como capa.
+          requiereCapa: (url) => {
+            try {
+              const u = new URL(url);
+              const puerto = Number(u.port || (u.protocol === "http:" ? 80 : 443)); // PTA1110A: http también
+              if (!destinoNecesitaCapa(u.hostname) || capaDeDestino(capasDetectadas, u.hostname, puerto)) return false;
+              return gestorTabla.capaParaDestino(u.hostname, puerto) !== null;
+            } catch {
+              return false;
+            }
+          },
+        });
+        // INT1222-K: lo grande baja a trozos por varias neuronas a la vez.
+        bajas.push(registrarRespaldoFetch({ ...respaldo, pedir: pedirATrozos(respaldo.pedir, { caminos: gestor.caminos, permiso: gestor.permisoTrozos }) }));
       }
       await ciclo();
       // PTA1110A: más a menudo mientras no hay salida propia (se quiere entrar en modo malla en segundos, no en medio minuto).
@@ -704,6 +721,7 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
       bajas.push(() => relojCiclo && clearTimeout(relojCiclo));
       const alRed = (): void => {
         forzarSondaWeb = true; // DIR1129G
+        gratuito.otraRed(); // INT1222-X
         void ciclo();
       };
       window.addEventListener("online", alRed);

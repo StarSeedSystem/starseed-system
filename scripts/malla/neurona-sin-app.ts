@@ -8,7 +8,7 @@
 import http from "node:http";
 import net from "node:net";
 import dgram from "node:dgram";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 
@@ -206,7 +206,8 @@ async function principal(): Promise<void> {
     puenteProxy: null,
     yo: `neurona-de-prueba-${N}`,
     transporte: { yo: () => `neurona-de-prueba-${N}`, vecinos: () => [], enviar: async () => false, alRecibir: () => () => undefined },
-    sonda: async () => ({ conInternet: salida, latenciaMs: salida ? 20 : null }),
+    // Lo que tarda de verdad, medido como en la app: con un número inventado, el límite vivo (INT1222-X) cree que siempre hay cola.
+    sonda: async () => ({ conInternet: salida, latenciaMs: salida ? ((await (await fetch(base + "sonda", { method: "POST", headers: { "content-type": "application/json" }, body: '{"host":"1.1.1.1","port":443}' })).json()) as { ms: number | null }).ms : null }),
     publico: async (nec) => {
       const v = crearVinculoVivo(nec, {
         llamar: (async (c: string, a?: Record<string, unknown>) => {
@@ -250,6 +251,27 @@ async function principal(): Promise<void> {
         ok({ codigo: c, bytes: b, ms: Math.round(t * 1000), primero: Math.round(f * 1000), rc: rc ?? -1 });
       });
     });
+  /** INT1222-K · «bajar|URL»: como lo pide la app por dentro (`fetchConPuerta`), que reparte lo grande entre varias neuronas. */
+  const bajar = async (url: string): Promise<void> => {
+    const { fetchConPuerta } = await import("@/lib/malla/puerta/fetch-puerta");
+    const t = Date.now();
+    const suma = createHash("sha256");
+    let bytes = 0, fallo = "";
+    const conexiones = new Map<string, { vecina: string; bytes: number }>();
+    const mirar = setInterval(() => estadoPuerta().actividad.forEach((a) => a.rol === "cliente" && conexiones.set(a.id, { vecina: a.vecino, bytes: a.bytes })), 100);
+    try {
+      const r = await fetchConPuerta(async () => { throw new TypeError("sin internet propio"); })(url);
+      const lector = r.body!.getReader();
+      for (let x = await lector.read(); !x.done; x = await lector.read()) { bytes += x.value.length; suma.update(x.value); }
+    } catch (e) {
+      fallo = String((e as Error).message).slice(0, 160);
+    }
+    clearInterval(mirar);
+    const ms = Date.now() - t;
+    const reparto: Record<string, number> = {};
+    conexiones.forEach((c) => (reparto[c.vecina.slice(-8)] = (reparto[c.vecina.slice(-8)] ?? 0) + c.bytes));
+    decir("paso", { tipo: "bajar", bytes, ms, kbps: Math.round((bytes * 8) / ms), sha256: suma.digest("hex").slice(0, 16), conexiones: conexiones.size, reparto, ...(fallo ? { fallo } : {}) });
+  };
   if (PLAN) {
     const espera = Number(arg("vecinas", "1"));
     const limite = Math.min(Date.now() + 90_000, t0 + SEGUNDOS * 1000 - 5_000);
@@ -259,6 +281,7 @@ async function principal(): Promise<void> {
       const [tipo, ...urls] = paso.split("|");
       // «esperar|2» son segundos; «esperar|<hora unix>» espera a esa hora, para que dos clientes empiecen a la vez.
       if (tipo === "esperar") { const n = Number(urls[0]); await dormir(n > 1e9 ? n * 1000 - Date.now() : n * 1000); continue; }
+      if (tipo === "bajar") { for (const u of urls) await bajar(u); continue; }
       const t = Date.now();
       const rs = await Promise.all(urls.map((u) => curl(u)));
       const total = rs.reduce((a, r) => a + r.bytes, 0);

@@ -51,6 +51,13 @@ describe("crearRepartoPuertas", () => {
     expect(r.elegir("banco.org", [puerta("a")])).toBe("a");
     expect(r.elegir("banco.org", [])).toBeNull();
   });
+  it("los trozos de un archivo van a la más libre y no mueven el resto del sitio (INT1222-K)", () => {
+    const r = crearRepartoPuertas();
+    expect(r.elegir("banco.org", [puerta("a"), puerta("b")])).toBe("a");
+    expect(r.elegir("banco.org", [puerta("a", { enUso: 1 }), puerta("b")], true)).toBe("b");
+    expect(r.elegir("banco.org", [puerta("a", { enUso: 1 }), puerta("movil", { medida: true })], true)).toBe("a");
+    expect(r.elegir("banco.org", [puerta("a", { enUso: 1 }), puerta("b")])).toBe("a");
+  });
 });
 
 /** Neuronas sin internet unidas a varias que ofrecen el suyo. `mias`: las que son de la misma cuenta que quien navega. */
@@ -76,8 +83,8 @@ function malla(clientes: string[], vecinas: string[], mias: string[] = []) {
       estado: () => est,
       miCuenta: () => uid,
       anuncioPropio: () => (conInternet ? crearAnuncioPropio({ id, uid, capas: ["internet"], latenciaMs: 5, estado: est, op: true, ahora: Date.now() }) : null),
-      repartirPublica: (host, c, uso) => {
-        const elegida = reparto.elegir(host, c.map((x) => puerta(x.anuncio.id, { enUso: uso(x.anuncio.id), fallos: x.fallos })));
+      repartirPublica: (host, c, uso, trozo) => {
+        const elegida = reparto.elegir(host, c.map((x) => puerta(x.anuncio.id, { enUso: uso(x.anuncio.id), fallos: x.fallos })), trozo);
         return c.find((x) => x.anuncio.id === elegida) ?? null;
       },
       abrirTcp: async (host): Promise<SocketSalida> => {
@@ -148,5 +155,46 @@ describe("INT1222-D · nadie llena la puerta de los demás", () => {
     const espera = abrir("otro.org");
     setTimeout(() => abiertos[0].cerrar(), 200);
     expect((await espera).puerta).toBe("p");
+  });
+});
+
+describe("INT1222-K · un archivo a trozos por varias neuronas", () => {
+  const trozo = async (g: GestorPuerta, host = "archivos.org"): Promise<TunelCliente> => {
+    const t = await g.abrirTunel(host, 443, { trozo: true });
+    if ("error" in t) throw new Error(t.error);
+    return t;
+  };
+  it("cada trozo sale por una vecina distinta, aunque el sitio vaya por otra", async () => {
+    const { abrir, clientes } = await preparar(["cli"], ["n1", "n2", "n3"]);
+    const g = clientes[0];
+    expect(g.caminos("archivos.org", 443)).toBe(3);
+    const primera = (await abrir("archivos.org")).puerta;
+    const otras = [(await trozo(g)).puerta, (await trozo(g)).puerta];
+    expect(new Set([primera, ...otras]).size).toBe(3);
+    expect((await abrir("archivos.org")).puerta).toBe(primera);
+  });
+  it("también entre mis neuronas, sin mezclarlas con las de otros", async () => {
+    const { clientes } = await preparar(["cli"], ["n1", "mia1", "mia2"], ["mia1", "mia2"]);
+    expect(clientes[0].caminos("archivos.org", 443)).toBe(2);
+    expect(new Set([(await trozo(clientes[0])).puerta, (await trozo(clientes[0])).puerta])).toEqual(new Set(["mia1", "mia2"]));
+  });
+  it("pausar, reanudar o parar un trozo vale para toda la descarga, y lo parado no se retoma solo", async () => {
+    const { abrir, clientes } = await preparar(["cli"], ["n1", "n2"]);
+    const g = clientes[0];
+    await trozo(g);
+    await trozo(g);
+    await abrir("otro.org");
+    const partes = () => g.actividad().filter((a) => a.host === "archivos.org");
+    expect(g.permisoTrozos("archivos.org")).toBe("si");
+    g.pausar(partes()[0].id);
+    expect(partes().map((a) => a.pausada)).toEqual([true, true]);
+    expect(g.permisoTrozos("archivos.org")).toBe("espera");
+    g.reanudar(partes()[1].id);
+    expect(partes().map((a) => a.pausada)).toEqual([false, false]);
+    g.cancelar(partes()[0].id);
+    expect(partes()).toEqual([]);
+    expect(g.permisoTrozos("archivos.org")).toBe("no");
+    expect(g.permisoTrozos("otro.org")).toBe("si");
+    expect(g.actividad().map((a) => a.host)).toEqual(["otro.org"]);
   });
 });

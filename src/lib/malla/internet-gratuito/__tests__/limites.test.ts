@@ -5,16 +5,20 @@ import { crearEnlaceGratuito } from "../enlace-puerta";
 import { ANTENAS, gamaDeAparato, limiteAntena, ofertaInternet, type EntradaLimite } from "../limites-antena";
 import { crearRitmo } from "../ritmo";
 
+const reloj = () => {
+  let t = 0;
+  return { ahora: () => t, esperar: async (ms: number) => void (t += ms) };
+};
 const base: EntradaLimite = { antena: "wifi", capacidadKbps: 40_000, gama: "media", bateria: null, cargando: false, bateriaMin: 0.3 };
 
 describe("límite por antena", () => {
-  it("lo propio y lo ofrecido son siempre el mismo número", () => {
+  it("lo propio y lo ofrecido son el mismo número, salvo con la batería baja, que no ofrece", () => {
     for (const antena of ANTENAS)
       for (const gama of ["baja", "media", "alta"] as const)
         for (const bateria of [null, 0.1, 0.45, 0.9])
           for (const manualKbps of [null, 0, 700, 1e9]) {
             const l = limiteAntena({ ...base, antena, gama, bateria, manualKbps });
-            expect(l.mallaKbps).toBe(l.propioKbps);
+            expect(l.mallaKbps).toBe(bateria === 0.1 ? 0 : l.propioKbps);
             expect(l.propioKbps + l.mallaKbps).toBeLessThanOrEqual(50_000);
           }
   });
@@ -27,8 +31,9 @@ describe("límite por antena", () => {
   it("relevar por la misma radio cuesta el doble de aire", () => {
     expect(limiteAntena({ ...base, mismaRadio: true }).mallaKbps).toBe(6_000);
   });
-  it("con poca batería deja de ofrecer; cargando, no", () => {
-    expect(limiteAntena({ ...base, bateria: 0.2 })).toMatchObject({ mallaKbps: 0, motivo: "bateria" });
+  it("con poca batería deja de ofrecer y sigue usando la mitad; cargando, todo igual", () => {
+    expect(limiteAntena({ ...base, bateria: 0.2 })).toMatchObject({ propioKbps: 6_000, mallaKbps: 0, motivo: "bateria" });
+    expect(limiteAntena({ ...base, bateria: 0.2, manualKbps: 700 })).toMatchObject({ propioKbps: 700, mallaKbps: 0, motivo: "bateria" });
     expect(limiteAntena({ ...base, bateria: 0.2, cargando: true }).mallaKbps).toBe(12_000);
     expect(limiteAntena({ ...base, bateria: 0.5 })).toMatchObject({ mallaKbps: 6_000, motivo: "bateria-justa" });
   });
@@ -44,6 +49,18 @@ describe("cuándo se presta la salida", () => {
     expect(ofertaInternet(e)).toEqual({ aporta: false, motivo: "limitada" });
     expect(ofertaInternet({ ...e, permisoLimitada: { kbps: 500, mbDia: 100 } })).toMatchObject({ aporta: true, topeKbps: 500 });
     expect(ofertaInternet({ ...e, permisoLimitada: { kbps: 500, mbDia: 100 }, mbLimitadaHoy: 100 })).toEqual({ aporta: false, motivo: "tope-dia" });
+  });
+  it("con la batería baja no se anuncia como salida, pero sigue navegando por la malla", async () => {
+    const fisico = { bateria: 0.2, cargando: false };
+    const e2 = crearEnlaceGratuito({
+      ajustes: () => ({ ...GRATUITO_APAGADO, terminos: { version: 1, en: 1 } }),
+      declarada: () => false, fisico: () => fisico, conInternet: () => true, almacen: { getItem: () => null, setItem: () => undefined }, antenaDe: () => "wifi", entorno: () => ({}), ...reloj(),
+    });
+    expect(e2.presta()).toBe(false);
+    expect(e2.oferta()).toEqual({ aporta: false, motivo: "bateria" });
+    expect(await e2.ritmo("v", "propio", 1024)).toBe(true);
+    fisico.cargando = true;
+    expect(e2.presta()).toBe(true);
   });
   it("una conexión sin clasificar no se da por libre", () => {
     expect(ofertaInternet({ ...e, conexion: "desconocida" })).toEqual({ aporta: false, motivo: "desconocida" });
@@ -80,10 +97,6 @@ describe("términos", () => {
 });
 
 describe("ritmo", () => {
-  const reloj = () => {
-    let t = 0;
-    return { ahora: () => t, esperar: async (ms: number) => void (t += ms) };
-  };
   it("la media no pasa del límite", async () => {
     const r = reloj();
     const ritmo = crearRitmo({ limiteKbps: () => 800, ...r });
@@ -125,6 +138,17 @@ describe("ritmo", () => {
   });
   it("con el límite en cero no envía nada", async () => {
     expect(await crearRitmo({ limiteKbps: () => 0, ...reloj() }).tomar("wifi", "propio", 1)).toBe(false);
+  });
+  it("al salir de casa con datos móviles deja de ofrecer, aunque en casa se dijera «no es de pago» (INT1222-Z)", () => {
+    let tipoRed = "wifi";
+    const e = crearEnlaceGratuito({
+      ajustes: () => ({ ...GRATUITO_APAGADO, terminos: { version: 1, en: 1 } }),
+      declarada: () => false, fisico: () => ({ bateria: null, cargando: true }), conInternet: () => true,
+      almacen: { getItem: () => null, setItem: () => undefined }, antenaDe: () => "wifi", entorno: () => ({ tipoRed }), ...reloj(),
+    });
+    expect(e.presta()).toBe(true);
+    tipoRed = "cellular";
+    expect(e.oferta()).toEqual({ aporta: false, motivo: "limitada" });
   });
   it("el tope del día de datos limitados sobrevive a un reinicio y corta", async () => {
     const m = new Map<string, string>();
