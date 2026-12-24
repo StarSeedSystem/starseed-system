@@ -14,7 +14,7 @@ arreglar desde la máquina (lo de la pestaña lo arregla `src/lib/mando/autocura
    —el mismo camino, con su cerrojo, que usa la publicación— y como mucho una vez cada 10 min.
 2. **El disco se queda corto.** Por debajo de 6 GB libres se limpia lo regenerable con la
    MISMA lista blanca de Genesis (`POST /api/mando/almacenamiento {accion: "limpiar"}`):
-   cachés de npm, Playwright, registros de Drive y de olas viejas. La caché de builds de Next
+   cachés de npm, registros de Drive y de olas viejas. La caché de builds de Next
    solo se toca por debajo de 3 GB, porque sin ella la siguiente compilación tarda mucho más.
    La publicación usa la misma función antes de rendirse por falta de sitio.
 3. **Trabajadores parados con trabajo desatascable.** (04:05, Alex: «aún no funciona, solo hay 1
@@ -116,7 +116,8 @@ DISCO_AVISO_GB = 6.0
 DISCO_CRITICO_GB = 3.0
 
 #: Lo regenerable que se limpia antes (ids de `candidatosRegenerables` en almacenamiento.ts).
-LIMPIABLES = ("npm-cache", "playwright", "drivefs-logs", "olas-logs", "node-cache")
+#: Sin «playwright»: ms-playwright es el navegador de Lemo-Opuscar y otros renders, y borrarlo los deja parados.
+LIMPIABLES = ("npm-cache", "drivefs-logs", "olas-logs", "node-cache")
 #: La caché de builds de Next: solo en disco crítico.
 LIMPIABLES_CRITICO = ("next-cache",)
 
@@ -686,7 +687,7 @@ def decidir_disco_bajo(libre_gb_actual=None):
     )
     liberado_1 = sum(a.get("mb", 0) for a in tb_acciones)
     # Paso 2: limpieza_caches lo ya permitido (LIMPIABLES)
-    ids = ["npm-cache", "playwright", "drivefs-logs", "olas-logs", "node-cache"]
+    ids = list(LIMPIABLES)
     cuerpo = json.dumps({"accion": "limpiar", "ids": ids}).encode("utf-8")
     req = Request(MANDO + "/api/mando/almacenamiento", data=cuerpo, method="POST",
                   headers={"Content-Type": "application/json"})

@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """Mensajero único del canal de diseño: plantillas, HTML, límites, voz, sin duplicados y ritmo."""
+import contextlib
+import fcntl
 import hashlib
 import html
 import json
@@ -14,6 +16,8 @@ import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Optional
+
+from canal_estilo import CORRIENTES, hay_corriente_tecnica
 
 CASA = os.path.expanduser("~")
 DIR = os.path.join(CASA, ".starseed", "peticiones")
@@ -166,6 +170,15 @@ def _guardar_estado(estado: EstadoCanal) -> None:
     os.replace(MENSAJES_ENVIADOS + ".tmp", MENSAJES_ENVIADOS)
 
 
+@contextlib.contextmanager
+def _candado():
+    """Un solo envío a la vez entre procesos: mirar la huella, enviar y guardarla es una sola operación."""
+    os.makedirs(CANAL_DIR, exist_ok=True)
+    with open(MENSAJES_ENVIADOS + ".lock", "w", encoding="utf-8") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)  # se suelta al cerrar el archivo, también si el proceso muere
+        yield
+
+
 def _hash_texto(texto: str) -> str:
     return hashlib.sha256(texto.encode("utf-8")).hexdigest()[:12]
 
@@ -174,10 +187,12 @@ def _es_tecnico(texto: str) -> bool:
     """Palabra prohibida como palabra completa (no dentro de otra).
 
     Sin esto, «ola» casa dentro de «Hola» y todo saludo se desvía al Mando.
+    Las corrientes («puerta», «cola», «ola», «frente») solo cuentan con contexto técnico en su frase.
     """
     t = (texto or "").lower()
     palabras = set(re.findall(r"[a-záéíóúñ]+", t))
-    return bool(palabras & PALABRAS_PROHIBIDAS) or "canal 3" in t or "canal3" in t
+    return (bool(palabras & (PALABRAS_PROHIBIDAS - CORRIENTES)) or "canal 3" in t or "canal3" in t
+            or hay_corriente_tecnica(t))
 
 
 def chat_mando() -> str:
@@ -214,10 +229,27 @@ def _para_html(texto: str) -> str:
     return t
 
 
+_PIEZA_HTML = re.compile(r"</?([a-zA-Z][\w-]*)[^<>]*>|&(?:#\w+|\w+);|.", re.S)
+
+
 def _cortar(texto: str, limite: int) -> str:
+    """PURA. Recorta a `limite` sin partir etiquetas ni entidades y cierra las etiquetas que queden abiertas."""
     if len(texto) <= limite:
         return texto
-    return texto[: limite - 1].rstrip() + "…"
+    salida, abiertas, sigue = "", [], ""
+    for m in _PIEZA_HTML.finditer(texto):
+        pieza, nombre, nuevas = m.group(0), m.group(1), list(abiertas)
+        if nombre and not pieza.startswith("</"):
+            nuevas.append(nombre)
+        elif nombre and nuevas and nuevas[-1] == nombre:
+            nuevas.pop()
+        if len(salida) + len(pieza) + 1 + sum(len(n) + 3 for n in nuevas) > limite:
+            sigue = pieza
+            break
+        salida, abiertas = salida + pieza, nuevas
+    if sigue.isalnum() and salida[-1:].isalnum():  # por palabras enteras, salvo que la palabra sea larguísima
+        salida = re.sub(r"\s[^\s<>&;]{1,30}$", "", salida)
+    return salida.rstrip() + "…" + "".join("</%s>" % n for n in reversed(abiertas))
 
 
 def caso_nuevo(numero: int, nombre: str, que_es: str, fase: str, siguiente: str) -> Tarjeta:
@@ -326,19 +358,6 @@ def respuesta(pregunta: str, respuesta_texto: str) -> Tarjeta:
 
 
 def enviar(tarjeta: Tarjeta, chat_id: Optional[str] = None) -> Optional[dict[str, Any]]:
-    _limpiar_antiguos(_leer_estado())
-    estado = _leer_estado()
-    h = _hash_texto(tarjeta.texto)
-    if h in estado.hash_enviados:
-        return None
-    if _es_no_solicitado(tarjeta):
-        if estado.no_solicitados_hoy >= MAX_NO_SOLICITADOS_DIA:
-            _registrar_tecnico(f"Techo de {MAX_NO_SOLICITADOS_DIA} mensajes no solicitados: {tarjeta.texto[:100]}")
-            return None
-        estado.no_solicitados_hoy += 1
-    estado.hash_enviados[h] = time.time()
-    _guardar_estado(estado)
-
     destino = chat_id or CHAT
     if getattr(tarjeta, "destino", None) == "tecnico":
         destino = chat_tecnico()
@@ -356,7 +375,22 @@ def enviar(tarjeta: Tarjeta, chat_id: Optional[str] = None) -> Optional[dict[str
     if tarjeta.inline_keyboard:
         payload["reply_markup"] = json.dumps({"inline_keyboard": tarjeta.inline_keyboard})
 
-    r = tg("sendMessage", payload)
+    h = _hash_texto(tarjeta.texto)
+    with _candado():
+        estado = _leer_estado()
+        _limpiar_antiguos(estado)
+        if h in estado.hash_enviados:
+            return None
+        if _es_no_solicitado(tarjeta):
+            if estado.no_solicitados_hoy >= MAX_NO_SOLICITADOS_DIA:
+                _registrar_tecnico(f"Techo de {MAX_NO_SOLICITADOS_DIA} mensajes no solicitados: {tarjeta.texto[:100]}")
+                return None
+            estado.no_solicitados_hoy += 1
+        r = tg("sendMessage", payload)
+        # La huella y el contador solo se guardan si Telegram aceptó: un fallo se puede reintentar.
+        if r.get("ok"):
+            estado.hash_enviados[h] = time.time()
+            _guardar_estado(estado)
     if r.get("ok"):
         if getattr(tarjeta, "destino", None) != "tecnico":
             msg_id = r.get("result", {}).get("message_id")
@@ -425,7 +459,7 @@ def aviso_tecnico(texto: str, titulo: str = "Aviso técnico") -> Optional[dict[s
     """
     limpio = html.escape(" ".join(str(texto or "").split()))
     tarjeta = Tarjeta(
-        texto=f"🔧 <b>{html.escape(titulo)}</b>\n{limpio}"[: LIMITE_TEXTO],
+        texto=_cortar(f"🔧 <b>{html.escape(titulo)}</b>\n{limpio}", LIMITE_TEXTO),
         destino="tecnico",
     )
     try:

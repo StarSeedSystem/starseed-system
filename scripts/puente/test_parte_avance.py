@@ -188,5 +188,65 @@ class MCPNotasProduccion(unittest.TestCase):
             self.assertEqual(notas[-1]["texto"], "nota 14")
 
 
+class Numeros1224(unittest.TestCase):
+    def test_mismo_proyecto_por_numero(self):
+        for otro in ("#3", "#03", "03", "#03 · lo que sea", "#03 «Una solución»"):
+            self.assertTrue(PA.mismo_proyecto("#03", otro), otro)
+        for otro in ("#30", "#13", "#12 · Explicador", "Avatar Aurora", "3 pilares", None):
+            self.assertFalse(PA.mismo_proyecto("#03", otro), otro)
+        self.assertTrue(PA.mismo_proyecto("Avatar Aurora", "Avatar Aurora"))
+
+    def test_proyecto_del_mensaje(self):
+        for texto, espera in (("#03 04: elijo B", ("#03", "04")), ("03 04: elijo B", ("#03", "04")),
+                              ("#3: nota: x", ("#03", "")), ("para el #12 nota: x", ("#12", "")),
+                              ("#3 y #12 nota: x", ("", "")), ("#3 al #5: nota: x", ("", "")), ("10: nota: x", ("", "")),
+                              ("nota: el azul #007FFF", ("", ""))):
+            self.assertEqual(PA.proyecto_de_mensaje(texto), espera, texto)
+
+
+class Publicar1224(unittest.TestCase):
+    def _publicar(self, **cambios):
+        vistos = []
+        with tempfile.TemporaryDirectory() as d:
+            libro = os.path.join(d, "n.jsonl")
+            r = PA.publicar(dict(P, **cambios), libro=libro,
+                            publicar_fn=lambda t, a, de="", contexto=None: vistos.append((t, a)) or {"ok": True})
+            return r, vistos[0], PA.notas(libro=libro)[-1]
+
+    def test_los_enlaces_sobreviven_al_saneador_del_canal(self):
+        from sincronizador_direccion import _sanear_archivos_adjuntos
+        bib, drv = "https://starseed.example/library?tab=personal&ruta=x", "https://drive.google.com/drive/folders/abc"
+        _, (texto, adjuntos), _ = self._publicar(ubicaciones=[
+            {"medio": "Drive", "que": "capa", "enlace": bib}, {"medio": "Google Drive", "que": "copia", "enlace": drv},
+            {"medio": "Biblioteca (Maggabox)", "que": "rel", "enlace": "/library?tab=personal"}])
+        limpios = _sanear_archivos_adjuntos(adjuntos)
+        self.assertEqual([(x.get("url_biblioteca"), x.get("url_drive")) for x in limpios],
+                         [(bib, None), (None, drv), ("/library?tab=personal", None)])
+        self.assertIn("• Biblioteca: " + bib, texto)
+        self.assertIn("• Drive: " + drv, texto)
+
+    def test_un_medio_que_no_es_drive_no_se_rotula_drive(self):
+        self.assertIn("• Mac: ~/taller", PA.texto_parte(P))
+
+    def test_el_parte_largo_se_recorta_por_lineas_enteras(self):
+        datos = ["dato %02d %s" % (i, "d" * 90) for i in range(40)]
+        r, (texto, _), nota = self._publicar(que_es="q" * 700, contexto="c" * 5000, datos_tecnicos=datos)
+        self.assertLessEqual(len(texto), 1500)
+        self.assertEqual(r["texto"], texto)
+        completas = set(PA.texto_parte(dict(P, que_es="q" * 700, contexto="c" * 5000, datos_tecnicos=datos)).split("\n"))
+        self.assertEqual([x for x in texto.split("\n") if x not in completas], [PA.AVISO_RECORTE])
+        for trozo in ("#03", "/library?tab=personal&ruta=x", "• A) uno", "responde aquí", "q" * 700):
+            self.assertIn(trozo, texto)
+        for trozo in ("q" * 700, "Propósito: p", "dato 00", "Contexto: ccc"):
+            self.assertIn(trozo, nota["texto"])
+        self.assertLess(len(nota["texto"]), 4000)
+
+    def test_el_parte_corto_no_avisa_y_el_libro_guarda_el_detalle(self):
+        _, (texto, _), nota = self._publicar()
+        self.assertNotIn(PA.AVISO_RECORTE, texto)
+        self.assertEqual(nota["texto"], "Previz · elegir\nQué es: q\nPropósito: p\nDatos técnicos: Blender 5.2\n"
+                                        "Contexto: c\nNotas: n")
+
+
 if __name__ == "__main__":
     unittest.main()

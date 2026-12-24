@@ -61,7 +61,7 @@ import style_frames as SF
 try:  # ARS1205: arsenal audiovisual (lemo-opuscar, manim, pixelfx, librosa, ShotCraft, Blender MCP, RVM, ACE-Step…)
     from arsenal_audiovisual import texto_para_etapa as arsenal_para_etapa
 except Exception:  # el director nunca se cae por el arsenal
-    def arsenal_para_etapa(etapa, limite=900):
+    def arsenal_para_etapa(etapa, limite=1800):
         return ""
 
 try:  # EQC1205: equipo Claude de producción (directores Opus/Fable, producción Sonnet, apoyo Haiku)
@@ -980,9 +980,12 @@ def bloque_contexto(ctx, etapa, paso):
     return ("## Contexto StarSeed (identidad, sistema de diseño, OS y públicos)\n" + "\n\n".join(partes)) if partes else ""
 
 
-def ajustar(cabecera, piezas, tarea_txt, limite=LIMITE_PROMPT):
-    """Monta el prompt sin cortar NUNCA la tarea ni la cabecera: si no cabe, recorta la pieza más larga. PURA."""
+def ajustar(cabecera, piezas, tarea_txt, limite=LIMITE_PROMPT, fija=""):
+    """Monta el prompt sin cortar NUNCA la tarea, la cabecera ni `fija` (las notas de dirección): si no cabe, recorta la
+    pieza más larga. PURA."""
     piezas = [p for p in piezas if p]
+    if fija:
+        cabecera += "\n\n" + fija
     fijo = len(cabecera) + len(tarea_txt) + 40
     while piezas and fijo + sum(len(p) + 2 for p in piezas) > limite:
         k = max(range(len(piezas)), key=lambda j: len(piezas[j]))
@@ -1093,6 +1096,20 @@ def web_espera(plan, etapa, paso, ahora=None):
     return (ahora or time.time()) < float(plan.get("web_hasta") or 0)
 
 
+def bloque_notas(n, nombre):
+    """Las notas del libro que mandan en el proyecto, como pieza propia del contexto; "" si no hay o no se pueden leer."""
+    try:
+        notas = PA.notas_para_prompt("#%02d" % n if n else nombre, nombre)
+    except Exception as e:  # noqa: BLE001 — si falla la lectura no corta el prompt
+        log("notas prompt:", str(e)[:120])
+        return ""
+    if not notas:
+        return ""
+    return "## Últimas notas de dirección del proyecto (lo que decide Maggasukha manda sobre todo lo demás)" + "".join(
+        "\n### %s · %s · %s · %s\n%s" % (x.get("t") or x.get("fecha") or "", x.get("proyecto", ""), x.get("paso", ""),
+                                        x.get("tipo", ""), PA.acotar(x.get("texto") or x.get("nota") or "", 500)) for x in notas)
+
+
 def prompt(plan, n, nombre, etapa, paso, nb_txt, ctx=None):
     pid = plan["id"]
     lista = etapas_del_plan(plan, n)
@@ -1119,23 +1136,6 @@ def prompt(plan, n, nombre, etapa, paso, nb_txt, ctx=None):
     k = lista.index(etapa)
     previa = texto_de(resultado(pid, n, lista[k - 1], pasos(lista[k - 1])[-1])) if k > 0 else ""
     contexto = ficha(n, 3800) if n else ("Pedido literal de Maggasukha:\n" + plan.get("texto", "")[:3800])
-
-    # Últimas 8 notas del proyecto para inyectar en el prompt
-    try:
-        todas_las_notas = PA.notas(proyecto=nombre if isinstance(nombre, str) and not str(nombre).startswith("#") else None)
-        ultimas_notas = todas_las_notas[-8:] if todas_las_notas else []
-        if ultimas_notas:
-            notas_contexto = "\n## Últimas notas de dirección del proyecto\n"
-            for nota in ultimas_notas:
-                t = nota.get("t", "")
-                p = nota.get("proyecto", "")
-                pas = nota.get("paso", "")
-                tip = nota.get("tipo", "")
-                tx = nota.get("texto", "")
-                notas_contexto += f"\n### {t} · {p} · {pas} · {tip}\n{tx[:500]}"
-            contexto += notas_contexto
-    except Exception as e:  # noqa: BLE001 — si falla la lectura no corta el prompt
-        log("notas prompt:", str(e)[:120])
     marca = bloque_contexto(ctx, etapa, paso)
     heredado = piezas_de_base(plan, n, etapa, paso)
 
@@ -1200,7 +1200,7 @@ def prompt(plan, n, nombre, etapa, paso, nb_txt, ctx=None):
                      "con la identidad StarSeed (filosofía, Matriz, marca Trinity)? ¿Viabilidad real con Blender local, HyperFrames, "
                      "FFmpeg, sin inventar? ¿Gancho y claridad para cada público? Devuelve «Verificación de dirección»: "
                      "APROBADA / CON OBSERVACIONES / REQUIERE CAMBIOS, con lista concreta. NO rehagas la etapa.")
-    return ajustar("\n".join(cab), piezas, tarea_txt)
+    return ajustar("\n".join(cab), piezas, tarea_txt, fija=bloque_notas(n, nombre))
 
 
 def notas_de_critica(texto):
@@ -1695,6 +1695,18 @@ def leer_buzon_a1():
     return regs
 
 
+def anotar_del_buzon(reg, libro=None):
+    """Si el mensaje del buzón trae una elección, nota u observación, la anota UNA vez en el libro, con el proyecto del texto
+    o, si no lo dice, el del registro (solo si es un único caso). Devuelve el tipo anotado o None."""
+    texto = reg.get("texto") or reg.get("contenido") or ""
+    casos = (reg.get("analisis") or {}).get("casos") or []
+    base = reg.get("proyecto") or ("#%02d" % casos[0] if len(casos) == 1 else None)
+    tipo, dicho, _ = PA.anotar_desde_mensaje(texto, base, libro=libro)
+    if tipo:
+        log("buzon_anotado", reg.get("id"), "tipo", tipo, "texto", str(dicho)[:80])
+    return tipo
+
+
 def orquestadores():
     import suenos as S
     return S.orquestadores_vivos()
@@ -1920,14 +1932,7 @@ def pasada():
                 log("plan nuevo", plan["id"], "casos", plan["casos"], "etapas", plan["etapas"], "← buzón", reg.get("id"))
             else:
                 log("pedido ya cubierto por un plan activo", reg.get("id"))
-            # Captura automática: detectar patrones de elección/observación en mensajes del buzón
-            reg_texto = reg.get("texto") or reg.get("contenido") or ""
-            if reg_texto:
-                pa_tipo, pa_texto, pa_eleccion = PA.anotar_desde_mensaje(reg_texto, reg.get("proyecto") or "desconocido")
-                if pa_tipo:
-                    PA.anotar(reg.get("proyecto") or "desconocido", "", pa_tipo, pa_texto, autor="direccion",
-                              libro=st.get("libro"))
-                    log("buzon_anotado", reg.get("id"), "tipo", pa_tipo, "texto", str(pa_texto)[:80])
+            anotar_del_buzon(reg, libro=st.get("libro"))
     except Exception as e:  # noqa: BLE001 — sin A1, se sigue con lo que hay
         log("buzón no disponible:", str(e)[:160])
     # 2. Pasos listos → enjambre

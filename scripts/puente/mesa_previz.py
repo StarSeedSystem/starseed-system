@@ -20,14 +20,14 @@ import time
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
 import equipo_claude as Q  # noqa: E402
+import arsenal_audiovisual as ARS  # noqa: E402
 
 CACHE = os.path.expanduser("~/.starseed/produccion/taller/cache/polyhaven")
 
 
 def _llamar_con_relevo_para_verificacion(agente, pedido, **kw):
-    """Wrapper para verificación visual: releva solo a motores que leen imágenes (Opus, etc.)."""
-    # Por ahora usa llamar_con_relevo estándar; en el futuro filtrar motores con capacidad de visión
-    return Q.llamar_con_relevo(agente, pedido, **kw)
+    """Verificación visual: solo Claude abre las imágenes de la carpeta. Si no puede, el panel queda en revisión."""
+    return Q.llamar_con_relevo(agente, pedido, solo_claude=True, **kw)
 
 
 def log(d, texto):
@@ -46,13 +46,14 @@ def pedido_direccion(spec, veredicto, nota_direccion):
     return ("Eres la dirección de fotografía de este panel de previz (proyecto #03 «Una solución para la paz :)», etapa 04). "
             "Escribe el BRIEF DE CORRECCIÓN para el TD de Blender.\n\nFICHA DEL PANEL:\n%s\n\nVEREDICTO DE LA VERIFICACIÓN VISUAL "
             "DE LA VERSIÓN ANTERIOR:\n%s\n\nNOTA DE LA DIRECCIÓN PRINCIPAL:\n%s\n\nRECURSOS REALES DISPONIBLES EN CACHÉ (Poly Haven, "
-            "CC0; no hay red, solo estos): %s\n\nResponde SOLO con JSON: {\"intencion\": \"qué cuenta el plano y qué debe sentir el "
+            "CC0; no hay red, solo estos): %s\n\n%s\n\nEVITA LO GENÉRICO; la verificación rechaza con dos de estas señales:\n%s\n\nResponde SOLO con JSON: {\"intencion\": \"qué cuenta el plano y qué debe sentir el "
             "público\", \"lugar\": \"dónde ocurre, coherente\", \"luz\": {\"hdri\": \"slug de la lista\", \"kelvin\": n, "
             "\"descripcion\": \"dirección del sol o de la fuente, sombras, contraste\"}, \"composicion\": [\"primer término\", "
             "\"término medio\", \"fondo\", \"punto de interés\"], \"cambios\": [\"cambio concreto y ejecutable en Blender\", ..], "
             "\"prohibido\": [..], \"criterios_aceptacion\": [\"comprobable mirando el fotograma\", ..]}"
             % (json.dumps(spec, ensure_ascii=False), json.dumps(veredicto or {}, ensure_ascii=False)[:1800], nota_direccion or "—",
-               json.dumps(disponibles(), ensure_ascii=False)))
+               json.dumps(disponibles(), ensure_ascii=False), ARS.texto_para_etapa("04"),
+               "\n".join("- " + s for s in Q.SENALES_GENERICO)))
 
 
 def pedido_td(panel, trabajo, brief, correcciones):
@@ -76,11 +77,15 @@ def pedido_td(panel, trabajo, brief, correcciones):
                if correcciones else "", panel, panel, orden, panel, panel))
 
 
-def fotograma(trabajo, panel, declarado=None):
+def fotograma(trabajo, panel, declarado=None, desde=None):
+    """El PNG clave del panel. Con `desde`, solo vale uno escrito después: un render de otra vuelta no se da por nuevo."""
+    raiz = os.path.realpath(trabajo) + os.sep
     cands = [os.path.join(trabajo, declarado)] if declarado else []
+    cands = [c for c in cands if os.path.realpath(c).startswith(raiz)]
     cands += sorted(glob.glob(os.path.join(trabajo, "salida", panel, "**", "*16x9*key*.png"), recursive=True))
     cands += sorted(glob.glob(os.path.join(trabajo, "salida", panel, "**", "*.png"), recursive=True), key=os.path.getmtime, reverse=True)
-    return next((c for c in cands if c and os.path.isfile(c)), None)
+    # 2 s de margen: hay discos que redondean la hora de escritura
+    return next((c for c in cands if os.path.isfile(c) and (desde is None or os.path.getmtime(c) >= desde - 2)), None)
 
 
 def mesa(etapa_dir, paneles, iteraciones=2, notas=None, llamar=Q.llamar_con_relevo, verificar=Q.verificar_visual, motor_repo=None):
@@ -122,10 +127,13 @@ def mesa(etapa_dir, paneles, iteraciones=2, notas=None, llamar=Q.llamar_con_rele
         correcciones, ficha = [], {"aprobado": False, "iteraciones": 0}
         for i in range(1, iteraciones + 1):
             log(trabajo, "%s · TD de Blender (vuelta %d)" % (panel, i))
-            td = llamar("previz-blender", pedido_td(panel, trabajo, brief, correcciones), cwd=trabajo, timeout=1500)
+            inicio = time.time()
+            td = llamar("previz-blender", pedido_td(panel, trabajo, brief, correcciones), cwd=trabajo, timeout=1500,
+                        solo_claude=True)
             ficha.update(iteraciones=i, td_segundos=td.get("segundos"), td_error=td.get("error"))
-            png = fotograma(trabajo, panel, (td.get("json") or {}).get("fotograma") if isinstance(td.get("json"), dict) else None)
+            png = fotograma(trabajo, panel, (td.get("json") or {}).get("fotograma") if isinstance(td.get("json"), dict) else None, inicio)
             if not png:
+                ficha["aprobado"] = False
                 ficha["error"] = "el TD no dejó fotograma (%s)" % (td.get("error") or "sin PNG")
                 log(trabajo, "%s · %s" % (panel, ficha["error"]))
                 break
@@ -134,12 +142,17 @@ def mesa(etapa_dir, paneles, iteraciones=2, notas=None, llamar=Q.llamar_con_rele
             kwargs_ver = {}
             if verificar is Q.verificar_visual:
                 kwargs_ver["llamar_fn"] = _llamar_con_relevo_para_verificacion
+                # continuidad: el último panel aprobado antes de este, si lo hay
+                previo = [p for p in sorted(estado["paneles"]) if p < panel and estado["paneles"][p].get("aprobado")
+                          and estado["paneles"][p].get("fotograma")]
+                kwargs_ver["referencias"] = [os.path.join(trabajo, estado["paneles"][previo[-1]]["fotograma"])] if previo else []
             ver = verificar(os.path.dirname(png), [{"archivo": os.path.basename(png), "titulo": spec.get("titulo"),
                                                      "criterios": "fase %s · %s. %s" % (spec.get("fase"), brief.get("intencion"), criterios)}],
                             contexto="Proyecto #03 · 04 Bocetos v2.3 · panel %s rehecho (vuelta %d)." % (panel, i),
                             **kwargs_ver)
-            pieza = (ver.get("piezas") or [{}])[0]
-            ficha.update(fotograma=os.path.relpath(png, trabajo), aprobado=bool(pieza.get("aprobado")), nota=pieza.get("nota"),
+            pieza = Q.veredicto_firme(next((p for p in ver.get("piezas") or []
+                                            if os.path.basename(str(p.get("archivo") or "")) == os.path.basename(png)), {}))
+            ficha.update(fotograma=os.path.relpath(png, trabajo), aprobado=bool(ver.get("ok")) and pieza["aprobado"], nota=pieza.get("nota"),
                          se_ve=pieza.get("se_ve"), motivos=pieza.get("motivos"), verificado_por=ver.get("verificado_por"),
                          error=ver.get("error"))
             log(trabajo, "%s · veredicto: %s (nota %s)" % (panel, "APROBADO" if ficha["aprobado"] else "rechazado", pieza.get("nota")))

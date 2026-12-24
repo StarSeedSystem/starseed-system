@@ -19,6 +19,7 @@ import os
 import sys
 import time
 import re
+from urllib.parse import urlparse
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(AQUI))
@@ -26,9 +27,11 @@ LIBRO = os.environ.get("STARSEED_NOTAS_DISENO") or os.path.join(REPO, "starseed_
 TIPOS = ("decision", "eleccion", "opciones", "observacion", "detalle", "pendiente", "parte")
 ESTADOS = {"aprobado": "✅ Aprobado y entregado", "revision": "🟡 En revisión (aún no es material de producción)",
            "proceso": "🛠 En proceso", "elegir": "🔀 Opciones para elegir"}
+LIMITE_MENSAJE = 1500  # un parte más largo no se lee en el chat
+AVISO_RECORTE = "✂️ Resumido para el chat: el detalle queda en el libro de notas."
 
 
-def anotar(proyecto, paso, tipo, texto, autor="direccion", opciones=None, eleccion=None, libro=None, ahora=None):
+def anotar(proyecto, paso, tipo, texto, autor="direccion", opciones=None, eleccion=None, libro=None, ahora=None, ubicaciones=None):
     """Añade una nota al libro. `tipo` ∈ TIPOS. Devuelve el registro."""
     if tipo not in TIPOS:
         raise ValueError("tipo de nota desconocido: %s" % tipo)
@@ -38,6 +41,8 @@ def anotar(proyecto, paso, tipo, texto, autor="direccion", opciones=None, elecci
         reg["opciones"] = opciones
     if eleccion:
         reg["eleccion"] = eleccion
+    if ubicaciones:
+        reg["ubicaciones"] = ubicaciones
     ruta = libro or LIBRO
     os.makedirs(os.path.dirname(ruta), exist_ok=True)
     with open(ruta, "a", encoding="utf-8") as f:
@@ -45,7 +50,20 @@ def anotar(proyecto, paso, tipo, texto, autor="direccion", opciones=None, elecci
     return reg
 
 
+def numero_caso(proyecto):
+    """PURA. Número de caso de «#03», «#3», «3» o «#03 · lo que sea»; None si no lleva número."""
+    m = re.match(r"^\s*(?:#\s*(\d{1,3})\b|(\d{1,3})\s*$)", str(proyecto or ""))
+    return int(m.group(1) or m.group(2)) if m else None
+
+
+def mismo_proyecto(a, b):
+    """PURA. Con número de caso en alguno, manda el número; si no, el nombre exacto."""
+    na, nb = numero_caso(a), numero_caso(b)
+    return str(a) == str(b) if na is None and nb is None else na == nb
+
+
 def notas(proyecto=None, paso=None, n=40, libro=None):
+    """Últimas `n` notas del libro, por proyecto (número de caso o nombre exacto) y paso."""
     out = []
     try:
         for linea in open(libro or LIBRO, encoding="utf-8"):
@@ -53,54 +71,103 @@ def notas(proyecto=None, paso=None, n=40, libro=None):
                 d = json.loads(linea)
             except ValueError:
                 continue
-            if (proyecto is None or d.get("proyecto") == str(proyecto)) and (paso is None or d.get("paso") == str(paso)):
+            if (proyecto is None or mismo_proyecto(d.get("proyecto"), proyecto)) and (paso is None or d.get("paso") == str(paso)):
                 out.append(d)
     except OSError:
         pass
     return out[-n:]
 
 
-def _agrupar_ubicaciones(ubicaciones):
-    """Agrupar ubicaciones por medio (Biblioteca o Drive)."""
-    bibliotecas = []
-    drives = []
-    for u in ubicaciones or []:
-        medio = u.get("medio", "")
-        enlace = u.get("enlace", "")
-        if medio.startswith("biblioteca") or enlace.startswith("/library?"):
-            bibliotecas.append(u)
-        else:
-            drives.append(u)
-    return bibliotecas, drives
+def _medio(u):
+    """PURA. «Biblioteca», «Drive» o el medio declarado. Manda el enlace (también https://…/library?); luego, el medio."""
+    enlace, medio = str(u.get("enlace") or ""), str(u.get("medio") or "")
+    url = urlparse(enlace)
+    if url.path.rstrip("/") == "/library" or (not url.hostname and medio.lower().startswith("biblioteca")):
+        return "Biblioteca"
+    if (url.hostname or "") in ("drive.google.com", "docs.google.com") or "drive" in medio.lower():
+        return "Drive"
+    return "Biblioteca" if medio.lower().startswith("biblioteca") else (medio or "Otro")
 
 
-def texto_parte(p):
+def adjunto_de(u):
+    """PURA. El adjunto de una ubicación, con el enlace en el campo que conserva el saneador del canal."""
+    campo = {"Biblioteca": "url_biblioteca", "Drive": "url_drive"}.get(_medio(u), "url_visor")
+    return {"nombre": u.get("que") or u.get("medio") or "enlace", campo: u["enlace"], "tipo": u.get("tipo") or "carpeta"}
+
+
+def texto_parte(p, tope=None):
     """El mensaje del parte. PURA. Campos: proyecto, paso, parte, estado, que_es, contexto, proposito, datos_tecnicos[],
-    ubicaciones[{medio, enlace, que}], opciones[{id, nombre, que}], como_responder."""
-    lineas = ["📦 %s · %s%s" % (p["proyecto"], p.get("paso") or "", (" · " + p["parte"]) if p.get("parte") else ""),
-              ESTADOS.get(p.get("estado") or "proceso", p.get("estado") or "")]
-    for etiqueta, clave in (("Qué es", "que_es"), ("Contexto", "contexto"), ("Para qué se usa", "proposito")):
+    ubicaciones[{medio, enlace, que}], opciones[{id, nombre, que}], como_responder.
+    Con `tope`, si no cabe quita líneas enteras (nunca parte una) y lo avisa; el detalle queda en el libro de notas."""
+    lineas = []  # (prioridad: 0 siempre va, título de su sección, texto)
+
+    def seccion(prioridad, titulo, textos):
+        lineas.extend((prioridad, titulo, t) for t in textos)
+
+    seccion(0, "", ["📦 %s · %s%s" % (p["proyecto"], p.get("paso") or "", (" · " + p["parte"]) if p.get("parte") else ""),
+                    ESTADOS.get(p.get("estado") or "proceso", p.get("estado") or "")])
+    for prioridad, etiqueta, clave in ((3, "Qué es", "que_es"), (5, "Contexto", "contexto"), (4, "Para qué se usa", "proposito")):
         if p.get(clave):
-            lineas.append("%s: %s" % (etiqueta, p[clave]))
-    if p.get("datos_tecnicos"):
-        lineas.append("Datos técnicos:")
-        lineas += ["• " + d for d in p["datos_tecnicos"]]
-    if p.get("ubicaciones"):
-        bibliotecas, drives = _agrupar_ubicaciones(p["ubicaciones"])
-        lineas.append("Dónde está:")
-        if bibliotecas:
-            lineas += ["• Biblioteca: %s" % ", ".join(u.get("enlace", "") for u in bibliotecas)]
-        if drives:
-            lineas += ["• Drive: %s" % ", ".join(u.get("enlace", "") for u in drives)]
-    if p.get("opciones"):
-        lineas.append("Opciones:")
-        lineas += ["• %s) %s — %s" % (o["id"], o["nombre"], o["que"]) for o in p["opciones"]]
-    if p.get("notas"):
-        lineas.append("Notas de dirección:")
-        lineas += ["• " + x for x in p["notas"]]
-    lineas.append(p.get("como_responder") or "Para elegir, corregir o anotar, responde aquí: «%s %s: …»."
-                  % (p["proyecto"].split(" ")[0], (p.get("paso") or "").split(" ")[0]))
+            seccion(prioridad, "", ["%s: %s" % (etiqueta, p[clave])])
+    seccion(6, "Datos técnicos:", ["• %s" % d for d in p.get("datos_tecnicos") or []])
+    # Un enlace por línea: al recortar se quitan enlaces enteros, no la lista.
+    seccion(1, "Dónde está:", ["• %s: %s" % (_medio(u), u.get("enlace", ""))
+                               for u in sorted(p.get("ubicaciones") or [], key=lambda u: ("Biblioteca", "Drive").index(_medio(u))
+                                               if _medio(u) in ("Biblioteca", "Drive") else 2)])
+    seccion(2, "Opciones:", ["• %s) %s — %s" % (o["id"], o["nombre"], o["que"]) for o in p.get("opciones") or []])
+    seccion(7, "Notas de dirección:", ["• %s" % x for x in p.get("notas") or []])
+    final = p.get("como_responder") or "Para elegir, corregir o anotar, responde aquí: «%s %s: …»." % (
+        p["proyecto"].split(" ")[0], (p.get("paso") or "").split(" ")[0])
+
+    def montar(van, aviso=""):
+        salida, titulo = [], ""
+        for i in sorted(van):
+            if lineas[i][1] and lineas[i][1] != titulo:
+                salida.append(lineas[i][1])
+            titulo = lineas[i][1]
+            salida.append(lineas[i][2])
+        return "\n".join(salida + ([aviso] if aviso else []) + [final])
+
+    completo = montar(range(len(lineas)))
+    if not tope or len(completo) <= tope:
+        return completo
+    van = [i for i, x in enumerate(lineas) if x[0] == 0]
+    for i in sorted((i for i, x in enumerate(lineas) if x[0]), key=lambda i: (lineas[i][0], i)):
+        if len(montar(van + [i], AVISO_RECORTE)) <= tope:
+            van.append(i)
+    return montar(van, AVISO_RECORTE)
+
+
+def acotar(texto, tope):
+    t = str(texto).strip()
+    return t if len(t) <= tope else t[:tope - 1].rstrip() + "…"
+
+
+def nota_del_parte(p):
+    """PURA. Lo que guarda el libro de un parte: parte · estado, qué es, propósito, datos técnicos, contexto y notas, acotados."""
+    lineas = ["%s · %s" % (p.get("parte") or p.get("paso") or "", p.get("estado") or "")]
+    for etiqueta, valor, tope in (("Qué es", p.get("que_es"), 800), ("Propósito", p.get("proposito"), 500),
+                                  ("Datos técnicos", "; ".join(str(d) for d in p.get("datos_tecnicos") or []), 1000),
+                                  ("Contexto", p.get("contexto"), 500),
+                                  ("Notas", "; ".join(str(x) for x in p.get("notas") or []), 500)):
+        if valor:
+            lineas.append("%s: %s" % (etiqueta, acotar(valor, tope)))
     return "\n".join(lineas)
+
+
+def notas_para_prompt(proyecto, nombre=None, n=8, libro=None):
+    """Las `n` notas que debe ver quien produce: primero lo decidido o dicho por Maggasukha y, si sobra sitio, lo último de
+    lo demás (los partes automáticos no desplazan una decisión). En orden del libro; `nombre` suma las anotadas por nombre."""
+    todas = [d for d in notas(n=100000, libro=libro)
+             if mismo_proyecto(d.get("proyecto"), proyecto) or (nombre and d.get("proyecto") == nombre)]
+
+    def manda(d):
+        autor = str(d.get("autor") or "").lower()
+        return d.get("tipo") in ("decision", "eleccion", "correccion") or "maggasukha" in autor or autor == "direccion"
+    van = [i for i, d in enumerate(todas) if manda(d)][-n:]
+    if len(van) < n:
+        van += [i for i, d in enumerate(todas) if not manda(d)][len(van) - n:]
+    return [todas[i] for i in sorted(van)]
 
 
 def publicar(p, publicar_fn=None, libro=None, de="claude/direccion-principal", espejar_fn=None):
@@ -130,9 +197,9 @@ def publicar(p, publicar_fn=None, libro=None, de="claude/direccion-principal", e
             espejar_fn = None
     if espejar_fn:
         p = espejar_fn(p)
-    texto = texto_parte(p)
-    adjuntos = [{"nombre": (u.get("que") or u["medio"]), "url": u["enlace"], "tipo": u.get("tipo") or "carpeta"}
-                for u in p.get("ubicaciones") or [] if str(u.get("enlace", "")).startswith(("/", "http"))]
+    texto = texto_parte(p, tope=LIMITE_MENSAJE)
+    adjuntos = [adjunto_de(u) for u in p.get("ubicaciones") or []
+                if str(u.get("enlace", "")).startswith(("/", "http"))]
     contexto = {"proyecto": p["proyecto"], "paso": p.get("paso"), "parte": p.get("parte"), "estado": p.get("estado"),
                 "que_es": p.get("que_es"), "contexto": p.get("contexto"), "proposito": p.get("proposito"),
                 "datos_tecnicos": p.get("datos_tecnicos", [])}
@@ -144,8 +211,8 @@ def publicar(p, publicar_fn=None, libro=None, de="claude/direccion-principal", e
         r = publicar_fn(texto, adjuntos, de=de, contexto=contexto)
     except Exception:  # un adjunto con forma inesperada nunca impide el parte: los enlaces ya van en el texto
         r = publicar_fn(texto, [], de=de, contexto=contexto)
-    anotar(p["proyecto"], p.get("paso"), "parte", "%s · %s" % (p.get("parte") or p.get("paso") or "", p.get("estado") or ""),
-           autor=de, opciones=p.get("opciones"), libro=libro)
+    anotar(p["proyecto"], p.get("paso"), "parte", nota_del_parte(p),
+           autor=de, opciones=p.get("opciones"), libro=libro, ubicaciones=p.get("ubicaciones"))
     return {"ok": bool((r or {}).get("ok", True)), "id": (r or {}).get("id"), "texto": texto}
 
 
@@ -167,16 +234,28 @@ def detectar_tipo_mensaje(texto):
         return "eleccion", patron_eleccion.group(1).strip()
     
     # Patrón: "... nota: ..."
-    patron_nota = re.search(r'nota:\s*(.+)$', texto_limpio, re.IGNORECASE)
+    patron_nota = re.search(r'nota:\s*(.+)$', texto_limpio, re.IGNORECASE | re.DOTALL)
     if patron_nota:
         return "detalle", patron_nota.group(1).strip()
     
     # Patrón: "... observación: ..." o "... observacion: ..."
-    patron_obs = re.search(r'observaci[oó]n:\s*(.+)$', texto_limpio, re.IGNORECASE)
+    patron_obs = re.search(r'observaci[oó]n:\s*(.+)$', texto_limpio, re.IGNORECASE | re.DOTALL)
     if patron_obs:
         return "observacion", patron_obs.group(1).strip()
     
     return None, None
+
+
+def proyecto_de_mensaje(texto):
+    """PURA. (proyecto «#NN», paso) de un mensaje: «#03 04: …», «03 04: …», «#3: …» o un único «#NN» en el texto. Si nombra
+    varios casos sin decir cuál, ("", ""): no se mezclan proyectos."""
+    t = str(texto or "")
+    m = re.match(r"^\s*(#\s*)?(\d{1,3})(?:\s+#?(\d{1,2})\b[^:\n]{0,40})?\s*:", t)
+    if m and (m.group(1) or m.group(3)):
+        return "#%02d" % int(m.group(2)), m.group(3) or ""
+    casos = {int(x) for x in re.findall(r"#\s*(\d{1,3})\b", t)}
+    casos = {c for c in casos if 0 < c <= 200}
+    return ("#%02d" % casos.pop() if len(casos) == 1 else ""), ""
 
 
 def anotar_desde_mensaje(texto, proyecto_base=None, autor="direccion", libro=None):
@@ -188,8 +267,8 @@ def anotar_desde_mensaje(texto, proyecto_base=None, autor="direccion", libro=Non
     if tipo is None:
         return None, None, None
     
-    proyecto = proyecto_base or "desconocido"
-    paso = ""
+    proyecto, paso = proyecto_de_mensaje(texto)
+    proyecto = proyecto or proyecto_base or "desconocido"
     
     reg = {"t": time.strftime("%Y-%m-%d %H:%M", time.localtime(time.time())),
            "proyecto": str(proyecto), "paso": str(paso), "tipo": tipo,

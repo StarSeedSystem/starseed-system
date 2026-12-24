@@ -31,9 +31,9 @@ def hash_comando(comando):
 
 def aprobar(propuesta, por, ahora=None, aprobada=True, motivo=""):
     """Guarda el sha256 del comando, quién aprueba y cuándo."""
-    return {"id": str(propuesta.get("id") or ""), "proyecto": propuesta.get("proyecto"),
+    return {"id": str(propuesta.get("id") or ""), "proyecto": propuesta.get("proyecto"), "tipo": propuesta.get("tipo"),
             "estado": "aprobada" if aprobada else "rechazada",
-            "sha256": hash_comando(propuesta.get("comando")), "por": str(por or "").strip(),
+            "sha256": hash_comando(propuesta.get("comando")), "creditos": _estimado(propuesta), "por": str(por or "").strip(),
             "cuando": (ahora or datetime.now(timezone.utc)).isoformat(), "motivo": str(motivo or "")}
 
 def rechazar(propuesta, por, ahora=None, motivo=""):
@@ -209,6 +209,26 @@ def _aprobacion(propuesta, aprobacion):
     if not aprobacion.get("por") or not aprobacion.get("cuando"): return False, "la aprobación no dice quién ni cuándo"
     if aprobacion.get("proyecto") != propuesta.get("proyecto"): return False, "el proyecto cambió desde la aprobación"
     if aprobacion.get("sha256") != hash_comando(propuesta.get("comando")): return False, "el comando cambió desde la aprobación (sha256 no coincide)"
+    try: tope = None if aprobacion.get("creditos") is None else float(aprobacion["creditos"])
+    except (TypeError, ValueError): return False, "la aprobación no dice cuántos créditos se aprobaron"
+    if tope is not None and _estimado(propuesta) > tope + 0.005:
+        return False, "el precio subió desde la aprobación (%.2f aprobados, %.2f ahora)" % (tope, _estimado(propuesta))
+    return True, ""
+
+def _ya_usada(pid, aprobacion, gastos):
+    """La aprobación cubre una generación: usada si hay un gasto suyo posterior (o sin fecha) a cuando se aprobó."""
+    desde = str((aprobacion or {}).get("cuando") or "")
+    return any(isinstance(g, dict) and str(g.get("id")) == str(pid)
+               and (not g.get("cuando") or str(g["cuando"]) >= desde) for g in gastos or [])
+
+def puede_pagar(propuesta, gastos, saldo, aprobacion=None):
+    """(pasa, motivo). PURA. Cada aprobación vale una vez, con un precio cotizado y saldo real suficiente."""
+    estimado = _estimado(propuesta)
+    if propuesta.get("tipo") != TIPO_GPU and _ya_usada(propuesta.get("id"), aprobacion, gastos):
+        return False, "la aprobación %s ya se usó; otra toma necesita otra aprobación" % propuesta.get("id")
+    if estimado <= 0: return False, "la propuesta no trae los créditos cotizados"
+    if saldo is None: return False, "Higgsfield no dice el saldo; sin saldo no se gasta"
+    if saldo < estimado: return False, "no alcanza el saldo: quedan %.2f créditos y cuesta %.2f" % (saldo, estimado)
     return True, ""
 
 def puede_ejecutar(propuesta, aprobacion, gastos, limite, limite_mes=None, ahora=None, usado_mes_real=None):
@@ -235,9 +255,15 @@ def _leer(base, nombre, defecto):
     except (OSError, ValueError): return defecto
 
 def _gastos(base):
+    """Línea a línea: una línea cortada no borra de la cuenta todo lo demás."""
+    lista = []
     try:
-        with open(os.path.join(base, "gasto.jsonl"), encoding="utf-8") as f: return [json.loads(l) for l in f if l.strip()]
-    except (OSError, ValueError): return []
+        with open(os.path.join(base, "gasto.jsonl"), encoding="utf-8") as f:
+            for linea in f:
+                try: lista.append(json.loads(linea))
+                except ValueError: continue
+    except OSError: pass
+    return lista
 
 def _limite(limites, proyecto):
     valor = (limites.get("proyectos") or limites).get(str(proyecto)) if isinstance(limites, dict) else None
@@ -339,7 +365,24 @@ def _transacciones_cli(lanzar=None):
     try: return _transacciones_de((lanzar or _lanzar)(["higgsfield", "account", "transactions", "--json"]))
     except (OSError, subprocess.SubprocessError, TypeError): return None
 
+_ABONOS = ("grant", "refund", "cashback", "top_up", "topup", "top-up", "renewal", "recarga", "devoluc", "abono", "bonus")
+
+def _es_cargo(tx, con_signo):
+    """Una recarga o una devolución no es gasto. Si la lista trae negativos, el signo lo dice."""
+    if con_signo:
+        valor = next((tx[c] for c in ("creditos", "credits", "amount", "credito") if tx.get(c) is not None), 0)
+        try: return float(valor) < 0
+        except (TypeError, ValueError): return False
+    texto = " ".join(str(tx.get(c) or "") for c in ("type", "kind", "action", "tipo", "display_name", "description")).lower()
+    return not any(a in texto for a in _ABONOS)
+
 def _gasto_real_mes(transacciones, ahora=None):
+    transacciones = [t for t in transacciones or [] if isinstance(t, dict)]
+    def negativo(t):
+        try: return any(float(t.get(c) or 0) < 0 for c in ("creditos", "credits", "amount", "credito"))
+        except (TypeError, ValueError): return False
+    con_signo = any(negativo(t) for t in transacciones)
+    transacciones = [t for t in transacciones if _es_cargo(t, con_signo)]
     mes = _mes((ahora or datetime.now(timezone.utc)).isoformat())
     return round(sum(_credito_tx(t) for t in transacciones or []
                      if isinstance(t, dict) and (not _fecha_tx(t) or _mes(_fecha_tx(t)) == mes)), 4)
@@ -397,6 +440,9 @@ def ejecutar(pid, *, propuestas=None, aprobaciones=None, gastos=None, limites=No
     okm, motivom, avisom = presupuesto_mes(gastos, _limite_mes(datos), estimado, momento, real)
     aviso = " · ".join(x for x in (aviso, avisom) if x)
     if not okm: return {"ok": False, "motivo": motivom, "aviso": aviso, "reintentado": False}
+    # el saldo se mira en la sesión viva, nunca en la copia de cuenta.json
+    okp, motivop = puede_pagar(propuesta, gastos, _saldo(datos_sesion), (aprobaciones or {}).get(str(pid)))
+    if not okp: return {"ok": False, "motivo": motivop, "aviso": aviso, "saldo": _saldo(datos_sesion), "reintentado": False}
     envio = dict(entorno or {})
     envio["HIGGSFIELD_APROBACION"] = str(pid)
     try:
