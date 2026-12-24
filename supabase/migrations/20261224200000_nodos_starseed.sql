@@ -84,6 +84,9 @@ create table if not exists public.semillas_compras (
   concepto text not null,
   semillas numeric(14,2) not null check (semillas > 0),
   usd numeric(12,2) not null check (usd >= 0),
+  divisa text,             -- si se pagó en otra divisa: cuál, cuánto y a qué cambio
+  importe numeric(18,4),
+  tipo_cambio numeric(18,8),
   simulada boolean not null,
   creada timestamptz not null default now(),
   unique (dueno, clave)
@@ -96,7 +99,7 @@ create table if not exists public.semillas_cambios (
   clave text not null,
   grano text not null,
   gramos numeric(14,2) not null check (gramos > 0),
-  por_100g numeric(14,4) not null,
+  por_100g numeric(18,8) not null,
   semillas numeric(14,2) not null check (semillas > 0),
   simulado boolean not null,
   creado timestamptz not null default now(),
