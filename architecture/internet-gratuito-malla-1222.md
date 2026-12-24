@@ -579,7 +579,7 @@ Son medias de tres turnos, con otra prueba usando el mismo Wi-Fi y turnos de 4,5
 cuánto gana la casa. En otra ronda, con la casa bajando solo 40 s, cayó a la mitad a los 12 s y volvió a subir hasta 3.125.
 La malla pesa más de lo que dice su límite porque la Maggabox recibe y reenvía por la misma antena.
 
-- El retraso de partida se mide de verdad. Con uno inventado de 20 ms, la primera ronda se quedó en 250 kb/s para siempre.
+- El retraso de partida se mide de verdad. Con uno inventado de 20 ms, la primera ronda no pasó de 500 kb/s.
 
 ### En las apps instaladas (22-12, versión 0.6.1-prueba.91)
 
