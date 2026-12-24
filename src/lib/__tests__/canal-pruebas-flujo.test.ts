@@ -17,6 +17,7 @@ import {
   ENDPOINT_OFICIAL,
   ENDPOINT_PRUEBAS,
   esDePrueba,
+  esDeVersion,
   esEntradaCli,
   manifiestoAndroid,
   manifiestoEscritorio,
@@ -28,6 +29,7 @@ import {
   sellarCargo,
   sellarConf,
   sobrantes,
+  versionDeNombre,
   versionDePrueba,
   versionWix,
 } from "../../../native/scripts/canal-pruebas.mjs";
@@ -203,6 +205,34 @@ describe("CI1111M · el manifiesto y el archivo detrás de su URL no discrepan",
     const otra = manifiestoEscritorio(l, { version: V, notas: "", archivos: [mac, `${mac}.sig`], firmas: { [`${mac}.sig`]: "S2" } });
     expect(otra.faltan.join()).toMatch(/firma del manifiesto no es la del/);
     expect(Object.keys(otra.manifiesto!.platforms)).toEqual([]);
+  });
+
+  // (ACT1224A · 24-12) La .93 salió sin Mac y el manifiesto la anunciaba para la Mac con el paquete de la .92.
+  it("(ACT1224A) un paquete de otra prueba no se anuncia: pasa a `anteriores`; lo que ya era de ESTA versión se queda", () => {
+    const viejo = "StarSeed.OS_0.5.1-prueba.36_universal.app.tar.gz";
+    const linux = `StarSeed.OS_${V}_amd64.AppImage`;
+    const deb = "StarSeed.OS_0.5.1-prueba.36_amd64.deb";
+    const archivos = [viejo, linux, deb, mac].flatMap((n) => [n, `${n}.sig`]);
+    const anterior = { version: "0.5.1-prueba.36", platforms: { "darwin-aarch64": { signature: "M36", url: u(viejo) }, "linux-x86_64-deb": { signature: "D36", url: u(deb) } } };
+    const sinMac = manifiestoEscritorio(latest({ "linux-x86_64": { signature: "L", url: u(linux) } }), { version: V, notas: "", archivos, manifiestoAnterior: anterior });
+    expect(Object.keys(sinMac.manifiesto!.platforms)).toEqual(["linux-x86_64"]);
+    expect(sinMac.manifiesto!.anteriores).toEqual({ "darwin-aarch64": { version: "0.5.1-prueba.36", signature: "M36", url: u(viejo) } });
+    expect(sinMac.faltan.join()).toMatch(/darwin-aarch64: sin instalador de 0\.5\.1-prueba\.37; su último es 0\.5\.1-prueba\.36/);
+    // La limpieza no borra el último paquete de la Mac, y otra prueba sin Mac lo sigue guardando.
+    expect(sobrantes([viejo, `${viejo}.sig`, deb], { escritorio: sinMac.manifiesto, android: null, version: V })).toEqual([deb]);
+    const otra = manifiestoEscritorio({ version: "0.5.1-prueba.38", platforms: {} }, { version: "0.5.1-prueba.38", archivos, manifiestoAnterior: sinMac.manifiesto });
+    expect(Object.keys(otra.manifiesto!.anteriores!)).toEqual(["linux-x86_64", "darwin-aarch64"]);
+    // Se repite solo el job de la Mac: Linux, que ya era de esta versión, no se pierde.
+    const conMac = manifiestoEscritorio(latest({ "darwin-aarch64": { signature: "M", url: u(mac) } }), { version: V, notas: "", archivos, manifiestoAnterior: sinMac.manifiesto });
+    expect(Object.keys(conMac.manifiesto!.platforms).sort()).toEqual(["darwin-aarch64", "linux-x86_64"]);
+    expect(conMac.manifiesto).not.toHaveProperty("anteriores");
+  });
+
+  it("(ACT1224A) «…-prueba.9» no es «…-prueba.93»", () => {
+    expect(esDeVersion("StarSeed.OS_0.6.1-prueba.93_x64-setup.exe", "0.6.1-prueba.93")).toBe(true);
+    expect(esDeVersion("StarSeed.OS_0.6.1-prueba.93_x64-setup.exe", "0.6.1-prueba.9")).toBe(false);
+    expect(versionDeNombre("StarSeed.OS_0.6.1-prueba.92_universal.app.tar.gz")).toBe("0.6.1-prueba.92");
+    expect(versionDeNombre("StarSeed.OS_universal.app.tar.gz")).toBeNull();
   });
 
   it("qué plataformas faltan en el resumen", () => {

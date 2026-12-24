@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Pruebas para MAN1130P: el manifiesto vivo nunca pierde un sistema.
+"""Pruebas para MAN1130P y ACT1224A: cada sistema solo ve una versión que tenga su propio instalador.
 
 Cubre:
-1. Manifiesto anterior con 3 sistemas + ejecución sin macOS → salen los 3, con macOS intacto
+1. Manifiesto anterior con 3 sistemas + ejecución sin macOS → macOS no se anuncia y su último paquete queda en `anteriores`
 2. Ejecución completa → los 3 nuevos
 3. Limpieza que no borra archivos aún referenciados
 4. Mensaje llano en la app
@@ -44,7 +44,7 @@ class TestManifiestoCompleto1130(unittest.TestCase):
             os.unlink(temp_path)
 
     def test_manifiesto_anterior_con_3_sistemas_ejecucion_sin_macos(self):
-        """1. Manifiesto anterior con 3 sistemas + ejecución sin macOS → salen los 3, con macOS intacto."""
+        """1. Ejecución sin macOS → la versión nueva no se anuncia para macOS y su último paquete queda en `anteriores`."""
         # Manifiesto anterior con 3 plataformas
         manifiesto_anterior = {
             "version": "0.5.1-prueba.22",
@@ -128,10 +128,10 @@ console.log(JSON.stringify(resultado, null, 2));
         self.assertEqual(manifiesto["version"], "0.5.1-prueba.23")
         self.assertEqual(manifiesto["notes"], "Prueba actual")
 
-        # Verificar que macOS se CONSERVA del manifiesto anterior
-        self.assertIn("darwin-aarch64", manifiesto["platforms"], f"darwin-aarch64 no está en platforms: {list(manifiesto['platforms'].keys())}")
-        self.assertEqual(manifiesto["platforms"]["darwin-aarch64"]["signature"], "sig-mac-old")
-        self.assertIn("0.5.1-prueba.22", manifiesto["platforms"]["darwin-aarch64"]["url"])
+        # (ACT1224A) macOS no tiene instalador de la .23: anunciársela acababa en «signed for version … announced version …»
+        self.assertNotIn("darwin-aarch64", manifiesto["platforms"])
+        self.assertEqual(manifiesto["anteriores"]["darwin-aarch64"], {"version": "0.5.1-prueba.22", **manifiesto_anterior["platforms"]["darwin-aarch64"]})
+        self.assertEqual(list(manifiesto["anteriores"]), ["darwin-aarch64"])
 
         # Verificar que linux y windows se ACTUALIZAN
         self.assertIn("linux-x86_64", manifiesto["platforms"])

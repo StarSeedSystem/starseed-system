@@ -181,6 +181,9 @@ async fn buscar_en_endpoint(
             Err(e) => Err(format!("Updater no disponible: {e}")),
         };
         match resultado {
+            // (ACT1224A) Sin un paquete de esa versión para este sistema, el canal no tiene nada que ofrecerle.
+            Ok(Some(u)) if red::paquete_de_otra_version(u.download_url.as_str(), &u.version) => return Ok(None),
+            Err(e) if red::es_sin_paquete(&e) => return Ok(None),
             Ok(x) => return Ok(x),
             Err(e) => {
                 ultimo_error = e;

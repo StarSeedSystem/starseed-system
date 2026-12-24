@@ -11,6 +11,7 @@ import {
   siguePruebas,
   etiquetaCanal,
   sanearApkPruebas,
+  pruebaSinInstalador,
   sanearCanalPruebas,
   type CanalPruebas,
 } from "../canal-pruebas";
@@ -114,14 +115,14 @@ describe("elegirPublicada", () => {
 
 // ─── comprobarActualizacion con el canal de pruebas (lo que usan la ventana y «Esta neurona») ───
 
-const instalada = vi.hoisted(() => ({ medio: "escritorio" as "escritorio" | "android", version: "0.5.1-prueba.23" }));
-const busqueda = vi.hoisted(() => ({ disponible: null as string | null }));
+const instalada = vi.hoisted(() => ({ medio: "escritorio" as "escritorio" | "android", version: "0.5.1-prueba.23", plataforma: null as string | null }));
+const busqueda = vi.hoisted(() => ({ disponible: null as string | null, error: null as string | null }));
 
 vi.mock("../version-por-medio", () => ({
-  leerInstalada: async () => ({ medio: instalada.medio, version: instalada.version, fuente: "info_neurona", info: null }),
+  leerInstalada: async () => ({ medio: instalada.medio, version: instalada.version, fuente: "info_neurona", info: instalada.plataforma ? { plataforma: instalada.plataforma } : null }),
 }));
 vi.mock("@/lib/nativa/info-neurona", () => ({
-  buscarActualizacionNativa: async () => ({ estado: "ok", busqueda: { actual: instalada.version, disponible: busqueda.disponible, notas: "Del updater", fecha: "2026-11-08T10:00:00Z" } }),
+  buscarActualizacionNativa: async () => busqueda.error ? { estado: "error", motivo: busqueda.error } : ({ estado: "ok", busqueda: { actual: instalada.version, disponible: busqueda.disponible, notas: "Del updater", fecha: "2026-11-08T10:00:00Z" } }),
 }));
 vi.mock("../ultima-comprobacion", () => ({ guardarUltimaComprobacion: () => undefined }));
 
@@ -141,6 +142,83 @@ describe("comprobarActualizacion · canal de pruebas", () => {
   afterEach(() => {
     globalThis.fetch = original;
     busqueda.disponible = null;
+    busqueda.error = null;
+    instalada.plataforma = null;
+  });
+
+  // (ACT1224A · 24-12) La .93 salió sin Mac: la Mac la ofrecía, bajaba la .92 y enseñaba el error del actualizador.
+  describe("(ACT1224A) cada sistema solo ve una versión con su propio instalador", () => {
+    const url = (n: string) => `https://github.com/StarSeedSystem/starseed-system/releases/download/canal-pruebas/${n}`;
+    const manifiesto = {
+      version: "0.5.1-prueba.24",
+      pub_date: "2026-11-08T10:00:00Z",
+      notes: "",
+      platforms: {
+        "darwin-aarch64": { signature: "s", url: url("StarSeed.OS_0.5.1-prueba.23_universal.app.tar.gz") },
+        "darwin-aarch64-app": { signature: "s", url: url("StarSeed.OS_0.5.1-prueba.23_universal.app.tar.gz") },
+        "windows-x86_64-nsis": { signature: "s", url: url("StarSeed.OS_0.5.1-prueba.24_x64-setup.exe") },
+      },
+    };
+    const canal = sanearCanalPruebas(manifiesto, null)!;
+    const responder = (versiones: unknown[]) => {
+      globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ versiones, canalPruebas: canal }) })) as unknown as typeof fetch;
+    };
+
+    it("la versión de cada sistema sale del nombre del archivo y pasa por la API", () => {
+      expect(canal.sistemas).toEqual({ macos: "0.5.1-prueba.23", windows: "0.5.1-prueba.24" });
+      expect(canalPruebasDesdeApi(JSON.parse(JSON.stringify(canal)))).toEqual(canal);
+      expect(pruebaSinInstalador(canal, "macos")).toBe("0.5.1-prueba.24");
+      expect(pruebaSinInstalador(canal, "linux")).toBe("0.5.1-prueba.24");
+      expect(pruebaSinInstalador(canal, "windows")).toBeNull();
+      // Sin saber el sistema o con una respuesta anterior a ACT1224A, no se frena nada.
+      expect(pruebaSinInstalador(canal, undefined)).toBeNull();
+      expect(pruebaSinInstalador({ ...canal, sistemas: undefined }, "macos")).toBeNull();
+    });
+
+    it("la Mac sin instalador: «aún se está preparando», aunque el actualizador la anuncie y lo pida la persona", async () => {
+      const { comprobarActualizacion } = await import("../comprobar");
+      Object.assign(instalada, { medio: "escritorio", version: "0.5.1-prueba.23", plataforma: "macos" });
+      busqueda.disponible = "0.5.1-prueba.24";
+      responder([RELEASE_OFICIAL]);
+      const r = await comprobarActualizacion({ forzar: true });
+      expect(r?.decision).toMatchObject({ tipo: "preparando", version: "0.5.1-prueba.24" });
+      expect(r?.publicada).toBe("0.5.1-prueba.24");
+    });
+
+    it("Windows, que sí lo tiene: ventana", async () => {
+      const { comprobarActualizacion } = await import("../comprobar");
+      Object.assign(instalada, { medio: "escritorio", version: "0.5.1-prueba.23", plataforma: "windows" });
+      busqueda.disponible = "0.5.1-prueba.24";
+      responder([RELEASE_OFICIAL]);
+      expect((await comprobarActualizacion({ forzar: true }))?.decision).toMatchObject({ tipo: "ventana", version: "0.5.1-prueba.24" });
+    });
+
+    it("la Mac sin instalador de la prueba, con una oficial más nueva que la suya: se ofrece la oficial", async () => {
+      const { comprobarActualizacion } = await import("../comprobar");
+      Object.assign(instalada, { medio: "escritorio", version: "0.5.0-prueba.9", plataforma: "macos" });
+      busqueda.disponible = "0.5.0";
+      responder([RELEASE_OFICIAL]);
+      const r = await comprobarActualizacion({ forzar: true });
+      expect(r?.decision).toMatchObject({ tipo: "ventana", version: "0.5.0" });
+      expect(r?.canal).toBe("oficial");
+      // Si el actualizador insiste en la prueba sin instalador propio, no se abre la ventana con ella.
+      busqueda.disponible = "0.5.1-prueba.24";
+      expect((await comprobarActualizacion({ forzar: true }))?.decision.tipo).toBe("preparando");
+    });
+
+    it("la Mac ya tiene la última que hay para ella y la anunciada no es más nueva: al día", async () => {
+      const { comprobarActualizacion } = await import("../comprobar");
+      Object.assign(instalada, { medio: "escritorio", version: "0.5.1-prueba.24", plataforma: "macos" });
+      responder([RELEASE_OFICIAL]);
+      expect((await comprobarActualizacion({ forzar: true }))?.decision).toMatchObject({ tipo: "nada", motivo: "Al día: tienes la 0.5.1-prueba.24." });
+    });
+
+    it("sin saber qué sistema tiene cada paquete, el «no hay paquete» del actualizador tampoco es un error", async () => {
+      const { comprobarActualizacion } = await import("../comprobar");
+      Object.assign(instalada, { medio: "escritorio", version: "0.5.1-prueba.23" });
+      busqueda.error = 'No se pudo comprobar actualizaciones: None of the fallback platforms `["darwin-aarch64-app", "darwin-aarch64"]` were found in the response `platforms` object';
+      expect((await comprobarActualizacion({ forzar: true }))?.decision).toMatchObject({ tipo: "preparando", version: "0.5.1-prueba.24" });
+    });
   });
 
   it("escritorio de pruebas: el updater ofrece la prueba siguiente → ventana del canal de pruebas", async () => {
