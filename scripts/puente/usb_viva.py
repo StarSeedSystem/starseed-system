@@ -217,6 +217,44 @@ def localizar(volumenes: Dict[str, Dict[str, Any]], raiz: str = "/Volumes", uuid
     return salida
 
 
+def clave_del_llavero() -> str:
+    """La contraseña de la bóveda, que puso Maggasukha. Solo está en el llavero: nunca en la memoria, el repo ni un registro."""
+    r = subprocess.run(["security", "find-generic-password", "-w", "-s", "starseed-respaldo-claves"],
+                       capture_output=True, text=True, timeout=30)
+    return r.stdout.rstrip("\n")
+
+
+def abrir_cerrados(volumenes: Dict[str, Dict[str, Any]], rutas: Dict[str, str], clave_fn: Callable[[], str] = clave_del_llavero,
+                   ejecutar: Callable[..., Any] = subprocess.run) -> bool:
+    """Abre con el llavero los volúmenes cifrados que están conectados y cerrados. True si abrió alguno."""
+    abiertos = False
+    for clave, v in volumenes.items():
+        if clave in rutas or not v.get("cifrado"):
+            continue
+        try:
+            r = ejecutar(["diskutil", "info", "-plist", str(v["uuid"])], capture_output=True, timeout=30)
+            if not plistlib.loads(r.stdout).get("Locked"):
+                continue
+            secreto = clave_fn()
+            if not secreto:
+                print("usb-viva: %s está cerrada y el llavero no da la contraseña" % v["nombre"])
+                continue
+            # La contraseña va por la entrada estándar: como argumento se vería en la lista de procesos.
+            r = ejecutar(["diskutil", "apfs", "unlockVolume", str(v["uuid"]), "-user", "disk", "-stdinpassphrase"],
+                         input=secreto.encode(), capture_output=True, timeout=120)
+            abiertos = abiertos or r.returncode == 0
+            print("usb-viva: %s %s" % (v["nombre"], "abierta con el llavero" if r.returncode == 0 else "no se abre con la contraseña del llavero"))
+        except (OSError, ValueError, subprocess.SubprocessError, plistlib.InvalidFileException):
+            continue
+    return abiertos
+
+
+def conectados(volumenes: Dict[str, Dict[str, Any]]) -> Dict[str, str]:
+    """Los volúmenes de la USB listos para usarse; si uno está cerrado, lo abre primero."""
+    rutas = localizar(volumenes)
+    return localizar(volumenes) if abrir_cerrados(volumenes, rutas) else rutas
+
+
 def huella(ruta: str, algoritmo: str = "sha256") -> str:
     h = hashlib.new(algoritmo)
     with open(ruta, "rb") as f:
@@ -288,9 +326,7 @@ class Contexto:
 
     def clave(self) -> str:
         if self._clave is None:
-            r = subprocess.run(["security", "find-generic-password", "-w", "-s", "starseed-respaldo-claves"],
-                               capture_output=True, text=True, timeout=30)
-            self._clave = r.stdout.strip()
+            self._clave = clave_del_llavero()
         if not self._clave:
             raise RuntimeError("no se pudo leer del llavero la contraseña de la bóveda")
         return self._clave
@@ -937,7 +973,7 @@ def vincular(correo: str) -> int:
     if not dueno:
         print("usb-viva: no hay ninguna cuenta con ese correo")
         return 1
-    rutas = localizar(cfg["volumenes"])
+    rutas = conectados(cfg["volumenes"])
     if "viva" not in rutas:
         print("usb-viva: no está conectada")
         return 1
@@ -970,7 +1006,7 @@ def pasada(forzados: Optional[List[str]] = None) -> int:
     if cerrojo is None:
         return 0
     estado = leer_json(ESTADO_LOCAL, {}) or {}
-    rutas = localizar(cfg["volumenes"])
+    rutas = conectados(cfg["volumenes"])
     estado["conectada"] = "viva" in rutas and "kit" in rutas
     if not estado["conectada"]:
         if not estado.get("cuenta_sabe_que_falta"):
@@ -1034,7 +1070,7 @@ def pasada(forzados: Optional[List[str]] = None) -> int:
 def preguntar(pregunta: str) -> int:
     """El modelo ligero de la USB explica el estado. No tiene herramientas: no puede cambiar nada."""
     cfg = leer_json(CONFIG) or {}
-    rutas = localizar(cfg["volumenes"])
+    rutas = conectados(cfg["volumenes"])
     modelo = next((m for m in cfg["modelos"] if m.get("para_preguntar")), None)
     if "kit" not in rutas or not modelo:
         print("La USB no está conectada o no tiene modelo.")

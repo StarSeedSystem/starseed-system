@@ -15,5 +15,11 @@ PARA HABLAR CON LA IA SIN INTERNET
   Se abre una página en el navegador. Todo ocurre en esa computadora: nada sale
   a internet. Para terminar, cierra la ventana negra.
 
+LA OTRA PARTE DE LA MEMORIA, «StarSeed-Viva»
+  Guarda los respaldos y está cifrada. En la Mac de StarSeed se abre sola. En
+  otra Mac, conéctala y escribe la contraseña de la bóveda, la que puso
+  Maggasukha. Si no aparece, abre «Utilidad de Discos», elige «StarSeed-Viva» y
+  pulsa «Montar». Windows y Linux no la abren.
+
 Se actualiza sola al conectarla a la Mac de StarSeed. Lo que guardes en
 «Instaladores», «Codigo» o «Motor-de-IA» puede reemplazarse.

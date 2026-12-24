@@ -4,6 +4,8 @@ STARSEED VIVA · la parte de respaldo
 Aquí viven las copias de todo lo que se construye en StarSeed. Se ponen al día
 solas: basta con conectar la memoria a la Mac. No hay que copiar nada a mano.
 
+Esta parte está cifrada: en otra Mac hace falta la contraseña de la bóveda.
+
 QUÉ HAY EN CADA CARPETA
 
   1-StarSeed-OS        El sistema operativo: código e historial completo.

@@ -189,6 +189,23 @@ class EnDisco(unittest.TestCase):
         self.assertTrue(U.mismo_nombre("Fundacio\u0301n", "Fundaci\u00f3n "))
         self.assertFalse(U.mismo_nombre("Fundacion", "Fundaci\u00f3n"))
 
+    def test_una_usb_cerrada_se_abre_con_el_llavero_sin_ensenar_la_contrasena(self):
+        import plistlib
+        vistos = []
+
+        def ejecutar(argv, **k):
+            vistos.append((argv, k.get("input")))
+            return subprocess.CompletedProcess(argv, 0, plistlib.dumps({"Locked": cerrada}), b"")
+        vol = {"viva": {"uuid": "U", "nombre": "Viva", "cifrado": True}, "kit": {"uuid": "K", "nombre": "Kit"}}
+        cerrada = False
+        self.assertFalse(U.abrir_cerrados(vol, {}, lambda: self.fail("no hace falta la contraseña"), ejecutar))
+        cerrada = True
+        self.assertFalse(U.abrir_cerrados(vol, {"viva": "/x"}, lambda: "secreta", lambda *a, **k: self.fail("ya está abierta")))
+        self.assertFalse(U.abrir_cerrados(vol, {}, lambda: "", ejecutar))
+        self.assertTrue(U.abrir_cerrados(vol, {}, lambda: "secreta", ejecutar))
+        self.assertEqual(vistos[-1][1], b"secreta")
+        self.assertNotIn("secreta", " ".join(sum((a for a, _ in vistos), [])))
+
     def test_la_direccion_de_la_base_va_por_partes(self):
         e = U.entorno_pg("postgresql://ana.x:cl%40ve@" + "servidor.ejemplo:6543/postgres")
         self.assertEqual((e["PGHOST"], e["PGPORT"], e["PGUSER"], e["PGPASSWORD"], e["PGDATABASE"]),
