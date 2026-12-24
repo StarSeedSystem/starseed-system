@@ -285,6 +285,19 @@ Dos pruebas a la vez van en fila (`concurrency: native-canal-pruebas`).
   en la prerelease con su `.sig` y la firma del manifiesto es la de ese `.sig`; si no, la deja fuera y lo dice.
 - Las apps ya instaladas (prueba.35/36/37) leen siempre la misma URL fija de `latest-prueba.json`; el nombre del
   archivo al que apunta es indiferente para ellas.
+- **Cada sistema solo ve una versión que tenga su propio instalador (ACT1224A · 24-12).** `latest-prueba.json` lleva UNA
+  versión para todos, y el actualizador comprueba que la firma del paquete sea de la versión anunciada. MAN1130P volvía a
+  meter en `platforms` el paquete anterior del sistema que faltaba: la Mac anunciaba la .93, bajaba la .92 y acababa en
+  «signed for version … announced version …». Ahora:
+  - `platforms` solo lleva paquetes de ESTA versión (también los que ya estaban de ella: repetir solo el job que falló no
+    quita los demás);
+  - el último paquete propio de un sistema que se quedó fuera pasa a `anteriores` (`{ <clave>: { version, signature, url } }`,
+    que el actualizador no lee) y la limpieza no borra sus archivos;
+  - la web saca de los nombres de archivo qué versión tiene cada sistema (`canalPruebas.sistemas`). Si la anunciada no
+    tiene instalador para el sistema de la app, no abre la ventana: dice «aún se está preparando para este sistema» y, si
+    hay una oficial más nueva, ofrece esa. Protege también a las apps ya instaladas y a los manifiestos ya publicados;
+  - la app (Rust) trata «no hay paquete para este sistema» y «el paquete es de otra versión» como «nada nuevo en ese
+    canal», no como un fallo: ni baja el paquete viejo cada 6 h ni enseña el error en inglés.
 - Canal oficial: sin esas ventanas (cada etiqueta `v*` tiene su propio Release en borrador con su `latest.json`
   y sus archivos; nada se publica hasta que Alex lo publica). Sí comparte el job: los topes y el apt acotado le valen.
 

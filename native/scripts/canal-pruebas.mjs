@@ -211,12 +211,26 @@ export function nombreDeUrl(url) {
   return decodeURIComponent(String(url ?? "").split("?")[0].split("/").pop() || "");
 }
 
+/** PURA. ¿El nombre de un paquete es de ESA versión? («…-prueba.9» no es «…-prueba.93».) */
+export function esDeVersion(nombre, version) {
+  const i = String(nombre ?? "").indexOf(version);
+  return !!version && i >= 0 && !/[0-9]/.test(nombre[i + version.length] ?? "");
+}
+
+/** PURA. La versión de prueba que lleva el nombre de un paquete («StarSeed.OS_0.6.1-prueba.92_universal…»), o null. */
+export function versionDeNombre(nombre) {
+  return /\d+\.\d+\.\d+-prueba\.\d+/.exec(String(nombre ?? ""))?.[0] ?? null;
+}
+
+/** PURA. «darwin-aarch64-app» → «darwin-aarch64». */
+const claveBase = (clave) => clave.split("-").slice(0, 2).join("-");
+
 /** Plataformas que un latest-prueba.json completo trae (clave base de tauri-action, sin «-nsis», «-app»…). */
 export const PLATAFORMAS_ESPERADAS = ["darwin-aarch64", "darwin-x86_64", "windows-x86_64", "linux-x86_64"];
 
 /** PURA. Qué plataformas esperadas no están en un manifiesto (por su clave base). */
 export function plataformasQueFaltan(platforms) {
-  const base = new Set(Object.keys(platforms ?? {}).map((k) => k.split("-").slice(0, 2).join("-")));
+  const base = new Set(Object.keys(platforms ?? {}).map(claveBase));
   return PLATAFORMAS_ESPERADAS.filter((p) => !base.has(p));
 }
 
@@ -227,8 +241,10 @@ export function plataformasQueFaltan(platforms) {
  * nombre: así ninguna prueba posterior lo pisa), existe en la prerelease (`archivos`, si se pasa) y la firma del
  * manifiesto es la del `.sig` subido junto a él (`firmas`: nombre → contenido, si se pasa). Así el manifiesto y
  * el archivo al que apunta no pueden discrepar.
- * (MAN1130P) Si una plataforma no se compiló en esta ejecución, se conserva su entrada del manifiesto anterior
- * (con su versión, firma y URL originales, cuyos archivos NO se borran en la limpieza).
+ * (ACT1224A) El manifiesto lleva UNA versión para todos los sistemas y el updater comprueba que la firma sea de esa
+ * versión: un paquete de otra prueba en `platforms` se anuncia y luego falla. Del manifiesto anterior solo vuelve a
+ * `platforms` lo que ya era de ESTA versión (se repitió un job suelto). El último paquete propio de un sistema que hoy
+ * se queda fuera va a `anteriores`, que el updater no lee, para que la limpieza no borre sus archivos (MAN1130P).
  * @param {any} latest
  * @param {{ version: string, notas?: string, archivos?: string[], firmas?: Record<string, string>, manifiestoAnterior?: any }} opciones
  */
@@ -246,7 +262,7 @@ export function manifiestoEscritorio(latest, { version, notas, archivos, firmas,
       continue;
     }
     const nombre = nombreDeUrl(p.url);
-    if (!nombre.includes(version)) {
+    if (!esDeVersion(nombre, version)) {
       faltan.push(`${clave}: ${nombre || p.url} no es de ${version} (heredado de una prueba anterior)`);
       continue;
     }
@@ -262,27 +278,35 @@ export function manifiestoEscritorio(latest, { version, notas, archivos, firmas,
     platforms[clave] = { signature: p.signature, url: p.url };
   }
 
-  // Segundo (MAN1130P): conservar plataformas del manifiesto anterior que NO se compilieron esta vez
-  if (manifiestoAnterior && typeof manifiestoAnterior === "object" && manifiestoAnterior.platforms) {
-    for (const [clave, p] of Object.entries(manifiestoAnterior.platforms)) {
-      if (platforms[clave]) continue; // ya está en el nuevo (se compiló esta vez)
-      if (!p || typeof p.signature !== "string" || !p.signature.trim() || typeof p.url !== "string") {
-        faltan.push(`${clave}: entrada anterior inválida, se descarta`);
-        continue;
-      }
-      // Verificar que el archivo y su .sig siguen existiendo en la prerelease
-      const nombre = nombreDeUrl(p.url);
-      if (existentes && (!(existentes.has(nombre) && existentes.has(`${nombre}.sig`)))) {
-        faltan.push(`${clave}: archivo anterior ${nombre} o su .sig ya no están en la prerelease, se descarta`);
-        continue;
-      }
-      platforms[clave] = { signature: p.signature, url: p.url };
-      faltan.push(`${clave}: conservado del manifiesto anterior (${manifiestoAnterior.version || "versión desconocida"})`);
+  // Segundo: lo que el manifiesto anterior tenía y no se compiló esta vez.
+  const deAntes = [];
+  for (const [clave, p] of [...Object.entries(manifiestoAnterior?.platforms ?? {}), ...Object.entries(manifiestoAnterior?.anteriores ?? {})]) {
+    if (platforms[clave]) continue; // se compiló esta vez, o ya se recuperó
+    if (!p || typeof p.signature !== "string" || !p.signature.trim() || typeof p.url !== "string") {
+      faltan.push(`${clave}: entrada anterior inválida, se descarta`);
+      continue;
     }
+    const nombre = nombreDeUrl(p.url);
+    if (existentes && !(existentes.has(nombre) && existentes.has(`${nombre}.sig`))) {
+      faltan.push(`${clave}: archivo anterior ${nombre} o su .sig ya no están en la prerelease, se descarta`);
+      continue;
+    }
+    if (esDeVersion(nombre, version)) platforms[clave] = { signature: p.signature, url: p.url };
+    else deAntes.push([clave, { version: versionDeNombre(nombre), signature: p.signature, url: p.url }]);
+  }
+  const conPaquete = new Set(Object.keys(platforms).map(claveBase));
+  const anteriores = {};
+  for (const [clave, p] of deAntes) {
+    if (conPaquete.has(claveBase(clave)) || anteriores[clave]) continue;
+    anteriores[clave] = p;
+    faltan.push(`${clave}: sin instalador de ${version}; su último es ${p.version ?? nombreDeUrl(p.url)} y no se anuncia`);
   }
 
   if (!Object.keys(platforms).length) faltan.push("ninguna plataforma");
-  return { faltan, manifiesto: { version, notes: String(notas ?? latest.notes ?? ""), pub_date: latest.pub_date ?? new Date().toISOString(), platforms } };
+  /** @type {{ version: string, notes: string, pub_date: any, platforms: Record<string, any>, anteriores?: Record<string, any> }} */
+  const manifiesto = { version, notes: String(notas ?? latest.notes ?? ""), pub_date: latest.pub_date ?? new Date().toISOString(), platforms };
+  if (Object.keys(anteriores).length) manifiesto.anteriores = anteriores;
+  return { faltan, manifiesto };
 }
 
 /**
@@ -292,7 +316,7 @@ export function manifiestoEscritorio(latest, { version, notas, archivos, firmas,
  */
 export function sobrantes(nombres, { escritorio, android, version }) {
   const conservar = new Set([MANIFIESTO_ESCRITORIO, MANIFIESTO_ANDROID]);
-  for (const p of Object.values(escritorio?.platforms ?? {})) {
+  for (const p of [...Object.values(escritorio?.platforms ?? {}), ...Object.values(escritorio?.anteriores ?? {})]) {
     const n = nombreDeUrl(p?.url);
     if (n) {
       conservar.add(n);
@@ -362,7 +386,7 @@ export async function publicar(o) {
   let fallo = false;
 
   // 1) Escritorio: el latest.json de tauri-action pasa a latest-prueba.json (con las notas de la prueba).
-  // (MAN1130P) Primero leemos el manifiesto anterior para conservar plataformas no compiladas esta vez.
+  // (MAN1130P, ACT1224A) Antes se lee el manifiesto anterior: lo que ya era de esta versión y el último paquete de cada sistema.
   let manifiestoAnterior = null;
   if (assets[MANIFIESTO_ESCRITORIO]) {
     try {

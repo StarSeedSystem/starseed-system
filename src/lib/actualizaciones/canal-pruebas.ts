@@ -33,6 +33,10 @@ export interface ApkPruebas {
   notas: string;
 }
 
+/** Los sistemas de escritorio, con el nombre que les da la app (`info_neurona.plataforma`). */
+export type SistemaEscritorio = "macos" | "windows" | "linux";
+export type VersionPorSistema = Partial<Record<SistemaEscritorio, string>>;
+
 /** Lo que `/api/os/versiones` cuenta del canal de pruebas (`canalPruebas`). */
 export interface CanalPruebas {
   /** Versión de escritorio (latest-prueba.json); null si aún no hay. */
@@ -40,6 +44,11 @@ export interface CanalPruebas {
   fecha: string;
   notas: string;
   android: ApkPruebas | null;
+  /**
+   * (ACT1224A) De qué versión es el instalador que el manifiesto da a cada sistema de escritorio (el que falta no
+   * tiene ninguno). Sin este campo no se sabe, y no se frena nada.
+   */
+  sistemas?: VersionPorSistema;
 }
 
 /** ¿Es una versión del canal de pruebas? Pura. */
@@ -74,6 +83,48 @@ export function sanearApkPruebas(x: unknown): ApkPruebas | null {
   return { version, versionCode, apk, sha256, bytes, notas: texto(o.notas) };
 }
 
+const SISTEMA_DE_CLAVE: Record<string, SistemaEscritorio> = { darwin: "macos", windows: "windows", linux: "linux" };
+
+/**
+ * (ACT1224A) `platforms` de latest-prueba.json → la versión del instalador de cada sistema, leída del nombre del archivo.
+ * Un nombre sin versión cuenta como el de la versión anunciada. undefined si el manifiesto no trae plataformas. Pura.
+ */
+export function versionPorSistema(platforms: unknown, anunciada: string): VersionPorSistema | undefined {
+  if (!platforms || typeof platforms !== "object" || Array.isArray(platforms)) return undefined;
+  const r: VersionPorSistema = {};
+  for (const [clave, p] of Object.entries(platforms as Record<string, unknown>)) {
+    const sistema = SISTEMA_DE_CLAVE[clave.split("-")[0]];
+    const url = p && typeof p === "object" ? (p as { url?: unknown }).url : null;
+    if (!sistema || typeof url !== "string") continue;
+    const archivo = url.split("?")[0].split("/").pop() ?? "";
+    const v = /\d+\.\d+\.\d+-prueba\.\d+/.exec(archivo)?.[0] ?? anunciada;
+    const previa = r[sistema];
+    if (!previa || esVersionMasNueva(v, previa)) r[sistema] = v;
+  }
+  return Object.keys(r).length ? r : undefined;
+}
+
+/** `sistemas` tal como llega de `/api/os/versiones`, solo con versiones de verdad. Pura. */
+function sanearSistemas(x: unknown): VersionPorSistema | undefined {
+  if (!x || typeof x !== "object" || Array.isArray(x)) return undefined;
+  const r: VersionPorSistema = {};
+  for (const s of Object.values(SISTEMA_DE_CLAVE)) {
+    const v = texto((x as Record<string, unknown>)[s], 80);
+    if (esVersionSemver(v)) r[s] = v;
+  }
+  return Object.keys(r).length ? r : undefined;
+}
+
+/**
+ * (ACT1224A) La versión que el canal de pruebas anuncia y que NO tiene instalador propio para este sistema de escritorio;
+ * null si lo tiene o si no se sabe. Pura.
+ */
+export function pruebaSinInstalador(p: CanalPruebas | null, plataforma: string | null | undefined): string | null {
+  const s = String(plataforma ?? "").toLowerCase();
+  if (!p?.version || !p.sistemas || (s !== "macos" && s !== "windows" && s !== "linux")) return null;
+  return p.sistemas[s] === p.version ? null : p.version;
+}
+
 /** latest-prueba.json (+ el de Android) → CanalPruebas, o null si no hay nada que valga. Pura. */
 export function sanearCanalPruebas(escritorio: unknown, android: unknown): CanalPruebas | null {
   const e = escritorio && typeof escritorio === "object" && !Array.isArray(escritorio) ? (escritorio as Record<string, unknown>) : null;
@@ -82,7 +133,8 @@ export function sanearCanalPruebas(escritorio: unknown, android: unknown): Canal
   const apk = sanearApkPruebas(android);
   if (!version && !apk) return null;
   const fecha = texto(e?.pub_date, 40).slice(0, 10);
-  return { version, fecha, notas: version ? texto(e?.notes) : (apk?.notas ?? ""), android: apk };
+  const sistemas = version ? versionPorSistema(e?.platforms, version) : undefined;
+  return { version, fecha, notas: version ? texto(e?.notes) : (apk?.notas ?? ""), android: apk, ...(sistemas && { sistemas }) };
 }
 
 /** `canalPruebas` tal como lo devuelve `/api/os/versiones` (ya saneado allí) → CanalPruebas. Pura. */
@@ -90,7 +142,9 @@ export function canalPruebasDesdeApi(x: unknown): CanalPruebas | null {
   if (!x || typeof x !== "object" || Array.isArray(x)) return null;
   const o = x as Record<string, unknown>;
   const v = typeof o.version === "string" ? o.version : null;
-  return sanearCanalPruebas(v ? { version: v, pub_date: o.fecha, notes: o.notas } : null, o.android);
+  const c = sanearCanalPruebas(v ? { version: v, pub_date: o.fecha, notes: o.notas } : null, o.android);
+  const sistemas = c?.version ? sanearSistemas(o.sistemas) : undefined;
+  return c && sistemas ? { ...c, sistemas } : c;
 }
 
 /** Lo que se ofrecería a ESTA app (la versión nueva y de qué canal), sin decidir aún la ventana. */
@@ -110,6 +164,8 @@ export interface EntradaElegir {
   pruebas: CanalPruebas | null;
   /** (CAN1115A) El dueño activó «Recibir versiones de prueba» en este aparato. Solo cuenta en Android. */
   optaPruebas?: boolean;
+  /** (ACT1224A) Escritorio: el sistema de esta app («macos», «windows», «linux»). */
+  plataforma?: string | null;
 }
 
 /** ¿Sigue el canal de pruebas esta app? Por su versión o, en Android, porque su dueño lo activó. Pura. */
@@ -119,7 +175,8 @@ export function siguePruebas(medio: string, instalada: string | null | undefined
 
 /**
  * ¿Qué versión publicada cuenta para esta app? Una app oficial: la oficial. Una de pruebas: la mayor
- * (por semver) entre la oficial y la de su canal (en Android, la del APK de pruebas). Pura.
+ * (por semver) entre la oficial y la de su canal (en Android, la del APK de pruebas). (ACT1224A) En escritorio, la de
+ * pruebas solo cuenta si tiene instalador para el sistema de esta app. Pura.
  */
 export function elegirPublicada(e: EntradaElegir): Elegida {
   const oficial: Elegida = e.oficial
@@ -130,6 +187,7 @@ export function elegirPublicada(e: EntradaElegir): Elegida {
   const deAndroid = e.medio === "android";
   const vP = deAndroid ? (p.android?.version ?? null) : p.version;
   if (!vP || !esVersionSemver(vP)) return oficial;
+  if (!deAndroid && pruebaSinInstalador(p, e.plataforma)) return oficial;
   const gana = !oficial.version || !esVersionSemver(oficial.version) || esVersionMasNueva(vP, oficial.version);
   if (!gana) return oficial;
   return {
