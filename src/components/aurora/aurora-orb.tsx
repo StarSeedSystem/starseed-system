@@ -61,6 +61,7 @@ import { llmSourceAccessClass, type ModelAccessClass } from "@/lib/astraura/mode
 import { QuantumOrb, type QuantumOrbState } from "./quantum-orb";
 import { onQuantumOrbParams } from "@/lib/aurora/quantum-orb-bus";
 import type { QuantumOrbParams } from "@/lib/aurora/quantum-orb-theme";
+import type { ClienteRealtimeMin } from "@/lib/aurora/orbe-params-telemetria";
 import { CURVA } from "@/lib/design/movimiento";
 import {
   DESTELLOS_MAX_POR_SEGUNDO,
@@ -367,6 +368,20 @@ export function AuroraOrb({
   // Expresión del bot (BOT1011D2): emoción y personalidad publicadas en el bus de la orbe.
   const [quantumParams, setQuantumParams] = useState<Partial<QuantumOrbParams>>();
   useEffect(() => onQuantumOrbParams(setQuantumParams), []);
+
+  // DR1223-2 · Con la voz activa, el vector sale al tema de la cuenta (carga perezosa: nada entra en el grafo común).
+  useEffect(() => {
+    if (!quantumActive) return;
+    void Promise.all([import("@/lib/aurora/canal-orbe-params"), import("@/utils/supabase/client")])
+      .then(([canal, { createClient }]) =>
+        canal.enlazarOrbeConCuenta(async () => {
+          const cliente = createClient();
+          const uid = (await cliente.auth.getSession()).data.session?.user.id;
+          return uid ? { uid, cliente: cliente as unknown as ClienteRealtimeMin } : null;
+        }),
+      )
+      .catch(() => undefined);
+  }, [quantumActive]);
 
   useEffect(() => {
     if (!quantumActive) {
