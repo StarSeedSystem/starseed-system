@@ -6,7 +6,7 @@
  * vez y no se guarda. Contrato: `architecture/vpn-y-malla-1223.md`.
  */
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { ChevronDown, Copy, Download, FileUp, Loader2, Smartphone } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -65,6 +65,7 @@ const partes = (v: string) => v.split(/[\s,]+/).filter(Boolean);
 
 export function VpnSistema({ cliente = salidaVpn }: { cliente?: ClienteSalida }) {
   const grupo = useId();
+  const caja = useRef<HTMLDetailsElement>(null);
   const [abierto, setAbierto] = useState(false);
   const [sistema, setSistema] = useState<SistemaVpn>("linux");
   const [o, setO] = useState<OpcionesSistema>(OPCIONES_SISTEMA);
@@ -75,6 +76,12 @@ export function VpnSistema({ cliente = salidaVpn }: { cliente?: ClienteSalida })
   const [ocupado, setOcupado] = useState(false);
 
   useEffect(() => setSistema(sistemaDeAqui()), []);
+  // PIN1224A · La lista de permisos trae hasta aquí («/senales?ver=vpn&aparato=1»): se abre ya desplegado.
+  useEffect(() => {
+    if (!caja.current || new URLSearchParams(window.location.search).get("aparato") !== "1") return;
+    caja.current.open = true;
+    caja.current.scrollIntoView?.({ block: "start" });
+  }, []);
   useEffect(() => { if (abierto) void cliente.ver().then(setNodo); }, [abierto, cliente]);
 
   const poner = (x: Partial<OpcionesSistema>) => setO((y) => ({ ...y, ...x }));
@@ -107,7 +114,7 @@ export function VpnSistema({ cliente = salidaVpn }: { cliente?: ClienteSalida })
   const windows = sistema === "windows";
 
   return (
-    <details className="group rounded-xl border border-slate-400/25 bg-slate-400/[0.06] text-xs" onToggle={(e) => setAbierto(e.currentTarget.open)}>
+    <details ref={caja} className="group rounded-xl border border-slate-400/25 bg-slate-400/[0.06] text-xs" onToggle={(e) => setAbierto(e.currentTarget.open)}>
       <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2.5 text-sm font-medium [&::-webkit-details-marker]:hidden">
         <Smartphone className="h-4 w-4 shrink-0 opacity-60" aria-hidden />
         <span className="min-w-0 flex-1">VPN de todo el aparato<span className="block text-xs font-normal opacity-60">Para todos tus programas, con la VPN de tu sistema</span></span>

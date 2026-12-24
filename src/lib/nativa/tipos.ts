@@ -74,6 +74,10 @@ export interface ServicioAndroid {
   pantalla_completa?: boolean | null;
   /** (INT1222-V) Hay un nodo recibiendo el Wi-Fi de este aparato por Bluetooth; ausente en un APK anterior. */
   comparte_bluetooth?: boolean | null;
+  /** (PIN1224A) Lo que deja viva la malla en segundo plano; ausentes en un APK anterior. */
+  datos_segundo_plano?: boolean | null;
+  sin_pausa?: boolean | null;
+  alarmas?: boolean | null;
 }
 
 export interface EstadoFondo {
