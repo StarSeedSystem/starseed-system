@@ -42,6 +42,9 @@ con el sí de Maggasukha. Reversas en `supabase/reversas/`, pruebas en `supabase
 Añadir otro nodo: `scripts/puente/nodo_starseed.py desplegar` y `alta` (lo registra con su país, dirección y oferta). La
 pantalla lo muestra sola; no hay nada del A1 escrito en el código del OS.
 
+El código vive en `/opt/starseed/nodo-starseed`. No en `/opt/starseed/nodo`: esa carpeta es del medio A1 y `preparar-a1.sh` la
+sustituye entera. El 24-12 compartían carpeta y el nodo se quedó sin código (caído de 06:11 a 08:30 UTC); lo vigila `test_nodo_starseed.py`.
+
 ## 4. En StarSeed OS
 
 - `src/lib/servidores-starseed/cuenta.ts` (cartera y nodos) y `nodo.ts` (API del nodo). Se leen al abrir una pantalla que los use.

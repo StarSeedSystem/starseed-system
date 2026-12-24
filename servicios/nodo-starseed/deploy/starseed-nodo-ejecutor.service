@@ -7,7 +7,7 @@ After=docker.service var-lib-starseed-nodo\x2dstarseed-disco.mount
 [Service]
 Type=simple
 EnvironmentFile=/etc/starseed/nodo-ejecutor.env
-ExecStart=@NODE@ /opt/starseed/nodo/nodo-starseed/bin/ejecutor.mjs
+ExecStart=@NODE@ /opt/starseed/nodo-starseed/nodo-starseed/bin/ejecutor.mjs
 Restart=always
 RestartSec=5
 MemoryMax=384M
