@@ -24,6 +24,8 @@ export interface EstadoVpnAparato {
   error: string | null;
   /** Mac y Windows: la parte instalada con permiso de administrador es de otra versión de la app. */
   vieja: boolean;
+  /** Android: si el sistema ya dejó a la app poner su VPN. Los demás no lo dicen. */
+  permiso?: "concedido" | "no-concedido" | null;
 }
 
 export interface VpnAparato {

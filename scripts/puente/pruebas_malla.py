@@ -1606,6 +1606,69 @@ def cmd_lanzar(args: argparse.Namespace) -> int:
     print(f"{'ok' if datos.get('ok') else 'fallo'}: {datos.get('motivo', '')}")
     return 0 if datos.get("ok") else 1
 
+
+# PSP1224A · tope de cada prueba en la neurona que la ejecuta, en segundos (`topeOrdenMs` en `ordenes-malla.ts`).
+TOPES_DENTRO_S = {"mensaje": 90, "archivo": 1230, "llamada": 90, "internet": 90, "lectura": 45, "descarga": 510, "vpn": 120}
+# Lo que añade pedírsela a otra neurona: insistir si el enlace falla y leer el resultado.
+MARGEN_DELEGAR_S = 100
+
+
+def _id_neurona(quien: str, cfg: dict[str, dict[str, Any]]) -> str | None:
+    """Nombre corto (mac, maggabox…) o id de una neurona → su id."""
+    q = (quien or "").strip().lower()
+    return q if _RE_UUID.match(q) else (str((cfg.get(q) or {}).get("neurona") or "").lower() or None)
+
+
+def orden_dentro(args: argparse.Namespace, cfg: dict[str, dict[str, Any]]) -> tuple[dict[str, Any], float]:
+    """La orden del banco y cuánto esperar su resultado. ValueError con el motivo si no se puede."""
+    en = _id_neurona(args.en, cfg)
+    if not en:
+        raise ValueError(f"no conozco la neurona «{args.en}»: usa su nombre corto o su id")
+    con = _id_neurona(args.con, cfg) if args.con else None
+    if args.con and not con:
+        raise ValueError(f"no conozco la neurona «{args.con}»: usa su nombre corto o su id")
+    necesita_otra = args.tipo in ("mensaje", "archivo", "llamada", "internet")
+    if necesita_otra and (not con or con == en):
+        raise ValueError(f"la prueba de {args.tipo} es entre dos neuronas distintas: di la otra con --con")
+    if args.tipo in ("descarga", "vpn") and con:
+        raise ValueError(f"la prueba de {args.tipo} es de una sola neurona: quita --con")
+    orden: dict[str, Any] = {"v": 1, "tipo": f"prueba-{args.tipo}", "origen": "direccion", "desde": en, "destino": con or en}
+    if args.tipo == "internet":
+        orden["puerta"] = orden["destino"]
+    if args.tipo == "lectura":
+        orden["que"] = args.que
+    dur = 0.0
+    if args.tipo in ("llamada", "vpn"):
+        dur = float(args.duracion or (40 if args.tipo == "llamada" else 20))
+        orden["duracion_ms"] = int(dur * 1000)
+    if args.tipo == "archivo" and args.bytes:
+        orden["bytes"] = args.bytes
+    espera = TOPES_DENTRO_S[args.tipo] + dur + MARGEN_DELEGAR_S
+    orden["id"] = _id_orden(f"dentro-{args.tipo}")
+    orden["caduca_ms"] = int((time.time() + espera + MARGEN_CADUCIDAD_S) * 1000)
+    return orden, espera
+
+
+def cmd_dentro(args: argparse.Namespace) -> int:
+    """PSP1224A: una prueba en cualquier neurona, sin tocar su pantalla. Imprime la línea final entera."""
+    try:
+        orden, espera = orden_dentro(args, cargar_aparatos())
+    except ValueError as e:
+        print(f"No se lanzó nada: {e}.")
+        return 1
+    libre, ocupante = esperar_buzon_libre()
+    if not libre:
+        print(f"No se lanzó nada: el buzón sigue ocupado por la orden {ocupante}.")
+        return 2
+    datos = _esperar_resultado(_dejar_en_buzon(orden), espera)
+    if datos is None:
+        _retirar_orden(orden["id"])
+        print("Sin respuesta de la app de la Mac.")
+        return 2
+    print(datos.get("linea") or f"{'ok' if datos.get('ok') else 'fallo'}: {datos.get('motivo', '')}")
+    return 0 if datos.get("ok") else 1
+
+
 def cmd_correr(args: argparse.Namespace) -> int:
     """PRU1128B: empezar + lanzar lo automático + esperar + recoger + evaluar + cerrar, de una vez (< 90 s por defecto)."""
     t0 = time.monotonic()
@@ -1873,6 +1936,9 @@ def cmd_catalogo_correr(args: argparse.Namespace) -> int:
     dur_s = orden.get("duracion_ms", 0) / 1000.0
     # El control contesta al aceptar; las otras tres contestan al terminar.
     espera = args.espera if es_control else args.espera + dur_s
+    if not es_control and origen != "mac":
+        orden["desde"] = str(cfg[origen]["neurona"]).lower()  # PSP1224A: la ejecuta esa neurona
+        espera += MARGEN_DELEGAR_S
     id_destino = str(cfg[destino]["neurona"]).lower()
     orden.update({
         "v": 1, "id": _id_orden(args.id), "origen": str(cfg[origen]["neurona"]).lower(), "destino": id_destino,
@@ -1893,8 +1959,13 @@ def cmd_catalogo_correr(args: argparse.Namespace) -> int:
     limite = (dur_s + PRIMER_CUADRO_S if es_control else 0.0) + args.margen
     if es_control and not aceptada:
         limite = min(5.0, args.margen)
+    # PSP1224A: las otras traen su línea entera en el resultado (el registro de la app la corta).
+    entera = None if es_control else CM.linea_fin([str(datos.get("linea") or "")], orden["tipo"], orden["id"], id_destino)
+    if entera:
+        limite = 0.0
     limite = min(limite, max(0.0, args.presupuesto - (time.monotonic() - t0)))
     linea, logs = _esperar_linea_fin(inicio, origen, orden["tipo"], orden["id"], id_destino, limite)
+    linea = entera or linea
     evidencia = _guardar_evidencias(args.id, inicio, logs)
     if linea:
         evidencia = evidencia / "prueba-fin.log"
@@ -2076,6 +2147,15 @@ def construir_parser() -> argparse.ArgumentParser:
     p_lanzar.add_argument("--duracion", type=int, default=60_000, help="Duración en ms (10000–120000)")
     p_lanzar.add_argument("--fuente", default="auto", help="auto | proyeccion | malla")
     p_lanzar.set_defaults(func=cmd_lanzar)
+
+    p_dentro = sub.add_parser("dentro", help="Una prueba en cualquier neurona, sin tocar su pantalla (PSP1224A)")
+    p_dentro.add_argument("tipo", choices=sorted(TOPES_DENTRO_S))
+    p_dentro.add_argument("--en", required=True, help="Neurona que la ejecuta: nombre corto (mac, maggabox…) o id")
+    p_dentro.add_argument("--con", help="La otra neurona (mensaje, archivo, llamada, internet; en lectura, la que se lee)")
+    p_dentro.add_argument("--que", default="permisos", choices=["permisos", "vpn", "medios"], help="Qué leer")
+    p_dentro.add_argument("--duracion", type=int, help="Segundos (llamada y vpn)")
+    p_dentro.add_argument("--bytes", type=int, help="Tamaño del archivo de prueba")
+    p_dentro.set_defaults(func=cmd_dentro)
 
     p_eval = sub.add_parser("evaluar", help="Aplica criterios debe/no_debe a las evidencias recogidas")
     p_eval.add_argument("id", help="ID de la prueba")

@@ -692,3 +692,19 @@ Primera etapa de lo aprovechable de [tailremote](https://github.com/LewisOrton/t
 - **Espera del vídeo** (`bufer-video.ts`): mínimo de 0, 30 o 50 ms según la ida y vuelta. El navegador lo sube solo si la red llega a saltos. Registro: `control-video paso=bufer`.
 - **Vídeo congelado** (`vigia-video.ts`): si llegan cuadros y el elemento no los pinta en 3 s, se vuelve a enganchar el flujo (3 veces como mucho). No reabre la sesión: en Android obligaría a aceptar otra vez la pantalla.
 - **Sin medir en aparatos.** No cambia los cuadros por segundo: ese límite está en la captura JPEG nativa (etapa 2, sin aprobar).
+
+## PSP1224A · pruebas por dentro entre dos neuronas cualesquiera, solo web (24-12)
+
+Cinco órdenes nuevas en el vocabulario cerrado (`niveles.ts`). Ninguna concede permisos, ni toca diálogos del sistema, ni abre la pantalla. Todas pasan por la misma puerta: interruptor de quien usa el aparato, MISMA CUENTA, clave aceptada, firma y `seq`.
+
+| Orden | Qué hace | Sesión |
+|---|---|---|
+| `leer-permisos` | estado de cada permiso (`concedido`, `falta`… o `sin-dato`) | no la abre: es una lectura |
+| `leer-vpn` | fase, plataforma y contadores de la VPN del aparato; nunca el perfil ni claves | no la abre |
+| `leer-medios` | contadores de sonido e imagen RECIBIDOS en la llamada en curso | la de siempre |
+| `prueba-malla` | ejecuta aquí una prueba del banco; contesta «en marcha» en el acto | la de siempre |
+| `leer-prueba` | cómo va o cómo acabó esa prueba, con su línea final | la de siempre |
+
+- **`desde`.** Una orden del buzón de la Mac con `desde` = otra neurona no la ejecuta la Mac: se la pide a esa neurona, espera y copia su línea. La Mac solo da la salida y recoge; los datos van entre las dos. Hace falta que la Mac esté aceptada en `desde` y, para llamadas y lecturas, que `desde` esté aceptada en el destino. Si no, el motivo sale en el resultado (`desde-…`).
+- **Una a la vez** por aparato, y la misma orden repetida no se corre dos veces. Si la página se recarga a mitad, la prueba queda «interrumpida».
+- No sustituye a la orden universal (LAB1220F, `orden-universal*.ts`), que sigue igual para mensaje, archivo y llamada.

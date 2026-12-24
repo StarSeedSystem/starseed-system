@@ -60,6 +60,8 @@ export function crearEnlaceGratuito(deps: {
   ajustes: () => AjustesGratuito;
   /** Lo que declaró la persona en «¿esta conexión tiene límite?» (`declaraLimitada`). */
   declarada: () => boolean | null;
+  /** Lo dijo estando en una red de pago (`declaradaEnDePago`). */
+  declaradaEnDePago?: () => boolean;
   fisico: () => { bateria: number | null; cargando: boolean };
   /** Lo que dice el sistema de esta conexión: con límite, sin él, o no lo dice. */
   medidaSistema?: () => boolean | null;
@@ -93,7 +95,7 @@ export function crearEnlaceGratuito(deps: {
     const m = deps.medidaSistema?.() ?? null;
     // Un «sin límite» del sistema no tapa los datos móviles ni el ahorro de datos: ahí manda lo prudente.
     const nativaMedida = m === false && (e.tipoRed === "cellular" || e.ahorroDatos === true) ? null : m;
-    return clasificarConexion({ declarada: deps.declarada(), nativaMedida, tipo: e.tipoRed, saveData: e.ahorroDatos, effectiveType: e.tipoEfectivo }).estado;
+    return clasificarConexion({ declarada: deps.declarada(), declaradaEnDePago: deps.declaradaEnDePago?.(), nativaMedida, tipo: e.tipoRed, saveData: e.ahorroDatos, effectiveType: e.tipoEfectivo }).estado;
   };
   const oferta = (): OfertaInternet => {
     const a = deps.ajustes();

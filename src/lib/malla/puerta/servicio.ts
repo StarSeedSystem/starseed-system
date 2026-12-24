@@ -331,6 +331,8 @@ export function lineaInternetGratuito(e: EstadoServicioPuerta): string {
   return `internet-gratuito activo=${siNo(!!e.gratuito && gratuitoActivo(e.gratuito))} con-limite=${siNo(e.conexionMedida)} wifi=${e.wifiGratuito ?? "no-se-sabe"} ofrece=${v ? v.oferta.motivo : "midiendo"} otras-cuentas=${v?.vecinos ?? 0} usadas-a-la-vez=${v?.usadas ?? 0} atendidas-a-la-vez=${v?.atendidas ?? 0}${e.pantallaApagada ? ` pantalla-apagada=${e.pantallaApagada}` : ""} kbps=${limites || "-"}`;
 }
 
+/** PSP1224A · cuántas neuronas pueden bajar a la vez de ese sitio ahora mismo. */
+export const caminosDescarga = (host: string, puerto: number): number => gestorVivo?.caminos(host, puerto) ?? 0;
 export const pararDeCompartir = (): void => gestorVivo?.detenerCompartir();
 export const revocarVecina = (id: string): void => gestorVivo?.revocar(id);
 
@@ -464,6 +466,7 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
       const gratuito = crearEnlaceGratuito({
         ajustes: () => estado.gratuito ?? leerGratuito(),
         declarada: () => leerAjustes(almacenLocal, ajustesPorDefecto()).declaraLimitada,
+        declaradaEnDePago: () => leerAjustes(almacenLocal, ajustesPorDefecto()).declaradaEnDePago === true, // INT1222-Z
         fisico: () => fisico,
         medidaSistema: () => estado.conexionMedida,
         conInternet: () => sonda.conInternet,

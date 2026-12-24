@@ -42,7 +42,7 @@ import { claseEscalada, debeEscalar, textoEscalada, TEXTO_PANTALLA_BLE, TEXTO_PA
 import { MENSAJE_CANAL_PRIVADO } from "@/lib/llamadas/temas";
 import { admision, evaluarDescripcion, reaccionIce, soyCortes } from "@/lib/llamadas/negociacion";
 import { elegirHablante, nivelRms, suavizarNivel, type HablanteVigente } from "@/lib/llamadas/hablante";
-import { calidadDesde, extraerMetricas, extraerMetricasAudio, peorCalidad, perdidaEntre, type MetricasAudio, type MetricasPar } from "@/lib/llamadas/calidad";
+import { calidadDesde, extraerCuadrosVideo, extraerMetricas, extraerMetricasAudio, peorCalidad, perdidaEntre, type MetricasAudio, type MetricasPar } from "@/lib/llamadas/calidad";
 import { desmarcarCamaraNoAbre, esPlataformaMovil, guardarPreferencia, marcarCamaraNoAbre, plataformaDe } from "@/lib/llamadas/camaras";
 import { getDeviceId } from "@/lib/network/device-registry";
 import { listarDispositivos, obtenerMedios, obtenerPantalla, obtenerPista, pararStream, resumenCamaras } from "@/lib/llamadas/medios";
@@ -3092,6 +3092,25 @@ export class MotorLlamada {
             if (par.metricas) out.push({ id: par.id, rttMs: par.metricas.rttMs, perdidos: par.metricas.perdidos, recibidos: par.metricas.recibidos, jitterMs: par.metricas.jitterMs });
         }
         return out;
+    }
+
+    /** (PSP1224A) Paquetes de voz y cuadros de vídeo recibidos de cada uno hasta ahora, por WebRTC y por el enlace de datos. */
+    async mediosRecibidos(): Promise<Array<{ voz: number; video: number }>> {
+        return Promise.all(
+            this.presentes.map(async ({ id }) => {
+                const web = { voz: 0, video: 0 };
+                try {
+                    const informe = (await this.pares.get(id)?.pc.getStats()) as unknown as Iterable<Record<string, unknown>> | undefined;
+                    if (informe) {
+                        web.voz = extraerMetricasAudio(informe).recibidos;
+                        web.video = extraerCuadrosVideo(informe);
+                    }
+                } catch {
+                    /* sin estadísticas: cuenta lo del enlace de datos */
+                }
+                return { voz: web.voz + (this.vozDatos.get(id)?.estado().paquetesRx ?? 0), video: web.video + (this.videoDatos.get(id)?.estado().fotogramasRx ?? 0) };
+            }),
+        );
     }
 
     private arrancarTemporizadores() {

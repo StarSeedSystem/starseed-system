@@ -41,12 +41,19 @@ def test_siguiente_respeta_vivas_parejas_orden_y_quien():
         _p("sin-orden", familia="F1", quien="orden"),
         _p("hecha", estado="ok"),
         _p("no-aceptada", b="telefono"),
-        _p("desde-tableta", a="tableta", b="mac"),  # el mensaje lo ejecuta siempre la app de la Mac
+        _p("desde-telefono", a="telefono", b="tableta"),  # esa pareja no está aceptada
         _p("carril-raro", carril="ble-gatt"),
         _p("buena"),
     )
     assert CM.siguiente(cat, VIVAS, PARES)["id"] == "buena"
     assert CM.siguiente(cat, {"mac"}, PARES) is None
+
+
+def test_siguiente_tambien_las_que_salen_de_otra_neurona():
+    cat = _cat(_p("desde-telefono", a="telefono", b="tableta"))
+    pares = {("telefono", "tableta")}
+    assert CM.siguiente(cat, VIVAS, pares) is None  # la Mac no puede pedírsela
+    assert CM.siguiente(cat, VIVAS, pares | {("mac", "telefono")})["id"] == "desde-telefono"
 
 
 def test_siguiente_el_control_de_direccion_no_entra_y_el_de_orden_si():
@@ -83,7 +90,10 @@ def test_linea_fin_casa_por_id_y_el_control_por_destino():
     ("F2", "auto", _linea("resultado=fallo motivo=sin-acuse"), True, "fallo"),
     ("F2", "ble-gatt", _linea("resultado=fallo motivo=carril-no-disponible"), True, "sin-dato"),
     ("F3", "auto", _linea("resultado=ok motivo=ok huella-origen=a huella-destino=a"), True, "parcial"),
-    ("F5", "auto", _linea("resultado=ok motivo=ok audio=si video=si"), True, "parcial"),
+    ("F3", "auto", _linea("resultado=ok motivo=ok huella-igual=si"), True, "ok"),
+    ("F5", "auto", _linea("resultado=ok motivo=ok audio=si video=si"), True, "parcial"),  # app anterior: no lo medía
+    ("F5", "auto", _linea("resultado=ok motivo=ok audio=si video=si aqui=si,si alli=si,si"), True, "ok"),
+    ("F5", "auto", _linea("resultado=ok motivo=ok audio=sin-medir video=si aqui=si,si alli=sin-medir,si"), True, "parcial"),
     ("F4", "auto", _linea("resultado=ok motivo=ok") + " fps=8.2", True, "ok"),
     ("F4", "auto", _linea("resultado=ok motivo=ok") + " fps=1", True, "parcial"),
     ("F4", "auto", _linea("resultado=sin-dato motivo=espera-permiso"), True, "pendiente-persona"),

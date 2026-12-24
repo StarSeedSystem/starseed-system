@@ -37,12 +37,35 @@ describe("BAN1221A · llamada de prueba de la malla", () => {
         const x = io((t) => ({ activa: true, contestada: t >= 6000, camara: true }));
         const r = await llamadaDeBanco(x, "e0b9faf2", 120_000);
         expect(r.ok).toBe(true);
-        expect(r.video).toBe(true);
+        expect(r.video).toBeNull(); // PSP1224A: sin medir no se da por buena
         expect(r.contestoTrasS).toBe(6);
         expect(r.durContestadaS).toBeGreaterThanOrEqual(113);
         expect(x.ordenes).not.toContain("contestar");
         expect(x.ordenes[0]).toBe("llamar");
         expect(x.ordenes.at(-1)).toBe("colgar");
+    });
+
+    it("PSP1224A · pide a la otra neurona que conteste y mide los dos lados antes de cerrar el micro", async () => {
+        let pedida = false;
+        const x = io((t) => ({ activa: true, contestada: pedida && t >= 2000 }));
+        x.pedirContestar = async () => {
+            pedida = true;
+            return { ok: true };
+        };
+        const con = (voz: number, video: number) => ({ enLlamada: true, pares: 1, voz, video });
+        x.leerMedios = async () => {
+            expect(x.ordenes).not.toContain("micro");
+            return [con(x.ahora(), x.ahora()), con(x.ahora(), 0)];
+        };
+        const r = await llamadaDeBanco(x, "e0b9faf2", 60_000);
+        expect(r).toMatchObject({ ok: true, audio: true, video: false, recepcion: { aqui: { audio: true, video: true }, alli: { audio: true, video: false } } });
+        expect(x.ordenes).toContain("micro");
+    });
+
+    it("PSP1224A · si la orden de contestar no vale, el motivo lo dice", async () => {
+        const x = io(() => ({ activa: true, contestada: false }));
+        x.pedirContestar = async () => ({ ok: false, motivo: "no-autorizado" });
+        expect((await llamadaDeBanco(x, "2f497ab2", 60_000)).motivo).toBe("sin-contestar:no-autorizado");
     });
 
     it("nadie contesta: cuelga tras la espera y dice «sin-contestar»", async () => {

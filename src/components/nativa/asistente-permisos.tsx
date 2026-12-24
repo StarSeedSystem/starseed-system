@@ -48,7 +48,8 @@ import {
   type DefPermiso,
   type EstadoAsistente,
 } from "@/lib/nativa/permisos-inicio";
-import { leerEstadosSistema, pedirPermisoInicio, type DepsEjecutor } from "@/lib/nativa/permisos-inicio-ejecutor";
+import { leerEstadosSistema, pedirPermisoInicio } from "@/lib/nativa/permisos-inicio-ejecutor";
+import { depsReales, plataformaDeLaApp } from "@/lib/nativa/permisos-inicio-real";
 import { CLAVE_CADENA, cadenaVigente, lineaPaso, lineasLista, marcarPermisoEnMarcha } from "@/lib/nativa/permisos-cadena";
 import { aplicarDefectosAntenas } from "@/lib/nativa/defectos-antenas-aplicar";
 import { gratuitoActivo, leerGratuito } from "@/lib/malla/internet-gratuito/ajustes";
@@ -90,47 +91,6 @@ function guardar(e: EstadoAsistente): void {
 /** Una línea en enlaces.log (el espejo la lleva a la Mac): así se ve en un aparato real qué contestó cada permiso. */
 function anotarPermisos(lineas: string[]): void {
   void import("@/lib/llamadas/voz-datos/diagnostico").then((m) => lineas.forEach((l) => m.anotarLlamada("web-version", null, l))).catch(() => undefined);
-}
-
-async function plataformaDeLaApp(): Promise<string> {
-  const r = await puenteNativo().llamar<{ plataforma?: unknown }>("permisos_inicio_estado");
-  if (r.ok && r.valor && typeof r.valor.plataforma === "string") return r.valor.plataforma;
-  // Una app anterior a PER1108A no tiene el comando: se deduce del agente.
-  const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
-  return /Android/i.test(ua) ? "android" : /Mac/i.test(ua) ? "macos" : /Windows/i.test(ua) ? "windows" : /Linux/i.test(ua) ? "linux" : "otra";
-}
-
-function depsReales(): DepsEjecutor {
-  const p = puenteNativo();
-  const tauriNotif = () => (window as unknown as { __TAURI__?: { notification?: { requestPermission?: () => Promise<string>; isPermissionGranted?: () => Promise<boolean> } } }).__TAURI__?.notification;
-  return {
-    llamar: (c, a) => p.llamar(c, a),
-    pedirMedio:
-      typeof navigator !== "undefined" && navigator.mediaDevices?.getUserMedia
-        ? async (tipo) => {
-            try {
-              const flujo = await navigator.mediaDevices.getUserMedia(tipo === "audio" ? { audio: true } : { video: true });
-              flujo.getTracks().forEach((t) => t.stop());
-              return "ok";
-            } catch (e) {
-              const n = (e as { name?: string } | null)?.name;
-              return n === "NotFoundError" || n === "OverconstrainedError" ? "no-hay" : "denegado";
-            }
-          }
-        : null,
-    pedirNotificaciones: async () => {
-      const f = tauriNotif()?.requestPermission;
-      if (typeof f === "function") return f();
-      return typeof Notification !== "undefined" ? Notification.requestPermission() : null;
-    },
-    notificacionesConcedidas: async () => {
-      const f = tauriNotif()?.isPermissionGranted;
-      if (typeof f === "function") return f();
-      return typeof Notification !== "undefined" ? Notification.permission === "granted" : null;
-    },
-    dormir: (ms) => new Promise((r) => setTimeout(r, ms)),
-    ahora: () => Date.now(),
-  };
 }
 
 /* El reductor puro no sabe «abrir»: este contenedor lo añade (el estado inicial lo calcula `abrirAsistente`). */
