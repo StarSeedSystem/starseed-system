@@ -1,7 +1,7 @@
 // Prueba de punta a punta EN un nodo real, con Docker de verdad y una cartera local de mentira (no toca la base).
 //   sudo node e2e.mjs      Se corre en la máquina del nodo, con el ejecutor ya instalado. Deja todo como estaba.
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -105,9 +105,10 @@ try {
     await pedir("POST", `/v1/recursos/${c}/encender`);
     const { web } = await pedir("GET", `/v1/recursos/${c}`);
     await new Promise((r) => setTimeout(r, 4000));
-    const t = execFileSync("curl", ["-sS", "-i", "--max-time", "3", "--http1.1", "-H", `Host: ${new URL(web).host}`, "-H", "Connection: Upgrade", "-H", "Upgrade: websocket", "-H", "Sec-WebSocket-Version: 13", "-H", "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==", `${base}/ws?tema=x`], { stdio: ["ignore", "pipe", "ignore"], encoding: "utf8" }).toString();
-    assert.match(t, /101 Switching/);
-  }).catch(() => {});
+    // curl se queda con la conexión abierta hasta su tope: lo que importa es la cabecera que recibió.
+    const { stdout } = spawnSync("curl", ["-sS", "-i", "--max-time", "3", "--http1.1", "-H", `Host: ${new URL(web).host}`, "-H", "Connection: Upgrade", "-H", "Upgrade: websocket", "-H", "Sec-WebSocket-Version: 13", "-H", "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==", `${base}/ws?tema=x`], { encoding: "utf8" });
+    assert.match(stdout, /101 Switching/);
+  });
   await prueba("nodo virtual: encuentro con su pase", async () => {
     const c = await crear("nodo", "Prueba D", { rol: "encuentro", vcpu: 0.2, ramMb: 128, discoMb: 50 });
     await pedir("POST", `/v1/recursos/${c}/encender`);
