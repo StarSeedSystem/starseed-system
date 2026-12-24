@@ -14,7 +14,7 @@ use block2::RcBlock;
 use dispatch2::DispatchQueue;
 use objc2::rc::{Allocated, Retained};
 use objc2::runtime::{AnyClass, AnyObject, Bool, NSObject};
-use objc2::{define_class, msg_send, AnyThread, Encode, Encoding};
+use objc2::{define_class, msg_send, AnyThread, DefinedClass, Encode, Encoding};
 use objc2_foundation::{NSArray, NSError};
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -125,8 +125,6 @@ define_class!(
     }
 );
 
-use objc2::DefinedClass;
-
 impl Receptor {
     fn nuevo(generacion: u64) -> Retained<Self> {
         let este = Self::alloc().set_ivars(Datos { generacion });
@@ -218,11 +216,12 @@ unsafe fn buscar_pantalla(id: u32) -> Option<Retained<AnyObject>> {
     let _: () = msg_send![AnyClass::get(c"SCShareableContent")?, getShareableContentExcludingDesktopWindows: Bool::NO, onScreenWindowsOnly: Bool::YES, completionHandler: &*bloque];
     let contenido = rx.recv_timeout(ESPERA_PASO).ok()??.0;
     let pantallas: Retained<NSArray<AnyObject>> = msg_send![&*contenido, displays];
-    let buscada = pantallas.iter().find(|p| {
-        let suya: u32 = msg_send![&**p, displayID];
-        suya == id
-    });
-    buscada
+    let cuantas: usize = msg_send![&*pantallas, count];
+    (0..cuantas).find_map(|i| {
+        let p: Retained<AnyObject> = msg_send![&*pantallas, objectAtIndex: i];
+        let suya: u32 = msg_send![&*p, displayID];
+        (suya == id).then_some(p)
+    })
 }
 
 unsafe fn abrir(lado: u32) -> Option<Flujo> {
