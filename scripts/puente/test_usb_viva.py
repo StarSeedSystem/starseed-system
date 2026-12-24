@@ -169,6 +169,22 @@ class EnDisco(unittest.TestCase):
             U.trabajo_modelos(self.ctx)
         self.assertEqual(os.listdir(os.path.join(self.tmp, "Modelos-de-IA")), ["b"])
 
+    def test_drive_no_recorre_lo_que_se_vuelve_a_generar(self):
+        arbol = {"root": [("P", "p")], "p": [("node_modules", "n"), ("src", "s")], "s": [], "n": []}
+        vistas = []
+
+        class Falso:
+            def __init__(self, cuenta):
+                pass
+
+            def hijos(self, carpeta):
+                vistas.append(carpeta)
+                return [{"id": i, "name": n, "mimeType": U.CARPETA_DRIVE} for n, i in arbol[carpeta]]
+        self.ctx.cfg = dict(self.ctx.cfg, drive=[{"cuenta": "x", "ruta": "P"}])
+        with mock.patch.object(U, "Drive", Falso):
+            U.trabajo_drive(self.ctx)
+        self.assertEqual(vistas, ["root", "p", "s"])
+
     def test_drive_encuentra_carpetas_con_acentos_en_dos_piezas(self):
         self.assertTrue(U.mismo_nombre("Fundacio\u0301n", "Fundaci\u00f3n "))
         self.assertFalse(U.mismo_nombre("Fundacion", "Fundaci\u00f3n"))
