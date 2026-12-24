@@ -32,6 +32,7 @@ import { PanelVersiones } from "@/components/mando/panel-versiones";
 import { PanelPruebas } from "@/components/mando/panel-pruebas"; // PRB1111V
 import { SugerenciasPotentes } from "@/components/mando/sugerencias-potentes";
 import { BotonReparar, ResultadoReparacion, useReparacion } from "@/components/mando/reparar-medidor";
+import { ResumenUsb } from "@/components/mando/resumen-usb"; // USV1223B
 import { SeccionPlegable } from "@/components/mando/seccion-plegable";
 import type { AccionMedidor, ClaveMedidor, DetalleMedidor, FilaMedidor } from "@/lib/mando/medidores";
 import type { AmbitoPropuesta } from "@/lib/mando/imaginacion-tipos";
@@ -527,6 +528,7 @@ function PanelAlmacenamiento({ datos }: { datos: DetalleMedidor }) {
                                     ? ` · ${f.detalle.almacen.slice(0, 3).join(", ")}`
                                     : ""}
                             </p>
+                            {f.id === "usb-viva" ? <ResumenUsb /> : null}
                         </li>
                     );
                 })}

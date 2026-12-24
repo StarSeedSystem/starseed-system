@@ -44,6 +44,7 @@ HOME = os.path.expanduser("~")
 CONFIG = os.path.join(CODIGO, "config", "usb-viva.json")
 DIR_LOCAL = os.path.join(HOME, ".starseed", "usb-viva")
 ESTADO_LOCAL = os.path.join(DIR_LOCAL, "estado.json")
+INDICE_LOCAL = os.path.join(DIR_LOCAL, "indice.json")
 MANIFIESTO = os.path.join(".starseed", "almacen.json")
 GB = 1024 ** 3
 ORDEN = ("guias", "repos", "codigo", "instaladores", "memoria", "estado", "base", "modelos", "drive", "carpetas", "verificar")
@@ -197,6 +198,51 @@ def uuid_de(ruta: str) -> str:
         return str(plistlib.loads(r.stdout).get("VolumeUUID") or "")
     except (OSError, ValueError, subprocess.SubprocessError, plistlib.InvalidFileException):
         return ""
+
+
+def esta_cifrado(ruta: str) -> Optional[bool]:
+    try:
+        r = subprocess.run(["diskutil", "info", "-plist", ruta], capture_output=True, timeout=30)
+        valor = plistlib.loads(r.stdout).get("FileVault")
+        return valor if isinstance(valor, bool) else None
+    except (OSError, ValueError, subprocess.SubprocessError, plistlib.InvalidFileException):
+        return None
+
+
+def listar(rutas: Dict[str, str], ahora: float) -> Tuple[Dict[str, Any], Dict[str, Dict[str, int]]]:
+    """El árbol de la USB (para verlo y buscar en él aunque no esté conectada) y cuánto ocupa cada carpeta principal.
+
+    Solo nombres, tamaños y fechas, y se queda en la Mac. Lo lee `src/lib/usb-viva/servidor.ts`."""
+    carpetas: Dict[str, Any] = {}
+    uso: Dict[str, Dict[str, int]] = {}
+    for clave, raiz in rutas.items():
+        for base, dirs, archivos in os.walk(raiz):
+            dirs[:] = sorted(d for d in dirs if not d.startswith(".") and not os.path.islink(os.path.join(base, d)))
+            rel = os.path.relpath(base, raiz)
+            ruta = clave if rel == "." else clave + "/" + rel
+            fichas = []
+            for n in sorted(archivos):
+                if n.startswith(".") and not es_secreto(n):
+                    continue
+                try:
+                    s = os.lstat(os.path.join(base, n))
+                except OSError:
+                    continue
+                fichas.append([n, s.st_size, int(s.st_mtime)])
+            carpetas[ruta] = {"d": list(dirs), "f": fichas}
+            if rel != ".":
+                u = uso.setdefault("/".join(ruta.split("/")[:2]), {"bytes": 0, "archivos": 0})
+                u["bytes"] += sum(f[1] for f in fichas)
+                u["archivos"] += len(fichas)
+    return {"t": int(ahora), "carpetas": carpetas}, uso
+
+
+def guardar_lista(rutas: Dict[str, str], estado: Dict[str, Any]) -> None:
+    lista, uso = listar(rutas, time.time())
+    if not all(os.path.ismount(r) for r in rutas.values()):
+        return  # se desenchufó a mitad: vale la lista anterior
+    escribir(INDICE_LOCAL, json.dumps(lista, ensure_ascii=False, separators=(",", ":")))
+    estado["uso"] = uso
 
 
 def localizar(volumenes: Dict[str, Dict[str, Any]], raiz: str = "/Volumes", uuid_fn: Callable[[str], str] = uuid_de,
@@ -860,7 +906,7 @@ def medir(cfg: Dict[str, Any], rutas: Dict[str, str]) -> Dict[str, Any]:
     salida = {}
     for clave, ruta in rutas.items():
         u = shutil.disk_usage(ruta)
-        salida[clave] = {"nombre": cfg["volumenes"][clave]["nombre"], "ruta": ruta, "libre_gb": round(u.free / GB, 1), "total_gb": round(u.total / GB, 1)}
+        salida[clave] = {"nombre": cfg["volumenes"][clave]["nombre"], "ruta": ruta, "libre_gb": round(u.free / GB, 1), "total_gb": round(u.total / GB, 1), "cifrado": esta_cifrado(ruta)}
     return salida
 
 
@@ -1057,6 +1103,8 @@ def pasada(forzados: Optional[List[str]] = None) -> int:
     estado.pop("haciendo", None)
     if estado["conectada"]:
         estado["volumenes"] = medir(cfg, rutas)
+        if lista or not os.path.exists(INDICE_LOCAL):
+            guardar_lista(rutas, estado)
     if lista:
         _con_la_cuenta(cfg, estado)
     if estado["conectada"]:
@@ -1092,6 +1140,16 @@ def preguntar(pregunta: str) -> int:
 def main(argv: Optional[List[str]] = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     accion = args[0] if args else "estado"
+    if accion == "lista":  # solo rehace la lista para ver y buscar
+        rutas = conectados((leer_json(CONFIG) or {})["volumenes"])
+        cerrojo = tomar_turno() if len(rutas) == 2 else None
+        if cerrojo is None:
+            print("usb-viva: no está conectada o hay una pasada en marcha")
+            return 1
+        estado = leer_json(ESTADO_LOCAL, {}) or {}
+        guardar_lista(rutas, estado)
+        escribir_json(ESTADO_LOCAL, estado)
+        return 0
     if accion == "pasada":
         return pasada()
     if accion == "ahora":

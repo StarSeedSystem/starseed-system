@@ -52,6 +52,25 @@ carpeta, si está al día y en qué otros medios está. Se ve desde cualquier ap
 Otro disco conectado a un equipo con la app nativa aparece en la misma pantalla con «Usar como cerebro». Eso lo vincula; las copias
 automáticas de un disco nuevo se definen en una configuración como esta.
 
+## Ver y abrir sus archivos desde cualquier neurona (USV1223B)
+
+Pantalla **/almacenes/usb** (`?ruta=viva/…` o `?ruta=kit/…`, enlazable), también desde el cerebro en la Biblioteca, en Cerebros y en
+el medidor «Almacenamiento» de MetaGenesis. Código: `src/lib/usb-viva/` y `/api/mando/usb-viva`.
+
+- **Quién entra:** las cuentas que ya tienen acceso de desarrollo en `metagenesis_accesos`. La Mac lo comprueba en cada petición, por
+  el mismo túnel que MetaGenesis. El cifrado protege la memoria si alguien se la lleva; no hace falta su contraseña para entrar así.
+- **Cómo se abre:** cada archivo va a la ventana «Abrir con StarSeed OS», con su visor, sus formas de abrir, guardar en un cerebro,
+  compartir y su ficha (ruta, tamaño, fecha, en qué otros medios está).
+- **Solo lectura.** Las claves, la bóveda y el interior de los repositorios se ven, pero no salen por la red.
+- `~/.starseed/usb-viva/indice.json` es la lista de nombres, tamaños y fechas para buscar y para mirar sin la memoria. La rehace cada
+  pasada, vive solo en la Mac y nunca va a Supabase. `usb_viva.py lista` la rehace sola.
+
+| Situación | Qué se puede |
+|---|---|
+| Memoria conectada y Mac encendida | Verlo y abrirlo todo |
+| Memoria fuera, Mac encendida | Abrir lo que sale de una carpeta de la Mac. Del resto, ver la lista y buscar |
+| Mac apagada o sin internet | Ver qué guarda y los enlaces a sus otros medios (GitHub, Drive, Biblioteca) |
+
 ## La IA que vive en la memoria
 
 `usb_viva.py preguntar "…"` arranca en la Mac un modelo pequeño guardado en `StarSeedKit` y explica el estado. **Explica, no decide**:

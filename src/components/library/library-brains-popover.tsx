@@ -28,6 +28,9 @@
  */
 
 import { useMemo } from "react";
+import Link from "next/link";
+import { almacenDeCerebro } from "@/lib/almacenes/almacenes-cuenta";
+import { enlaceUsb } from "@/lib/usb-viva/tipos";
 import {
     Popover, PopoverContent, PopoverTrigger,
 } from "@/components/ui/popover";
@@ -157,6 +160,11 @@ export function LibraryBrainsPopover({ ref }: { ref: EntityRef | null }) {
                                             <Badge variant="outline" className="shrink-0 border-white/10 text-[9px] text-muted-foreground">
                                                 {b.scope}
                                             </Badge>
+                                            {almacenDeCerebro(b)?.automatico && (
+                                                <Link href={enlaceUsb()} onClick={(e) => e.stopPropagation()} className="shrink-0 text-[10px] text-cyan-300 underline-offset-2 hover:underline">
+                                                    Ver archivos
+                                                </Link>
+                                            )}
                                         </label>
                                     ))
                                 )}

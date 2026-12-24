@@ -22,7 +22,10 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { almacenDeCerebro } from "@/lib/almacenes/almacenes-cuenta";
+import { enlaceUsb } from "@/lib/usb-viva/tipos";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -69,6 +72,7 @@ import {
   BrainCog,
   GitMerge,
   Orbit,
+  FolderOpen,
   SlidersHorizontal,
   Info,
   Lock,
@@ -446,6 +450,14 @@ export default function CerebroHub() {
             {/* Opciones del cerebro activo: Fusionar y Telepatía (CB1013 §4-§5), Ajustes (§8), Compartir y Enviar. */}
             {activeBrain && (
               <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Acciones del cerebro elegido">
+                {almacenDeCerebro(activeBrain)?.automatico && (
+                  <Button asChild size="sm" variant="outline" className="gap-1.5 border-cyan-500/30 text-cyan-100 cursor-pointer whitespace-normal h-auto">
+                    <Link href={enlaceUsb()}>
+                      <FolderOpen className="w-4 h-4" aria-hidden />
+                      Ver sus archivos
+                    </Link>
+                  </Button>
+                )}
                 {!esActivoCompartido && (
                   <>
                     <Button
