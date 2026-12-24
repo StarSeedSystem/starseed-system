@@ -14,7 +14,7 @@ export const SERVIDOR_HORA: PorServicio = { vcpuHora: 2, ramGbHora: 4 };
 /** Una hora de un servidor dedicado de 2 procesadores y 8 GB. */
 export const SERVIDOR_DEDICADO: PorServicio = { vcpuDedicadaHora: 2, ramDedicadaGbHora: 8 };
 
-/** Tarifas propuestas, en Semillas: las calculadas con `REGLAS_SERVICIO`, redondeadas hacia arriba. Sin aprobar. */
+/** Tarifas propuestas, en Semillas: las calculadas con `REGLAS_SERVICIO`, redondeadas hacia arriba. Aprobadas el 24-12-2026 solo como promedios para pruebas. */
 export const TARIFAS: PorServicio = {
   almacenGbMes: 1.6, discoGbMes: 15, vcpuHora: 1.35, ramGbHora: 0.68, vcpuDedicadaHora: 13, ramDedicadaGbHora: 3.3,
   gpu24Hora: 218, gpu80Hora: 706, salidaGb: 0.27,

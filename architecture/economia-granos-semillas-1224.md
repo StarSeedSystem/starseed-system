@@ -63,7 +63,8 @@ Los gastos fijos se reparten por tiempo de barra; la prueba válida es el mes en
 ## Una bebida, una hora (`habitual.ts`)
 
 Regla de Maggasukha (24-12): una bebida promedio, pasada de Granos a Semillas, da alrededor de 1 hora de servidor.
-Servidor de esa hora (`SERVIDOR_HORA`): 2 procesadores compartidos y 4 GB. Tarifa propuesta (`TARIFAS`, sin aprobar): 5,42 Semillas la hora.
+Servidor de esa hora (`SERVIDOR_HORA`): 2 procesadores compartidos y 4 GB. Tarifa propuesta (`TARIFAS`): 5,42 Semillas la hora.
+Maggasukha aprobó esta base el 24-12 como promedios para las pruebas, ajustables después; no autoriza cobros reales ni migraciones.
 
 | Con la carta de ejemplo | 1 bebida | 1 al día, un mes | 2 al día, un mes |
 |---|---|---|---|
