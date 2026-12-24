@@ -16,7 +16,7 @@ canal de diseño, en otros canales o en toda MetaGenesis, según dónde sirva ca
 | Security Audit (Cloudflare) | Agentes que revisan | Nada | Ficha y skill, en su modo de revisar un cambio |
 | ECC | Toda MetaGenesis | Selección de la tanda 1213 | Nada |
 | Superpowers | Agentes que escriben código | Tanda 1213, en la última versión | Nada |
-| Orca | Llevar varios agentes a la vez | Ficha en manual | Nada: hay un solo orquestador y la Mac tiene 8 GB |
+| Orca | Llevar varios agentes a la vez | Ficha en manual | Nada: hay un solo orquestador y la Mac tiene 8 GB. La USB viva da almacenamiento, no memoria de trabajo |
 | Firecrawl | Leer webs difíciles | Ficha y cliente, con clave | Nada: sus créditos gratuitos se acaban |
 | Avatar de HeyGen | Presentador generado | Nada | No se integra: es de pago en uso real y pide aprobación |
 
@@ -49,7 +49,14 @@ python3 scripts/puente/herramientas_1224.py instalar
 ```
 
 No hace falta lanzarlo: la autocuración (paso 12) lo hace en cada máquina donde corre, que son la Mac y el A1, con un intento
-al día hasta que quede. Registro: `/tmp/starseed-herramientas-1224.log`. En la Maggabox se lanza a mano. Pide Python 3.12 o 3.13 y git. La primera pasada del escáner tarda (de segundos a varios
+al día hasta que quede. Registro: `/tmp/starseed-herramientas-1224.log`.
+
+A la Maggabox se lo pide la Mac, que tiene su llave, por la terminal entre neuronas (`herramientas_1224.py maggabox`), cada 6 horas
+hasta que la propia Maggabox diga que quedó. Usa una copia propia y ligera de main en
+`~/StarSeed-almacen/arsenal/metagenesis-herramientas`; su registro es `~/.starseed/herramientas-1224.log`. Hoy esa terminal viaja por
+SSH en la red de casa: el canal P2P aún no está conectado en `terminal_neuronas.py`, y cuando lo esté esto no cambia.
+
+Pide Python 3.12 o 3.13 y git. La primera pasada del escáner tarda (de segundos a varios
 minutos por skill); después solo mira lo que cambió. La síntesis de diseño trae last30days ella sola la primera vez.
 
 Una skill de la tanda 1213 que ya estuviera enlazada no se quita. Si el escáner la frenaría hoy, `skills_1213.py --aplicar` lo dice.

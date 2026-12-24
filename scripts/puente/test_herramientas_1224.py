@@ -132,6 +132,31 @@ def test_un_intento_al_dia_hasta_que_quede_y_otra_vez_al_subir_version(tmp_path,
     assert H.toca(10 ** 9, casa)
 
 
+def test_la_maggabox_se_pide_por_la_terminal_y_solo_cuenta_como_hecha_si_ella_lo_dice(tmp_path):
+    casa = str(tmp_path)
+    responde = lambda **r: (lambda texto: {"resultado": r})
+    assert H.toca(1000.0, casa, "-maggabox", 60) and H.toca(1000.0, casa)
+    assert H.instalar_en_maggabox(casa, responde(ok=False, error="timeout")).startswith("falló")
+    assert H.instalar_en_maggabox(casa, responde(ok=True, salida="{}")) == "en marcha"
+    assert H.instalar_en_maggabox(casa, responde(ok=True, salida='{"ok": true, "firma": "otra"}')) == "en marcha"
+    hecho = json.dumps({"ok": True, "firma": H._firma()})
+    assert H.instalar_en_maggabox(casa, responde(ok=True, salida=hecho)) == "ok"
+    assert not H.toca(10 ** 11, casa, "-maggabox", 60)
+
+
+def test_la_orden_de_la_maggabox_la_acepta_la_terminal_entre_neuronas():
+    import terminal_neuronas as T
+    assert T.validar_orden(H.ORDEN_MAGGABOX) is None
+    visto = {}
+
+    def ssh(argv, input=None, **_):
+        visto["entrada"] = input
+        return subprocess.CompletedProcess(argv, 0, "{}", "")
+    T.ejecutar_orden("maggabox", H.ORDEN_MAGGABOX, {"token": "", "de": "x", "clave": "", "seq": 0}, ejecutar=ssh, publicar=lambda t: None)
+    assert visto["entrada"] == H.ORDEN_MAGGABOX
+    assert subprocess.run(["bash", "-n"], input=H.ORDEN_MAGGABOX, text=True).returncode == 0
+
+
 def _last30days(monkeypatch, tmp_path, salida, visto=None):
     monkeypatch.setattr(H, "traer", lambda repo, casa=None: str(tmp_path))
 

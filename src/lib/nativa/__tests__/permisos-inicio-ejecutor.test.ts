@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   esperarHasta,
+  estadoPrepararLinux,
   pedirPermisoInicio,
   resultadoBluetooth,
   resultadoLlamadas,
   resultadoRedLocal,
   resultadoUbicacion,
+  resultadoUbicacionMapa,
   type DepsEjecutor,
 } from "../permisos-inicio-ejecutor";
 
@@ -306,5 +308,49 @@ describe("Android · pantallas de Ajustes (PER1111S)", () => {
     const { d, llamadas } = falsos({}, { permisos_inicio_estado: [{ instalar_apps: true }] });
     expect(await pedirPermisoInicio("instalar", "android", d, "abrir-ajustes")).toBe("concedido");
     expect(llamadas).not.toContain("permisos_sistema_abrir");
+  });
+});
+
+describe("PIN1224A · lo que faltaba en la ventana inicial", () => {
+  const op = { intervaloMs: 1_000, topeMs: 120_000, trasVolverMs: 6_000 };
+  it("al volver de Ajustes sin concederlo, se espera un poco y se sigue", async () => {
+    const { d } = falsos();
+    d.vuelta = () => (d.ahora() >= 10_000 ? 10_000 : null);
+    expect((await esperarHasta(async () => false, (x) => x, d, op)).agotado).toBe(true);
+    expect(d.ahora()).toBe(16_000);
+  });
+  it("si la persona lo omite, se deja de esperar en el acto", async () => {
+    const { d } = falsos({ cancelada: () => true });
+    expect((await esperarHasta(async () => false, (x) => x, d, op)).agotado).toBe(true);
+    expect(d.ahora()).toBe(0);
+  });
+  it("VPN: solo se le pide a una app que la sepa abrir", async () => {
+    const con = falsos({}, { permisos_sistema_estado: [{ plataforma: "android", estados: {}, paneles: ["vpn"] }] });
+    expect((await leerEstadosSistema("android", con.d)).estados.vpn).toBe("no-concedido");
+    const sin = falsos({}, { permisos_sistema_estado: [{ plataforma: "android", estados: {}, paneles: ["app"] }] });
+    const e = (await leerEstadosSistema("android", sin.d)).estados;
+    expect(e.vpn).toBeUndefined();
+    for (const id of ["datos-segundo-plano", "sin-pausa", "alarmas"] as const) expect(e[id]).toBe("no-aplica");
+  });
+  it("Linux: preparado, por preparar o app anterior", async () => {
+    expect([estadoPrepararLinux({ preparado: true }), estadoPrepararLinux({ preparado: false }), estadoPrepararLinux(null)]).toEqual(["concedido", "no-concedido", "no-aplica"]);
+    const si = falsos({}, { permisos_sistema_pedir: [true] });
+    expect(await pedirPermisoInicio("preparar-linux", "linux-x11", si.d)).toBe("concedido");
+    const no = falsos({}, { permisos_sistema_pedir: [false] });
+    expect(await pedirPermisoInicio("preparar-linux", "linux-x11", no.d)).toBe("omitido");
+  });
+  it("Android: la ubicación del mapa se pide por su camino; la aproximada vale", async () => {
+    const { d, llamadas } = falsos({}, { ubicacion_estado: [{ permiso: "aproximado" }] });
+    expect(await pedirPermisoInicio("ubicacion", "android", d)).toBe("concedido");
+    expect(llamadas).toEqual(["ubicacion_ahora", "ubicacion_estado"]);
+    expect(resultadoUbicacionMapa({ permiso: "denegado" })).toBe("denegado");
+    expect(resultadoUbicacionMapa(null)).toBe("omitido");
+  });
+  it("Windows: micrófono y cámara se piden de verdad", async () => {
+    const pedidos: string[] = [];
+    const { d } = falsos({ pedirMedio: async (t) => (pedidos.push(t), t === "audio" ? "ok" : "denegado") });
+    expect(await pedirPermisoInicio("microfono", "windows", d)).toBe("concedido");
+    expect(await pedirPermisoInicio("camara", "windows", d)).toBe("denegado");
+    expect(pedidos).toEqual(["audio", "video"]);
   });
 });

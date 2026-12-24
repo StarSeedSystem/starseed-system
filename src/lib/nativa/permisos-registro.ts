@@ -46,6 +46,12 @@ export type IdPermiso =
   // INT1222-V
   | "emitir-wifi"
   | "compartir-wifi"
+  // PIN1224A
+  | "vpn"
+  | "preparar-linux"
+  | "datos-segundo-plano"
+  | "sin-pausa"
+  | "alarmas"
   | "capacidades";
 
 export type GrupoPermiso = "malla" | "comunicacion" | "pantalla-control" | "segundo-plano" | "archivos" | "sistema";
@@ -57,10 +63,12 @@ export type GrupoPermiso = "malla" | "comunicacion" | "pantalla-control" | "segu
  *    Grabación de pantalla, Monitorización de entrada);
  *  · panel: solo lo da la persona en una pantalla de Ajustes (la app la abre);
  *  · por-uso: el sistema pregunta cada vez que se usa (o al usarlo la primera vez): no hay nada que pedir antes;
+ *  · guiado: no hay un aviso que pedir desde aquí; la lista lleva al sitio de StarSeed OS donde se prepara (la VPN
+ *    de todo el aparato). Nunca se da por concedido, salvo que el sistema lo diga;
  *  · declaracion: basta con declararlo en el manifiesto; nadie pregunta;
  *  · nada: este sistema no lo pide.
  */
-export type ComoSePide = "aviso" | "aviso-y-panel" | "panel" | "por-uso" | "declaracion" | "nada";
+export type ComoSePide = "aviso" | "aviso-y-panel" | "panel" | "por-uso" | "guiado" | "declaracion" | "nada";
 
 /** ¿Se puede leer su estado desde la app? «parcial»: a veces, o de forma indirecta. */
 export type Lectura = "si" | "parcial" | "no";
@@ -69,11 +77,12 @@ export type Lectura = "si" | "parcial" | "no";
 export type EstadoSistema = "concedido" | "denegado" | "sin-preguntar" | "no-concedido" | "desconocido" | "no-aplica";
 
 /** Lo que la lista ofrece para un permiso ahora. */
-export type AccionPermiso = "pedir" | "abrir-ajustes" | "por-uso" | "nada" | "mas-adelante" | "listo";
+export type AccionPermiso = "pedir" | "abrir-ajustes" | "guiar" | "por-uso" | "nada" | "mas-adelante" | "listo";
 
 export type IdFuncion =
   | "malla-radios"
   | "internet-gratuito"
+  | "vpn-aparato"
   | "mapa-senales"
   | "llamadas"
   | "avisos"
@@ -101,16 +110,20 @@ export interface DefPermiso {
   /** Versión del asistente en la que entró (permisos nuevos tras una actualización). */
   desde: number;
   opcional?: boolean;
+  /** Cambia algo más que un permiso (comparte tu conexión, entra sin contraseña…): la cadena automática se para aquí. */
+  decide?: boolean;
   funciones: IdFuncion[];
   /** Una aclaración honesta y corta que la lista enseña bajo el porqué. */
   nota?: string;
+  /** (INT1222-W) Lo que se dice cuando esta app no puede leer su estado (en vez del texto general). */
+  sinDato?: string;
 }
 
 /** La fase del contrato que está construida. Lo de fases posteriores se enseña pero no se pide. */
 export const FASE_ACTUAL = 6;
 
 /** Sube cuando se AÑADE un permiso que se pide (no cuando cambia un texto). */
-export const VERSION_REGISTRO = 5;
+export const VERSION_REGISTRO = 6;
 
 export const TITULO_GRUPO: Record<GrupoPermiso, string> = {
   malla: "Tus antenas y la malla",
@@ -131,6 +144,7 @@ export type EstadoFuncion = "existe" | "a-medias" | "falta";
 export const FUNCIONES: Record<IdFuncion, { titulo: string; estado: EstadoFuncion; fase: number }> = {
   "malla-radios": { titulo: "Antenas de la malla (Bluetooth, red local, Wi-Fi directo)", estado: "existe", fase: 1 },
   "internet-gratuito": { titulo: "Internet gratuito para todos", estado: "existe", fase: 1 },
+  "vpn-aparato": { titulo: "VPN de todo el aparato", estado: "existe", fase: 1 },
   "mapa-senales": { titulo: "Mapa de Señales con la posición de este aparato", estado: "existe", fase: 1 },
   llamadas: { titulo: "Llamadas de voz y vídeo", estado: "existe", fase: 1 },
   avisos: { titulo: "Avisos de mensajes y llamadas", estado: "existe", fase: 1 },
@@ -177,7 +191,7 @@ const BASE: Record<IdPermiso, Base> = {
   ubicacion: {
     grupo: "malla",
     titulo: "Ubicación (mapa)",
-    porQue: "Para situar este aparato en el mapa de Señales y en «Usar mi ubicación». Solo se pide cuando tú lo pides; la posición exacta solo la ven tus otras neuronas.",
+    porQue: "Para situar este aparato en el mapa de Señales y en «Usar mi ubicación». La posición exacta solo la ven tus otras neuronas.",
     desde: 1,
     funciones: ["mapa-senales"],
   },
@@ -208,6 +222,20 @@ const BASE: Record<IdPermiso, Base> = {
     porQue: "Para que un nodo Linux sin cable de red reciba tu Wi-Fi por este aparato y pueda emitir el Wi-Fi gratis.",
     desde: 5,
     funciones: ["internet-gratuito"],
+  },
+  vpn: {
+    grupo: "malla",
+    titulo: "VPN de todo el aparato",
+    porQue: "Para que todos tus programas salgan por tu VPN. La VPN de dentro de StarSeed OS no necesita ningún permiso.",
+    desde: 6,
+    funciones: ["vpn-aparato"],
+  },
+  "preparar-linux": {
+    grupo: "malla",
+    titulo: "Antenas y control en este Linux",
+    porQue: "Da a tu usuario acceso a las antenas (Bluetooth, red, serie), al audio y vídeo, y al teclado y ratón del control entre neuronas.",
+    desde: 6,
+    funciones: ["malla-radios", "llamadas", "control-entre-neuronas"],
   },
   notificaciones: {
     grupo: "comunicacion",
@@ -293,6 +321,27 @@ const BASE: Record<IdPermiso, Base> = {
     desde: 1,
     funciones: ["siempre-disponible", "malla-radios"],
   },
+  "datos-segundo-plano": {
+    grupo: "segundo-plano",
+    titulo: "Datos en segundo plano",
+    porQue: "Para que la malla y los avisos sigan conectados con el ahorro de datos encendido.",
+    desde: 6,
+    funciones: ["siempre-disponible", "malla-radios", "avisos"],
+  },
+  "sin-pausa": {
+    grupo: "segundo-plano",
+    titulo: "No pausar si no la usas",
+    porQue: "Android quita los permisos a las apps que llevan meses sin abrirse. Así este aparato sigue sirviendo de nodo aunque no lo toques.",
+    desde: 6,
+    funciones: ["siempre-disponible"],
+  },
+  alarmas: {
+    grupo: "segundo-plano",
+    titulo: "Alarmas y recordatorios",
+    porQue: "Para que la app vuelva a abrirse al momento cuando se actualiza sola, en vez de tardar minutos.",
+    desde: 6,
+    funciones: ["actualizacion-sola", "siempre-disponible"],
+  },
   carpetas: {
     grupo: "archivos",
     titulo: "Carpetas protegidas",
@@ -345,13 +394,27 @@ const BASE: Record<IdPermiso, Base> = {
 };
 
 /** Lo propio de cada sistema: cómo se pide, si se lee, en qué fase hace falta y aclaraciones. */
-type Especifico = Pick<DefPermiso, "como" | "lectura" | "fase"> & Partial<Pick<DefPermiso, "opcional" | "nota" | "porQue" | "titulo">>;
+type Especifico = Pick<DefPermiso, "como" | "lectura" | "fase"> & Partial<Pick<DefPermiso, "opcional" | "decide" | "nota" | "porQue" | "titulo" | "sinDato">>;
+
+/** (PIN1224A) Igual en los cinco sistemas: si una app nueva sabe pedir el permiso de verdad, su estado leído manda. */
+const VPN: [IdPermiso, Especifico] = [
+  "vpn",
+  {
+    como: "guiado",
+    lectura: "parcial",
+    fase: 1,
+    opcional: true,
+    decide: true,
+    nota: "La VPN la enciende tu sistema con su propio aviso, así que aquí no se marca como concedida: se prepara en Señales › VPN.",
+  },
+];
 
 const MACOS: [IdPermiso, Especifico][] = [
   ["bluetooth", { como: "aviso", lectura: "si", fase: 1 }],
   ["red-local", { como: "aviso", lectura: "parcial", fase: 1, nota: "macOS no deja leer este permiso: se deduce de si la malla local responde." }],
   ["ubicacion-wifi", { como: "aviso", lectura: "si", fase: 1, opcional: true }],
-  ["ubicacion", { como: "por-uso", lectura: "si", fase: 1, opcional: true, nota: "El aviso sale al pulsar «Usar mi ubicación», no al instalar. Es el mismo permiso «Localización» de macOS que el de los nombres de Wi-Fi: el aviso sale una sola vez. Si lo negaste, se cambia en Ajustes del Sistema › Privacidad y seguridad › Localización." }],
+  ["ubicacion", { como: "por-uso", lectura: "si", fase: 1, opcional: true, nota: "Es el mismo permiso «Localización» de macOS que el de los nombres de Wi-Fi: el aviso sale una sola vez. Si lo negaste, se cambia en Ajustes del Sistema › Privacidad y seguridad › Localización." }],
+  VPN,
   ["notificaciones", { como: "aviso", lectura: "parcial", fase: 1 }],
   ["microfono", { como: "aviso", lectura: "si", fase: 1 }],
   ["camara", { como: "aviso", lectura: "si", fase: 1 }],
@@ -370,7 +433,7 @@ const MACOS: [IdPermiso, Especifico][] = [
   ["monitor-entrada", { como: "aviso-y-panel", lectura: "si", fase: 3 }],
   ["automatizacion", { como: "por-uso", lectura: "no", fase: 4, nota: "macOS pregunta app por app la primera vez que se usa." }],
   ["arranque", { como: "aviso", lectura: "si", fase: 1, opcional: true, nota: "macOS lo enseña en Ajustes del Sistema › General › Ítems de inicio." }],
-  ["encendido", { como: "aviso", lectura: "si", fase: 1, opcional: true, nota: "Solo en los Mac de sobremesa: un portátil tiene batería. Pide la contraseña de administrador." }],
+  ["encendido", { como: "aviso", lectura: "si", fase: 1, opcional: true, decide: true, nota: "Solo en los Mac de sobremesa: un portátil tiene batería. Pide la contraseña de administrador." }],
   ["carpetas", { como: "por-uso", lectura: "no", fase: 1 }],
   ["disco-completo", { como: "panel", lectura: "no", fase: 6, nota: "macOS no deja a la app saber si lo diste: solo se ve por lo que puede abrir." }],
   ["capacidades", { como: "nada", lectura: "si", fase: 1 }],
@@ -378,18 +441,21 @@ const MACOS: [IdPermiso, Especifico][] = [
 
 const ANDROID: [IdPermiso, Especifico][] = [
   ["cercanos", { como: "aviso", lectura: "si", fase: 1 }],
-  ["ubicacion", { como: "por-uso", lectura: "si", fase: 1, opcional: true, nota: "El aviso sale al pulsar «Usar mi ubicación», no al instalar. Android 12+ deja dar solo la ubicación aproximada; el mapa lo dice. Si la negaste, se cambia en Ajustes › Aplicaciones › StarSeed › Permisos › Ubicación." }],
+  ["ubicacion", { como: "aviso", lectura: "si", fase: 1, opcional: true, nota: "Android 12+ deja dar solo la ubicación aproximada; el mapa lo dice. Si la negaste, se cambia en Ajustes › Aplicaciones › StarSeed › Permisos › Ubicación." }],
   ["nfc", { como: "declaracion", lectura: "si", fase: 6 }],
   [
     "compartir-wifi",
     {
       como: "panel",
-      lectura: "no",
+      lectura: "parcial",
       fase: 1,
       opcional: true,
+      sinDato: "Sin confirmar: esta versión de la app solo lo ve cuando un nodo lo está usando. Si ya lo encendiste, no hace falta repetirlo.",
+      decide: true,
       nota: "Solo hace falta si tienes cerca un nodo Linux sin cable de red. Apaga antes los datos móviles: así solo se comparte tu Wi-Fi.",
     },
   ],
+  VPN,
   ["notificaciones", { como: "aviso", lectura: "si", fase: 1 }],
   ["microfono", { como: "aviso", lectura: "si", fase: 1 }],
   ["camara", { como: "aviso", lectura: "si", fase: 1 }],
@@ -415,6 +481,9 @@ const ANDROID: [IdPermiso, Especifico][] = [
   ],
   ["superposicion", { como: "panel", lectura: "si", fase: 3 }],
   ["bateria", { como: "aviso", lectura: "si", fase: 1, opcional: true }],
+  ["datos-segundo-plano", { como: "panel", lectura: "si", fase: 1, opcional: true }],
+  ["sin-pausa", { como: "panel", lectura: "si", fase: 1, opcional: true }],
+  ["alarmas", { como: "panel", lectura: "si", fase: 1, opcional: true }],
   ["todos-archivos", { como: "panel", lectura: "si", fase: 6 }],
   ["instalar", { como: "panel", lectura: "si", fase: 1, opcional: true }],
   ["no-molestar", { como: "panel", lectura: "si", fase: 5 }],
@@ -429,10 +498,11 @@ const WINDOWS: [IdPermiso, Especifico][] = [
     "ubicacion-wifi",
     { como: "por-uso", lectura: "no", fase: 1, opcional: true, nota: "Desde Windows 11 24H2 ver el nombre de las redes Wi-Fi pide «Ubicación» para apps de escritorio." },
   ],
-  ["ubicacion", { como: "por-uso", lectura: "no", fase: 1, opcional: true, nota: "En Windows el mapa usa la ubicación del navegador; si no la da, Configuración › Privacidad y seguridad › Ubicación." }],
+  ["ubicacion", { como: "panel", lectura: "no", fase: 1, opcional: true, nota: "Windows no deja saber si está dada. Es el mismo ajuste que hace falta para ver los nombres de Wi-Fi." }],
+  VPN,
   ["notificaciones", { como: "nada", lectura: "no", fase: 1, nota: "Activadas por defecto; se apagan en Configuración › Notificaciones." }],
-  ["microfono", { como: "por-uso", lectura: "no", fase: 1, nota: "Permitido salvo que hayas apagado «Permitir que las apps de escritorio accedan al micrófono»." }],
-  ["camara", { como: "por-uso", lectura: "no", fase: 1, nota: "Permitida salvo que hayas apagado «Permitir que las apps de escritorio accedan a la cámara»." }],
+  ["microfono", { como: "aviso", lectura: "no", fase: 1, nota: "Permitido salvo que hayas apagado «Permitir que las apps de escritorio accedan al micrófono»." }],
+  ["camara", { como: "aviso", lectura: "no", fase: 1, nota: "Permitida salvo que hayas apagado «Permitir que las apps de escritorio accedan a la cámara»." }],
   ["pantalla", { como: "nada", lectura: "si", fase: 1, nota: "Windows no pide permiso para capturar; marca con un borde la ventana que se comparte." }],
   ["accesibilidad", { como: "nada", lectura: "si", fase: 1, nota: "No pide permiso, pero no deja tocar ventanas de administrador ni la pantalla de inicio de sesión." }],
   ["arranque", { como: "aviso", lectura: "si", fase: 1, opcional: true }],
@@ -442,6 +512,7 @@ const WINDOWS: [IdPermiso, Especifico][] = [
 const LINUX_X11: [IdPermiso, Especifico][] = [
   ["bluetooth", { como: "nada", lectura: "si", fase: 1 }],
   ["red-local", { como: "nada", lectura: "si", fase: 1 }],
+  ["preparar-linux", { como: "aviso", lectura: "si", fase: 1, nota: "Pide la contraseña de administrador e instala lo que falte. Al terminar, cierra sesión y vuelve a entrar para que se aplique." }],
   [
     "emitir-wifi",
     {
@@ -449,16 +520,18 @@ const LINUX_X11: [IdPermiso, Especifico][] = [
       lectura: "si",
       fase: 1,
       opcional: true,
+      decide: true,
       nota: "Pide la contraseña de administrador e instala lo que falte para emitir (hostapd, dnsmasq y nftables). Se apaga desde esta misma lista.",
     },
   ],
+  VPN,
   ["notificaciones", { como: "nada", lectura: "no", fase: 1 }],
   ["microfono", { como: "nada", lectura: "no", fase: 1 }],
   ["camara", { como: "nada", lectura: "no", fase: 1 }],
   ["pantalla", { como: "nada", lectura: "si", fase: 1, nota: "En X11 cualquier app puede ver la pantalla: no hay nada que pedir (ni que proteger)." }],
   ["accesibilidad", { como: "nada", lectura: "si", fase: 1 }],
   ["arranque", { como: "aviso", lectura: "si", fase: 1, opcional: true }],
-  ["encendido", { como: "aviso", lectura: "si", fase: 1, opcional: true, nota: "Pide la contraseña de administrador. Tu sesión entrará sin contraseña al encender: quien tenga el equipo delante podrá usarlo." }],
+  ["encendido", { como: "aviso", lectura: "si", fase: 1, opcional: true, decide: true, nota: "Pide la contraseña de administrador. Tu sesión entrará sin contraseña al encender: quien tenga el equipo delante podrá usarlo." }],
   ["capacidades", { como: "nada", lectura: "si", fase: 1 }],
 ];
 
@@ -528,6 +601,9 @@ export function accionDe(def: DefPermiso, estado: EstadoSistema | undefined, yaP
       return "por-uso";
     case "panel":
       return "abrir-ajustes";
+    case "guiado":
+      // Solo una app que sabe pedirlo da un estado; sin él, se acompaña a la persona al sitio donde se prepara.
+      return estado === "no-concedido" || estado === "denegado" ? "abrir-ajustes" : "guiar";
     case "aviso-y-panel":
       return yaPedido || estado === "denegado" ? "abrir-ajustes" : "pedir";
     case "aviso":
@@ -536,9 +612,9 @@ export function accionDe(def: DefPermiso, estado: EstadoSistema | undefined, yaP
   }
 }
 
-/** ¿Esta acción la puede llevar adelante la lista (pedir o abrir la pantalla)? */
+/** ¿Esta acción la puede llevar adelante la lista (pedir, abrir la pantalla o llevar al sitio donde se prepara)? */
 export function esAccionable(a: AccionPermiso): boolean {
-  return a === "pedir" || a === "abrir-ajustes";
+  return a === "pedir" || a === "abrir-ajustes" || a === "guiar";
 }
 
 /** ¿Cuenta como «lo tengo» para una función? (Nada que pedir, o concedido.) */
@@ -586,14 +662,21 @@ export function necesitaPara(
   return { funcion, construida, listo: construida && faltan.length === 0, faltan, porUso };
 }
 
+/** (INT1222-W) ¿Está puesto o no? Esta app no lo puede leer ahora, y la lista lo dice con la frase de `sinDato`. Pura. */
+export function sinConfirmar(def: DefPermiso, estado: EstadoSistema | undefined): boolean {
+  return !!def.sinDato && (estado === undefined || estado === "desconocido");
+}
+
 /** Frase corta del estado para la lista (lo que la persona ve junto a cada permiso). */
 export function textoEstado(def: DefPermiso, estado: EstadoSistema | undefined, accion: AccionPermiso): string {
   if (accion === "mas-adelante") return `Llega con la fase ${def.fase}: aún no se pide`;
   if (estado === "concedido") return "Concedido";
   if (estado === "no-aplica") return "Este sistema no lo pide";
   if (accion === "nada") return "Nada que hacer";
+  if (accion === "guiar") return "Se prepara en Señales › VPN";
   if (accion === "por-uso") return "El sistema lo pregunta al usarlo";
   if (estado === "denegado") return "Denegado: se cambia en Ajustes";
+  if (sinConfirmar(def, estado)) return def.sinDato!;
   if (def.lectura === "no") return "El sistema no deja saber su estado";
   if (estado === undefined || estado === "desconocido") return "Sin dato todavía";
   if (estado === "no-concedido") return "Sin conceder";

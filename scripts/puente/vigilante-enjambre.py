@@ -397,8 +397,11 @@ def _pendientes_sin_correcciones():
         if not es_cola_de_codigo(f):
             continue
         try:
-            with open(os.path.join(OLAS, f), encoding="utf-8") as f:
-                d = json.load(f)
+            # (SUP1224B) El manejador NO puede llamarse `f`: pisaba el nombre de la cola y `colas` recibía el
+            # archivo en vez del nombre. Desde POT1223E (23-12) el vigilante caía en cada vuelta con
+            # «'_io.TextIOWrapper' object has no attribute 'startswith'» y no relanzaba el enjambre.
+            with open(os.path.join(OLAS, f), encoding="utf-8") as manejador:
+                d = json.load(manejador)
         except Exception:
             continue
         colas.append((f, d if isinstance(d, list) else d.get("tareas", [])))

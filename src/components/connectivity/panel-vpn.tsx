@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { estadoProxyNativo, suscribirProxyNativo } from "@/lib/malla/puerta/proxy-nativo";
 import { useVpnPropia, vpnPropia, type AjustesVpn, type CambioAjustes, type EstadoVpnPropia, type PerfilVpn, type RespuestaVpn, type Via, type VpnPropia } from "@/lib/network/vpn-propia";
 import { VpnInvitaciones } from "./vpn-invitaciones"; // VPN1223F
+import { SugerenciaServidor } from "@/components/servidores-starseed/sugerencia-servidor";
 import { VpnSistema } from "./vpn-sistema"; // VPN1224A
 
 const CAJA = "rounded-xl border border-slate-400/25 bg-slate-400/[0.06]";
@@ -327,6 +328,7 @@ export function PanelVpn({ vpn = vpnPropia, className }: { vpn?: VpnPropia; clas
           </span>
         </div>
         <VpnSistema />
+        <SugerenciaServidor caso="vpn" />
       </div>
     );
   }
@@ -397,6 +399,7 @@ export function PanelVpn({ vpn = vpnPropia, className }: { vpn?: VpnPropia; clas
       <VpnInvitaciones mias={e.perfiles.map((p) => p.publica)} importar={(texto, nombre) => mandar("importar", { texto, nombre })} />
       <Anadir mandar={mandar} abierto={!e.perfiles.length} />
       <VpnSistema />
+      {!e.perfiles.length && <SugerenciaServidor caso="vpn" />}
 
       {e.perfiles.length > 0 && (
         <>

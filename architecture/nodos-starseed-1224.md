@@ -42,6 +42,9 @@ con el sí de Maggasukha. Reversas en `supabase/reversas/`, pruebas en `supabase
 Añadir otro nodo: `scripts/puente/nodo_starseed.py desplegar` y `alta` (lo registra con su país, dirección y oferta). La
 pantalla lo muestra sola; no hay nada del A1 escrito en el código del OS.
 
+El código vive en `/opt/starseed/nodo-starseed`. No en `/opt/starseed/nodo`: esa carpeta es del medio A1 y `preparar-a1.sh` la
+sustituye entera. El 24-12 compartían carpeta y el nodo se quedó sin código (caído de 06:11 a 08:30 UTC); lo vigila `test_nodo_starseed.py`.
+
 ## 4. En StarSeed OS
 
 - `src/lib/servidores-starseed/cuenta.ts` (cartera y nodos) y `nodo.ts` (API del nodo). Se leen al abrir una pantalla que los use.
@@ -66,3 +69,20 @@ pantalla lo muestra sola; no hay nada del A1 escrito en el código del OS.
 2. Cifrado de los archivos con llave de la persona.
 3. Nodos propios para esto, separados de la dirección y de la puerta de datos.
 4. Pagos reales, revisión legal y publicación de las cuentas (`servidores-starseed-semillas-1223.md`).
+
+## 7. Dónde vive cada cerebro, nodo y neurona (SEM1224)
+
+Pedido de Maggasukha (24-12-2026): que cualquiera, privado o público, pueda guardarse en un servidor elegido, como medio vivo o como respaldo.
+Un «nodo» de la red es un cerebro con sus servidores, así que usa el mismo camino que los cerebros.
+
+- **Elección** (`lugares.ts`, clave `starseed.servidores.lugares.v1`): viaja con la cuenta. Las huellas y la última sincronía son de cada aparato.
+- **Respaldo:** solo sube, una vez al día. **Vivo (`principal`):** va y viene cada dos minutos. Las dos cosas ocurren con StarSeed OS abierto; no hay
+  ningún proceso en el servidor que lea la cuenta. La cuenta conserva siempre su copia.
+- **En el almacén:** `cerebros/<id>/memorias/<memoria>.md`, `indice.json` (nombres y ajustes, sin claves), `anteriores/` (tres por memoria) y
+  `publico.md` si se abre un enlace de lectura. Las neuronas, en `neuronas/<id>.json`.
+- **Reglas:** nunca borra nada por su cuenta en ningún lado; un fallo de lectura no se toma por «vacío»; si cambian los dos lados vale lo de StarSeed
+  OS y lo otro queda en `anteriores/`; con el cifrado a medias no sale nada; lo cifrado viaja cifrado; los ajustes van sin claves (`sinSecretos`).
+- **Una neurona que vive en el servidor** es una neurona virtual con sus ajustes en `/datos/neurona.json`. No copia programas ni archivos del aparato.
+- **Fase** (`fase.ts`): la app instalada solo lo tiene completo en las versiones `-prueba.`; en las oficiales `useCuentaStarseed` da `no-disponible` y
+  todo dice «Próximamente». En la web decide la cuenta (`semillas_pruebas`).
+- **Pantallas:** `/servidores-starseed?pestana=lugares`, y en Cerebro › Memorias › Fuentes.

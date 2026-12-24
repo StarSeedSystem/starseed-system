@@ -6881,6 +6881,37 @@ def _completar_add_cortado(tid, wt):
     evento("aviso", tid, "worktree: el «add» anterior quedó cortado; terminado sin pisar nada")
 
 
+def _primera_linea(salida):
+    """La respuesta de `git rev-parse`/`symbolic-ref`: sh() pega stderr DETRÁS de stdout, así que un aviso de
+    git (rc 0) no puede contar como parte de la ruta o de la rama."""
+    return next((l.strip() for l in str(salida or "").splitlines() if l.strip()), "")
+
+
+def _apartar_sin_registro(tid, wt):
+    """Si `.git/worktrees/<…>` de NUESTRO repo ya no existe (registro podado), la carpeta queda huérfana y la
+    tarea fallaba para siempre. Se MUEVE (nunca se borra) a `_sin_registro/` para rehacerla desde su rama."""
+    try:
+        with open(os.path.join(wt, ".git"), encoding="utf-8") as f:
+            linea = f.read().strip()
+    except (OSError, UnicodeDecodeError):
+        return False
+    if not linea.startswith("gitdir:"):
+        return False
+    admin = os.path.realpath(os.path.join(wt, linea[len("gitdir:"):].strip()))
+    rc, comun = sh(["git", "rev-parse", "--git-common-dir"], cwd=ROOT, timeout=30)
+    if rc or not _primera_linea(comun):
+        return False
+    registros = os.path.realpath(os.path.join(ROOT, _primera_linea(comun), "worktrees"))
+    if os.path.dirname(admin) != registros or os.path.lexists(admin):
+        return False
+    base = os.path.join(os.path.dirname(wt), "_sin_registro")
+    os.makedirs(base, exist_ok=True)
+    destino = os.path.join(base, "%s-%d" % (tid, time.time_ns()))
+    os.rename(wt, destino)
+    evento("aviso", tid, "worktree sin registro en git: carpeta apartada en %s; se rehace desde su rama" % destino)
+    return True
+
+
 def worktree(tid):
     """Reutiliza trabajo válido; nunca destruye cambios para preparar una tarea."""
     if not isinstance(tid, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", tid):
@@ -6890,14 +6921,19 @@ def worktree(tid):
         raise RuntimeError("worktree enlazado: se conserva sin usarlo")
     os.makedirs(WT_BASE, exist_ok=True)
     rama = "ola/" + tid
+    if os.path.isfile(os.path.join(wt, ".git")):
+        _apartar_sin_registro(tid, wt)
     if os.path.lexists(wt):
         if not os.path.isfile(os.path.join(wt, ".git")):
             raise RuntimeError(
                 "directorio sin worktree Git: conservado para recuperación"
             )
         rc, cima = sh(["git", "rev-parse", "--show-toplevel"], cwd=wt, timeout=30)
-        if rc or os.path.realpath(cima.strip()) != wt:
-            raise RuntimeError("raíz Git no verificada: worktree conservado")
+        if rc == 124:  # (VGR-122408) Mac cargada: un plazo agotado no dice nada del worktree
+            rc, cima = sh(["git", "rev-parse", "--show-toplevel"], cwd=wt, timeout=180)
+        if rc or os.path.realpath(_primera_linea(cima)) != wt:
+            raise RuntimeError("raíz Git no verificada: worktree conservado (rc=%s: %s)"
+                               % (rc, " ".join(str(cima).split())[:100]))
         comunes = []
         for base in (ROOT, wt):
             rc, comun = sh(
@@ -6907,9 +6943,9 @@ def worktree(tid):
                 raise RuntimeError(
                     "repositorio común no verificado: worktree conservado"
                 )
-            comunes.append(os.path.realpath(os.path.join(base, comun.strip())))
+            comunes.append(os.path.realpath(os.path.join(base, _primera_linea(comun))))
         rc, actual = sh(["git", "symbolic-ref", "--short", "HEAD"], cwd=wt, timeout=30)
-        if comunes[0] != comunes[1] or rc or actual.strip() != rama:
+        if comunes[0] != comunes[1] or rc or _primera_linea(actual) != rama:
             raise RuntimeError("repositorio o rama ajenos: worktree conservado")
         # (SUP0411D) Un `worktree add` cortado deja la carpeta a medias: se termina antes de usarla.
         if _add_cortado(wt):

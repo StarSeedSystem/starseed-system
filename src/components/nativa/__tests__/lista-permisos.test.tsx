@@ -48,6 +48,22 @@ describe("ListaPermisos (PER1111S)", () => {
     expect(within(screen.getByTestId("permiso-pantalla")).queryByRole("button")).toBeNull();
   });
 
+  it("INT1222-W: si la app no puede leer el anclaje de Bluetooth, lo dice y no lo da por omitido", () => {
+    const abrir = (compartir: "desconocido" | "no-concedido") => reducirAsistente(abrirAsistente("android", GUARDADO_VACIO, true, { "compartir-wifi": compartir }), { t: "empezar" });
+    const enFin = (e: EstadoAsistente) => reducirAsistente(e, { t: "omitir-todo" });
+    pintar(enFin(abrir("desconocido")));
+    expect(screen.getByTestId("estado-compartir-wifi").textContent).toMatch(/^Sin confirmar: .* no hace falta repetirlo\.$/);
+    cleanup();
+    pintar(enFin(abrir("no-concedido")));
+    expect(screen.getByTestId("estado-compartir-wifi").textContent).toBe("Sin conceder · Omitido por ahora");
+    cleanup();
+    pintar({ ...enFin(abrir("desconocido")), esperando: "compartir-wifi" });
+    expect(screen.getByRole("status").textContent).toMatch(/sigue adelante sin repetirlo/);
+    cleanup();
+    pintar({ ...enFin(abrir("no-concedido")), esperando: "compartir-wifi" });
+    expect(screen.getByRole("status").textContent).toMatch(/lo notamos solos/);
+  });
+
   it("pidiendo: el botón del pie nombra lo que se pide y si abre Ajustes", () => {
     const e = reducirAsistente(abrirAsistente("macos", { ...GUARDADO_VACIO, vistos: ["bluetooth", "red-local", "ubicacion-wifi", "notificaciones", "microfono", "camara"], avisos: ["pantalla"] }), { t: "empezar" });
     pintar(e);
@@ -55,7 +71,7 @@ describe("ListaPermisos (PER1111S)", () => {
   });
 
   it("INT1222-V: antes de emitir solo se ve la pregunta de los términos, y contesta lo que se pulsa", () => {
-    const e = reducirAsistente(abrirAsistente("linux", GUARDADO_VACIO, false, { "emitir-wifi": "no-concedido" }), { t: "empezar" });
+    const e = reducirAsistente(abrirAsistente("linux", GUARDADO_VACIO, false, { "preparar-linux": "concedido", arranque: "concedido", "emitir-wifi": "no-concedido" }), { t: "empezar" });
     pintar(e);
     expect(screen.getByTestId("boton-pedir-actual").textContent).toBe("Activar Emitir el Wi-Fi gratis");
     cleanup();

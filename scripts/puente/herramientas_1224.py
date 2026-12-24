@@ -5,7 +5,7 @@
 Contrato: architecture/herramientas-video-1224.md. Cada repo se trae en un commit fijo y revisado: subirlo de versión es
 un cambio de este archivo, nunca algo que pasa solo. Nada aquí pide claves ni gasta créditos.
 
-CLI: herramientas_1224.py estado | instalar [--sin-skills]
+CLI: herramientas_1224.py estado | instalar [--sin-skills] [--si-toca] | maggabox
 """
 from __future__ import annotations
 
@@ -124,8 +124,8 @@ def instalar(casa=None, correr=_correr, skills=True):
     return dicho
 
 
-def _ruta_estado(casa=None):
-    return os.path.join(casa or os.path.expanduser("~"), ".starseed", "herramientas-1224.json")
+def _ruta_estado(casa=None, donde=""):
+    return os.path.join(casa or os.path.expanduser("~"), ".starseed", "herramientas-1224%s.json" % donde)
 
 
 def _firma():
@@ -133,30 +133,72 @@ def _firma():
     return ",".join(sorted(REPOS.values())) + "," + VERSION_ESCANER
 
 
-def _anotar(casa, ahora, bien):
-    ruta = _ruta_estado(casa)
+def _anotar(casa, ahora, bien, donde=""):
+    ruta = _ruta_estado(casa, donde)
     os.makedirs(os.path.dirname(ruta), exist_ok=True)
     with open(ruta + ".tmp", "w", encoding="utf-8") as f:
         json.dump({"firma": _firma(), "t": ahora, "ok": bien}, f)
     os.replace(ruta + ".tmp", ruta)
 
 
-def toca(ahora=None, casa=None):
+def toca(ahora=None, casa=None, donde="", cada_s=86400):
     """¿Hay que instalar en esta máquina? Anota el intento: como mucho uno al día mientras algo falle."""
     ahora = ahora or time.time()
     try:
-        with open(_ruta_estado(casa), encoding="utf-8") as f:
+        with open(_ruta_estado(casa, donde), encoding="utf-8") as f:
             e = json.load(f)
     except (OSError, ValueError):
         e = {}
-    if e.get("firma") == _firma() and (e.get("ok") or ahora - float(e.get("t") or 0) < 86400):
+    if e.get("firma") == _firma() and (e.get("ok") or ahora - float(e.get("t") or 0) < cada_s):
         return False
-    _anotar(casa, ahora, False)
+    _anotar(casa, ahora, False, donde)
     return True
 
 
+#: Lo que se hace en la Maggabox: una copia propia y ligera de main (nunca su espejo ni su copia de trabajo) y el mismo
+#: `instalar`, suelto, que se limita a un intento al día. Lo último que imprime es cómo quedó allí la última vez.
+ORDEN_MAGGABOX = r"""
+mkdir -p ~/.starseed ~/StarSeed-almacen/arsenal
+nohup setsid nice -n 15 bash -c '
+  d=~/StarSeed-almacen/arsenal/metagenesis-herramientas
+  [ -d "$d/.git" ] || git clone -q --depth 1 --filter=blob:none --sparse https://github.com/StarSeedSystem/starseed-system.git "$d" || exit 1
+  cd "$d" && git sparse-checkout set scripts/puente config && git fetch -q --depth 1 origin main &&
+  git checkout -q --detach FETCH_HEAD && python3 scripts/puente/herramientas_1224.py instalar --si-toca
+' >> ~/.starseed/herramientas-1224.log 2>&1 < /dev/null &
+cat ~/.starseed/herramientas-1224.json 2>/dev/null || echo "{}"
+"""
+
+
+def puede_maggabox():
+    """Solo la máquina que tiene la llave de la Maggabox (hoy, la Mac)."""
+    return os.path.exists(os.path.expanduser("~/.ssh/starseed_nodo1"))
+
+
+def instalar_en_maggabox(casa=None, orden=None):
+    """Lo lanza por la terminal entre neuronas. Devuelve «ok», «en marcha» o el motivo."""
+    if orden is None:
+        import terminal_neuronas as T
+        orden = lambda texto: T.ejecutar_orden("maggabox", texto, {"token": "", "de": "herramientas-1224", "clave": "", "seq": 0})
+    r = orden(ORDEN_MAGGABOX)["resultado"]
+    if not r.get("ok"):
+        return "falló: la Maggabox no contesta (%s)" % (str(r.get("error") or "").strip()[-160:] or "sin motivo")
+    try:
+        alli = json.loads((r.get("salida") or "{}").strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        alli = {}
+    bien = alli.get("ok") is True and alli.get("firma") == _firma()
+    _anotar(casa, time.time(), bien, "-maggabox")
+    return "ok" if bien else "en marcha"
+
+
 def main(argv):
+    if argv[:1] == ["maggabox"]:
+        r = instalar_en_maggabox()
+        print("Maggabox: " + r)
+        return 1 if r.startswith("falló") else 0
     if argv[:1] == ["instalar"]:
+        if "--si-toca" in argv and not toca():
+            return 0
         r = instalar(skills="--sin-skills" not in argv)
         print(json.dumps(r, ensure_ascii=False, indent=1))
         bien = all(v == "ok" for v in r.values())

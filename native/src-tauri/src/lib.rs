@@ -79,6 +79,11 @@ mod ubicacion;
 mod ubicacion_logica;
 #[cfg(target_os = "macos")]
 mod ubicacion_macos;
+// (VPN1224B) La VPN de todo el aparato: Android, Linux, Mac y Windows, sin apps externas.
+mod vpn_aparato;
+// La comparten la app y native/vpn-sistema: cada uno usa una parte.
+#[allow(dead_code)]
+mod vpn_aparato_logica;
 // (NFC1126B) NFC de las neuronas: lector y tarjeta (HCE) en Android; en las demás plataformas responde «ninguno».
 mod nfc;
 #[allow(dead_code)]
@@ -330,6 +335,9 @@ mod puerta_proxy_parche;
 // (UBI1114K) Lo usa build.rs (permisos de ubicación, proveedor y UbicacionStarSeed.kt en el proyecto Android); aquí solo sus pruebas.
 #[cfg(test)]
 mod ubicacion_parche;
+// (VPN1224B) Lo usa build.rs (la biblioteca de WireGuard, su Kotlin y el botón de ajustes rápidos en Android); aquí solo sus pruebas.
+#[cfg(test)]
+mod vpn_aparato_parche;
 // (NFC1126B) Lo usa build.rs (permiso NFC, servicio HCE con el AID de StarSeed y los Kotlin); aquí solo sus pruebas.
 #[cfg(test)]
 mod nfc_parche;
@@ -1174,6 +1182,14 @@ macro_rules! registrar_comandos {
                 ubicacion::ubicacion_vigilar,
                 ubicacion::ubicacion_parar,
                 ubicacion::ubicacion_ultima,
+                // (VPN1224B) La VPN de todo el aparato. Ponerla se confirma en un diálogo nativo.
+                vpn_aparato::vpn_aparato_estado,
+                vpn_aparato::vpn_aparato_guardar,
+                vpn_aparato::vpn_aparato_encender,
+                vpn_aparato::vpn_aparato_apagar,
+                vpn_aparato::vpn_aparato_quitar,
+                vpn_aparato::vpn_aparato_automatica,
+                vpn_aparato::vpn_aparato_actualizar,
                 // (NFC1126B) NFC de las neuronas: capacidad, turnarse lector/tarjeta, parar y escribir una etiqueta.
                 nfc::nfc_capacidad,
                 nfc::nfc_iniciar,

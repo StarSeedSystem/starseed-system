@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/dynamic", () => ({
@@ -70,10 +70,8 @@ describe("fisicas-rapier: interruptor y carga diferida", () => {
   it("carga diferida: usePhysicsComponents devuelve componentes tras importar @react-three/rapier", async () => {
     const { usePhysicsComponents } = await import("@/components/canvas/physics/rapier-wrapper");
     const { result } = renderHook(() => usePhysicsComponents());
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 0));
-    });
-    expect(result.current).not.toBeNull();
+    // La importación puede tardar más de una vuelta del reloj en una máquina cargada: se espera al resultado.
+    await waitFor(() => expect(result.current).not.toBeNull(), { timeout: 5000 });
     expect(result.current?.Physics).toBeDefined();
     expect(result.current?.RigidBody).toBeDefined();
     expect(result.current?.Collider).toBeDefined();

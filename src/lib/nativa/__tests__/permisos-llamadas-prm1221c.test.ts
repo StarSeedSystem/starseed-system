@@ -85,7 +85,7 @@ describe("PRM1221C · pantalla completa en la lista de Android", () => {
       { nativa: true, pantalla_completa: "denegado", motivo: "x".repeat(300) },
       { llamadas: "no-concedido", "no-molestar": "concedido", "todos-archivos": "concedido", accesibilidad: "concedido" },
     );
-    expect(l).toBe("permisos-diag ll/nm/ta/ac servicio=no/si/-/- lista=no/si/si/si llamadas_nativas=ok,nativa=1,pc=denegado");
+    expect(l).toBe("permisos-diag ll/nm/ta/ac/bt servicio=no/si/-/-/- lista=no/si/si/si/- llamadas_nativas=ok,nativa=1,pc=denegado");
     expect(l.length).toBeLessThanOrEqual(200);
     expect(lineaDiagnosticoPermisosCorta({}, false, "boom", {})).toContain("llamadas_nativas=fallo");
   });

@@ -1,0 +1,37 @@
+# VPN1224B · La parte de la VPN de todo el aparato que Mac y Windows piden instalar con permiso de administrador. Va dentro de
+# StarSeed OS: no hace falta ninguna app externa. Se prepara con `preparar.mjs`. Contrato: architecture/vpn-y-malla-1223.md.
+[package]
+name = "starseed-vpn"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-or-later"
+publish = false
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# Mac: el túnel lo hace StarSeed OS con boringtun, el WireGuard abierto de Cloudflare. En Linux solo se usa en las pruebas.
+[target.'cfg(unix)'.dependencies]
+boringtun = { version = "=0.7.1", default-features = false }
+libc = "0.2"
+
+# Windows: el túnel lo hace el servicio oficial de WireGuard (tunnel.dll y wireguard.dll).
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking_WinSock",
+  "Win32_Security", "Win32_System_Com", "Win32_System_LibraryLoader", "Win32_System_Registry", "Win32_System_Services",
+  "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging",
+] }
+
+[dev-dependencies]
+boringtun = { version = "=0.7.1", default-features = false }
+
+[profile.release]
+opt-level = 3
+lto = true
+panic = "abort"
+strip = true
+codegen-units = 1
+
+[workspace]

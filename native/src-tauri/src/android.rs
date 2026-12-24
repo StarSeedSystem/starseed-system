@@ -88,9 +88,19 @@ pub struct ServicioAndroid {
     /// Lo mide el mismo Kotlin que los accesos especiales, al volver de Ajustes, sin depender del módulo de llamadas.
     #[serde(default)]
     pub pantalla_completa: Option<bool>,
-    /// (INT1222-V) Un nodo recibe ahora el Wi-Fi de este aparato por Bluetooth. `false` no es «apagado»: Android no lo dice.
+    /// (INT1222-V) Un nodo recibe ahora el Wi-Fi de este aparato por Bluetooth. `false` no es «apagado»: nadie lo usa.
     #[serde(default)]
     pub comparte_bluetooth: Option<bool>,
+    /// (INT1222-W) El interruptor «Anclaje de Bluetooth», lo use alguien o no. `None` = no se puede leer.
+    #[serde(default)]
+    pub anclaje_bluetooth: Option<bool>,
+    // (PIN1224A) Lo que deja viva la malla en segundo plano. `None` = un APK anterior que no lo mide.
+    #[serde(default)]
+    pub datos_segundo_plano: Option<bool>,
+    #[serde(default)]
+    pub sin_pausa: Option<bool>,
+    #[serde(default)]
+    pub alarmas: Option<bool>,
 }
 
 fn escribir_atomico(dir: &Path, nombre: &str, texto: &str) -> Result<(), String> {

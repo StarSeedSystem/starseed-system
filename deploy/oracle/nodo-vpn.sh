@@ -5,6 +5,7 @@
 #   sudo nodo-vpn.sh alta <nombre> <host>  escribe por la salida la configuración de ESA neurona (una por aparato)
 #   sudo nodo-vpn.sh baja <nombre>
 #   sudo nodo-vpn.sh estado
+#   sudo nodo-vpn.sh topes                 vuelve a poner los topes de velocidad sin cortar a nadie
 #   sudo nodo-vpn.sh sincronizar           lo llama solo el nodo: aplica lo aprobado en Señales › VPN (servicios/salida-vpn)
 #
 # La clave de cada neurona se enseña una vez y no se guarda aquí. No se anota qué visita nadie.
@@ -14,8 +15,9 @@ set -euo pipefail
 IF=starseed-vpn
 RED=10.84.0
 PUERTO=${STARSEED_VPN_PUERTO:-51820}
-TOPE=${STARSEED_VPN_TOPE:-200mbit}
-TOPE_INVITADOS=${STARSEED_VPN_TOPE_INVITADOS:-100mbit}
+# La línea real del A1 da unos 50 Mb/s (medido el 24-12, 8 descargas a la vez): por encima, el tope no protege al nodo.
+TOPE=${STARSEED_VPN_TOPE:-40mbit}
+TOPE_INVITADOS=${STARSEED_VPN_TOPE_INVITADOS:-30mbit}
 # Altas a mano en .0, personas invitadas en .1 y aparatos propios añadidos desde la app en .2.
 TODAS=$RED.0/22
 INVITADOS=10.84.1.0/24
@@ -55,17 +57,19 @@ poner_reglas() {
   topes || echo "Aviso: este sistema no deja poner topes de velocidad." >&2
 }
 # La VPN no puede quedarse con toda la línea del nodo, y las personas invitadas ceden ante las neuronas propias.
+# Las garantías de las dos clases suman menos que el tope: en htb, si suman más, el total lo sobrepasa.
 topes() {
   tc qdisc del dev $IF root 2>/dev/null || true
   tc qdisc del dev $IF ingress 2>/dev/null || true
   tc qdisc add dev $IF root handle 1: htb default 10 &&
   tc class add dev $IF parent 1: classid 1:1 htb rate "$TOPE" &&
-  tc class add dev $IF parent 1:1 classid 1:10 htb rate "$TOPE" prio 0 &&
+  tc class add dev $IF parent 1:1 classid 1:10 htb rate 1mbit ceil "$TOPE" prio 0 &&
   tc class add dev $IF parent 1:1 classid 1:20 htb rate 10mbit ceil "$TOPE_INVITADOS" prio 1 &&
   tc qdisc add dev $IF parent 1:10 fq_codel && tc qdisc add dev $IF parent 1:20 fq_codel &&
   tc filter add dev $IF parent 1: protocol ip u32 match ip dst $INVITADOS flowid 1:20 &&
   tc qdisc add dev $IF handle ffff: ingress &&
-  tc filter add dev $IF parent ffff: protocol ip u32 match ip src $INVITADOS police rate "$TOPE_INVITADOS" burst 1m drop flowid :1
+  tc filter add dev $IF parent ffff: protocol ip prio 1 u32 match ip src $INVITADOS police rate "$TOPE_INVITADOS" burst 1m conform-exceed drop/continue flowid :1 &&
+  tc filter add dev $IF parent ffff: protocol ip prio 2 u32 match u32 0 0 police rate "$TOPE" burst 1m drop flowid :1
 }
 
 # Deja en marcha exactamente lo aprobado. La lista la escribe un proceso sin permisos: aquí se comprueba entera otra vez.
@@ -102,6 +106,7 @@ case "${1:-}" in
   reglas) poner_reglas; sincronizar ;;
   sincronizar) exec 9>$D/$IF.cerrojo; flock 9; sincronizar ;;
   sin-reglas) quitar_reglas ;;
+  topes) topes ;;
   instalar)
     command -v wg-quick >/dev/null || { apt-get update -q; NEEDRESTART_MODE=l DEBIAN_FRONTEND=noninteractive apt-get install -yq --no-install-recommends wireguard-tools iptables; }
     [ "$(readlink -f "$0")" = /usr/local/sbin/nodo-vpn.sh ] || install -m 755 "$0" /usr/local/sbin/nodo-vpn.sh
@@ -160,5 +165,5 @@ FIN
     grep '^# neurona: ' $CONF 2>/dev/null | sed 's/^# neurona: /· /' || true
     # Sin claves ni direcciones de quien entra: cuándo fue el último saludo y cuánto ha pasado.
     wg show $IF dump 2>/dev/null | awk 'NR>1 { printf "%s · último saludo %s · subido %.1f MB · bajado %.1f MB\n", $4, ($5 ? strftime("%F %T", $5) : "nunca"), $6/1e6, $7/1e6 }' ;;
-  *) sed -n '2,9p' "$0"; exit 1 ;;
+  *) sed -n '2,10p' "$0"; exit 1 ;;
 esac

@@ -973,12 +973,14 @@ def _herramientas_en_fondo(ahora):
     import subprocess
 
     import herramientas_1224 as H
-    if not H.toca(ahora):
-        return False
-    with open("/tmp/starseed-herramientas-1224.log", "a", encoding="utf-8") as log:
-        subprocess.Popen(["nice", "-n", "15", sys.executable, os.path.join(DIRECTORIO, "herramientas_1224.py"), "instalar"], cwd=RAIZ,
-                         stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
-    return True
+    pasos = (["instalar"] if H.toca(ahora) else [])
+    # La Maggabox no corre esta autocuración: se lo pide la máquina que tiene su llave, cada 6 h hasta que conste hecho.
+    pasos += (["maggabox"] if H.puede_maggabox() and H.toca(ahora, donde="-maggabox", cada_s=6 * 3600) else [])
+    for paso in pasos:
+        with open("/tmp/starseed-herramientas-1224.log", "a", encoding="utf-8") as log:
+            subprocess.Popen(["nice", "-n", "15", sys.executable, os.path.join(DIRECTORIO, "herramientas_1224.py"), paso], cwd=RAIZ,
+                             stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
+    return bool(pasos)
 
 
 def _a1_en_fondo():
@@ -2406,7 +2408,7 @@ def revisar(ahora=None, sondear_fn=sondear, reiniciar_fn=_reiniciar, limpiar_fn=
     if limpiar_fn is limpiar:
         try:
             if _herramientas_en_fondo(ahora):
-                hechos.append("instalo en esta máquina las herramientas que faltan (HRV1224)")
+                hechos.append("instalo las herramientas que faltan (HRV1224)")
         except Exception as e:
             hechos.append("no pude lanzar la instalación de herramientas: %s" % type(e).__name__)
 

@@ -363,6 +363,13 @@ object Vigia : Application.ActivityLifecycleCallbacks {
             // (INT1222-V) Dos pantallas del sistema, no de la app: si el aparato no las tiene, la de redes.
             "compartir-wifi" -> { abrirLaPrimera(a, Intent("android.settings.TETHER_SETTINGS"), Intent().setClassName("com.android.settings", "com.android.settings.TetherSettings"), Intent(Settings.ACTION_WIRELESS_SETTINGS)); return }
             "vincular-bluetooth" -> { abrirLaPrimera(a, Intent(Settings.ACTION_BLUETOOTH_SETTINGS), Intent(Settings.ACTION_WIRELESS_SETTINGS)); return }
+            // (PIN1224A) Lo que mantiene viva la malla en segundo plano.
+            "datos-segundo-plano" -> if (sdk >= 24) Intent(Settings.ACTION_IGNORE_BACKGROUND_DATA_RESTRICTIONS_SETTINGS, paquete) else null
+            "sin-pausa" -> if (sdk >= 30) Intent(Intent.ACTION_AUTO_REVOKE_PERMISSIONS, paquete) else null
+            "alarmas" -> if (sdk >= 31) Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, paquete) else null
+            // (VPN1224B) El aviso de Android para la VPN, y la pantalla donde se deja «siempre activa».
+            "vpn" -> { try { android.net.VpnService.prepare(a)?.let { a.startActivityForResult(it, 47151) } } catch (e: Exception) {}; return }
+            "vpn-ajustes" -> if (sdk >= 24) Intent(Settings.ACTION_VPN_SETTINGS) else null
             else -> null
         }
         if (intento == null) {

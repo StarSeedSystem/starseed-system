@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { EstadoVpnAparato, VpnAparato } from "@/lib/network/vpn-aparato";
 // En jsdom la biblioteca no reconoce los bytes de TextEncoder; aquí interesa QUÉ se dibuja.
 const { dibujar } = vi.hoisted(() => ({ dibujar: vi.fn(async (_t: string) => "<svg></svg>") }));
 vi.mock("qrcode", () => ({ default: { toString: dibujar } }));
@@ -58,9 +59,15 @@ describe("el archivo para la VPN del sistema", () => {
 
 describe("la pantalla", () => {
   afterEach(cleanup);
-  const montar = async (s: SalidaVpn | null) => {
+  const SIN_PONER: EstadoVpnAparato = { plataforma: "linux", disponible: true, motivo: null, nombre: null, fase: "sin-poner", automatica: false, recibidos: null, enviados: null, error: null, vieja: false };
+  const app = (inicial: Partial<EstadoVpnAparato> | null, x: Partial<Record<string, () => Partial<EstadoVpnAparato>>> = {}) => {
+    let e = inicial && { ...SIN_PONER, ...inicial };
+    const ordenes = vi.fn(async (o: string, _d?: Record<string, unknown>) => (e = { ...e!, ...x[o]?.() }));
+    return { ver: async () => e, orden: ordenes, ajustesDelSistema: vi.fn(async () => true) } satisfies VpnAparato;
+  };
+  const montar = async (s: SalidaVpn | null, vpn: VpnAparato = app(null)) => {
     const orden = vi.fn(async (o: string) => (o === "pedir" ? { id: "x" } : { ip: "10.84.2.9", compartida: clave(3), servidor: clave(4), punto: "203.0.113.7:51820", nombre: "Nodo" }));
-    const r = render(<VpnSistema cliente={{ ver: async () => s, orden } as unknown as ClienteSalida} />);
+    const r = render(<VpnSistema cliente={{ ver: async () => s, orden } as unknown as ClienteSalida} vpn={vpn} />);
     const d = r.container.querySelector("details")!;
     await act(async () => { d.open = true; fireEvent(d, new Event("toggle")); });
     return { ...r, orden };
@@ -94,5 +101,44 @@ describe("la pantalla", () => {
     fireEvent.change(screen.getByLabelText("Archivo de WireGuard para todo el aparato"), { target: { value: conf() } });
     await tocar("button", "Preparar");
     expect(screen.getByRole("status").textContent).toContain("Lista para Windows");
+  });
+
+  it("en este aparato la pone la app, sin archivo ni otras apps, y se enciende con un toque", async () => {
+    const vpn = app({}, { guardar: () => ({ fase: "apagada", nombre: "Nodo" }), encender: () => ({ fase: "encendida", recibidos: 3 * 1024 ** 2, enviados: 0 }), quitar: () => ({ fase: "sin-poner" }) });
+    const { orden, container } = await montar({ nodo: "Nodo", dueno: true, accesos: [] }, vpn);
+    expect(container.textContent).toContain("sin instalar nada más");
+    await tocar("button", "Ponerla con Nodo");
+    expect(orden.mock.calls.map((c) => c[0])).toEqual(["pedir", "activar"]);
+    const datos = vpn.orden.mock.calls[0][1] as { nombre: string; conf: string };
+    expect([vpn.orden.mock.calls[0][0], datos.nombre, valor(datos.conf, "Endpoint")]).toEqual(["guardar", "Nodo", "203.0.113.7:51820"]);
+    expect(container.textContent).not.toContain("Guardar el archivo");
+    const clavePrivada = valor(datos.conf, "PrivateKey")!;
+    expect(container.innerHTML).not.toContain(clavePrivada);
+    await tocar("switch", "VPN de todo el aparato");
+    expect(container.querySelector("[data-vpn-aparato]")!.getAttribute("data-vpn-aparato")).toBe("encendida");
+    expect(container.textContent).toContain("3.0 MB");
+    await tocar("button", "Quitar");
+    expect(container.querySelector("[data-vpn-aparato]")).toBeNull();
+  });
+
+  it("si la persona dice que no al aviso del sistema, el acceso del nodo no queda gastado", async () => {
+    const vpn = app({}, { guardar: () => { throw new Error("No la añadiste. No ha cambiado nada."); } });
+    const { orden } = await montar({ nodo: "Nodo", dueno: true, accesos: [] }, vpn);
+    await tocar("button", "Ponerla con Nodo");
+    expect(screen.getByRole("alert").textContent).toContain("No la añadiste");
+    expect(orden.mock.calls.map((c) => c[0])).toEqual(["pedir", "activar", "quitar"]);
+  });
+
+  it("para otro aparato sigue dando el archivo, y en Android «siempre encendida» abre los ajustes del sistema", async () => {
+    const vpn = app({ plataforma: "android", fase: "apagada", nombre: "casa" });
+    await montar(null, vpn);
+    expect(screen.getByRole("radio", { name: /este aparato/ })).toHaveProperty("checked", true);
+    await tocar("button", "Dejarla siempre encendida");
+    expect(vpn.ajustesDelSistema).toHaveBeenCalledOnce();
+    await tocar("radio", "Mac");
+    fireEvent.change(screen.getByLabelText("Archivo de WireGuard para todo el aparato"), { target: { value: conf() } });
+    await tocar("button", "Preparar");
+    expect(screen.getAllByRole("status").some((x) => x.textContent!.includes("Lista para Mac"))).toBe(true);
+    expect(vpn.orden).not.toHaveBeenCalled();
   });
 });

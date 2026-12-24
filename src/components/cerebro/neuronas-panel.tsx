@@ -39,6 +39,7 @@ import { useConfirm } from "@/components/ui/confirm-dialog";
 import { NeuronModelsPanel } from "@/components/neurons/neuron-models-panel";
 import { AparatosEnVivo } from "@/components/neurons/aparatos-en-vivo";
 import { SesionesOtrasApps } from "@/components/neurons/sesiones-otras-apps";
+import { SugerenciaServidor } from "@/components/servidores-starseed/sugerencia-servidor";
 import { VistaCerebroOrganos } from "@/components/cerebro/vista-cerebro-organos";
 import { OrganosPanel } from "@/components/cerebro/organos-panel";
 import NeuronasLista from "@/components/cerebro/neuronas-lista";
@@ -549,6 +550,7 @@ export default function NeuronasPanel({
         secciones={secciones}
         abrir={abrirSeccion}
       />
+      <SugerenciaServidor caso="neurona" />
     </div>
   );
 }

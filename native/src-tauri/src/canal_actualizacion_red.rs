@@ -101,6 +101,28 @@ pub fn es_reintentable(error: &str) -> bool {
     .any(|s| e.contains(s))
 }
 
+/// (ACT1224A) El manifiesto se leyó bien, pero la versión anunciada no trae paquete para ESTE sistema (texto de
+/// `TargetNotFound` / `TargetsNotFound` de tauri-plugin-updater). No es un fallo: aún se está preparando para él.
+pub fn es_sin_paquete(error: &str) -> bool {
+    let e = error.to_ascii_lowercase();
+    e.contains("found in the response `platforms` object")
+}
+
+/// (ACT1224A) ¿El paquete del canal de pruebas es de OTRA prueba que la anunciada? Un manifiesto así se anuncia y,
+/// tras bajarlo entero, falla («signed for version … but … announced version …»). La versión va en el nombre del archivo.
+pub fn paquete_de_otra_version(url: &str, anunciada: &str) -> bool {
+    let nombre = url.split(['?', '#']).next().unwrap_or("").rsplit('/').next().unwrap_or("");
+    if !nombre.contains("-prueba.") {
+        return false;
+    }
+    let anunciada = anunciada.trim_start_matches('v');
+    match nombre.find(anunciada) {
+        // «…-prueba.9» no es «…-prueba.93».
+        Some(i) => nombre[i + anunciada.len()..].starts_with(|c: char| c.is_ascii_digit()),
+        None => true,
+    }
+}
+
 /// Un archivo de un Release de GitHub, separado en sus partes.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ArchivoRelease {
@@ -241,6 +263,24 @@ mod pruebas {
         assert!(!es_reintentable("The signature could not be verified"));
         assert!(!es_reintentable("HTTP status client error (404 Not Found)"));
         assert!(!es_reintentable("algo raro"));
+    }
+
+    #[test]
+    fn sin_paquete_para_este_sistema() {
+        assert!(es_sin_paquete("None of the fallback platforms `[\"darwin-aarch64-app\", \"darwin-aarch64\"]` were found in the response `platforms` object"));
+        assert!(es_sin_paquete("the platform `linux-x86_64` was not found in the response `platforms` object"));
+        assert!(!es_sin_paquete("Could not fetch a valid release JSON from the remote"));
+        assert!(!es_sin_paquete("HTTP status client error (404 Not Found)"));
+    }
+
+    #[test]
+    fn el_paquete_es_de_la_version_anunciada() {
+        let u = |n: &str| format!("https://github.com/o/r/releases/download/canal-pruebas/{n}");
+        assert!(paquete_de_otra_version(&u("StarSeed.OS_0.6.1-prueba.92_universal.app.tar.gz"), "0.6.1-prueba.93"));
+        assert!(paquete_de_otra_version(&u("StarSeed.OS_0.6.1-prueba.93_universal.app.tar.gz"), "0.6.1-prueba.9"));
+        assert!(!paquete_de_otra_version(&u("StarSeed.OS_0.6.1-prueba.93_universal.app.tar.gz"), "0.6.1-prueba.93"));
+        // Los paquetes oficiales no llevan «-prueba.» en el nombre: no se tocan.
+        assert!(!paquete_de_otra_version("https://github.com/o/r/releases/download/v0.6.1/StarSeed.OS_universal.app.tar.gz", "0.6.1"));
     }
 
     #[test]

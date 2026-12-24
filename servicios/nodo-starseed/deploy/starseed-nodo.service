@@ -10,7 +10,7 @@ Type=simple
 User=starseed-nodo
 Group=starseed-nodo
 EnvironmentFile=/etc/starseed/nodo-starseed.env
-ExecStart=@NODE@ --disable-warning=ExperimentalWarning /opt/starseed/nodo/nodo-starseed/bin/nodo.mjs
+ExecStart=@NODE@ --disable-warning=ExperimentalWarning /opt/starseed/nodo-starseed/nodo-starseed/bin/nodo.mjs
 Restart=always
 RestartSec=5
 TimeoutStopSec=20

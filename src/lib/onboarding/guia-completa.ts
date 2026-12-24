@@ -289,6 +289,23 @@ export const PASOS_GUIA: readonly PasoGuia[] = [
   deTema(temaPorClave("internet-gratuito")!, "sistema", "internet-gratuito", "horizon", "Abrir el internet gratuito"),
   deTema(temaPorClave("capas-conciencia")!, "sistema", "capas-conciencia", "aurora", "Ver mis capas de conciencia"),
   deTema(temaPorClave("neuronas-cerebro")!, "sistema", "neuronas-cerebro", "anchor", "Abrir mi cerebro"),
+  {
+    id: "servidores-starseed",
+    capitulo: "sistema",
+    titulo: "Servidores StarSeed, si algún día los necesitas",
+    texto: "StarSeed OS es abierto y descentralizado: con tus aparatos, la malla o tu propio servidor funciona completo y gratis. Los servidores StarSeed son capas opcionales de capacidad: guardar un respaldo, mantener vivo un cerebro o una neurona con tus aparatos apagados, o tener más potencia para IA, programas y vídeo. Se pagan con Semillas y lo que cuestan solo recupera su uso y mantenimiento, sin fines de lucro. Hoy están en pruebas y llegarán más adelante a las versiones oficiales; aquí puedes ver cada caso con su opción gratis y preparar tus capas.",
+    voz: "StarSeed funciona completo y gratis con tus aparatos. Los servidores son una ayuda opcional y su precio solo recupera el uso y el mantenimiento.",
+    puntos: [
+      "Nada se contrata solo: eliges cada capa, ves su coste y le pones un límite.",
+      "Tus cerebros, nodos y neuronas, privados o públicos, siguen siendo tuyos y puedes sacarlos cuando quieras.",
+      "Lo que vaya cifrado viaja y se guarda cifrado. Lo demás podría leerlo quien administra el servidor.",
+    ],
+    demo: null,
+    acento: "zenith",
+    ruta: "/servidores-starseed?pestana=casos",
+    irEtiqueta: "Ver para qué sirven",
+    pregunta: "Aurora, ¿necesito un servidor StarSeed para esto?",
+  },
 
   /* ── La red: los tres pilares ── */
   deTema(tema(TEMAS_RED, "pilar-politica"), "red", "pilar-politica", "logic", "Ir a Política"),
@@ -475,7 +492,7 @@ export const PASOS_GUIA: readonly PasoGuia[] = [
 /* ─────────────────────────────── Navegación y progreso ─────────────────────────────── */
 
 /** Pasos donde la persona decide algo además de leer: sus controles están en `onboarding/paso-interactivo.tsx`. */
-export const PASOS_CON_DECISION = ["internet-gratuito", "terminos"] as const;
+export const PASOS_CON_DECISION = ["internet-gratuito", "servidores-starseed", "terminos"] as const;
 export type PasoConDecision = (typeof PASOS_CON_DECISION)[number];
 
 export const TOTAL_PASOS = PASOS_GUIA.length;

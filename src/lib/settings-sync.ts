@@ -46,6 +46,8 @@ import { RUTINAS_STORAGE_KEY } from "@/lib/dock/funciones-basicas";
 
 /** Claves de preferencia que viajan con la cuenta. Aditivo: ampliar sin migración. */
 export const SYNCED_KEYS = [
+    "starseed.servidores.lugares.v1", // (SEM1224) qué cerebro, neurona o nodo vive en un servidor StarSeed y con qué papel
+    "starseed.servidores.casos.v1",   // (SEM1224) capas opcionales elegidas para cada uso
     "appearance-config-v2",      // apariencia completa (incluye tema del sistema + Menú StarSeed táctil)
     "starseed.dock.items.v2",    // OmniDock personalizado (v2 = clave real de dock-config.ts; la v1 nunca sincronizaba)
     "os.trinity.fab",            // visibilidad del botón Trinity
