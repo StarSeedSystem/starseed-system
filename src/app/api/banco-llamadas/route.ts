@@ -9,7 +9,7 @@
  *
  * POST /api/banco-llamadas · dos tipos de cuerpo:
  *   - { v: 1, ... } → informe de la app (BAN1115D) → escribe `app.json` atómicamente.
- *   - { tipo: 'resultado-prueba', id, resultado: { ok: boolean, motivo: string } } → escribe `<id>.resultado.json` atómicamente (PRU1128A).
+ *   - { tipo: 'resultado-prueba', id, resultado: { ok: boolean, motivo: string, linea?: string } } → escribe `<id>.resultado.json` atómicamente (PRU1128A).
  *   - { tipo: 'resumen-fallos', resumen } → escribe `fallos-matriz.json` (LAB1220G: solo fallos de la matriz de pruebas,
  *     ids de 8 hex, sin nombres ni huellas; lo recoge `pruebas_malla.py matriz fallos` para MetaGenesis).
  *
@@ -23,6 +23,7 @@ import { esPeticionDeEstaMaquina } from "@/lib/seguridad/misma-maquina";
 import { sanearInforme } from "@/lib/banco-llamadas/informe";
 import { leerOrdenPruebaControl, type OrdenPruebaControl } from "@/lib/banco-llamadas/actor";
 import { leerOrdenMalla } from "@/lib/banco-llamadas/ordenes-malla";
+import { esTipoDentro } from "@/lib/banco-llamadas/ordenes-dentro";
 import { leerResumenFallos } from "@/lib/banco-llamadas/tandas-pruebas";
 
 export const runtime = "nodejs";
@@ -53,13 +54,15 @@ function validarIdResultado(id: unknown): string | null {
 }
 
 /** PRU1128A: valida el resultado de prueba-control (ok boolean, motivo string ≤120). */
-function validarResultadoPrueba(r: unknown): { ok: boolean; motivo: string } | null {
+function validarResultadoPrueba(r: unknown): { ok: boolean; motivo: string; linea?: string } | null {
     if (!r || typeof r !== "object") return null;
     const o = r as Record<string, unknown>;
     if (typeof o.ok !== "boolean") return null;
     if (typeof o.motivo !== "string") return null;
     if (o.motivo.length > 120) return null;
-    return { ok: o.ok, motivo: o.motivo };
+    // PSP1224A: la línea entera (el registro de la app la corta a los 200 caracteres).
+    if (o.linea !== undefined && (typeof o.linea !== "string" || o.linea.length > 2_000 || /[\u0000-\u001f]/.test(o.linea))) return null;
+    return { ok: o.ok, motivo: o.motivo, ...(o.linea ? { linea: o.linea } : {}) };
 }
 
 /** BAN1115O: si la petición trae `Origin`, es el de la propia página (mismo host); una web ajena no escribe aquí. */
@@ -95,7 +98,7 @@ export async function GET(req: Request) {
         const tipo = (ordenRaw as Record<string, unknown>).tipo;
         if (tipo === "prueba-control") {
             orden = leerOrdenPruebaControl(ordenRaw); // null si inválida, la orden validada si ok
-        } else if (tipo === "prueba-mensaje" || tipo === "prueba-archivo" || tipo === "prueba-llamada" || tipo === "prueba-internet" || tipo === "prueba-estacion") {
+        } else if (tipo === "prueba-mensaje" || tipo === "prueba-archivo" || tipo === "prueba-llamada" || tipo === "prueba-internet" || tipo === "prueba-estacion" || esTipoDentro(tipo)) {
             orden = leerOrdenMalla(ordenRaw); // BAN1130M: órdenes hermanas de la malla · LAB1220D: prueba-internet
         }
     }

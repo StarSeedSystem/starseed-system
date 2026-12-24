@@ -64,6 +64,34 @@ await pag.waitForTimeout(500);
 const im = await pag.locator('[data-testid="ventana-control-imagen"]').boundingBox();
 ok(im.width > im.height, `pagina giro 90: la imagen se ve apaisada (${Math.round(im.width)}x${Math.round(im.height)})`);
 await pag.screenshot({ path: path.join(salida, "pagina-giro90-1280.png") });
+// VPN1224E · la cabecera cabe en la propia ventana: ningún botón sale por el borde ni se monta sobre otro, a varios anchos y con el medidor en marcha
+for (const [ancho, alto] of [[1280, 800], [1280, 420], [700, 800], [412, 800], [360, 800], [320, 640]]) {
+    for (const modo of ["flotante", "pagina"]) {
+        for (const nivel of ["controlar", "ver"]) {
+            const p = await nav.newPage({ viewport: { width: ancho, height: alto } });
+            await p.goto(`file://${salida}/index.html?modo=${modo}&nivel=${nivel}`);
+            await p.waitForSelector('[data-testid="ventana-control"]');
+            await p.waitForTimeout(400);
+            for (const completa of [false, true]) {
+                if (completa) await p.getByRole("button", { name: /^Pantalla completa/ }).click();
+                const r = await p.evaluate(() => {
+                    const v = document.querySelector('[data-testid="ventana-control"]').getBoundingClientRect();
+                    const cab = document.querySelector('[data-testid="ventana-control"] header');
+                    const hijos = [...cab.children].filter((e) => !e.classList.contains("sr-only")).map((e) => ({ r: e.getBoundingClientRect(), n: e.getAttribute("aria-label") || e.textContent }));
+                    const fuera = hijos.filter((h) => h.r.left < v.left - 0.5 || h.r.right > v.right + 0.5 || h.r.bottom > cab.getBoundingClientRect().bottom + 0.5).map((h) => h.n);
+                    const montados = hijos.filter((h, i) => i && h.r.left < hijos[i - 1].r.right - 0.5).map((h) => h.n);
+                    const filas = [...document.querySelectorAll('[data-testid="ventana-control-estado-aparato"], [data-testid="ventana-control-fuente"]')];
+                    if (innerHeight >= 640) fuera.push(...filas.filter((f) => f.getBoundingClientRect().bottom > Math.min(v.bottom, innerHeight) + 0.5).map((f) => f.dataset.testid));
+                    return { ancho: Math.round(v.width), fuera, montados, titulo: Math.round(cab.querySelector("h2").getBoundingClientRect().width), terminar: !!cab.querySelector('[data-testid="ventana-control-terminar"]') };
+                });
+                const que = `cabecera ${modo} ${nivel} ${ancho}x${alto}${completa ? " completa" : ""} (ventana ${r.ancho}, nombre ${r.titulo})`;
+                ok(r.terminar && !r.fuera.length && !r.montados.length, `${que}: todo dentro ${[...r.fuera, ...r.montados].join(" | ")}`);
+                if (!completa) await p.screenshot({ path: path.join(salida, `cab-${modo}-${nivel}-${ancho}x${alto}.png`) });
+            }
+            await p.close();
+        }
+    }
+}
 // UNI1115M · el panel con una app nativa falsa: lo que falta, el interruptor y quién está aceptado, a los dos anchos
 for (const [ancho, alto] of [[1280, 800], [360, 800]]) {
     const p = await nav.newPage({ viewport: { width: ancho, height: alto } });

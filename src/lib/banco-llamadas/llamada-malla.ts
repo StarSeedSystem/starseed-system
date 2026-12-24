@@ -7,9 +7,15 @@
  * vídeo en las dos puntas, y la prueba salió «fallo sin-timbre» tras 6 s de llamada).
  *
  * Ahora: se marca, se ESPERA a que la otra punta conteste (lo dice el motor de la llamada: `contestada`), se
- * mantiene la llamada la duración pedida vigilando que siga viva y se cuelga. Quien contesta es la otra neurona
- * (su dueño o su modo de pruebas): aquí no se contesta nada.
+ * mantiene la llamada la duración pedida vigilando que siga viva y se cuelga. Quien contesta es la otra neurona:
+ * su dueño, o ella misma cuando le llega la orden firmada «contestar» (PSP1224A). Aquí no se contesta nada.
+ *
+ * PSP1224A: el sonido y la imagen se MIDEN en los dos lados antes de cerrar el micro. Lo que no se pudo medir va `null`.
  */
+
+import { contestarConReintento, limpiarMotivoGrupo } from "./llamada-grupo-banco";
+import { enTodos, medirMedios, SIN_MEDIR, type LecturaMedios } from "./medios-llamada";
+import type { RecepcionLlamada } from "./ordenes-malla";
 
 export interface EstadoLlamadaBanco {
     /** Hay una llamada activa en esta app. */
@@ -29,13 +35,18 @@ export interface IoLlamadaBanco {
     dormir(ms: number): Promise<void>;
     /** Promesa con tope: si no termina en `ms`, vale `porDefecto`. */
     conTope<T>(p: Promise<T>, ms: number, porDefecto: T): Promise<T>;
+    /** PSP1224A · pide a la otra neurona que conteste el timbre. */
+    pedirContestar?(): Promise<{ ok: boolean; motivo?: string }>;
+    /** PSP1224A · lo recibido hasta ahora aquí y en la otra neurona (`null`: no se pudo leer). */
+    leerMedios?(): Promise<[LecturaMedios | null, LecturaMedios | null]>;
 }
 
 export interface ResultadoLlamadaBanco {
     ok: boolean;
     medio: "enlace-datos";
-    audio: boolean;
-    video: boolean;
+    audio: boolean | null;
+    video: boolean | null;
+    recepcion?: RecepcionLlamada;
     reanudacionMs: number;
     motivo?: string;
     /** Segundos que duró contestada (desde que contestaron hasta colgar o cortarse). */
@@ -82,20 +93,30 @@ export async function llamadaDeBanco(io: IoLlamadaBanco, destino: string, duraci
             await colgar();
             return { ok: false, ...nada, motivo: `sin-marcar:${marcar}` };
         }
+        let sinOrden = "";
+        if (io.pedirContestar) {
+            const pedirContestar = io.pedirContestar.bind(io);
+            void contestarConReintento({ pedirContestar, ahora: () => io.ahora(), dormir: (ms) => io.dormir(ms) }, destino, io.ahora()).then((r) => {
+                if (!r.ok) sinOrden = `:${limpiarMotivoGrupo(r.motivo)}`;
+            });
+        }
         // Esperar a que la otra punta conteste. Si la llamada se acaba antes, nadie contestó (rechazo o caída).
         let e = await io.estado();
         while (!e.contestada) {
             if (!e.activa) return { ok: false, ...nada, motivo: "colgada-sin-contestar" };
             if (io.ahora() - t0 >= ESPERA_CONTESTA_MS) {
                 await colgar();
-                return { ok: false, ...nada, motivo: "sin-contestar" };
+                return { ok: false, ...nada, motivo: `sin-contestar${sinOrden}` };
             }
             await io.dormir(PASO_VIGILA_MS);
             e = await io.estado();
         }
         const tc = io.ahora();
         const contestoTrasS = Math.round((tc - t0) / 1000);
-        const video = e.camara !== false;
+        // Antes de cerrar el micro y cortar la IP: después ya no llegaría voz que contar.
+        const leerMedios = io.leerMedios?.bind(io);
+        const [aqui = SIN_MEDIR, alli = SIN_MEDIR] = leerMedios ? await medirMedios({ leer: leerMedios, ahora: () => io.ahora(), dormir: (ms) => io.dormir(ms) }, t0 + duracionMs) : [];
+        const medido = { audio: enTodos([aqui.audio, alli.audio]), video: enTodos([aqui.video, alli.video]), ...(leerMedios ? { recepcion: { aqui, alli } } : {}) };
         await io.local("micro", { activo: false }).catch(() => undefined); // mudo
         await io.local("simular-corte-ip", {}).catch(() => undefined);
         const corte = io.ahora();
@@ -109,8 +130,7 @@ export async function llamadaDeBanco(io: IoLlamadaBanco, destino: string, duraci
                 return {
                     ok: false,
                     medio: "enlace-datos",
-                    audio: true,
-                    video,
+                    ...medido,
                     reanudacionMs,
                     motivo: "se-corto",
                     durContestadaS: Math.round((io.ahora() - tc) / 1000),
@@ -119,7 +139,7 @@ export async function llamadaDeBanco(io: IoLlamadaBanco, destino: string, duraci
             }
         }
         await colgar();
-        return { ok: true, medio: "enlace-datos", audio: true, video, reanudacionMs, durContestadaS: Math.round((io.ahora() - tc) / 1000), contestoTrasS };
+        return { ok: true, medio: "enlace-datos", ...medido, reanudacionMs, durContestadaS: Math.round((io.ahora() - tc) / 1000), contestoTrasS };
     } catch (err) {
         await colgar();
         return { ok: false, ...nada, motivo: err instanceof Error ? err.message.slice(0, 40) : "fallo" };

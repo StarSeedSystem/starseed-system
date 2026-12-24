@@ -65,6 +65,7 @@ import {
   Library,
   FolderSync,
 } from "lucide-react";
+import { claveLugar, leerLugares } from "@/lib/servidores-starseed/lugares";
 import {
   SERVER_KINDS,
   serverKindById,
@@ -188,7 +189,7 @@ export default function BrainsPanel() {
   const [brains, setBrains] = useState<Brain[]>([]);
   const [catalog, setCatalog] = useState<BrainCatalog | null>(null);
   const [selections, setSelections] = useState<BrainSelection[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true); // hasta la primera lectura no se sabe si hay sesión
 
   const [editId, setEditId] = useState<string | null>(null); // brain.id being edited, or "__new__"
   const [draft, setDraft] = useState<Brain | null>(null);
@@ -323,9 +324,10 @@ export default function BrainsPanel() {
   }
 
   async function onDelete(b: Brain) {
+    const enServidor = !!leerLugares()[claveLugar("cerebro", b.id)];
     if (!(await confirm({
       title: "Eliminar cerebro",
-      description: `¿Eliminar el cerebro «${b.name}»? Esto no borra tus memorias ni subsistemas, sólo el cerebro.`,
+      description: `¿Eliminar el cerebro «${b.name}»? Esto no borra tus memorias ni subsistemas, sólo el cerebro.${enServidor ? " También se quitan su copia y su enlace del servidor StarSeed." : ""}`,
       destructive: true,
     }))) return;
     const ok = await deleteBrain(b.id);
@@ -333,6 +335,8 @@ export default function BrainsPanel() {
       toast.success("Cerebro eliminado.");
       if (editId === b.id) closeEditor();
       await load();
+    } else {
+      toast.error(enServidor ? "No se eliminó: su servidor StarSeed no está disponible. Prueba en un momento." : "No se pudo eliminar el cerebro. Prueba otra vez.");
     }
   }
 

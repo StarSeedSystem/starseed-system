@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { AsistentePermisos } from "../asistente-permisos";
+import { CLAVE_CADENA } from "@/lib/nativa/permisos-cadena";
 import { CLAVE_PERMISOS_INICIO, leerGuardadoPermisos } from "@/lib/nativa/permisos-inicio";
 
 /** Linux con dos permisos por dar que solo son permisos; el resto no aplica en este equipo. */
@@ -67,4 +68,19 @@ describe("AsistentePermisos: la cadena automática", () => {
     await pulsar("Seguir solo");
     await waitFor(() => expect(pedidos.length).toBeGreaterThan(0), { timeout: 5000 });
   }, 20000);
+
+  it("si la app se reabre a mitad, sigue sola sin repetir el toque; tras cerrarla, no", async () => {
+    window.localStorage.setItem(CLAVE_CADENA, String(Date.now() - 60_000));
+    render(<AsistentePermisos />);
+    await waitFor(() => expect(pedidos).toEqual(["permisos_sistema_pedir", "fondo_arranque"]), { timeout: 9000 });
+    cleanup();
+    estados = { "preparar-linux": "no-concedido", arranque: "no-concedido" };
+    pedidos = [];
+    window.localStorage.clear();
+    window.localStorage.setItem(CLAVE_CADENA, String(Date.now() - 11 * 60_000));
+    render(<AsistentePermisos />);
+    await screen.findByRole("button", { name: "Permitir todo" }, { timeout: 5000 });
+    await esperar(2600);
+    expect(pedidos).toEqual([]);
+  }, 25000);
 });

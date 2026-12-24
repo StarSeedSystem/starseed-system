@@ -1,6 +1,7 @@
 //! (CTL1118L · CTL1119C) Captura de la pantalla principal con la cabecera de 12 bytes del seam, compartida por
 //! macOS (`control_pantalla_escritorio`) y Linux/X11. En Linux intenta primero MIT-SHM (memoria compartida) y solo
-//! si no está usa `xcap`; en macOS `xcap`. La reducción se hace antes de codificar el JPEG.
+//! si no está usa `xcap`; en macOS, la captura continua de ScreenCaptureKit (`control_captura_mac`) y, si no la hay, `xcap`.
+//! La reducción se hace antes de codificar el JPEG.
 
 use crate::control_calidad_logica as q;
 use crate::control_entrada_logica as l;
@@ -24,9 +25,13 @@ pub fn tamano_principal() -> Option<(u32, u32)> {
     Some((p.width().ok()?, p.height().ok()?))
 }
 
-/// Vía realmente usada por la última captura: `xshm` o `xcap`.
+/// Vía realmente usada por la última captura: `xshm`, `sck` (ScreenCaptureKit) o `xcap`.
 pub fn via_actual() -> &'static str {
-    if ULTIMA_VIA.load(Ordering::Relaxed) == 1 { "xshm" } else { "xcap" }
+    match ULTIMA_VIA.load(Ordering::Relaxed) {
+        1 => "xshm",
+        2 => "sck",
+        _ => "xcap",
+    }
 }
 
 /// Segunda vía fluida preparada (GStreamer + VP8 por WebRTC), si la AppImage la trae.
@@ -41,8 +46,16 @@ pub fn via_fluida() -> Option<&'static str> {
     }
 }
 
-/// Se llama al abrir una pantalla nueva: si MIT-SHM falló antes, se vuelve a probar.
+/// Suelta lo que la captura tenga abierto (en macOS, el flujo y su último cuadro). La siguiente captura lo vuelve a abrir.
+pub fn cerrar() {
+    #[cfg(target_os = "macos")]
+    crate::control_captura_mac::cerrar();
+}
+
+/// Se llama al abrir una pantalla nueva: si la vía rápida falló antes, se vuelve a probar.
 pub fn reiniciar_via() {
+    #[cfg(target_os = "macos")]
+    crate::control_captura_mac::reiniciar();
     #[cfg(target_os = "linux")]
     {
         xshm::reiniciar();
@@ -69,6 +82,18 @@ pub fn capturar_cuadro(lado: u32, calidad: u8, numero: u32, huella_previa: Optio
         }
         ULTIMA_VIA.store(0, Ordering::Relaxed);
     }
+    #[cfg(target_os = "macos")]
+    {
+        use crate::control_captura_mac::{capturar, Captura};
+        match capturar(lado, |f| cuadro_de_bgra(&f.bgra, f.ancho, f.alto, lado, calidad, numero, huella_previa)) {
+            Captura::Cuadro(c) => {
+                ULTIMA_VIA.store(2, Ordering::Relaxed);
+                return c;
+            }
+            Captura::Cortada => return None,
+            Captura::NoHay => ULTIMA_VIA.store(0, Ordering::Relaxed),
+        }
+    }
     capturar_xcap(lado, calidad, numero, huella_previa)
 }
 
@@ -76,46 +101,38 @@ fn capturar_xcap(lado: u32, calidad: u8, numero: u32, huella_previa: Option<u64>
     let ms = xcap::Monitor::all().ok()?;
     let mon = ms.iter().find(|m| m.is_primary().unwrap_or(false)).or(ms.first())?;
     let img = mon.capture_image().ok()?;
-    let huella = q::huella_bloques(img.as_raw(), 4, img.width(), img.height());
-    let (w, h) = l::escalar(img.width(), img.height(), lado);
-    if huella.is_some() && huella == huella_previa {
+    let (ancho, alto) = img.dimensions();
+    let mut bgra = img.into_raw();
+    for p in bgra.chunks_exact_mut(4) {
+        p.swap(0, 2);
+    }
+    cuadro_de_bgra(&bgra, ancho, alto, lado, calidad, numero, huella_previa)
+}
+
+/// De los píxeles de la pantalla (BGRA/BGRX, sin relleno por fila) al cuadro: si nada cambió, `igual`; si no, reduce y codifica.
+fn cuadro_de_bgra(raw: &[u8], ancho: u32, alto: u32, lado: u32, calidad: u8, numero: u32, huella_previa: Option<u64>) -> Option<Cuadro> {
+    let huella = Some(q::huella_completa(raw));
+    let (w, h) = l::escalar(ancho, alto, lado);
+    if huella == huella_previa {
         return Some(Cuadro { jpeg: Vec::new(), ancho: w, alto: h, huella, igual: true });
     }
-    let img = if (w, h) == (img.width(), img.height()) {
-        img
+    let jpeg = if (w, h) == (ancho, alto) {
+        codificar(raw, w, h, calidad, numero)?
     } else {
-        image::imageops::resize(&img, w, h, image::imageops::FilterType::Triangle)
+        codificar(&q::reducir_bgra(raw, ancho, alto, w, h)?, w, h, calidad, numero)?
     };
-    let rgb = image::DynamicImage::ImageRgba8(img).to_rgb8();
-    let jpeg = codificar(&rgb, calidad, numero)?;
     Some(Cuadro { jpeg, ancho: w, alto: h, huella, igual: false })
 }
 
-fn codificar(rgb: &image::RgbImage, calidad: u8, numero: u32) -> Option<Vec<u8>> {
-    let (w, h) = rgb.dimensions();
-    let mut salida = Vec::with_capacity(64 * 1024);
-    salida.extend_from_slice(&l::cabecera_cuadro(numero, w.min(65535) as u16, h.min(65535) as u16, 0));
-    let mut cod = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut salida, calidad);
-    cod.encode_image(rgb).ok()?;
+/// Cabecera de 12 bytes + JPEG 4:2:0 (el mismo muestreo de color que lleva luego el vídeo: pesa menos y no se pierde nada más).
+fn codificar(bgra: &[u8], w: u32, h: u32, calidad: u8, numero: u32) -> Option<Vec<u8>> {
+    let (w, h) = (u16::try_from(w).ok()?, u16::try_from(h).ok()?);
+    let mut salida = Vec::with_capacity(256 * 1024);
+    salida.extend_from_slice(&l::cabecera_cuadro(numero, w, h, 0));
+    let mut cod = jpeg_encoder::Encoder::new(&mut salida, calidad);
+    cod.set_sampling_factor(jpeg_encoder::SamplingFactor::R_4_2_0);
+    cod.encode(bgra, w, h, jpeg_encoder::ColorType::Bgra).ok()?;
     Some(salida)
-}
-
-/// Reduce BGRA/BGRX de X11 al tamaño pedido y lo deja en RGB, sin crear una imagen intermedia del tamaño completo.
-fn reducir_bgra(raw: &[u8], ancho: u32, alto: u32, w: u32, h: u32) -> Vec<u8> {
-    let mut salida = vec![0u8; w as usize * h as usize * 3];
-    for y in 0..h as usize {
-        let sy = (y as u64 * u64::from(alto) / u64::from(h)) as usize;
-        let fila = sy * ancho as usize * 4;
-        for x in 0..w as usize {
-            let sx = (x as u64 * u64::from(ancho) / u64::from(w)) as usize;
-            let i = fila + sx * 4;
-            let o = (y * w as usize + x) * 3;
-            salida[o] = raw[i + 2];
-            salida[o + 1] = raw[i + 1];
-            salida[o + 2] = raw[i];
-        }
-    }
-    salida
 }
 
 #[cfg(target_os = "linux")]
@@ -308,15 +325,7 @@ mod xshm {
                 return None;
             }
             let raw = unsafe { std::slice::from_raw_parts(self.addr, necesarios) };
-            let huella = q::huella_bloques(raw, 4, u32::from(self.ancho), u32::from(self.alto));
-            let (w, h) = l::escalar(u32::from(self.ancho), u32::from(self.alto), lado);
-            if huella.is_some() && huella == huella_previa {
-                return Some(Cuadro { jpeg: Vec::new(), ancho: w, alto: h, huella, igual: true });
-            }
-            let rgb = super::reducir_bgra(raw, u32::from(self.ancho), u32::from(self.alto), w, h);
-            let img = image::RgbImage::from_raw(w, h, rgb)?;
-            let jpeg = super::codificar(&img, calidad, numero)?;
-            Some(Cuadro { jpeg, ancho: w, alto: h, huella, igual: false })
+            super::cuadro_de_bgra(raw, u32::from(self.ancho), u32::from(self.alto), lado, calidad, numero, huella_previa)
         }
     }
 
@@ -355,17 +364,41 @@ mod xshm {
     }
 }
 
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(test)]
 mod pruebas {
     use super::*;
 
     #[test]
-    fn ctl1119c_reduce_bgra_antes_de_codificar() {
-        let raw = vec![10, 20, 30, 255, 40, 50, 60, 255, 70, 80, 90, 255, 100, 110, 120, 255];
-        assert_eq!(reducir_bgra(&raw, 2, 2, 1, 1), vec![30, 20, 10]);
-        assert_eq!(
-            reducir_bgra(&raw, 2, 2, 2, 2),
-            vec![30, 20, 10, 60, 50, 40, 90, 80, 70, 120, 110, 100]
-        );
+    fn ctl1224a_el_cuadro_lleva_la_cabecera_y_un_jpeg_con_los_colores_en_su_sitio() {
+        // Pantalla azul puro en BGRA; el JPEG tiene que salir azul (y no rojo) con el tamaño reducido.
+        let raw: Vec<u8> = [255u8, 0, 0, 255].repeat(640 * 400);
+        let c = cuadro_de_bgra(&raw, 640, 400, 320, 60, 7, None).expect("cuadro");
+        assert_eq!((c.ancho, c.alto, c.igual), (320, 200, false));
+        assert_eq!(&c.jpeg[..4], &7u32.to_le_bytes());
+        let img = image::load_from_memory(&c.jpeg[l::CABECERA_CUADRO..]).expect("JPEG válido").to_rgb8();
+        assert_eq!(img.dimensions(), (320, 200));
+        let p = img.get_pixel(160, 100);
+        assert!(p[2] > 240 && p[0] < 16 && p[1] < 16, "{p:?}");
+        // La misma pantalla otra vez: no se codifica nada.
+        let igual = cuadro_de_bgra(&raw, 640, 400, 320, 60, 8, c.huella).expect("cuadro");
+        assert!(igual.igual && igual.jpeg.is_empty());
+    }
+
+    /// `Xvfb :99 -screen 0 1920x1080x24 & DISPLAY=:99 cargo test --release --lib ctl1224a_ritmo -- --ignored --nocapture`
+    #[test]
+    #[ignore = "necesita un servidor X (Xvfb) en DISPLAY; mide, mejor con --release"]
+    fn ctl1224a_ritmo_de_la_captura_real() {
+        for lado in [1280, 960] {
+            let t0 = std::time::Instant::now();
+            let mut bytes = 0;
+            for n in 1..=30 {
+                bytes = capturar_cuadro(lado, 60, n, None).expect("captura").jpeg.len();
+            }
+            let con_cambios = t0.elapsed() / 30;
+            let huella = capturar_cuadro(lado, 60, 1, None).expect("captura").huella;
+            let t0 = std::time::Instant::now();
+            let iguales = (0..30).filter(|n| capturar_cuadro(lado, 60, *n, huella).is_some_and(|c| c.igual)).count();
+            println!("lado={lado} via={} cuadro={con_cambios:?} bytes={bytes} quieta={:?} iguales={iguales}/30", via_actual(), t0.elapsed() / 30);
+        }
     }
 }

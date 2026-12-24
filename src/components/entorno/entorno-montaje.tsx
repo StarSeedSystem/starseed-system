@@ -12,6 +12,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
+import { esAppNativa } from "@/lib/nativa/puente";
 import { createClient } from "@/utils/supabase/client";
 import { History, MonitorSmartphone, X } from "lucide-react";
 import {
@@ -108,13 +109,15 @@ export function EntornoMontaje() {
     // SIN tocar la auth del servidor (es un límite del navegador, no un bug).
     const esLocal = mounted && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname);
     const enAcceso = !!pathname && pathname.startsWith("/login");
+    // La app instalada también sirve su página desde esta máquina: quien la usa no está «en desarrollo».
+    const enApp = esLocal && esAppNativa();
     if (esLocal && sinSesion && !cerradoLocal && !enAcceso) {
       return (
-        <div role="dialog" aria-label="Sesión en modo local" className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-[max(0.75rem,env(safe-area-inset-left))] z-[65] max-w-[92vw] sm:max-w-sm rounded-xl border border-white/10 bg-black/70 p-3 shadow-lg backdrop-blur-md">
+        <div role="dialog" aria-label={enApp ? "Inicia sesión en la app" : "Sesión en modo local"} className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-[max(0.75rem,env(safe-area-inset-left))] z-[65] max-w-[92vw] sm:max-w-sm rounded-xl border border-white/10 bg-black/70 p-3 shadow-lg backdrop-blur-md">
           <button
             type="button"
             onClick={cerrarLocalDev}
-            aria-label="Cerrar aviso de modo local"
+            aria-label={enApp ? "Cerrar aviso de sesión" : "Cerrar aviso de modo local"}
             className="absolute right-1.5 top-1.5 grid h-6 w-6 cursor-pointer place-items-center rounded-md text-white/50 transition-colors hover:bg-white/10 hover:text-white"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -124,8 +127,12 @@ export function EntornoMontaje() {
               <MonitorSmartphone className="h-4 w-4 text-cyan-200" aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <p className="text-[12px] font-semibold text-white/90">Modo local (dev)</p>
-              <p className="mt-0.5 text-[11px] leading-snug text-white/60">Aquí no llega tu sesión de producción (las cookies son por dominio). Inicia sesión con tu cuenta para reconocer esta neurona.</p>
+              <p className="text-[12px] font-semibold text-white/90">{enApp ? "Aún no has iniciado sesión" : "Modo local (dev)"}</p>
+              <p className="mt-0.5 text-[11px] leading-snug text-white/60">
+                {enApp
+                  ? "La app guarda su propia sesión, aparte de la del navegador. Entra con tu cuenta para reconocer esta neurona."
+                  : "Aquí no llega tu sesión de producción (las cookies son por dominio). Inicia sesión con tu cuenta para reconocer esta neurona."}
+              </p>
               <a href="/login" className="mt-2 inline-flex items-center gap-1 rounded-md border border-cyan-400/40 bg-cyan-500/10 px-2.5 py-1 text-[11px] font-medium text-cyan-100 transition-colors hover:bg-cyan-500/20">Iniciar sesión</a>
             </div>
           </div>

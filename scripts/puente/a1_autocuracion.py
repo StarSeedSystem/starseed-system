@@ -13,7 +13,8 @@ Se arregló con un reinicio suave por la API de Oracle. Esto lo hace solo, cada 
 1. **Sonda** (como mucho cada `SONDA_CADA_S`): SSH con `uptime` y el estado de los servicios del nodo.
 2. **SSH responde** → si un servicio del nodo está caído (`failed`/`inactive`), `systemctl restart` (uno por
    servicio cada `ENTRE_SERVICIOS_S`). Si venimos de un reinicio, se le manda trabajo ya (`oracle_nodo.py ciclo`
-   sin esperar los 20 min entre lanzamientos: el que se mandó durante el cuelgue no llegó).
+   sin esperar los 20 min entre lanzamientos: el que se mandó durante el cuelgue no llegó). El nodo StarSeed se
+   mira aparte, por si contesta (`decidir_nodo`).
 3. **SSH no responde** → se pregunta a Oracle por la máquina (si Oracle tampoco contesta, el que no tiene red es la
    Mac: no se toca nada):
    - `STOPPED` → `START` (Always Free: arrancarla no cuesta).
@@ -42,6 +43,11 @@ CERROJO = os.path.join(HOME, ".starseed", "cerrojos", "a1-autocuracion.lock")
 NOMBRE_INSTANCIA = "starseed-a1"
 SERVICIOS = ("starseed-medio", "starseed-metagenesis", "starseed-puerta-datos", "starseed-freellmapi",
              "starseed-bitnet", "starseed-genesis")
+#: (NOD1224) Nodo StarSeed. Se mira si CONTESTA: un servicio que arranca y muere en bucle sale «activating», nunca
+#: «failed» (el 24-12 pasó así dos horas y cuarto, con más de 1.400 reinicios, y nadie lo vio).
+SERVICIOS_NODO = ("starseed-nodo-ejecutor", "starseed-nodo")
+SALUD_NODO = "http://127.0.0.1:8795/salud"
+FALLOS_NODO = 2
 
 SONDA_CADA_S = 5 * 60
 FALLOS_PARA_ACTUAR = 3
@@ -160,6 +166,37 @@ def servicios_a_reiniciar(estado, caidos, ahora):
     return [s for s in caidos or [] if ahora - float(hechos.get(s) or 0) >= ENTRE_SERVICIOS_S]
 
 
+def leer_nodo(salida):
+    """PURA (NOD1224). True/False si el nodo StarSeed contesta; None si no está instalado o no se pudo mirar."""
+    for linea in (salida or "").splitlines():
+        if linea.startswith("nodo-starseed "):
+            return {"ok": True, "mal": False}.get(linea.split()[1])
+    return None
+
+
+def decidir_nodo(estado, contesta, ahora):
+    """PURA (NOD1224). (accion, nuevo estado del nodo). Acciones: nada · reiniciar · avisar · volvio.
+
+    Dos sondas seguidas sin contestar → reinicio, como mucho uno cada ENTRE_SERVICIOS_S. Si tras reiniciar sigue sin
+    contestar, un solo aviso por caída; cuando vuelve se dice también."""
+    n = dict((estado or {}).get("nodo") or {})
+    if contesta is None:
+        return "nada", n
+    if contesta:
+        return ("volvio" if n.get("reiniciado") else "nada"), {"fallos": 0}
+    n["fallos"] = int(n.get("fallos") or 0) + 1
+    n["desde"] = n.get("desde") or ahora
+    if n["fallos"] < FALLOS_NODO:
+        return "nada", n
+    if n.get("reiniciado") and not n.get("avisado"):
+        n["avisado"] = ahora
+        return "avisar", n
+    if ahora - float(n.get("reiniciado") or 0) >= ENTRE_SERVICIOS_S:
+        n["reiniciado"] = ahora
+        return "reiniciar", n
+    return "nada", n
+
+
 # ── máquina ──
 
 def _leer(ruta, defecto):
@@ -205,12 +242,16 @@ def sondear():
              "ac=$(systemctl is-active $s 2>/dev/null); "
              "echo \"$s ${ls:-unknown} ${ac:-unknown}\"; done; "
              "L=%s/.git/index.lock; if sudo test -f $L; then echo \"cerrojo $(( $(date +%%s) - $(sudo stat -c %%Y $L) )) "
-             "$(pgrep -c -x git || true)\"; fi") % (" ".join(SERVICIOS), REPO_A1)
+             "$(pgrep -c -x git || true)\"; fi; "
+             "if [ \"$(systemctl show -p LoadState --value starseed-nodo 2>/dev/null)\" = loaded ]; then "
+             "curl -fsS -m 8 -o /dev/null %s 2>/dev/null && echo 'nodo-starseed ok' || echo 'nodo-starseed mal'; fi"
+             ) % (" ".join(SERVICIOS), REPO_A1, SALUD_NODO)
     rc, salida = O.ssh(orden, timeout=60)
     if rc != 0:
         return {"ssh": False, "detalle": salida.strip()[-160:]}
     caidos, cerrojo_s, git_vivos = _parsear_sonda_ssh(salida)
-    return {"ssh": True, "caidos": caidos, "cerrojo_s": cerrojo_s, "git_vivos": git_vivos}
+    return {"ssh": True, "caidos": caidos, "cerrojo_s": cerrojo_s, "git_vivos": git_vivos,
+            "nodo": leer_nodo(salida)}
 
 
 def _oci(args, timeout=90):
@@ -315,6 +356,15 @@ def pasada(forzar=False, ahora=None):
         if ahora - float(estado.get("avisado_tope") or 0) >= 12 * 3600:
             estado["avisado_tope"] = ahora
             _avisar("%s: no hago más reinicios hoy. Mira la consola de Oracle (Instancias → starseed-a1)." % motivo)
+    que_nodo, estado["nodo"] = decidir_nodo(estado, sonda.get("nodo"), ahora)
+    if que_nodo == "reiniciar":
+        rc, _ = O.ssh("sudo systemctl restart %s" % " ".join(SERVICIOS_NODO), timeout=120)
+        _avisar("el nodo StarSeed no contestaba: reiniciado (rc %d). Lo guardado en él no se toca." % rc)
+    elif que_nodo == "avisar":
+        _avisar("el nodo StarSeed sigue sin contestar después de reiniciarlo. Hay que mirarlo: "
+                "journalctl -u starseed-nodo en el A1.")
+    elif que_nodo == "volvio":
+        _avisar("el nodo StarSeed vuelve a contestar.")
     if cerrojo_abandonado(sonda):
         import oracle_nodo as O
 

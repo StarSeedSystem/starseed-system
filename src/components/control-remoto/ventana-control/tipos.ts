@@ -27,6 +27,8 @@ export interface PropsVentanaControl {
     aparato: { volumen?: Record<string, number>; brillo?: number; bateria?: number; cargando?: boolean; red?: { wifi: boolean; datos: boolean; bluetooth: boolean } } | null;
     latenciaMs?: number;
     fps?: number;
+    /** VPN1224D · la sesión contesta, pero aún no ha llegado ni una imagen: se dice, en vez de dejar la ventana en negro con «En vivo». */
+    sinImagenAun?: boolean;
     /** CTL1119B: métricas de calidad calculadas (fps, rtt, kbps, resolución, codec, calidad, pérdidas, medio). */
     calidad?: MetricasCalidad;
     /** CTL1117A · S3: hora máxima de la sesión (ms epoch); la ventana avisa con cuenta atrás los últimos 5 min. */

@@ -127,6 +127,9 @@ xcap = { version = "=0.9.8", features = ["image", "wgc"] }
 # Redimensiona la captura (`image::imageops::resize`) y da el `RgbaImage` que
 # devuelve `capture_image()` en xcap 0.9.
 image = "0.25"
+# (CTL1224A) JPEG de la pantalla remota: Rust puro, codifica BGRA directo. Medido con un cuadro de 1280×800: 9–14 ms frente a
+# los 51 ms del codificador de `image`, y un 15 % menos de bytes (4:2:0).
+jpeg-encoder = { version = "0.6", features = ["simd"] }
 # Codifica la captura como PNG en base64 (API 0.22 de engines:
 # `base64::engine::general_purpose::STANDARD.encode`).
 # Entrada remota: teclado y ratón con enigo 0.6. Sin features keyboard/mouse;
@@ -223,3 +226,7 @@ opt-level = "s"
 # (seis informes del 21 y 22-12). En Android hace que los `catch_unwind` de los puentes JNI sirvan de algo.
 panic = "unwind"
 strip = true
+
+# (CTL1224A) El JPEG de cada cuadro de la pantalla remota: aquí manda la velocidad, no el tamaño.
+[profile.release.package.jpeg-encoder]
+opt-level = 3

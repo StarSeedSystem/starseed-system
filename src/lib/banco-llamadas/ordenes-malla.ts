@@ -30,13 +30,15 @@ import { TECHO_RELEVOS } from "@/lib/malla/relevo/sobre"; // LAB1220C (puro, sin
 // LAB1220E: el bloque del testigo (puro, sin node:*).
 import { BLOQUE_TESTIGO_SIN_MEDIR, lineaTestigo, type BloqueTestigo } from "@/lib/malla/testigo-trozos";
 export type { BloqueTestigo };
+// PSP1224A (puro): lecturas, descarga por varias neuronas y VPN.
+import { ejecutarDentro, esTipoDentro, leerOrdenDentro, topeDentroMs, type MundoDentro, type OrdenDentro, type TipoOrdenDentro } from "./ordenes-dentro";
 
 export const VIAS = VIAS_PRUEBA;
 export type ViaMalla = ViaPrueba;
 export type { PlanPrueba, TramoVia };
 
 
-export type TipoOrdenMalla = "prueba-mensaje" | "prueba-archivo" | "prueba-llamada" | "prueba-internet" | "prueba-estacion";
+export type TipoOrdenMalla = "prueba-mensaje" | "prueba-archivo" | "prueba-llamada" | "prueba-internet" | "prueba-estacion" | TipoOrdenDentro;
 
 interface BaseMalla {
     v: 1;
@@ -57,6 +59,8 @@ interface BaseMalla {
      * sellado de ESTA orden (nunca contenido) y el resultado lleva el bloque `testigo`. Solo `true`.
      */
     testigo?: true;
+    /** PSP1224A · neurona de la cuenta (uuid) que ejecuta la orden. Sin él, la app que la recoge (la de la Mac). */
+    desde?: string;
 }
 export interface OrdenMensaje extends BaseMalla {
     tipo: "prueba-mensaje";
@@ -96,7 +100,7 @@ export interface OrdenInternet extends BaseMalla {
     /** Tamaño conocido del recurso elegido (ausente si es de tamaño variable). */
     bytes?: number;
 }
-export type OrdenMalla = OrdenMensaje | OrdenArchivo | OrdenLlamada | OrdenInternet | OrdenEstacion;
+export type OrdenMalla = OrdenMensaje | OrdenArchivo | OrdenLlamada | OrdenInternet | OrdenEstacion | OrdenDentro;
 
 export const BYTES_DEFECTO = 1_048_576;
 export const BYTES_MAX = 104_857_600;
@@ -118,8 +122,13 @@ export interface ResultadoMalla {
     viaDestino?: string;
     relevoDestino?: boolean | null;
     medio?: MedioLlamadaMalla;
-    audio?: boolean;
-    video?: boolean;
+    /** PSP1224A · ¿llegó sonido e imagen a TODOS los lados medidos? `null`: no se pudo medir. */
+    audio?: boolean | null;
+    video?: boolean | null;
+    /** PSP1224A · llamada 1 a 1: lo que recibió cada lado. */
+    recepcion?: RecepcionLlamada;
+    /** PSP1224A · datos ya escritos para la línea final (lectura, descarga y VPN). */
+    datos?: string[];
     reanudacionMs?: number;
     /** LAB1220D · prueba-internet: ms hasta el primer byte, bytes recibidos, puerta y relevo pedidos, motivo crudo. */
     msPrimerByte?: number;
@@ -141,6 +150,12 @@ export interface ResultadoMalla {
     oyentes?: number | null;
 }
 
+/** PSP1224A · sonido e imagen que llegaron a esta neurona y a la otra durante la llamada (`null`: sin medir). */
+export interface RecepcionLlamada {
+    aqui: { audio: boolean | null; video: boolean | null };
+    alli: { audio: boolean | null; video: boolean | null };
+}
+
 /** GRP1222A · máximo de neuronas en una orden de grupo además de quien llama (la malla sin servidor admite 6 aparatos). */
 export const MAX_GRUPO_ORDEN = 5;
 
@@ -148,8 +163,8 @@ export const MAX_GRUPO_ORDEN = 5;
 export interface ResultadoGrupoMundo {
     ok: boolean;
     medio: MedioLlamadaMalla;
-    audio: boolean;
-    video: boolean;
+    audio: boolean | null;
+    video: boolean | null;
     reanudacionMs: number;
     presentes: number;
     /** Neuronas pedidas que no llegaron a entrar (ids en minúsculas). */
@@ -227,13 +242,13 @@ export interface RespuestaInternetMalla {
 }
 
 /** La costura: toda la E/S real (malla, archivos, llamadas) entra por aquí. */
-export interface MundoMalla {
+export interface MundoMalla extends MundoDentro {
     /** LAB1220A · ¿Hay ahora un enlace vivo de ESE carril con ESE destino? (o, con «rele», ¿el relevo pedido alcanza al destino?) */
     carrilDisponible(via: ViaMalla, destino: string, plan: PlanPrueba): DisponibilidadMalla | Promise<DisponibilidadMalla>;
     /** LAB1220A · el plan de la orden viaja hasta el transporte: solo para ese envío, sin tocar los ajustes de nadie. */
     enviarMensaje(destino: string, plan: PlanPrueba): Promise<{ ok: boolean; acuse: boolean; via: string; ms: number; motivo?: string; relevo?: string | null; tramos?: TramoVia[] }>;
     enviarArchivo(destino: string, bytes: number, plan: PlanPrueba): Promise<ResultadoArchivoMundo>;
-    hacerLlamada(destino: string, duracionMs: number): Promise<{ ok: boolean; medio: MedioLlamadaMalla; audio: boolean; video: boolean; reanudacionMs: number; motivo?: string }>;
+    hacerLlamada(destino: string, duracionMs: number): Promise<{ ok: boolean; medio: MedioLlamadaMalla; audio: boolean | null; video: boolean | null; reanudacionMs: number; motivo?: string; recepcion?: RecepcionLlamada }>;
     /** GRP1222A · llamada de grupo con todas esas neuronas a la vez. Sin esto, «grupo-sin-soporte». */
     hacerLlamadaGrupo?(destinos: string[], duracionMs: number, plan: PlanPrueba): Promise<ResultadoGrupoMundo>;
     /** EST1222A · estación en vivo de prueba con esas neuronas como oyentes. Sin esto, «estacion-sin-soporte». */
@@ -259,7 +274,7 @@ const RE_NOMBRE = /^[^\s/]{1,64}$/;
 const RE_HUELLA = /^[0-9a-f]{64}$/;
 const RE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const RE_PREFIJO = /^[0-9a-f]{8}$/i;
-const TIPOS: readonly TipoOrdenMalla[] = ["prueba-mensaje", "prueba-archivo", "prueba-llamada", "prueba-internet", "prueba-estacion"];
+const TIPOS: readonly TipoOrdenMalla[] = ["prueba-mensaje", "prueba-archivo", "prueba-llamada", "prueba-internet", "prueba-estacion", "prueba-lectura", "prueba-descarga", "prueba-vpn"];
 /** LAB1220D · Carriles de un túnel de puerta: el relé del servidor y la cuenta no llevan túneles. */
 const VIAS_INTERNET: readonly ViaMalla[] = ["auto", "lan-tcp", "ble-gatt", "ble-l2cap", "wifi-direct", "wifi-aware"];
 const esNeurona = (x: unknown): x is string => typeof x === "string" && (RE_HUELLA.test(x) || RE_UUID.test(x));
@@ -293,8 +308,15 @@ function leerGrupo(x: unknown, destino: string): string[] | null {
     return g;
 }
 
+/** PSP1224A · `desde`: uuid distinto del destino (en minúsculas), "" si no viene o null si no vale. */
+function leerDesde(x: unknown, destino: string): string | null {
+    if (x === undefined) return "";
+    if (typeof x !== "string" || !RE_UUID.test(x) || x.toLowerCase() === destino) return null;
+    return x.toLowerCase();
+}
+
 /** LAB1221 · los únicos campos de una `prueba-internet`. `vetar` no está: el túnel no sabe vetar el directo (no se finge). */
-const CAMPOS_INTERNET = new Set(["v", "tipo", "id", "origen", "destino", "caduca_ms", "puerta", "relevo", "via", "url", "bytes"]);
+const CAMPOS_INTERNET = new Set(["v", "tipo", "id", "origen", "destino", "caduca_ms", "puerta", "relevo", "via", "url", "bytes", "desde"]);
 
 /** LAB1220D · Validación estricta de `prueba-internet` (forma ya comprobada: v, tipo). Un campo desconocido la rechaza. */
 function leerOrdenInternet(o: Record<string, unknown>): OrdenInternet | null {
@@ -309,6 +331,8 @@ function leerOrdenInternet(o: Record<string, unknown>): OrdenInternet | null {
     if (o.via !== undefined && !(VIAS_INTERNET as readonly unknown[]).includes(o.via)) return null;
     if (o.url !== undefined && o.bytes !== undefined) return null; // las dos a la vez: ambiguo
     if (o.testigo !== undefined && o.testigo !== true) return null; // LAB1220E
+    const desde = leerDesde(o.desde, puerta);
+    if (desde === null) return null;
     let recurso = RECURSO_PRUEBA_DEFECTO;
     if (o.url !== undefined) {
         const r = recursoPorUrl(o.url);
@@ -326,6 +350,7 @@ function leerOrdenInternet(o: Record<string, unknown>): OrdenInternet | null {
         ...(o.via ? { via: o.via as ViaMalla } : {}),
         ...(typeof o.relevo === "string" ? { relevo: o.relevo.toLowerCase() } : {}),
         ...(o.testigo === true ? { testigo: true as const } : {}),
+        ...(desde ? { desde } : {}),
         url: urlDeRecurso(recurso),
         ...(recurso.bytes !== null ? { bytes: recurso.bytes } : {}),
     };
@@ -341,6 +366,7 @@ export function leerOrdenMalla(x: unknown): OrdenMalla | null {
     const o = x as Record<string, unknown>;
     if (o.v !== 1 || typeof o.tipo !== "string" || !TIPOS.includes(o.tipo as TipoOrdenMalla)) return null;
     if (o.tipo === "prueba-internet") return leerOrdenInternet(o); // LAB1220D
+    if (esTipoDentro(o.tipo)) return leerOrdenDentro(o); // PSP1224A
     if (typeof o.id !== "string" || !RE_NOMBRE.test(o.id)) return null;
     if (typeof o.origen !== "string" || !RE_NOMBRE.test(o.origen)) return null;
     if (typeof o.destino !== "string" || !(RE_HUELLA.test(o.destino) || RE_UUID.test(o.destino))) return null;
@@ -358,9 +384,11 @@ export function leerOrdenMalla(x: unknown): OrdenMalla | null {
         const v = o.vetar;
         if (!Array.isArray(v) || v.length < 1 || v.length > 1 || !v.every((x) => x === "directo")) return null;
     }
+    const desde = leerDesde(o.desde, o.destino.toLowerCase());
+    if (desde === null || (Array.isArray(o.grupo) && desde && o.grupo.some((g) => String(g).toLowerCase() === desde))) return null;
     const base = {
         v: 1 as const,
-        tipo: o.tipo as TipoOrdenMalla,
+        tipo: o.tipo as Exclude<TipoOrdenMalla, TipoOrdenDentro>,
         id: o.id,
         origen: o.origen,
         destino: o.destino.toLowerCase(),
@@ -370,6 +398,7 @@ export function leerOrdenMalla(x: unknown): OrdenMalla | null {
         ...(relevos ? { relevo: relevos[0], ...(relevos.length > 1 ? { relevos } : {}) } : {}),
         ...(Array.isArray(o.vetar) ? { vetar: ["directo" as const] } : {}),
         ...(o.testigo === true ? { testigo: true as const } : {}),
+        ...(desde ? { desde } : {}),
     };
     if (base.tipo === "prueba-archivo") {
         const bytes = o.bytes === undefined ? BYTES_DEFECTO : o.bytes;
@@ -420,6 +449,14 @@ export function conTope<T, U>(p: Promise<T>, ms: number, siTarda: U): Promise<T 
 
 /** BAN1220C: margen sobre la duración pedida para marcar, esperar timbre (20 s) y colgar. */
 export const TOPE_LLAMADA_EXTRA_MS = 60_000;
+
+/** PSP1224A · lo máximo que puede tardar la orden en la neurona que la ejecuta (para dejar de preguntarle). */
+export function topeOrdenMs(o: OrdenMalla): number {
+    if (o.tipo === "prueba-lectura" || o.tipo === "prueba-descarga" || o.tipo === "prueba-vpn") return topeDentroMs(o);
+    if (o.tipo === "prueba-llamada" || o.tipo === "prueba-estacion") return (o.duracion_ms ?? 60_000) + TOPE_LLAMADA_EXTRA_MS + 30_000;
+    if (o.tipo === "prueba-archivo") return Math.min(90_000 + Math.ceil((o.bytes ?? BYTES_DEFECTO) / 2), 20 * 60_000) + 30_000;
+    return TOPE_INTERNET_MS + 30_000;
+}
 
 /** LAB1220D · Tope de una petición de prueba por la puerta (abrir túnel, TLS y descarga). */
 export const TOPE_INTERNET_MS = 60_000;
@@ -529,6 +566,10 @@ async function ejecutarCarga(o: OrdenMalla, m: MundoMalla, opc: { topeLlamadaExt
         const propias = await Promise.all([esMia(o.destino), ...relevos.map((r) => esMia(r)), ...grupo.map((g) => esMia(g))]);
         if (!propias.every(Boolean)) return { ok: false, motivo: "otra-cuenta", durS: 0, via: plan.via };
     }
+    if (o.tipo === "prueba-lectura" || o.tipo === "prueba-descarga" || o.tipo === "prueba-vpn") {
+        const r = await conTope(ejecutarDentro(o, m), topeDentroMs(o), null);
+        return r ?? { ok: false, motivo: "tiempo-agotado", durS: topeDentroMs(o) / 1000 };
+    }
     if (o.via) {
         // Integración A+D · en prueba-internet el carril es el del PRIMER salto: hacia la puerta si es directa, hacia el
         // relevo si va en cadena (el tramo relevo→puerta lo elige el relevo y lo comprueba la ruta medida). El plan va sin
@@ -603,7 +644,7 @@ async function ejecutarCarga(o: OrdenMalla, m: MundoMalla, opc: { topeLlamadaExt
     }
     const r = await conTope(m.hacerLlamada(o.destino, durMs), durMs + (opc.topeLlamadaExtraMs ?? TOPE_LLAMADA_EXTRA_MS), null);
     if (r === null) return { ok: false, motivo: "tiempo-agotado", durS: durMs / 1000, audio: false, video: false, reanudacionMs: 0 };
-    return { ok: r.ok, motivo: r.ok ? "ok" : r.motivo ?? "fallo", durS: durMs / 1000, medio: r.medio, audio: r.audio, video: r.video, reanudacionMs: r.reanudacionMs };
+    return { ok: r.ok, motivo: r.ok ? "ok" : r.motivo ?? "fallo", durS: durMs / 1000, medio: r.medio, audio: r.audio, video: r.video, reanudacionMs: r.reanudacionMs, ...(r.recepcion ? { recepcion: r.recepcion } : {}) };
 }
 
 /** Línea final del registro de enlaces, con los datos propios de cada orden. */
@@ -611,7 +652,8 @@ export function lineaFinMalla(o: OrdenMalla, r: ResultadoMalla): string {
     const estado = r.ok ? "ok" : "fallo";
     const d8 = o.destino.slice(0, 8);
     const dur = Math.max(0, Math.round(r.durS));
-    const datos: string[] = [];
+    const datos: string[] = o.desde ? [`desde=${o.desde.slice(0, 8)}`] : [];
+    if (r.datos) datos.push(...r.datos);
     if (r.via) datos.push(`via=${r.via}`);
     // LAB1220A · relevo usado y carril de cada tramo; lo que dijo el relevo va marcado «~anunciado», lo que no se sabe «sin-medir».
     // (prueba-internet escribe su propio «relevo=» con la cadena pedida: no se repite aquí.)
@@ -629,6 +671,9 @@ export function lineaFinMalla(o: OrdenMalla, r: ResultadoMalla): string {
     }
     if (o.tipo === "prueba-mensaje" && typeof r.ms === "number") datos.push(`ms=${r.ms}`);
     if (o.tipo === "prueba-archivo") {
+        // PSP1224A · antes que las huellas: el registro corta la línea a los 200 caracteres.
+        const medidas = RE_HUELLA.test(r.huellaOrigen ?? "") && RE_HUELLA.test(r.huellaDestino ?? "");
+        datos.push(`huella-igual=${medidas ? (r.huellaOrigen === r.huellaDestino ? "si" : "no") : HUELLA_SIN_MEDIR}`);
         if (r.huellaOrigen) datos.push(`huella-origen=${r.huellaOrigen}`);
         datos.push(`huella-destino=${r.huellaDestino || HUELLA_SIN_MEDIR}`);
         datos.push(`ms-destino=${typeof r.msDestino === "number" ? r.msDestino : HUELLA_SIN_MEDIR}`);
@@ -638,7 +683,12 @@ export function lineaFinMalla(o: OrdenMalla, r: ResultadoMalla): string {
     }
     if (o.tipo === "prueba-llamada") {
         if (r.medio) datos.push(`medio=${r.medio}`);
-        datos.push(`audio=${r.audio ? "si" : "no"}`, `video=${r.video ? "si" : "no"}`);
+        const medido = (x: boolean | null | undefined) => (x === true ? "si" : x === false ? "no" : HUELLA_SIN_MEDIR);
+        datos.push(`audio=${medido(r.audio)}`, `video=${medido(r.video)}`);
+        if (r.recepcion) {
+            const lado = (l: RecepcionLlamada["aqui"]) => `${medido(l.audio)},${medido(l.video)}`;
+            datos.push(`aqui=${lado(r.recepcion.aqui)}`, `alli=${lado(r.recepcion.alli)}`);
+        }
         if (typeof r.reanudacionMs === "number") datos.push(`reanudacion_ms=${r.reanudacionMs}`);
         if (o.grupo) {
             // GRP1222A · cuántos estuvieron dentro a la vez y quién no entró (8 hex por neurona).

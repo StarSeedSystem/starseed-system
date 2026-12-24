@@ -15,7 +15,7 @@
 import type { Carril } from "@/lib/malla/puerta/politica";
 
 export const ORIGEN_PRUEBA_INTERNET = "https://starseed-os.vercel.app";
-const HOST_PRUEBA = "starseed-os.vercel.app";
+export const HOST_PRUEBA = "starseed-os.vercel.app";
 
 export interface RecursoPruebaInternet {
   ruta: string;
@@ -135,6 +135,51 @@ export function sesionPruebaPara(host: string, token: unknown, ahora: number = D
   const s = sesion;
   if (!s || typeof token !== "string" || token !== s.token || s.host !== String(host).toLowerCase() || ahora > s.hasta) return null;
   return s;
+}
+
+/* ── PSP1224A · sesión de descarga: un archivo grande por varias neuronas ── */
+
+/** El archivo grande de la prueba (lo publica el OS; la prueba comprueba tamaño y huella contra `public/`). */
+export const ARCHIVO_GRANDE_PRUEBA = {
+  ruta: "/otros-sistemas/python.sqsh",
+  bytes: 8_585_216,
+  sha256: "7a0437528b2b7f5172ddadb7c8368cf25c07a3a8390b8549a10c6cbf74a47b4a",
+} as const;
+
+export interface SesionDescarga {
+  token: string;
+  host: string;
+  hasta: number;
+  /** Neuronas que esta descarga ya no puede usar. */
+  excluir: Set<string>;
+  /** Túneles abiertos ahora, por neurona de salida. */
+  abiertos: Set<{ puerta: string; cerrar: () => void }>;
+  /** Bytes que trajo cada neurona de salida. */
+  usadas: Map<string, number>;
+  error: string | null;
+}
+
+let descarga: SesionDescarga | null = null;
+
+/** Una a la vez, como la otra: el banco ejecuta las pruebas de una en una. */
+export function abrirSesionDescarga(hasta: number): SesionDescarga {
+  descarga = { token: tokenNuevo(), host: HOST_PRUEBA, hasta, excluir: new Set(), abiertos: new Set(), usadas: new Map(), error: null };
+  return descarga;
+}
+
+export function cerrarSesionDescarga(s: SesionDescarga): void {
+  if (descarga === s) descarga = null;
+}
+
+export function sesionDescargaPara(host: string, token: unknown, ahora: number = Date.now()): SesionDescarga | null {
+  const s = descarga;
+  return s && token === s.token && s.host === String(host).toLowerCase() && ahora <= s.hasta ? s : null;
+}
+
+/** Quita una neurona de esta descarga: cierra sus túneles y no la vuelve a usar. No la toca para nada más. */
+export function quitarDeDescarga(s: SesionDescarga, puerta: string): void {
+  s.excluir.add(puerta);
+  for (const t of [...s.abiertos]) if (t.puerta === puerta) t.cerrar();
 }
 
 /** Opciones de `abrirTunel` que fija una sesión. */

@@ -113,5 +113,29 @@ class VueltaDelReinicio(unittest.TestCase):
         self.assertEqual((cerrojo_s, git_vivos), (1900, 0))
 
 
+class NodoStarseed(unittest.TestCase):
+    """NOD1224: el 24-12 el nodo arrancó y murió en bucle dos horas y systemd nunca lo dio por «failed»."""
+
+    def test_se_lee_si_contesta(self):
+        self.assertIs(A.leer_nodo("starseed-medio loaded active\nnodo-starseed ok\n"), True)
+        self.assertIs(A.leer_nodo("nodo-starseed mal\n"), False)
+        self.assertIsNone(A.leer_nodo("starseed-medio loaded active\n"))
+
+    def test_caida_entera(self):
+        hechos, e = [], {}
+        for minuto, contesta in ((0, True), (5, False), (10, False), (15, False), (20, False), (25, False), (40, False),
+                                 (45, False), (50, True), (55, True)):
+            que, e["nodo"] = A.decidir_nodo(e, contesta, T + minuto * 60)
+            hechos.append((minuto, que))
+        self.assertEqual([h for h in hechos if h[1] != "nada"],
+                         [(10, "reiniciar"), (15, "avisar"), (40, "reiniciar"), (50, "volvio")])
+
+    def test_un_tropiezo_o_sin_nodo_no_hace_nada(self):
+        que, n = A.decidir_nodo({}, False, T)
+        self.assertEqual(que, "nada")
+        self.assertEqual(A.decidir_nodo({"nodo": n}, True, T + 300), ("nada", {"fallos": 0}))
+        self.assertEqual(A.decidir_nodo({"nodo": n}, None, T + 300), ("nada", n))
+
+
 if __name__ == "__main__":
     unittest.main()

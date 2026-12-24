@@ -14,10 +14,14 @@ import {
     BYTES_MAX,
     HUELLA_SIN_MEDIR,
     type MundoMalla,
+    type OrdenMalla,
     type PlanPrueba,
     type TramoVia,
     type ViaMalla,
 } from "./ordenes-malla";
+import { leerLecturaMedios } from "./medios-llamada";
+import { TOPE_DESCARGA_MS, type QueLectura } from "./ordenes-dentro";
+import { delegarPrueba, MAX_LINEA, type FinPrueba } from "./prueba-remota";
 import type { EnvioNeurona } from "@/lib/mensajeria/neuronas/buzon";
 import type { MensajeMalla } from "@/lib/mensajeria/neuronas/bandeja";
 import type { ViaMensaje } from "@/lib/mensajeria/medios/tipos";
@@ -221,13 +225,42 @@ export async function tomarOrden(id: string, f: typeof fetch = fetch, marco = ma
 }
 
 /** BAN1130M: escribe el resultado de una orden de prueba como `<id>.resultado.json` (mismo POST que prueba-control). */
-async function escribirResultadoPrueba(id: string, resultado: { ok: boolean; motivo: string }): Promise<void> {
+async function escribirResultadoPrueba(id: string, resultado: { ok: boolean; motivo: string; linea?: string }): Promise<void> {
     await fetch("/api/banco-llamadas", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ tipo: "resultado-prueba", id, resultado }),
         cache: "no-store",
     }).catch(() => undefined);
+}
+
+/* ── PSP1224A · órdenes a otra neurona de la cuenta ── */
+
+function sesionCon(neurona: string): SesionHacia {
+    let s = sesiones.get(neurona);
+    if (!s) {
+        s = new SesionHacia(neurona);
+        sesiones.set(neurona, s);
+    }
+    return s;
+}
+
+const esPropia = async (neurona: string): Promise<boolean> => (await import("./prueba-remota-real")).soyEstaNeurona(neurona);
+
+async function contestarEn(neurona: string): Promise<{ ok: boolean; motivo?: string }> {
+    const r = await conTope(sesionCon(neurona).orden("contestar", { camara: true }), 10_000, null);
+    return r ? { ok: r.ok, motivo: r.motivo } : { ok: false, motivo: "orden-sin-respuesta" };
+}
+
+/** `null`: esta misma neurona. */
+async function leerNeurona(neurona: string | null, que: QueLectura): Promise<{ ok: boolean; motivo?: string; datos?: Record<string, unknown> }> {
+    try {
+        if (!neurona) return { ok: true, datos: await (await import("@/lib/control-remoto/lecturas-pruebas")).LECTURAS[que]() };
+        const r = await sesionCon(neurona).orden(`leer-${que}`);
+        return r.ok ? { ok: true, datos: (r.resultado ?? {}) as Record<string, unknown> } : { ok: false, motivo: r.motivo };
+    } catch (e) {
+        return { ok: false, motivo: e instanceof Error ? e.message.slice(0, 60) : "fallo" };
+    }
 }
 
 /** LAB1220A · las costuras de E/S del mundo real (las pruebas sustituyen las que necesitan; el resto, las de la app). */
@@ -452,6 +485,11 @@ export function mundoMallaReal(d: DepsMundoMalla = {}): MundoMalla {
                     ahora: () => Date.now(),
                     dormir,
                     conTope,
+                    pedirContestar: () => contestarEn(destino),
+                    leerMedios: async () => {
+                        const [aqui, alli] = await Promise.all([leerNeurona(null, "medios"), leerNeurona(destino, "medios")]);
+                        return [leerLecturaMedios(aqui.datos), leerLecturaMedios(alli.datos)];
+                    },
                 },
                 destino,
                 duracionMs,
@@ -460,7 +498,7 @@ export function mundoMallaReal(d: DepsMundoMalla = {}): MundoMalla {
                 const { anotarLlamada } = await import("@/lib/llamadas/voz-datos/diagnostico");
                 anotarLlamada("banco", destino, `llamada-malla contesto_tras_s=${r.contestoTrasS ?? "-"} dur_contestada_s=${r.durContestadaS ?? "-"} ok=${r.ok ? "si" : "no"}${r.motivo ? ` motivo=${r.motivo}` : ""}`);
             }
-            return { ok: r.ok, medio: r.medio, audio: r.audio, video: r.video, reanudacionMs: r.reanudacionMs, ...(r.motivo ? { motivo: r.motivo } : {}) };
+            return { ok: r.ok, medio: r.medio, audio: r.audio, video: r.video, reanudacionMs: r.reanudacionMs, ...(r.recepcion ? { recepcion: r.recepcion } : {}), ...(r.motivo ? { motivo: r.motivo } : {}) };
         },
         hacerLlamadaGrupo: async (destinos, duracionMs, plan) => {
             // GRP1222A · llamada de grupo sin servidor con esas neuronas; cada una contesta por orden de control (o a mano).
@@ -494,15 +532,8 @@ export function mundoMallaReal(d: DepsMundoMalla = {}): MundoMalla {
                             const invitadas = p.invitados.map((i) => neuronaDe.get(i.enlaceId) ?? "").filter(Boolean);
                             return r.ok ? { ok: true, invitadas } : { ok: false, motivo: r.motivo ?? "no-marca", invitadas };
                         },
-                        pedirContestar: async (neurona) => {
-                            let s = sesiones.get(neurona);
-                            if (!s) {
-                                s = new SesionHacia(neurona);
-                                sesiones.set(neurona, s);
-                            }
-                            const r = await conTope(s.orden("contestar", { camara: true }), 10_000, null);
-                            return r ? { ok: r.ok, motivo: r.motivo } : { ok: false, motivo: "orden-sin-respuesta" };
-                        },
+                        pedirContestar: contestarEn,
+                        leerMedios: async () => leerLecturaMedios((await leerNeurona(null, "medios")).datos),
                         estado: async () => {
                             const a = await leer();
                             if (!a) return { activa: false, otros: 0 };
@@ -523,6 +554,10 @@ export function mundoMallaReal(d: DepsMundoMalla = {}): MundoMalla {
                 mb.cerrarMediosSinteticos();
             }
         },
+        // PSP1224A · lecturas, descarga por varias neuronas y VPN.
+        leerNeurona: async (neurona, que) => leerNeurona((await esPropia(neurona)) ? null : neurona, que),
+        descargar: async () => (await import("./descarga-banco")).descargaReal(TOPE_DESCARGA_MS),
+        probarVpn: async (duracionMs) => (await import("./vpn-banco")).pruebaVpnReal(duracionMs),
         hacerEstacion: async (destinos, duracionMs) => {
             // EST1222A · estación PRIVADA de prueba emitida desde esta Mac; las neuronas la sintonizan por orden de control.
             const { estacionDeBanco } = await import("./estacion-banco");
@@ -543,12 +578,7 @@ export function mundoMallaReal(d: DepsMundoMalla = {}): MundoMalla {
                         return s.ok ? { ok: true, enlace: r.enlace } : { ok: false, motivo: s.motivo ?? "no-sintoniza-anfitrion" };
                     },
                     orden: async (neurona, nombre, args) => {
-                        let s = sesiones.get(neurona);
-                        if (!s) {
-                            s = new SesionHacia(neurona);
-                            sesiones.set(neurona, s);
-                        }
-                        const r = await conTope(s.orden(nombre, args as Args), 15_000, null);
+                        const r = await conTope(sesionCon(neurona).orden(nombre, args as Args), 15_000, null);
                         return r ? { ok: r.ok, motivo: r.motivo, resultado: r.resultado } : { ok: false, motivo: "orden-sin-respuesta" };
                     },
                     miFoto: async () => {
@@ -611,6 +641,35 @@ export function enlacesNeuronaGrupoBanco(pedidas: string[], uid: string, via: st
     return out;
 }
 
+/** PSP1224A · corre la orden en esta neurona. Al acabar cierra el control que abrió con otras: que no quede encendido allí. */
+export async function correrAqui(o: OrdenMalla): Promise<FinPrueba> {
+    const antes = new Set(sesiones.keys());
+    try {
+        const r = await ejecutarOrdenMalla(o, mundoMallaReal());
+        return { ok: r.ok, motivo: r.motivo, linea: lineaFinMalla(o, r) };
+    } finally {
+        await cerrarNuevas(antes);
+    }
+}
+
+async function cerrarNuevas(antes: Set<string>): Promise<void> {
+    for (const [id, s] of [...sesiones]) {
+        if (antes.has(id)) continue;
+        sesiones.delete(id);
+        await conTope(s.cerrar(), 5_000, undefined).catch(() => undefined);
+    }
+}
+
+async function delegar(o: OrdenMalla, desde: string): Promise<FinPrueba> {
+    const antes = new Set(sesiones.keys());
+    const s = sesionCon(desde);
+    try {
+        return await delegarPrueba(o, { orden: (nombre, args) => s.orden(nombre, args as Args), ahora: () => Date.now(), dormir: (ms) => new Promise((r) => setTimeout(r, ms)) });
+    } finally {
+        await cerrarNuevas(antes);
+    }
+}
+
 const hechasMalla = new Set<string>();
 
 /** BAN1130M: sondeo de las órdenes hermanas de la malla (mensaje/archivo/llamada), independiente de la serie armada. */
@@ -631,9 +690,11 @@ async function sondearOrdenMalla(): Promise<void> {
     hechasMalla.add(o.id);
     if (!(await tomarOrden(o.id))) return; // BAN1222F: otra página de la Mac ya la tiene
     try {
-        const res = await ejecutarOrdenMalla(o, mundoMallaReal());
-        await escribirResultadoPrueba(o.id, { ok: res.ok, motivo: res.motivo });
-        marcarBanco(lineaFinMalla(o, res), o.destino);
+        // PSP1224A · la orden de otra neurona la corre ella; aquí solo se le pide y se espera lo que diga.
+        const fin = o.desde && !(await esPropia(o.desde)) ? await delegar(o, o.desde) : await correrAqui(o);
+        const linea = fin.linea ?? lineaFinMalla(o, { ok: fin.ok, motivo: fin.motivo, durS: 0 });
+        await escribirResultadoPrueba(o.id, { ok: fin.ok, motivo: fin.motivo.slice(0, 120), linea: linea.replace(/[\u0000-\u001f]+/g, " ").slice(0, MAX_LINEA) });
+        marcarBanco(linea, o.destino);
         avisar();
     } catch (e) {
         // (BAN1220B) Un fallo de una orden no tumba el sondeo, pero se contesta: sin resultado el conductor
@@ -665,14 +726,7 @@ export function crear(): ActorBanco {
             }
             marcarBanco(detalle, neurona);
         },
-        tableta: (para) => {
-            let s = sesiones.get(para);
-            if (!s) {
-                s = new SesionHacia(para);
-                sesiones.set(para, s);
-            }
-            return s;
-        },
+        tableta: sesionCon,
         yo: () => {
             try {
                 const id = window.localStorage.getItem("starseed.neuron.device-id");

@@ -3,7 +3,7 @@
 //! nombre de la fuente en el registro) está en las funciones `plataforma_*` de abajo.
 //!
 //! · Los tres comandos `control_pantalla_*` (seam 1) contestan aquí en macOS con la misma cabecera de 12 bytes que Android
-//!   (`l::cabecera_cuadro`) y un JPEG de la pantalla principal (`xcap`), a `lado_max` y `calidad`.
+//!   (`l::cabecera_cuadro`) y un JPEG de la pantalla principal, a `lado_max` y `calidad`.
 //! · Solo dentro de una sesión abierta con el indicador a la vista, VERIFICADA en lo nativo (el controlador firmó la
 //!   apertura y sigue en la lista aceptada de este Mac) y sin pausa local. Con la pantalla bloqueada no se captura.
 //! · Si falta «Grabación de pantalla», se dice qué falta (`grabacion-pantalla`) y la persona la da en Ajustes del Sistema
@@ -12,11 +12,11 @@
 //! · Un cuadro no se guarda ni se anota; el registro lleva fuente, tamaño y fps al empezar y al acabar.
 
 use crate::control_calidad_logica as q;
-use crate::control_captura::{capturar_cuadro, reiniciar_via, via_actual, via_fluida};
+use crate::control_captura::{capturar_cuadro, cerrar as cerrar_captura, reiniciar_via, via_actual, via_fluida};
 use crate::control_entrada_logica as l;
 use serde_json::{json, Value};
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock};
 use tauri::AppHandle;
 
 #[cfg(target_os = "macos")]
@@ -51,10 +51,11 @@ fn nota_sin_pantalla(motivo: &str, falta: &str) {
     crate::ble::nota(None, "control-pantalla", &format!("sin-pantalla motivo={motivo} falta={falta} fuente={FUENTE_REGISTRO}"));
 }
 
-static ULTIMO_NUMERO: AtomicU32 = AtomicU32::new(0);
-static ULTIMA_ENTREGA_MS: AtomicU64 = AtomicU64::new(0);
+/// Última vez que la página pidió un cuadro, lo hubiera o no (CTL1224A).
+static ULTIMA_PETICION_MS: AtomicU64 = AtomicU64::new(0);
+/// Desde cuándo hay un cuadro publicado que la página todavía no se llevó (0 = ninguno).
+static SIN_ENTREGAR_DESDE_MS: AtomicU64 = AtomicU64::new(0);
 static RETARDO_RECEPTOR_MS: AtomicU64 = AtomicU64::new(0);
-static PERIODO_CAPTURA_MS: AtomicU64 = AtomicU64::new(q::PERIODO_OBJETIVO_MS);
 static ENTREGAS_CONTADOR: AtomicU64 = AtomicU64::new(0);
 
 // ── CTL1124E · empuje por el enlace directo (Linux sin WebRTC) ─────────────────────────────────────
@@ -63,7 +64,7 @@ static ENTREGAS_CONTADOR: AtomicU64 = AtomicU64::new(0);
 // No baja ningún freno de seguridad: el permiso sigue apagado por defecto y la firma/antirrepetición intactas.
 
 /// Suelo del intervalo entre cuadros del empuje (ms).
-pub const EMPUJE_MIN_MS: u64 = 40;
+pub const EMPUJE_MIN_MS: u64 = q::PERIODO_MIN_MS;
 /// Tope del intervalo (ms): si el enlace no da más, no se apila.
 pub const EMPUJE_TOPE_MS: u64 = 250;
 
@@ -135,13 +136,31 @@ fn buffer() -> MutexGuard<'static, Vec<u8>> {
     B.get_or_init(|| Mutex::new(Vec::new())).lock().unwrap_or_else(|e| e.into_inner())
 }
 
-fn anotar_entrega(desde: u32, periodo_ms: u64) {
-    let ahora = crate::control_neuronas::mono_k();
-    let antes = ULTIMA_ENTREGA_MS.swap(ahora, Ordering::Relaxed);
-    let hubo_previa = antes != 0;
-    let intervalo_ms = ahora.saturating_sub(antes);
-    let atraso = ULTIMO_NUMERO.load(Ordering::Relaxed).saturating_sub(desde).saturating_sub(1);
-    RETARDO_RECEPTOR_MS.store(q::retardo_para_ritmo(hubo_previa, intervalo_ms, atraso, periodo_ms), Ordering::Relaxed);
+/// Avisa a quien espera en `cuadro` de que hay uno nuevo.
+fn aviso() -> &'static Condvar {
+    static C: Condvar = Condvar::new();
+    &C
+}
+
+/// Deja un cuadro a la vista de la página y despierta a quien lo espera.
+fn publicar(jpeg: Option<Vec<u8>>, numero: u32) -> bool {
+    let mut b = buffer();
+    match jpeg {
+        Some(j) => *b = j,
+        // CTL1128Lss: pantalla quieta → el mismo cuadro con número nuevo (ver `REFRESCO_QUIETO_MS`).
+        None if !renumerar(&mut b, numero) => return false,
+        None => {}
+    }
+    let _ = SIN_ENTREGAR_DESDE_MS.compare_exchange(0, crate::control_neuronas::mono_k().max(1), Ordering::Relaxed, Ordering::Relaxed);
+    drop(b);
+    aviso().notify_all();
+    true
+}
+
+fn anotar_entrega() {
+    let desde = SIN_ENTREGAR_DESDE_MS.swap(0, Ordering::Relaxed);
+    let espera = if desde == 0 { 0 } else { crate::control_neuronas::mono_k().saturating_sub(desde) };
+    RETARDO_RECEPTOR_MS.store(q::retardo_de_espera(espera), Ordering::Relaxed);
     ENTREGAS_CONTADOR.fetch_add(1, Ordering::Relaxed);
 }
 
@@ -205,10 +224,9 @@ pub fn iniciar(app: &AppHandle, sesion: &str, lado: u32, calidad: u32) -> Value 
     let calidad = l::calidad_jpeg(calidad);
     parar_interno(app); // una captura compartida a la vez
     reiniciar_via();
-    ULTIMO_NUMERO.store(0, Ordering::SeqCst);
-    ULTIMA_ENTREGA_MS.store(0, Ordering::Relaxed);
+    ULTIMA_PETICION_MS.store(0, Ordering::Relaxed);
+    SIN_ENTREGAR_DESDE_MS.store(0, Ordering::Relaxed);
     RETARDO_RECEPTOR_MS.store(0, Ordering::Relaxed);
-    PERIODO_CAPTURA_MS.store(q::PERIODO_OBJETIVO_MS, Ordering::Relaxed);
     ENTREGAS_CONTADOR.store(0, Ordering::Relaxed);
     let (ancho, alto) = (Arc::new(AtomicU32::new(0)), Arc::new(AtomicU32::new(0)));
     let parar = Arc::new(AtomicBool::new(false));
@@ -247,8 +265,7 @@ pub fn iniciar(app: &AppHandle, sesion: &str, lado: u32, calidad: u32) -> Value 
                     Some(c) => {
                         ancho_h.store(c.ancho, Ordering::SeqCst);
                         alto_h.store(c.alto, Ordering::SeqCst);
-                        *buffer() = c.jpeg;
-                        ULTIMO_NUMERO.store(1, Ordering::SeqCst);
+                        publicar(Some(c.jpeg), 1);
                         cuadros.store(1, Ordering::SeqCst);
                         capturas.store(1, Ordering::SeqCst);
                         break c.huella;
@@ -280,7 +297,9 @@ pub fn iniciar(app: &AppHandle, sesion: &str, lado: u32, calidad: u32) -> Value 
                 if en_pausa || plataforma_bloqueada() {
                     if en_pausa {
                         buffer().clear(); // en pausa local no sale ningún cuadro (lo que la persona teclea no se ve)
+                        huella_previa = None; // al volver, el primer cuadro sale aunque la pantalla esté igual
                     }
+                    cerrar_captura(); // ni se captura: la vía continua se vuelve a abrir al salir de la pausa o del bloqueo
                     let _ = &app2;
                     std::thread::sleep(std::time::Duration::from_millis(q::PERIODO_OBJETIVO_MS));
                     continue;
@@ -293,16 +312,13 @@ pub fn iniciar(app: &AppHandle, sesion: &str, lado: u32, calidad: u32) -> Value 
                         if !c.igual {
                             ancho_h.store(c.ancho, Ordering::SeqCst);
                             alto_h.store(c.alto, Ordering::SeqCst);
-                            *buffer() = c.jpeg;
+                            publicar(Some(c.jpeg), n);
                             cuadros.store(n, Ordering::SeqCst);
-                            ULTIMO_NUMERO.store(n, Ordering::SeqCst);
                             huella_previa = c.huella;
                             ultimo_cambio = std::time::Instant::now();
                         } else if refrescar_quieto(!buffer().is_empty(), ultimo_cambio.elapsed().as_millis() as u64) {
-                            // CTL1128Lss: pantalla quieta → el mismo cuadro con número nuevo (ver `REFRESCO_QUIETO_MS`).
-                            if renumerar(&mut buffer(), n) {
+                            if publicar(None, n) {
                                 cuadros.store(n, Ordering::SeqCst);
-                                ULTIMO_NUMERO.store(n, Ordering::SeqCst);
                             }
                             ultimo_cambio = std::time::Instant::now();
                         }
@@ -327,18 +343,22 @@ pub fn iniciar(app: &AppHandle, sesion: &str, lado: u32, calidad: u32) -> Value 
                 if !linea.is_empty() {
                     crate::ble::nota(None, "control-pantalla", &format!("ritmo {linea}"));
                 }
-                let ultima_entrega = ULTIMA_ENTREGA_MS.load(Ordering::Relaxed);
-                let sin_peticion_reciente = ultima_entrega != 0
-                    && crate::control_neuronas::mono_k().saturating_sub(ultima_entrega) > 300;
+                // Si la página dejó de pedir, se baja el ritmo. Pedir y no recibir (pantalla quieta) también es pedir.
+                let ultima_peticion = ULTIMA_PETICION_MS.load(Ordering::Relaxed);
+                let sin_peticion_reciente = ultima_peticion != 0
+                    && crate::control_neuronas::mono_k().saturating_sub(ultima_peticion) > 600;
                 let periodo = if sin_peticion_reciente {
                     q::PERIODO_MAX_MS
                 } else {
                     // CTL1124E: el empuje adapta el intervalo al retardo medido (con suelo y tope).
                     intervalo_empuje_ms(retardo, ritmo.periodo_ms(trabajo), q::PERIODO_MAX_MS)
                 };
-                PERIODO_CAPTURA_MS.store(periodo, Ordering::Relaxed);
                 let _ = &app2;
-                std::thread::sleep(std::time::Duration::from_millis(periodo.saturating_sub(trabajo).max(20)));
+                std::thread::sleep(std::time::Duration::from_millis(periodo.saturating_sub(trabajo).max(10)));
+            }
+            // La sesión acabó. Si esta captura sigue siendo la activa (o no hay ninguna), se suelta la vía; si ya hay otra, es suya.
+            if activa().as_ref().map_or(true, |a| Arc::ptr_eq(&a.parar, &parar)) {
+                cerrar_captura();
             }
         })
     };
@@ -373,7 +393,26 @@ pub fn iniciar(app: &AppHandle, sesion: &str, lado: u32, calidad: u32) -> Value 
     respuesta_inicio(an, al, hay)
 }
 
-/// `control_pantalla_cuadro` en macOS: el cuadro más nuevo que `desde`, o cero bytes.
+/// Lo que `control_pantalla_cuadro` espera a que haya un cuadro nuevo antes de contestar vacío (CTL1224A). Así el cambio sale
+/// en cuanto existe, en vez de esperar a la siguiente pregunta de la página (hasta 200 ms).
+pub const ESPERA_CUADRO_MS: u64 = 120;
+
+fn esperar_cuadro(desde: u32, tope: std::time::Duration) -> Vec<u8> {
+    let hasta = std::time::Instant::now() + tope;
+    let mut b = buffer();
+    loop {
+        if let Some(c) = l::cuadro_si_nuevo(&b, desde) {
+            return c.to_vec();
+        }
+        let queda = hasta.saturating_duration_since(std::time::Instant::now());
+        if queda.is_zero() {
+            return Vec::new();
+        }
+        b = aviso().wait_timeout(b, queda).unwrap_or_else(|e| e.into_inner()).0;
+    }
+}
+
+/// `control_pantalla_cuadro` en macOS y Linux (en un hilo que puede esperar): el cuadro más nuevo que `desde`, o cero bytes.
 pub fn cuadro(app: &AppHandle, sesion: &str, desde: u32) -> Vec<u8> {
     use crate::control_neuronas::{puerta_sesion, ModoPuerta};
     static ULTIMA_ACTIVIDAD: AtomicU64 = AtomicU64::new(0);
@@ -397,10 +436,13 @@ pub fn cuadro(app: &AppHandle, sesion: &str, desde: u32) -> Vec<u8> {
         Some(de) if crate::control_aceptados_escritorio::sigue_aceptado(app, &de) => {}
         _ => return Vec::new(),
     }
-    let salida = l::cuadro_si_nuevo(&buffer(), desde).map(<[u8]>::to_vec).unwrap_or_default();
-    if !salida.is_empty() {
-        anotar_entrega(desde, PERIODO_CAPTURA_MS.load(Ordering::Relaxed));
+    ULTIMA_PETICION_MS.store(ahora.max(1), Ordering::Relaxed);
+    let salida = esperar_cuadro(desde, std::time::Duration::from_millis(ESPERA_CUADRO_MS));
+    // La espera es corta, pero la pausa local manda: si llegó mientras tanto, no sale nada.
+    if salida.is_empty() || crate::control_neuronas::sesion_pausada(sesion) || activa().is_none() {
+        return Vec::new();
     }
+    anotar_entrega();
     salida
 }
 
@@ -409,6 +451,8 @@ pub fn parar_interno(app: &AppHandle) {
     let Some(a) = activa().take() else { return };
     a.parar.store(true, Ordering::SeqCst);
     buffer().clear();
+    let via = via_actual();
+    cerrar_captura();
     let seg = a.desde.elapsed().as_secs_f64().max(0.001);
     // `fps` = cuadros publicados (con el refresco de la pantalla quieta); `capturas_fps` = lo que de verdad se capturó.
     let linea = format!(
@@ -418,7 +462,7 @@ pub fn parar_interno(app: &AppHandle) {
         fps(u64::from(a.cuadros.load(Ordering::SeqCst)), seg),
         fps(u64::from(a.capturas.load(Ordering::SeqCst)), seg),
         a.cuadros.load(Ordering::SeqCst),
-        via_actual(),
+        via,
         RETARDO_RECEPTOR_MS.load(Ordering::Relaxed)
     );
     crate::ble::nota(None, "control-pantalla", &linea);

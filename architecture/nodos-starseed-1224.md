@@ -82,6 +82,11 @@ Un «nodo» de la red es un cerebro con sus servidores, así que usa el mismo ca
   `publico.md` si se abre un enlace de lectura. Las neuronas, en `neuronas/<id>.json`.
 - **Reglas:** nunca borra nada por su cuenta en ningún lado; un fallo de lectura no se toma por «vacío»; si cambian los dos lados vale lo de StarSeed
   OS y lo otro queda en `anteriores/`; con el cifrado a medias no sale nada; lo cifrado viaja cifrado; los ajustes van sin claves (`sinSecretos`).
+- **Enlace de lectura:** se rehace cuando cambia, se renombra o se borra cualquier memoria (`firmaDe`); si el cerebro se cifra, se cierra solo. Con el
+  respaldo se pone al día una vez al día; vivo, cada dos minutos.
+- **Versiones anteriores:** se ven y se recuperan en la misma tarjeta (`recuperarVersion`); antes se sube la de ahora, que pasa a ser una anterior.
+- **Borrar un cerebro** quita antes su copia y su enlace (`soltarAntesDeBorrar`); si el servidor no responde, no se borra.
+- **Vigía del nodo:** `a1_autocuracion.py` comprueba `/salud` cada 5 min; con dos fallos reinicia los servicios y avisa si no vuelve.
 - **Una neurona que vive en el servidor** es una neurona virtual con sus ajustes en `/datos/neurona.json`. No copia programas ni archivos del aparato.
 - **Fase** (`fase.ts`): la app instalada solo lo tiene completo en las versiones `-prueba.`; en las oficiales `useCuentaStarseed` da `no-disponible` y
   todo dice «Próximamente». En la web decide la cuenta (`semillas_pruebas`).

@@ -120,7 +120,7 @@ describe("GRP1222A · la llamada de grupo en la Mac", () => {
     it("entran las dos: ok, presentes=2, con vídeo, y cuelga al acabar", async () => {
         const x = io((t) => ({ activa: true, otros: t >= 4000 ? 2 : t >= 2000 ? 1 : 0, camara: true }));
         const r = await llamadaGrupoDeBanco(x, [PHONE, TAB], 60_000);
-        expect(r).toMatchObject({ ok: true, presentes: 2, faltan: [], video: true });
+        expect(r).toMatchObject({ ok: true, presentes: 2, faltan: [], video: null }); // PSP1224A: sin contadores, sin medir
         expect(x.contestar.sort()).toEqual([PHONE, TAB].sort());
         expect(x.colgadas()).toBe(1);
     });
