@@ -37,6 +37,26 @@ propio = malla = min(parte, límite escrito a mano)
 - LoRa y NFC no llevan internet: transportan señalización, texto y localización. Su límite de internet es 0.
 - `ritmo.ts` aplica el límite de verdad: una fila por antena y sentido, que hace esperar los bytes que sobran.
 
+### El límite se mueve solo: primero la casa (INT1222-X)
+
+`src/lib/malla/internet-gratuito/capacidad-viva.ts`
+
+La capacidad de cada antena se aprende con lo que ya pasa por ella, sin pruebas de velocidad que gasten internet. Es la
+misma idea que en el nodo que emite Wi-Fi (INT1222-T), ahora dentro de la app.
+
+- **Mientras pasa internet de la malla** se mira cada 3 s cuánto tarda en contestar internet: tres conexiones al servidor
+  de siempre y cuenta la más rápida. Sin tráfico no se mide nada.
+- **Hay sitio:** el límite está lleno y todo contesta como de costumbre. La capacidad sube un 25 %.
+- **Alguien necesita la conexión:** contesta 40 ms más tarde que de costumbre dos veces seguidas. Baja a la mitad, y otra
+  vez si sigue. Nunca llega a cero.
+- **El aparato va justo:** los relojes de la página llegan medio segundo tarde. También baja.
+- **No vuelve a llenar la conexión:** tras una bajada se queda un 20 % por debajo de ese punto durante 10 minutos.
+- **«De costumbre»** es la respuesta más rápida de los últimos 10 minutos. Al cambiar de red se olvida todo.
+- **Sin internet propio** no hay retraso que mirar: sube si la antena llena el límite, y la ventana del túnel ya frena
+  cuando la cola crece.
+- **Lo demás sigue mandando:** el mismo límite para lo propio y para la malla, el tope escrito a mano, la batería y los
+  datos limitados.
+
 ### Que cada quien reciba lo justo (INT1222-D)
 
 - **Mismo trozo para cada neurona**, no para cada conexión: abrir veinte conexiones no da más que abrir una. Lo que nadie
@@ -457,8 +477,6 @@ Siguiente, por orden:
 
 - **INT1222-A** · encender el Wi-Fi abierto en un nodo real y pasar el guion del §9.
 - **INT1222-F** · portal dentro del propio router OpenWrt, sin nodo al lado.
-- **INT1222-X** · medir la capacidad real de cada antena. Hoy todo Wi-Fi cuenta como 20 Mb/s y, sin saber la memoria del
-  aparato, el límite se queda en 4 Mb/s aunque el Wi-Fi dé mucho más.
 
 ## 9. Guion de prueba en aparatos
 
