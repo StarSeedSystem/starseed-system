@@ -74,7 +74,9 @@ Linux y da de alta o de baja una neurona cada vez (`alta <nombre> <host>`, `baja
 - Lo usan las neuronas de Maggasukha y las personas a las que invite (decisión del 23-12). Abrirlo sin invitación no está aprobado:
   lo que hagan sale con la IP de su cuenta de Oracle.
 - Quien entra sale a internet y a nada más: ni red privada del nodo, ni servicios internos, ni metadatos de la nube, ni otras
-  neuronas, ni correo (puerto 25). Lo que baja tiene tope (200 Mb/s) para no quitarle la línea a la puerta de datos.
+  neuronas, ni correo (puerto 25). Tiene un tope de 40 Mb/s para no quitarle la línea a la puerta de datos: la línea real
+  del A1 da unos 50 (medido el 24-12). Se cambia con `STARSEED_VPN_TOPE` y `STARSEED_VPN_TOPE_INVITADOS`, y `nodo-vpn.sh topes` lo
+  aplica sin cortar a nadie.
 - Usa el WireGuard del núcleo y reglas que se ponen y se quitan con el servicio (`wg-quick@starseed-vpn`). En Oracle hay que
   abrir además el puerto UDP 51820 en `starseed-nsg-a1`.
 - La clave de cada neurona se escribe una vez por la salida: va directa al aparato, nunca a un chat, un registro o el repo.
@@ -92,7 +94,7 @@ Una invitación es un código de un solo uso que caduca a los 7 días y vale par
 - No tiene permisos de administración: escribe `altas.txt` y `nodo-vpn.sh sincronizar` (root, al cambiar la lista y cada minuto) la
   vuelve a comprobar línea a línea y aplica solo eso. Quitar a alguien corta en menos de 3 s, también lo que tenía abierto.
 - La clave privada nace en el aparato y no sale de él. El código no lleva ninguna dirección: la sesión solo se manda a la puerta oficial.
-- Redes: `10.84.0.x` altas a mano, `.1.x` personas invitadas (100 Mb/s entre todas, y ceden ante las neuronas propias), `.2.x`
+- Redes: `10.84.0.x` altas a mano, `.1.x` personas invitadas (30 Mb/s entre todas, y ceden ante las neuronas propias), `.2.x`
   aparatos propios añadidos desde la app. Como mucho 20 personas y 20 aparatos propios.
 - Quien lleva el nodo ve nombre, correo, tipo de aparato, último uso y cantidad de datos; no los sitios. La persona lo lee antes de pedir.
 - Instalar: `sudo nodo-vpn.sh instalar` y `sudo VPN_DUENO=<cuenta> VPN_NOMBRE=… bash servicios/salida-vpn/deploy/instalar.sh`.
