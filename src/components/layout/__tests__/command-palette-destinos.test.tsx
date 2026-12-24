@@ -63,6 +63,15 @@ describe("paleta · destinos de Cuenta, Neuronas, Cerebros y Control remoto", ()
     }
   });
 
+  it("Señales se encuentra por antenas y por malla, y la VPN por su nombre", () => {
+    for (const consulta of ["Señales", "antenas", "malla", "bluetooth"]) {
+      expect(caminosPara(consulta), consulta).toContain("/senales");
+    }
+    for (const consulta of ["VPN", "wireguard", "todo el aparato"]) {
+      expect(caminosPara(consulta), consulta).toContain("/senales?ver=vpn");
+    }
+  });
+
   it("todos los destinos son caminos navegables y sin duplicados", () => {
     const destinos = buildDestinations();
     const caminos = destinos.map((d) => d.path);

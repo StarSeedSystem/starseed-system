@@ -16,7 +16,7 @@ import { GestorToque } from "./gestor-toque";
 import { trocear } from "./texto";
 import { SelectorFuente } from "./selector-fuente";
 import { rotuloVia } from "@/lib/control-remoto/cuadro-malla";
-import { VigiaVideo } from "@/lib/control-remoto/vigia-video";
+import { ContadorPintados, VigiaVideo } from "@/lib/control-remoto/vigia-video";
 import {
     ESPERA_PRIMER_CUADRO_MS,
     SILENCIO_CUADRO_MS,
@@ -276,18 +276,28 @@ function Pantalla({ p, activo, gestor }: { p: PropsVentanaControl; activo: boole
         const flujo = p.flujo;
         if (!flujo || p.lienzo) return;
         const vigia = new VigiaVideo();
+        let contador: ContadorPintados | null = null;
+        let contado: HTMLVideoElement | null = null;
         const i = setInterval(() => {
             const v = video.current;
             if (!v) return;
-            const pintados = v.getVideoPlaybackQuality?.().totalVideoFrames;
-            const r = vigia.mirar({ ahora: Date.now(), fps: fpsRef.current, pintados: typeof pintados === "number" ? pintados : null, oculta: document.hidden });
+            if (!contador || contado !== v) {
+                contador?.soltar();
+                contador = new ContadorPintados(v);
+                contado = v;
+            }
+            const r = vigia.mirar({ ahora: Date.now(), fps: fpsRef.current, ...contador.leer(), oculta: document.hidden });
             setCongelado(r === "rendido");
             if (r !== "reenganchar") return;
             v.srcObject = null;
             v.srcObject = flujo;
+            contador.reenganchar();
             void v.play?.().catch?.(() => undefined);
         }, 1000);
-        return () => clearInterval(i);
+        return () => {
+            clearInterval(i);
+            contador?.soltar();
+        };
     }, [p.flujo, p.lienzo]);
 
     /** Caja de la imagen en coordenadas del cliente, medida en el momento (la ventana se mueve). */
@@ -456,6 +466,7 @@ function mensajeSobrePantalla(p: PropsVentanaControl): string | null {
         case "cerrada": return `Sesión cerrada${por}`;
         default:
             if (!p.pantalla || (!p.flujo && !p.lienzo)) return `Esperando la imagen de ${p.nombre}${por}`;
+            if (p.sinImagenAun) return `${p.nombre} contesta, pero todavía no manda su pantalla. Puede tenerla apagada o estar abriendo StarSeed OS.`;
             return null;
     }
 }

@@ -6,7 +6,7 @@ import type { RespuestaOrden } from "../orden";
 import { trocear } from "../senal-partes";
 import { ASIENTO_MIN_MS, asentar, esMovimiento, esperaAsiento } from "../entrada-rapida";
 import { objetivoBuferMs, ponerBufer } from "../bufer-video";
-import { CONGELADO_MS, MAX_REENGANCHES, VigiaVideo } from "../vigia-video";
+import { CONGELADO_MS, ContadorPintados, MAX_REENGANCHES, VigiaVideo } from "../vigia-video";
 
 type Gesto = Extract<EntradaControl, { tipo: "gesto" }>;
 const gesto = (x: number, sigue = true, id = 0): Gesto => ({ tipo: "gesto", dedos: [{ id, puntos: [[x, 0.5, 5]] }], sigue });
@@ -237,5 +237,40 @@ describe("piezas puras", () => {
         expect(parado.indexOf("reenganchar")).toBe(2);
         expect(parado.at(-1)).toBe("rendido");
         for (const e of [{ fps: 0 }, { pintados: null }, { oculta: true }]) expect(new Set(correr(e))).toEqual(new Set(["bien"]));
+    });
+    it("VPN1224D · con imagen a la vista no juzga un contador que nunca ha crecido; si creció y se para, sí", () => {
+        const v = new VigiaVideo();
+        const m = { fps: 1.5, conImagen: true, oculta: false };
+        const quieto: string[] = [];
+        for (let t = 0; t <= CONGELADO_MS * 30; t += 1000) quieto.push(v.mirar({ ...m, ahora: t, pintados: 0 }));
+        expect(new Set(quieto)).toEqual(new Set(["bien"]));
+        const t0 = CONGELADO_MS * 40;
+        v.mirar({ ...m, ahora: t0, pintados: 3 });
+        const parado: string[] = [];
+        for (let t = 1000; t <= CONGELADO_MS * 20; t += 1000) parado.push(v.mirar({ ...m, ahora: t0 + t, pintados: 3 }));
+        expect(parado.filter((x) => x === "reenganchar")).toHaveLength(MAX_REENGANCHES);
+        expect(parado.at(-1)).toBe("rendido");
+    });
+    it("VPN1224D · cuenta los cuadros presentados aunque el total del navegador no se mueva, y sin duplicar tras reenganchar", () => {
+        const pendientes = new Map<number, () => void>();
+        let n = 0;
+        const video = {
+            videoWidth: 332,
+            readyState: 4,
+            getVideoPlaybackQuality: () => ({ totalVideoFrames: 0 }),
+            requestVideoFrameCallback: (cb: () => void) => (pendientes.set(++n, cb), n),
+            cancelVideoFrameCallback: (id: number) => void pendientes.delete(id),
+        };
+        const cuadro = () => { const cbs = [...pendientes.values()]; pendientes.clear(); cbs.forEach((cb) => cb()); };
+        const c = new ContadorPintados(video);
+        expect(c.leer()).toEqual({ pintados: 0, conImagen: true });
+        cuadro();
+        c.reenganchar();
+        cuadro();
+        expect(c.leer().pintados).toBe(2);
+        c.soltar();
+        cuadro();
+        expect(c.leer().pintados).toBe(2);
+        expect(new ContadorPintados({ videoWidth: 0, readyState: 0 }).leer()).toEqual({ pintados: null, conImagen: false });
     });
 });

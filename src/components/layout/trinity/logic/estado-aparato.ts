@@ -72,14 +72,31 @@ export function etiquetaTipoRed(effectiveType: string | null | undefined): strin
 /** Lo que el navegador declara de la red (todo opcional). */
 export interface NavegadorRed {
   onLine?: boolean;
-  connection?: { effectiveType?: string; saveData?: boolean } | null;
+  connection?: { type?: string; effectiveType?: string; saveData?: boolean } | null;
+}
+
+/**
+ * `effectiveType` es una clase de VELOCIDAD («4g» = rápida), no la red: una Wi‑Fi rápida salía como «En línea · 4G».
+ * Solo se nombra 2G–4G cuando el navegador dice que son datos móviles; si no dice el tipo, no se adivina.
+ */
+export function tipoDeRed(c: NavegadorRed["connection"]): string | null {
+  switch ((c?.type ?? "").toLowerCase()) {
+    case "wifi":
+      return "Wi‑Fi";
+    case "ethernet":
+      return "Cable";
+    case "cellular":
+      return etiquetaTipoRed(c?.effectiveType) ?? "Datos";
+    default:
+      return null;
+  }
 }
 
 export function redDesdeNavegador(nav: NavegadorRed | null | undefined): Red {
   const c = nav?.connection ?? null;
   return {
     enLinea: nav?.onLine !== false,
-    tipo: etiquetaTipoRed(c?.effectiveType),
+    tipo: tipoDeRed(c),
     ahorroDatos: c?.saveData === true,
   };
 }
