@@ -107,6 +107,7 @@ import { FICHAS_REPOS_1222 } from "./repos-1222";
 // (REP1222A) Magnitude: motor de IA local que reparte un modelo entre procesadores y almacenes.
 import { FICHAS_REPOS_1222B } from "./repos-1222b";
 import { FICHAS_REPOS_1223 } from "./repos-1223";
+import { FICHAS_REPOS_1224 } from "./repos-1224";
 import { FICHAS_REPOS_1224B } from "./repos-1224b";
   // Tanda del 2026-12-13 (Ola LIB1213): 354 repos de la colección «programación» de Instagram.
   // Contrato en architecture. Carga perezosa: NO entra estático aquí
@@ -1162,6 +1163,8 @@ const LABS_PACKAGES: LibraryPackage[] = [
     ...FICHAS_REPOS_1222B,
     /* ── CMP1223A · motores para programas de otros sistemas, ninguno preinstalado ── */
     ...FICHAS_REPOS_1223,
+    /* ── HRV1224 · herramientas gratuitas del vídeo del 22-12, ninguna preinstalada ── */
+    ...FICHAS_REPOS_1224,
     /* ── VPN1224B · las piezas de la VPN de todo el aparato ── */
     ...FICHAS_REPOS_1224B,
     /* ── Tanda del 2026-12-13 (Ola LIB1213): 354 repos de la colección «programación» de Instagram ── */

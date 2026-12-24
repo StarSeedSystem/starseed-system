@@ -1794,3 +1794,6 @@ se conserva intacta; la segunda de 128 GB está libre.
 que ya tenga acceso de desarrollo a MetaGenesis; cada archivo se abre en «Abrir con StarSeed OS». `StarSeed-Viva` va cifrada y la Mac la
 abre sola con su llavero: la contraseña nunca se escribe en la memoria, el repo, un chat ni un registro. Sin la memoria se abre lo que
 tiene copia en la Mac; con la Mac apagada solo se ve la ficha y sus otros medios.
+
+## Ninguna skill de terceros sin escáner (HRV1224 · 24-12)
+Antes de dar a un agente una skill de fuera se pasa `python3 scripts/puente/escaner_skills.py <carpeta>`; `skills_1213.py` ya lo hace solo y no enlaza lo que frena. Un falso positivo se acepta en `config/skills-aceptadas.json`, con su motivo y en un commit. La auditoría completa de Cloudflare cuesta dinero: solo con la palabra de Maggasukha; revisar un cambio, sí. Herramientas del vídeo del 22-12, dónde vive cada una y cómo se instalan: `architecture/herramientas-video-1224.md`.
