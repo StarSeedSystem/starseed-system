@@ -6,21 +6,25 @@
  * (NOD1224) usan de verdad los nodos de prueba, con Semillas simuladas.
  */
 import { useEffect, useState } from "react";
-import { Cloud, FlaskConical, Gauge, Info, Server, SlidersHorizontal, Wallet } from "lucide-react";
+import { Cloud, FlaskConical, Gauge, Info, Layers, MapPin, Server, SlidersHorizontal, Wallet } from "lucide-react";
 import { SectionTabs } from "@/components/ui/section-tabs";
 import { NO_DISPONIBLE } from "@/lib/servidores-starseed/interruptores";
 import { REGLAS } from "@/lib/servidores-starseed/textos";
 import { useCuentaStarseed } from "@/lib/servidores-starseed/cuenta";
 import { CarteraReal } from "./cartera-real";
 import { CarteraSemillas } from "./cartera-semillas";
+import { CasosServidores } from "./casos-servidores";
 import { Configurador } from "./configurador";
 import { Limites } from "./limites";
 import { LimitesReales } from "./limites-reales";
+import { ListaLugares } from "./lista-lugares";
 import { MiServidor } from "./mi-servidor";
 import { AvisoProposito, MensajeError, Tarjeta } from "./piezas";
 
 const PESTANAS = [
   { value: "que-es", label: "Qué es", icon: Info },
+  { value: "casos", label: "Para qué usarlo", icon: Layers },
+  { value: "lugares", label: "Dónde vive", icon: MapPin },
   { value: "simulador", label: "Simulador", icon: SlidersHorizontal },
   { value: "cartera", label: "Cartera", icon: Wallet },
   { value: "limites", label: "Límites y avisos", icon: Gauge },
@@ -47,7 +51,7 @@ function QueEs({ alSimular }: { alSimular: () => void }) {
           ))}
         </dl>
         <button type="button" onClick={alSimular} className="mt-5 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-primary/60 bg-primary/20 px-4 text-sm font-semibold text-foreground transition-colors duration-150 hover:bg-primary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-          <SlidersHorizontal className="size-4" aria-hidden /> Ver cuánto costaría mi caso
+          <SlidersHorizontal className="size-4" aria-hidden /> Ver mi caso y sus opciones gratis
         </button>
       </Tarjeta>
       <Tarjeta titulo="Reglas de las Semillas">
@@ -83,7 +87,9 @@ export function PanelServidoresStarseed() {
         </header>
         <SectionTabs items={lista ? PESTANAS_CUENTA : PESTANAS} value={pestana} onValueChange={setPestana} ariaLabel="Secciones de Servidores StarSeed" />
         {pestana === "servidor" && lista && <MiServidor cartera={lista.cartera} nodos={lista.nodos} />}
-        {pestana === "que-es" && <QueEs alSimular={() => setPestana("simulador")} />}
+        {pestana === "que-es" && <QueEs alSimular={() => setPestana("casos")} />}
+        {pestana === "casos" && <CasosServidores />}
+        {pestana === "lugares" && <ListaLugares />}
         {pestana === "simulador" && <Configurador />}
         {pestana === "cartera" && (lista ? <CarteraReal cartera={lista.cartera} /> : <CarteraSemillas />)}
         {pestana === "limites" && (lista ? <LimitesReales cartera={lista.cartera} /> : <Limites />)}

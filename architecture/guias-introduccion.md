@@ -33,7 +33,7 @@ privacidad».
   y su «Hazlo por mí» o «Ir» a la ruta real. Se adapta al aparato (táctil, ratón, híbrido) como el resto del tour.
 - **Cuentas que ya vieron la guía** reciben UNA vez por versión el aviso «Novedades de la guía: N temas nuevos», que
   abre el tour en el primer tema nuevo (regla de propagación: lo nuevo llega también a las cuentas existentes). La
-  versión 3 (`GUIA_VERSION`, INT1222) trae `malla`, `internet-gratuito` y `terminos`.
+  versión 3 (INT1222) trae `malla`, `internet-gratuito` y `terminos`; la 4 (`GUIA_VERSION`, SEM1224), `servidores-starseed`.
 
 ## 3. Textos (fuente de verdad; `voz` es la versión corta que narra Aurora)
 
@@ -216,7 +216,7 @@ foco y las acciones de «Hazlo por mí» (son de la interfaz de Aurora).
 |---|---|---|
 | 1 | Bienvenida | `bienvenida`, `que-es` |
 | 2 | Trinity y gestos | `orbe`, `trinity-zenith`, `trinity-horizon`, `trinity-logic`, `trinity-anchor`, `gestos-hibridos` |
-| 3 | El sistema | `protomolecula`, `malla`, `internet-gratuito` (se decide), `capas-conciencia`, `neuronas-cerebro` |
+| 3 | El sistema | `protomolecula`, `malla`, `internet-gratuito` (se decide), `capas-conciencia`, `neuronas-cerebro`, `servidores-starseed` (se decide) |
 | 4 | La red | `pilar-politica`, `pilar-educacion`, `pilar-cultura` |
 | 5 | Librería y Biblioteca | `libreria-biblioteca` |
 | 6 | Genesis y PoliGenesis | `genesis` |
@@ -224,7 +224,7 @@ foco y las acciones de «Hazlo por mí» (son de la interfaz de Aurora).
 | 8 | Tu espacio | `escritorio`, `dashboard`, `astraura`, `perfil`, `cerebros` («Tu cerebro», `/cerebro`) |
 | 9 | Tu cuenta | `terminos` (se acepta), `cuenta` («Crea tu cuenta o entra»; con sesión, «Tu cuenta, tu espacio») |
 
-**Pasos con decisión** (`PASOS_CON_DECISION`, INT1222): `internet-gratuito` y `terminos` llevan, bajo la explicación, una
+**Pasos con decisión** (`PASOS_CON_DECISION`, INT1222): `internet-gratuito`, `servidores-starseed` (SEM1224: usos y capas opcionales, no contrata nada) y `terminos` llevan, bajo la explicación, una
 pieza donde la persona elige (`onboarding/paso-interactivo.tsx`, cargada a demanda por `DecisionPaso`). Es la misma en la
 ventana de acceso y en la guía de Aurora. Nada viene marcado y se puede seguir sin decidir; crear la cuenta sí pide los
 términos. Reglas en `internet-gratuito-malla-1222.md` §3 (INT1222-J) y §10.

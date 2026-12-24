@@ -8,6 +8,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { createClient } from "@/utils/supabase/client";
 import type { Lote } from "./cartera";
+import { enAppOficial } from "./fase";
 
 export const SERVICIO_NOMBRE: Record<string, string> = {
   almacen: "Almacén", "neurona-virtual": "Neuronas virtuales", contenedor: "Contenedores", "nodo-virtual": "Nodos virtuales",
@@ -72,6 +73,7 @@ export function refrescarCuenta(): Promise<Cuenta> {
   enCurso ??= (async () => {
     try {
       vigilarSesion();
+      if (await enAppOficial()) return { estado: "no-disponible" } as const;
       const { data } = await createClient().auth.getSession();
       if (!data.session) return { estado: "no-disponible" } as const;
       const cartera = await llamar<Cartera>("semillas_mi_cartera");
