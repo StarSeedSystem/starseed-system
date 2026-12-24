@@ -1,0 +1,10 @@
+{
+  "name": "starseed-salida-vpn",
+  "version": "1.0.0",
+  "description": "Quién puede salir a internet por un nodo StarSeed: invitaciones, aprobación y retirada (architecture/vpn-y-malla-1223.md)",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "engines": { "node": ">=22.13" },
+  "scripts": { "test": "node --test \"test/*.test.mjs\"" }
+}

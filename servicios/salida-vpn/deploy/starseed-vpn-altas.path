@@ -1,0 +1,8 @@
+[Unit]
+Description=StarSeed · mira si cambian las altas de la VPN
+
+[Path]
+PathChanged=/var/lib/starseed/salida-vpn/altas.txt
+
+[Install]
+WantedBy=multi-user.target

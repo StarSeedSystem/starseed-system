@@ -66,6 +66,40 @@ cortada). `src/components/ui/limite-spline.tsx` la deja sin escena y reintenta c
 En `~/.starseed/vpn.json` (Android `~/starseed/vpn.json`), permisos 600, solo en ese aparato: no se sincronizan ni vuelven a la
 página. El guion del nodo propio lleva la clave **del nodo**, se enseña una vez y no se guarda. `PostUp` y similares se ignoran.
 
+### Un nodo StarSeed con VPN opcional (VPN1223E)
+
+Maggasukha (23-12): el A1 es por ahora un nodo que ofrece VPN opcional. `deploy/oracle/nodo-vpn.sh` lo instala en cualquier
+Linux y da de alta o de baja una neurona cada vez (`alta <nombre> <host>`, `baja <nombre>`, `estado`).
+
+- Lo usan las neuronas de Maggasukha y las personas a las que invite (decisión del 23-12). Abrirlo sin invitación no está aprobado:
+  lo que hagan sale con la IP de su cuenta de Oracle.
+- Quien entra sale a internet y a nada más: ni red privada del nodo, ni servicios internos, ni metadatos de la nube, ni otras
+  neuronas, ni correo (puerto 25). Lo que baja tiene tope (200 Mb/s) para no quitarle la línea a la puerta de datos.
+- Usa el WireGuard del núcleo y reglas que se ponen y se quitan con el servicio (`wg-quick@starseed-vpn`). En Oracle hay que
+  abrir además el puerto UDP 51820 en `starseed-nsg-a1`.
+- La clave de cada neurona se escribe una vez por la salida: va directa al aparato, nunca a un chat, un registro o el repo.
+- El A1 está en México: cambia la IP y la ciudad, no el país si se usa desde México.
+
+Medido el 23-12 con el motor de la app .92 de la Mac: 55 ms, 50 Mb/s, IP y ciudad distintas, y cerrado todo lo interno.
+
+### Invitaciones (VPN1223F)
+
+Señales › VPN › «StarSeed A1 · México». Quien lleva el nodo añade cada aparato suyo de un toque, crea invitaciones, aprueba y quita.
+Una invitación es un código de un solo uso que caduca a los 7 días y vale para un aparato; solo deja **pedir**: nadie entra sin el sí.
+
+- `servicios/salida-vpn`: proceso aparte de la puerta de datos (si cae, la otra sigue), en 127.0.0.1:8793, publicado por Caddy en
+  `datos.<host>/vpn/*` delante de su ruta. Comprueba la sesión de Supabase sin preguntar a nadie, como la puerta.
+- No tiene permisos de administración: escribe `altas.txt` y `nodo-vpn.sh sincronizar` (root, al cambiar la lista y cada minuto) la
+  vuelve a comprobar línea a línea y aplica solo eso. Quitar a alguien corta en menos de 3 s, también lo que tenía abierto.
+- La clave privada nace en el aparato y no sale de él. El código no lleva ninguna dirección: la sesión solo se manda a la puerta oficial.
+- Redes: `10.84.0.x` altas a mano, `.1.x` personas invitadas (100 Mb/s entre todas, y ceden ante las neuronas propias), `.2.x`
+  aparatos propios añadidos desde la app. Como mucho 20 personas y 20 aparatos propios.
+- Quien lleva el nodo ve nombre, correo, tipo de aparato, último uso y cantidad de datos; no los sitios. La persona lo lee antes de pedir.
+- Instalar: `sudo nodo-vpn.sh instalar` y `sudo VPN_DUENO=<cuenta> VPN_NOMBRE=… bash servicios/salida-vpn/deploy/instalar.sh`.
+
+Probado el 24-12 en el A1 con cuentas inventadas y el motor de la app .92 (`servicios/salida-vpn/prueba-real`): sin el sí no entra;
+con él, conectado en medio segundo, 78 ms y 16 Mb/s, lo interno cerrado; al quitarla deja de salir.
+
 ### Límites
 
 - Necesita una versión nueva de la app (cambia el servidor local). En la web y en apps anteriores, el panel lo dice.
@@ -77,5 +111,5 @@ página. El guion del nodo propio lleva la clave **del nodo**, se enseña una ve
 - Un perfil no se puede usar en dos aparatos a la vez: uno por neurona.
 
 **Probado** en Linux: contra un WireGuard de verdad (wireguard-go), con Chrome saliendo por el proxy, y la caída del servidor.
-**Sin probar:** la app compilada, macOS, Windows, Android y el guion del nodo en un Linux real.
+**Sin probar:** la app compilada, macOS, Windows, Android y las pantallas de las invitaciones en la app instalada.
 Pruebas: `servidor-local/__tests__/vpn.test.cjs`, `panel-vpn.test.tsx`, `vpn-propia.test.ts`, `servicio-vpn.test.ts`.
