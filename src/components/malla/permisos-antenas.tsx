@@ -7,8 +7,7 @@ import { resumenTransportes, ResumenTransportes, EstadoTransporte } from '../../
 import BluetoothDirectoPanel from './bluetooth-directo-panel';
 import { ControlEntreNeuronasPanel } from '../control-remoto/banda-control'; // ORD1114P
 // (PER1108A) Reabrir el asistente de permisos del primer arranque (solo en la app nativa).
-import { esAppNativa } from '../../lib/nativa/puente';
-import { EVENTO_ABRIR_ASISTENTE } from '../../lib/nativa/permisos-inicio';
+import { BotonRepasarPermisos } from "../nativa/boton-repasar-permisos"; // PIN1224D
 
 export default function PermisosAntenas() {
   const [estado, setEstado] = useState<{
@@ -118,20 +117,7 @@ export default function PermisosAntenas() {
     <div>
       <h2 className="text-lg font-semibold text-white/90 mb-3">Permisos de antenas</h2>
       <p className="text-sm text-white/50 mb-4">Plataforma detectada: {estado.plataforma}</p>
-      {esAppNativa() && (
-        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-[#39FF14]/20 bg-[#39FF14]/[0.04] p-3" data-testid="repasar-permisos">
-          <p className="min-w-0 flex-1 text-[12px] text-white/60">
-            {/* PER1111S: la lista entera de esta neurona (antenas, llamadas, pantalla y control, segundo plano, archivos) con su estado real. */}
-            Todos los permisos de esta neurona, con su estado real y para qué sirve cada uno: antenas, llamadas, pantalla y control, segundo plano y archivos. Lo que omitiste se retoma aquí.
-          </p>
-          <button
-            onClick={() => window.dispatchEvent(new CustomEvent(EVENTO_ABRIR_ASISTENTE))}
-            className="min-h-9 cursor-pointer rounded-lg border border-[#39FF14]/40 bg-[#39FF14]/15 px-3 py-1.5 text-[12px] font-medium text-[#39FF14] transition-colors hover:bg-[#39FF14]/25"
-          >
-            Permisos de esta neurona
-          </button>
-        </div>
-      )}
+      <BotonRepasarPermisos className="mb-4" />
       <BluetoothDirectoPanel />
       {/* ORD1114P · el permiso «Control entre mis neuronas» de este aparato (apagado de fábrica) */}
       <ControlEntreNeuronasPanel />

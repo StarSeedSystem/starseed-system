@@ -405,7 +405,7 @@ const VPN: [IdPermiso, Especifico] = [
     fase: 1,
     opcional: true,
     decide: true,
-    nota: "La VPN la enciende tu sistema con su propio aviso, así que aquí no se marca como concedida: se prepara en Señales › VPN.",
+    nota: "El sistema lo pregunta con su propio aviso. Tu VPN se elige y se enciende en Señales › VPN.",
   },
 ];
 
