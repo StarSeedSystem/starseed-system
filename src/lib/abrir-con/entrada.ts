@@ -12,7 +12,13 @@ import { BYTES_MUESTRA, mimeDe } from "./logica";
 export const CACHE_COMPARTIDO = "starseed-compartido-v1";
 export const PREFIJO_COMPARTIDO = "/__starseed/compartido/";
 
-export type OrigenEntrada = "app" | "pwa" | "compartido" | "elegido";
+export type OrigenEntrada = "app" | "pwa" | "compartido" | "elegido" | "cerebro";
+
+export interface DatoArchivo {
+    etiqueta: string;
+    valor: string;
+    enlace?: string;
+}
 
 export interface ArchivoEntrante {
     id: string;
@@ -22,6 +28,8 @@ export interface ArchivoEntrante {
     origen: OrigenEntrada;
     /** Ruta en el aparato, si la app la conoce (la usa quien lo abra con otro programa). */
     ruta?: string;
+    /** De dónde viene y dónde más está, para enseñarlo junto al archivo. */
+    datos?: DatoArchivo[];
     muestra(): Promise<Uint8Array>;
     archivo(): Promise<File>;
     descartar(): Promise<void>;
@@ -59,6 +67,26 @@ function deFile(f: File, origen: OrigenEntrada, id: string, alDescartar?: () => 
 let serie = 0;
 export function agregarElegidos(archivos: Iterable<File>, origen: OrigenEntrada = "elegido"): void {
     agregar([...archivos].map((f) => deFile(f, origen, `${origen}-${Date.now().toString(36)}-${serie++}`)));
+}
+
+/** Un archivo que vive en un cerebro o en otra neurona: se lee cuando hace falta, el principio primero. */
+export function agregarRemoto(a: {
+    id: string; nombre: string; bytes: number; datos?: DatoArchivo[];
+    leer: (rango?: { desde: number; hasta: number }) => Promise<Blob>;
+}): void {
+    const mime = mimeDe(a.nombre);
+    let leido: Promise<File> | null = null;
+    const nuevo: ArchivoEntrante = {
+        id: a.id, nombre: a.nombre, bytes: a.bytes, mime, origen: "cerebro", datos: a.datos,
+        muestra: async () => a.bytes === 0 ? new Uint8Array() : new Uint8Array(await (await a.leer({ desde: 0, hasta: Math.min(BYTES_MUESTRA, a.bytes) - 1 })).arrayBuffer()),
+        archivo: () => (leido ??= a.leer().then((b) => new File([b], a.nombre, { type: mime })).catch((e) => {
+            leido = null;
+            throw e;
+        })),
+        descartar: async () => undefined,
+    };
+    // El que se acaba de abrir va primero, también si ya estaba.
+    fijar([nuevo, ...lista.filter((x) => x.id !== a.id)]);
 }
 
 function deNativo(a: ArchivoAbiertoNativo): ArchivoEntrante {

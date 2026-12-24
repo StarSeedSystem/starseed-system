@@ -299,6 +299,17 @@ class Vinculos(unittest.TestCase):
         self.assertIn("desde", R.ficha_usb_viva(dict(estado, conectada=False), AHORA))
         self.assertIsNone(R.ficha_usb_viva({}, AHORA))
 
+    def test_la_lista_dice_que_hay_y_cuanto_ocupa_sin_lo_oculto(self):
+        with tempfile.TemporaryDirectory() as d:
+            for ruta, texto in (("1-X/a.txt", "abc"), ("1-X/sub/b.txt", "de"), ("1-X/.DS_Store", "z"), ("1-X/.env", "s"), (".starseed/estado.json", "{}"), ("LEEME.txt", "l")):
+                os.makedirs(os.path.dirname(os.path.join(d, ruta)), exist_ok=True)
+                with open(os.path.join(d, ruta), "w") as f:
+                    f.write(texto)
+            lista, uso = U.listar({"viva": d}, AHORA)
+        self.assertEqual(sorted(lista["carpetas"]), ["viva", "viva/1-X", "viva/1-X/sub"])
+        self.assertEqual([f[0] for f in lista["carpetas"]["viva/1-X"]["f"]], [".env", "a.txt"])
+        self.assertEqual(uso, {"viva/1-X": {"bytes": 6, "archivos": 3}})
+
     def test_el_servicio_arranca_al_conectar_un_disco(self):
         with open(os.path.join(AQUI, "instalar-servicios.py"), encoding="utf-8") as f:
             texto = f.read()

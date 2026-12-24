@@ -1790,3 +1790,7 @@ formatos, MetaGenesis, Google Drive, claves cifradas y modelos de IA ligeros. Co
 de la cuenta (`/almacenes`). Lo pesado que sobre en la Mac o el A1 se propone ahí, con aprobación. **Nada importante vive solo en ella** y
 no se le borra nada a mano. Estado: `python3 scripts/puente/usb_viva.py estado`. Contrato: `architecture/usb-viva.md`. La USB de 32 GB
 se conserva intacta; la segunda de 128 GB está libre.
+**Se ve y se abre desde cualquier neurona** en `/almacenes/usb` (también desde el cerebro y el medidor «Almacenamiento») con una cuenta
+que ya tenga acceso de desarrollo a MetaGenesis; cada archivo se abre en «Abrir con StarSeed OS». `StarSeed-Viva` va cifrada y la Mac la
+abre sola con su llavero: la contraseña nunca se escribe en la memoria, el repo, un chat ni un registro. Sin la memoria se abre lo que
+tiene copia en la Mac; con la Mac apagada solo se ve la ficha y sus otros medios.

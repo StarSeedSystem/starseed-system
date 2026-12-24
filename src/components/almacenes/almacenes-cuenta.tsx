@@ -7,7 +7,8 @@
  * Pausar y «Copiar ahora» se guardan en el cerebro: los cumple la neurona que tiene el medio.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Brain as BrainIcon, CheckCircle2, Clock, Folder, HardDrive, Loader2, Pause, Play, Plus, RefreshCw } from "lucide-react";
+import Link from "next/link";
+import { AlertTriangle, Brain as BrainIcon, CheckCircle2, Clock, Folder, FolderOpen, HardDrive, Loader2, Pause, Play, Plus, RefreshCw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -27,6 +28,7 @@ import { getBrain, listarCerebros, saveBrain } from "@/lib/brains/brains";
 import { bytesLegibles, candidatosParaCerebro, listarAlmacenesNativos } from "@/lib/nativa/almacenes-cliente";
 import { esAppNativa, puenteNativo } from "@/lib/nativa/puente";
 import type { Almacen as AlmacenNativo } from "@/lib/nativa/tipos";
+import { enlaceUsb } from "@/lib/usb-viva/tipos";
 import { cn } from "@/lib/utils";
 
 const REFRESCO_MS = 60_000;
@@ -104,7 +106,9 @@ function TarjetaCuenta({ almacen, conexion, ahora, ocupado, onPreferencias }: {
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px]">
                   <span className="flex min-w-0 items-center gap-2 text-sm text-violet-50">
                     <Folder className="h-4 w-4 shrink-0 text-cyan-300" aria-hidden="true" />
-                    <span className="truncate">{c.ruta}</span>
+                    {almacen.automatico ? (
+                      <Link href={enlaceUsb(`viva/${c.ruta}`)} className="truncate underline-offset-4 hover:underline">{c.ruta}</Link>
+                    ) : <span className="truncate">{c.ruta}</span>}
                   </span>
                   <EstadoCarpeta carpeta={c} ahora={ahora} />
                 </div>
@@ -119,6 +123,12 @@ function TarjetaCuenta({ almacen, conexion, ahora, ocupado, onPreferencias }: {
         {almacen.automatico ? (
           <div className="space-y-2">
             <div className="flex flex-wrap gap-2">
+              <Button asChild size="sm" className="cursor-pointer">
+                <Link href={enlaceUsb()}>
+                  <FolderOpen className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
+                  Ver los archivos
+                </Link>
+              </Button>
               <Button size="sm" variant="outline" className="cursor-pointer" disabled={ocupado || pausado || pedido} onClick={() => onPreferencias({ pedirAhoraMs: Date.now() })}>
                 <RefreshCw className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
                 {pedido ? "Copia pedida" : "Copiar ahora"}
