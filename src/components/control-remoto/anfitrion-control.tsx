@@ -233,6 +233,7 @@ export function VentanaRemota({
             aparato={p.aparato}
             latenciaMs={p.latenciaMs}
             fps={p.fps}
+            sinImagenAun={p.via === "malla" && !p.cuadrosRecibidos}
             fuentePedida={fuente}
             fuenteReal={p.fuente ?? null}
             avisoFuente={p.veredicto.aviso}

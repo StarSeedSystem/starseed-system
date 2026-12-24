@@ -345,6 +345,11 @@ pub fn texto_confirmar(nombre: &str, c: &Conf) -> String {
 
 // ─────────────────────────────── Linux: lo que contesta nmcli ───────────────────────────────
 
+/// Cómo se llama en el menú de red del sistema: que se vea de quién es, sin decir «StarSeed · StarSeed A1».
+pub fn nombre_en_nm(nombre: &str) -> String {
+    if nombre.starts_with("StarSeed") { nombre.to_string() } else { format!("StarSeed · {nombre}") }
+}
+
 /// `nmcli connection import` contesta: Connection 'x' (uuid) successfully added.
 pub fn uuid_de_importar(salida: &str) -> Option<String> {
     salida.split(['(', ')']).map(str::trim).find(|x| es_uuid(x)).map(str::to_string)
@@ -483,6 +488,8 @@ mod pruebas {
 
     #[test]
     fn entiende_a_nmcli() {
+        assert_eq!(nombre_en_nm("StarSeed A1 · México"), "StarSeed A1 · México");
+        assert_eq!(nombre_en_nm("Mi proveedor"), "StarSeed · Mi proveedor");
         let u = "0c1f6c1e-8a55-4f3e-9d3a-3a0c5d1e2f3b";
         assert_eq!(uuid_de_importar(&format!("Connection 'starseed-os' ({u}) successfully added.")).as_deref(), Some(u));
         assert_eq!(uuid_de_importar("Error: failed"), None);
