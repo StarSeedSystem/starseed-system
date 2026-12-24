@@ -9,12 +9,13 @@
 import { createClient } from "@/utils/supabase/client";
 import { getBrain, type Brain } from "@/lib/brains/brains";
 import { saveMemoryFile, updateMemoryContent } from "@/lib/cerebro/memory-files";
+import { abrirTexto } from "@/lib/cifrado/cerebros";
 import { esCifrado } from "@/lib/cifrado/nucleo.mjs";
 import { prepararSalida } from "@/lib/cifrado/salida";
 import { listNeurons, setNeuronName, setNeuronSettings, setPermission, settingsFor, type Neuron, type NeuronPermissions, type NeuronSettings } from "@/lib/neurons/neurons";
 import { cuentaLeida, refrescarCuenta, type NodoStarseed } from "./cuenta";
 import { esObjeto } from "./guardado";
-import { anotarUltima, basesDe, claveLugar, decidir, guardarBases, leerLugares, ponerLugar, toca, ultimaDe, type Bases, type Lugar, type Papel } from "./lugares";
+import { anotarUltima, basesDe, claveLugar, decidir, firmaDe, guardarBases, guardarFirma, leerLugares, ponerLugar, toca, ultimaDe, type Bases, type Lugar, type Papel } from "./lugares";
 import { ErrorNodo, archivos, bajar, borrar, compartirArchivo, crear, encender, mio, moverArchivo, nuevoId, ponerEnRecurso, quitarArchivo, subir, type ArchivoNodo } from "./nodo";
 
 const PAGINA = 500;
@@ -142,8 +143,19 @@ export async function sincronizarCerebro(n: NodoStarseed, cerebro: Brain, lugar:
     memorias: { ...Object.fromEntries(r.soloEnServidor.map((id) => [id, (nombresViejos as Record<string, string>)[id] ?? `${id}.md`])), ...Object.fromEntries(locales.map((f) => [f.id, f.name])) },
   });
   if (listado.find((f) => f.ruta === `${carpeta}indice.json`)?.huella.slice(0, 16) !== (await huella(indice))) await subir(n, `${carpeta}indice.json`, indice);
-  if (lugar.publico && (r.subidas || r.bajadas || r.choques || !listado.some((f) => f.ruta === `${carpeta}publico.md`))) await subirPublico(n, cerebro, locales);
-  return { ...r, texto: resumir(r) };
+  let aviso = "";
+  if (lugar.publico) {
+    // La firma cuenta también lo borrado y lo renombrado: si no, el enlace seguiría enseñándolo.
+    const firma = await firmaPublica(cerebro, locales);
+    if (r.subidas || r.bajadas || r.choques || firma !== firmaDe(cerebro.id) || !listado.some((f) => f.ruta === `${carpeta}publico.md`)) {
+      if (await subirPublico(n, cerebro, locales)) guardarFirma(cerebro.id, firma);
+      else {
+        await hacerPublico(n, cerebro, false);
+        aviso = " El enlace de lectura se cerró: hay memorias cifradas.";
+      }
+    }
+  }
+  return { ...r, texto: resumir(r) + aviso };
 }
 
 async function indiceDe(n: NodoStarseed, cerebroId: string): Promise<Record<string, string>> {
@@ -152,20 +164,28 @@ async function indiceDe(n: NodoStarseed, cerebroId: string): Promise<Record<stri
 }
 
 /* ── Leer un cerebro público con un enlace ── */
-async function subirPublico(n: NodoStarseed, cerebro: Brain, locales: readonly Ficha[]): Promise<void> {
+const firmaPublica = (cerebro: Brain, locales: readonly Ficha[]) => huella(enJson([cerebro.name, cerebro.description, locales.map((f) => [f.id, f.name, f.updated_at])]));
+/** `false`, sin subir nada, si hay memorias cifradas: un enlace no puede enseñarlas. */
+async function subirPublico(n: NodoStarseed, cerebro: Brain, locales: readonly Ficha[]): Promise<boolean> {
   const c = await contenidos(locales.map((f) => f.id));
-  if ([...c.values()].some((x) => esCifrado(x.content))) throw new Error("Este cerebro tiene memorias cifradas: un enlace no puede enseñarlas.");
+  if ([...c.values()].some((x) => esCifrado(x.content))) return false;
   const cuerpo = [...locales].sort((a, b) => a.name.localeCompare(b.name)).map((f) => `## ${f.name}\n\n${c.get(f.id)?.content ?? ""}`).join("\n\n");
   await subir(n, `${carpetaCerebro(cerebro.id)}publico.md`, texto(`# ${cerebro.name}\n\n${cerebro.description ?? ""}\n\n${cuerpo}\n`));
+  return true;
 }
 /** Devuelve el enlace de lectura, o `null` si se quitó. */
 export async function hacerPublico(n: NodoStarseed, cerebro: Brain, si: boolean): Promise<string | null> {
   const clave = claveLugar("cerebro", cerebro.id), ruta = `${carpetaCerebro(cerebro.id)}publico.md`;
   let enlace: string | null = null;
   if (si) {
-    await subirPublico(n, cerebro, await fichas(cerebro.id));
+    const locales = await fichas(cerebro.id);
+    if (!(await subirPublico(n, cerebro, locales))) throw new Error("Este cerebro tiene memorias cifradas: un enlace no puede enseñarlas.");
     enlace = await compartirArchivo(n, ruta, true);
-  } else await quitarSiEsta(n, ruta);
+    guardarFirma(cerebro.id, await firmaPublica(cerebro, locales));
+  } else {
+    await quitarSiEsta(n, ruta);
+    guardarFirma(cerebro.id, null);
+  }
   const l = leerLugares()[clave];
   if (l) ponerLugar(clave, { nodoId: l.nodoId, papel: l.papel, ...(si ? { publico: true } : {}) });
   return enlace;
@@ -189,6 +209,35 @@ export async function traerDelServidor(n: NodoStarseed, cerebro: Brain, ids: rea
 }
 export async function quitarSobrantes(n: NodoStarseed, cerebroId: string, ids: readonly string[]): Promise<void> {
   for (const id of ids) await quitarSiEsta(n, `${carpetaCerebro(cerebroId)}memorias/${id}.md`);
+}
+
+/* ── Versiones anteriores ── */
+export interface Version { ruta: string; memoriaId: string; nombre: string; guardada: number }
+/** Las que conserva el servidor, de la más nueva a la más vieja. */
+export async function versionesAnteriores(n: NodoStarseed, cerebroId: string): Promise<Version[]> {
+  const prefijo = `${carpetaCerebro(cerebroId)}anteriores/`;
+  const [l, nombres] = await Promise.all([archivos(n, prefijo), indiceDe(n, cerebroId).catch(() => ({}) as Record<string, string>)]);
+  return l.map((f) => { const memoriaId = f.ruta.slice(prefijo.length).split("/")[0]; return { ruta: f.ruta, memoriaId, nombre: nombres[memoriaId] ?? `${memoriaId}.md`, guardada: f.modificado }; }).sort((a, b) => b.guardada - a.guardada);
+}
+export async function leerVersion(n: NodoStarseed, cerebroId: string, v: Pick<Version, "ruta">): Promise<string> {
+  const t = await (await bajar(n, v.ruta)).text();
+  if (!esCifrado(t)) return t;
+  const abierto = await abrirTexto(t, cerebroId);
+  if (abierto === null) throw new Error("Esta versión está cifrada. Abre el cerebro con su contraseña para verla.");
+  return abierto;
+}
+/** Pone esa versión en el cerebro. Lo que había pasa antes al servidor, así que también se puede recuperar. */
+export async function recuperarVersion(n: NodoStarseed, cerebro: Brain, v: Version): Promise<void> {
+  const clave = claveLugar("cerebro", cerebro.id), lugar = leerLugares()[clave];
+  if (!lugar) throw new Error("Este cerebro ya no usa el servidor.");
+  const content = await leerVersion(n, cerebro.id, v);
+  await enCurso.get(clave)?.catch(() => undefined);
+  await sincronizar(n, { tipo: "cerebro", id: cerebro.id }, lugar);
+  const hay = (await contenidos([v.memoriaId])).has(v.memoriaId);
+  if (hay && !(await fichas(cerebro.id)).some((f) => f.id === v.memoriaId)) throw new Error("Esa memoria está ahora en otro cerebro. No se ha cambiado nada.");
+  const hecho = hay ? await updateMemoryContent(v.memoriaId, content) : await saveMemoryFile({ id: v.memoriaId, brain_id: cerebro.id, name: v.nombre, content });
+  if (!hecho) throw new Error("No se pudo guardar esa versión en tu cuenta. Prueba otra vez.");
+  await sincronizar(n, { tipo: "cerebro", id: cerebro.id }, lugar);
 }
 
 /* ── Neuronas ── */
@@ -305,7 +354,15 @@ export async function dejar(n: NodoStarseed | null, s: Pick<Sujeto, "tipo" | "id
   else if (n && lugar?.publico) await quitarSiEsta(n, `${carpetaCerebro(s.id)}publico.md`);
   ponerLugar(clave, null);
   anotarUltima(clave, null);
-  if (s.tipo === "cerebro") guardarBases(s.id, null);
+  if (s.tipo === "cerebro") { guardarBases(s.id, null); guardarFirma(s.id, null); }
+}
+
+/** Antes de borrar un cerebro: quita su copia y su enlace. Falla si no puede, para no dejar allí nada sin dueño ni nada público. */
+export async function soltarAntesDeBorrar(cerebroId: string): Promise<void> {
+  const l = leerLugares()[claveLugar("cerebro", cerebroId)];
+  if (!l) return;
+  const c = await refrescarCuenta();
+  await dejar((c.estado === "lista" && c.nodos.find((x) => x.id === l.nodoId)) || null, { tipo: "cerebro", id: cerebroId }, true);
 }
 
 /** Lo que toca ahora, uno tras otro. Sin nada alojado no pide nada a nadie. */
