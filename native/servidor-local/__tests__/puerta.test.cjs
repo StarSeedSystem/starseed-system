@@ -237,6 +237,88 @@ test("fetch: la petición de la app sale por la tubería con TLS de Node de punt
   }
 });
 
+test("INT1222-K fetch: al cancelar la descarga se corta el túnel; antes seguía bajando por la vecina hasta el final", async (t) => {
+  const cert = certificado();
+  if (!cert) return t.skip("sin openssl");
+  let cortada = null;
+  const seCorto = new Promise((r) => (cortada = r));
+  const web = https.createServer(cert, (_q, r) => {
+    r.writeHead(200, { "content-type": "application/octet-stream" });
+    const reloj = setInterval(() => r.write(Buffer.alloc(8192, 1)), 10);
+    r.on("close", () => { clearInterval(reloj); cortada("cortada"); });
+  });
+  await new Promise((r) => web.listen(0, "127.0.0.1", r));
+  const puerta = P.crearPuertaLocal({ tlsOpciones: { ca: cert.cert }, permitirPuertoFetch: true });
+  const { s, base } = await servidorDe(puerta);
+  const parar = paginaPuente(base, web.address().port);
+  try {
+    await post(base, "modo", { activo: true, proxy: false });
+    await new Promise((r) => setTimeout(r, 60));
+    const r = await post(base, "fetch", undefined, { "x-puerta-peticion": encodeURIComponent(JSON.stringify({ url: `https://localhost:${web.address().port}/grande`, metodo: "GET" })) });
+    const lector = r.body.getReader();
+    assert.ok((await lector.read()).value.length > 0);
+    await lector.cancel();
+    assert.equal(await Promise.race([seCorto, new Promise((x) => setTimeout(x, 3000, "sigue bajando"))]), "cortada");
+  } finally {
+    parar();
+    puerta.parar();
+    s.closeAllConnections();
+    s.close();
+    web.closeAllConnections();
+    web.close();
+  }
+});
+
+test("INT1222-K tcp: al cerrar un túnel la puerta deja de leer del sitio, no se traga lo que venga detrás", async () => {
+  const { Duplex } = require("node:stream");
+  let sitio = null;
+  const puerta = P.crearPuertaLocal({
+    lookup: async () => [{ address: "93.184.216.34", family: 4 }],
+    conectar: (_p, ip, listo) => (setImmediate(listo), (sitio = Object.assign(new Duplex({ read() {}, write: (_b, _e, cb) => cb() }), { remoteAddress: ip }))),
+  });
+  const { s, base } = await servidorDe(puerta);
+  try {
+    const { id } = await (await post(base, "tcp", { host: "sitio.example", port: 443 })).json();
+    sitio.push(Buffer.alloc(1000, 1));
+    assert.equal((await (await post(base, `leer?id=${id}`)).arrayBuffer()).byteLength, 1000);
+    await post(base, `cerrar?id=${id}`);
+    let leidos = 0;
+    sitio.on("data", (b) => (leidos += b.length));
+    for (let i = 0; i < 20; i++) {
+      sitio.push(Buffer.alloc(1000, 2));
+      await new Promise((r) => setTimeout(r, 2));
+    }
+    assert.ok(sitio.isPaused() && leidos <= 1000, `leyó ${leidos}`);
+  } finally {
+    puerta.parar();
+    s.closeAllConnections();
+    s.close();
+  }
+});
+
+test("INT1222-K fetch: `trozo` llega a la página con su tubería, para que ese trozo pueda ir por otra vecina", async () => {
+  const puerta = P.crearPuertaLocal({});
+  const { s, base } = await servidorDe(puerta);
+  try {
+    await post(base, "modo", { activo: true, proxy: false });
+    const vistas = [];
+    for (const trozo of [true, "si", undefined]) {
+      const espera = post(base, "pendientes").then((r) => r.json());
+      await new Promise((r) => setTimeout(r, 40));
+      const f = post(base, "fetch", undefined, { "x-puerta-peticion": encodeURIComponent(JSON.stringify({ url: "https://ejemplo.test/a", metodo: "GET", trozo })) });
+      const [tub] = (await espera).tuberias;
+      vistas.push(tub.trozo);
+      await post(base, `abierto?id=${tub.id}`, { ok: false, m: "sin-puertas" });
+      assert.equal((await f).status, 502);
+    }
+    assert.deepEqual(vistas, [true, undefined, undefined]);
+  } finally {
+    puerta.parar();
+    s.closeAllConnections();
+    s.close();
+  }
+});
+
 test("sin la página al otro lado, el proxy y el fetch responden 503 sin colgarse", async () => {
   const puerta = P.crearPuertaLocal();
   const { s, base } = await servidorDe(puerta);

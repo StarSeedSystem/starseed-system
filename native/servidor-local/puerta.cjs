@@ -463,6 +463,7 @@ function crearPuertaLocal(opts) {
       s.setKeepAlive && s.setKeepAlive(true, 30_000); // PTA1110A
       s.setTimeout && s.setTimeout(INACTIVA_MS, () => cerrarTuberia(t, "inactivo"));
       s.on("data", (b) => {
+        if (t.cerrada) return void s.pause(); // INT1222-K: ya no lo quiere nadie; sin leer, el sitio deja de mandar
         empujar(t, b);
         // Contrapresión: si la página no lee, se pausa el socket.
         if (t.aPagina.length > 32 && s.pause) {
@@ -489,7 +490,7 @@ function crearPuertaLocal(opts) {
   /** LAB1221 · el token de la sesión de prueba de la página (o null): viaja con la tubería para que solo ESA petición tome su ruta. */
   const tokenPrueba = (x) => (typeof x === "string" && /^[A-Za-z0-9_-]{16,64}$/.test(x) ? x : null);
 
-  function abrirEntrada(host, puerto, prueba = null) {
+  function abrirEntrada(host, puerto, prueba = null, trozo = false) {
     const t = crearTuberia("entrada", host, puerto);
     const dup = new Duplex({
       write(chunk, _e, cb) {
@@ -516,7 +517,7 @@ function crearPuertaLocal(opts) {
       t.alAbrir = res;
       setTimeout(() => res({ ok: false, m: "sin-respuesta" }), PLAZO_ABRIR_MS).unref();
     });
-    pendientes.push({ id: t.id, host, port: puerto, ...(prueba ? { prueba } : {}) });
+    pendientes.push({ id: t.id, host, port: puerto, ...(prueba ? { prueba } : {}), ...(trozo ? { trozo } : {}) });
     if (esperaPendientes) {
       const e = esperaPendientes;
       esperaPendientes = null;
@@ -738,12 +739,14 @@ function crearPuertaLocal(opts) {
     if (cuerpo && cuerpo.length) cab["content-length"] = String(cuerpo.length);
     let e;
     try {
-      e = abrirEntrada(u.hostname, puertoFetch, pruebaPropia ? token : null);
+      e = abrirEntrada(u.hostname, puertoFetch, pruebaPropia ? token : null, p.trozo === true);
     } catch (x) {
       return json(resp, 503, { error: String(x.message) });
     }
+    // INT1222-K · Quien pidió se fue: sin esto la vecina seguía bajando (y gastando su internet) hasta el final.
+    resp.on("close", () => resp.writableEnded || cerrarTuberia(e.t, "cancelada"));
     const r = await e.abierto;
-    if (!r.ok) return json(resp, 502, { error: r.m });
+    if (!r.ok) return resp.destroyed ? undefined : json(resp, 502, { error: r.m });
     const sock = plano ? e.dup : tls.connect({ ...tlsOpciones, socket: e.dup, servername: net.isIP(u.hostname) ? undefined : u.hostname });
     sock.on("error", () => cerrarTuberia(e.t, "tls"));
     const pet = (plano ? http : https).request({ createConnection: () => sock, method: metodo, path: u.pathname + u.search, headers: cab }, (rr) => {
@@ -755,15 +758,13 @@ function crearPuertaLocal(opts) {
         "cache-control": "no-store",
         "x-content-type-options": "nosniff",
       });
-      let n = 0;
       rr.on("data", (b) => {
-        n += b.length;
-        if (n > MAX_CUERPO_FETCH * 8) {
+        resp.write(b);
+        // El tope es de lo que espera a que la página lo recoja: contar el total cortaba todo archivo de más de 64 MB.
+        if (resp.writableLength > MAX_CUERPO_FETCH * 8) {
           rr.destroy();
           resp.destroy();
-          return;
         }
-        resp.write(b);
       });
       rr.on("end", () => {
         resp.end();

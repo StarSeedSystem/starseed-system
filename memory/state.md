@@ -4740,3 +4740,5 @@ Ajustes › Seguridad y privacidad, con contraseña y código de recuperación. 
 las copias del aparato va cifrado. `scripts/cifrar-capa.mjs` hace lo mismo con una carpeta de cualquier disco. El
 interruptor «Cifrado local», que no hacía nada, se sustituye por este panel. Sin migración. Contrato y límites:
 `architecture/cifrado-cerebros-1224.md`.
+
+- (24-12, rama `claude/descarga-por-varias-1224`) INT1222-K. Un archivo grande baja a trozos por hasta cuatro neuronas a la vez y, si una se va, otra sigue donde se quedó (`internet-gratuito/descarga-trozos.ts`). Vale para lo que el OS baja con `fetchConPuerta`, no para lo que abre el navegador. De paso, dos fallos de `puerta.cjs`: al cancelar, la vecina seguía bajando hasta el final, y todo archivo de más de 64 MB se cortaba. `puerta.cjs` viaja en la capa del servidor local (`servidor-capa.yml`): no pide compilar la app, al contrario de lo que dicen las entradas de INT1222-L y P. Contrato: `architecture/internet-gratuito-malla-1222.md` §2.6 y §9.

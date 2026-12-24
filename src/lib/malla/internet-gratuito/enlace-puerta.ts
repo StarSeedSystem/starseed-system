@@ -43,7 +43,7 @@ export interface EnlaceGratuito {
   presta(): boolean | undefined;
   limites(antenas?: readonly Antena[]): LimiteAntena[];
   /** Para `DepsGestor.repartirPublica`. `null`: que siga con la mejor. */
-  repartir(host: string, candidatas: EntradaTabla[], enUso: (puerta: string) => number): EntradaTabla | null;
+  repartir(host: string, candidatas: EntradaTabla[], enUso: (puerta: string) => number, trozo?: boolean): EntradaTabla | null;
   /** Para `DepsGestor.ritmoPublico`. */
   ritmo(vecino: string, lado: "ofrecido" | "propio", bytes: number, quien?: string): Promise<boolean>;
 }
@@ -118,11 +118,12 @@ export function crearEnlaceGratuito(deps: {
   const aportado = new Map<string, number>();
   return {
     oferta,
-    repartir: (host, candidatas, enUso) => {
-      if (!gratuitoActivo(deps.ajustes())) return null;
+    repartir: (host, candidatas, enUso, trozo = false) => {
+      // Los trozos de un archivo se reparten también entre mis neuronas, y para eso no hace falta el internet gratuito.
+      if (!trozo && !gratuitoActivo(deps.ajustes())) return null;
       const id = reparto.elegir(host, candidatas.map(({ anuncio: a, vecino, fallos }) => ({
         id: a.id, antenaKbps: limite(deps.antenaDe(vecino)).propioKbps, puertaKbps: a.anchoKbps, saltos: a.saltos, medida: a.medida, enUso: enUso(a.id), fallos,
-      })));
+      })), trozo);
       return candidatas.find((c) => c.anuncio.id === id) ?? null;
     },
     presta: () => (gratuitoActivo(deps.ajustes()) ? oferta().aporta : undefined),
