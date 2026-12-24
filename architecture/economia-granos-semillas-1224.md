@@ -26,6 +26,9 @@ aprueba el ancla: el respaldo, el colchón, la ventaja y las tarifas siguen sien
 | Ventaja máxima sin pérdida | `1 / parteServicio − 1` | `ventajaMaxima` |
 | Precio de la bebida con IVA | `(ingredientes + envase + fijos + Granos·(1+colchón)) / (1 − comisión·(1+IVA) − crecimiento) · (1+IVA)` | `cuentaBebida` |
 | Resultado del mes | contribución de la mezcla − gastos fijos | `cuentaMes` |
+| Bebida y mes con todos los factores | añade cargas, desgaste, no cobradas, descuentos, domicilio e ISR | `bebidaRealista`, `mesRealista` |
+| Subida de carta para crecer | `(n·coste + fijos)(1 − ISR) / (n·(neto·(1 − ISR) − crecimiento·sinIVA)) − 1` | `mesRealista().subidaPrecio` |
+| Local nuevo, mes a mes | caja con inversión, arranque y temporada; ISR sobre lo acumulado | `planLocal` |
 | Tarifa de un servicio | `coste / ocupación / parteServicio / V` | `tarifaServicio` |
 | Precio de referencia | media con vida media de 3 meses, ±8 % al mes | `referencia` |
 | Cobertura | `min(1, reserva / deuda)` | `factorCobertura` |
@@ -39,12 +42,17 @@ Los gastos fijos se reparten por tiempo de barra; la prueba válida es el mes en
 - Canasta 40 % USD, 30 % EUR, 30 % MXN. 1 USD = 20,045 MXN = 0,9365 EUR ([Frankfurter](https://frankfurter.dev)).
 - Respaldo 25 %, colchón 15 %, ventaja 20 % (máxima 51,7 %), diferencial 1 %, mitad de la reserva en ingrediente ya comprado.
 - Servicios: mantenimiento 8 %, reserva 5 %, desarrollo 10 %, crecimiento 7 %, comisión 4,06 %.
+- Factores de México (`FACTORES_MX`). Con fuente: cargas del 35 %, ISR del 30 %, comisión a domicilio de hasta 30 % y rangos de
+  inversión y arranque. Supuestos: sueldos, renta exacta, 84 meses de vida, 3 % de no cobradas, 3 % de descuentos, 10 % a domicilio y temporada.
 - **Supuestos que faltan por sustituir:** recetas, carta, ventas y gastos del Café; comisión en España; nodo con GPU propia.
   Los precios de ingredientes son de menudeo o guía pública, no de las compras del Café.
 
 ## Resultados que fijan las pruebas
 
-- México, 3.000 bebidas al mes: queda el 14,3 % de lo vendido sin IVA; equilibrio en 2.288 bebidas. Con respaldo del 100 % hay pérdida.
+- Cuenta que manda, México con todos los factores y 3.000 bebidas al mes: quedan 7.396 MXN (3,9 % sin IVA), equilibrio en 2.699
+  bebidas y +15,4 % de carta para apartar el 12 %. Con respaldo del 50 % ya hay pérdida (−1.816 MXN).
+- Local nuevo: hacen falta 735.059 MXN; primer mes sin pérdida el 9 e inversión recuperada en el 55.
+- Cuenta simple anterior, sin esos factores (`cuentaMes`): 14,3 % y equilibrio en 2.288. Era demasiado optimista.
 - Reserva con los precios reales de 2016 a 2026 (café, cacao, azúcar): nunca por debajo de lo prometido.
 - 2.000 futuros de 60 meses con uso del 15 % mensual: sin colchón falta alguna vez en el 85 % (café) y 88,6 % (cacao);
   con colchón e ingrediente guardado, 0 %. Con uso lento (3 %), cacao 4,7 %: la cobertura baja el valor para todos.
@@ -75,3 +83,6 @@ Los gastos fijos se reparten por tiempo de barra; la prueba válida es el mes en
 - Local: [carta en México](https://cafeteriamos.com/blog/cuanto-cuesta-un-cafe-en-mexico), [gastos fijos](https://www.polotab.com/blog/serie-lanza-tu-cafeteria-2-el-plan-financiero-de-la-inversion-al-punto-de-equilibrio),
   [España](https://cafedeespecialidad.com.es/articulo/margen-beneficio-cafeteria), [comisiones](https://terminalfintech.com/cuanto-cuesta-aceptar-tarjetas-en-mexico-comisiones-de-todas-las-terminales/).
 - Servidores: [Hetzner](https://docs.hetzner.com/general/infrastructure-and-availability/price-adjustment/), [RunPod](https://www.runpod.io/pricing), [luz](https://www.globalpetrolprices.com/Mexico/electricity_prices/).
+- Factores: [salario mínimo 2027](https://blog.alegra.com/mexico/salario-minimo-2027/), [costo patronal](https://praxiumconsultores.com/blog/costo-de-un-empleado-con-salario-minimo-2026-para-el-patron),
+  [inversión](https://www.americanindustrialmagazine.com/blogs/negocios/cuanto-cuesta-abrir-una-cafeteria-en-mexico-2026-desglose), [arranque](https://www.americanindustrialmagazine.com/blogs/negocios/punto-de-equilibrio-de-una-cafeteria-cuantos-cafes-vender-al-dia),
+  [ISR](https://siemprealdia.co/mexico/fiscal/calculo-isr-en-resico-para-personas-morales/), [domicilio](https://www.uber.com/es-MX/newsroom/uber-eats-comisiones-para-pymes-mexico).

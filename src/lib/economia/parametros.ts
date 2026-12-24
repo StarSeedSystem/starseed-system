@@ -3,6 +3,7 @@
  * Fuentes con enlace: architecture/economia-granos-semillas-1224.md.
  */
 import type { Cambios, Canasta, CosteServicio, Ingrediente, Local, NodoPropio, Receta, ReglasGrano, ReglasServicio, VentaMezcla } from "./motor";
+import type { Factores } from "./realista";
 
 export const FECHA_VALORES = "2026-12-23";
 export const CAMBIOS: Cambios = { USD: 1, MXN: 20.045, EUR: 0.9365 };
@@ -81,3 +82,14 @@ export const SERVICIOS: CosteServicio[] = [
 
 /** Equipo de ejemplo con una GPU de 24 GB: precio, vida y consumo son supuestos; la luz es de México. */
 export const NODO_GPU: NodoPropio = { compra: 4000, divisa: "USD", vidaMeses: 36, vatios: 550, eficiencia: 1.2, kwh: 3.972, divisaKwh: "MXN", internetMes: 40, mantenimientoMes: 40, ocupacion: 0.5 };
+
+/**
+ * Factores de un local en México. Con fuente: carga social (35 % en CDMX con salario mínimo), ISR (30 %), arranque
+ * (6 a 12 meses) y el rango de la inversión. El resto son supuestos hasta tener los del Café.
+ */
+export const FACTORES_MX: Factores = {
+  puestos: [{ nombre: "Barra", personas: 2, sueldoMes: 11_500 }, { nombre: "Encargado", personas: 1, sueldoMes: 15_000 }],
+  cargaSocial: 0.35, renta: 20_000, luzAguaGas: 7000, programasYContador: 4000, limpiezaSegurosMantenimiento: 5000,
+  inversion: 600_000, vidaMeses: 84, noCobradas: 0.03, descuentos: 0.03, domicilio: 0.1, comisionDomicilio: 0.3, isr: 0.3,
+  temporada: [0.95, 0.95, 1, 1, 1, 0.95, 0.95, 0.95, 1, 1.05, 1.1, 1.1], ventaInicial: 0.5, mesesArranque: 9,
+};
