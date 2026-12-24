@@ -1,0 +1,77 @@
+{
+ "groq": {
+  "ultimo_429": "2026-12-24 05:06:41",
+  "estado": "vivo",
+  "t": "2026-12-24 05:47:16",
+  "desde": "2026-12-23 20:37:12"
+ },
+ "explabs": {
+  "sin_cupo_hasta": "2026-12-21 14:30:59",
+  "motivo": "http error 402: payment required",
+  "estado": "vivo",
+  "t": "2026-12-24 05:47:16",
+  "desde": "2026-12-21 16:37:54",
+  "ultimo_429": "2026-12-23 18:37:52"
+ },
+ "xkiro": {
+  "estado": "vivo",
+  "t": "2026-12-24 05:47:15",
+  "desde": "2026-12-20 14:31:02",
+  "sin_cupo_hasta": "2026-12-24 18:00:09",
+  "motivo": "sonda del botón: cupo del día agotado (429)",
+  "ultimo_429": "2026-12-23 18:16:41"
+ },
+ "nim": {
+  "estado": "vivo",
+  "t": "2026-12-24 05:47:15",
+  "desde": "2026-12-24 03:37:13",
+  "ultimo_429": "2026-12-23 17:45:25",
+  "sin_cupo_hasta": "2026-12-23 09:13:01",
+  "motivo": "ping caído (sanador SES1113)"
+ },
+ "aihubmix": {
+  "estado": "caido",
+  "t": "2026-12-23 08:45:52",
+  "desde": "2026-12-23 08:45:52",
+  "sin_cupo_hasta": "2026-12-24 08:44:30",
+  "motivo": "contenido: Sorry, to prevent abuse of free resources, accounts that have not been recharged"
+ },
+ "openrouter": {
+  "estado": "vivo",
+  "t": "2026-12-24 05:47:16",
+  "desde": "2026-12-23 08:47:21",
+  "ultimo_429": "2026-12-23 08:44:27",
+  "sin_cupo_hasta": "2026-12-21 18:00:13",
+  "motivo": "sonda del botón: cupo del día agotado (429)"
+ },
+ "apinex": {
+  "estado": "vivo",
+  "t": "2026-12-24 05:47:16",
+  "desde": "2026-12-23 08:47:56",
+  "sin_cupo_hasta": "2026-12-24 08:44:30",
+  "motivo": "http error 402: payment required"
+ },
+ "freellmapi": {
+  "estado": "vivo",
+  "t": "2026-12-24 06:55:48",
+  "desde": "2026-12-21 09:48:50"
+ },
+ "ultimo_revisor_ok": "freellmapi/auto",
+ "codex": {
+  "sin_cupo_hasta": "2027-01-21 20:23:09",
+  "motivo": "medidor: 43200min 100 %"
+ },
+ "opencode": {
+  "sin_cupo_hasta": "2026-12-24 06:11:32",
+  "motivo": "sonda de escritura: cupo del día agotado (429)"
+ },
+ "google": {
+  "sin_cupo_hasta": "2026-12-25 02:00:09",
+  "motivo": "sonda del botón: cupo del día agotado (429)"
+ },
+ "llm7": {
+  "estado": "caido",
+  "t": "2026-12-20 20:42:52",
+  "desde": "2026-12-20 20:42:52"
+ }
+}
