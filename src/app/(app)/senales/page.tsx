@@ -26,7 +26,7 @@ export default function SenalesPage() {
   }, []);
 
   return (
-    <main className="min-h-screen w-full max-w-full overflow-x-clip px-3 py-6 sm:px-4 sm:py-8 md:px-8">
+    <main className="min-h-screen w-full max-w-full overflow-x-clip px-3 pb-6 pt-[calc(1.5rem+env(safe-area-inset-top,0px))] sm:px-4 sm:pb-8 sm:pt-[calc(2rem+env(safe-area-inset-top,0px))] md:px-8">
       <div className="mx-auto w-full min-w-0 max-w-4xl">
         <LimiteDeFallo seccion="senales"><SignalsCenter embedded={false} compact={false} /></LimiteDeFallo>
       </div>

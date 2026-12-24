@@ -35,6 +35,7 @@ vi.mock("@/lib/neurons/neurons", async (orig) => ({
 
 import { construirCentro } from "@/lib/senales/centro";
 import { DEFAULT_MESH_PRIVACY, getMeshPrivacy, setMeshPrivacy } from "@/ai/astraura/mesh/privacy";
+import { EVENTO_ABRIR_ASISTENTE } from "@/lib/nativa/permisos-inicio";
 import { AjustesNeurona, TarjetaCentro } from "../ajustes-centro";
 
 function centroDe(o: { nombre?: string; perfil?: { nombre: string; usuario?: string | null } | null } = {}) {
@@ -93,6 +94,24 @@ describe("AjustesNeurona", () => {
     render(<AjustesNeurona centro={centroDe({ nombre: o.sinNombre ? "" : "Mi neurona" })} neuronaId="n1" verPublicos onVerPublicos={onVerPublicos} onNombre={onNombre} />);
     return { onNombre, onVerPublicos };
   };
+
+  it("PIN1224D: en la app, los permisos de la neurona se abren desde aquí; en el navegador no se ofrecen", async () => {
+    pintar();
+    expect(screen.queryByTestId("repasar-permisos")).toBeNull();
+    cleanup();
+    const w = window as unknown as { __TAURI__?: unknown };
+    w.__TAURI__ = { core: { invoke: vi.fn() } };
+    const abrir = vi.fn();
+    window.addEventListener(EVENTO_ABRIR_ASISTENTE, abrir);
+    try {
+      pintar();
+      fireEvent.click(await screen.findByRole("button", { name: "Permisos de esta neurona" }));
+      expect(abrir).toHaveBeenCalledTimes(1);
+    } finally {
+      window.removeEventListener(EVENTO_ABRIR_ASISTENTE, abrir);
+      delete w.__TAURI__;
+    }
+  });
 
   it("el botón Guardar solo se activa con un nombre nuevo y no vacío", () => {
     pintar();
