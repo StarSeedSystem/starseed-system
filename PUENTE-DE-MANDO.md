@@ -1,6 +1,6 @@
 # Genesis · contexto compartido de los cuatro entornos
 
-> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-22 22:11:27 desde Genesis vivo.
+> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-23 23:47:32 desde Genesis vivo.
 > **No lo edites a mano: se regenera.** Lo permanente va en `metagenesis.md` y en `AGENTS.md`.
 
 Este archivo es el primer mensaje del chat principal en **Claude (Cowork)**, **Codex**,
@@ -12,44 +12,129 @@ mismo canal, así que ninguno necesita que otro le resuma nada.
 | | |
 |---|---|
 | Genesis | **encendido** en http://127.0.0.1:9002/mando |
-| Ola arriba | FF1222 |
-| Agentes escribiendo | **2** |
-| En esta ola | integradas 5 · en curso 1 · esperando aprobación 0 · pendientes 1 |
-| Últimas 6 olas | en curso 2 · pendientes 4 · integradas 16 |
-| HEAD | `6854e4af3f FF1222 · FFL1222B: Live del orbe: conversación local con interrupciones` |
-| Sin publicar | 29 commits |
+| Ola arriba | Ola A-desbloqueo · publicacion-7bc92543e |
+| Agentes escribiendo | **0** |
+| En esta ola | integradas 1 · en curso 0 · esperando aprobación 0 · pendientes 0 |
+| Últimas 4 olas | en curso 0 · pendientes 0 · integradas 3 |
+| HEAD | `31718001ad chore(memoria): aprendizaje de la ola auto-1222-183629` |
+| Sin publicar | 5 commits |
 | Árbol | limpio |
 
-## Quién escribe ahora (latido de `cola-auto-1222-183629.json`, hace 43s)
+## Quién escribe ahora (latido de `cola-auto-1222-183629.json`, hace 23s)
 
 | tarea | fase | modelo | lleva | quieto | bytes |
 |---|---|---|---|---|---|
-| `NEN1222G` | escribiendo | claude/opus | 6 min | 45 s | 678 |
-| `FFM1222B` | escribiendo | nvidia/nvidia/nemotron-3-ultra-550 | 13 min | 151 s | 5315 |
-| `FFL1222B` | hecho | claude/opus | 7 min | 417 s | 40174 |
-| `ENT-agentes-referencias-diseno-agentes-re-f24cfa-v1` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 10 min | 624 s | 789 |
-| `NEN1222F` | hecho | claude/opus | 14 min | 841 s | 31650 |
-| `FGU1221E` | hecho | claude/opus | 42 min | 2493 s | 173495 |
-| `ENT-agentes-referencias-diseno-agentes-re-d35161-v1` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 48 min | 2908 s | 788 |
-| `NEN1222E` | hecho | claude/opus | 54 min | 3230 s | 25843 |
-| `NEN1222M` | hecho | freellmapi/auto | 65 min | 3909 s | 77038 |
-| `ENT-agentes-reimaginada-agentes-reimagina-2a82f1-v3` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 80 min | 4777 s | 789 |
-| `RIM-agentes-reimaginada-agentes-referenci-348734-v3` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 92 min | 5547 s | 684 |
-| `ENT-agentes-referencias-diseno-agentes-re-8d703d-v1` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 93 min | 5602 s | 672 |
-| `ENT-agentes-referencias-diseno-agentes-re-0a212e-v1` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 94 min | 5665 s | 788 |
-| `ENT-agentes-referencias-diseno-agentes-re-0180b1-v1` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 100 min | 6026 s | 2459 |
-| `FFV1222B` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 102 min | 6125 s | 70824 |
-| `RIM-agentes-referencias-diseno-agentes-re-932162-v2` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 123 min | 7380 s | 2250 |
-| `RIM-agentes-referencias-diseno-agentes-re-ce71ed-v2` | hecho | groq/openai/gpt-oss-120b | 139 min | 8335 s | 671 |
-| `IRD12223` | hecho | groq/openai/gpt-oss-120b | 139 min | 8342 s | 855 |
-| `FFP1222B` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 143 min | 8566 s | 236514 |
-| `IRD12221` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 144 min | 8660 s | 1449 |
-| `FRE1221F` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 155 min | 9287 s | 126685 |
-| `FGU1221D` | hecho | claude/opus | 184 min | 11016 s | 26191 |
-| `FPR1221G` | hecho | claude/opus | 200 min | 11971 s | 9641 |
-| `A5DA7C9DC` | hecho | claude/opus | 211 min | 12642 s | 17434 |
-| `FRE1221Db` | hecho | claude/sonnet | 213 min | 12763 s | 2123 |
-| `REAPLICAR-20261206-001153-d1b` | hecho |  | 214 min | 12819 s | 319600 |
+| `IRD12231` | hecho | groq/openai/gpt-oss-120b | 3 min | 181 s | 3967 |
+| `ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1` | hecho | groq/openai/gpt-oss-120b | 39 min | 2323 s | 9754 |
+| `SIN12232` | hecho | groq/openai/gpt-oss-120b | 120 min | 7229 s | 3008 |
+| `PNT1222A` | hecho | claude/opus | 124 min | 7437 s | 12721 |
+| `SIN12235` | hecho | nim/minimaxai/minimax-m3.1-flash | 156 min | 9387 s | 7879 |
+| `SIN12231` | hecho | nim/z-ai/glm-5.3 | 162 min | 9742 s | 7615 |
+| `SIN12237` | hecho | groq/openai/gpt-oss-120b | 191 min | 11461 s | 2640 |
+| `SIN12234` | hecho | nim/z-ai/glm-5.3 | 192 min | 11527 s | 7189 |
+| `SIN12236` | hecho | groq/openai/gpt-oss-120b | 194 min | 11669 s | 4382 |
+| `SA122336` | hecho | groq/openai/gpt-oss-120b | 203 min | 12204 s | 616 |
+| `SA122338` | hecho | nim/minimaxai/minimax-m3.1-flash | 208 min | 12451 s | 972 |
+| `SA122340` | hecho | nim/minimaxai/minimax-m3.1-flash | 208 min | 12453 s | 971 |
+| `SA122337` | hecho | groq/qwen/qwen3.8-27b | 223 min | 13388 s | 1018 |
+| `SA122317` | hecho | groq/openai/gpt-oss-120b | 234 min | 14014 s | 622 |
+| `SA122316` | hecho | groq/qwen/qwen3.8-27b | 234 min | 14032 s | 626 |
+| `SA122334` | hecho | groq/openai/gpt-oss-20b | 234 min | 14035 s | 834 |
+| `SA122326` | hecho | groq/qwen/qwen3.8-27b | 263 min | 15785 s | 1285 |
+| `SA1223102` | hecho | explabs/gpt-6-luna | 285 min | 17077 s | 351 |
+| `SA122388` | hecho | groq/openai/gpt-oss-120b | 285 min | 17105 s | 19474 |
+| `SA1223100` | hecho | groq/qwen/qwen3.8-27b | 285 min | 17107 s | 17812 |
+| `SA122360` | hecho | groq/openai/gpt-oss-120b | 285 min | 17108 s | 25255 |
+| `SA122381` | hecho | nim/minimaxai/minimax-m3.1-flash | 294 min | 17650 s | 16967 |
+| `SA122378` | hecho | nim/minimaxai/minimax-m3.1-flash | 294 min | 17651 s | 22738 |
+| `SA122396` | hecho | explabs/gpt-6-luna | 309 min | 18569 s | 16789 |
+| `SA122395` | hecho | explabs/gpt-6-luna | 310 min | 18630 s | 16906 |
+| `SA122394` | hecho | xkiro/qwen/qwen3-coder-plus:free | 321 min | 19237 s | 16022 |
+| `AC275733C` | hecho | claude/opus | 502 min | 30129 s | 36600 |
+| `SA122348` | hecho | nim/minimaxai/minimax-m3.1-flash | 737 min | 44234 s | 10308 |
+| `SA122377` | hecho | groq/openai/gpt-oss-20b | 784 min | 47062 s | 2928 |
+| `SA122374` | hecho | groq/qwen/qwen3.8-27b | 814 min | 48867 s | 1647 |
+| `SA122376` | hecho | groq/openai/gpt-oss-120b | 815 min | 48897 s | 1886 |
+| `SA122375` | hecho | groq/qwen/qwen3.8-27b | 815 min | 48897 s | 1569 |
+| `SA122351` | hecho | opencode/deepseek-v4.1-flash-free | 839 min | 50339 s | 5610 |
+| `SA122352` | hecho | groq/qwen/qwen3.8-27b | 866 min | 51981 s | 4250 |
+| `SA122349` | hecho | groq/qwen/qwen3.8-27b | 867 min | 52045 s | 3605 |
+| `SA122339` | hecho | groq/qwen/qwen3.8-27b | 887 min | 53249 s | 11281 |
+| `SA122353` | hecho | groq/openai/gpt-oss-20b | 891 min | 53486 s | 3044 |
+| `SA122350` | hecho | groq/openai/gpt-oss-120b | 891 min | 53489 s | 2768 |
+| `SA122346` | hecho | groq/qwen/qwen3.8-27b | 903 min | 54184 s | 2965 |
+| `REAPLICAR-20261223-053936` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 1038 min | 62298 s | 77838 |
+| `SA122330` | hecho | explabs/gpt-6-luna | 1039 min | 62353 s | 2768 |
+| `SA122332` | hecho | codex/gpt-4o | 1045 min | 62686 s | 2715 |
+| `SA122331` | hecho | explabs/gpt-6-luna | 1045 min | 62727 s | 3230 |
+| `A85B40C43` | hecho | claude/sonnet | 1048 min | 62875 s | 14991 |
+| `SA122328` | hecho | codex/gpt-4o | 1058 min | 63474 s | 1117 |
+| `SA122315` | hecho | codex/gpt-4o | 1061 min | 63634 s | 2658 |
+| `SA122318` | hecho | codex/gpt-4o | 1067 min | 64017 s | 1732 |
+| `SA122323` | hecho | codex/gpt-4o | 1067 min | 64026 s | 2965 |
+| `DSM1222L-d2` | hecho | claude/opus | 1071 min | 64265 s | 2043 |
+| `SA122325` | hecho | codex/gpt-4o | 1076 min | 64535 s | 855 |
+| `SA122321` | hecho | explabs/gpt-6-luna | 1111 min | 66684 s | 875 |
+| `SA122319` | hecho | explabs/gpt-6-luna | 1112 min | 66711 s | 867 |
+| `SA122324` | hecho | codex/gpt-4o | 1112 min | 66735 s | 662 |
+| `SA122320` | hecho | codex/gpt-4o | 1114 min | 66856 s | 885 |
+| `SA122322` | hecho | groq/qwen/qwen3.8-27b | 1116 min | 66970 s | 501 |
+| `SA122314` | hecho | explabs/gpt-6-luna | 1144 min | 68648 s | 456 |
+| `SA122313` | hecho | groq/openai/gpt-oss-120b | 1145 min | 68703 s | 636 |
+| `SA122311` | hecho | codex/gpt-4o | 1150 min | 69023 s | 626 |
+| `SA12238` | hecho | codex/gpt-4o | 1152 min | 69144 s | 4245 |
+| `SA12236` | hecho | explabs/gpt-6-luna | 1207 min | 72425 s | 1630 |
+| `FFM1222Ab` | hecho | claude/opus | 1211 min | 72679 s | 27369 |
+| `SA122370` | hecho | codex/gpt-4o | 1215 min | 72900 s | 3730 |
+| `SA122367` | hecho | codex/gpt-4o | 1226 min | 73543 s | 3358 |
+| `SA12232` | hecho | codex/gpt-4o | 1229 min | 73739 s | 3426 |
+| `SA122368` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 1229 min | 73743 s | 3721 |
+| `SA12231` | hecho | explabs/gpt-6-luna | 1230 min | 73820 s | 6464 |
+| `SA122369` | hecho | codex/gpt-4o | 1232 min | 73910 s | 2163 |
+| `SA12234` | hecho | codex/gpt-4o | 1234 min | 74031 s | 3145 |
+| `SA12233` | hecho | codex/gpt-4o | 1236 min | 74166 s | 2177 |
+| `POT1223K` | hecho | claude/opus | 1289 min | 77344 s | 116176 |
+| `POT1223F` | hecho | claude/opus | 1291 min | 77437 s | 33315 |
+| `POT1223H` | hecho | claude/opus | 1304 min | 78255 s | 27133 |
+| `POT1223G` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 1320 min | 79176 s | 107348 |
+| `POT1223Mb` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 1339 min | 80325 s | 130071 |
+| `NEN1222L` | hecho | claude/opus | 1351 min | 81056 s | 29015 |
+| `POT1223J` | hecho | claude/opus | 1356 min | 81344 s | 62372 |
+| `A2844A208` | hecho | claude/sonnet | 1365 min | 81889 s | 29733 |
+| `FPV1221H` | hecho | claude/opus | 1383 min | 83000 s | 34489 |
+| `POT1223C` | hecho | claude/opus | 1399 min | 83911 s | 72354 |
+| `ENT-agentes-referencias-diseno-agentes-re-c45dcc-v1` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 1409 min | 84529 s | 788 |
+| `POT1223B` | hecho | claude/opus | 1412 min | 84738 s | 19076 |
+| `FFV1222B` | hecho | claude/opus | 1421 min | 85268 s | 110160 |
+| `NEN1222K` | hecho | claude/opus | 1448 min | 86881 s | 36625 |
+| `FFL1222C` | hecho | claude/opus | 1455 min | 87294 s | 30637 |
+| `ENT-agentes-referencias-diseno-agentes-re-c9c8e1-v1` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 1465 min | 87901 s | 789 |
+| `NEN1222C` | hecho | claude/haiku | 1511 min | 90631 s | 35566 |
+| `NEN1222G` | hecho | claude/opus | 1511 min | 90663 s | 29742 |
+| `FFM1222B` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 1516 min | 90958 s | 144810 |
+| `FFL1222B` | hecho | claude/opus | 1543 min | 92583 s | 40174 |
+| `ENT-agentes-referencias-diseno-agentes-re-f24cfa-v1` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 1546 min | 92790 s | 789 |
+| `NEN1222F` | hecho | claude/opus | 1550 min | 93006 s | 31650 |
+| `FGU1221E` | hecho | claude/opus | 1578 min | 94659 s | 173495 |
+| `ENT-agentes-referencias-diseno-agentes-re-d35161-v1` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 1585 min | 95074 s | 788 |
+| `NEN1222E` | hecho | claude/opus | 1590 min | 95395 s | 25843 |
+| `NEN1222M` | hecho | freellmapi/auto | 1601 min | 96075 s | 77038 |
+| `ENT-agentes-reimaginada-agentes-reimagina-2a82f1-v3` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 1616 min | 96943 s | 789 |
+| `RIM-agentes-reimaginada-agentes-referenci-348734-v3` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 1629 min | 97713 s | 684 |
+| `ENT-agentes-referencias-diseno-agentes-re-8d703d-v1` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 1629 min | 97768 s | 672 |
+| `ENT-agentes-referencias-diseno-agentes-re-0a212e-v1` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 1631 min | 97830 s | 788 |
+| `ENT-agentes-referencias-diseno-agentes-re-0180b1-v1` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 1637 min | 98192 s | 2459 |
+| `RIM-agentes-referencias-diseno-agentes-re-932162-v2` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 1659 min | 99546 s | 2250 |
+| `RIM-agentes-referencias-diseno-agentes-re-ce71ed-v2` | hecho | groq/openai/gpt-oss-120b | 1675 min | 100501 s | 671 |
+| `IRD12223` | hecho | groq/openai/gpt-oss-120b | 1675 min | 100507 s | 855 |
+| `FFP1222B` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 1679 min | 100732 s | 236514 |
+| `IRD12221` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 1680 min | 100826 s | 1449 |
+| `FRE1221F` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 1691 min | 101453 s | 126685 |
+| `FGU1221D` | hecho | claude/opus | 1720 min | 103181 s | 26191 |
+| `FPR1221G` | hecho | claude/opus | 1736 min | 104137 s | 9641 |
+| `A5DA7C9DC` | hecho | claude/opus | 1747 min | 104808 s | 17434 |
+| `FRE1221Db` | hecho | claude/sonnet | 1749 min | 104928 s | 2123 |
+| `REAPLICAR-20261206-001153-d1b` | hecho |  | 1750 min | 104984 s | 319600 |
 
 **Estar quieta no es estar colgada:** un escritor gratuito puede pensar 5-15 min sin escribir un byte.
 El orquestador ya corta él solo la que se cuelga y pasa al siguiente escritor: no la sueltes a mano.
