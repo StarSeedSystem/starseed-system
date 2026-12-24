@@ -8,8 +8,8 @@ import type { Factores } from "./realista";
 export const FECHA_VALORES = "2026-12-23";
 export const CAMBIOS: Cambios = { USD: 1, MXN: 20.045, EUR: 0.9365 };
 export const CANASTA: Canasta = { inicio: CAMBIOS, pesos: { USD: 0.4, EUR: 0.3, MXN: 0.3 }, usdInicial: 0.01 };
-export const REGLAS_GRANO: ReglasGrano = { respaldo: 0.25, colchon: 0.15, ventajaSemilla: 0.2, diferencial: 0.01 };
-export const REGLAS_SERVICIO: ReglasServicio = { mantenimiento: 0.08, reserva: 0.05, desarrollo: 0.1, crecimiento: 0.07, comision: 0.0406 };
+export const REGLAS_GRANO: ReglasGrano = { respaldo: 0.07, colchon: 0.15, ventajaSemilla: 0.1, diferencial: 0.01 };
+export const REGLAS_SERVICIO: ReglasServicio = { mantenimiento: 0.1, reserva: 0.05, desarrollo: 0.1, crecimiento: 0.3, comision: 0.0406 };
 
 const mx = (id: string, nombre: string, precioKg: number, origen: Ingrediente["origen"], merma = 0.05): Ingrediente =>
   ({ id, nombre, precioKg, divisa: "MXN", merma, daGranos: true, origen });
@@ -71,10 +71,10 @@ const mitad = (mes: number, unidades: number) => (mes + 0.5) / 2 / 730 / unidade
 export const SERVICIOS: CosteServicio[] = [
   eur("almacenGbMes", "Almacén", "GB al mes", 0.006, 1),
   eur("discoGbMes", "Disco rápido", "GB al mes", 0.057, 1),
-  eur("vcpuHora", "Procesador compartido", "hora", mitad(8.49, 4), 0.5),
-  eur("ramGbHora", "Memoria compartida", "GB por hora", mitad(8.49, 8), 0.5),
-  eur("vcpuDedicadaHora", "Procesador dedicado", "hora", mitad(42.99, 2), 0.5),
-  eur("ramDedicadaGbHora", "Memoria dedicada", "GB por hora", mitad(42.99, 8), 0.5),
+  eur("vcpuHora", "Procesador compartido", "hora", mitad(8.49, 4), 0.3),
+  eur("ramGbHora", "Memoria compartida", "GB por hora", mitad(8.49, 8), 0.3),
+  eur("vcpuDedicadaHora", "Procesador dedicado", "hora", mitad(42.99, 2), 0.3),
+  eur("ramDedicadaGbHora", "Memoria dedicada", "GB por hora", mitad(42.99, 8), 0.3),
   usd("gpu24Hora", "GPU de 24 GB", "hora", 0.89),
   usd("gpu80Hora", "GPU de 80 GB", "hora", 2.89),
   eur("salidaGb", "Datos que salen", "GB", 0.001, 1),

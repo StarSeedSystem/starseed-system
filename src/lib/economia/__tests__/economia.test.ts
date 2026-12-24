@@ -77,7 +77,8 @@ describe("la bebida no pierde", () => {
 describe("servicios", () => {
   it.each(P.SERVICIOS.map((s) => [s.id, s] as const))("%s cubre su coste y deja lo previsto", (_id, s) => {
     const t = M.tarifaServicio(s, P.REGLAS_SERVICIO, P.CAMBIOS, V);
-    expect(M.margenServicio(t, s, P.REGLAS_SERVICIO, P.CAMBIOS, V)).toBeCloseTo(0.3, 9);
+    const { mantenimiento, reserva, desarrollo, crecimiento } = P.REGLAS_SERVICIO, apartados = mantenimiento + reserva + desarrollo + crecimiento;
+    expect(M.margenServicio(t, s, P.REGLAS_SERVICIO, P.CAMBIOS, V)).toBeCloseTo(apartados, 9);
   });
   it("si la Semilla vale menos, la tarifa sube y el servidor sigue pagado", () => {
     const s = P.SERVICIOS[0];

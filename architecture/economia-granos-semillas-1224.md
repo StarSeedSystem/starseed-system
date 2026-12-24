@@ -40,8 +40,9 @@ Los gastos fijos se reparten por tiempo de barra; la prueba válida es el mes en
 ## Valores de partida (`parametros.ts`, 23-12-2026)
 
 - Canasta 40 % USD, 30 % EUR, 30 % MXN. 1 USD = 20,045 MXN = 0,9365 EUR ([Frankfurter](https://frankfurter.dev)).
-- Respaldo 25 %, colchón 15 %, ventaja 20 % (máxima 51,7 %), diferencial 1 %, mitad de la reserva en ingrediente ya comprado.
-- Servicios: mantenimiento 8 %, reserva 5 %, desarrollo 10 %, crecimiento 7 %, comisión 4,06 %.
+- Respaldo 7 %, colchón 15 %, ventaja 10 % (máxima 44,3 %), diferencial 1 %, mitad de la reserva en ingrediente ya comprado.
+- Servicios: mantenimiento 10 %, reserva 5 %, desarrollo 10 %, crecimiento 30 %, comisión 4,06 %; los servidores contratados enteros
+  se usan el 30 % del tiempo y el resto también se paga.
 - Factores de México (`FACTORES_MX`). Con fuente: cargas del 35 %, ISR del 30 %, comisión a domicilio de hasta 30 % y rangos de
   inversión y arranque. Supuestos: sueldos, renta exacta, 84 meses de vida, 3 % de no cobradas, 3 % de descuentos, 10 % a domicilio y temporada.
 - **Supuestos que faltan por sustituir:** recetas, carta, ventas y gastos del Café; comisión en España; nodo con GPU propia.
@@ -49,36 +50,34 @@ Los gastos fijos se reparten por tiempo de barra; la prueba válida es el mes en
 
 ## Resultados que fijan las pruebas
 
-- Cuenta que manda, México con todos los factores y 3.000 bebidas al mes: quedan 7.396 MXN (3,9 % sin IVA), equilibrio en 2.699
-  bebidas y +15,4 % de carta para apartar el 12 %. Con respaldo del 50 % ya hay pérdida (−1.816 MXN).
-- Local nuevo: hacen falta 735.059 MXN; primer mes sin pérdida el 9 e inversión recuperada en el 55.
+- Cuenta que manda, México con todos los factores y 3.000 bebidas al mes: quedan 13.637 MXN (7,2 % sin IVA), equilibrio en 2.487
+  bebidas y +9,1 % de carta para apartar el 12 %. Sin Granos quedaría el 8,5 %: los Granos no sustituyen a revisar precios o ventas. Con respaldo del 50 % ya hay pérdida (−1.816 MXN).
+- Local nuevo: hacen falta 697.534 MXN; primer mes sin pérdida el 8 e inversión recuperada en el 39.
 - Cuenta simple anterior, sin esos factores (`cuentaMes`): 14,3 % y equilibrio en 2.288. Era demasiado optimista.
 - Reserva con los precios reales de 2016 a 2026 (café, cacao, azúcar): nunca por debajo de lo prometido.
 - 2.000 futuros de 60 meses con uso del 15 % mensual: sin colchón falta alguna vez en el 85 % (café) y 88,6 % (cacao);
-  con colchón e ingrediente guardado, 0 %. Con uso lento (3 %), cacao 4,7 %: la cobertura baja el valor para todos.
-- Tarifas de `src/lib/servidores-starseed/tarifas.ts` que no cubren su coste: GPU de 24 GB (90, hacen falta 135), GPU de 80 GB
-  (300, hacen falta 438) y procesador si es dedicado (1,5, hacen falta 4,82). La salida de datos está 12 veces por encima (2 frente a 0,16).
+  con colchón e ingrediente guardado, 0 %. Con uso lento (3 %), cacao 4,65 %: la cobertura baja el valor para todos.
+- Tarifas de `src/lib/servidores-starseed/tarifas.ts` por debajo de la calculada: almacén (0,9; hacen falta 1,6), disco (12; 15),
+  GPU de 24 GB (90; 218), GPU de 80 GB (300; 706) y procesador si es dedicado (1,5; 13). La salida de datos está muy por encima (2; 0,27).
 
-## Niveles para elegir (`niveles.ts`, sin aprobar)
+## Una bebida, una hora (`habitual.ts`)
 
-Pedido de Maggasukha (24-12): revisar cuánta capacidad de servidor dan las Semillas de quien toma 1 o 2 bebidas al día.
-Cada nivel cambia a la vez el respaldo del Grano y las tarifas. Cuentas con la carta de ejemplo, 3.000 bebidas al mes y tope de 500 Semillas.
+Regla de Maggasukha (24-12): una bebida promedio, pasada de Granos a Semillas, da alrededor de 1 hora de servidor.
+Servidor de esa hora (`SERVIDOR_HORA`): 2 procesadores compartidos y 4 GB. Tarifa propuesta (`TARIFAS`, sin aprobar): 5,42 Semillas la hora.
 
-| | Generoso (primera propuesta) | Equilibrado (recomendado) | Prudente |
+| Con la carta de ejemplo | 1 bebida | 1 al día, un mes | 2 al día, un mes |
 |---|---|---|---|
-| Respaldo, colchón y ventaja | 25, 15 y 20 % | 12,5, 15 y 10 % | 7,5, 15 y 0 % |
-| Mantenimiento y ampliación en la tarifa | 8 y 7 % | 10 y 20 % | 10 y 30 % |
-| Semillas por bebida media | 21,5 | 9,8 | 5,4 |
-| Semillas al mes con 1 y con 2 al día | 500 y 500 (tope) | 295 y 500 (tope) | 161 y 322 |
-| Horas de servidor pequeño (1 procesador compartido y 2 GB) | 455 y 455 | 84 y 143 | 35 y 70 |
-| Horas de servidor dedicado (2 procesadores y 8 GB) | 25 y 25 | 6,9 y 11,7 | 3,1 y 6,2 |
-| Horas de GPU de 24 GB | 3,7 y 3,7 | 1,7 y 2,9 | 0,7 y 1,5 |
-| Queda al Café al mes | 3,9 % | 6,2 % | 7,1 % |
-| Subida de carta para que quede el 12 % | 15,4 % | 11,0 % | 9,3 % |
+| Semillas | 5,5 | 165 | 331 |
+| Horas de servidor | 1,02 | 30,5 (1 al día) | 61 (2 al día) |
+| O almacén durante un mes | 3,4 GB | 103 GB | 207 GB |
+| O servidor dedicado (2 procesadores y 8 GB) | 6,3 min | 3,2 h | 6,3 h |
+| O GPU de 24 GB | 1,5 min | 46 min | 1,5 h |
 
-- **Regla:** si la ventaja no supera el colchón, el dinero apartado paga la tarifa entera, con mantenimiento y ampliación. En Generoso no llega.
-- Un servidor contratado entero se paga también parado: Equilibrado y Prudente cuentan que solo se usa el 30 % (Generoso, el 50 %).
-- Ni sin Granos queda el 12 % con la carta de ejemplo (queda el 8,5 %): los niveles no sustituyen a revisar precios o ventas.
+- Se bajaron las Semillas por bebida (de 21,5 a 5,5) y no se subió la tarifa: con 9,8 Semillas por bebida habría que cobrar unas 9,7 la hora,
+  casi el doble de la tarifa calculada, y quien compra Semillas pagaría de más. Al Café le quedaría el 6,2 % en vez del 7,2 %.
+- **Regla:** si la ventaja no supera el colchón, el dinero apartado paga la tarifa entera, con mantenimiento y ampliación.
+- La hora es la media de la mezcla: de 36 minutos (espresso) a casi 2 horas (avena, elixir). Tope mensual propuesto: 500 Semillas.
+- Los tres niveles anteriores (Generoso, Equilibrado y Prudente) quedaron rechazados y ya no están en el código.
 
 ## Límites de uso
 
