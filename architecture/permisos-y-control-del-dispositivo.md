@@ -590,7 +590,8 @@ pero el estado sigue releyéndose.
 - Siguen al usarse, porque el sistema no deja pedirlos antes: compartir pantalla en Android y Wayland, Automatización y
   carpetas en macOS y el Firewall de Windows. La web, la PWA y el iPhone no tienen esta ventana.
 
-**La cadena no se corta (PIN1224C, 2026-12-24).** Medido en la Maggaphone con la .93: cada permiso que abre Ajustes oculta la
+**La cadena no se corta (PIN1224C, 2026-12-24).** Hallado leyendo el código, con un cambio de versión pendiente en el
+registro de la Maggaphone (.93) mientras se daban permisos; el corte en sí no se observó. Cada permiso que abre Ajustes oculta la
 app, y en Android el cambio de versión de la web se aplicaba 3 s después de ocultarse, cerrándola (REL1222A). En una
 instalación nueva casi siempre hay una versión más nueva esperando. Ahora el cambio espera mientras hay un permiso pedido (5 min
 como mucho). Si la app se reabre a mitad, la cadena sigue sola durante 10 min; pausar o cerrar la ventana lo borra. Cada paso
