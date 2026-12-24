@@ -56,6 +56,7 @@ import {
   type Severity,
 } from "@/lib/security/scanner";
 import { listBrains } from "@/lib/brains/brains";
+import { estaCerrada } from "@/lib/cifrado/cerebros";
 import { listMemoryFiles, scanMemoryFile, updateMemoryContent } from "@/lib/cerebro/memory-files";
 import {
   getPersonalityProfile,
@@ -187,6 +188,7 @@ export function SecurityScanPanel() {
       for (const scope of scopes) {
         const files = await listMemoryFiles(scope.brainId).catch(() => []);
         for (const file of files) {
+          if (estaCerrada(file)) continue; // cifrada y cerrada: no se puede revisar, y no cuenta como revisada
           scanned.memorias++;
           for (const f of scanMemoryFile(file)) {
             push(f, {

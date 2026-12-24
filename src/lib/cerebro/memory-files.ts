@@ -23,6 +23,15 @@
  */
 
 import { createClient } from "@/utils/supabase/client";
+// Cifrado opcional (CIF1224A): aquí, y solo aquí, se abre al leer y se cierra al escribir.
+import {
+  abrirMemoria,
+  abrirMemorias,
+  anotarEscritura,
+  formaGuardada,
+  formaGuardadaPorId,
+  type MarcaCifrado,
+} from "@/lib/cifrado/cerebros";
 import {
   FileText,
   Sparkles,
@@ -66,6 +75,8 @@ export interface MemoryFile {
   sync: boolean;
   updated_at?: string;
   created_at?: string;
+  /** Solo si está cifrada. Con estado distinto de «abierto», `content` va vacío a propósito. */
+  cifrado?: MarcaCifrado;
 }
 
 export interface MemorySourceDef {
@@ -342,8 +353,15 @@ function normalizeFile(row: Record<string, unknown>): MemoryFile {
 /* CRUD                                                                */
 /* ------------------------------------------------------------------ */
 
-/** Lista los ficheros de memoria de un cerebro (o de cuenta si brainId null). */
-export async function listMemoryFiles(brainId: string | null): Promise<MemoryFile[]> {
+/**
+ * Lista los ficheros de memoria de un cerebro (o de cuenta si brainId null).
+ * `forma: "guardada"` los da tal como están en la tabla, sin abrir los cifrados:
+ * es lo que deben usar las copias que salen de la cuenta (Drive, servidores, espejo).
+ */
+export async function listMemoryFiles(
+  brainId: string | null,
+  opts?: { forma?: "abierta" | "guardada" },
+): Promise<MemoryFile[]> {
   try {
     const sb = createClient();
     let q;
@@ -355,12 +373,21 @@ export async function listMemoryFiles(brainId: string | null): Promise<MemoryFil
       q = sb.from("brain_memory_files").select("*").eq("owner", owner).is("brain_id", null).order("name", { ascending: true });
     }
     const { data } = await q;
-    const files = ((data as Record<string, unknown>[]) || []).map(normalizeFile);
-    for (const f of files) recordarContenido(f.id, f.content);
+    const filas = ((data as Record<string, unknown>[]) || []).map(normalizeFile);
+    if (opts?.forma === "guardada") return filas;
+    const files = await abrirMemorias(filas);
+    for (const f of files) recordarLeido(f);
     return files;
   } catch {
     return [];
   }
+}
+
+/** Abre una fila que llega por realtime (viene como está guardada). */
+export async function abrirFilaRealtime(fila: MemoryFile): Promise<MemoryFile> {
+  const f = await abrirMemoria(normalizeFile(fila as unknown as Record<string, unknown>));
+  recordarLeido(f);
+  return f;
 }
 
 export async function saveMemoryFile(file: Partial<MemoryFile>): Promise<MemoryFile | null> {
@@ -368,11 +395,19 @@ export async function saveMemoryFile(file: Partial<MemoryFile>): Promise<MemoryF
     const owner = await uid();
     if (!owner) return null;
     const sb = createClient();
-    const payload: Record<string, unknown> = {
-      owner,
+    const destino = {
+      id: file.id,
       brain_id: file.brain_id ?? null,
       name: (file.name || "nota.md").trim(),
-      content: file.content ?? "",
+      meta: file.meta ?? {},
+    };
+    const forma = await formaGuardada(destino, file.content ?? "");
+    if (!forma.ok) return null;
+    const payload: Record<string, unknown> = {
+      owner,
+      brain_id: destino.brain_id,
+      name: destino.name,
+      content: forma.content,
       source: file.source || "starseed",
       server_config: file.server_config ?? {},
       meta: file.meta ?? {},
@@ -386,8 +421,8 @@ export async function saveMemoryFile(file: Partial<MemoryFile>): Promise<MemoryF
       .select("*")
       .single();
     if (!data) return null;
-    const saved = normalizeFile(data as Record<string, unknown>);
-    recordarContenido(saved.id, saved.content);
+    const saved = await abrirMemoria(normalizeFile(data as Record<string, unknown>));
+    recordarLeido(saved);
     return saved;
   } catch {
     return null;
@@ -401,13 +436,20 @@ export async function updateMemoryContent(id: string, content: string): Promise<
   try {
     const owner = await uid();
     if (!owner) return false;
+    const forma = await formaGuardadaPorId(id, content);
+    if (!forma.ok) return false;
     const sb = createClient();
     const { error } = await sb
       .from("brain_memory_files")
-      .update({ content, updated_at: new Date().toISOString() })
+      .update({ content: forma.content, updated_at: new Date().toISOString() })
       .eq("owner", owner)
       .eq("id", id);
-    if (!error) recordarContenido(id, content);
+    if (!error) {
+      anotarEscritura(id, forma.content);
+      // Un texto que ya llegó cifrado (Drive, cola) no dice qué hay dentro: se olvida la huella.
+      if (forma.content === content && forma.cifrada) ultimaHuella.delete(id);
+      else recordarContenido(id, content);
+    }
     return !error;
   } catch {
     return false;
@@ -439,6 +481,12 @@ const ultimaHuella = new Map<string, string>();
 
 function recordarContenido(id: string, content: string): void {
   if (id) ultimaHuella.set(id, huellaContenido(content ?? ""));
+}
+
+/** Lo leído cuenta como «ya guardado», salvo lo que no se pudo abrir (su contenido no se conoce). */
+function recordarLeido(f: MemoryFile): void {
+  if (f.cifrado && f.cifrado.estado !== "abierto") ultimaHuella.delete(f.id);
+  else recordarContenido(f.id, f.content);
 }
 
 /** ¿Coincide `content` con lo último leído/escrito de ese fichero? */
@@ -584,17 +632,24 @@ export async function ensureSeedFiles(brainId: string | null): Promise<MemoryFil
     const owner = await uid();
     if (!owner) return existing;
     const sb = createClient();
-    const rows = SEED_FILES.map((f) => ({
-      owner,
-      brain_id: brainId ?? null,
-      name: f.name,
-      content: f.content,
-      source: "starseed",
-      server_config: {},
-      meta: { kind: "core", blurb: f.blurb },
-      sync: false,
-      updated_at: new Date().toISOString(),
-    }));
+    const rows: Record<string, unknown>[] = [];
+    for (const f of SEED_FILES) {
+      const meta = { kind: "core", blurb: f.blurb };
+      const forma = await formaGuardada({ brain_id: brainId ?? null, name: f.name, meta }, f.content);
+      if (!forma.ok) continue;
+      rows.push({
+        owner,
+        brain_id: brainId ?? null,
+        name: f.name,
+        content: forma.content,
+        source: "starseed",
+        server_config: {},
+        meta,
+        sync: false,
+        updated_at: new Date().toISOString(),
+      });
+    }
+    if (rows.length === 0) return existing;
     // upsert respeta el índice único (owner, brain_id, name) → no duplica.
     await sb.from("brain_memory_files").upsert(rows, { ignoreDuplicates: true });
     return await listMemoryFiles(brainId);

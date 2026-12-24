@@ -203,6 +203,11 @@ export interface UseRealtimeRowsOptions {
     filter?: string;
     /** Clave identificadora de cada fila (por defecto 'id'). */
     idKey?: string;
+    /**
+     * Prepara cada fila que llega en vivo antes de enseñarla (p. ej. abrir una
+     * memoria cifrada). Las filas se aplican en el orden en que llegaron.
+     */
+    abrir?: (fila: any) => Promise<any>;
 }
 
 export interface UseRealtimeRowsResult<T> {
@@ -228,6 +233,9 @@ export function useRealtimeRows<T = any>(
     const idKeyRef = useRef(idKey);
     idKeyRef.current = idKey;
 
+    const abrirRef = useRef(opts?.abrir);
+    abrirRef.current = opts?.abrir;
+
     const reload = useCallback(async () => {
         if (typeof window === "undefined") return;
         setLoading(true);
@@ -251,10 +259,11 @@ export function useRealtimeRows<T = any>(
     useEffect(() => {
         if (typeof window === "undefined" || !table) return;
 
-        const unsub = onTableChange<T>(table, { filter, event: "*" }, (payload) => {
+        let vivo = true;
+        let turno: Promise<void> = Promise.resolve();
+
+        const aplicar = (type: string | undefined, newRow: any, payload: any) => {
             const key = idKeyRef.current;
-            const type = payload?.eventType;
-            const newRow = (payload?.new ?? null) as any;
             const oldRow = (payload?.old ?? null) as any;
 
             setRows((prev) => {
@@ -294,9 +303,23 @@ export function useRealtimeRows<T = any>(
 
                 return list;
             });
+        };
+
+        const unsub = onTableChange<T>(table, { filter, event: "*" }, (payload) => {
+            const type = payload?.eventType;
+            const fila = (payload?.new ?? null) as any;
+            if (!abrirRef.current) return aplicar(type, fila, payload);
+            turno = turno.then(async () => {
+                const abrir = abrirRef.current;
+                const lista = fila && abrir && (type === "INSERT" || type === "UPDATE") ? await abrir(fila) : fila;
+                if (vivo) aplicar(type, lista, payload);
+            }).catch(() => undefined);
         });
 
-        return unsub;
+        return () => {
+            vivo = false;
+            unsub();
+        };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [table, filter]);
 

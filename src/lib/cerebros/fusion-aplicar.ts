@@ -13,6 +13,8 @@ import { createClient } from "@/utils/supabase/client";
 import { deleteBrain, getBrain, saveBrain } from "@/lib/brains/brains";
 import { senalEsencial } from "@/lib/consumo/guardian";
 import { pushPreferences } from "@/lib/settings-sync";
+import { leerCifrado } from "@/lib/cifrado/cerebros";
+import { esCifrado } from "@/lib/cifrado/nucleo.mjs";
 
 export type LecturaFusion =
   | {
@@ -55,6 +57,13 @@ export async function leerParaFusion(destinoId: string, origenIds: string[]): Pr
     .abortSignal(senalEsencial());
   if (error) return { ok: false, motivo: `No se pudo leer la memoria de los cerebros (${error.message}).` };
   const archivos = (data ?? []) as ArchivoMemoria[];
+  // Cada cerebro cifrado tiene su llave: mezclarlos dejaría texto cifrado dentro de otro texto.
+  const cifrados = [destino, ...origenes].filter(
+    (b) => leerCifrado(b.config) !== null || (data ?? []).some((a) => a.brain_id === b.id && esCifrado(a.content)),
+  );
+  if (cifrados.length > 0) {
+    return { ok: false, motivo: `Está cifrado: ${cifrados.map((b) => `«${b.name}»`).join(", ")}. Quita el cifrado antes de fusionar (Ajustes › Seguridad y privacidad) y vuelve a ponerlo después.` };
+  }
   return { ok: true, destino, origenes, archivos, prefs: leerPrefs(ids) };
 }
 

@@ -42,6 +42,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { AvisoCifrado } from "@/components/cerebro/cifrado-cerebro";
+import { abrirFilaRealtime } from "@/lib/cerebro/memory-files";
+import { estaCerrada } from "@/lib/cifrado/cerebros";
+import { alCambiarCifrado } from "@/lib/cifrado/llavero";
 import { useRealtimeRows } from "@/lib/realtime/realtime";
 import { listMemoryFiles, saveMemoryFile, type MemoryFile } from "@/lib/cerebro/memory-files";
 import {
@@ -343,12 +347,16 @@ function MemoryInspector({
     setTypeId(t.id);
     setImportant(isImportantMemory(file.meta, t.id));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [file.id]);
+  }, [file.id, file.cifrado?.estado]);
 
   const saveContent = useCallback(async () => {
     setSaving(true);
-    const { synced } = await writeMemoryContentResilient(file, draft);
+    const { synced, motivo } = await writeMemoryContentResilient(file, draft);
     setSaving(false);
+    if (motivo) {
+      toast.error(motivo);
+      return;
+    }
     setDirty(false);
     toast.success(synced ? "Memoria guardada." : "Guardado localmente (sin red) — se subirá al reconectar.");
     onChanged();
@@ -382,10 +390,14 @@ function MemoryInspector({
 
   const doMerge = useCallback(async () => {
     const other = allFiles.find((f) => f.id === mergeTargetId);
-    if (!other) return;
+    if (!other || estaCerrada(other)) return;
     const merged = `${draft.trim()}\n\n---\n\n## Fusionado desde «${other.name}»\n\n${other.content.trim()}\n`;
     setDraft(merged);
-    const { synced } = await writeMemoryContentResilient(file, merged);
+    const { synced, motivo } = await writeMemoryContentResilient(file, merged);
+    if (motivo) {
+      toast.error(motivo);
+      return;
+    }
     if (removeOtherAfterMerge) {
       try {
         const { deleteMemoryFile } = await import("@/lib/cerebro/memory-files");
@@ -410,7 +422,7 @@ function MemoryInspector({
     }
   }, [file, draft, branchLabel, onChanged]);
 
-  const otherFiles = allFiles.filter((f) => f.id !== file.id);
+  const otherFiles = allFiles.filter((f) => f.id !== file.id && !estaCerrada(f));
   const Icon = currentType.icon;
 
   return (
@@ -431,6 +443,9 @@ function MemoryInspector({
         </button>
       </div>
 
+      {estaCerrada(file) && file.cifrado ? (
+        <div className="flex-1 overflow-y-auto px-3 py-3"><AvisoCifrado marca={file.cifrado} /></div>
+      ) : (
       <div className="flex-1 space-y-4 overflow-y-auto px-3 py-3">
         <section>
           <div className="mb-1.5 flex items-center justify-between">
@@ -524,6 +539,7 @@ function MemoryInspector({
           </Button>
         </section>
       </div>
+      )}
     </div>
   );
 }
@@ -636,8 +652,10 @@ export default function MemoryGraph({ brainId, className = "" }: { brainId: stri
   const { rows: files, loading, reload } = useRealtimeRows<MemoryFile>(
     "brain_memory_files",
     () => listMemoryFiles(brainId),
-    { filter, idKey: "id" },
+    { filter, idKey: "id", abrir: abrirFilaRealtime },
   );
+  // Al abrir o cerrar una llave cambia lo que se puede leer: se carga otra vez.
+  useEffect(() => alCambiarCifrado((d) => { if (!d.visto) void reload(); }), [reload]);
 
   const graph = useMemo(() => buildMemoryGraph(files), [files]);
 

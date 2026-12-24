@@ -59,10 +59,14 @@ import {
 } from "lucide-react";
 
 import { createClient } from "@/utils/supabase/client";
+import { AvisoCifrado } from "@/components/cerebro/cifrado-cerebro";
+import { abrirMemorias, estaCerrada } from "@/lib/cifrado/cerebros";
+import { alCambiarCifrado } from "@/lib/cifrado/llavero";
 import { useRealtimeRows } from "@/lib/realtime/realtime";
 import {
   MEMORY_SOURCES,
   memorySourceById,
+  abrirFilaRealtime,
   updateMemoryContent,
   setMemorySource,
   type MemoryFile,
@@ -750,7 +754,7 @@ function FileInspector({
     for (const [k, v] of Object.entries(file.server_config || {})) c[k] = String(v ?? "");
     setConfig(c);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [file.id]);
+  }, [file.id, file.cifrado?.estado]);
 
   const def = memorySourceById(source);
 
@@ -804,16 +808,20 @@ function FileInspector({
               Guardar
             </Button>
           </div>
-          <Textarea
-            value={draft}
-            onChange={(e) => {
-              setDraft(e.target.value);
-              setDirty(true);
-            }}
-            spellCheck={false}
-            className="min-h-[180px] resize-y font-mono text-xs leading-relaxed"
-            placeholder="# Escribe en markdown…"
-          />
+          {estaCerrada(file) && file.cifrado ? (
+            <AvisoCifrado marca={file.cifrado} />
+          ) : (
+            <Textarea
+              value={draft}
+              onChange={(e) => {
+                setDraft(e.target.value);
+                setDirty(true);
+              }}
+              spellCheck={false}
+              className="min-h-[180px] resize-y font-mono text-xs leading-relaxed"
+              placeholder="# Escribe en markdown…"
+            />
+          )}
         </section>
 
         {/* Fuente / servidor */}
@@ -1198,7 +1206,7 @@ export default function BrainMindMap3D({ className = "" }: { className?: string 
         .eq("owner", uid)
         .order("name", { ascending: true })
         .limit(600);
-      return ((data as Record<string, unknown>[]) ?? []).map((row) => ({
+      return abrirMemorias(((data as Record<string, unknown>[]) ?? []).map((row) => ({
         id: String(row.id ?? ""),
         owner: (row.owner as string) ?? undefined,
         brain_id: (row.brain_id as string) ?? null,
@@ -1210,10 +1218,12 @@ export default function BrainMindMap3D({ className = "" }: { className?: string 
         sync: !!row.sync,
         updated_at: (row.updated_at as string) ?? undefined,
         created_at: (row.created_at as string) ?? undefined,
-      })) as MemoryFile[];
+      })) as MemoryFile[]);
     },
-    { filter: ownerFilter, idKey: "id" },
+    { filter: ownerFilter, idKey: "id", abrir: abrirFilaRealtime },
   );
+  // Al abrir o cerrar una llave cambia lo que se puede leer: se carga otra vez.
+  useEffect(() => alCambiarCifrado((d) => { if (!d.visto) void reloadFiles(); }), [reloadFiles]);
 
   // Memorias (realtime).
   const { rows: memories, loading: lm } = useRealtimeRows<MemoryRow>(

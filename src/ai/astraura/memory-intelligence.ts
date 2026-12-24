@@ -29,6 +29,7 @@ import { listBrains, saveBrain, type Brain } from "@/lib/brains/brains";
 import { escribirAgrupado, listMemoryFiles, saveMemoryFile, type MemoryFile } from "@/lib/cerebro/memory-files";
 import { memoryTypeById, seedContentFor } from "@/lib/brains/memory-types";
 import { writeMemoryContentResilient } from "@/lib/brains/memory-offline";
+import { estaCerrada } from "@/lib/cifrado/cerebros";
 import { astrauraChat } from "@/ai/astraura/router";
 import { AURORA_CONVERSATION_EVENT } from "@/lib/aurora/aurora-orb-bus";
 
@@ -212,7 +213,8 @@ async function readOrCreateTypeFile(brainId: string, typeId: string): Promise<Me
     const files = await listMemoryFiles(brainId);
     const t = memoryTypeById(typeId);
     const existing = files.find((f) => f.name.toLowerCase() === t.defaultFile.toLowerCase());
-    if (existing) return existing;
+    // Cifrada y cerrada en esta neurona: no se sabe qué hay dentro, así que no se le añade nada.
+    if (existing) return estaCerrada(existing) ? null : existing;
     return await saveMemoryFile({
       brain_id: brainId,
       name: t.defaultFile,
