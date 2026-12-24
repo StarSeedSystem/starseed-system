@@ -14,7 +14,7 @@ export interface OpcionesReserva {
   vidaMedia: number;
   topeMes: number;
 }
-export const OPCIONES_RESERVA: OpcionesReserva = { reglas: { respaldo: 0.07, colchon: 0.15 }, usoMes: 0.15, caducaMeses: 12, enEspecie: 0.5, vidaMedia: 3, topeMes: 0.08 };
+export const OPCIONES_RESERVA: OpcionesReserva = { reglas: { respaldo: 0.06, colchon: 0.15 }, usoMes: 0.15, caducaMeses: 12, enEspecie: 0.5, vidaMedia: 3, topeMes: 0.08 };
 
 export interface ResultadoReserva { coberturaMinima: number; mesesPorDebajo: number; meses: number; reservaFinal: number; pagado: number; apartado: number }
 

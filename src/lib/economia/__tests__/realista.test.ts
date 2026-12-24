@@ -36,7 +36,7 @@ describe("mes realista", () => {
     expect(con(n - 1)).toBeLessThan(0);
   });
   it("no paga ISR cuando pierde", () => {
-    const r = mes({ renta: 80_000 });
+    const r = mes({ renta: 200_000 });
     expect(r.queda).toBeLessThan(0);
     expect(r.isr).toBe(0);
   });
@@ -72,13 +72,13 @@ describe("local nuevo", () => {
     for (const m of planLocal(ventas, base, f, 12).meses) expect(m.queda).toBeCloseTo(mesRealista(ventas, base, f).queda, 6);
   });
   it("el dinero necesario cubre el peor momento de la caja", () => {
-    const p = planLocal(ventas, base, F, 60);
+    const p = planLocal(ventas, base, { ...F, ventaInicial: 0.2 }, 60);
     expect(p.dineroNecesario).toBeGreaterThan(F.inversion);
     expect(Math.min(...p.meses.map((m) => m.caja)) + p.dineroNecesario).toBeCloseTo(0, 6);
     expect(p.primerMesPositivo).toBeGreaterThan(1);
   });
   it("si nunca gana, lo dice", () => {
-    const p = planLocal(ventas, base, { ...F, renta: 200_000 }, 24);
+    const p = planLocal(ventas, base, { ...F, renta: 400_000 }, 24);
     expect(p.primerMesPositivo).toBeNull();
     expect(p.mesRecuperado).toBeNull();
   });

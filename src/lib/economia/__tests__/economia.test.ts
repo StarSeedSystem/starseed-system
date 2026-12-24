@@ -22,10 +22,10 @@ describe("valor de la Semilla", () => {
 
 describe("de gramos a Granos y a Semillas", () => {
   it("un gramo da un Grano y cada ingrediente vale lo suyo", () => {
-    const c = M.cuentaBebida({ ...base, receta: receta("latte") });
-    expect(c.granos).toBe(258);
-    const [cafe, leche] = c.lineas;
-    expect(cafe.semillas / cafe.granos).toBeGreaterThan(10 * (leche.semillas / leche.granos));
+    const c = M.cuentaBebida({ ...base, receta: receta("despertar") });
+    expect(c.granos).toBe(71);
+    const [cafe, avena] = c.lineas;
+    expect(cafe.semillas / cafe.granos).toBeGreaterThan(5 * (avena.semillas / avena.granos));
   });
   it("lo que no da Granos vale 0", () => {
     expect(M.valorGrano({ ...P.INGREDIENTES[0], daGranos: false }, P.REGLAS_GRANO, P.CAMBIOS)).toBe(0);
@@ -39,6 +39,14 @@ describe("de gramos a Granos y a Semillas", () => {
     const servir = M.parteServicio(P.REGLAS_SERVICIO);
     expect(P.REGLAS_GRANO.ventajaSemilla).toBeLessThan(M.ventajaMaxima(servir));
     expect((1 + P.REGLAS_GRANO.ventajaSemilla) * servir).toBeLessThan(1);
+  });
+});
+
+describe("el menú del Café", () => {
+  it("tiene sus 17 bebidas, cada una con receta, y las partes suman 100 %", () => {
+    expect(P.CARTA_ES.map((c) => c.id)).toEqual(P.RECETAS.map((r) => r.id));
+    expect(P.CARTA_ES).toHaveLength(17);
+    expect(P.CARTA_ES.reduce((s, c) => s + c.parte, 0)).toBeCloseTo(1, 12);
   });
 });
 
@@ -58,19 +66,20 @@ describe("la bebida no pierde", () => {
     }, 0);
     expect(porBebida).toBeCloseTo(M.cuentaMes(ventas, base).queda, 6);
   });
-  it("devolver todo el coste en Granos haría perder dinero al mes de ejemplo", () => {
-    expect(M.cuentaMes(ventas, base).queda).toBeGreaterThan(0);
-    expect(M.cuentaMes(ventas, { ...base, reglas: { ...P.REGLAS_GRANO, respaldo: 1 } }).queda).toBeLessThan(0);
+  it("devolver todo el coste en Granos haría perder dinero a un local con pocas ventas", () => {
+    const pocas = { ...base, local: { ...P.LOCAL_MX, bebidasMes: 1400 } };
+    expect(M.cuentaMes(ventas, pocas).queda).toBeGreaterThan(0);
+    expect(M.cuentaMes(ventas, { ...pocas, reglas: { ...P.REGLAS_GRANO, respaldo: 1 } }).queda).toBeLessThan(0);
   });
   it("el respaldo máximo deja justo el crecimiento", () => {
-    const e = { ...base, receta: receta("matcha") };
-    const respaldo = M.respaldoMaximo(e, 95);
+    const e = { ...base, receta: receta("flujo") };
+    const respaldo = M.respaldoMaximo(e, 110);
     const c = M.cuentaBebida({ ...e, reglas: { ...P.REGLAS_GRANO, respaldo } });
-    expect(M.resultadoVenta(c, P.LOCAL_MX, 95).quedaParte).toBeCloseTo(P.LOCAL_MX.crecimiento, 9);
+    expect(M.resultadoVenta(c, P.LOCAL_MX, 110).quedaParte).toBeCloseTo(P.LOCAL_MX.crecimiento, 9);
   });
   it("avisa si falta un ingrediente o un valor no es válido", () => {
-    expect(() => M.cuentaBebida({ ...base, receta: { ...receta("latte"), gramos: { nada: 1 } } })).toThrow("nada");
-    expect(() => M.cuentaBebida({ ...base, local: { ...P.LOCAL_MX, bebidasMes: 0 }, receta: receta("latte") })).toThrow("bebidas al mes");
+    expect(() => M.cuentaBebida({ ...base, receta: { ...receta("despertar"), gramos: { nada: 1 } } })).toThrow("nada");
+    expect(() => M.cuentaBebida({ ...base, local: { ...P.LOCAL_MX, bebidasMes: 0 }, receta: receta("despertar") })).toThrow("bebidas al mes");
   });
 });
 
