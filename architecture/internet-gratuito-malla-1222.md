@@ -103,9 +103,29 @@ página abre conexiones a muchos sitios, así que se suman las conexiones de tod
 - **Los datos contados de otra persona no se tocan** si hay otra puerta sin límite.
 - **Si una vecina se va,** lo que iba por ella se corta y, al reabrirse, sale por las demás.
 
-Lo que no hace, y por qué: **una sola conexión no se parte.** Va cifrada de punta a punta con la web de destino, que espera
+Lo que no hace, y por qué: **una sola conexión no se parte** (un archivo grande sí, con varias conexiones: siguiente
+apartado). Va cifrada de punta a punta con la web de destino, que espera
 todo desde una misma dirección; partirla pide un punto de salida común, elegido por la persona. Tampoco se suman Wi-Fi y
 Bluetooth hacia la **misma** vecina: el Bluetooth añadiría un 1 o 2 % y retrasaría el resto; se usa cuando el Wi-Fi no llega.
+
+### Un archivo grande, a trozos por varias a la vez (INT1222-K)
+
+La primera petición sale como siempre. Si el sitio deja pedir partes (`accept-ranges`), dice con qué versión del archivo
+contesta (`etag` o `last-modified`) y el archivo pasa de 4 MB, las demás neuronas van bajando lo que viene detrás. Quien
+lo pidió recibe una respuesta normal, seguida y en orden (`descarga-trozos.ts`).
+
+- **Hasta cuatro a la vez,** con trozos de unos 10 s (de 1 a 6 MB); lo último se reparte a partes iguales. Cada trozo va a
+  la neurona más libre y no mueve por dónde sale el resto del sitio. También se reparte entre neuronas de mi cuenta.
+- **Si una se va, otra sigue justo donde se quedó.** Con una sola neurona también: ya no se empieza de cero.
+- **Nunca mezcla dos versiones:** si el archivo cambia a mitad, falla y lo dice.
+- **Pausar, reanudar o cancelar vale para todos los trozos,** y lo que la persona para no se retoma por otro lado.
+- **Los datos contados de otra persona no se tocan** si hay otra puerta sin límite.
+- **Al cancelar se deja de gastar el internet de la vecina.** Antes el túnel seguía abierto y ella bajaba el archivo
+  hasta el final. Además, un archivo de más de 64 MB se cortaba: el tope contaba todo y ahora cuenta lo que está sin recoger.
+
+Vale para lo que StarSeed OS baja por dentro cuando el aparato no tiene internet propio (los archivos de la cuenta, por
+ejemplo). Lo que baja una web abierta en el navegador va cifrado entre el navegador y la web, y sigue por una sola neurona.
+Cada antena mantiene su límite (§2): repartir suma cuando cada vecina da menos de lo que admite mi antena.
 
 ### Que la página llegue entera y rápido (INT1222-L)
 
@@ -399,6 +419,7 @@ Por eso **el Wi-Fi abierto lo levantan nodos y routers**, y los teléfonos y ord
 | Límite aplicado a los túneles públicos de la app | Hecho; medido en tres aparatos con la app (§9) |
 | Reparto justo entre neuronas y peso por lo aportado (INT1222-D, §2) | Hecho; medido en tres aparatos con la app (§9): entre un 2 y un 14 % de diferencia |
 | Navegar por varias neuronas a la vez (INT1222-G, §2.6) | Hecho; medido con dos aparatos con la app a la vez y, sin ella: páginas enteras por dos neuronas y, al apagar una, las siguientes salen por la otra |
+| Un archivo grande a trozos por varias neuronas (INT1222-K, §2.6) | Hecho, con pruebas; medido sin la app en una sola máquina (§9), **sin medir entre dos aparatos con la app**. No pide versión nueva: `puerta.cjs` llega con la capa del servidor local |
 | Tarjeta «Internet gratuito» en Conexiones › Internet | Hecha |
 | Portal y nodo Linux | Hecho; probado en red simulada con dos nodos y dos aparatos (`prueba-red-simulada.sh`) y, el 22-12, con la antena de la Maggabox y una tableta |
 | Caminar entre nodos sin cortes: misma dirección, llamadas y descargas siguen (INT1222-H, §3) | Hecho; probado en red simulada con tres nodos, cada uno con su salida, **sin probar con antenas reales** |
@@ -416,7 +437,7 @@ Por eso **el Wi-Fi abierto lo levantan nodos y routers**, y los teléfonos y ord
 | El enlace por Bluetooth no se llena y un silencio no apaga la red (INT1222-U, §3 y §4) | Hecho; en red simulada con 300 kb/s, nodo y aparato descargando a la vez: ningún corte y una página pequeña en unos 2 s |
 | Reparto por aparato en el nodo, la casa primero y una sola cuenta (INT1222-T, §2) | Hecho; medido en red simulada, **sin medir con una antena real**. Que la app firme después de aceptar en la ventana pide una versión nueva |
 | Encenderlo desde la lista de permisos de cada neurona (INT1222-V, §3) | Hecho, con pruebas; el diálogo de administrador y las pantallas de Android están **sin probar en un aparato**. Pide una versión nueva de la app |
-| Leer si «Anclaje de Bluetooth» está encendido (INT1222-W, §3) | Hecho; **sin probar en un teléfono**. Pide una versión nueva de la app. Para verlo desde la Mac: último campo (`bt`) de la línea `permisos-diag` de enlaces.log |
+| Leer si «Anclaje de Bluetooth» está encendido (INT1222-W, §3) | Hecho; el 24-12, con la 0.6.1-prueba.93, la Maggaphone lo lee encendido sin ningún nodo conectado. Para verlo desde la Mac: último campo (`bt`) de la línea `permisos-diag` de enlaces.log |
 | Antenas detectadas, modo automático y sugerencias (INT1222-I) | Hecho; el modo automático se probó con antenas simuladas. Leer las antenas en una neurona pide una versión nueva de la app |
 
 Maggabox (mirada el 2026-12-22, sin cambiar nada): su Wi-Fi (BCM4331, controlador `b43`) puede emitir, pero no a la vez
@@ -436,7 +457,8 @@ Siguiente, por orden:
 
 - **INT1222-A** · encender el Wi-Fi abierto en un nodo real y pasar el guion del §9.
 - **INT1222-F** · portal dentro del propio router OpenWrt, sin nodo al lado.
-- **INT1222-K** · bajar un archivo grande a trozos por varias neuronas a la vez, donde la web lo permita.
+- **INT1222-X** · medir la capacidad real de cada antena. Hoy todo Wi-Fi cuenta como 20 Mb/s y, sin saber la memoria del
+  aparato, el límite se queda en 4 Mb/s aunque el Wi-Fi dé mucho más.
 
 ## 9. Guion de prueba en aparatos
 
@@ -473,6 +495,7 @@ Una neurona en la terminal con el mismo código que la app para saludar, cifrar,
 mueve los bytes (Node en vez de la capa nativa). Con `esbuild` queda en un archivo que corre en cualquier nodo con Node.
 
 - `--papel puerta` ofrece internet; `--papel cliente --plan "paginas|URL|URL"` navega por ella y mide.
+- `--plan "bajar|URL"` pide un archivo como lo pide la app por dentro, a trozos si se puede, y dice su huella.
 - `--ida-vuelta`, `--picos` y `--kbps` imitan un Wi-Fi peor en una sola máquina; `--sitio-local` evita salir a internet.
 - `--plan "esperar|2;…"` espera segundos; `esperar|<hora unix>` hace que dos clientes empiecen a la vez.
 - `--una-por-mensaje` se comporta como una app anterior, que abre una conexión por trama.
@@ -504,6 +527,16 @@ Con la conexión abierta (INT1222-N), dos puertas en la Maggabox y un cliente en
 El arranque de 69 s era `nmcli`: no contestaba en los 4 s que se le esperaban y, sin saber si su conexión tenía límite, la
 Maggabox no ofrecía internet. Las rondas son pocas y el Wi-Fi varía de una a otra (en bruto, de 4,8 a 6,6 Mb/s): valen para
 ver que funciona, no para comparar velocidades al detalle.
+
+Un archivo a trozos (INT1222-K), el 24-12, todo en una sola máquina, con 6 ms añadidos y un sitio propio con TLS. Cada
+vecina ofrecía un máximo fijo, y la huella del archivo coincidió siempre:
+
+| Vecinas | Máximo de cada una | Archivo | Velocidad |
+|---|---|---|---|
+| 1 | 1.500 kb/s | 8 MB | 1.501 kb/s |
+| 2 | 1.500 kb/s | 5 y 14 MB | 2.861 y 2.790 kb/s |
+| 3 | 1.200 kb/s | 12 MB | 3.280 kb/s |
+| 2, y una se apaga a mitad | 1.500 kb/s | 8 MB | 1.825 kb/s; la otra siguió en el byte donde se quedó |
 
 ### En las apps instaladas (22-12, versión 0.6.1-prueba.91)
 
