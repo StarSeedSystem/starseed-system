@@ -1,0 +1,19 @@
+{
+ "ola": "nube-20261224",
+ "tareas": [
+  {
+   "id": "MNU1217Qs",
+   "titulo": "Menú StarSeed (antes «menú Trinity»): textos de README.md, preview.html, integracion-portal-starseed-os.md · lo que faltó: starseed_memory_root/identidad/sistema-de-diseno-claude/sistema-de-diseno/components/KitMovil/README.md, starseed_memory_root/identidad/sistema-de-diseno-claude/sistema-de-diseno/components/KitMovil/preview.html",
+   "archivos": [
+    "starseed_memory_root/identidad/sistema-de-diseno-claude/sistema-de-diseno/components/KitMovil/README.md",
+    "starseed_memory_root/identidad/sistema-de-diseno-claude/sistema-de-diseno/components/KitMovil/preview.html"
+   ],
+   "prompt": "SEGUIMIENTO de MNU1217Q, que ya está integrada (sha 1812b60e4fc6). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: starseed_memory_root/identidad/sistema-de-diseno-claude/sistema-de-diseno/components/KitMovil/README.md, starseed_memory_root/identidad/sistema-de-diseno-claude/sistema-de-diseno/components/KitMovil/preview.html.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Menú StarSeed (antes «menú Trinity»): textos de README.md, preview.html, integracion-portal-starseed-os.md\n\n--- encargo original, como contexto ---\nComprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nMaggasukha (17-12): «cambia en todos los medios y contextos (incluyendo la guía, los ajustes y los contextos de producción) el nombre del\nmenú Trinidad a Menú StarSeed / multimenú general principal (en realidad no es trinidad porque son 4 menús)».\nQUÉ ES EL MENÚ: el multimenú de los 4 bordes — Zenith arriba (guía IA y explorador), Anchor abajo (el dock), Horizon a la izquierda\n(lienzo de creación) y Logic a la derecha (centro de control) —, el botón flotante que lo abre y sus gestos de borde.\nCAMBIA solo textos que ve la persona y textos de contexto/documentación que nombran ESE menú:\n· «menú Trinity», «menú Trinidad», «Menú Trinity» → «Menú StarSeed» (la primera vez en una pantalla o guía puede ir\n  «Menú StarSeed, el multimenú general principal»); «los 4 menús Trinity» → «los 4 menús del Menú StarSeed»;\n· «botón Trinity» → «botón del Menú StarSeed»; «Dock Trinity» → «Dock» (o «dock del Menú StarSeed»); «Trinity táctil» → «Menú StarSeed táctil»;\n· una pestaña, categoría o etiqueta de ajustes llamada «Trinity» que trata de ese menú → «Menú StarSeed».\nNO CAMBIES (no es el menú): la marca de diseño «Trinity Liquid Crystal» y sus estilos (paleta, estilo de widget «Trinity», iconografía\n«Trinity Custom», «Sistema Trinity» de diseño); la «Trinidad» del razonamiento de Astraura (Needle · Jev · BitNet · Laya); nombres de\ncomponentes, archivos, tipos, claves de almacenamiento, rutas (`/trinity`, `?tab=trinity`) ni eventos — cambiarlos rompería\nconfiguraciones guardadas de las cuentas. Bitácoras históricas fechadas tampoco se reescriben.\nSi en tus archivos no queda nada que sea el menú, responde NO APLICA.\nEn architecture/ solo cambia el texto vigente (descripciones y guías), no las citas de Maggasukha ni los hallazgos fechados.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave, ni ruta",
+   "ola": "1217c · El menú Trinity pasa a llamarse Menú StarSeed (multimenú general principal) en todos los medios",
+   "depende": [],
+   "depende_de": [],
+   "origen": "seguimiento de alcance parcial",
+   "_cola_origen": "cola-311-puente-verificable.json"
+  }
+ ]
+}
