@@ -406,6 +406,9 @@ def apartar_si_lleva_tiempo(ahora: Optional[float] = None) -> bool:
         True si apartó algo, False si no hizo nada.
     """
     ahora = ahora or time.time()
+    from guardia_config_raiz import en_prueba_sobre_repo_real
+    if en_prueba_sobre_repo_real(ROOT):
+        return False
 
     # 1. Verificar cerrojo de integración
     if _hay_cerrojo_integrar():

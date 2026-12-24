@@ -372,11 +372,9 @@ class IntegracionRenderPreviz(unittest.TestCase):
             original_remoto = RP.RR.remoto
 
             def remoto_mock(nodo, orden, timeout=5):
-                if orden == "echo test":
-                    if nodo == "maggabox":
-                        return 0, "ok"
-                    return 1, "unreachable"
-                return 0, ""
+                if nodo == "maggabox":
+                    return 0, "ram=3000\nblender=si\n"
+                return 1, "unreachable"
 
             RP.RR.remoto = remoto_mock
             try:

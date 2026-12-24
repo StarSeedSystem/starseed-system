@@ -37,10 +37,27 @@ PROHIBIDAS: Final = [
     "Mac",        # hardware interno no visible al usuario
     "puerta",     # concepto de flujo interno
     "commit",     # proceso de desarrollo interno
-    "orquestador","# enjambre",              # conceptos de infraestructura
+    "orquestador", # concepto de infraestructura
+    "enjambre",    # concepto de infraestructura
     "NotebookLM", # nombre de herramienta no se envía crudo
     "Canal 3",    # rótulo interno no visible al usuario
 ]
+
+# Palabras corrientes del español (y de cualquier guion): solo son jerga si su frase habla de los sistemas.
+CORRIENTES: Final = frozenset({"puerta", "cola", "ola", "frente"})
+_CONTEXTO_TECNICO: Final = re.compile(
+    r"\b(?:401|403|404|429|50[234]|(?:http|error) \d{3}|mac|(?:el|al|del) a1|commit|sha|orquestador|enjambre|notebooklm|canal ?3|encargo|"
+    r"reintent\w*|servidor|nodo|api|token|credencial(?:es)?|acceso denegado)\b", re.I)
+_USO_TECNICO: Final = {
+    "puerta": re.compile(r"\bpuerta (?:de datos|contest\w+|no (?:responde|contesta))\b", re.I),
+    "cola": re.compile(
+        r"\ben cola\b|\bcola de (?:tareas|órdenes|trabajos?|espera|envíos?|mensajes|peticiones|render\w*)\b|"
+        r"\bcola (?:está )?vacía\b|\b(?:retir|quit|sac|sal)\w* de la cola\b(?! del?\b)|\ba la cola\b(?! del?\b)|"
+        r"\btareas?\b.*\bcola\b", re.I),
+    "ola": re.compile(r"\bola (?:de (?:tareas|agentes)|#?[a-z]{0,8}\d+)\b|\btareas?\b.*\bola\b", re.I),
+    "frente": re.compile(r"\bfrente (?:de (?:trabajo|tareas)|#?[a-z]{0,8}\d+)\b|\btareas?\b.*\bfrente\b", re.I),
+}
+_CORTE_FRASES: Final = re.compile(r"(\n+|(?<=[.!?…;])[ \t]+)")
 
 # ─── Filtro de salida ────────────────────────────────────────────────────
 
@@ -56,14 +73,32 @@ def filtrar_nombre(texto: str) -> str:
     return t
 
 
+def _corrientes_tecnicas(frase: str) -> set[str]:
+    """PURA. Palabras corrientes que en esta frase son jerga («la puerta contestó 401», no «la puerta de madera»)."""
+    presentes = CORRIENTES & set(re.findall(r"[a-záéíóúñ]+", frase.lower()))
+    if presentes and _CONTEXTO_TECNICO.search(frase):
+        return set(presentes)
+    return {p for p in presentes if _USO_TECNICO[p].search(frase)}
+
+
+def hay_corriente_tecnica(texto: str) -> bool:
+    """PURA. True si alguna frase usa una palabra corriente como jerga de los sistemas."""
+    return any(_corrientes_tecnicas(f) for f in _CORTE_FRASES.split(str(texto or "")))
+
+
 def quitar_prohibidas(texto: str) -> str:
-    """Quita la jerga prohibida del texto (CAN1130E §6.6) y normaliza espacios."""
+    """Quita la jerga prohibida (CAN1130E §6.6) y normaliza espacios. Conserva los saltos de línea y las palabras
+    corrientes que no hablan de los sistemas."""
     t = str(texto or "")
-    for p in PROHIBIDAS:
-        t = re.sub(r"\b" + re.escape(p) + r"\b", "", t, flags=re.IGNORECASE)
-    # Normaliza espacios múltiples y al principio/final
-    t = " ".join(t.split())
-    return t
+    trozos = _CORTE_FRASES.split(t)
+    for i, frase in enumerate(trozos):
+        # Las corrientes se deciden con la frase entera, antes de quitarle el contexto.
+        for p in [x for x in PROHIBIDAS if x not in CORRIENTES] + sorted(_corrientes_tecnicas(frase)):
+            frase = re.sub(r"\b" + re.escape(p) + r"\b", "", frase, flags=re.IGNORECASE)
+        trozos[i] = frase
+    # Normaliza los espacios de cada línea, sin unir las líneas
+    t = "\n".join(" ".join(linea.split()) for linea in "".join(trozos).split("\n"))
+    return re.sub(r"\n{3,}", "\n\n", t).strip()
 
 
 def para_telegram(texto: str) -> str:

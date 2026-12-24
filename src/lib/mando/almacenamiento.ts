@@ -183,7 +183,8 @@ function rutaVisible(absoluta: string): string {
 /**
  * Lista de candidatos regenerables (lista blanca: las ÚNICAS rutas limpiables).
  * `.gitnexus` se marca `seguro: false`: se copia desde la nube y borrarlo a
- * ciegas dejaría al grafo de código sin índice en esta máquina.
+ * ciegas dejaría al grafo de código sin índice en esta máquina. `playwright`
+ * también: es el navegador con el que renderizan Lemo-Opuscar y otros.
  */
 function candidatosRegenerables(raiz: string): Array<Omit<Regenerable, "mb">> {
     const casa = os.homedir();
@@ -191,7 +192,7 @@ function candidatosRegenerables(raiz: string): Array<Omit<Regenerable, "mb">> {
         { id: "next-cache", ruta: path.join(raiz, ".next", "cache"), descripcion: "Caché de builds de Next.js (se regenera en la próxima build)", seguro: true },
         { id: "node-cache", ruta: path.join(raiz, "node_modules", ".cache"), descripcion: "Caché de herramientas de node_modules", seguro: true },
         { id: "gitnexus", ruta: path.join(raiz, ".gitnexus"), descripcion: "Índice del grafo de código (se copia desde la nube; borrar solo a propósito)", seguro: false },
-        { id: "playwright", ruta: path.join(casa, "Library", "Caches", "ms-playwright"), descripcion: "Navegadores de pruebas Playwright (se re-descargan al correr tests)", seguro: true },
+        { id: "playwright", ruta: path.join(casa, "Library", "Caches", "ms-playwright"), descripcion: "Navegadores de Playwright (los usan Lemo-Opuscar y otros renders: sin ellos se paran; borrar solo a mano)", seguro: false },
         { id: "npm-cache", ruta: path.join(casa, ".npm", "_cacache"), descripcion: "Caché de paquetes npm", seguro: true },
         { id: "drivefs-logs", ruta: path.join(casa, "Library", "Application Support", "Google", "DriveFS", "Logs"), descripcion: "Registros de Google Drive para escritorio", seguro: true },
     ];

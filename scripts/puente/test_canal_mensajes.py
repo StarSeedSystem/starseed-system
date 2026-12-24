@@ -14,6 +14,7 @@ Mando con destino «tecnico»; al chat de diseño solo llega, una vez, el aviso
 import os
 import re
 import sys
+import threading
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -526,6 +527,69 @@ class TestIntegracion:
         assert cliente.total() == 3
         assert len(cliente.textos(CHAT_DISENO)) == 3
         assert cliente.textos(CHAT_MANDO) == []
+
+
+class TestDefectos1224:
+    """Caducidad real, reintento tras fallo, un solo envío entre procesos, HTML entero y palabras corrientes."""
+
+    def test_el_techo_y_las_huellas_de_ayer_caducan_al_enviar(self, cliente):
+        _guardar_estado(EstadoCanal(hash_enviados={_hash_texto("igual"): time.time() - 25 * 3600},
+                                    no_solicitados_hoy=MAX_NO_SOLICITADOS_DIA, fecha_actual="2026-01-01"))
+        assert enviar(Tarjeta("igual")) is not None
+        estado = _leer_estado()
+        assert estado.no_solicitados_hoy == 1 and estado.fecha_actual == time.strftime("%Y-%m-%d")
+
+    @pytest.mark.parametrize("lanza", [False, True])
+    def test_un_fallo_de_telegram_no_deja_huella_ni_gasta_techo(self, monkeypatch, cliente, lanza):
+        def falla(*a, **k):
+            if lanza:
+                raise RuntimeError("sin red")
+            return {"ok": False}
+
+        monkeypatch.setattr(CM, "tg", falla)
+        if lanza:
+            with pytest.raises(RuntimeError):
+                enviar(Tarjeta("boceto"))
+        else:
+            assert enviar(Tarjeta("boceto")) is None
+        assert _leer_estado().hash_enviados == {} and _leer_estado().no_solicitados_hoy == 0
+        monkeypatch.setattr(CM, "tg", cliente)
+        assert enviar(Tarjeta("boceto")) is not None
+
+    def test_envios_simultaneos_salen_una_sola_vez(self, monkeypatch, tmp_path):
+        registro = tmp_path / "envios"
+
+        def lento(*a, **k):
+            time.sleep(0.2)
+            with open(registro, "a") as f:
+                f.write("x")
+            return {"ok": True, "result": {"message_id": 1}}
+
+        monkeypatch.setattr(CM, "tg", lento)
+        # Cada `enviar` abre su propio candado: entre hilos se excluyen igual que entre procesos.
+        hilos = [threading.Thread(target=enviar, args=(Tarjeta("a la vez"),)) for _ in range(4)]
+        for h in hilos:
+            h.start()
+        for h in hilos:
+            h.join()
+        assert registro.read_text() == "x"
+
+    @pytest.mark.parametrize("largo", range(500, 620, 3))
+    def test_el_corte_deja_html_valido(self, largo):
+        for relleno in ("x", "& ", "**negrita** ", "<x> "):
+            t = caso_nuevo(3, "Paz", (relleno * largo)[:largo], "Guion", "y & " * 60).texto
+            assert len(t) <= LIMITE_TEXTO
+            assert t.count("<b>") == t.count("</b>")
+            assert not re.search(r"<(?!/?b>)|&(?!(?:amp|lt|gt|quot|#x27);)", t)
+        for t in (CT.tarjeta_tecnica("Aviso", "&" * largo).texto,):
+            assert len(t) <= LIMITE_TEXTO and not re.search(r"&(?!amp;)", t)
+
+    def test_una_palabra_corriente_no_desvia_el_guion(self, cliente):
+        texto = "La puerta de madera se abre"
+        assert not _es_tecnico(texto) and CT.destino_de(texto) == "diseno"
+        assert CT.destino_de("Estamos tomando planos en colaboración") == "diseno"
+        assert enviar(Tarjeta(texto)) is not None
+        assert cliente.textos(CHAT_DISENO) == [texto]
 
 
 if __name__ == "__main__":
