@@ -259,7 +259,7 @@ describe("cuadros: uno cada vez, nunca en cola", () => {
                 return base(c, a);
             };
             d.esperar = (ms) => {
-                esperas.push(ms);
+                if (ms <= 200) esperas.push(ms); // los demás son del sondeo de la proyección, no de los cuadros
                 return pausa(1);
             };
             await origen.ejecutar("pantalla-iniciar", {}, ctx());
