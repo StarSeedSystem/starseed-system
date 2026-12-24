@@ -5,12 +5,13 @@ import { createHash } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 interface Fila { id: string; brain_id: string; name: string; content: string; updated_at: string }
-const m = vi.hoisted(() => ({ filas: [] as unknown[], falla: false, reloj: 0, sinCifrar: 0, cerebro: {} as object | null, neurona: {} as object, ajustes: vi.fn(), permiso: vi.fn(), nombre: vi.fn() }));
+const m = vi.hoisted(() => ({ filas: [] as unknown[], nodos: [] as unknown[], falla: false, reloj: 0, sinCifrar: 0, cerebro: {} as object | null, neurona: {} as object, ajustes: vi.fn(), permiso: vi.fn(), nombre: vi.fn() }));
 const filas = () => m.filas as Fila[];
 const ahora = () => `2026-12-24T00:00:${String(++m.reloj).padStart(2, "0")}Z`;
 
 vi.mock("@/utils/supabase/client", () => ({
   createClient: () => ({
+    rpc: async (f: string) => ({ data: f === "starseed_mis_nodos" ? m.nodos : { prueba: true }, error: null }),
     auth: { getSession: async () => ({ data: { session: { access_token: "s" } } }), onAuthStateChange: () => ({}) },
     from: () => {
       let ve = () => filas();
@@ -33,7 +34,8 @@ vi.mock("@/lib/cerebro/memory-files", () => ({
 }));
 vi.mock("@/lib/neurons/neurons", () => ({ listNeurons: async () => [m.neurona], settingsFor: () => ({ role: "ambos", casaos: { url: "http://casa", token: "no-debe-salir" } }), setNeuronSettings: m.ajustes, setPermission: m.permiso, setNeuronName: m.nombre }));
 
-import { alojar, dejar, hacerPublico, sincronizar, sinSecretos, sobrantes, traerDelServidor } from "../alojar";
+import { alojar, dejar, hacerPublico, leerVersion, recuperarVersion, sincronizar, sinSecretos, sobrantes, soltarAntesDeBorrar, traerDelServidor, versionesAnteriores } from "../alojar";
+import { ALGORITMO, MARCA_TEXTO, crearLlave, esCifrado } from "@/lib/cifrado/nucleo.mjs";
 import type { NodoStarseed } from "../cuenta";
 import { claveLugar, leerLugares, ultimaDe, type Lugar } from "../lugares";
 import type { Brain } from "@/lib/brains/brains";
@@ -51,7 +53,7 @@ const lugar = (): Lugar => leerLugares()[claveLugar("cerebro", "c1")];
 
 beforeEach(() => {
   localStorage.clear(); disco.clear(); recursos = []; pedidos = []; caido = null;
-  Object.assign(m, { filas: [], falla: false, sinCifrar: 0, cerebro: CEREBRO, neurona: { id: "n1", name: "Portátil", kind: "laptop", permissions: { compute: true, agent: true, senses: false } } });
+  Object.assign(m, { nodos: [NODO], filas: [], falla: false, sinCifrar: 0, cerebro: CEREBRO, neurona: { id: "n1", name: "Portátil", kind: "laptop", permissions: { compute: true, agent: true, senses: false } } });
   m.ajustes.mockReset(); m.permiso.mockReset(); m.nombre.mockReset();
   vi.stubGlobal("Blob", BlobDeNode); // el de jsdom no sabe leerse
   vi.stubGlobal("fetch", vi.fn(async (u: string, init: RequestInit = {}) => {
@@ -168,6 +170,78 @@ describe("cerebro en un servidor", () => {
     await dejar(NODO, SUJETO, false);
     expect(disco.has("cerebros/c1/publico.md")).toBe(false);
     expect(enNodo("a")).toBe("hola");
+    expect(lugar()).toBeUndefined();
+  });
+
+  it("lo que se borra o se renombra deja de verse en el enlace, y sin cambios no se vuelve a subir", async () => {
+    poner("a", "hola"); poner("b", "privado");
+    await alojar(NODO, SUJETO, "principal");
+    await hacerPublico(NODO, CEREBRO, true);
+    m.filas = filas().filter((f) => f.id !== "b");
+    await sincronizar(NODO, SUJETO, lugar());
+    expect(disco.get("cerebros/c1/publico.md")).toMatchObject({ enlace: "abc" });
+    expect(disco.get("cerebros/c1/publico.md")!.texto).not.toContain("privado");
+    Object.assign(filas()[0], { name: "nuevo.md", updated_at: ahora() });
+    await sincronizar(NODO, SUJETO, lugar());
+    expect(disco.get("cerebros/c1/publico.md")!.texto).toContain("## nuevo.md");
+    pedidos = [];
+    await sincronizar(NODO, SUJETO, lugar());
+    expect(pedidos.filter((p) => !p.startsWith("GET"))).toEqual([]);
+  });
+
+  it("al cifrar el cerebro, el enlace abierto se cierra", async () => {
+    poner("a", "hola");
+    await alojar(NODO, SUJETO, "respaldo");
+    await hacerPublico(NODO, CEREBRO, true);
+    const { llave, sobres } = await crearLlave("una frase larga de prueba");
+    const cifrada = `${MARCA_TEXTO}\n${JSON.stringify({ llave, alg: ALGORITMO, iv: "AAAA", sobres })}\nAAAA\n`;
+    expect(esCifrado(cifrada)).toBe(true);
+    poner("a", cifrada);
+    expect(await sincronizar(NODO, SUJETO, lugar())).toContain("El enlace de lectura se cerró");
+    expect(disco.has("cerebros/c1/publico.md")).toBe(false);
+    expect(lugar()).toEqual({ nodoId: "a1", papel: "respaldo" });
+    await expect(hacerPublico(NODO, CEREBRO, true)).rejects.toThrow("cifradas");
+  });
+
+  it("recupera una versión anterior y la de ahora pasa a las anteriores", async () => {
+    poner("a", "primera");
+    await alojar(NODO, SUJETO, "respaldo");
+    poner("a", "segunda");
+    await sincronizar(NODO, SUJETO, lugar());
+    poner("a", "tercera, sin subir");
+    const [v] = await versionesAnteriores(NODO, "c1");
+    expect(v).toMatchObject({ memoriaId: "a", nombre: "a.md" });
+    expect(await leerVersion(NODO, "c1", v)).toBe("primera");
+    await recuperarVersion(NODO, CEREBRO, v);
+    expect([filas()[0].content, enNodo("a")]).toEqual(["primera", "primera"]);
+    expect(await Promise.all((await versionesAnteriores(NODO, "c1")).map((x) => leerVersion(NODO, "c1", x)))).toContain("tercera, sin subir");
+  });
+
+  it("recupera también la versión anterior de una memoria borrada, y no toca la que está en otro cerebro", async () => {
+    poner("a", "primera");
+    await alojar(NODO, SUJETO, "principal");
+    poner("a", "segunda");
+    await sincronizar(NODO, SUJETO, lugar());
+    const [v] = await versionesAnteriores(NODO, "c1");
+    filas()[0].brain_id = "c2";
+    await expect(recuperarVersion(NODO, CEREBRO, v)).rejects.toThrow("otro cerebro");
+    m.filas = [];
+    await recuperarVersion(NODO, CEREBRO, v);
+    expect(filas()).toMatchObject([{ id: "a", name: "a.md", content: "primera", brain_id: "c1" }]);
+  });
+
+  it("antes de borrar un cerebro quita su copia y su enlace; sin servidor, falla y no olvida nada", async () => {
+    await soltarAntesDeBorrar("c1");
+    expect(pedidos).toEqual([]);
+    poner("a", "uno");
+    await alojar(NODO, SUJETO, "principal");
+    await hacerPublico(NODO, CEREBRO, true);
+    m.nodos = [];
+    await expect(soltarAntesDeBorrar("c1")).rejects.toThrow("no está disponible");
+    expect(lugar().publico).toBe(true);
+    m.nodos = [NODO];
+    await soltarAntesDeBorrar("c1");
+    expect(disco.size).toBe(0);
     expect(lugar()).toBeUndefined();
   });
 

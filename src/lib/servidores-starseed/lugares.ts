@@ -54,6 +54,13 @@ export function guardarBases(cerebroId: string, b: Bases | null): void {
   const { [cerebroId]: _antes, ...resto } = objeto<Bases>(BASES);
   safeSet(BASES, JSON.stringify(b ? { ...resto, [cerebroId]: b } : resto));
 }
+/** Qué memorias enseñaba el enlace de lectura la última vez que este aparato lo puso al día. */
+const FIRMAS = "starseed.servidores.enlaces.v1";
+export const firmaDe = (cerebroId: string): string => objeto<string>(FIRMAS)[cerebroId] ?? "";
+export function guardarFirma(cerebroId: string, f: string | null): void {
+  const { [cerebroId]: _antes, ...resto } = objeto<string>(FIRMAS);
+  safeSet(FIRMAS, JSON.stringify(f ? { ...resto, [cerebroId]: f } : resto));
+}
 
 const DIA = 86_400_000;
 /** PURA. El principal se revisa cada dos minutos; el respaldo, una vez al día. Tras un fallo se espera un cuarto de hora. */

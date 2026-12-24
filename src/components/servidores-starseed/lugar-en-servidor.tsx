@@ -3,13 +3,13 @@
 /** Elegir si un cerebro, un nodo o una neurona vive en un servidor StarSeed, tiene allí su respaldo o ninguna de las dos (SEM1224). */
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { CloudDownload, Copy, Link2, Link2Off, Lock, RefreshCw, Trash2 } from "lucide-react";
+import { CloudDownload, Copy, History, Link2, Link2Off, Lock, RefreshCw, Trash2 } from "lucide-react";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { getBrain } from "@/lib/brains/brains";
-import { alojar, dejar, enlacePublico, hacerPublico, quitarSobrantes, restaurarNeurona, sincronizar, sobrantes, traerDelServidor, type Sujeto } from "@/lib/servidores-starseed/alojar";
+import { alojar, dejar, enlacePublico, hacerPublico, leerVersion, quitarSobrantes, recuperarVersion, restaurarNeurona, sincronizar, sobrantes, traerDelServidor, versionesAnteriores, type Sujeto, type Version } from "@/lib/servidores-starseed/alojar";
 import { nodoAutorizado, useCuentaStarseed, type NodoStarseed, type TarifaNodo } from "@/lib/servidores-starseed/cuenta";
 import { NO_DISPONIBLE } from "@/lib/servidores-starseed/interruptores";
-import { claveLugar, ultimaDe, useLugares, type Papel } from "@/lib/servidores-starseed/lugares";
+import { claveLugar, ultimaDe, useLugares, type Lugar, type Papel } from "@/lib/servidores-starseed/lugares";
 import { costeHora } from "@/lib/servidores-starseed/nodo";
 import { HORAS_MES, enSemillasFino } from "@/lib/servidores-starseed/tarifas";
 import { cn } from "@/lib/utils";
@@ -106,8 +106,9 @@ export function LugarEnServidor({ sujeto, publico = false, cifrado = false }: { 
               {tipo === "neurona" && <RestaurarNeurona nodo={nodo} id={id} nombre={nombre} />}
             </div>
           )}
-          {nodo && tipo === "cerebro" && <Sobrantes nodo={nodo} id={id} vuelta={u?.t ?? 0} />}
-          {nodo && publico && <EnlaceLectura nodo={nodo} id={id} abierto={!!lugar.publico} cifrado={cifrado} />}
+          {nodo && tipo === "cerebro" && <Sobrantes nodo={nodo} id={id} lugar={lugar} vuelta={u?.t ?? 0} />}
+          {nodo && tipo === "cerebro" && <Versiones nodo={nodo} id={id} vuelta={u?.t ?? 0} />}
+          {nodo && (publico || lugar.publico) && <EnlaceLectura nodo={nodo} id={id} lugar={lugar} cifrado={cifrado} />}
         </div>
       )}
     </div>
@@ -117,7 +118,7 @@ export function LugarEnServidor({ sujeto, publico = false, cifrado = false }: { 
 const Enlace = ({ href, children }: { href: string; children: string }) => <Link href={href} className="cursor-pointer font-medium text-foreground underline underline-offset-2 hover:text-primary">{children}</Link>;
 
 /** Memorias borradas o movidas aquí que siguen en el servidor: se decide a mano. */
-function Sobrantes({ nodo, id, vuelta }: { nodo: NodoStarseed; id: string; vuelta: number }) {
+function Sobrantes({ nodo, id, lugar, vuelta }: { nodo: NodoStarseed; id: string; lugar: Lugar; vuelta: number }) {
   const [ids, setIds] = useState<string[]>([]);
   const { ocupado, error, hacer } = useAccion();
   const confirmar = useConfirm();
@@ -125,15 +126,16 @@ function Sobrantes({ nodo, id, vuelta }: { nodo: NodoStarseed; id: string; vuelt
   const mirar = useCallback(() => sobrantes({ url } as NodoStarseed, id).then(setIds, () => undefined), [url, id]);
   useEffect(() => { void mirar(); }, [mirar, vuelta]);
   if (!ids.length) return <MensajeError>{error}</MensajeError>;
+  const alDia = async () => { await sincronizar(nodo, { tipo: "cerebro", id }, lugar); await mirar(); };
   const traer = () => hacer(async () => {
     const c = await getBrain(id);
     if (!c) throw new Error("No se pudo leer el cerebro.");
     await traerDelServidor(nodo, c, ids);
-    await mirar();
+    await alDia();
   });
   const quitar = async () => {
     if (!(await confirmar({ title: "Quitar del servidor", description: `Se borran del servidor ${ids.length} que ya no están en este cerebro. No se pueden recuperar después.`, confirmText: "Quitar", destructive: true }))) return;
-    await hacer(async () => { await quitarSobrantes(nodo, id, ids); await mirar(); });
+    await hacer(async () => { await quitarSobrantes(nodo, id, ids); await alDia(); });
   };
   return (
     <div className="space-y-2 rounded-xl border border-amber-400/30 bg-amber-500/10 p-3">
@@ -147,14 +149,64 @@ function Sobrantes({ nodo, id, vuelta }: { nodo: NodoStarseed; id: string; vuelt
   );
 }
 
-function EnlaceLectura({ nodo, id, abierto, cifrado }: { nodo: NodoStarseed; id: string; abierto: boolean; cifrado: boolean }) {
+/** Lo que el servidor guardó antes de cada cambio, para verlo y volver a ponerlo. */
+function Versiones({ nodo, id, vuelta }: { nodo: NodoStarseed; id: string; vuelta: number }) {
+  const [abiertas, setAbiertas] = useState(false);
+  const [lista, setLista] = useState<Version[] | null>(null);
+  const [vista, setVista] = useState<{ ruta: string; texto: string } | null>(null);
+  const [hecho, setHecho] = useState("");
+  const { ocupado, error, hacer } = useAccion();
+  const [fallo, setFallo] = useState("");
+  const confirmar = useConfirm();
+  const { url } = nodo;
+  useEffect(() => {
+    if (!abiertas) return;
+    let vivo = true;
+    versionesAnteriores({ url } as NodoStarseed, id).then((l) => { if (vivo) { setLista(l); setFallo(""); } }, (e) => { if (vivo) setFallo(e instanceof Error ? e.message : "No se pudieron leer."); });
+    return () => { vivo = false; };
+  }, [abiertas, url, id, vuelta]);
+  const ver = (v: Version) => vista?.ruta === v.ruta ? setVista(null) : void hacer(async () => setVista({ ruta: v.ruta, texto: await leerVersion(nodo, id, v) }));
+  const recuperar = async (v: Version) => {
+    if (!(await confirmar({ title: `Recuperar «${v.nombre}»`, description: "Esta versión sustituye a la de ahora en tu cerebro. La de ahora queda aquí, entre las anteriores.", confirmText: "Recuperar" }))) return;
+    setHecho("");
+    if (await hacer(async () => {
+      const c = await getBrain(id);
+      if (!c) throw new Error("No se pudo leer el cerebro.");
+      await recuperarVersion(nodo, c, v);
+    })) { setVista(null); setHecho(`«${v.nombre}» recuperada.`); }
+  };
+  return (
+    <div className="space-y-2">
+      <Boton aria-expanded={abiertas} onClick={() => setAbiertas(!abiertas)}><History className="size-4" aria-hidden /> Versiones anteriores</Boton>
+      <p role="status" className="text-sm text-muted-foreground empty:hidden">{hecho}</p>
+      {abiertas && (lista?.length ? (
+        <ul className="divide-y divide-border/50 rounded-xl border border-border/60">
+          {lista.map((v) => (
+            <li key={v.ruta} className="space-y-2 p-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="min-w-0 flex-1 basis-40 text-sm"><span className="block truncate font-medium text-foreground">{v.nombre}</span><time dateTime={new Date(v.guardada).toISOString()} className="tabular-nums text-muted-foreground">{fecha.format(v.guardada)}</time></p>
+                <Boton disabled={ocupado} aria-expanded={vista?.ruta === v.ruta} aria-label={`${vista?.ruta === v.ruta ? "Ocultar" : "Ver"} ${v.nombre} del ${fecha.format(v.guardada)}`} onClick={() => ver(v)}>{vista?.ruta === v.ruta ? "Ocultar" : "Ver"}</Boton>
+                <Boton disabled={ocupado} aria-label={`Recuperar ${v.nombre} del ${fecha.format(v.guardada)}`} onClick={() => void recuperar(v)}>Recuperar</Boton>
+              </div>
+              {vista?.ruta === v.ruta && <pre tabIndex={0} className="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-background/60 p-3 text-xs text-foreground">{vista.texto || "(vacía)"}</pre>}
+            </li>
+          ))}
+        </ul>
+      ) : !fallo && <p className="text-sm text-muted-foreground">{lista ? "Aún no hay ninguna. Cuando una memoria cambia, la versión de antes se guarda aquí; como mucho, tres por memoria." : "Leyendo…"}</p>)}
+      <MensajeError>{error || (abiertas ? fallo : "")}</MensajeError>
+    </div>
+  );
+}
+
+function EnlaceLectura({ nodo, id, lugar, cifrado }: { nodo: NodoStarseed; id: string; lugar: Lugar; cifrado: boolean }) {
+  const abierto = !!lugar.publico;
   const [enlace, setEnlace] = useState("");
   const [copiado, setCopiado] = useState(false);
   const { ocupado, error, hacer } = useAccion();
   const confirmar = useConfirm();
-  if (cifrado) return <p className="flex items-start gap-2 text-sm text-muted-foreground"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden /> Con el cerebro cifrado no hay enlace de lectura.</p>;
+  if (cifrado && !abierto) return <p className="flex items-start gap-2 text-sm text-muted-foreground"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden /> Con el cerebro cifrado no hay enlace de lectura.</p>;
   const cambiar = async (si: boolean) => {
-    if (si && !(await confirmar({ title: "Abrir un enlace de lectura", description: "Cualquiera que tenga el enlace podrá leer todas las memorias de este cerebro, también las que añadas después.", confirmText: "Abrir el enlace" }))) return;
+    if (si && !(await confirmar({ title: "Abrir un enlace de lectura", description: `Cualquiera que tenga el enlace podrá leer todas las memorias de este cerebro, también las que añadas después. ${lugar.papel === "respaldo" ? "Con el respaldo, lo que cambies o borres llega al enlace una vez al día, o al pulsar «Sincronizar ahora»." : "Lo que cambies o borres llega al enlace cada dos minutos, con StarSeed OS abierto."}`, confirmText: "Abrir el enlace" }))) return;
     await hacer(async () => {
       const c = await getBrain(id);
       if (!c) throw new Error("No se pudo leer el cerebro.");

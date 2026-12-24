@@ -487,10 +487,12 @@ export async function deleteBrain(id: string): Promise<boolean> {
   try {
     const owner = await uid();
     if (!owner) return false;
+    // A demanda: ese módulo importa este.
+    await (await import("@/lib/servidores-starseed/alojar")).soltarAntesDeBorrar(id);
     const sb = createClient();
     await sb.from("brain_selections").delete().eq("owner", owner).eq("brain_id", id);
-    await sb.from("brains").delete().eq("owner", owner).eq("id", id);
-    return true;
+    const { error } = await sb.from("brains").delete().eq("owner", owner).eq("id", id);
+    return !error;
   } catch {
     return false;
   }
