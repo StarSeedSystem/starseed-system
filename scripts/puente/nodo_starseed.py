@@ -104,7 +104,7 @@ def alta():
 
 
 def quitar():
-    rc, salida = on.ssh("sudo bash /opt/starseed/nodo/nodo-starseed/deploy/instalar.sh quitar", timeout=180)
+    rc, salida = on.ssh("sudo bash /opt/starseed/nodo-starseed/nodo-starseed/deploy/instalar.sh quitar", timeout=180)
     return {"ok": rc == 0, "registro": salida.strip().splitlines()[-3:]}
 
 

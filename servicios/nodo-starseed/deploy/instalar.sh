@@ -6,7 +6,8 @@
 set -euo pipefail
 
 BASE=/var/lib/starseed/nodo-starseed
-DEST=/opt/starseed/nodo
+# Carpeta propia: /opt/starseed/nodo es del medio A1 y preparar-a1.sh la sustituye entera.
+DEST=/opt/starseed/nodo-starseed
 ENVF=/etc/starseed/nodo-starseed.env
 U=starseed-nodo
 MONTAJE='var-lib-starseed-nodo\x2dstarseed-disco.mount'
