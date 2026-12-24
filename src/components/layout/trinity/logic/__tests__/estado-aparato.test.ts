@@ -43,13 +43,22 @@ describe("red", () => {
 
   it("lee conexión, tipo y ahorro de datos; sin datos supone en línea", () => {
     expect(redDesdeNavegador({ onLine: false })).toEqual({ enLinea: false, tipo: null, ahorroDatos: false });
-    expect(redDesdeNavegador({ onLine: true, connection: { effectiveType: "3g", saveData: true } })).toEqual({
+    expect(redDesdeNavegador({ onLine: true, connection: { type: "cellular", effectiveType: "3g", saveData: true } })).toEqual({
       enLinea: true,
       tipo: "3G",
       ahorroDatos: true,
     });
     expect(redDesdeNavegador(undefined).enLinea).toBe(true);
     expect(redDesdeNavegador({}).enLinea).toBe(true);
+  });
+
+  it("VPN1224D · una Wi‑Fi rápida no se llama «4G», y sin tipo de red no se adivina", () => {
+    const tipo = (connection: { type?: string; effectiveType?: string }) => redDesdeNavegador({ connection }).tipo;
+    expect(tipo({ type: "wifi", effectiveType: "4g" })).toBe("Wi‑Fi");
+    expect(tipo({ type: "ethernet", effectiveType: "4g" })).toBe("Cable");
+    expect(tipo({ type: "cellular", effectiveType: "4g" })).toBe("4G");
+    expect(tipo({ type: "cellular" })).toBe("Datos");
+    expect(tipo({ effectiveType: "4g" })).toBeNull();
   });
 });
 
