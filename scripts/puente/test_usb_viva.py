@@ -169,9 +169,42 @@ class EnDisco(unittest.TestCase):
             U.trabajo_modelos(self.ctx)
         self.assertEqual(os.listdir(os.path.join(self.tmp, "Modelos-de-IA")), ["b"])
 
+    def test_drive_no_recorre_lo_que_se_vuelve_a_generar(self):
+        arbol = {"root": [("P", "p")], "p": [("node_modules", "n"), ("src", "s")], "s": [], "n": []}
+        vistas = []
+
+        class Falso:
+            def __init__(self, cuenta):
+                pass
+
+            def hijos(self, carpeta):
+                vistas.append(carpeta)
+                return [{"id": i, "name": n, "mimeType": U.CARPETA_DRIVE} for n, i in arbol[carpeta]]
+        self.ctx.cfg = dict(self.ctx.cfg, drive=[{"cuenta": "x", "ruta": "P"}])
+        with mock.patch.object(U, "Drive", Falso):
+            U.trabajo_drive(self.ctx)
+        self.assertEqual(vistas, ["root", "p", "s"])
+
     def test_drive_encuentra_carpetas_con_acentos_en_dos_piezas(self):
         self.assertTrue(U.mismo_nombre("Fundacio\u0301n", "Fundaci\u00f3n "))
         self.assertFalse(U.mismo_nombre("Fundacion", "Fundaci\u00f3n"))
+
+    def test_una_usb_cerrada_se_abre_con_el_llavero_sin_ensenar_la_contrasena(self):
+        import plistlib
+        vistos = []
+
+        def ejecutar(argv, **k):
+            vistos.append((argv, k.get("input")))
+            return subprocess.CompletedProcess(argv, 0, plistlib.dumps({"Locked": cerrada}), b"")
+        vol = {"viva": {"uuid": "U", "nombre": "Viva", "cifrado": True}, "kit": {"uuid": "K", "nombre": "Kit"}}
+        cerrada = False
+        self.assertFalse(U.abrir_cerrados(vol, {}, lambda: self.fail("no hace falta la contraseña"), ejecutar))
+        cerrada = True
+        self.assertFalse(U.abrir_cerrados(vol, {"viva": "/x"}, lambda: "secreta", lambda *a, **k: self.fail("ya está abierta")))
+        self.assertFalse(U.abrir_cerrados(vol, {}, lambda: "", ejecutar))
+        self.assertTrue(U.abrir_cerrados(vol, {}, lambda: "secreta", ejecutar))
+        self.assertEqual(vistos[-1][1], b"secreta")
+        self.assertNotIn("secreta", " ".join(sum((a for a, _ in vistos), [])))
 
     def test_la_direccion_de_la_base_va_por_partes(self):
         e = U.entorno_pg("postgresql://ana.x:cl%40ve@" + "servidor.ejemplo:6543/postgres")
@@ -265,6 +298,17 @@ class Vinculos(unittest.TestCase):
         self.assertIn("por revisar: base", f["rol"])
         self.assertIn("desde", R.ficha_usb_viva(dict(estado, conectada=False), AHORA))
         self.assertIsNone(R.ficha_usb_viva({}, AHORA))
+
+    def test_la_lista_dice_que_hay_y_cuanto_ocupa_sin_lo_oculto(self):
+        with tempfile.TemporaryDirectory() as d:
+            for ruta, texto in (("1-X/a.txt", "abc"), ("1-X/sub/b.txt", "de"), ("1-X/.DS_Store", "z"), ("1-X/.env", "s"), (".starseed/estado.json", "{}"), ("LEEME.txt", "l")):
+                os.makedirs(os.path.dirname(os.path.join(d, ruta)), exist_ok=True)
+                with open(os.path.join(d, ruta), "w") as f:
+                    f.write(texto)
+            lista, uso = U.listar({"viva": d}, AHORA)
+        self.assertEqual(sorted(lista["carpetas"]), ["viva", "viva/1-X", "viva/1-X/sub"])
+        self.assertEqual([f[0] for f in lista["carpetas"]["viva/1-X"]["f"]], [".env", "a.txt"])
+        self.assertEqual(uso, {"viva/1-X": {"bytes": 6, "archivos": 3}})
 
     def test_el_servicio_arranca_al_conectar_un_disco(self):
         with open(os.path.join(AQUI, "instalar-servicios.py"), encoding="utf-8") as f:

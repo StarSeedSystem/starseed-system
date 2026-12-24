@@ -44,6 +44,7 @@ HOME = os.path.expanduser("~")
 CONFIG = os.path.join(CODIGO, "config", "usb-viva.json")
 DIR_LOCAL = os.path.join(HOME, ".starseed", "usb-viva")
 ESTADO_LOCAL = os.path.join(DIR_LOCAL, "estado.json")
+INDICE_LOCAL = os.path.join(DIR_LOCAL, "indice.json")
 MANIFIESTO = os.path.join(".starseed", "almacen.json")
 GB = 1024 ** 3
 ORDEN = ("guias", "repos", "codigo", "instaladores", "memoria", "estado", "base", "modelos", "drive", "carpetas", "verificar")
@@ -199,6 +200,51 @@ def uuid_de(ruta: str) -> str:
         return ""
 
 
+def esta_cifrado(ruta: str) -> Optional[bool]:
+    try:
+        r = subprocess.run(["diskutil", "info", "-plist", ruta], capture_output=True, timeout=30)
+        valor = plistlib.loads(r.stdout).get("FileVault")
+        return valor if isinstance(valor, bool) else None
+    except (OSError, ValueError, subprocess.SubprocessError, plistlib.InvalidFileException):
+        return None
+
+
+def listar(rutas: Dict[str, str], ahora: float) -> Tuple[Dict[str, Any], Dict[str, Dict[str, int]]]:
+    """El árbol de la USB (para verlo y buscar en él aunque no esté conectada) y cuánto ocupa cada carpeta principal.
+
+    Solo nombres, tamaños y fechas, y se queda en la Mac. Lo lee `src/lib/usb-viva/servidor.ts`."""
+    carpetas: Dict[str, Any] = {}
+    uso: Dict[str, Dict[str, int]] = {}
+    for clave, raiz in rutas.items():
+        for base, dirs, archivos in os.walk(raiz):
+            dirs[:] = sorted(d for d in dirs if not d.startswith(".") and not os.path.islink(os.path.join(base, d)))
+            rel = os.path.relpath(base, raiz)
+            ruta = clave if rel == "." else clave + "/" + rel
+            fichas = []
+            for n in sorted(archivos):
+                if n.startswith(".") and not es_secreto(n):
+                    continue
+                try:
+                    s = os.lstat(os.path.join(base, n))
+                except OSError:
+                    continue
+                fichas.append([n, s.st_size, int(s.st_mtime)])
+            carpetas[ruta] = {"d": list(dirs), "f": fichas}
+            if rel != ".":
+                u = uso.setdefault("/".join(ruta.split("/")[:2]), {"bytes": 0, "archivos": 0})
+                u["bytes"] += sum(f[1] for f in fichas)
+                u["archivos"] += len(fichas)
+    return {"t": int(ahora), "carpetas": carpetas}, uso
+
+
+def guardar_lista(rutas: Dict[str, str], estado: Dict[str, Any]) -> None:
+    lista, uso = listar(rutas, time.time())
+    if not all(os.path.ismount(r) for r in rutas.values()):
+        return  # se desenchufó a mitad: vale la lista anterior
+    escribir(INDICE_LOCAL, json.dumps(lista, ensure_ascii=False, separators=(",", ":")))
+    estado["uso"] = uso
+
+
 def localizar(volumenes: Dict[str, Dict[str, Any]], raiz: str = "/Volumes", uuid_fn: Callable[[str], str] = uuid_de,
               montado: Callable[[str], bool] = os.path.ismount) -> Dict[str, str]:
     """{clave: ruta} de los volúmenes de la USB que están montados, por identificador."""
@@ -215,6 +261,44 @@ def localizar(volumenes: Dict[str, Dict[str, Any]], raiz: str = "/Volumes", uuid
             if ident and ident == str(v.get("uuid")).upper():
                 salida[clave] = ruta
     return salida
+
+
+def clave_del_llavero() -> str:
+    """La contraseña de la bóveda, que puso Maggasukha. Solo está en el llavero: nunca en la memoria, el repo ni un registro."""
+    r = subprocess.run(["security", "find-generic-password", "-w", "-s", "starseed-respaldo-claves"],
+                       capture_output=True, text=True, timeout=30)
+    return r.stdout.rstrip("\n")
+
+
+def abrir_cerrados(volumenes: Dict[str, Dict[str, Any]], rutas: Dict[str, str], clave_fn: Callable[[], str] = clave_del_llavero,
+                   ejecutar: Callable[..., Any] = subprocess.run) -> bool:
+    """Abre con el llavero los volúmenes cifrados que están conectados y cerrados. True si abrió alguno."""
+    abiertos = False
+    for clave, v in volumenes.items():
+        if clave in rutas or not v.get("cifrado"):
+            continue
+        try:
+            r = ejecutar(["diskutil", "info", "-plist", str(v["uuid"])], capture_output=True, timeout=30)
+            if not plistlib.loads(r.stdout).get("Locked"):
+                continue
+            secreto = clave_fn()
+            if not secreto:
+                print("usb-viva: %s está cerrada y el llavero no da la contraseña" % v["nombre"])
+                continue
+            # La contraseña va por la entrada estándar: como argumento se vería en la lista de procesos.
+            r = ejecutar(["diskutil", "apfs", "unlockVolume", str(v["uuid"]), "-user", "disk", "-stdinpassphrase"],
+                         input=secreto.encode(), capture_output=True, timeout=120)
+            abiertos = abiertos or r.returncode == 0
+            print("usb-viva: %s %s" % (v["nombre"], "abierta con el llavero" if r.returncode == 0 else "no se abre con la contraseña del llavero"))
+        except (OSError, ValueError, subprocess.SubprocessError, plistlib.InvalidFileException):
+            continue
+    return abiertos
+
+
+def conectados(volumenes: Dict[str, Dict[str, Any]]) -> Dict[str, str]:
+    """Los volúmenes de la USB listos para usarse; si uno está cerrado, lo abre primero."""
+    rutas = localizar(volumenes)
+    return localizar(volumenes) if abrir_cerrados(volumenes, rutas) else rutas
 
 
 def huella(ruta: str, algoritmo: str = "sha256") -> str:
@@ -288,9 +372,7 @@ class Contexto:
 
     def clave(self) -> str:
         if self._clave is None:
-            r = subprocess.run(["security", "find-generic-password", "-w", "-s", "starseed-respaldo-claves"],
-                               capture_output=True, text=True, timeout=30)
-            self._clave = r.stdout.strip()
+            self._clave = clave_del_llavero()
         if not self._clave:
             raise RuntimeError("no se pudo leer del llavero la contraseña de la bóveda")
         return self._clave
@@ -628,6 +710,8 @@ def trabajo_drive(ctx: Contexto) -> str:
                         quedan = True
                         break
                     if a["mimeType"] == CARPETA_DRIVE:
+                        if a["name"] in REGENERABLE:  # ni se recorre: un node_modules son miles de carpetas
+                            continue
                         pila.append((a["id"], os.path.join(rel, nombre_seguro(a["name"]))))
                         continue
                     exporta = EXPORTAR.get(a["mimeType"])
@@ -635,7 +719,7 @@ def trabajo_drive(ctx: Contexto) -> str:
                         omitidos += 1
                         continue
                     nombre = nombre_seguro(a["name"]) + (exporta[1] if exporta else "")
-                    if nombre in REGENERABLE or any(p in REGENERABLE for p in rel.split(os.sep)):
+                    if nombre in REGENERABLE:
                         continue
                     usados[nombre.lower()] = usados.get(nombre.lower(), 0) + 1
                     if usados[nombre.lower()] > 1:  # Drive deja repetir nombres; un disco no
@@ -822,7 +906,7 @@ def medir(cfg: Dict[str, Any], rutas: Dict[str, str]) -> Dict[str, Any]:
     salida = {}
     for clave, ruta in rutas.items():
         u = shutil.disk_usage(ruta)
-        salida[clave] = {"nombre": cfg["volumenes"][clave]["nombre"], "ruta": ruta, "libre_gb": round(u.free / GB, 1), "total_gb": round(u.total / GB, 1)}
+        salida[clave] = {"nombre": cfg["volumenes"][clave]["nombre"], "ruta": ruta, "libre_gb": round(u.free / GB, 1), "total_gb": round(u.total / GB, 1), "cifrado": esta_cifrado(ruta)}
     return salida
 
 
@@ -935,7 +1019,7 @@ def vincular(correo: str) -> int:
     if not dueno:
         print("usb-viva: no hay ninguna cuenta con ese correo")
         return 1
-    rutas = localizar(cfg["volumenes"])
+    rutas = conectados(cfg["volumenes"])
     if "viva" not in rutas:
         print("usb-viva: no está conectada")
         return 1
@@ -968,7 +1052,7 @@ def pasada(forzados: Optional[List[str]] = None) -> int:
     if cerrojo is None:
         return 0
     estado = leer_json(ESTADO_LOCAL, {}) or {}
-    rutas = localizar(cfg["volumenes"])
+    rutas = conectados(cfg["volumenes"])
     estado["conectada"] = "viva" in rutas and "kit" in rutas
     if not estado["conectada"]:
         if not estado.get("cuenta_sabe_que_falta"):
@@ -1019,6 +1103,8 @@ def pasada(forzados: Optional[List[str]] = None) -> int:
     estado.pop("haciendo", None)
     if estado["conectada"]:
         estado["volumenes"] = medir(cfg, rutas)
+        if lista or not os.path.exists(INDICE_LOCAL):
+            guardar_lista(rutas, estado)
     if lista:
         _con_la_cuenta(cfg, estado)
     if estado["conectada"]:
@@ -1032,7 +1118,7 @@ def pasada(forzados: Optional[List[str]] = None) -> int:
 def preguntar(pregunta: str) -> int:
     """El modelo ligero de la USB explica el estado. No tiene herramientas: no puede cambiar nada."""
     cfg = leer_json(CONFIG) or {}
-    rutas = localizar(cfg["volumenes"])
+    rutas = conectados(cfg["volumenes"])
     modelo = next((m for m in cfg["modelos"] if m.get("para_preguntar")), None)
     if "kit" not in rutas or not modelo:
         print("La USB no está conectada o no tiene modelo.")
@@ -1054,6 +1140,16 @@ def preguntar(pregunta: str) -> int:
 def main(argv: Optional[List[str]] = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     accion = args[0] if args else "estado"
+    if accion == "lista":  # solo rehace la lista para ver y buscar
+        rutas = conectados((leer_json(CONFIG) or {})["volumenes"])
+        cerrojo = tomar_turno() if len(rutas) == 2 else None
+        if cerrojo is None:
+            print("usb-viva: no está conectada o hay una pasada en marcha")
+            return 1
+        estado = leer_json(ESTADO_LOCAL, {}) or {}
+        guardar_lista(rutas, estado)
+        escribir_json(ESTADO_LOCAL, estado)
+        return 0
     if accion == "pasada":
         return pasada()
     if accion == "ahora":

@@ -14,7 +14,7 @@ USB de 32 GB; esa memoria se conserva intacta.
 
 | Volumen | Formato | Para qué |
 |---|---|---|
-| `StarSeed-Viva` (78 GB) | APFS | Respaldo. Las copias por día comparten lo que no cambió, así que casi no ocupan |
+| `StarSeed-Viva` (78 GB) | APFS cifrado | Respaldo. Las copias por día comparten lo que no cambió, así que casi no ocupan |
 | `StarSeedKit` (37 GB) | exFAT | Instaladores de cada sistema y modelos de IA. Se abre en Mac, Windows y Linux |
 
 ## Cómo funciona
@@ -23,8 +23,11 @@ USB de 32 GB; esa memoria se conserva intacta.
 - Se reconoce por el identificador del volumen, nunca por el nombre. Sin su ficha `.starseed/almacen.json` no se escribe.
 - Cada trabajo tiene su ritmo (`cada_horas`) y un tope de 45 minutos: lo que falte sigue en la próxima pasada.
 - Todo se compara por huella al copiarse. `verificar` relee una parte cada día y avisa si algo se dañó.
-- Lo que lleva claves solo va cifrado (`6-Boveda-cifrada`, GPG AES-256). La contraseña está en el llavero de la Mac y la sabe
-  Maggasukha. Sin ella esa carpeta no se puede abrir. **El resto no va cifrado.**
+- **`StarSeed-Viva` entera va cifrada** (cifrado de APFS, decisión de Maggasukha, 24-12). Al conectarla, el servicio la abre con la
+  contraseña del llavero de la Mac (`starseed-respaldo-claves`), así que MetaGenesis la usa y la actualiza sin preguntar. En otra Mac
+  se abre escribiendo esa contraseña, que puso Maggasukha. Nunca se escribe en la memoria, el repo, un chat ni un registro.
+- Lo que lleva claves va cifrado además dentro (`6-Boveda-cifrada`, GPG AES-256), con la misma contraseña.
+- `StarSeedKit` no va cifrado, para que se abra en cualquier equipo: ahí solo van instaladores, modelos y código.
 - Avisa en el canal Principal, como mucho una vez al día por causa: archivo dañado, cuatro fallos seguidos o siete días sin conectar.
 
 | Trabajo | Qué trae |
@@ -48,6 +51,25 @@ carpeta, si está al día y en qué otros medios está. Se ve desde cualquier ap
 
 Otro disco conectado a un equipo con la app nativa aparece en la misma pantalla con «Usar como cerebro». Eso lo vincula; las copias
 automáticas de un disco nuevo se definen en una configuración como esta.
+
+## Ver y abrir sus archivos desde cualquier neurona (USV1223B)
+
+Pantalla **/almacenes/usb** (`?ruta=viva/…` o `?ruta=kit/…`, enlazable), también desde el cerebro en la Biblioteca, en Cerebros y en
+el medidor «Almacenamiento» de MetaGenesis. Código: `src/lib/usb-viva/` y `/api/mando/usb-viva`.
+
+- **Quién entra:** las cuentas que ya tienen acceso de desarrollo en `metagenesis_accesos`. La Mac lo comprueba en cada petición, por
+  el mismo túnel que MetaGenesis. El cifrado protege la memoria si alguien se la lleva; no hace falta su contraseña para entrar así.
+- **Cómo se abre:** cada archivo va a la ventana «Abrir con StarSeed OS», con su visor, sus formas de abrir, guardar en un cerebro,
+  compartir y su ficha (ruta, tamaño, fecha, en qué otros medios está).
+- **Solo lectura.** Las claves, la bóveda y el interior de los repositorios se ven, pero no salen por la red.
+- `~/.starseed/usb-viva/indice.json` es la lista de nombres, tamaños y fechas para buscar y para mirar sin la memoria. La rehace cada
+  pasada, vive solo en la Mac y nunca va a Supabase. `usb_viva.py lista` la rehace sola.
+
+| Situación | Qué se puede |
+|---|---|
+| Memoria conectada y Mac encendida | Verlo y abrirlo todo |
+| Memoria fuera, Mac encendida | Abrir lo que sale de una carpeta de la Mac. Del resto, ver la lista y buscar |
+| Mac apagada o sin internet | Ver qué guarda y los enlaces a sus otros medios (GitHub, Drive, Biblioteca) |
 
 ## La IA que vive en la memoria
 

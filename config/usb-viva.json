@@ -4,6 +4,7 @@
   "viva": {
    "uuid": "ECAD009A-0E83-42B3-B638-C98F13B610AD",
    "nombre": "StarSeed-Viva",
+   "cifrado": true,
    "minimo_libre_gb": 5
   },
   "kit": {
@@ -245,6 +246,10 @@
   {
    "cuenta": "alex",
    "ruta": "StarSeed_Memory_Root"
+  },
+  {
+   "cuenta": "alex",
+   "ruta": "Pláticas y videos"
   }
  ],
  "modelos": [

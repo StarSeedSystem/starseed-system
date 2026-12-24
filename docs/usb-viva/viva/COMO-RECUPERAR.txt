@@ -1,6 +1,11 @@
 CÓMO RECUPERAR COSAS
 ====================
 
+ABRIR ESTA PARTE EN OTRA MAC
+  Está cifrada. Al conectarla, la Mac pide una contraseña: es la misma de la
+  bóveda, la que puso Maggasukha. En la Mac de StarSeed se abre sola.
+  Windows y Linux no abren esta parte; StarSeedKit sí.
+
 EL CÓDIGO DE UN PROGRAMA, con todo su historial
   En la Terminal, por ejemplo para StarSeed OS:
     git clone "/Volumes/StarSeed-Viva/1-StarSeed-OS/repositorio.git" ~/starseed-os
