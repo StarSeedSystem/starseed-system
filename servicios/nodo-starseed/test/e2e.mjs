@@ -1,7 +1,7 @@
 // Prueba de punta a punta EN un nodo real, con Docker de verdad y una cartera local de mentira (no toca la base).
 //   sudo node e2e.mjs      Se corre en la máquina del nodo, con el ejecutor ya instalado. Deja todo como estaba.
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -34,6 +34,8 @@ const crear = async (tipo, nombre, conf) => {
   await pedir("POST", "/v1/recursos", { id, tipo, nombre, config: conf });
   return id;
 };
+// Nunca `execFileSync` contra este mismo proceso: el servidor no podría contestar.
+const curl = (...a) => new Promise((r) => execFile("curl", ["-sS", ...a], (_, stdout) => r(stdout)));
 let fallos = 0;
 const prueba = async (que, f) => {
   const t = Date.now();
@@ -77,6 +79,7 @@ try {
   await prueba("los procesos tienen tope", async () => {
     await orden(a, "for i in $(seq 1 400); do sleep 5 & done 2>/dev/null; wait", 15).catch(() => {});
     assert.ok(Number((await orden(a, "ls -d /proc/[0-9]* | wc -l")).texto) < 260);
+    await new Promise((r) => setTimeout(r, 7000)); // que terminen los de esta prueba
   });
   await prueba("sin permisos y sin Docker a la vista", async () => {
     assert.match((await orden(a, "grep CapEff /proc/self/status")).texto, /0000000000000000/);
@@ -97,8 +100,7 @@ try {
   await prueba("web publicada", async () => {
     const { web } = await pedir("GET", `/v1/recursos/${b}`);
     await new Promise((r) => setTimeout(r, 2500));
-    const t = execFileSync("curl", ["-sS", "-H", `Host: ${new URL(web).host}`, `${base}/`]).toString();
-    assert.match(t, /hola/);
+    assert.match(await curl("-H", `Host: ${new URL(web).host}`, `${base}/`), /hola/);
   });
   await prueba("nodo virtual: relé de estaciones con WebSocket", async () => {
     const c = await crear("nodo", "Prueba C", { rol: "estaciones", vcpu: 0.2, ramMb: 128, discoMb: 50 });
@@ -106,8 +108,8 @@ try {
     const { web } = await pedir("GET", `/v1/recursos/${c}`);
     await new Promise((r) => setTimeout(r, 4000));
     // curl se queda con la conexión abierta hasta su tope: lo que importa es la cabecera que recibió.
-    const { stdout } = spawnSync("curl", ["-sS", "-i", "--max-time", "3", "--http1.1", "-H", `Host: ${new URL(web).host}`, "-H", "Connection: Upgrade", "-H", "Upgrade: websocket", "-H", "Sec-WebSocket-Version: 13", "-H", "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==", `${base}/ws?tema=x`], { encoding: "utf8" });
-    assert.match(stdout, /101 Switching/);
+    const t = await curl("-i", "--max-time", "3", "--http1.1", "-H", `Host: ${new URL(web).host}`, "-H", "Connection: Upgrade", "-H", "Upgrade: websocket", "-H", "Sec-WebSocket-Version: 13", "-H", "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==", `${base}/ws?tema=x`);
+    assert.match(t, /101 Switching/);
   });
   await prueba("nodo virtual: encuentro con su pase", async () => {
     const c = await crear("nodo", "Prueba D", { rol: "encuentro", vcpu: 0.2, ramMb: 128, discoMb: 50 });
