@@ -47,7 +47,7 @@ export function crearServidor(o) {
     const m = /^Bearer\s+(\S+)$/i.exec(req.headers.authorization || "");
     if (!m) throw new Rechazo(401, "Inicia sesión en StarSeed OS.");
     const v = await o.verificador.verificar(m[1]);
-    if (!v.ok) throw new Rechazo(v.codigo, "Tu sesión no vale. Vuelve a entrar.");
+    if (!v.ok) throw new Rechazo(v.codigo, v.codigo === 503 ? "El nodo no puede comprobar tu sesión ahora. Prueba en unos minutos." : "Tu sesión no vale. Vuelve a entrar.");
     if (!cabe(v.cuenta)) throw new Rechazo(429, "Demasiado seguido. Espera un minuto.");
     if (req.method === "GET" && ruta === "ver") return { nodo: o.nodo().nombre, ...accesos.ver(v.cuenta, o.usoDe) };
     if (req.method !== "POST" || !Object.hasOwn(ordenes, ruta)) throw new Rechazo(404, "Eso no existe.");
