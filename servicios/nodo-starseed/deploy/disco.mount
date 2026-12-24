@@ -1,0 +1,12 @@
+# Disco propio de tamaño fijo: lo que guarden las personas nunca puede llenar el del nodo.
+[Unit]
+Description=StarSeed · disco del nodo
+
+[Mount]
+What=/var/lib/starseed/nodo-starseed/disco.img
+Where=/var/lib/starseed/nodo-starseed/disco
+Type=xfs
+Options=loop,prjquota,nodev,nosuid,noatime
+
+[Install]
+WantedBy=multi-user.target

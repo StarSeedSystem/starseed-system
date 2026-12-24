@@ -1,0 +1,36 @@
+# Servicio público del nodo: sin permisos especiales, solo en 127.0.0.1. El HTTPS lo pone Caddy.
+[Unit]
+Description=StarSeed · nodo (almacén, contenedores, neuronas virtuales, IA)
+After=network-online.target starseed-nodo-ejecutor.service
+Wants=network-online.target starseed-nodo-ejecutor.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=starseed-nodo
+Group=starseed-nodo
+EnvironmentFile=/etc/starseed/nodo-starseed.env
+ExecStart=@NODE@ --disable-warning=ExperimentalWarning /opt/starseed/nodo/nodo-starseed/bin/nodo.mjs
+Restart=always
+RestartSec=5
+TimeoutStopSec=20
+MemoryHigh=256M
+MemoryMax=384M
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/starseed/nodo-starseed/estado /var/lib/starseed/nodo-starseed/disco/almacen
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target
