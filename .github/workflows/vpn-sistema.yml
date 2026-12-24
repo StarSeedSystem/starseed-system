@@ -1,0 +1,126 @@
+# ════════════════════════════════════════════════════════════════════════════
+# La VPN de todo el aparato, probada de verdad en cada sistema (VPN1224B, 2026-12-24)
+# ----------------------------------------------------------------------------
+# Contrato: architecture/vpn-y-malla-1223.md. NO compila ni publica ninguna app: solo el motor de la VPN y una app
+# Android mínima con el mismo Kotlin. En cada máquina de usar y tirar la pone, la enciende, comprueba que los datos y
+# los nombres van por ella, la apaga y la quita. Sin secretos.
+# ════════════════════════════════════════════════════════════════════════════
+name: vpn-sistema
+
+on:
+  pull_request:
+    paths:
+      - "native/vpn-sistema/**"
+      - "native/src-tauri/src/vpn_aparato*"
+      - "native/src-tauri/android/VpnAparatoStarSeed.kt"
+      - "native/src-tauri/android/vpn-aparato.pro"
+      - "native/src-tauri/windows/abrir-con.nsh"
+      - ".github/workflows/vpn-sistema.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vpn-sistema-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  escritorio:
+    name: VPN · ${{ matrix.nombre }}
+    runs-on: ${{ matrix.so }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nombre: Mac, so: macos-latest, plataforma: darwin-universal, targets: "aarch64-apple-darwin,x86_64-apple-darwin" }
+          - { nombre: Windows, so: windows-latest, plataforma: win32-x64, targets: x86_64-pc-windows-msvc }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.targets }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: native/vpn-sistema
+      - name: Pruebas del motor
+        run: cargo test --locked --manifest-path native/vpn-sistema/Cargo.toml
+      - name: Compilar como en el instalador
+        shell: bash
+        run: node native/vpn-sistema/preparar.mjs --plataforma ${{ matrix.plataforma }} --salida native/vpn-sistema/salida
+      - name: El servidor de prueba
+        run: cargo build --locked --example servidor_prueba --manifest-path native/vpn-sistema/Cargo.toml
+      - name: Ponerla, usarla y quitarla
+        shell: bash
+        run: node native/vpn-sistema/pruebas/prueba-real.mjs native/vpn-sistema/salida
+
+  linux:
+    name: VPN · Linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: native/vpn-sistema
+      - name: Pruebas del motor (como administrador abre un túnel de verdad)
+        env:
+          CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER: sudo
+        run: cargo test --locked --manifest-path native/vpn-sistema/Cargo.toml
+      - name: Sistema
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq network-manager nsis
+      - name: El gancho del desinstalador de Windows compila
+        run: makensis -V2 -WX native/vpn-sistema/pruebas/desinstalar.nsi
+      - name: NetworkManager la pone, la enciende y la quita
+        run: bash native/vpn-sistema/pruebas/prueba-networkmanager.sh
+
+  android:
+    name: VPN · Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: native/vpn-sistema
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Aplicar el parche de la app y compilar
+        run: |
+          P=native/vpn-sistema/pruebas
+          cp -r $P/android "$RUNNER_TEMP/app-vpn"
+          rustc --edition 2021 -o "$RUNNER_TEMP/aplicar" $P/android/aplicar.rs
+          "$RUNNER_TEMP/aplicar" "$RUNNER_TEMP/app-vpn"
+          cd "$RUNNER_TEMP/app-vpn"
+          curl -fsSL --retry 4 -o ../gradle.zip https://services.gradle.org/distributions/gradle-9.9.2-bin.zip
+          unzip -q ../gradle.zip -d ..
+          ../gradle-9.9.2/bin/gradle --no-daemon -q assembleRelease
+          APK=$(ls app/build/outputs/apk/release/*.apk)
+          echo "APK=$PWD/$APK" >> "$GITHUB_ENV"
+          unzip -l "$APK" | grep '\.so$'
+          if unzip -l "$APK" | grep -E 'libwg(-quick)?\.so$'; then echo "::error::Viajan las herramientas GPL que no se usan."; exit 1; fi
+          unzip -l "$APK" | grep -q 'arm64-v8a/libwg-go.so'
+      - name: El servidor de prueba
+        run: cargo build --locked --example servidor_prueba --manifest-path native/vpn-sistema/Cargo.toml
+      - name: Emulador
+        env:
+          ANDROID_AVD_HOME: ${{ runner.temp }}/avd
+        run: |
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          SDK="$ANDROID_HOME/cmdline-tools/latest/bin"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          IMAGEN="system-images;android-34;default;x86_64"
+          (yes || true) | "$SDK/sdkmanager" "emulator" "$IMAGEN" > /dev/null
+          echo no | "$SDK/avdmanager" create avd -n vpn -k "$IMAGEN"
+          nohup "$ANDROID_HOME/emulator/emulator" -avd vpn -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulador.log" 2>&1 &
+          timeout 300 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 "$RUNNER_TEMP/emulador.log"; exit 1; }
+          "$ANDROID_HOME/platform-tools/adb" shell input keyevent 82
+      - name: Ponerla, usarla y quitarla
+        run: node native/vpn-sistema/pruebas/prueba-android.mjs native/vpn-sistema/target/debug/examples/servidor_prueba "$APK"

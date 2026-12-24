@@ -45,7 +45,7 @@ pub fn apagado(valor: Option<&str>) -> bool {
     }
 }
 
-fn quitar_bloque(texto: &str, inicio: &str, fin: &str) -> String {
+pub fn quitar_bloque(texto: &str, inicio: &str, fin: &str) -> String {
     let (Some(a), Some(b)) = (texto.find(inicio), texto.find(fin)) else { return texto.to_string() };
     if b < a {
         return texto.to_string();
@@ -118,7 +118,7 @@ pub fn aplica(paquete: &str) -> bool {
     paquete.replace('`', "") == PAQUETE_OS
 }
 
-fn escribir_si_cambia(ruta: &Path, contenido: &str) -> Result<bool, String> {
+pub fn escribir_si_cambia(ruta: &Path, contenido: &str) -> Result<bool, String> {
     if std::fs::read_to_string(ruta).map(|t| t == contenido).unwrap_or(false) {
         return Ok(false);
     }

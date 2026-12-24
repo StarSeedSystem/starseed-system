@@ -478,6 +478,20 @@ jobs:
         run: |
           echo "::warning::Este instalador de StarSeed OS sale SIN servidor local: abrirá la web publicada (necesita internet), como antes. Mira los pasos «Servidor local» de este job y el job servidor-local-next."
 
+      # ── (VPN1224B) VPN de todo el aparato, sin apps externas (solo StarSeed OS) ──
+      # Mac: el motor propio. Windows: además, las dos bibliotecas de WireGuard. Linux la lleva NetworkManager. Va después del
+      # servidor local, que escribe en los mismos dos sitios de tauri.conf.json, y antes de firmar. Si falla, el instalador sale igual.
+      - name: VPN del aparato · compilar y añadir
+        id: vpn
+        if: matrix.system == 'os' && runner.os != 'Linux'
+        continue-on-error: true
+        shell: bash
+        run: node native/vpn-sistema/preparar.mjs --plataforma "${{ runner.os == 'Windows' && 'win32-x64' || 'darwin-universal' }}" --conf native/src-tauri/tauri.conf.json
+      - name: VPN del aparato · aviso si este instalador no la lleva
+        if: matrix.system == 'os' && runner.os != 'Linux' && steps.vpn.outputs.vpn != 'si'
+        shell: bash
+        run: echo "::warning::Este instalador de StarSeed OS sale SIN la VPN de todo el aparato. Mira el paso «VPN del aparato» de este job."
+
       # ── (PER1108A) macOS · firma del BUNDLE ──
       # Antes la .app salía con la firma mínima del enlazador (flags=0x20002 adhoc,linker-signed; identificador
       # starseed_native-<hash>): el bundle no estaba firmado, el Info.plist (textos de Bluetooth, red local, micrófono,

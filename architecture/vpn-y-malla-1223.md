@@ -122,11 +122,57 @@ IP y no se enteran. Lo que StarSeed OS haga por internet (llamadas lejanas, sinc
 - Con el nodo propio se pide un acceso nuevo por aparato. La clave privada nace en la pantalla, se enseña una vez y no se guarda.
 - Probado: `wg-quick strip` y la importación en NetworkManager 1.46. Sin probar en un aparato real con ninguno de los sistemas.
 
-Fases siguientes, que necesitan app nueva (la compilación la aprueba Maggasukha):
+En la web y en una app anterior, la persona añade ese archivo a mano en el programa que use. Con la app nueva no hace falta: VPN1224B.
 
-- **B, sin firma de pago:** un toque dentro de StarSeed OS. Android con `VpnService` y `com.wireguard.android:tunnel`, más botón en
-  los ajustes rápidos; Linux por NetworkManager; Windows con el servicio de túnel de WireGuard, que pide administrador.
-- **C, con firma de pago de Apple:** Mac y iPhone por Network Extension.
+### Integrada en cada sistema, sin apps externas (VPN1224B)
+
+Maggasukha (24-12): «no debería ser necesario instalar apps externas». La VPN de todo el aparato viene **preinstalada** en StarSeed OS y se
+pone, enciende, apaga y quita desde Señales › VPN. Necesita una versión nueva de la app, que solo compila con su aprobación.
+
+| Sistema | Quién abre el túnel | Permiso | Va en la app |
+|---|---|---|---|
+| Android 8+ | `com.wireguard.android:tunnel` (Apache-2.0) dentro de la app, con la VPN propia de Android | El aviso de Android, una vez | `android/VpnAparatoStarSeed.kt`, que añade `vpn_aparato_parche.rs`; trae un botón para los ajustes rápidos |
+| Linux | NetworkManager, que ya sabe WireGuard; sale en el menú de red | El que pida el equipo | Nada: órdenes a `nmcli` |
+| Windows | El servicio oficial de WireGuard (`tunnel.dll` de wireguard-windows, MIT, y `wireguard.dll`) | Administrador, una vez | `starseed-vpn.exe` y las dos bibliotecas |
+| Mac | Un servicio del sistema con `utun` y boringtun (BSD-3) | Contraseña de administrador, una vez | `starseed-vpn` |
+| iPhone, iPad | No se puede: Apple solo lo permite con cuenta de desarrollador de pago | | La pantalla lo dice y deja el archivo o el QR |
+
+En Mac **no** hace falta la firma de pago: esa la pide Network Extension, no un servicio con `utun`.
+
+**Piezas**
+
+- `native/src-tauri/src/vpn_aparato.rs`: siete órdenes `vpn_aparato_*`. Poner una VPN decide por dónde sale todo el internet del aparato, así
+  que se confirma en un diálogo de la app que la página no puede contestar. Ninguna respuesta lleva claves.
+- `vpn_aparato_logica.rs`: lee el archivo y lo **escribe de nuevo desde cero** con los campos conocidos. Un `PostUp`, que correría como
+  administrador, no llega al otro lado. Lo comparten la app y el motor.
+- `native/vpn-sistema/`: el ejecutable de Mac y Windows. `preparar.mjs` lo compila y lo mete en el instalador (paso de `native-build.yml`; si
+  falla, la app sale sin la VPN del aparato y lo dice, no se cae la compilación).
+- `src/lib/network/vpn-aparato.ts` y `components/connectivity/vpn-sistema.tsx`: la pantalla. Sin app nueva, sigue la vía del archivo.
+
+**Qué puede hacer cada quien.** El permiso de administrador se da al poner, actualizar y quitar. Entonces el motor se copia a una carpeta que
+solo cambia un administrador (`/Library/PrivilegedHelperTools`, `%ProgramFiles%\StarSeed OS VPN`) y la clave queda en un archivo que solo lee
+el sistema. Después, quien usa el equipo enciende y apaga sin contraseña, pero no puede cambiar ni el servidor ni lo que se ejecuta. En Mac
+esa orden es un archivo en `orden/`: el servicio solo mira si existe. En Windows, el permiso de arrancar y parar ese servicio.
+
+**Cómo se comporta**
+
+- En Mac el internet sigue como estaba hasta que el servidor contesta por primera vez. En los demás, mientras no contesta no sale nada
+  por fuera. Una vez dentro, si el servidor calla, se corta en todos en vez de escaparse, y la pantalla lo dice.
+- Se queda apagada al reiniciar salvo que se elija «Encenderla sola». En Android es «VPN siempre activada», del sistema.
+- Cambiar de red (de Wi-Fi a cable) la sigue sin tocar nada en Mac; en los demás lo hace el sistema.
+- La malla: red local, Bluetooth y LoRa quedan fuera, como arriba. En Android, StarSeed OS entera si se elige.
+
+**Límites**
+
+- El nombre del servidor se busca al encenderla. Si cambia de dirección con la VPN encendida, hay que apagarla y encenderla.
+- Un servidor, y una VPN a la vez en cada aparato.
+- Desinstalar: en Windows, el desinstalador `.exe` la quita y el `.msi` no; en Mac se quita con «Quitar» antes de borrar la app; en Linux la
+  conexión sigue en el menú de red y se borra desde ahí.
+- `wireguard.dll` se descarga de wireguard.com al compilar, con su huella fijada; su licencia permite repartirla sin cambios.
+  Todas las licencias: `public/vpn-aparato/LICENCIAS.txt`. De la biblioteca de Android se dejan fuera las dos piezas GPL, que solo sirven con root.
+
+**Pruebas.** `cargo test` en `native/vpn-sistema` abre un túnel de verdad en Linux. `.github/workflows/vpn-sistema.yml` lo hace en Mac,
+Windows, Linux y un Android emulado: pone, enciende, comprueba que el tráfico pasa por el túnel, apaga y quita. No compila la app ni usa secretos.
 
 ### Límites
 
@@ -139,5 +185,5 @@ Fases siguientes, que necesitan app nueva (la compilación la aprueba Maggasukha
 - Un perfil no se puede usar en dos aparatos a la vez: uno por neurona.
 
 **Probado** en Linux: contra un WireGuard de verdad (wireguard-go), con Chrome saliendo por el proxy, y la caída del servidor.
-**Sin probar:** Windows, la VPN de todo el aparato en un aparato real y las pantallas de las invitaciones en la app instalada.
+**Sin probar:** la VPN de todo el aparato en un aparato real, y las pantallas de las invitaciones en la app instalada.
 Pruebas: `servidor-local/__tests__/vpn.test.cjs`, `panel-vpn.test.tsx`, `vpn-propia.test.ts`, `servicio-vpn.test.ts`.

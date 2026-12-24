@@ -61,7 +61,7 @@ const MACOS: Partial<Record<IdPermiso, Enlace>> = {
   carpetas: macPane("Archivos y carpetas", "Activa las carpetas que quieras compartir bajo StarSeed OS."),
   arranque: l("Ajustes del Sistema › General › Ítems de inicio", "En «Permitir en segundo plano» activa StarSeed OS."),
   encendido: av("macOS pide la contraseña de administrador: escríbela y pulsa «OK»."),
-  vpn: guia("Al añadirla, macOS pregunta si WireGuard puede añadir configuraciones de VPN: pulsa «Permitir»."),
+  vpn: guia("Al ponerla, macOS pide tu contraseña de administrador: la escribes en la ventana del propio sistema."),
   capacidades: nada("Leer las capacidades del aparato no pide nada."),
 };
 
@@ -77,7 +77,7 @@ const WINDOWS: Partial<Record<IdPermiso, Enlace>> = {
   pantalla: nada("Windows no pide permiso para compartir pantalla; marca con un borde la ventana que se comparte."),
   accesibilidad: nada("Windows no pide permiso para mandar teclas y clics (no llega a ventanas de administrador)."),
   arranque: d("Configuración › Aplicaciones › Inicio", "Activa StarSeed OS en la lista."),
-  vpn: guia("Al instalar WireGuard, Windows pide permiso de administrador: pulsa «Sí»."),
+  vpn: guia("Al ponerla, Windows pide permiso de administrador: pulsa «Sí»."),
   capacidades: nada("Leer las capacidades del aparato no pide nada."),
 };
 
@@ -124,7 +124,7 @@ const LINUX_X11: Partial<Record<IdPermiso, Enlace>> = {
   accesibilidad: nada("En X11 cualquier app puede mandar teclas y clics: no hay nada que pedir."),
   arranque: sin("Aplicaciones al inicio de tu escritorio", LINUX_COMUN + "StarSeed OS crea su entrada en ~/.config/autostart; para quitarla, bórrala desde el gestor de inicio de tu escritorio."),
   encendido: av("Linux pide la contraseña de administrador: escríbela y pulsa «Autenticar»."),
-  vpn: guia("Al importarla, Linux puede pedir la contraseña de administrador."),
+  vpn: guia("Al ponerla, Linux puede pedir la contraseña de administrador."),
   "preparar-linux": av("Linux pide la contraseña de administrador: escríbela y pulsa «Autenticar». Después cierra sesión y vuelve a entrar."),
   capacidades: nada("Leer las capacidades del aparato no pide nada."),
 };

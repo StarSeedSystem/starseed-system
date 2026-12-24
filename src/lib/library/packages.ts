@@ -107,6 +107,7 @@ import { FICHAS_REPOS_1222 } from "./repos-1222";
 // (REP1222A) Magnitude: motor de IA local que reparte un modelo entre procesadores y almacenes.
 import { FICHAS_REPOS_1222B } from "./repos-1222b";
 import { FICHAS_REPOS_1223 } from "./repos-1223";
+import { FICHAS_REPOS_1224B } from "./repos-1224b";
   // Tanda del 2026-12-13 (Ola LIB1213): 354 repos de la colección «programación» de Instagram.
   // Contrato en architecture. Carga perezosa: NO entra estático aquí
   // (el JSON pesa ~500 KB y no cuelga del layout raíz). Se cablea en LIB1213B:
@@ -448,6 +449,13 @@ const CORE_ROUTE_PACKAGES: LibraryPackage[] = [
     icon: "Boxes", tags: ["app", "compatibilidad", "linux", "windows", "android", "contenedores"], version: "1.0.0",
     author: "StarSeed Core", sourceRepoId: "starseed-core", free: true,
     payload: { route: "/otros-sistemas" },
+  },
+  {
+    id: "app-vpn", kind: "app", name: "VPN de todo el aparato",
+    description: "Todo el internet de este aparato sale por tu nodo o por el proveedor que elijas, con WireGuard dentro de StarSeed OS y sin instalar otra app. En iPhone y iPad todavía hace falta la app de WireGuard.",
+    icon: "ShieldCheck", tags: ["app", "vpn", "wireguard", "red", "seguridad", "señales"], version: "1.0.0",
+    author: "StarSeed Core", sourceRepoId: "starseed-core", free: true,
+    payload: { route: "/senales?ver=vpn&aparato=1" },
   },
   {
     id: "app-tablas", kind: "app", name: "Tablas de datos",
@@ -1154,6 +1162,8 @@ const LABS_PACKAGES: LibraryPackage[] = [
     ...FICHAS_REPOS_1222B,
     /* ── CMP1223A · motores para programas de otros sistemas, ninguno preinstalado ── */
     ...FICHAS_REPOS_1223,
+    /* ── VPN1224B · las piezas de la VPN de todo el aparato ── */
+    ...FICHAS_REPOS_1224B,
     /* ── Tanda del 2026-12-13 (Ola LIB1213): 354 repos de la colección «programación» de Instagram ── */
     /* Carga perezosa en LIB1213B: no entra estático en packages.ts (JSON ~500 KB).
        La ruta de actualizaciones y la Librería la piden con await import() dinámico. */
