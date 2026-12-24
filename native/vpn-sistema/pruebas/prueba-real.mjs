@@ -75,7 +75,9 @@ async function vuelta(titulo, permitidas, dentro) {
     await hasta("encendida");
     comprobar("el servidor contesta por el túnel", ping("10.99.0.1"));
     await dentro();
-    const uso = vpn("estado");
+    // En Mac la cuenta se escribe cada 2 s.
+    let uso = vpn("estado");
+    for (let i = 0; i < 20 && !uso.recibidos; i++) { await espera(250); uso = vpn("estado"); }
     comprobar("cuenta el tráfico", uso.recibidos > 0 && uso.enviados > 0, `${uso.recibidos} / ${uso.enviados} bytes`);
     vpn("apagar");
     await hasta("apagada", 5_000);
