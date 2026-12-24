@@ -1,0 +1,21 @@
+{
+ "ola": "nube-20261224",
+ "tareas": [
+  {
+   "id": "DR1223-1",
+   "ola": "Ola Imaginación 2026-12-23 · lo que el análisis nocturno encontró",
+   "titulo": "Watchdog multi-proveedor para Dream",
+   "archivos": [],
+   "depende": [],
+   "prompt": "ORIGEN: esto lo escribió la Imaginación diaria —el análisis nocturno de Hermes— en `starseed_memory_root/dream/sugerencias-2026-12-23.md`, sección «ideas nuevas». Texto literal del informe:\n\n  Watchdog multi-proveedor para Dream — (ya en `IMG-diaria-watchdog-de-dream-multi-proveedor`): rotar automáticamente entre nemotron-ultra, nemotron-super, hy3, laguna-xs, nano-9b, glm-5.3, kimi-k3, deepseek-v4-flash con health-check previo.\n\nANTES DE ESCRIBIR NADA: comprueba que sigue siendo cierto. La Imaginación diaria la escriben modelos gratuitos leyendo registros, y a veces proponen algo que YA está hecho o que se entendió mal. Si al mirar el repo resulta que no aplica, no inventes trabajo: escribe en tu respuesta una línea `NO APLICA: <motivo>` y para.\n\nSi aplica: acota el cambio a lo mínimo que resuelva lo que dice el informe, y dilo en el commit. Máximo 3 archivos y 120 líneas por archivo. Las reglas de la casa están en `memory/workflow-actual.md` — léelas: el silencio no es aprobación, integrado no es aplicado, y si una prueba falla se arregla el código, no la prueba."
+  },
+  {
+   "id": "DR1223-2",
+   "ola": "Ola Imaginación 2026-12-23 · lo que el análisis nocturno encontró",
+   "titulo": "Canal `params` de la orbe para telemetría visual tiempo real",
+   "archivos": [],
+   "depende": [],
+   "prompt": "ORIGEN: esto lo escribió la Imaginación diaria —el análisis nocturno de Hermes— en `starseed_memory_root/dream/sugerencias-2026-12-23.md`, sección «ideas nuevas». Texto literal del informe:\n\n  Canal `params` de la orbe para telemetría visual tiempo real — : publicar vector (`turbulence`, `spikiness`, `symmetry`, `hueShift`, `breath`) cada frame → visualizaciones reactivas en Nexus/Exocortex sin polling.\n\nANTES DE ESCRIBIR NADA: comprueba que sigue siendo cierto. La Imaginación diaria la escriben modelos gratuitos leyendo registros, y a veces proponen algo que YA está hecho o que se entendió mal. Si al mirar el repo resulta que no aplica, no inventes trabajo: escribe en tu respuesta una línea `NO APLICA: <motivo>` y para.\n\nSi aplica: acota el cambio a lo mínimo que resuelva lo que dice el informe, y dilo en el commit. Máximo 3 archivos y 120 líneas por archivo. Las reglas de la casa están en `memory/workflow-actual.md` — léelas: el silencio no es aprobación, integrado no es aplicado, y si una prueba falla se arregla el código, no la prueba."
+  }
+ ]
+}
