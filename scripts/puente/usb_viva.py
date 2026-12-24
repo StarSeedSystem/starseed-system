@@ -628,6 +628,8 @@ def trabajo_drive(ctx: Contexto) -> str:
                         quedan = True
                         break
                     if a["mimeType"] == CARPETA_DRIVE:
+                        if a["name"] in REGENERABLE:  # ni se recorre: un node_modules son miles de carpetas
+                            continue
                         pila.append((a["id"], os.path.join(rel, nombre_seguro(a["name"]))))
                         continue
                     exporta = EXPORTAR.get(a["mimeType"])
@@ -635,7 +637,7 @@ def trabajo_drive(ctx: Contexto) -> str:
                         omitidos += 1
                         continue
                     nombre = nombre_seguro(a["name"]) + (exporta[1] if exporta else "")
-                    if nombre in REGENERABLE or any(p in REGENERABLE for p in rel.split(os.sep)):
+                    if nombre in REGENERABLE:
                         continue
                     usados[nombre.lower()] = usados.get(nombre.lower(), 0) + 1
                     if usados[nombre.lower()] > 1:  # Drive deja repetir nombres; un disco no
