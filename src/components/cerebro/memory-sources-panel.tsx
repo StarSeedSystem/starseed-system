@@ -28,6 +28,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
+import { LugarDelCerebro } from "@/components/servidores-starseed/lista-lugares";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import {
@@ -154,6 +155,7 @@ export default function MemorySourcesPanel({
     <div className="space-y-4">
       <OsSourceCard files={counts.files} memories={counts.memories} loading={loading} />
       <GoogleDriveMemoryCard brainId={brainId} brainName={brainName} />
+      {brain && <LugarDelCerebro cerebro={brain} />}
       <ObsidianCard brainId={brainId} obsidian={obsidian} onChanged={reload} />
       <ExternalServerCard brainId={brainId} linked={linked} onChanged={reload} />
       <div className="rounded-xl border border-white/10 bg-black/20 p-4 space-y-2">

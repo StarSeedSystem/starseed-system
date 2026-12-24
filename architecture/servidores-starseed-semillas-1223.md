@@ -66,3 +66,12 @@ son de ejemplo y lo dicen.
 - Hecho el 23-12, con el sí de Maggasukha: retirada la «Bolsa de la Semilla» simulada (precio variable en euros, curva y
   variación) de «Cartera», «Pulso económico» y los avisos del exocórtex. Ningún widget lee `seed_market`; la tabla sigue en la
   base, sin uso en el OS. El portal Nexus es otro repositorio y no se ha tocado.
+
+## 8. Para qué usarlo (SEM1224)
+
+`casos.ts` es la lista única de usos. Cada uno dice **primero cómo hacerlo gratis**, después cuándo compensa un servidor, y propone capas que se
+encienden, se apagan y se ajustan una a una (clave `starseed.servidores.casos.v1`, con la cuenta). Elegir no contrata ni gasta nada. Copias, VPN y GPU
+llevan «Próximamente» (`lista: false`) hasta que un nodo las ofrezca con Semillas.
+
+Se ve en `/servidores-starseed?pestana=casos&caso=<id>`, en el paso `servidores-starseed` de la guía de introducción y, como sugerencia de una línea
+(`SugerenciaServidor`), en Neuronas y en la VPN. Un uso nuevo es una entrada en `CASOS`; no se escriben precios a mano en las pantallas.
