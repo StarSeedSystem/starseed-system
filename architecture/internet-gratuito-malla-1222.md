@@ -419,7 +419,7 @@ Por eso **el Wi-Fi abierto lo levantan nodos y routers**, y los teléfonos y ord
 | Límite aplicado a los túneles públicos de la app | Hecho; medido en tres aparatos con la app (§9) |
 | Reparto justo entre neuronas y peso por lo aportado (INT1222-D, §2) | Hecho; medido en tres aparatos con la app (§9): entre un 2 y un 14 % de diferencia |
 | Navegar por varias neuronas a la vez (INT1222-G, §2.6) | Hecho; medido con dos aparatos con la app a la vez y, sin ella: páginas enteras por dos neuronas y, al apagar una, las siguientes salen por la otra |
-| Un archivo grande a trozos por varias neuronas (INT1222-K, §2.6) | Hecho, con pruebas; medido sin la app en una sola máquina (§9), **sin medir entre dos aparatos con la app**. No pide versión nueva: `puerta.cjs` llega con la capa del servidor local |
+| Un archivo grande a trozos por varias neuronas (INT1222-K, §2.6) | Hecho, con pruebas; medido sin la app entre la Mac y la Maggabox por el Wi-Fi de casa (§9), **sin medir con la app instalada**. No pide versión nueva: `puerta.cjs` llega con la capa del servidor local |
 | Tarjeta «Internet gratuito» en Conexiones › Internet | Hecha |
 | Portal y nodo Linux | Hecho; probado en red simulada con dos nodos y dos aparatos (`prueba-red-simulada.sh`) y, el 22-12, con la antena de la Maggabox y una tableta |
 | Caminar entre nodos sin cortes: misma dirección, llamadas y descargas siguen (INT1222-H, §3) | Hecho; probado en red simulada con tres nodos, cada uno con su salida, **sin probar con antenas reales** |
@@ -537,6 +537,15 @@ vecina ofrecía un máximo fijo, y la huella del archivo coincidió siempre:
 | 2 | 1.500 kb/s | 5 y 14 MB | 2.861 y 2.790 kb/s |
 | 3 | 1.200 kb/s | 12 MB | 3.280 kb/s |
 | 2, y una se apaga a mitad | 1.500 kb/s | 8 MB | 1.825 kb/s; la otra siguió en el byte donde se quedó |
+
+Lo mismo por el Wi-Fi de casa, también el 24-12: quien baja en la Mac, una vecina en la Maggabox y otra en la propia Mac, y
+un archivo público de 10 MB. El Wi-Fi entre las dos daba en bruto unos 4 Mb/s, y la huella coincidió siempre:
+
+| Vecinas | Máximo de cada una | Velocidad |
+|---|---|---|
+| 1 (la Maggabox) | 1.500 kb/s | 1.105 kb/s |
+| 2 | 1.500 kb/s | 2.283 kb/s |
+| 2, y la Maggabox se apaga a mitad | 1.500 kb/s | 1.566 kb/s; el archivo llegó entero |
 
 ### En las apps instaladas (22-12, versión 0.6.1-prueba.91)
 
