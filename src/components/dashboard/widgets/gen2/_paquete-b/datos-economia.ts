@@ -25,7 +25,7 @@ export interface DatosCartera {
     movimientos: MovimientoCartera[];
 }
 
-/** Dónde se explica qué es la Semilla, su valor fijo y a dónde va lo recaudado. */
+/** Dónde se explica qué es la Semilla, su valor de partida y a dónde va lo recaudado. */
 export const RUTA_SEMILLAS = "/servidores-starseed";
 const GRANO_POR_DEFECTO = "#9FE870";
 

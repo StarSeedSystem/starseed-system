@@ -32,7 +32,7 @@ export interface MediosEfectivos {
   motivoPorFuente: Record<string, string>;
 }
 
-const DRIVERS_REALES = ["starseed", "gcs", "gdrive"];
+const DRIVERS_REALES = ["starseed", "gcs", "gdrive", "nodo-starseed"];
 
 /** Une todo lo que el cerebro puede usar ahora, aplicando privacidad y marcando qué es real. */
 export function mediosEfectivos(e: EntradaMedios): MediosEfectivos {

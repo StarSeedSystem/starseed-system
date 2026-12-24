@@ -3,13 +3,17 @@
 Pedido por Maggasukha el 2026-12-23. Concepto completo: documento «Servidores StarSeed y Semillas» del proyecto.
 Este contrato cubre solo lo construido: base, cartera y pantallas como simulador.
 
+> **24-12:** las tablas ya están aplicadas y hay un nodo de prueba para una cuenta de prueba: `nodos-starseed-1224.md`. Para las
+> demás cuentas todo sigue apagado como dice este contrato.
+
 ## 1. Lo que manda
 
 - **Nada de esto limita StarSeed OS.** El programa sigue abierto y completo; los servidores son capacidad extra y opcional.
 - **Propósito (se explica en pantalla):** todo el dinero recuperado se destina a mantener y desarrollar lo adquirido y
   todo StarSeed. Comercio justo, sin fines de lucro; la meta es dar Semillas gratuitas cada semana o cada mes.
   El texto vive en `textos.ts` y sale en «Qué es», en la cartera, junto al precio y antes de abrir algo.
-- **100 Semillas = 1 USD de capacidad**, fijo. No se venden ni se cambian por dinero, ni entre personas.
+- **100 Semillas = 1 USD de capacidad** como valor de partida; después sigue una canasta de 40 % dólar, 30 % euro
+  y 30 % peso mexicano (Maggasukha, 24-12; la calcula `src/lib/economia`, PR 60). No se venden ni se cambian por dinero, ni entre personas.
 - **Nunca compran** votos, alcance ni reputación. Las compradas no caducan.
 - **Lo apagado se dice:** sin servidores no se inventan regiones ni capacidad, no se pide tarjeta, no hay lista de espera.
 
@@ -27,7 +31,7 @@ encendida y 3.030 suspendiéndose (240 h); una hora de GPU de 24 GB con 8 proces
 
 ## 4. Cartera
 
-Migración `supabase/migrations/20261224100000_semillas_cartera.sql`. **No está aplicada en la base real**; aplicarla pide
+Migración `supabase/migrations/20261224100000_semillas_cartera.sql`. **Aplicada el 24-12-2026** con su sí; cada cambio nuevo pide
 el sí de Maggasukha. Cada entrega es un lote con origen (`regalo`, `ganada`, `plan`, `comprada`) y caducidad.
 
 - Se **aparta** el máximo antes de empezar (`semillas_reservar`), se **cobra lo medido** y vuelve el resto

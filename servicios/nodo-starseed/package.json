@@ -1,0 +1,9 @@
+{
+  "name": "@starseed/nodo-starseed",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Nodo StarSeed: almacén, contenedores, neuronas y nodos virtuales e IA medidos en Semillas (architecture/nodos-starseed-1224.md)",
+  "engines": { "node": ">=22.13" },
+  "scripts": { "test": "node --test --disable-warning=ExperimentalWarning test/*.test.mjs" }
+}

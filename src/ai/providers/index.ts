@@ -15,6 +15,7 @@ import { openrouterProvider } from "./openrouter";
 import { nvidiaProvider } from "./nvidia";
 import { astraura158Provider } from "./astraura-158";
 import { astraura158MallaProvider } from "./astraura-158-malla";
+import { nodoStarseedProvider } from "./nodo-starseed";
 import { iaMallaProvider } from "./ia-malla";
 
 export const PROVIDERS: Record<ProviderId, Provider> = {
@@ -45,6 +46,8 @@ export const PROVIDERS: Record<ProviderId, Provider> = {
   // NVIDIA NIM (Adenda 219): 80+ modelos abiertos en GPUs de NVIDIA; acceso
   // comunitario por /api/ai/nvidia (clave compartida solo en el servidor).
   nvidia: nvidiaProvider,
+  // Nodo StarSeed (NOD1224): gasta Semillas, así que nunca se elige solo.
+  "nodo-starseed": nodoStarseedProvider,
 };
 
 /** Ordered for the picker UI: privacy-first first. */
@@ -62,6 +65,8 @@ export const PROVIDER_ORDER: ProviderId[] = [
   "anthropic",
   "google",
   "openai-compatible",
+  // Gasta Semillas: solo si la persona lo añade.
+  "nodo-starseed",
   // abliteration es de PAGO (saldo en USD): va al final y nunca se
   // autoselecciona; el resto del orden no cambia.
   "abliteration",

@@ -22,6 +22,7 @@ const ORDEN_SIN_ABLITERATION = [
   "anthropic",
   "google",
   "openai-compatible",
+  "nodo-starseed",
 ];
 
 describe("registro del proveedor abliteration", () => {

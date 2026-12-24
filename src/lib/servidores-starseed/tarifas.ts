@@ -1,6 +1,7 @@
 /**
  * Tarifa de EJEMPLO y cálculo del coste (contrato §3). Sirve para el simulador: la tarifa real saldrá del coste de los
- * servidores que se consigan. 100 Semillas equivalen a 1 USD de capacidad; ese valor es fijo, las tarifas no.
+ * servidores que se consigan. El valor de partida es
+ * 100 Semillas = 1 USD y puede cambiar: el de hoy, como todos los precios reales, sale de la base (`semillas_mi_cartera`).
  */
 export const SEMILLAS_POR_USD = 100;
 export const HORAS_MES = 730;
@@ -61,6 +62,9 @@ const usable = (n: number, max: number): number => (Number.isFinite(n) ? Math.mi
 const numero = new Intl.NumberFormat("es-MX", { maximumFractionDigits: 2 });
 const dolares = new Intl.NumberFormat("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const enSemillas = (n: number): string => `${numero.format(n)} Semillas`;
+const fino = new Intl.NumberFormat("es-MX", { maximumSignificantDigits: 2 });
+/** Para costes pequeños: 0.0023 no se enseña como 0. */
+export const enSemillasFino = (n: number): string => (n >= 1 ? enSemillas(n) : `${fino.format(n)} Semillas`);
 export const enUsd = (semillas: number): string => `${dolares.format(semillas / SEMILLAS_POR_USD)} USD`;
 export const enTamano = (gb: number): string => (gb >= 1000 ? `${numero.format(gb / 1000)} TB` : `${numero.format(gb)} GB`);
 
