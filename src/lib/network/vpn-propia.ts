@@ -152,3 +152,17 @@ export const vpnPropia = crearVpnPropia((...a) => postLocalPorDefecto()(...a));
 
 export const useVpnPropia = (vpn: VpnPropia = vpnPropia): EstadoVpnPropia | null | undefined =>
   useSyncExternalStore(vpn.suscribir, vpn.estado, () => undefined);
+
+/** Si es la VPN la que no deja ver `url`, la frase para la persona; `null` = la VPN no tiene que ver. */
+export function avisoDeVpn(e: EstadoVpnPropia | null | undefined, url: string): string | null {
+  if (!e?.encendida) return null;
+  let host: string;
+  try { host = new URL(url).hostname; } catch { return null; }
+  // Lo último que el proxy decidió para ese sitio (las reglas pueden llevarlo directo o bloquearlo). Solo recuerda los
+  // últimos 30: si ya no está, vale lo general.
+  const via = e.recientes.find((r) => r.host === host)?.via ?? (e.ajustes.navegador === "todo" ? "vpn" : null);
+  if (via === "bloquear") return "Tienes una regla de la VPN que bloquea este sitio. Se cambia en Señales › VPN.";
+  const conectada = e.perfiles.some((p) => p.estado === "conectado");
+  if (via === "vpn" && e.ajustes.corte && !conectada) return "Tu VPN no contesta y tienes puesto cortar si cae. Se cambia en Señales › VPN.";
+  return null;
+}

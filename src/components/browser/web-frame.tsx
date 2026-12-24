@@ -28,6 +28,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { avisoDeVpn, useVpnPropia } from "@/lib/network/vpn-propia";
 import {
     Dialog,
     DialogContent,
@@ -177,6 +178,21 @@ export function OpenWithDialog({
     );
 }
 
+/** Por qué no se ve la página. Si la corta la VPN propia, se dice eso y no que el sitio se niega a incrustarse. */
+function MotivoBloqueo({ url }: { url: string }) {
+    const vpn = avisoDeVpn(useVpnPropia(), url);
+    return (
+        <p className="max-w-xs text-sm text-white/70">
+            {vpn ?? (
+                <>
+                    Este sitio no permite incrustarse (bloquea el embebido por seguridad).
+                    {!hasProxyConfigured() && " Configura un servidor de proxy/render para incrustarlo."}
+                </>
+            )}
+        </p>
+    );
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // WebFrame — iframe con carga real, detección de bloqueo y modo de red
 // ─────────────────────────────────────────────────────────────────────────────
@@ -247,10 +263,7 @@ export function WebFrame({
         return (
             <div className={cn("flex flex-col items-center justify-center gap-3 p-6 text-center", className)}>
                 <AlertTriangle className="h-6 w-6 text-amber-300/80" />
-                <p className="max-w-xs text-sm text-white/70">
-                    Este sitio no permite incrustarse (bloquea el embebido por seguridad).
-                    {!hasProxyConfigured() && " Configura un servidor de proxy/render para incrustarlo."}
-                </p>
+                <MotivoBloqueo url={url} />
                 <p className="max-w-xs break-all text-[11px] text-white/40">{url}</p>
                 <div className="flex flex-wrap justify-center gap-2">
                     <Button size="sm" variant="secondary" onClick={() => setAskOpen(true)}>

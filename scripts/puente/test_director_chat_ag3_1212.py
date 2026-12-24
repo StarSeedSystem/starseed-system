@@ -277,6 +277,14 @@ class TestRotar(Base):
         self.assertEqual(len(ids), len(set(ids)))
         self.assertTrue(set(hechos) <= set(ids))
 
+    def test_dos_mensajes_del_mismo_milisegundo_nunca_comparten_id(self):
+        # El sufijo tiene 4 cifras: si el azar lo repite en el mismo instante, se saca otro.
+        azar = [mock.Mock(hex=h * 8) for h in ("aaaa", "aaaa", "bbbb")]
+        with mock.patch.object(dc.time, "time", return_value=1797100000.0), \
+                mock.patch.object(dc.uuid, "uuid4", side_effect=azar):
+            ids = [dc._nuevo_id(), dc._nuevo_id()]
+        self.assertEqual(["md-1797100000000-aaaa", "md-1797100000000-bbbb"], ids)
+
     def test_orden_de_linea_rotar(self):
         self.lleno(60)
         with mock.patch.dict(os.environ, {"STARSEED_ROOT": self.raiz}):

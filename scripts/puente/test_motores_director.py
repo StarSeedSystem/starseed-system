@@ -437,6 +437,15 @@ class TestDescartarSesion(unittest.TestCase):
 
 
 class TestMotoresPresidente(unittest.TestCase):
+    def setUp(self):
+        # Estas pruebas miran el orden SIN nivelador: el nivel puesto en esta máquina no debe cambiarlas.
+        carpeta = tempfile.TemporaryDirectory()
+        self.addCleanup(carpeta.cleanup)
+        entorno = mock.patch.dict(
+            os.environ, {"STARSEED_NIVELADOR_CLAUDE": os.path.join(carpeta.name, "sin-nivel.json")})
+        entorno.start()
+        self.addCleanup(entorno.stop)
+
     def test_sonnet_por_defecto_y_opus_solo_decision(self):
         self.assertEqual("claude-sonnet-5-5", M.modelo_presidente(False))
         self.assertEqual("claude-opus-5-5", M.modelo_presidente(True))
