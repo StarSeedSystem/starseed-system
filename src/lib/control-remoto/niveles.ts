@@ -200,6 +200,16 @@ function validarTexto(a: Args): Args | null {
     return { texto: a.texto };
 }
 
+const RE_ID_PRUEBA = /^[^\s/]{1,64}$/;
+
+/** PSP1224A · solo la forma y el tamaño: la valida entera `leerOrdenMalla` al ejecutarla (este módulo se carga pronto). */
+function validarPruebaMalla(a: Args): Args | null {
+    const o = a.orden as Args | undefined;
+    if (!soloClaves(a, ["orden"]) || !o || typeof o !== "object" || Array.isArray(o)) return null;
+    if (o.v !== 1 || typeof o.tipo !== "string" || !/^prueba-[a-z]{3,12}$/.test(o.tipo) || typeof o.id !== "string" || !RE_ID_PRUEBA.test(o.id)) return null;
+    return JSON.stringify(o).length <= 1_500 ? { orden: o } : null;
+}
+
 /** BAP1127I · la orden de prueba usa el validador puro de PRU1126A, sin duplicar reglas. */
 function validarPruebaControl(a: Args): Args | null {
     if (!soloClaves(a, ["destino", "duracionMs", "fuente", "nivel", "via"])) return null;
@@ -297,6 +307,20 @@ export const ACCIONES: Readonly<Record<string, DefAccion>> = {
     "pantalla-senal": { nivel: "ver", senal: true, validar: validarSenal, que: "negocia la conexión de vídeo (oferta y candidatos); la respuesta lleva la contestación" },
     // CTL1118M: la pantalla por la malla cuando no hay WebRTC (un cuadro en vuelo; el JPEG viaja en partes dentro de la respuesta sellada).
     "pantalla-cuadro": { nivel: "ver", senal: true, validar: validarPideCuadro, que: "manda un cuadro de la pantalla por la malla (solo cuando no hay conexión de vídeo)" },
+    // PSP1224A · lecturas de las pruebas: no cambian nada ni abren ningún aviso.
+    "leer-permisos": { nivel: "ver", validar: sinArgs, que: "qué permisos tiene concedidos la app en este aparato" },
+    "leer-vpn": { nivel: "ver", validar: sinArgs, que: "si la VPN del aparato está puesta y encendida" },
+    "leer-medios": { nivel: "ver", validar: sinArgs, que: "cuánto sonido e imagen está llegando en la llamada" },
+    "leer-prueba": {
+        nivel: "ver",
+        validar: (a) => (soloClaves(a, ["id"]) && typeof a.id === "string" && RE_ID_PRUEBA.test(a.id) ? { id: a.id } : null),
+        que: "cómo va una prueba pedida antes",
+    },
+    "prueba-malla": {
+        nivel: "controlar",
+        validar: validarPruebaMalla,
+        que: "ejecuta una prueba de la malla desde esta neurona: contesta «aceptada» y el resultado se lee con leer-prueba",
+    },
     "leer-aparato": { nivel: "ver", validar: sinArgs, que: "volumen, brillo, batería, red y pantalla del aparato" },
     gesto: { nivel: "controlar", entrada: true, validar: validarGesto, que: "toque, deslizamiento o multitáctil (hasta 10 dedos)" },
     tecla: {

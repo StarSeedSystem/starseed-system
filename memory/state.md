@@ -4742,3 +4742,14 @@ interruptor «Cifrado local», que no hacía nada, se sustituye por este panel. 
 `architecture/cifrado-cerebros-1224.md`.
 
 - (24-12, rama `claude/descarga-por-varias-1224`) INT1222-K. Un archivo grande baja a trozos por hasta cuatro neuronas a la vez y, si una se va, otra sigue donde se quedó (`internet-gratuito/descarga-trozos.ts`). Vale para lo que el OS baja con `fetchConPuerta`, no para lo que abre el navegador. De paso, dos fallos de `puerta.cjs`: al cancelar, la vecina seguía bajando hasta el final, y todo archivo de más de 64 MB se cortaba. `puerta.cjs` viaja en la capa del servidor local (`servidor-capa.yml`): no pide compilar la app, al contrario de lo que dicen las entradas de INT1222-L y P. Contrato: `architecture/internet-gratuito-malla-1222.md` §2.6 y §9.
+
+## 2026-12-24 — Pruebas de las neuronas por dentro, sin la pantalla (PSP1224A)
+**Sesión por:** Claude, a petición de Maggasukha.
+**Resumen ejecutivo:** las pruebas de la malla se lanzan entre dos neuronas cualesquiera con órdenes firmadas, sin controlar la pantalla. Solo web.
+
+### Hecho
+- Lectura de permisos y VPN, descarga por varias neuronas quitando una, llamada con sonido e imagen medidos y contestada sola, y VPN que se prueba y queda como estaba.
+- `pruebas_malla.py dentro` y el catálogo con pruebas que no salen de la Mac. Contratos: `architecture/automejora-pruebas-malla.md` §18 y `architecture/control-remoto-entre-neuronas.md` §PSP1224A.
+
+### Pendiente / Próximos pasos
+- Correrlas en los aparatos cuando la web esté publicada: no hay ninguna medida real todavía.

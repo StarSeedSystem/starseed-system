@@ -175,6 +175,8 @@ export interface EstadoVozDatos {
   medio: { tipo: string; cifrada: boolean };
   /** Epoch ms del último paquete de audio recibido (0: ninguno). */
   ultimoRxEn: number;
+  /** (PSP1224A) Paquetes de audio recibidos, también los que solo dicen «silencio». */
+  paquetesRx?: number;
   fin: string | null;
   /** (VOZ1111J) Escalón de la voz que mando. */
   nivel?: NivelVozEstado;
@@ -347,6 +349,7 @@ export class SesionVozDatos {
       mudo: this.mudo,
       medio: this.d.transporte.info(),
       ultimoRxEn: this.ultimoRxEn,
+      paquetesRx: this.paquetesRx,
       fin: this.finTexto,
       nivel: this.nivelEstado(),
       sinVozRx: this.sinVozRx,

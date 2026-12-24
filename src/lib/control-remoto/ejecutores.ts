@@ -294,6 +294,18 @@ export async function ejecutarEnApp(
             const { estacionGlobal } = await import("@/lib/estaciones/estacion-global");
             return fotoEstacionRemota(estacionGlobal().sesionActual()?.foto() ?? null);
         }
+        case "leer-permisos":
+        case "leer-vpn":
+        case "leer-medios": {
+            const { LECTURAS } = await import("./lecturas-pruebas");
+            return LECTURAS[nombre.slice("leer-".length) as keyof typeof LECTURAS]();
+        }
+        case "prueba-malla":
+        case "leer-prueba": {
+            const { pruebasRemotas } = await import("@/lib/banco-llamadas/prueba-remota-real");
+            const p = await pruebasRemotas();
+            return nombre === "prueba-malla" ? p.aceptar(args.orden) : p.leer(String(args.id));
+        }
         case "salir-estacion": {
             const { estacionGlobal } = await import("@/lib/estaciones/estacion-global");
             estacionGlobal().salir();

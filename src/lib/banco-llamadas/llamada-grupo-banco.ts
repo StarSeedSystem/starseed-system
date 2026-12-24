@@ -10,6 +10,7 @@
  * no tenían enlace para invitarlas y, si faltan más, las que no aceptaron la orden de contestar. Pura salvo lo inyectado.
  */
 
+import { medirMedios, SIN_MEDIR, type LecturaMedios } from "./medios-llamada";
 import type { ResultadoGrupoMundo } from "./ordenes-malla";
 
 export interface EstadoGrupoBanco {
@@ -28,6 +29,8 @@ export interface IoGrupoBanco {
     pedirContestar(neurona: string): Promise<{ ok: boolean; motivo?: string }>;
     estado(): Promise<EstadoGrupoBanco>;
     colgar(): Promise<void>;
+    /** PSP1224A · lo recibido hasta ahora en esta neurona. */
+    leerMedios?(): Promise<LecturaMedios | null>;
     ahora(): number;
     dormir(ms: number): Promise<void>;
     anotar?(detalle: string): void;
@@ -54,7 +57,7 @@ export function quienFalta(e: { pedidas: string[]; invitadas: Set<string>; sinOr
     return [...sinEnlace, ...dudosas.slice(0, corto)];
 }
 
-async function contestarConReintento(io: IoGrupoBanco, neurona: string, t0: number): Promise<{ ok: boolean; motivo?: string }> {
+export async function contestarConReintento(io: Pick<IoGrupoBanco, "pedirContestar" | "ahora" | "dormir">, neurona: string, t0: number): Promise<{ ok: boolean; motivo?: string }> {
     let ultimo: { ok: boolean; motivo?: string } = { ok: false, motivo: "sin-timbre" };
     while (io.ahora() - t0 < ESPERA_ORDEN_CONTESTAR_MS) {
         try {
@@ -97,10 +100,8 @@ export async function llamadaGrupoDeBanco(io: IoGrupoBanco, destinos: string[], 
             }),
         );
         let maxOtros = 0;
-        let video = false;
         const mirar = (s: EstadoGrupoBanco) => {
             maxOtros = Math.max(maxOtros, s.otros);
-            if (s.camara) video = true;
         };
         let e = await io.estado();
         mirar(e);
@@ -118,6 +119,9 @@ export async function llamadaGrupoDeBanco(io: IoGrupoBanco, destinos: string[], 
         }
         const tc = io.ahora();
         io.anotar?.(`grupo dentro otros=${e.otros}/${invitadas.size} tras_s=${Math.round((tc - t0) / 1000)}`);
+        // PSP1224A · lo que llega aquí, sumado entre todas: no distingue de quién.
+        const leer = io.leerMedios?.bind(io);
+        const [medido = SIN_MEDIR] = leer ? await medirMedios({ leer: async () => [await leer()], ahora: () => io.ahora(), dormir: (ms) => io.dormir(ms) }, t0 + duracionMs) : [];
         // Mantener la duración pedida (contada desde que se marcó), vigilando que siga viva.
         while (io.ahora() - t0 < duracionMs) {
             await io.dormir(Math.min(PASO_GRUPO_MS, Math.max(0, duracionMs - (io.ahora() - t0))));
@@ -127,8 +131,7 @@ export async function llamadaGrupoDeBanco(io: IoGrupoBanco, destinos: string[], 
                 return {
                     ok: false,
                     medio: "enlace-datos",
-                    audio: true,
-                    video,
+                    ...medido,
                     reanudacionMs: 0,
                     presentes: maxOtros,
                     faltan: quienFalta({ pedidas, invitadas, sinOrden, maxOtros }),
@@ -137,7 +140,7 @@ export async function llamadaGrupoDeBanco(io: IoGrupoBanco, destinos: string[], 
             }
         }
         await colgar();
-        return { ok: true, medio: "enlace-datos", audio: true, video, reanudacionMs: 0, presentes: maxOtros, faltan: quienFalta({ pedidas, invitadas, sinOrden, maxOtros }) };
+        return { ok: true, medio: "enlace-datos", ...medido, reanudacionMs: 0, presentes: maxOtros, faltan: quienFalta({ pedidas, invitadas, sinOrden, maxOtros }) };
     } catch (err) {
         await colgar();
         return { ok: false, ...nada, faltan: pedidas, motivo: limpiarMotivoGrupo(err instanceof Error ? err.message : err) };
