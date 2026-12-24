@@ -45,8 +45,8 @@ export interface CapacidadViva {
 }
 
 export function crearCapacidadViva(deps: {
-  /** Límite vigente de esa antena, el mismo en los dos sentidos. */
-  limite: (antena: Antena) => Pick<LimiteAntena, "mallaKbps" | "motivo">;
+  /** Límite vigente de esa antena: el de lo propio, que es también el de la malla salvo con la batería baja. */
+  limite: (antena: Antena) => Pick<LimiteAntena, "propioKbps" | "motivo">;
   /** Cuánto tarda en contestar internet, en ms. `null`: este aparato no tiene internet propio. `Infinity`: no contestó. */
   retraso?: () => Promise<number | null>;
   /** Con la app escondida los relojes van tarde a propósito: no dicen nada del aparato. */
@@ -78,7 +78,7 @@ export function crearCapacidadViva(deps: {
     for (const [antena, sentidos] of pasado) {
       const tiene = sabida.get(antena) ?? CAPACIDAD_SIN_MEDIR[antena];
       const l = deps.limite(antena);
-      const lleno = (Math.max(...sentidos.values()) * 8) / ms >= l.mallaKbps * LLENO;
+      const lleno = (Math.max(...sentidos.values()) * 8) / ms >= l.propioKbps * LLENO;
       const p = prudente.get(antena);
       const vale = p !== undefined && ido < p.hasta;
       if (baja) {

@@ -31,7 +31,8 @@ propio = malla = min(parte, límite escrito a mano)
 ```
 
 - La gama sale de la memoria y los núcleos. Con dato desconocido se toma la gama baja.
-- Batería baja sin cargar: la malla queda en 0 y se dice por qué. Por debajo del doble de la reserva, la mitad.
+- Por debajo del 60 % de batería y sin cargar, la mitad. Por debajo del 30 %, no ofrece nada y tampoco se anuncia como
+  salida, pero su dueño sigue usando la malla a esa mitad: es la única excepción a la regla del mismo número (INT1222-Y).
 - Relevo que recibe y emite por la **misma radio**: cada byte ocupa el aire dos veces, así que su capacidad útil es la
   mitad (la app aún no detecta sola este caso).
 - LoRa y NFC no llevan internet: transportan señalización, texto y localización. Su límite de internet es 0.
@@ -441,6 +442,7 @@ Por eso **el Wi-Fi abierto lo levantan nodos y routers**, y los teléfonos y ord
 | Navegar por varias neuronas a la vez (INT1222-G, §2.6) | Hecho; medido con dos aparatos con la app a la vez y, sin ella: páginas enteras por dos neuronas y, al apagar una, las siguientes salen por la otra |
 | Un archivo grande a trozos por varias neuronas (INT1222-K, §2.6) | Hecho, con pruebas; medido sin la app entre la Mac y la Maggabox por el Wi-Fi de casa (§9), **sin medir con la app instalada**. No pide versión nueva: `puerta.cjs` llega con la capa del servidor local |
 | El límite de cada antena se mueve solo y cede ante la casa (INT1222-X, §2) | Hecho, con pruebas; medido sin la app entre la Mac y la Maggabox (§9), **sin medir con la app instalada**. Solo web |
+| Con la batería baja no se anuncia ni ofrece, y sigue usando la malla (INT1222-Y, §2) | Hecho, con pruebas; **sin ver en un aparato**. Solo web |
 | Tarjeta «Internet gratuito» en Conexiones › Internet | Hecha |
 | Portal y nodo Linux | Hecho; probado en red simulada con dos nodos y dos aparatos (`prueba-red-simulada.sh`) y, el 22-12, con la antena de la Maggabox y una tableta |
 | Caminar entre nodos sin cortes: misma dirección, llamadas y descargas siguen (INT1222-H, §3) | Hecho; probado en red simulada con tres nodos, cada uno con su salida, **sin probar con antenas reales** |

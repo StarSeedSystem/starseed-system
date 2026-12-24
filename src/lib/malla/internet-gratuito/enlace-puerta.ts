@@ -7,7 +7,7 @@ import { clasificarConexion } from "@/lib/malla/internet/conexion-limitada";
 import type { EstadoConexion } from "@/lib/malla/internet/tipos";
 import { gratuitoActivo, type AjustesGratuito } from "./ajustes";
 import { crearCapacidadViva } from "./capacidad-viva";
-import { gamaDeAparato, limiteAntena, ofertaInternet, type Antena, type LimiteAntena, type OfertaInternet } from "./limites-antena";
+import { bateriaBaja, gamaDeAparato, limiteAntena, ofertaInternet, type Antena, type LimiteAntena, type OfertaInternet } from "./limites-antena";
 import { crearRepartoPuertas } from "./reparto-puertas";
 import { crearRitmo } from "./ritmo";
 import type { EntradaTabla } from "@/lib/malla/puerta/tabla";
@@ -53,6 +53,9 @@ export interface EnlaceGratuito {
   otraRed(): void;
 }
 
+/** Con menos y sin cargador no se presta internet a otras cuentas. */
+const BATERIA_MIN = 0.3;
+
 export function crearEnlaceGratuito(deps: {
   ajustes: () => AjustesGratuito;
   /** Lo que declaró la persona en «¿esta conexión tiene límite?» (`declaraLimitada`). */
@@ -94,7 +97,7 @@ export function crearEnlaceGratuito(deps: {
   };
   const oferta = (): OfertaInternet => {
     const a = deps.ajustes();
-    return ofertaInternet({ activo: gratuitoActivo(a), conInternet: deps.conInternet(), conexion: conexion(), permisoLimitada: a.limitada, mbLimitadaHoy: usadosHoy() / 1024 ** 2 });
+    return ofertaInternet({ activo: gratuitoActivo(a), conInternet: deps.conInternet(), bateriaBaja: bateriaBaja({ ...deps.fisico(), bateriaMin: BATERIA_MIN }), conexion: conexion(), permisoLimitada: a.limitada, mbLimitadaHoy: usadosHoy() / 1024 ** 2 });
   };
   const esperar = deps.esperar ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   /** Lo que de verdad puede pasar por esa antena en ese sentido, con el tope de una conexión limitada. */
@@ -115,7 +118,7 @@ export function crearEnlaceGratuito(deps: {
       gama: gamaDeAparato(e.memoriaGb, e.nucleos),
       bateria: f.bateria,
       cargando: f.cargando,
-      bateriaMin: 0.3,
+      bateriaMin: BATERIA_MIN,
     });
   };
   const ritmo = crearRitmo({ limiteKbps: topeKbps, ahora, esperar });

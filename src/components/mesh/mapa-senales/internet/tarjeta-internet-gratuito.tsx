@@ -14,7 +14,7 @@ const NOMBRE: Record<Antena, string> = {
   cable: "Cable", wifi: "Wi‑Fi", halow: "Wi‑Fi HaLow", bluetooth: "Bluetooth", movil: "4G / 5G", lora: "LoRa", nfc: "NFC",
 };
 const MOTIVO_LIMITE: Record<LimiteAntena["motivo"], string> = {
-  ok: "automático", manual: "puesto a mano", bateria: "en pausa por batería baja", "bateria-justa": "a la mitad por batería justa",
+  ok: "automático", manual: "puesto a mano", bateria: "no ofreces por batería baja", "bateria-justa": "a la mitad por batería justa",
   "sin-capacidad": "sin capacidad libre", "solo-senal": "solo señales y texto, no internet",
 };
 const OFERTA: Record<OfertaInternet["motivo"], string> = {
@@ -22,6 +22,7 @@ const OFERTA: Record<OfertaInternet["motivo"], string> = {
   "limitada-con-permiso": "Compartes tus datos limitados hasta el tope que escribiste.",
   apagado: "Apagado.",
   "sin-internet": "Este aparato no tiene internet ahora: ayuda como relevo y usa el de la malla.",
+  bateria: "Batería baja: no se comparte hasta que cargue. Este aparato puede seguir usando el internet de la malla.",
   limitada: "Tu conexión es limitada: no se comparte. Este aparato sigue ayudando como relevo.",
   desconocida: "No se sabe si tu conexión tiene límite de datos, así que no se comparte. Dilo abajo, con los botones de tipo de conexión.",
   "tope-dia": "Ya se compartió el tope de datos de hoy. Mañana sigue solo.",

@@ -135,7 +135,7 @@ describe("capacidad viva de cada antena (INT1222-X)", () => {
   it("una respuesta lenta suelta no baja nada", async () => {
     let n = 0;
     let t = 0;
-    const viva = crearCapacidadViva({ limite: () => ({ mallaKbps: 4_000, motivo: "ok" }), retraso: async () => (++n % 3 ? 30 : 400), ahora: () => t, esperar: async (ms) => { t += ms; if (n < 30) viva.contar("wifi", "ofrecido", 1_000); } });
+    const viva = crearCapacidadViva({ limite: () => ({ propioKbps: 4_000, motivo: "ok" }), retraso: async () => (++n % 3 ? 30 : 400), ahora: () => t, esperar: async (ms) => { t += ms; if (n < 30) viva.contar("wifi", "ofrecido", 1_000); } });
     viva.anotar(30);
     viva.contar("wifi", "ofrecido", 1_000);
     for (let i = 0; i < 300; i++) await Promise.resolve();
@@ -165,7 +165,7 @@ describe("capacidad viva de cada antena (INT1222-X)", () => {
   it("sin tráfico deja de medir", async () => {
     let t = 0;
     let medidas = 0;
-    const viva = crearCapacidadViva({ limite: () => ({ mallaKbps: 4_000, motivo: "ok" }), retraso: async () => (medidas++, 30), ahora: () => t, esperar: async (ms) => void (t += ms) });
+    const viva = crearCapacidadViva({ limite: () => ({ propioKbps: 4_000, motivo: "ok" }), retraso: async () => (medidas++, 30), ahora: () => t, esperar: async (ms) => void (t += ms) });
     viva.contar("wifi", "ofrecido", 100);
     for (let i = 0; i < 200; i++) await Promise.resolve();
     expect(medidas).toBeLessThanOrEqual(4);
