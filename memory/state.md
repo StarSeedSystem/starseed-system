@@ -4731,3 +4731,10 @@ su palabra. Contrato: `architecture/reparto-modelos-malla-1222.md` §7 y §8.
 - Necesita versión nueva de la app (la aprueba Maggasukha). Probar en Mac, Windows, Android y el guion del nodo en un Linux real.
 - Sin aprobar: red privada entre nodos y VPN de todo el aparato.
 - (23-12, rama `claude/boxcraft-1223`) CMP1223B. BoxCraft (storytold/boxcraft) en la Librería y conectado a la app de escritorio: instala un sistema desde una .iso y lo conserva, y recibe máquinas exportadas (.ova, .ovf). QEMU abre además discos de VirtualBox e Hyper-V (.vdi, .vhd). BoxCraft no publica instaladores todavía: se compila con Rust. Es nativo: pide versión nueva de la app.
+
+## 2026-12-24 · ECO1224 · Ecuaciones de Granos y Semillas (rama `claude/economia-granos-semillas-1224`)
+
+- Motor puro en `src/lib/economia/`: gramo, Grano, Semilla, bebida, mes, servicio y reserva, con valores editables y series reales de 2016 a 2026. Sin conectar a la base ni a las pantallas.
+- Decisión propuesta: 100 Semillas = 1 USD al empezar, con valor ligado a una canasta 40 % USD, 30 % EUR y 30 % MXN; respaldo del 25 % por Grano.
+- Falta: recetas, carta y gastos reales del Café; corregir las tarifas de GPU y de salida; cerrar la escritura del saldo propio antes de encender los Granos.
+- Contrato: `architecture/economia-granos-semillas-1224.md`.
