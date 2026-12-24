@@ -6,6 +6,7 @@
 import { clasificarConexion } from "@/lib/malla/internet/conexion-limitada";
 import type { EstadoConexion } from "@/lib/malla/internet/tipos";
 import { gratuitoActivo, type AjustesGratuito } from "./ajustes";
+import { crearCapacidadViva } from "./capacidad-viva";
 import { gamaDeAparato, limiteAntena, ofertaInternet, type Antena, type LimiteAntena, type OfertaInternet } from "./limites-antena";
 import { crearRepartoPuertas } from "./reparto-puertas";
 import { crearRitmo } from "./ritmo";
@@ -46,6 +47,10 @@ export interface EnlaceGratuito {
   repartir(host: string, candidatas: EntradaTabla[], enUso: (puerta: string) => number, trozo?: boolean): EntradaTabla | null;
   /** Para `DepsGestor.ritmoPublico`. */
   ritmo(vecino: string, lado: "ofrecido" | "propio", bytes: number, quien?: string): Promise<boolean>;
+  /** INT1222-X · Lo que tardó internet en la comprobación de siempre: así se sabe qué es lo normal en esta red. */
+  anotarRetraso(ms: number | null): void;
+  /** INT1222-X · Cambió la red: la capacidad aprendida ya no vale. */
+  otraRed(): void;
 }
 
 export function crearEnlaceGratuito(deps: {
@@ -59,8 +64,9 @@ export function crearEnlaceGratuito(deps: {
   /** Cuenta lo prestado hoy por conexión limitada. Guardado: reiniciar la app no devuelve el tope del día. */
   almacen: Pick<Storage, "getItem" | "setItem">;
   antenaDe: (vecino: string) => Antena;
-  /** Capacidad medida de cada antena, si se conoce. */
-  capacidadKbps?: (antena: Antena) => number | null;
+  /** INT1222-X · Cuánto tarda en contestar internet ahora, en ms. `null` sin internet propio; `Infinity` si no contestó. */
+  retraso?: () => Promise<number | null>;
+  aLaVista?: () => boolean;
   entorno?: () => EntornoAparato;
   ahora?: () => number;
   esperar?: (ms: number) => Promise<void>;
@@ -90,12 +96,21 @@ export function crearEnlaceGratuito(deps: {
     const a = deps.ajustes();
     return ofertaInternet({ activo: gratuitoActivo(a), conInternet: deps.conInternet(), conexion: conexion(), permisoLimitada: a.limitada, mbLimitadaHoy: usadosHoy() / 1024 ** 2 });
   };
+  const esperar = deps.esperar ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  /** Lo que de verdad puede pasar por esa antena en ese sentido, con el tope de una conexión limitada. */
+  const topeKbps = (antena: Antena, lado: "ofrecido" | "propio"): number => {
+    const l = limite(antena);
+    if (lado === "propio") return l.propioKbps;
+    const o = oferta();
+    return o.aporta && o.topeKbps !== null ? Math.min(l.mallaKbps, o.topeKbps) : l.mallaKbps;
+  };
+  const viva = crearCapacidadViva({ limite: (antena) => limite(antena), retraso: deps.retraso, aLaVista: deps.aLaVista, ahora, esperar });
   const limite = (antena: Antena): LimiteAntena => {
     const e = entorno();
     const f = deps.fisico();
     return limiteAntena({
       antena,
-      capacidadKbps: deps.capacidadKbps?.(antena) ?? null,
+      capacidadKbps: viva.kbps(antena),
       manualKbps: deps.ajustes().manualKbps[antena] ?? null,
       gama: gamaDeAparato(e.memoriaGb, e.nucleos),
       bateria: f.bateria,
@@ -103,16 +118,12 @@ export function crearEnlaceGratuito(deps: {
       bateriaMin: 0.3,
     });
   };
-  const ritmo = crearRitmo({
-    limiteKbps: (antena, lado) => {
-      const l = limite(antena);
-      if (lado === "propio") return l.propioKbps;
-      const o = oferta();
-      return o.aporta && o.topeKbps !== null ? Math.min(l.mallaKbps, o.topeKbps) : l.mallaKbps;
-    },
-    ahora,
-    esperar: deps.esperar,
-  });
+  const ritmo = crearRitmo({ limiteKbps: topeKbps, ahora, esperar });
+  const tomar = async (antena: Antena, lado: "ofrecido" | "propio", bytes: number, quien?: string, peso?: number): Promise<boolean> => {
+    const hay = await ritmo.tomar(antena, lado, bytes, quien, peso);
+    if (hay) viva.contar(antena, lado, bytes);
+    return hay;
+  };
   const reparto = crearRepartoPuertas({ ahora });
   /** Lo que cada vecina me ha dado, medido aquí: lo que diga de sí misma no cuenta (INT1222-D). */
   const aportado = new Map<string, number>();
@@ -134,9 +145,11 @@ export function crearEnlaceGratuito(deps: {
       if (lado === "propio") {
         if (!aportado.has(vecino) && aportado.size >= 256) aportado.delete(aportado.keys().next().value as string);
         aportado.set(vecino, (aportado.get(vecino) ?? 0) + bytes);
-        return ritmo.tomar(deps.antenaDe(vecino), lado, bytes);
+        return tomar(deps.antenaDe(vecino), lado, bytes);
       }
-      return ritmo.tomar(deps.antenaDe(vecino), lado, bytes, quien, (aportado.get(quien) ?? 0) >= APORTA_BYTES ? 2 : 1);
+      return tomar(deps.antenaDe(vecino), lado, bytes, quien, (aportado.get(quien) ?? 0) >= APORTA_BYTES ? 2 : 1);
     },
+    anotarRetraso: (ms) => viva.anotar(ms),
+    otraRed: () => viva.olvidar(),
   };
 }
