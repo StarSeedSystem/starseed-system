@@ -10,6 +10,10 @@ De `architecture/servidores-starseed-semillas-1223.md`: las Semillas no se vende
 compradas no caducan, nunca compran votos, alcance ni reputación, y las ganadas en el Café caducan a los 12 meses y
 tienen tope mensual (500).
 
+**Aprobado por Maggasukha (2026-12-24, 00:39 UTC):** la Semilla se ata a una canasta de 40 % dólar, 30 % euro y 30 % peso
+mexicano, y empieza en 100 Semillas = 1 USD. Sustituye al «100 Semillas = 1 USD, fijo» del contrato SEM1223. Solo
+aprueba el ancla: el respaldo, el colchón, la ventaja y las tarifas siguen siendo propuestas.
+
 ## Ecuaciones
 
 | Qué | Ecuación | Función |
