@@ -4,6 +4,9 @@ import {
   EVENTO_ORBE_PARAMS,
   TEMA_ORBE_PARAMS,
   crearCanalOrbeParams,
+  enlazarOrbeConCuenta,
+  soltarOrbeDeCuenta,
+  INTERVALO_ORBE_MS,
   leerAnuncioOrbe,
   puenteBusACanal,
   type CanalBroadcastMin,
@@ -115,5 +118,42 @@ describe("canal orb_params — telemetría visual de la orbe", () => {
     await esperar();
     expect(s.enviados).toHaveLength(1);
     canal.cerrar();
+  });
+});
+
+describe("enlazarOrbeConCuenta — el bus llega al tema de la cuenta", () => {
+  beforeEach(() => {
+    soltarOrbeDeCuenta();
+    quantumOrbBus.clear("params");
+  });
+  const unCiclo = () => new Promise((r) => setTimeout(r, INTERVALO_ORBE_MS + 30));
+
+  it("publica en orb_params:<uid>, una sola suscripción, agrupando ráfagas y sin repetir", async () => {
+    const s = servidor();
+    const cliente = s.cliente();
+    const obtener = async () => ({ uid: "u1", cliente });
+    await enlazarOrbeConCuenta(obtener);
+    await enlazarOrbeConCuenta(obtener);
+    emitQuantumOrbParams({ turbulence: 0.2 }); // antes de unirse: se guarda, no se pierde
+    emitQuantumOrbParams({ breath: 0.9 });
+    await unCiclo();
+    emitQuantumOrbParams({ turbulence: 0.2, breath: 0.9 });
+    await unCiclo();
+    expect(s.abiertos).toEqual([{ tema: "orb_params:u1", self: false }]);
+    expect(s.enviados).toHaveLength(1);
+    expect(s.enviados[0].carga).toMatchObject({ params: { turbulence: 0.2, breath: 0.9 } });
+    soltarOrbeDeCuenta();
+  });
+
+  it("sin sesión no abre canal ni publica, y al cerrar sesión suelta el anterior", async () => {
+    const s = servidor();
+    const cliente = s.cliente();
+    await enlazarOrbeConCuenta(async () => null);
+    expect(s.abiertos).toEqual([]);
+    await enlazarOrbeConCuenta(async () => ({ uid: "u1", cliente }));
+    await enlazarOrbeConCuenta(async () => null);
+    emitQuantumOrbParams({ breath: 0.4 });
+    await unCiclo();
+    expect(s.enviados).toEqual([]);
   });
 });
