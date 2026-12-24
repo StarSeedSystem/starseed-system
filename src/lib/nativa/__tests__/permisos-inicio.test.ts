@@ -352,6 +352,6 @@ describe("contrato Rust ↔ web", () => {
     const paneles = sis.match(/PANELES_ANDROID: \[&str; \d+\] =\s*\[([^\]]*)\]/)![1].match(/"([a-z-]+)"/g)!.map((x) => x.replace(/"/g, ""));
     expect(kt).toContain('removePrefix("panel:")');
     for (const p of paneles.filter((x) => x !== "app")) expect(kt, p).toContain(`"${p}" ->`);
-    for (const campo of ["superposicion", "no_molestar", "escribir_ajustes", "todos_archivos", "ubicacion", "datos_segundo_plano", "sin_pausa", "alarmas"]) expect(ktPuente, campo).toContain(`"${campo}"`);
+    for (const campo of ["superposicion", "no_molestar", "escribir_ajustes", "todos_archivos", "ubicacion", "comparte_bluetooth", "anclaje_bluetooth", "datos_segundo_plano", "sin_pausa", "alarmas"]) expect(ktPuente, campo).toContain(`"${campo}"`);
   });
 });

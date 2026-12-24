@@ -163,9 +163,12 @@ pub fn estados_android(s: Option<&crate::android::ServicioAndroid>) -> BTreeMap<
             m.insert(id.into(), b(v));
         }
     }
-    if let Some(v) = s.comparte_bluetooth {
-        m.insert("compartir-wifi".into(), if v { "concedido" } else { "desconocido" }.into());
-    }
+    match (s.comparte_bluetooth, s.anclaje_bluetooth) {
+        (Some(true), _) => m.insert("compartir-wifi".into(), b(true)),
+        (_, Some(v)) => m.insert("compartir-wifi".into(), b(v)),
+        (Some(false), None) => m.insert("compartir-wifi".into(), "desconocido".into()),
+        (None, None) => None,
+    };
     m
 }
 
@@ -762,6 +765,10 @@ mod pruebas {
         // Sin nadie conectado no se sabe si el anclaje está encendido: no se dice que «no».
         assert_eq!(lee(r#"{"comparte_bluetooth":false}"#).as_deref(), Some("desconocido"));
         assert_eq!(lee(r#"{"vivo":true}"#), None);
+        // INT1222-W: el interruptor se lee aunque nadie lo use; si un nodo ya lo usa, está encendido digan lo que digan.
+        assert_eq!(lee(r#"{"comparte_bluetooth":false,"anclaje_bluetooth":true}"#).as_deref(), Some("concedido"));
+        assert_eq!(lee(r#"{"comparte_bluetooth":false,"anclaje_bluetooth":false}"#).as_deref(), Some("no-concedido"));
+        assert_eq!(lee(r#"{"comparte_bluetooth":true,"anclaje_bluetooth":false}"#).as_deref(), Some("concedido"));
         assert!(paneles_de("android").contains(&"compartir-wifi".to_string()));
         assert!(!paneles_de("linux").contains(&"compartir-wifi".to_string()));
     }

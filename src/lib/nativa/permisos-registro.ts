@@ -115,6 +115,8 @@ export interface DefPermiso {
   funciones: IdFuncion[];
   /** Una aclaración honesta y corta que la lista enseña bajo el porqué. */
   nota?: string;
+  /** (INT1222-W) Lo que se dice cuando esta app no puede leer su estado (en vez del texto general). */
+  sinDato?: string;
 }
 
 /** La fase del contrato que está construida. Lo de fases posteriores se enseña pero no se pide. */
@@ -392,7 +394,7 @@ const BASE: Record<IdPermiso, Base> = {
 };
 
 /** Lo propio de cada sistema: cómo se pide, si se lee, en qué fase hace falta y aclaraciones. */
-type Especifico = Pick<DefPermiso, "como" | "lectura" | "fase"> & Partial<Pick<DefPermiso, "opcional" | "decide" | "nota" | "porQue" | "titulo">>;
+type Especifico = Pick<DefPermiso, "como" | "lectura" | "fase"> & Partial<Pick<DefPermiso, "opcional" | "decide" | "nota" | "porQue" | "titulo" | "sinDato">>;
 
 /** (PIN1224A) Igual en los cinco sistemas: si una app nueva sabe pedir el permiso de verdad, su estado leído manda. */
 const VPN: [IdPermiso, Especifico] = [
@@ -445,9 +447,10 @@ const ANDROID: [IdPermiso, Especifico][] = [
     "compartir-wifi",
     {
       como: "panel",
-      lectura: "no",
+      lectura: "parcial",
       fase: 1,
       opcional: true,
+      sinDato: "Sin confirmar: esta versión de la app solo lo ve cuando un nodo lo está usando. Si ya lo encendiste, no hace falta repetirlo.",
       decide: true,
       nota: "Solo hace falta si tienes cerca un nodo Linux sin cable de red. Apaga antes los datos móviles: así solo se comparte tu Wi-Fi.",
     },
@@ -659,6 +662,11 @@ export function necesitaPara(
   return { funcion, construida, listo: construida && faltan.length === 0, faltan, porUso };
 }
 
+/** (INT1222-W) ¿Está puesto o no? Esta app no lo puede leer ahora, y la lista lo dice con la frase de `sinDato`. Pura. */
+export function sinConfirmar(def: DefPermiso, estado: EstadoSistema | undefined): boolean {
+  return !!def.sinDato && (estado === undefined || estado === "desconocido");
+}
+
 /** Frase corta del estado para la lista (lo que la persona ve junto a cada permiso). */
 export function textoEstado(def: DefPermiso, estado: EstadoSistema | undefined, accion: AccionPermiso): string {
   if (accion === "mas-adelante") return `Llega con la fase ${def.fase}: aún no se pide`;
@@ -668,6 +676,7 @@ export function textoEstado(def: DefPermiso, estado: EstadoSistema | undefined, 
   if (accion === "guiar") return "Se prepara en Señales › VPN";
   if (accion === "por-uso") return "El sistema lo pregunta al usarlo";
   if (estado === "denegado") return "Denegado: se cambia en Ajustes";
+  if (sinConfirmar(def, estado)) return def.sinDato!;
   if (def.lectura === "no") return "El sistema no deja saber su estado";
   if (estado === undefined || estado === "desconocido") return "Sin dato todavía";
   if (estado === "no-concedido") return "Sin conceder";

@@ -2,8 +2,14 @@
 // Contrato: architecture/apps-nativas-segundo-plano.md §2.3.
 package app.starseed.nativa
 
+import android.annotation.SuppressLint
 import android.app.NotificationManager
+import android.bluetooth.BluetoothManager
+import android.bluetooth.BluetoothProfile
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.os.Build
 import android.os.PowerManager
 import org.json.JSONObject
@@ -140,10 +146,12 @@ object Archivos {
             val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             j.put("pantalla_completa", Build.VERSION.SDK_INT < 34 || nm.canUseFullScreenIntent())
         } catch (e: Exception) {}
-        // (INT1222-V) Android no dice si «Anclaje de Bluetooth» está puesto: se sabe cuando un nodo ya lo está usando.
+        // (INT1222-V) Un nodo ya está recibiendo este Wi-Fi por Bluetooth.
         try {
             j.put("comparte_bluetooth", java.net.NetworkInterface.getByName("bt-pan")?.isUp == true)
         } catch (e: Exception) {}
+        // (INT1222-W) El interruptor «Anclaje de Bluetooth», lo use alguien o no.
+        AnclajeBluetooth.encendido(ctx)?.let { j.put("anclaje_bluetooth", it) }
         // (PIN1224A) Lo que deja viva la malla en segundo plano. Solo se lee; en un Android sin ese ajuste no hace falta.
         try {
             val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
@@ -170,4 +178,64 @@ object Archivos {
         } catch (e: Exception) {
             false
         }
+}
+
+/**
+ * (INT1222-W) ¿Está encendido «Anclaje de Bluetooth»? Android no lo publica para las apps, pero deja leerlo:
+ * `BluetoothPan.isTetheringOn` es API del sistema permitida por reflexión y pide «Dispositivos cercanos».
+ * La respuesta llega por un servicio que se conecta aparte: al conectarse, y cada vez que el interruptor
+ * cambia, se reescribe el estado para que la lista de permisos lo vea sin salir y volver a entrar.
+ */
+object AnclajeBluetooth {
+    /** `BluetoothProfile.PAN`. */
+    private const val PAN = 5
+    private const val CAMBIO = "android.bluetooth.action.TETHERING_STATE_CHANGED"
+
+    @Volatile
+    private var pan: BluetoothProfile? = null
+    private var preparado = false
+
+    /** `null` = no se puede saber (sin Bluetooth, sin «Dispositivos cercanos» o aún sin respuesta). */
+    fun encendido(ctx: Context): Boolean? =
+        try {
+            val radio = (ctx.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
+            when {
+                radio == null -> null
+                !radio.isEnabled -> false
+                else -> {
+                    preparar(ctx.applicationContext)
+                    pan?.let { it.javaClass.getMethod("isTetheringOn").invoke(it) as? Boolean }
+                }
+            }
+        } catch (e: Exception) {
+            null
+        }
+
+    @SuppressLint("UnspecifiedRegisterReceiverFlag")
+    @Synchronized
+    private fun preparar(app: Context) {
+        if (preparado) return
+        if (Build.VERSION.SDK_INT >= 31 && app.checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
+        val radio = (app.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter ?: return
+        val escucha = object : BluetoothProfile.ServiceListener {
+            override fun onServiceConnected(perfil: Int, proxy: BluetoothProfile) {
+                pan = proxy
+                reescribir(app)
+            }
+
+            override fun onServiceDisconnected(perfil: Int) {
+                pan = null
+                reescribir(app)
+            }
+        }
+        preparado = radio.getProfileProxy(app, escucha, PAN)
+        if (!preparado) return
+        val alCambiar = object : BroadcastReceiver() {
+            override fun onReceive(c: Context, i: Intent) = reescribir(app)
+        }
+        // El Bluetooth de Android no corre como «system»: sin EXPORTED su aviso no llega. No se usa nada de lo que trae.
+        if (Build.VERSION.SDK_INT >= 33) app.registerReceiver(alCambiar, IntentFilter(CAMBIO), Context.RECEIVER_EXPORTED) else app.registerReceiver(alCambiar, IntentFilter(CAMBIO))
+    }
+
+    private fun reescribir(app: Context) = Archivos.escribirServicio(app, ServicioAntenas.vivo, ServicioAntenas.motivo)
 }
