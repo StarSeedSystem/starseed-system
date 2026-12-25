@@ -28,8 +28,21 @@ vi.mock("@/lib/aurora/aurora-orb-bus", async () => {
     DEFAULT_ORB_POSITION: { xRatio: 0.9, yRatio: 0.88 },
   };
 });
+vi.mock("next/navigation", async () => {
+  const actual = await import("next/navigation");
+  return {
+    ...actual,
+    usePathname: () => "/",
+    useRouter: () => ({
+      push: () => {},
+      replace: () => {},
+      prefetch: () => {},
+    }),
+  };
+});
 
 import { PerimeterProvider } from "@/context/perimeter-context";
+import { AuroraProvider } from "@/components/aurora/aurora-provider";
 import { AuroraWidget } from "@/components/aurora/aurora-widget";
 import { ControlDirectoOverlay } from "@/components/aurora/control-directo-overlay";
 
@@ -75,9 +88,11 @@ function holdOrb() {
 
 describe("CDA1217F · Orbe: pulsar vs mantener", () => {
   const renderWidget = () => render(
-    <PerimeterProvider>
-      <AuroraWidget />
-    </PerimeterProvider>
+    <AuroraProvider>
+      <PerimeterProvider>
+        <AuroraWidget />
+      </PerimeterProvider>
+    </AuroraProvider>
   );
 
   it("pulsar la orbe abre el overlay de control directo", async () => {
