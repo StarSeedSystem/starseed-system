@@ -12616,3 +12616,10 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 
 **Lo que quedó fuera, una por una:**
 - `VGR-122509-c09c05` — otra cosa: revisor: es la misma tarea que VGR-122507-c09c05 (mismo título y archivos): se queda VGR-122507-c09c05
+
+## 2026-12-25 09:32 · auto-1225-092821
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/REAPLICAR-20261220-183708 conservada)
