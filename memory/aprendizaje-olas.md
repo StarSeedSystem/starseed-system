@@ -12962,3 +12962,12 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 
 **Lo que quedó fuera, una por una:**
 - `VGR-122512-c09c05` — otra cosa: directorio sin worktree Git: conservado para recuperación
+
+## 2026-12-25 12:52 · auto-1225-124717
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122512-c09c05` — otra cosa: directorio sin worktree Git: conservado para recuperación
