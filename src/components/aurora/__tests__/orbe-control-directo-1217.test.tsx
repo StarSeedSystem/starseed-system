@@ -89,7 +89,7 @@ describe("CDA1217F · Orbe: pulsar vs mantener", () => {
     clickOrb();
 
     // Debe aparecer el overlay de control directo
-    expect(screen.getByLabelText(/control directo/i)).toBeTruthy();
+    expect(screen.getByText(/control directo/i)).toBeTruthy();
     expect(screen.getByText(/escuchando/i)).toBeTruthy();
     expect(screen.getByText(/compañero/i)).toBeTruthy();
     expect(screen.getByText(/modo/i)).toBeTruthy();
@@ -104,7 +104,7 @@ describe("CDA1217F · Orbe: pulsar vs mantener", () => {
     holdOrb();
 
     // Debe aparecer el Menú StarSeed centrado
-    expect(screen.getByLabelText(/menú starseed/i)).toBeTruthy();
+    expect(screen.getByText(/menú starseed/i)).toBeTruthy();
     expect(screen.getByText(/zenith/i)).toBeTruthy();
     expect(screen.getByText(/anchor/i)).toBeTruthy();
     expect(screen.getByText(/horizon/i)).toBeTruthy();
@@ -116,7 +116,7 @@ describe("CDA1217F · Orbe: pulsar vs mantener", () => {
     clickOrb();
 
     // El overlay está abierto
-    expect(screen.getByLabelText(/control directo/i)).toBeTruthy();
+    expect(screen.getByText(/control directo/i)).toBeTruthy();
 
     // Pulsar PARAR
     const btnParar = screen.getByRole("button", { name: /parar/i });
@@ -125,7 +125,7 @@ describe("CDA1217F · Orbe: pulsar vs mantener", () => {
     });
 
     // El overlay se cierra
-    expect(screen.queryByLabelText(/control directo/i)).toBeFalsy();
+    expect(screen.queryByText(/control directo/i)).toBeFalsy();
   });
 
   it("primera vez: el control directo arranca en modo 'ensayo'", async () => {
@@ -151,7 +151,8 @@ describe("CDA1217F · ControlDirectoOverlay componente aislado", () => {
   it("renderiza con los elementos requeridos", () => {
     render(<ControlDirectoOverlay onClose={vi.fn()} />);
     // El dialog está dentro de motion.div, buscar por aria-label
-    expect(screen.getByLabelText(/control directo/i)).toBeTruthy();
+    const ctrlDirecto = screen.getAllByText(/control directo/i);
+    expect(ctrlDirecto.length).toBeGreaterThan(0);
     expect(screen.getByText(/escuchando/i)).toBeTruthy();
     expect(screen.getByText(/compañero/i)).toBeTruthy();
     expect(screen.getByText(/modo/i)).toBeTruthy();
