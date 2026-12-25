@@ -12585,3 +12585,12 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 
 **Lo que quedó fuera, una por una:**
 - `VGR-122508-c09c05` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/VGR-122508-c09c05 conservada)
+
+## 2026-12-25 09:14 · auto-1225-091007
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122509-c09c05` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/VGR-122509-c09c05 conservada)
