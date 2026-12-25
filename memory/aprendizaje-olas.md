@@ -12373,3 +12373,24 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 
 **Lo que quedó fuera, una por una:**
 - `REAPLICAR-20261220-183708` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/REAPLICAR-20261220-183708 conservada)
+
+## 2026-12-25 06:02 · auto-1225-055703
+
+**Lo que se pidió.** Así es StarSeed OS hoy
+
+**Resultado.** 0 de 9 integradas. 9 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 8 tareas se fueron por lo mismo — otra cosa (SIN12251, SIN12252, SIN12253, SIN12254, SIN12255, SIN12256). Es 89 % de la ola.
+- sin modelo anotado no integró ninguna de sus 7 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/REAPLICAR-20261220-183708 conservada)
+- `SIN12251` — otra cosa
+- `SIN12252` — otra cosa
+- `SIN12253` — otra cosa
+- `SIN12254` — otra cosa
+- `SIN12255` — otra cosa
+- `SIN12256` — otra cosa
+- `SIN12257` — otra cosa
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
