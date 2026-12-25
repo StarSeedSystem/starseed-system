@@ -10374,3 +10374,16 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 
 **Lo que quedó fuera, una por una:**
 - `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-24 19:51 · auto-1224-194423
+
+**Lo que se pidió.** menú Trinity
+
+**Resultado.** 0 de 2 integradas. 2 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 2 tareas se fueron por lo mismo — otra cosa (MNU1217Qs, CDA1217F). Es 100 % de la ola.
+
+**Lo que quedó fuera, una por una:**
+- `MNU1217Qs` — otra cosa: repositorio o rama ajenos: worktree conservado
+- `CDA1217F` — otra cosa: el carril en la nube no dio sesión: vuelve al enjambre
