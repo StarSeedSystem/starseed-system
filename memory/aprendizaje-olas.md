@@ -10387,3 +10387,20 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 **Lo que quedó fuera, una por una:**
 - `MNU1217Qs` — otra cosa: repositorio o rama ajenos: worktree conservado
 - `CDA1217F` — otra cosa: el carril en la nube no dio sesión: vuelve al enjambre
+
+## 2026-12-24 21:56 · auto-1224-195223
+
+**Lo que se pidió.** menú Trinity
+
+**Resultado.** 0 de 5 integradas. 5 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 4 tareas se fueron por lo mismo — otra cosa (MNU1217Qs, ENT-agentes-referencias-diseno-agentes-re-1ba9a9-v1, ENT-agentes-referencias-diseno-agentes-re-83fd16-v1, RIM-diaria-arreglar-el-lector-637b19-v2). Es 80 % de la ola.
+- freellmapi/auto no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `MNU1217Qs` — otra cosa: repositorio o rama ajenos: worktree conservado
+- `ENT-agentes-referencias-diseno-agentes-re-1ba9a9-v1` — otra cosa: 1 hallazgos · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-1ba9a9-v1.json · clo
+- `CDA1217F` — pruebas en rojo: vitest falla (rama conservada)
+- `ENT-agentes-referencias-diseno-agentes-re-83fd16-v1` — otra cosa: 1 hallazgos · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-83fd16-v1.json · clo
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
