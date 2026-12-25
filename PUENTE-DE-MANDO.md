@@ -1,6 +1,6 @@
 # Genesis · contexto compartido de los cuatro entornos
 
-> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-25 06:59:36 desde Genesis vivo.
+> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-25 07:26:51 desde Genesis vivo.
 > **No lo edites a mano: se regenera.** Lo permanente va en `metagenesis.md` y en `AGENTS.md`.
 
 Este archivo es el primer mensaje del chat principal en **Claude (Cowork)**, **Codex**,
@@ -16,22 +16,15 @@ mismo canal, así que ninguno necesita que otro le resuma nada.
 | Agentes escribiendo | **0** |
 | En esta ola | integradas 1 · en curso 0 · esperando aprobación 0 · pendientes 0 |
 | Últimas 4 olas | en curso 0 · pendientes 0 · integradas 3 |
-| HEAD | `5cb77610a2 chore(memoria): aprendizaje de la ola auto-1225-060312` |
-| Sin publicar | 3 commits |
+| HEAD | `f11b8841fa chore(memoria): aprendizaje de la ola auto-1225-070622` |
+| Sin publicar | 5 commits |
 | Árbol | limpio |
 
-## Quién escribe ahora (latido de `cola-auto-1225-060312.json`, hace 10s)
+## Quién escribe ahora (latido de `cola-auto-1225-070622.json`, hace 10s)
 
 | tarea | fase | modelo | lleva | quieto | bytes |
 |---|---|---|---|---|---|
-| `SIN12253` | hecho | groq/openai/gpt-oss-120b | 1 min | 49 s | 4453 |
-| `SIN12252` | hecho | groq/openai/gpt-oss-120b | 6 min | 352 s | 4029 |
-| `VGR-122506-f3cd73` | hecho | claude/sonnet | 15 min | 871 s | 57226 |
-| `SIN12257` | hecho | groq/openai/gpt-oss-120b | 31 min | 1861 s | 1508 |
-| `SIN12254` | hecho | groq/openai/gpt-oss-120b | 31 min | 1864 s | 1512 |
-| `SIN12255` | hecho | groq/openai/gpt-oss-120b | 35 min | 2103 s | 1713 |
-| `SIN12256` | hecho | groq/openai/gpt-oss-120b | 35 min | 2105 s | 1698 |
-| `SIN12251` | hecho | groq/openai/gpt-oss-120b | 36 min | 2163 s | 1714 |
+| `VGR-122507-c09c05` | hecho | claude/sonnet | 1 min | 47 s | 15356 |
 
 **Estar quieta no es estar colgada:** un escritor gratuito puede pensar 5-15 min sin escribir un byte.
 El orquestador ya corta él solo la que se cuelga y pasa al siguiente escritor: no la sueltes a mano.
