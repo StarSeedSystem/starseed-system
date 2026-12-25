@@ -12394,3 +12394,24 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `SIN12256` — otra cosa
 - `SIN12257` — otra cosa
 - `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-25 06:59 · auto-1225-060312
+
+**Lo que se pidió.** Así es StarSeed OS hoy
+
+**Resultado.** 0 de 9 integradas. 9 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 8 tareas se fueron por lo mismo — otra cosa (SIN12251, SIN12252, SIN12253, SIN12254, SIN12255, SIN12256). Es 89 % de la ola.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 7 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `SIN12251` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-25-contactos.json
+- `SIN12252` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-25-noticias.json
+- `SIN12253` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-25-referencias.json
+- `SIN12254` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-25-actividad.json
+- `SIN12255` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-25-ideas.json
+- `SIN12256` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-25-guiones.json
+- `SIN12257` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-25-youtube.json
+- `VGR-122506-f3cd73` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/VGR-122506-f3cd73 conservada)
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
