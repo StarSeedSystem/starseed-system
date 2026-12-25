@@ -12415,3 +12415,13 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `SIN12257` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-25-youtube.json
 - `VGR-122506-f3cd73` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/VGR-122506-f3cd73 conservada)
 - `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-25 07:26 · auto-1225-070622
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 2 integradas. 2 tareas se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122507-c09c05` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/VGR-122507-c09c05 conservada)
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
