@@ -12863,3 +12863,16 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 **Lo que quedó fuera, una por una:**
 - `REAPLICAR-20261220-183708` — otra cosa: el carril en la nube no dio sesión: vuelve al enjambre
 - `VGR-122510-c09c05` — otra cosa: el carril en la nube no dio sesión: vuelve al enjambre
+
+## 2026-12-25 10:20 · auto-1225-101343
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 2 integradas. 2 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 2 tareas se fueron por lo mismo — la revisión lo rechazó (VGR-122510-c09c05, REAPLICAR-20261220-183708). Es 100 % de la ola.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122510-c09c05` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/VGR-122510-c09c05 conservada)
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/REAPLICAR-20261220-183708 conservada)
