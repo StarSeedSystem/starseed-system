@@ -1,6 +1,6 @@
 # Genesis · contexto compartido de los cuatro entornos
 
-> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-24 19:51:47 desde Genesis vivo.
+> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-24 21:56:37 desde Genesis vivo.
 > **No lo edites a mano: se regenera.** Lo permanente va en `metagenesis.md` y en `AGENTS.md`.
 
 Este archivo es el primer mensaje del chat principal en **Claude (Cowork)**, **Codex**,
@@ -16,15 +16,17 @@ mismo canal, así que ninguno necesita que otro le resuma nada.
 | Agentes escribiendo | **0** |
 | En esta ola | integradas 1 · en curso 0 · esperando aprobación 0 · pendientes 0 |
 | Últimas 4 olas | en curso 0 · pendientes 0 · integradas 3 |
-| HEAD | `7a4f023227 chore(memoria): aprendizaje de la ola auto-1224-194423` |
-| Sin publicar | 3 commits |
+| HEAD | `59561d38da chore(memoria): aprendizaje de la ola auto-1224-195223` |
+| Sin publicar | 1 commits |
 | Árbol | limpio |
 
-## Quién escribe ahora (latido de `cola-auto-1224-194423.json`, hace 27s)
+## Quién escribe ahora (latido de `cola-auto-1224-195223.json`, hace 15s)
 
 | tarea | fase | modelo | lleva | quieto | bytes |
 |---|---|---|---|---|---|
-| `MNU1217Qs` | hecho |  | 3 min | 178 s | 253613 |
+| `CDA1217F` | hecho | freellmapi/auto | 4 min | 234 s | 1344972 |
+| `ENT-agentes-referencias-diseno-agentes-re-1ba9a9-v1` | hecho | groq/openai/gpt-oss-120b | 37 min | 2212 s | 10019 |
+| `MNU1217Qs` | hecho |  | 122 min | 7333 s | 253613 |
 
 **Estar quieta no es estar colgada:** un escritor gratuito puede pensar 5-15 min sin escribir un byte.
 El orquestador ya corta él solo la que se cuelga y pasa al siguiente escritor: no la sueltes a mano.
