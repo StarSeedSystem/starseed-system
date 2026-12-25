@@ -1,6 +1,6 @@
 # Genesis · contexto compartido de los cuatro entornos
 
-> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-25 16:19:13 desde Genesis vivo.
+> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-25 16:24:33 desde Genesis vivo.
 > **No lo edites a mano: se regenera.** Lo permanente va en `metagenesis.md` y en `AGENTS.md`.
 
 Este archivo es el primer mensaje del chat principal en **Claude (Cowork)**, **Codex**,
@@ -16,15 +16,15 @@ mismo canal, así que ninguno necesita que otro le resuma nada.
 | Agentes escribiendo | **0** |
 | En esta ola | integradas 1 · en curso 0 · esperando aprobación 0 · pendientes 0 |
 | Últimas 4 olas | en curso 0 · pendientes 0 · integradas 3 |
-| HEAD | `5e4f22d254 chore(memoria): aprendizaje de la ola auto-1225-161329` |
-| Sin publicar | 15 commits |
+| HEAD | `82860279d2 chore(memoria): aprendizaje de la ola auto-1225-162007` |
+| Sin publicar | 17 commits |
 | Árbol | limpio |
 
-## Quién escribe ahora (latido de `cola-auto-1225-161329.json`, hace 18s)
+## Quién escribe ahora (latido de `cola-auto-1225-162007.json`, hace 13s)
 
 | tarea | fase | modelo | lleva | quieto | bytes |
 |---|---|---|---|---|---|
-| `VGR-122514-f3cd73` | hecho |  | 4 min | 268 s | 14752 |
+| `VGR-122514-f3cd73` | hecho |  | 3 min | 167 s | 14752 |
 
 **Estar quieta no es estar colgada:** un escritor gratuito puede pensar 5-15 min sin escribir un byte.
 El orquestador ya corta él solo la que se cuelga y pasa al siguiente escritor: no la sueltes a mano.
