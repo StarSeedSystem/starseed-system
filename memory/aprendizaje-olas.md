@@ -13013,3 +13013,13 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 **Lo que quedó fuera, una por una:**
 - `VGR-122513-f3cd73` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/VGR-122513-f3cd73 conservada)
 - `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-25 14:37 · auto-1225-142304
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 2 integradas. 2 tareas se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122513-f3cd73` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/VGR-122513-f3cd73 conservada)
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
