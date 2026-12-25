@@ -42,6 +42,7 @@ import type { CapaActiva } from "@/lib/astraura-bots/capa-pantalla";
 import { EVENTO_CAPA_BOT, capasPanelAhora, retirarCapaPanel } from "@/lib/astraura-bots/adaptadores/ejecutor-acciones";
 // (FOR1221A · FFS1221-13) Pulsar el orbe = control directo de Astraura; mantener = el menú (configurable).
 import { abrirControlDirecto, controlDirectoUI } from "@/lib/control-directo/control-ui";
+import { ControlDirectoOverlay } from "@/components/aurora/control-directo-overlay";
 import {
   AJUSTES_CONTROL_DEFECTO,
   CLAVE_AJUSTES_CONTROL,
