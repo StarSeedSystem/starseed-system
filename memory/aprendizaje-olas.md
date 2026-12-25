@@ -12849,3 +12849,17 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
 - `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
 - `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
+
+## 2026-12-25 10:13 · auto-1225-100935
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 2 integradas. 2 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 2 tareas se fueron por lo mismo — otra cosa (REAPLICAR-20261220-183708, VGR-122510-c09c05). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `REAPLICAR-20261220-183708` — otra cosa: el carril en la nube no dio sesión: vuelve al enjambre
+- `VGR-122510-c09c05` — otra cosa: el carril en la nube no dio sesión: vuelve al enjambre
