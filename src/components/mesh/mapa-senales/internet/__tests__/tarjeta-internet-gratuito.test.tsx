@@ -36,20 +36,6 @@ describe("Internet gratuito", () => {
     expect(leerGratuito().terminos).toBeNull();
   });
 
-  it("los datos limitados piden los dos números y se pueden retirar", () => {
-    render(<TarjetaInternetGratuito />);
-    encender();
-    expect(leerGratuito().limitada).toBeNull();
-    const permitir = screen.getByRole("button", { name: "Permitir", hidden: true });
-    fireEvent.change(screen.getByLabelText(/Velocidad/), { target: { value: "500" } });
-    expect(permitir).toBeDisabled();
-    fireEvent.change(screen.getByLabelText(/Al día/), { target: { value: "100" } });
-    fireEvent.click(permitir);
-    expect(leerGratuito().limitada).toEqual({ kbps: 500, mbDia: 100 });
-    fireEvent.click(screen.getByRole("button", { name: "No compartirlos", hidden: true }));
-    expect(leerGratuito().limitada).toBeNull();
-  });
-
   it("avisa de mirar el contrato con la compañía antes de encender, sin impedirlo", () => {
     render(<TarjetaInternetGratuito />);
     expect(screen.queryByRole("note", { name: "Aviso sobre tu compañía" })).toBeNull();

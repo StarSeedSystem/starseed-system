@@ -69,7 +69,9 @@ function leerDeclarada(): { declarada: boolean | null; declaradaEnDePago: boolea
 
 /** Lo que dicen de esta conexión el navegador y, en la app, el sistema (INT1222-E). */
 function conexionDeAhora() {
-  return leerConexion({ navigator: { connection: (window.navigator as any).connection }, nativa: { medida: () => estadoPuerta().conexionMedida } });
+  const { conexionMedida, moviles } = estadoPuerta();
+  const c = leerConexion({ navigator: { connection: (window.navigator as any).connection }, nativa: { medida: () => conexionMedida } });
+  return moviles?.movil ? { ...c, tipo: "cellular" } : c; // INT1222-AB
 }
 
 function leerNegativa(): { en: number; conexion: string } | null {
@@ -192,7 +194,8 @@ export function SeccionInternet({ textos, extra, clasificacion: clasificacionPro
       <div className="flex gap-2">
         <button
           type="button"
-          onClick={() => cambiar({ declaraLimitada: true })}
+          // Si el sistema ya lo sabe no se guarda: valdría también para el Wi-Fi de casa.
+          onClick={() => cambiar({ declaraLimitada: esRedDePago(conexionDeAhora()) ? null : true })}
           className="flex-1 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-[11px] font-medium text-white/90 transition-colors duration-200 cursor-pointer hover:border-emerald-400/25 hover:bg-emerald-500/10"
         >
           {e.declararDePago}

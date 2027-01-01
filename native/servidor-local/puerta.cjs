@@ -42,6 +42,9 @@ const MAX_CUERPO_FETCH = 8 * 1024 * 1024;
 const PUERTOS_WEB = [80, 443, 8080, 8443];
 /** LAB1220D · Único host de las pruebas de internet compartido (lista cerrada en src/lib/malla/puerta/prueba-internet.ts). */
 const HOSTS_PRUEBA_INTERNET = new Set(["starseed-os.vercel.app"]);
+/** INT1222-AC · Con quién se confirma que hay internet si el servidor del OS no contesta (sin nombres que resolver). */
+const SEGUNDO_SITIO = "1.1.1.1";
+const SIN_RED = /^(ENETUNREACH|ENETDOWN|EHOSTUNREACH|EADDRNOTAVAIL)$/;
 const PUERTOS_IA_LOCAL = [8000, 11434, 1234]; // lista FIJA: Astraura local, Ollama, LM Studio (nunca un puerto que pida la página)
 const TTL_DNS_MS = 60_000;
 const PLAZO_CONECTAR_MS = 8_000;
@@ -398,6 +401,7 @@ function crearPuertaLocal(opts) {
   let puertoProxy = 0;
   let activo = false;
   let hayPagina = 0; // última vez (ms) que la página preguntó por `pendientes`
+  let ultimaDeInternet = 0; // INT1222-AC · última vez (ms) que llegó algo de internet por una salida prestada
 
   const nuevoId = () => `t${Date.now().toString(36)}${(seq++).toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
@@ -492,6 +496,7 @@ function crearPuertaLocal(opts) {
       s.setKeepAlive && s.setKeepAlive(true, 30_000); // PTA1110A
       s.setTimeout && s.setTimeout(INACTIVA_MS, () => cerrarTuberia(t, "inactivo"));
       s.on("data", (b) => {
+        if (!concedido) ultimaDeInternet = Date.now(); // INT1222-AC
         if (t.cerrada) return void s.pause(); // INT1222-K: ya no lo quiere nadie; sin leer, el sitio deja de mandar
         empujar(t, b);
         // Contrapresión: si la página no lee, se pausa el socket.
@@ -1109,25 +1114,51 @@ function crearPuertaLocal(opts) {
     return cacheIa.puertos;
   }
 
-  /** PTA1110A · ¿Hay salida PROPIA? Un TCP directo desde Node (no desde el webview, que puede estar saliendo por el proxy de la malla). */
+  /**
+   * PTA1110A · ¿Hay salida PROPIA? Un TCP directo desde Node (no desde el webview, que puede estar saliendo por el proxy de la malla).
+   *
+   * INT1222-AC · Darla por perdida corta a quien la está usando, así que antes se descarta lo que no es un corte (visto el
+   * 1-01-2027 en una Mac cargada y con el Wi-Fi lleno: dos «sin internet» de 20 s con internet):
+   *  · el servidor del OS tarda o no contesta → al segundo se prueba también otro sitio, y vale el primero que conteste;
+   *  · el proceso se quedó parado → la conexión llegó, pero el plazo salta antes: se mira una vuelta más;
+   *  · mientras se esperaba llegaban datos de internet por una salida prestada → hay internet, solo está llena.
+   * `duda`: se acabó el plazo sin que el sistema diga que no hay red.
+   */
   async function sondaPropia(host, puerto) {
     const t0 = Date.now();
-    try {
-      const { ip } = await resolverSeguro(host, null, lookupConCache, o.subredes);
+    const probar = async (h) => {
+      const { ip } = await resolverSeguro(h, null, lookupConCache, o.subredes);
       await new Promise((res, rej) => {
         const sk = conectar(puerto, ip, () => {
           sk.destroy();
           res();
         });
-        sk.setTimeout && sk.setTimeout(3_000, () => {
-          sk.destroy();
-          rej(new Error("plazo"));
-        });
-        sk.on("error", () => rej(new Error("error")));
+        sk.setTimeout && sk.setTimeout(o.plazoSondaMs || 3_000, () =>
+          setImmediate(() => {
+            sk.destroy();
+            rej(new Error("plazo"));
+          }),
+        );
+        sk.on("error", (e) => rej(new Error(String((e && e.code) || "error"))));
       });
+    };
+    let reloj = null;
+    let contesto = false;
+    const primero = probar(host).then(() => void (contesto = true));
+    const alSegundo = new Promise((res) => (reloj = setTimeout(res, o.segundoSitioMs || 1_000)));
+    const segundo = Promise.race([alSegundo, primero])
+      .catch((e) => {
+        if (e.message === "destino-interno") throw e; // el nombre lleva a la red de casa: un portal que pide entrar, no internet
+      })
+      .then(() => (contesto ? undefined : probar(SEGUNDO_SITIO)));
+    try {
+      await Promise.any([primero, segundo]);
       return { ok: true, ms: Math.max(1, Date.now() - t0) };
-    } catch {
-      return { ok: false, ms: null };
+    } catch (e) {
+      if (ultimaDeInternet > t0) return { ok: true, ms: null };
+      return { ok: false, ms: null, duda: !((e && e.errors) || []).some((x) => SIN_RED.test(x.message)) };
+    } finally {
+      clearTimeout(reloj);
     }
   }
 

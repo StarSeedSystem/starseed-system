@@ -7,6 +7,7 @@ import { gratuitoActivo, GRATUITO_APAGADO, TERMINOS } from "@/lib/malla/internet
 import type { ConPantallaApagada } from "@/lib/malla/internet-gratuito/despierto";
 import type { Antena, LimiteAntena, OfertaInternet } from "@/lib/malla/internet-gratuito/limites-antena";
 import { AvisoCompania } from "./aviso-compania";
+import { DatosMoviles } from "./datos-moviles";
 import { PanelWifiGratis } from "@/components/neurona/panel-wifi-gratis";
 import { activarInternetGratuito, cambiarGratuito, estadoPuerta, suscribirPuerta } from "@/lib/malla/puerta/servicio";
 
@@ -25,7 +26,8 @@ const OFERTA: Record<OfertaInternet["motivo"], string> = {
   bateria: "Batería baja: no se comparte hasta que cargue. Este aparato puede seguir usando el internet de la malla.",
   limitada: "Tu conexión es limitada: no se comparte. Este aparato sigue ayudando como relevo.",
   desconocida: "No se sabe si tu conexión tiene límite de datos, así que no se comparte. Dilo abajo, con los botones de tipo de conexión.",
-  "tope-dia": "Ya se compartió el tope de datos de hoy. Mañana sigue solo.",
+  "tope-dia": "Llegaste a tu límite de datos de hoy: no se comparte. Mañana sigue solo.",
+  "tope-mes": "Llegaste a tu límite de datos de este mes: no se comparte. El día 1 sigue solo.",
 };
 // INT1222-R · Solo Android: los demás sistemas no contestan aquí.
 const PANTALLA: Record<NonNullable<ConPantallaApagada>, string> = {
@@ -48,11 +50,6 @@ export function TarjetaInternetGratuito() {
   const [leyendo, setLeyendo] = useState(false);
   const [acepto, setAcepto] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
-  // Permiso de datos limitados: se escriben los dos números y se guarda a propósito.
-  const [kbps, setKbps] = useState<string | null>(null);
-  const [mbDia, setMbDia] = useState<string | null>(null);
-  const vKbps = kbps ?? String(g.limitada?.kbps ?? "");
-  const vMb = mbDia ?? String(g.limitada?.mbDia ?? "");
 
   const cambiarEstado = (on: boolean) => {
     const ok = activarInternetGratuito(on);
@@ -69,11 +66,6 @@ export function TarjetaInternetGratuito() {
       else delete manualKbps[antena];
       return { ...x, manualKbps };
     });
-  const guardarLimitada = (permiso: { kbps: number; mbDia: number } | null) => {
-    cambiarGratuito((x) => ({ ...x, limitada: permiso }));
-    setKbps(null);
-    setMbDia(null);
-  };
   const limites = (s.gratuitoVivo?.limites ?? []).filter((l) => l.motivo !== "solo-senal");
 
   return (
@@ -153,18 +145,7 @@ export function TarjetaInternetGratuito() {
       )}
 
       {encendido && s.nativo && <PanelWifiGratis />}
-      {encendido && (
-        <details className="text-[11px] text-white/80">
-          <summary className="cursor-pointer text-white/90">Compartir también datos limitados{g.limitada ? ` · hasta ${g.limitada.mbDia} MB al día` : " · no"}</summary>
-          <p className="mt-1.5">Solo si lo escribes tú. Al llegar al tope del día se detiene.</p>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <label className="flex items-center gap-1.5">Velocidad<input type="number" min={1} inputMode="numeric" value={vKbps} onChange={(e) => setKbps(e.target.value)} className={CAMPO} />kb/s</label>
-            <label className="flex items-center gap-1.5">Al día<input type="number" min={1} inputMode="numeric" value={vMb} onChange={(e) => setMbDia(e.target.value)} className={CAMPO} />MB</label>
-            <button type="button" disabled={!numero(vKbps) || !numero(vMb)} onClick={() => guardarLimitada({ kbps: numero(vKbps), mbDia: numero(vMb) })} className={`${BOTON} border-emerald-400/40 bg-emerald-500/20 enabled:hover:bg-emerald-500/30`}>Permitir</button>
-            {g.limitada && <button type="button" onClick={() => guardarLimitada(null)} className={`${BOTON} border-white/15 bg-white/[0.04] hover:bg-white/10`}>No compartirlos</button>}
-          </div>
-        </details>
-      )}
+      <DatosMoviles estado={s} />
     </section>
   );
 }

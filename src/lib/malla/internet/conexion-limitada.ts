@@ -48,7 +48,8 @@ export function clasificarConexion(entrada: EntradaClasificacion): ResultadoClas
         motivo: 'La marca de red indica conexión limitada',
       };
     }
-    if (entrada.nativaMedida === false) {
+    // Un «sin límite» del sistema no tapa los datos móviles ni el ahorro de datos: ahí manda lo prudente.
+    if (entrada.nativaMedida === false && entrada.tipo !== 'cellular' && entrada.saveData !== true) {
       return {
         estado: 'no-limitada',
         fuente: 'nativa',

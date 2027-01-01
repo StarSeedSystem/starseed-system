@@ -272,7 +272,7 @@ export function AjustesNeurona({ centro, neuronaId, verPublicos, onVerPublicos, 
     const actualizar = () => {
       const entrada = {
         nativaMedida: estadoPuerta().conexionMedida, // INT1222-E: lo que dice el sistema, en la app
-        tipo: conn?.type,
+        tipo: estadoPuerta().moviles?.movil ? "cellular" : conn?.type, // INT1222-AB
         saveData: conn?.saveData,
         effectiveType: conn?.effectiveType,
       };
