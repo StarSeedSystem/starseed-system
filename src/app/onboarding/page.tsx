@@ -17,7 +17,7 @@
  * El estado se persiste en localStorage para que el usuario pueda retomar.
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ComponentType } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
@@ -32,7 +32,7 @@ import { stepKindUtils } from '@/lib/mando/stepUtils';
 import {
   User, Users, LogIn, UserPlus, Palette, BookOpen, Sparkles, Image as ImageIcon,
   Cpu, Brain, ChevronRight, ChevronLeft, SkipForward, Check, ArrowRight, Leaf, Building, Castle, Eye, Wrench, Server,
-  ExternalLink,
+  ExternalLink, type LucideIcon,
 } from 'lucide-react';
 
 type AccountKind = 'individual' | 'grupo';
@@ -50,6 +50,14 @@ interface OnboardingState {
   profile?: { displayName: string; bio: string; avatar?: string; cover?: string };
 }
 
+type ProfileDraft = NonNullable<OnboardingState['profile']>;
+
+interface StepProps {
+  state: OnboardingState;
+  setState: (state: OnboardingState) => void;
+  onNext: () => void;
+}
+
 const STORAGE_KEY = 'starseed.onboarding.state.v1';
 const COMPLETED_KEY = 'starseed.onboarding.completed.v1';
 
@@ -58,7 +66,7 @@ const STEPS = [
 ] as const;
 type Step = typeof STEPS[number];
 
-const PHASES: { id: CommunityPhase; label: string; tagline: string; icon: any; gradient: string; description: string }[] = [
+const PHASES: { id: CommunityPhase; label: string; tagline: string; icon: LucideIcon; gradient: string; description: string }[] = [
   {
     id: 'semilla',
     label: 'Fase Semilla',
@@ -167,7 +175,7 @@ export default function OnboardingPage() {
         <Card className="liquid-glass-panel border-white/15">
           <CardContent className="p-6 md:p-8 space-y-5 min-h-[420px]">
             {step === 'kind' && <StepKind state={state} setState={setState} onNext={next} />}
-            {step === 'authMode' && <StepAuthMode state={state} setState={setState} onNext={next} onFinish={finish} />}
+            {step === 'authMode' && <StepAuthMode state={state} setState={setState} onNext={next} />}
             {step === 'auth' && <StepAuth state={state} setState={setState} onNext={next} />}
             {step === 'theme' && <StepTheme state={state} setState={setState} onNext={next} />}
             {step === 'walkthrough' && <StepWalkthrough onNext={next} />}
@@ -201,7 +209,7 @@ export default function OnboardingPage() {
 
 // ── Pasos ────────────────────────────────────────────────────────────
 
-function StepKind({ state, setState, onNext }: any) {
+function StepKind({ state, setState, onNext }: StepProps) {
   const individualLabel = stepKindUtils.getKindLabel('individual');
   const individualDesc = stepKindUtils.getKindDescription('individual');
   const individualIcon = stepKindUtils.getKindIcon('individual');
@@ -232,7 +240,13 @@ function StepKind({ state, setState, onNext }: any) {
   );
 }
 
-function KindCard({ icon: Icon, label, desc, selected, onClick }: any) {
+function KindCard({ icon: Icon, label, desc, selected, onClick }: {
+  icon: ComponentType<{ className?: string }>;
+  label: string;
+  desc: string;
+  selected: boolean;
+  onClick: () => void;
+}) {
   return (
     <button onClick={onClick} className={cn(
       'p-5 rounded-2xl border-2 transition-all text-left hover:scale-[1.02]',
@@ -245,7 +259,7 @@ function KindCard({ icon: Icon, label, desc, selected, onClick }: any) {
   );
 }
 
-function StepAuthMode({ state, setState, onNext, onFinish }: any) {
+function StepAuthMode({ state, setState, onNext }: StepProps) {
   return (
     <div className="space-y-4 text-center">
       <h2 className="text-2xl font-bold">¿Ya tienes cuenta?</h2>
@@ -267,7 +281,7 @@ function StepAuthMode({ state, setState, onNext, onFinish }: any) {
   );
 }
 
-function StepAuth({ state, setState, onNext }: any) {
+function StepAuth({ state, setState, onNext }: StepProps) {
   return (
     <div className="space-y-4">
       <h2 className="text-2xl font-bold text-center">Crea tu acceso</h2>
@@ -289,7 +303,7 @@ function StepAuth({ state, setState, onNext }: any) {
   );
 }
 
-function StepTheme({ state, setState, onNext }: any) {
+function StepTheme({ state, setState, onNext }: StepProps) {
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2 justify-center">
@@ -321,7 +335,7 @@ function StepTheme({ state, setState, onNext }: any) {
   );
 }
 
-function StepWalkthrough({ onNext }: any) {
+function StepWalkthrough({ onNext }: Pick<StepProps, 'onNext'>) {
   const [currentIdx, setCurrentIdx] = useState(0);
   const current = WALKTHROUGH_PAGES[currentIdx];
 
@@ -374,9 +388,9 @@ function StepWalkthrough({ onNext }: any) {
   );
 }
 
-function StepProfile({ state, setState, onNext }: any) {
-  const profile = state.profile ?? { displayName: '', bio: '' };
-  const update = (p: any) => setState({ ...state, profile: { ...profile, ...p } });
+function StepProfile({ state, setState, onNext }: StepProps) {
+  const profile: ProfileDraft = state.profile ?? { displayName: '', bio: '' };
+  const update = (p: Partial<ProfileDraft>) => setState({ ...state, profile: { ...profile, ...p } });
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2 justify-center">
@@ -403,7 +417,7 @@ function StepProfile({ state, setState, onNext }: any) {
   );
 }
 
-function StepAiGuide({ onNext }: any) {
+function StepAiGuide({ onNext }: Pick<StepProps, 'onNext'>) {
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2 justify-center">
@@ -439,7 +453,7 @@ function StepAiGuide({ onNext }: any) {
   );
 }
 
-function FeatureCard({ icon: Icon, label, desc }: any) {
+function FeatureCard({ icon: Icon, label, desc }: { icon: LucideIcon; label: string; desc: string }) {
   return (
     <div className="p-3 rounded-xl border border-white/10 bg-white/[0.02]">
       <Icon className="w-5 h-5 text-purple-300 mb-1" />
@@ -449,7 +463,7 @@ function FeatureCard({ icon: Icon, label, desc }: any) {
   );
 }
 
-function StepPhase({ state, setState, onNext }: any) {
+function StepPhase({ state, setState, onNext }: StepProps) {
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2 justify-center">
@@ -494,7 +508,7 @@ function StepPhase({ state, setState, onNext }: any) {
   );
 }
 
-function StepDone({ state, onFinish }: any) {
+function StepDone({ state, onFinish }: { state: OnboardingState; onFinish: () => void }) {
   return (
     <div className="text-center space-y-4">
       <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-br from-emerald-400/30 to-cyan-400/30 mb-2">
