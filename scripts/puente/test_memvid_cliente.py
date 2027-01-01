@@ -100,12 +100,12 @@ class Pasos(ConServidor):
                          ("agente-astra-2026T4.mv2", "ops-gran-despacho", "sin-id"))
         M.PASOS.clear()
         Falso.peticiones = []
-        self.assertEqual(M.anotar_paso("Ástra", "xkiro", "uno", base=self.base), {"frame": 7})
+        self.assertEqual(M.anotar_paso("Ástra", "xkiro", "uno", fecha=datetime.datetime(2026, 10, 27), base=self.base), {"frame": 7})
         # (INT0101A) `anotar_paso` escribe en la cápsula del trimestre de HOY: con «2026T4» a mano, esta prueba se puso
         # roja el 1 de enero y dejó la autopublicación parada. El formato del nombre se comprueba arriba, con fecha fija.
-        self.assertEqual(Falso.peticiones[0][1], "/capsulas/%s/poner" % M.capsula_agente("astra"))
+        self.assertEqual(Falso.peticiones[0][1], "/capsulas/%s/poner" % M.capsula_agente("astra", fecha=datetime.datetime(2026, 10, 27)))
         self.assertEqual(Falso.peticiones[0][2]["uri"], "mv2://agente/astra/sesion/xkiro/1")
-        M.anotar_paso("astra", "xkiro", "dos", base=self.base)
+        M.anotar_paso("astra", "xkiro", "dos", base=self.base, fecha=datetime.datetime(2026, 10, 27))
         self.assertEqual(Falso.peticiones[1][2]["uri"], "mv2://agente/astra/sesion/xkiro/2")
 
 

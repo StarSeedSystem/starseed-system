@@ -107,12 +107,12 @@ def _siguiente_paso(agente, sesion):
     return PASOS[clave]
 
 
-def anotar_paso(agente, sesion, texto, paso=None, titulo=None, base=None, token=None):
+def anotar_paso(agente, sesion, texto, paso=None, titulo=None, base=None, token=None, fecha=None):
     """Un fotograma por paso de sesión de agente (cápsula MVD1027 §3: traza con `replay`).
 
     `paso` a mano para quien repite la sesión; si no, cuenta este proceso. Devuelve el
     dict del servidor (`{"frame": id}`) o None si el servidor no está."""
-    nombre = capsula_agente(agente)
+    nombre = capsula_agente(agente, fecha=fecha)
     numero = paso if paso is not None else _siguiente_paso(agente, sesion)
     uri = URI_AGENTE % (sanear(agente), sanear(sesion), numero)
     doc = titulo if titulo is not None else "Paso %d" % numero
