@@ -21,6 +21,7 @@ from datetime import datetime, timedelta
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
 import autodesarrollo_logica as AL, autodesarrollo_decidir as AD, autodesarrollo_fuentes as AF
+import repos_nuevos as RN
 import autodesarrollo_reimaginar as AR, autodesarrollo_entregables as AE
 import egm_revision as EGM
 import formulate_task as FT, imaginacion_recomendador as IR
@@ -209,6 +210,11 @@ def _es_alcance(p):
     return str(p.get("agente") or "").strip().lower() == "alcance"
 
 
+def _siempre_persona(p):
+    """Lo que solo decide una persona, una a una: borradores de alcance y repositorios nuevos (REP0101)."""
+    return _es_alcance(p) or RN.es_de_repos(p)
+
+
 def _consejo_jev(p):
     """Jev de consejero por la puerta común (decidir.py): ¿se integra sola? Solo puede vetar (p ≥ 0,8);
     si calla (sin motor, sin crédito, apagado), None y manda la regla."""
@@ -279,6 +285,11 @@ def _evaluar(p, aj, existe, consejo):
         p["importancia"], p["via"] = "alta", "entregable"
         return {"destino": "esperando-aprobacion", "aprobacion_diff": False, "notas": "",
                 "motivo": "borrador de alcance: siempre espera la aprobación de una persona y nunca se envía solo (R2/R8)"}
+    if RN.es_de_repos(p):  # REP0101: nada entra en la Biblioteca sin que Maggasukha apruebe ese repositorio
+        p["utilidad"] = (p.get("origen") or {}).get("utilidad_agente", 0.6)
+        p["motivo"], p["importancia"], p["via"] = "", "alta", "codigo"
+        return {"destino": "esperando-aprobacion", "aprobacion_diff": False, "notas": "",
+                "motivo": "repositorio nuevo: solo entra si lo apruebas tú"}
     p["utilidad"], p["motivo"] = AD.utilidad_propuesta(p, existe)
     p["importancia"] = AD.importancia_visible(AD.importancia(p, existe))  # Ola 1102: la misma que decide `automatica`
     p["via"] = AD.via(p, existe)
@@ -338,7 +349,7 @@ def _agrupar_familias(propuestas, iso):
     primera y queda «agrupada» (sin contar en «por decidir»). Devuelve cuántas agrupó."""
     n = 0
     for p, prim in AD.agrupar(propuestas):
-        if _es_alcance(p) or _es_alcance(prim): continue  # ningún borrador de alcance se agrupa solo
+        if _siempre_persona(p) or _siempre_persona(prim): continue  # ningún borrador de alcance se agrupa solo
         variantes = prim.setdefault("variantes", [])
         if p.get("id") and not any(v.get("id") == p.get("id") for v in variantes) and len(variantes) < AD.MAX_VARIANTES:
             variantes.append({"id": p.get("id"), "titulo": p.get("titulo"), "archivos": AD._archivos(p)[:3]})
@@ -363,7 +374,7 @@ def _decidir_lote(previas, nuevas, aj, existe, consejo, iso, firma):
     _arreglar_estados(previas.values(), iso)
     if firma:  # el botón encendido (o cambiado) también decide lo que ya esperaba en la lista
         for p, queda in AD.duplicadas(list(previas.values())):
-            if _es_alcance(p) or _es_alcance(previas.get(queda) or {}): continue  # cada borrador espera su visto bueno
+            if _siempre_persona(p) or _siempre_persona(previas.get(queda) or {}): continue  # cada borrador espera su visto bueno
             _aplicar(p, {"destino": "descartada", "aprobacion_diff": False, "notas": "", "motivo": "duplicada de %s" % queda}, iso, firma)
             p["duplicada_de"] = queda; reparto["duplicadas"] += 1
     agrupadas = _agrupar_familias(previas.values(), iso)
@@ -645,6 +656,7 @@ def ciclo(seco=False, ahora=None, capacidad=-1, home=None, raiz=None, lanzador_d
                 if not p.get("envio"): p["envio"] = "pendiente"
                 p["motivo_destino"] = "borrador de alcance aprobado: espera el envío del panel (R2)"
                 continue
+            if RN.es_de_repos(p): p["via"] = "codigo"
             if not p.get("tarea"):
                 aprobadas[p.get("via") if p.get("via") in AD.VIAS else AD.via(p, existe)].append(p)
         for p in aprobadas["astraura"]:  # integrada por Alex desde Genesis: el servidor ya la aplicó en su backend
@@ -659,7 +671,7 @@ def ciclo(seco=False, ahora=None, capacidad=-1, home=None, raiz=None, lanzador_d
         aprobadas_c = AD.turno_de_las_solas(aprobadas["codigo"], aj["rango"]["max"] - len(auto))
         auto_sin_publicar_main, descartadas = [], []
         for p in auto + aprobadas_c:
-            if _es_alcance(p):
+            if _siempre_persona(p):
                 auto_sin_publicar_main.append(p)
             elif AD.es_publicacion_de_main(p):
                 p = dict(p)
@@ -671,7 +683,7 @@ def ciclo(seco=False, ahora=None, capacidad=-1, home=None, raiz=None, lanzador_d
         fr = [x for x in aj["horario"]["franjas"] if x["desde"] > ahora.strftime("%H:%M")] if aj["horario"]["modo"] == "franjas" else []
         if cola and aj["horario"]["repartir"] and fr: cola = cola[:AL.lotes(len(cola), len(fr) + 1)[0]]
         nombre = f"cola-imaginacion-{ahora.strftime('%Y%m%d-%H%M')}"
-        tareas = [_tarea_formulada(p, mem, ahora, motor_formulacion, not seco) for p in cola]
+        tareas = [(RN.tarea(p, raiz) if RN.es_de_repos(p) else None) or _tarea_formulada(p, mem, ahora, motor_formulacion, not seco) for p in cola]
         try:
             recomendaciones = IR.recomendar_siguientes(mem, ahora, existe) if not seco else []
         except Exception:
@@ -679,9 +691,11 @@ def ciclo(seco=False, ahora=None, capacidad=-1, home=None, raiz=None, lanzador_d
         esperan = [p for p in propuestas if p.get("estado") == "esperando-aprobacion"]
         cola_r = cola_e = flota = None
         ola_bloqueada = False
-        if tareas and not seco:
+        # REP0101: un repositorio lo aprobó una persona leyendo ese análisis; una revisión automática no lo descarta después.
+        revisables = [(t, p) for t, p in zip(tareas, cola) if not RN.es_de_repos(p)]
+        if revisables and not seco:
             # Revisión EGM (Elefante-Goldfish-Model) antes de encolar la ola (§2 architecture/repos-libreria-1104.md)
-            artefacto = _artefacto_ola(tareas, cola)
+            artefacto = _artefacto_ola([t for t, _ in revisables], [p for _, p in revisables])
             revision = _revision_egm(artefacto, llamar_egm)
             if revision.get("error"):
                 # Error de red/modelo: se encola como hoy
@@ -689,11 +703,12 @@ def ciclo(seco=False, ahora=None, capacidad=-1, home=None, raiz=None, lanzador_d
             elif not revision.get("pasa", True):
                 # Hay objeciones 'bloquea': no se encola, se anota en las propuestas
                 bloqueantes = revision.get("bloqueantes", [])
-                for p in cola:
+                for _, p in revisables:
                     p["estado"] = "descartada"
                     p["motivo_destino"] = "EGM: " + "; ".join(b["texto"] for b in bloqueantes)
-                ola_bloqueada = True
-                tareas = []  # no se encola nada
+                quedan = [(t, p) for t, p in zip(tareas, cola) if RN.es_de_repos(p)]
+                tareas, cola = [t for t, _ in quedan], [p for _, p in quedan]
+                ola_bloqueada = not tareas  # sin nada más que encolar, no se encola nada
         if not seco and not ola_bloqueada:
             if tareas_e:
                 cola_e = AE.encolar(mem, tareas_e, ahora)

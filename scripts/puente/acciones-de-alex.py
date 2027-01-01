@@ -655,6 +655,34 @@ def accion_compilacion(vista):
     }
 
 
+def leer_repos_nuevos():
+    """REP0101: cuántos repositorios nuevos esperan decisión. None si no se puede saber. Una prueba automática no lee el registro real."""
+    try:
+        if __import__("sin_red_en_pruebas").en_pruebas():
+            return None
+        import repos_nuevos
+        return repos_nuevos.resumen()
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def accion_repos_nuevos(resumen):
+    """PURA. Una sola tarjeta para todos los repositorios que esperan decisión; cada uno se decide por separado."""
+    ps = (resumen or {}).get("pendientes") or []
+    if not ps:
+        return None
+    return {
+        "id": "repos-nuevos", "categoria": "repositorios",
+        "titulo": "Repositorios nuevos para la Biblioteca: %d por decidir" % len(ps),
+        "por_que": "están en tu lista y aún no en StarSeed OS: %s%s" % (", ".join(p["repo"] for p in ps[:5]), " y %d más" % (len(ps) - 5) if len(ps) > 5 else ""),
+        "urgencia": "media",
+        "como_hacerlo": "Escribe /repos en el canal Principal, o abre MetaGenesis y toca el medidor «Imaginación». Aprueba o descarta cada uno.",
+        "comando": "", "enlace": "http://localhost:9002/metagenesis",
+        "por_que_no_lo_hago_yo": "nada se instala en StarSeed OS sin tu aprobación, repositorio a repositorio",
+        "detalle": "Cada propuesta explica qué hace, cómo se integraría, en qué sistemas funciona y qué tener en cuenta.",
+        "variable": None}
+
+
 def es_id_de_compilacion(id_accion):
     return str(id_accion or "").startswith("compilacion-")
 
@@ -679,7 +707,7 @@ def resolver_compilacion(id_accion, aprobada, por="Maggasukha (MetaGenesis)", ca
 
 
 def construir_acciones(pasarelas, secretos_repo, catalogo=None, entorno=None, a1_tiene_token=None, ahora=None,
-                       cuentas_google=None, retiradas=None, uso=None, compilaciones=None, guardadas=None):
+                       cuentas_google=None, retiradas=None, uso=None, compilaciones=None, guardadas=None, repos_nuevos=None):
     """Función PURA: la lista de acciones, ordenada por urgencia. Sin red, sin disco.
 
     `a1_tiene_token` llega ya medido (True/False/None): aquí no se sale a la red. Con None
@@ -706,6 +734,10 @@ def construir_acciones(pasarelas, secretos_repo, catalogo=None, entorno=None, a1
     compilacion = accion_compilacion(compilaciones)
     if compilacion:
         acciones.append(compilacion)
+
+    repos = accion_repos_nuevos(repos_nuevos)
+    if repos:
+        acciones.append(repos)
 
     # codex-cuenta: no depende del entorno, es un estado global de la máquina
     codex_cuenta = accion_codex_cuenta(ahora)
@@ -1401,7 +1433,7 @@ def _resolver_higgsfield(id_accion, aprobada, por="Maggasukha (MetaGenesis)", mo
         vivas = registrar_pedido_diario(
             construir_acciones(_pasarelas(), _secretos(), entorno=_entorno_con_env(),
                                a1_tiene_token=a1_tiene_clave(), cuentas_google=_cuentas_google(),
-                               retiradas=leer_retiradas(), uso=uso_por_pasarela(), compilaciones=leer_compilaciones(), guardadas=leer_claves_guardadas()))
+                               retiradas=leer_retiradas(), uso=uso_por_pasarela(), compilaciones=leer_compilaciones(), guardadas=leer_claves_guardadas(), repos_nuevos=leer_repos_nuevos()))
         guardar_lista(vivas)
         quedan = len(vivas)
     return {
@@ -1451,7 +1483,7 @@ def rechazar_accion(id_accion, por="Alex (MetaGenesis)", motivo="Rechazada por A
         if regenerar:
             vivas = registrar_pedido_diario(
                 construir_acciones(_pasarelas(), _secretos(), entorno=_entorno_con_env(), a1_tiene_token=a1_tiene_clave(),
-                                   cuentas_google=_cuentas_google(), retiradas=leer_retiradas(), uso=uso_por_pasarela(), compilaciones=leer_compilaciones(), guardadas=leer_claves_guardadas()))
+                                   cuentas_google=_cuentas_google(), retiradas=leer_retiradas(), uso=uso_por_pasarela(), compilaciones=leer_compilaciones(), guardadas=leer_claves_guardadas(), repos_nuevos=leer_repos_nuevos()))
             guardar_lista(vivas)
             quedan = len(vivas)
         return {"ok": True, "id": id_accion, "estado": "retirada", "por": por, "cuando": anotada["cuando"], "quedan": quedan}
@@ -1484,7 +1516,7 @@ def main():
     acciones = registrar_pedido_diario(
         construir_acciones(_pasarelas(), _secretos(), entorno=_entorno_con_env(),
                            a1_tiene_token=a1_tiene_clave(), cuentas_google=_cuentas_google(),
-                           retiradas=leer_retiradas(), uso=uso_por_pasarela(), compilaciones=leer_compilaciones(), guardadas=leer_claves_guardadas()))
+                           retiradas=leer_retiradas(), uso=uso_por_pasarela(), compilaciones=leer_compilaciones(), guardadas=leer_claves_guardadas(), repos_nuevos=leer_repos_nuevos()))
     acciones = _final(acciones)
     datos = {"generado": __import__("time").strftime("%Y-%m-%d %H:%M"), "acciones": acciones}
     os.makedirs(os.path.dirname(SALIDA), exist_ok=True)

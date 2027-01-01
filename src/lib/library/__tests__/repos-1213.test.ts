@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { IDS_SIEMBRA_APROBADAS } from "../repos-aprobadas";
 import { readFileSync } from "node:fs";
 import * as path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -204,7 +205,7 @@ describe("tanda 1213 · cableado en la Librería, las actualizaciones y la siemb
 
     it("la siembra ofrece las 63 «siempre» (SEED_VERSION 30) sin repetir ids", async () => {
         const { RECOMMENDED_PACKAGE_IDS, SEED_VERSION } = await import("../defaults-seed");
-        expect(SEED_VERSION).toBe(31); // v31: Magnitude (REP1222A)
+        expect(SEED_VERSION).toBe(31 + IDS_SIEMBRA_APROBADAS.length); // v31: Magnitude (REP1222A)
         for (const id of IDS_SIEMBRA_1213) {
             expect(RECOMMENDED_PACKAGE_IDS, id).toContain(id);
         }

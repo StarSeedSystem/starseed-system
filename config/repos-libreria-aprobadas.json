@@ -1,0 +1,5 @@
+{
+  "contrato": "architecture/repos-nuevos-diarios.md",
+  "nota": "Solo crece: cada ficha la añade scripts/puente/repos_nuevos.py cuando Maggasukha aprueba ese repositorio. No se reordena ni se borra a mano.",
+  "paquetes": []
+}
