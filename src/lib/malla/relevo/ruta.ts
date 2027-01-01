@@ -18,6 +18,9 @@
  *   3 · si la ruta actual sigue siendo posible, solo se cambia por otra que cueste un `HISTERESIS` menos (25 %, como los
  *       carriles de Wi‑Fi de MLL1111C): dos relevos parecidos no se alternan con cada medida;
  *   4 · si la actual ya no es posible, la mejor que quede.
+ *
+ * PUE0101A · entre relevos se compara el coste por el peso de estabilidad del primero (`peso`, `relevo/estabilidad.ts`): con
+ * costes parecidos gana el puente que menos se corta. `costeMs` sigue siendo el tiempo de verdad, sin el peso.
  * Nunca lanza.
  */
 
@@ -52,6 +55,8 @@ export interface RutaCandidata {
   /** LAB1220C · relevos en orden (sin el origen ni el destino). Sin ella: `[relevo]` o directo. */
   cadena?: string[];
   tramos: TramoMedido[];
+  /** PUE0101A · estabilidad del primer relevo: 1 = no se corta; más = peor. Sin ella, 1. */
+  peso?: number;
 }
 
 /** LAB1220C · relevos de una ruta en orden ([] = directo). */
@@ -74,6 +79,11 @@ export function costeRuta(r: RutaCandidata): number {
   return r.tramos.reduce((s, t) => s + costeTramo(t), 0) + cadenaDe(r).length * COSTE_RELEVO_MS;
 }
 
+/** PUE0101A · con lo que se ordenan los relevos: coste por estabilidad. */
+export function puntosRuta(r: RutaCandidata): number {
+  return costeRuta(r) * Math.max(1, r.peso ?? 1);
+}
+
 export type MotivoRuta = "directo" | "inicial" | "mejor" | "caida" | "vetada" | "se-mantiene" | "sin-ruta";
 
 export interface DecisionRuta {
@@ -92,25 +102,26 @@ export function elegirRuta(
   actual: { relevo: string | null; cadena?: readonly string[] } | null,
   vetados: ReadonlySet<string> = new Set(),
 ): DecisionRuta {
-  const con = candidatas.map((c) => ({ ...c, costeMs: costeRuta(c), clave: claveRuta(c) }));
+  const con = candidatas.map((c) => ({ ...c, costeMs: costeRuta(c), puntos: puntosRuta(c), clave: claveRuta(c) }));
   const directa = con.filter((c) => c.clave === null).sort((a, b) => a.costeMs - b.costeMs)[0];
   const claveActual = actual ? claveRuta(actual) : undefined;
   const limpia = (c: (typeof con)[number] | undefined): RutaElegida | null => {
     if (!c) return null;
-    const { clave: _clave, ...r } = c;
+    const { clave: _clave, puntos: _puntos, ...r } = c;
     void _clave;
+    void _puntos;
     return r;
   };
   if (directa) return { ruta: limpia(directa), motivo: actual && claveActual === null ? "se-mantiene" : "directo", cambia: !actual || claveActual !== null };
   const validas = con
     .filter((c) => c.clave !== null && !vetados.has(c.clave))
-    .sort((a, b) => a.costeMs - b.costeMs || cadenaDe(a).length - cadenaDe(b).length || String(a.clave).localeCompare(String(b.clave)));
+    .sort((a, b) => a.puntos - b.puntos || cadenaDe(a).length - cadenaDe(b).length || String(a.clave).localeCompare(String(b.clave)));
   const mejor = validas[0];
   if (!mejor) return { ruta: null, motivo: "sin-ruta", cambia: !!actual };
   if (!actual) return { ruta: limpia(mejor), motivo: "inicial", cambia: true };
   const sigue = validas.find((c) => c.clave === claveActual);
   if (sigue) {
-    if (mejor.clave !== sigue.clave && mejor.costeMs < sigue.costeMs * (1 - HISTERESIS)) return { ruta: limpia(mejor), motivo: "mejor", cambia: true };
+    if (mejor.clave !== sigue.clave && mejor.puntos < sigue.puntos * (1 - HISTERESIS)) return { ruta: limpia(mejor), motivo: "mejor", cambia: true };
     return { ruta: limpia(sigue), motivo: "se-mantiene", cambia: false };
   }
   const vetada = claveActual !== null && claveActual !== undefined && vetados.has(claveActual) && con.some((c) => c.clave === claveActual);
