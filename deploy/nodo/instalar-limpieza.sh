@@ -6,6 +6,8 @@
 set -euo pipefail
 EQUIPO="${1:?falta el equipo: starseed-a1 o starseed-maggabox}"
 RAIZ="$(cd "$(dirname "$0")/../.." && pwd)"
+# Todos los pasos van por una sola conexión: con la red lenta, abrir cada una tarda casi un minuto.
+ssh() { command ssh -o ControlMaster=auto -o ControlPath="$HOME/.ssh/starseed-%C" -o ControlPersist=120 "$@"; }
 TMP=".starseed-limpieza-instalar"
 ssh -o ConnectTimeout=90 "$EQUIPO" "umask 077; mkdir -p $TMP && cat > $TMP/limpieza_nodo.py" < "$RAIZ/scripts/puente/limpieza_nodo.py"
 ssh -o ConnectTimeout=90 "$EQUIPO" "cat > $TMP/instalar.sh" <<'NODO'
