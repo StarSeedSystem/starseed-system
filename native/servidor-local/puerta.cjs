@@ -106,10 +106,10 @@ function subredesLocales(interfaces) {
   return out;
 }
 
-const correr = (programa, args) =>
+const correr = (programa, args, plazo = 4000) =>
   new Promise((res) => {
     const env = { ...process.env, PATH: `${process.env.PATH || ""}:/usr/sbin:/sbin` };
-    execFile(programa, args, { timeout: 4000, windowsHide: true, env }, (e, salida) => res(e ? "" : String(salida)));
+    execFile(programa, args, { timeout: plazo, windowsHide: true, env }, (e, salida) => res(e ? "" : String(salida)));
   });
 
 /**
@@ -149,6 +149,17 @@ async function antenasDelNodo(so = process.platform, ejecutar = correr) {
     };
   }
   return { so, antenas: [], cables: [] };
+}
+
+/**
+ * INT1222-AD · Veces que el router pidió a este aparato cambiar de antena en el último cuarto de hora, y el aparato lo hizo.
+ * Sale del registro del sistema, que tarda unos 10 s en leerse: se pide solo después de un corte. Devuelve un número, nunca
+ * nombres de red ni direcciones. `null` = no se sabe (otro sistema, o una cuenta sin permiso para leer el registro).
+ */
+async function cambiosWifi(so = process.platform, ejecutar = correr) {
+  if (so !== "darwin") return null;
+  const registro = await ejecutar("/usr/bin/nice", ["-n", "10", "/usr/bin/log", "show", "--last", "15m", "--style", "compact", "--predicate", 'processID == 0 AND eventMessage CONTAINS "roamed due to BTM Request"'], 60_000);
+  return registro ? (registro.match(/status = 0 [^\n]*roamed due to BTM Request/g) || []).length : null;
 }
 
 /**
@@ -916,6 +927,7 @@ function crearPuertaLocal(opts) {
       }
       if (accion === "estado") return json(resp, 200, { activo, proxy: puertoProxy || null, tuberias: tuberias.size, pagina: hayPaginaViva(), subredes: subredesLocales(o.interfaces).slice(0, 8) /* PTA1108C */, ia: await puertosIaVivos() /* PTA1110A */ });
       if (accion === "antenas") return json(resp, 200, await antenasDelNodo()); // INT1222-I
+      if (accion === "cambios-wifi") return json(resp, 200, { cambios: await cambiosWifi() }); // INT1222-AD
       if (accion === "conexion") return json(resp, 200, { medida: await medidaReciente(), moviles: (o.datosMoviles || datosMoviles)() }); // INT1222-E y AA
       if (accion === "vpn") return json(resp, 200, await vpnReciente()); // VPN1223A
       if (accion === "tunel") {
@@ -1192,4 +1204,4 @@ function habilitada(env) {
   return !(env && String(env.STARSEED_PUERTA) === "0");
 }
 
-module.exports = { PREFIJO, antenasDelNodo, conexionMedida, datosMoviles, vpnActiva, entrarWifiGratuito, pedirPortal, recordarWifiGratuito, recibeYEmite, ipInterna, resolverSeguro, dentroDeConcesion, subredesLocales, concesionLimpia, crearPuertaLocal, habilitada };
+module.exports = { PREFIJO, antenasDelNodo, cambiosWifi, conexionMedida, datosMoviles, vpnActiva, entrarWifiGratuito, pedirPortal, recordarWifiGratuito, recibeYEmite, ipInterna, resolverSeguro, dentroDeConcesion, subredesLocales, concesionLimpia, crearPuertaLocal, habilitada };

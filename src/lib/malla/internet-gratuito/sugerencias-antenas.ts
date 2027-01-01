@@ -15,6 +15,24 @@ export interface NodoConAntenas extends AntenasNodo {
   id: string;
   nombre: string;
   esEste?: boolean;
+  /** INT1222-AD · Cortes que vienen del router, vistos en este aparato. */
+  cortes?: CortesRouter | null;
+}
+
+/** INT1222-AD · Tras quedarse sin internet: cuántas veces lo cambió el router de antena en el cuarto de hora anterior. */
+export interface CortesRouter {
+  cambios: number;
+  visto: number;
+}
+
+/** Un cambio suelto es normal (alguien se aleja del router). Medido con el fallo: 16 en diez minutos. */
+const CAMBIOS_MIN = 5;
+/** Pasado este tiempo sin verlo, se da por arreglado. */
+const CORTES_VIGENCIA_MS = 24 * 60 * 60_000;
+
+export function sanearCortes(crudo: unknown, ahora: number): CortesRouter | null {
+  const { cambios, visto } = (crudo && typeof crudo === "object" ? crudo : {}) as { cambios?: unknown; visto?: unknown };
+  return typeof cambios === "number" && cambios >= CAMBIOS_MIN && typeof visto === "number" && ahora - visto < CORTES_VIGENCIA_MS ? { cambios, visto } : null;
 }
 
 export interface SugerenciaAntenas {
@@ -84,11 +102,24 @@ function paraNodo(n: NodoConAntenas): Omit<SugerenciaAntenas, "nodo" | "esEste">
   };
 }
 
+/** INT1222-AD · Muchos routers empujan al aparato de 5 a 2,4 GHz; si él vuelve solo, no para. Se arregla en el router. */
+function paraCortes(n: NodoConAntenas): Omit<SugerenciaAntenas, "nodo" | "esEste"> | null {
+  if (!n.cortes || !n.antenas.some((a) => a.daInternet)) return null;
+  return {
+    id: `${n.id}:bandas`,
+    titulo: `El router mueve a ${n.nombre} de banda y lo corta`,
+    texto: `Se quedó sin internet, y en los 15 minutos anteriores el router lo cambió ${n.cortes.cambios} veces de antena. Suele pasar entre 2,4 y 5 GHz.`,
+    pasos: [
+      "Abre la página de administración del router. La dirección y la clave suelen estar en su etiqueta.",
+      "En los ajustes de Wi-Fi, apaga el cambio automático de banda. Según la marca se llama Band Steering, Smart Connect o «red única».",
+      "Si no aparece, pon un nombre distinto a la red de 2,4 GHz y a la de 5 GHz.",
+      `Conecta ${n.nombre} a la de 5 GHz si está cerca del router, o a la de 2,4 GHz si está lejos.`,
+    ],
+  };
+}
+
 export function sugerirAntenas(nodos: readonly NodoConAntenas[]): SugerenciaAntenas[] {
-  return nodos.flatMap((n) => {
-    const s = paraNodo(n);
-    return s ? [{ ...s, nodo: n.nombre, esEste: n.esEste === true }] : [];
-  });
+  return nodos.flatMap((n) => [paraCortes(n), paraNodo(n)].flatMap((s) => (s ? [{ ...s, nodo: n.nombre, esEste: n.esEste === true }] : [])));
 }
 
 const si = (x: boolean | null) => (x === null ? "no se sabe" : x ? "sí" : "no");
