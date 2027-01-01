@@ -45,11 +45,11 @@ class Pendientes(unittest.TestCase):
 
 
 class Atender(unittest.TestCase):
-    def atender(self, respuesta, canal="general", estado=None):
+    def atender(self, respuesta, canal="general", estado=None, **_):
         self.publicado, self.encargos = [], []
         self.estado = estado if estado is not None else {}
         return R.atender(
-            canal, msg(), [msg()], self.estado, preguntar_fn=lambda p, estado: respuesta,
+            canal, msg(), [msg()], self.estado, preguntar_fn=lambda p, estado, **_: respuesta,
             publicar=lambda c, t, **k: self.publicado.append((c, t, k)),
             encargar=lambda d, m, r: self.encargos.append(d), ahora=AHORA)
 
@@ -101,7 +101,7 @@ class DePrincipioAFin(unittest.TestCase):
                 *a, enviar_telegram=False, canales_cfg={}, **k)
             publicar("general", "¿Sigues ahí?", de="alex", origen="metagenesis", raiz=raiz)
             estado = {}
-            with mock.patch.object(R, "preguntar", lambda p, estado: ("Sí.", "m")), \
+            with mock.patch.object(R, "preguntar", lambda p, estado, **_: ("Sí.", "m")), \
                     mock.patch.object(R.sincro, "enviar_telegram_canal", return_value=(True, "ok")) as tg:
                 lista = R.trabajos(estado, raiz)
                 self.assertEqual(len(lista), 1)

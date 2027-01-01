@@ -64,8 +64,8 @@ class TestRegistroMediosCanal(unittest.TestCase):
         medios = SD._lista_medios_por_canal(canales)
         # principal debe tener metagenesis (está en su lista)
         self.assertIn("metagenesis", medios["principal"])
-        # general NO debe tener metagenesis (no está en su lista)
-        self.assertNotIn("metagenesis", medios["general"])
+        # RES0101C: general también se escribe desde MetaGenesis
+        self.assertIn("metagenesis", medios["general"])
         # audiovisual debe tener metagenesis (está en su lista)
         self.assertIn("metagenesis", medios["audiovisual"])
         # Todos los canales deben tener astraura

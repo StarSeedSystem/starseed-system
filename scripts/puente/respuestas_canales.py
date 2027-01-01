@@ -18,6 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import canal_direccion  # noqa: E402
 import director_chat  # noqa: E402
 import director_presidente as presidente  # noqa: E402
+import enrutador_directores  # noqa: E402
 import fichas_canales  # noqa: E402
 import motores_director  # noqa: E402
 import sincronizador_direccion as sincro  # noqa: E402
@@ -27,6 +28,7 @@ SE_CONTESTAN_SOLOS = ("telegram", "telegram-a1", "hermes", "antigravity")
 VENTANA_S = 24 * 3600
 ESPERAS_S = (60, 300, 900)  # tras el último intento se dice que nadie pudo, nunca se calla
 SEGUNDOS_MOTOR = 120
+_SIN_TERMINAL = "Modo headless sin permisos interactivos: responde directo en español, sin ejecutar nada.\n\n"
 _ENCARGO = re.compile(r"^\W*ENCARGO:\s*(.+)$", re.M)
 
 
@@ -60,8 +62,20 @@ def prompt_canal(canal, mensaje, registros):
     return presidente.prompt_presidente(mensaje["texto"], hilo, fichas_canales.texto_ficha(canal), rol)
 
 
-def preguntar(prompt, correr=None, existe=None, cfg=None, estado=None, flota=None, ahora=None):
-    """(texto, modelo) del primer motor que dé una respuesta de verdad, o (None, motivos)."""
+def _sin_cupo(existe, ahora):
+    """{motor: motivo} de los que hoy no tienen cupo, con la misma medida que usa el presidente en Principal."""
+    if director_chat.en_pruebas():
+        return {}
+    ev = enrutador_directores.evaluar_proveedores(
+        enrutador_directores.leer_fuentes_locales(),
+        cli_flags={"claude": existe("claude"), "codex": existe("codex"), "agy": existe("agy"), "hermes": existe("hermes")},
+        ahora=ahora)["proveedores"]
+    return {p: ev[p]["motivo"] for p in presidente.PROVEEDORES if p in ev and not ev[p]["disponible"]}
+
+
+def preguntar(prompt, correr=None, existe=None, cfg=None, estado=None, flota=None, ahora=None, nombrado=None, canal=None,
+              sin_cupo=None):
+    """(texto, modelo) del primer motor que dé una respuesta de verdad, o (None, motivos). `nombrado` va primero."""
     correr, existe = correr or motores_director.correr, existe or presidente.existe_cli
     flota = flota or presidente._llamar_flota_gratis
     estado, ahora = estado if estado is not None else {}, ahora or time.time()
@@ -71,12 +85,17 @@ def preguntar(prompt, correr=None, existe=None, cfg=None, estado=None, flota=Non
         tope = cfg.get("max_opus_dia")
         disponibles["claude"] = presidente.disponibilidad_claude(
             presidente.leer_limites(), ahora, int(estado.get("opus_hoy") or 0), int(40 if tope is None else tope))
+    for p, motivo in (_sin_cupo(existe, ahora) if sin_cupo is None else sin_cupo).items():
+        disponibles[p] = (False, motivo)
     orden, motivos = presidente._ordenar_con_config(
         disponibles, {}, ahora, cfg.get("orden_proveedores"), cfg.get("proveedores_activos"))
+    orden = presidente.primero_el_nombrado(orden, nombrado)
     llamar = {
         "claude": lambda p: presidente._llamar_claude(p, correr, SEGUNDOS_MOTOR),
         "hermes": lambda p: presidente._llamar_hermes(p, correr, segundos=SEGUNDOS_MOTOR),
-        "agy": lambda p: presidente._llamar_agy(p, correr, segundos=SEGUNDOS_MOTOR),
+        "agy": lambda p: presidente._llamar_agy(
+            _SIN_TERMINAL + p, correr, segundos=SEGUNDOS_MOTOR,
+            conversacion=presidente.chat_agy_del_canal(canal) if canal else None),
         "chatgpt": lambda p: presidente._llamar_chatgpt(p, correr, SEGUNDOS_MOTOR),
     }
     for motor in orden:
@@ -88,13 +107,15 @@ def preguntar(prompt, correr=None, existe=None, cfg=None, estado=None, flota=Non
         if texto:
             if motor == "claude":
                 estado["opus_hoy"] = int(estado.get("opus_hoy") or 0) + 1
-            return texto, str(uso.get("modelo") or presidente.MODELOS[motor])
+            return (presidente.aviso_de_sustituto(nombrado, motor, motivos) + texto,
+                    str(uso.get("modelo") or presidente.MODELOS[motor]))
         motivos.append((motor, motivo or "sin respuesta útil"))
     if cfg.get("respaldo_flota_gratis"):
         texto, motivo, uso = flota(presidente.marcar_motor(prompt, "flota"))
         texto = presidente.limpiar_respuesta(texto)
         if texto:
-            return texto, "%s/%s" % (uso.get("provider"), uso.get("model"))
+            return (presidente.aviso_de_sustituto(nombrado, "flota", motivos) + texto,
+                    "%s/%s" % (uso.get("provider"), uso.get("model")))
         motivos.append(("flota-gratis", motivo))
     return None, presidente.texto_descartes(motivos)
 
@@ -103,7 +124,9 @@ def atender(canal, mensaje, registros, estado, raiz=None, preguntar_fn=None, pub
     """Contesta un mensaje en su canal. Si nadie puede, lo reintenta y al final lo dice."""
     ahora = ahora or time.time()
     idm, esperas = mensaje["id"], estado.setdefault("canales_espera", {})
-    texto, modelo = (preguntar_fn or preguntar)(prompt_canal(canal, mensaje, registros), estado=estado)
+    texto, modelo = (preguntar_fn or preguntar)(
+        prompt_canal(canal, mensaje, registros), estado=estado, nombrado=presidente.agente_nombrado(mensaje["texto"]),
+        canal=canal)
     if not texto:
         n = int((esperas.get(idm) or {}).get("intentos") or 0)
         print("[canales] %s sin respuesta (intento %d): %s" % (canal, n + 1, modelo), flush=True)

@@ -28,6 +28,7 @@ import html
 import json
 import os
 import re
+import shutil
 import sqlite3
 import sys
 import time
@@ -1666,6 +1667,13 @@ def espejar_hacia_hermes(
     return escritos
 
 
+def carpeta_chat_antigravity(chat_id: str, brain_dir: Optional[str] = None) -> Path:
+    """RES0101C: un chat creado en el IDE vive en `antigravity/`; uno creado con `agy`, en `antigravity-cli/`."""
+    bases = [brain_dir] if brain_dir else ["~/.gemini/antigravity/brain", "~/.gemini/antigravity-cli/brain"]
+    rutas = [Path(os.path.expanduser(b)) / chat_id for b in bases]
+    return next((r for r in rutas if r.exists()), rutas[0])
+
+
 def _limpiar_texto_antigravity(texto: str) -> str:
     txt = str(texto or "").strip()
     txt = re.sub(r"<CONTEXT_SUMMARY>.*?</CONTEXT_SUMMARY>", "", txt, flags=re.S)
@@ -1705,7 +1713,7 @@ def sincronizar_desde_antigravity(
     if not chat_id:
         return 0
 
-    logs_dir = Path(os.path.expanduser(brain_dir or "~/.gemini/antigravity/brain")) / chat_id / ".system_generated" / "logs"
+    logs_dir = carpeta_chat_antigravity(chat_id, brain_dir) / ".system_generated" / "logs"
     ruta_compact = logs_dir / "transcript.jsonl"
     if not ruta_compact.exists():
         return 0
@@ -1991,7 +1999,7 @@ def sincronizar_antigravity_canal_secundario(
     max_inicial: int = 8,
 ) -> int:
     """Sincroniza turnos de un chat Antigravity configurado en `canales_cfg[canal_clave].antigravity_chat_id`."""
-    if canal_clave not in ("general", "audiovisual"):
+    if canal_clave not in ("general", "audiovisual", "contactos"):
         return 0
     sync_cfg = (cfg or {}).get("sincronizar_canales") or {}
     if not sync_cfg.get("antigravity", True):
@@ -2003,7 +2011,7 @@ def sincronizar_antigravity_canal_secundario(
     if not chat_id:
         return 0
 
-    logs_dir = Path(os.path.expanduser(brain_dir or "~/.gemini/antigravity/brain")) / chat_id / ".system_generated" / "logs"
+    logs_dir = carpeta_chat_antigravity(chat_id, brain_dir) / ".system_generated" / "logs"
     ruta_compact = logs_dir / "transcript.jsonl"
     if not ruta_compact.exists():
         return 0
@@ -2283,6 +2291,10 @@ def sincronizar_todos_los_canales(
         enviar_tg=False,
     )
 
+    n_ag_gen = sincronizar_antigravity_canal_secundario(
+        "general", estado, cfg=cfg, canales_cfg=mapa, raiz=raiz, brain_dir=brain_dir
+    )
+
     # Canal 3 (`audiovisual`): Hermes dedicado + A1 audiovisual-sync + Antigravity de diseño.
     n_a1_av = 0
     if not director_chat.en_pruebas():
@@ -2341,6 +2353,7 @@ def sincronizar_todos_los_canales(
 
     return {
         "antigravity": n_antigravity,
+        "antigravity_general": n_ag_gen,
         "antigravity_audiovisual": n_ag_av,
         "antigravity_contactos": n_ag_ct,
         "a1_audiovisual": n_a1_av,
@@ -2491,8 +2504,8 @@ def espejar_a_telegram_direccion(
 
 LISTA_MEDIOS_CANAL: Dict[str, list] = {
     "principal": ["telegram", "hermes", "antigravity_cli", "claude", "codex", "astraura", "metagenesis"],
-    "general": ["telegram", "hermes", "astraura"],
-    "audiovisual": ["telegram", "hermes", "antigravity_cli", "claude", "astraura", "metagenesis"],
+    "general": ["telegram", "hermes", "antigravity_cli", "claude", "codex", "astraura", "metagenesis"],
+    "audiovisual": ["telegram", "hermes", "antigravity_cli", "claude", "codex", "astraura", "metagenesis"],
     "contactos": ["telegram", "hermes", "antigravity_cli", "claude", "codex", "astraura", "metagenesis"],
 }
 
@@ -2519,14 +2532,10 @@ def _lista_medios_por_canal(canales_cfg: Optional[Dict[str, Dict[str, Any]]] = N
             chat_id = str((cfg.get(canal) or {}).get("antigravity_chat_id") or "").strip()
             if chat_id:
                 medios.append("antigravity_cli")
-        # Claude: solo para canal principal
-        if "claude" in LISTA_MEDIOS_CANAL.get(canal, []):
-            if canal == "principal":
-                medios.append("claude")
-        # Codex: solo para canal principal
-        if "codex" in LISTA_MEDIOS_CANAL.get(canal, []):
-            if canal == "principal":
-                medios.append("codex")
+        # Claude y Codex leen y escriben en cualquier canal con el MCP starseed-director
+        for medio in ("claude", "codex"):
+            if medio in LISTA_MEDIOS_CANAL.get(canal, []):
+                medios.append(medio)
         if "astraura" in LISTA_MEDIOS_CANAL.get(canal, []):
             medios.append("astraura")
         if "metagenesis" in LISTA_MEDIOS_CANAL.get(canal, []):
@@ -2570,10 +2579,39 @@ def _registrar_medio(
     return salida
 
 
+def _comprobar_medio(
+    medio: str, canal: str, cfg: Dict[str, Dict[str, Any]], sesiones: List[Dict[str, Any]],
+    casa: str = "~", existe: Callable[[str], Any] = shutil.which, credencial: Optional[Callable[..., Tuple[str, str]]] = None,
+) -> Tuple[bool, str]:
+    """RES0101C. (vinculado, qué falta) mirando la pieza de verdad: antes todo lo configurado salía «vivo»."""
+    datos, base = cfg.get(canal) or {}, Path(os.path.expanduser(casa))
+    if medio == "telegram":
+        tok, cid = (credencial or leer_telegram_canal)(canal, canales_cfg=cfg)
+        return (True, "") if tok and cid else (False, "falta la clave del bot o el chat")
+    if medio == "hermes":
+        sid = str(datos.get("hermes_sesion") or "")
+        return (True, "") if any(str(s.get("id")) == sid for s in sesiones) else (False, "la sesión de Hermes no existe")
+    if medio == "antigravity_cli":
+        chat = str(datos.get("antigravity_chat_id") or "")
+        hay = chat and any((base / ".gemini" / d / "brain" / chat).exists() for d in ("antigravity", "antigravity-cli"))
+        return (True, "") if hay else (False, "no hay chat de Antigravity para este canal")
+    if medio in ("claude", "codex"):
+        ruta = base / (".claude.json" if medio == "claude" else ".codex/config.toml")
+        try:
+            texto = ruta.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            texto = ""
+        if not existe(medio):
+            return False, "no está instalado"
+        return (True, "") if "starseed-director" in texto else (False, "sin el MCP starseed-director")
+    return True, ""
+
+
 def estado_medios(
     canales_cfg: Optional[Dict[str, Dict[str, Any]]],
     db_hermes: Optional[str] = None,
     raiz: Optional[Path] = None,
+    comprobar: Optional[Callable[..., Tuple[bool, str]]] = None,
 ) -> Dict[str, Dict[str, Any]]:
     """Devuelve el estado de vida de cada medio para cada canal.
     
@@ -2594,16 +2632,19 @@ def estado_medios(
             "medios": {},
         }
         for medio in medios[canal]:
+            vivo, motivo = (comprobar or _comprobar_medio)(medio, canal, cfg, sesiones)
             estado[canal]["medios"][medio] = {
-                "vivo": True,
+                "vivo": vivo,
+                "motivo": motivo,
                 "ultima_señal": nombres.get(medio, {}).get(canal, None),
-                "recibe": True,
-                "envia": True,
+                "recibe": vivo,
+                "envia": vivo,
             }
         
         for medio in LISTA_MEDIOS_CANAL.get(canal, []):
             if medio not in estado[canal]["medios"]:
                 estado[canal]["medios"][medio] = {
+                    "motivo": "sin configurar",
                     "vivo": False,
                     "ultima_señal": None,
                     "recibe": False,
@@ -2625,7 +2666,7 @@ def _cmd_medios(argv: Optional[List[str]] = None) -> int:
         nombre = canales.get("nombre", parsed.canal)
         print(f"\n{parsed.canal} ({nombre})")
         for medio, datos in canales.get("medios", {}).items():
-            estado_str = "vivo" if datos.get("vivo") else "caído"
+            estado_str = "vivo" if datos.get("vivo") else "caído · %s" % (datos.get("motivo") or "")
             print(f"  {medio:<20} {estado_str}")
     else:
         for canal in CANALES_ESPECIALIZADOS:
@@ -2633,7 +2674,7 @@ def _cmd_medios(argv: Optional[List[str]] = None) -> int:
             nombre = canales.get("nombre", canal)
             print(f"\n{canal} ({nombre})")
             for medio, datos in canales.get("medios", {}).items():
-                estado_str = "vivo" if datos.get("vivo") else "caído"
+                estado_str = "vivo" if datos.get("vivo") else "caído · %s" % (datos.get("motivo") or "")
                 print(f"  {medio:<20} {estado_str}")
     
     for canal in CANALES_ESPECIALIZADOS:

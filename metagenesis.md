@@ -1092,11 +1092,20 @@ primero, router, internet, relevos):
 |---|---|---|---|
 | Telegram | @starseed_neurocortex_bot | @starseed_puente_bot | @StarSeed_Design_bot |
 | Hermes (sesión) | «Principal» | «General» | «Audiovisual y diseño» |
-| Antigravity CLI (`agy`) | chat registrado | falta (CAN1201M) | falta (CAN1201M) |
+| Antigravity CLI (`agy`) | chat registrado | chat registrado (01-01) | chat registrado |
 | Claude | sesión de Cowork de la dirección; `claude -p` en la Mac (apagado hasta el 05-12) | — | — |
 | Codex / ChatGPT | motor de respaldo del presidente | | |
 | Astraura › Genesis (cada neurona) | puente «genesis» | puente «hermes-avisos» | puente «peticiones» |
 | MetaGenesis (localhost:9002) y espejo | `mando/director/chat.jsonl` | `mando/director/general.jsonl` | `mando/director/audiovisual.jsonl` |
+
+**Cuarto canal, Contactos y difusión:** bot @StarSeed_Contactos_bot (lo lee el A1), Hermes «Contactos», chat de Antigravity
+y `mando/director/contactos.jsonl`. **Claude, Codex, Hermes y Antigravity leen y escriben en los cuatro** con el MCP
+`starseed-director` (`canal_leer`, `canal_decir`).
+
+**Quién contesta (RES0101):** Principal, `director_presidente.py`; General y Diseño, `respuestas_canales.py`; Contactos,
+`director_contactos.py`. Los lanza el cartero de la Mac. Empezar el mensaje con «Claude, …», «Hermes, …», «Antigravity, …»,
+«ChatGPT, …» o con `@nombre` elige quién contesta; si ese no puede, contesta otro y dice por qué. Estado real de cada medio:
+`python3 scripts/puente/sincronizador_direccion.py medios`.
 
 Nodos y neuronas que lo sostienen: la Mac (cartero, sincronizador, espejo), el A1 de Oracle (nube; escritura de
 Peticiones pendiente), la Maggabox (nodo Linux) y las neuronas MaggaBook, Maggaboard y Maggaphone. Cada chat de

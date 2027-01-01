@@ -160,6 +160,34 @@ NOMBRES_MOTOR = {"claude": "Claude en la Mac (claude -p)", "hermes": "Hermes", "
                  "flota": "una ruta gratuita (FreeLLMAPI, Google, Groq, NIM u OpenRouter)"}
 
 
+#: RES0101C: «Claude, ¿…?», «@hermes …», «Antigravity: …» pide que conteste ese agente, en cualquier canal.
+_NOMBRES_AGENTE = {"claude": "claude", "hermes": "hermes", "antigravity": "agy", "agy": "agy", "gemini": "agy",
+                   "chatgpt": "chatgpt", "codex": "chatgpt"}
+_AGENTE_NOMBRADO = re.compile(r"^\s*(?:(?:oye|hola)[ ,]+)?(?:@(%(n)s)\b|(%(n)s)\s*[,:])" % {"n": "|".join(_NOMBRES_AGENTE)}, re.I)
+
+
+def agente_nombrado(texto):
+    """PURA. El motor al que Maggasukha llama por su nombre al empezar el mensaje, o None."""
+    m = _AGENTE_NOMBRADO.match(str(texto or ""))
+    return _NOMBRES_AGENTE[(m.group(1) or m.group(2)).lower()] if m else None
+
+
+def primero_el_nombrado(candidatos, nombrado):
+    """PURA. El agente nombrado contesta primero; los demás quedan de respaldo."""
+    return [nombrado] + [p for p in candidatos if p != nombrado] if nombrado in candidatos else list(candidatos)
+
+
+def aviso_de_sustituto(nombrado, contesta, motivos):
+    """PURA. Si contesta otro, se dice quién y por qué: nadie se hace pasar por el agente pedido."""
+    if not nombrado or nombrado == contesta:
+        return ""
+    motivo = next((str(m) for p, m in motivos if p == nombrado and m), "no respondió")
+    if nombrado == "chatgpt" and re.search(r"usage limit|rate.?limit|cupo", motivo, re.I):
+        motivo = "su cuenta no tiene cupo ahora mismo"
+    return "(%s no puede contestar: %s. Te contesta %s.)\n\n" % (
+        NOMBRES_MOTOR.get(nombrado, nombrado), motivo[:140], NOMBRES_MOTOR.get(contesta, "la ruta gratuita"))
+
+
 def marcar_motor(prompt, motor):
     """PURA (DIR1125R). Antepone quién está sirviendo al presidente. Las notas firmadas «Dirección presidente
     (Claude Cowork)» del hilo son de otra sesión: antes el presidente servido por Hermes decía ser Claude en Cowork."""
@@ -1074,6 +1102,9 @@ def atender(mensaje, estado, raiz=None, correr=None, existe=None, limites=None,
         # Mensaje normal: prompt estándar
         prompt = prompt_presidente(mensaje.get("texto", ""), hilo, contexto)
 
+    nombrado = None if es_encargo or es_2d3d else agente_nombrado(mensaje.get("texto"))
+    candidatos = primero_el_nombrado(candidatos, nombrado)
+
     for p in candidatos:
         inicio = time.time()
         info = {}
@@ -1141,6 +1172,7 @@ def atender(mensaje, estado, raiz=None, correr=None, existe=None, limites=None,
             uso["via"] = "hermes-sesion-nueva"
         if descartes:
             eleccion["descartes"] = [{"proveedor": d, "motivo": m} for d, m in descartes]
+        texto = aviso_de_sustituto(nombrado, p, descartes) + texto
         director_chat.publicar(
             texto, de=CANAL, rol="director", tipo="respuesta", canal=CANAL, modelo=modelo_publicado,
             responde_a=idm, uso=uso, raiz=raiz, sintesis=True, eleccion=eleccion,
