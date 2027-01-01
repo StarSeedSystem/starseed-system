@@ -816,6 +816,13 @@ _RE_TAREA = re.compile(r"^(?:(" + _ID + r")\s*·\s*)?(" + _ID + r"):\s*(.+)$")
 # asunto: el de la tarea.
 _RE_OLA = re.compile(r"(?:^|\s|\()(" + _ID + r"):\s*(.+)$")
 _RE_TAREA_COL = re.compile(r"^(.+?)\s*\((" + _ID + r")\)\s*$")
+# (INT0101B, 2027-01-01) La cuarta manera, la de todas las propuestas de cambios de Claude:
+#   "INT0101A · título (PR #84)"  ·  "INT1222-AB · título"
+# Sin ella, un lote hecho solo de propuestas volvía a llegar a Jev con `tareas_integradas` VACÍO y
+# lo frenó con 0,99 con las puertas aún por delante. La unión en main repite el asunto de la rama:
+# se cuenta una vez.
+_RE_TAREA_PUNTO = re.compile(r"^((?=[A-Z0-9]*\d\d)[A-Z][A-Z0-9]{2,13}(?:-[A-Z0-9]{1,3})?)\s+·\s+(.+)$")  # también A1V0101
+_RE_PR = re.compile(r"\s*\(PR #\d+\)\s*$")
 
 
 def _id_de_tarea(asunto):
@@ -833,6 +840,9 @@ def _id_de_tarea(asunto):
     m = _RE_TAREA_COL.match(a)
     if m:
         return m.group(2), m.group(1)
+    m = _RE_TAREA_PUNTO.match(a)
+    if m:
+        return m.group(1), _RE_PR.sub("", m.group(2))
     return None
 
 
@@ -846,7 +856,9 @@ def resumen_para_jev(asuntos, archivos):
             continue
         par = _id_de_tarea(a)
         if par:
-            tareas.append("%s: %s" % (par[0], par[1][:110]))
+            tarea = "%s: %s" % (par[0], par[1][:110])
+            if tarea not in tareas:
+                tareas.append(tarea)
         else:
             direccion.append(a[:110])
     return {"tareas_integradas": tareas[:30], "commits_de_la_direccion": direccion[:10],
