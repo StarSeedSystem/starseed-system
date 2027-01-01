@@ -554,7 +554,7 @@ def _rsync(origen: str, destino: str, borrar: bool = False) -> str:
         argv += ["--include", patron]
     for patron in REGENERABLE + SECRETOS:
         argv += ["--exclude", patron]
-    r = orden(argv + ["-e", "ssh -o BatchMode=yes -o ConnectTimeout=10", origen.rstrip("/") + "/", destino + "/"], TOPE_TRABAJO_S)
+    r = orden(argv + ["-e", "ssh -o BatchMode=yes -o ConnectTimeout=60", origen.rstrip("/") + "/", destino + "/"], TOPE_TRABAJO_S)
     if r.returncode in (23, 24):  # un archivo desapareció o no se dejó leer mientras se copiaba: el resto está
         return "con algún archivo en uso sin copiar"
     exigir(r, os.path.basename(origen))
@@ -812,7 +812,7 @@ def trabajo_modelos(ctx: Contexto) -> str:
         os.makedirs(os.path.dirname(destino), exist_ok=True)
         parcial = destino + ".tmp"
         if m.get("nodo"):
-            exigir(orden(["rsync", "-t", "--partial", "-e", "ssh -o BatchMode=yes -o ConnectTimeout=10", m["nodo"], parcial], TOPE_TRABAJO_S * 2), m["archivo"])
+            exigir(orden(["rsync", "-t", "--partial", "-e", "ssh -o BatchMode=yes -o ConnectTimeout=60", m["nodo"], parcial], TOPE_TRABAJO_S * 2), m["archivo"])
         else:
             exigir(orden(["curl", "-fsSL", "--retry", "3", "-C", "-", "-o", parcial, m["url"]], TOPE_TRABAJO_S * 2), m["archivo"])
         if huella(parcial) != m["sha256"]:
