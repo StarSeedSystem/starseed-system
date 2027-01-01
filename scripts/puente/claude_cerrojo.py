@@ -10,7 +10,10 @@ Funciones puras (sin I/O) para probar sin sistema de archivos real.
 
 from __future__ import annotations
 
+import hashlib
+import json
 import os
+import re
 import time
 from contextlib import contextmanager
 from pathlib import Path
@@ -119,7 +122,52 @@ def esta_ocupado(ruta: Path = CERROJO_RUTA, flock_fn: Callable = None) -> bool:
         return False
 
 
+# ── RES0101A · token largo caducado ────────────────────────────────────────────────
+# El token de ~/.starseed/env manda sobre el llavero: si caduca, TODOS los `claude` automáticos dan 401
+# aunque la Mac tenga sesión. Se anota su huella (nunca el valor) cuando se demuestra que sin él sí contesta.
+TOKEN_INVALIDO_RUTA = Path.home() / ".starseed" / "claude-token-invalido.json"
+_TOKEN_RECHAZADO = re.compile(
+    r"oauth (?:access )?token (?:is |has |was )?(?:been )?(?:invalid|expired|revoked)|invalid bearer token"
+    r"|authentication_error|failed to authenticate|api error: 401", re.I)
+
+
+def huella_token(token: str) -> str:
+    """PURA. Huella corta del token: permite reconocerlo sin guardarlo."""
+    return hashlib.sha256((token or "").encode("utf-8")).hexdigest()[:16]
+
+
+def token_rechazado(rc, salida: str) -> bool:
+    """PURA. ¿`claude` falló porque le rechazaron el token? Solo si falló: una respuesta puede citar un 401."""
+    return rc != 0 and bool(_TOKEN_RECHAZADO.search(salida or ""))
+
+
+def token_marcado_invalido(token: str, ruta: Path = None) -> bool:
+    try:
+        with open(ruta or TOKEN_INVALIDO_RUTA, encoding="utf-8") as f:
+            return bool(token) and json.load(f).get("huella") == huella_token(token)
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
+def marcar_token_invalido(token: str, ruta: Path = None) -> None:
+    """Deja de usar ese token hasta que cambie. Un token nuevo tiene otra huella y vuelve a usarse solo."""
+    ruta = Path(ruta or TOKEN_INVALIDO_RUTA)
+    try:
+        ruta.parent.mkdir(parents=True, exist_ok=True)
+        tmp = ruta.with_name("%s.%d.tmp" % (ruta.name, os.getpid()))
+        tmp.write_text(json.dumps({"huella": huella_token(token), "cuando": int(time.time())}), encoding="utf-8")
+        os.replace(tmp, ruta)
+    except OSError:
+        pass
+
+
 def leer_entorno_claude_token(ruta_env: Path = None) -> Optional[str]:
+    """El token largo de `claude`, o None si no hay o si consta que ya no vale (RES0101A)."""
+    token = _leer_token(ruta_env)
+    return None if token and token_marcado_invalido(token) else token
+
+
+def _leer_token(ruta_env: Path = None) -> Optional[str]:
     """Lee CLAUDE_CODE_OAUTH_TOKEN desde ~/.starseed/env o variable de entorno.
 
     Prioridad:
@@ -160,6 +208,7 @@ def preparar_env_claude(env: dict, ruta_env: Path = None) -> dict:
     from motores_director import entorno_sin_claves_api
 
     limpio = entorno_sin_claves_api(dict(env))
+    limpio.pop("CLAUDE_CODE_OAUTH_TOKEN", None)
     token = leer_entorno_claude_token(ruta_env)
     if token:
         limpio["CLAUDE_CODE_OAUTH_TOKEN"] = token

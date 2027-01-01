@@ -30,6 +30,8 @@ try:
         preparar_env_claude,
         detectar_no_logueado,
         avisar_no_logueado,
+        token_rechazado,
+        marcar_token_invalido,
     )
 except ImportError:
     # Fallback si no está disponible (ej. en tests sin el módulo)
@@ -41,6 +43,10 @@ except ImportError:
     def detectar_no_logueado(salida):
         return False
     def avisar_no_logueado(*a, **k):
+        pass
+    def token_rechazado(rc, salida):
+        return False
+    def marcar_token_invalido(*a, **k):
         pass
 
 # GEM1119C: integración con flota Antigravity
@@ -284,11 +290,22 @@ def orden_claude(prompt: str, modelo: str = MODELO_DIRECTOR, sesion=None,
     return orden
 
 
+def _json_de_claude(salida):
+    """PURA. El JSON de resultado, aunque `claude` escriba avisos antes o después (stderr va mezclado)."""
+    for trozo in [salida, *reversed((salida or "").splitlines())]:
+        try:
+            datos = json.loads(trozo)
+        except (ValueError, TypeError):
+            continue
+        if isinstance(datos, dict):
+            return datos
+    return None
+
+
 def leer_claude(salida: str) -> dict:
     """Traduce el JSON de `claude --output-format json` a un dict común."""
-    try:
-        datos = json.loads(salida)
-    except (json.JSONDecodeError, TypeError):
+    datos = _json_de_claude(salida)
+    if datos is None:
         return {
             "texto": "",
             "sesion": None,
@@ -631,6 +648,29 @@ def es_turno_solo_lectura(registro) -> bool:
     return len(texto) < 4000 and any(m in texto for m in _MARCAS_SOLO_LECTURA)
 
 
+#: RES0101A · encargos automáticos que solo leen y contestan (revisión de Opus, Imaginación): perder uno no pierde trabajo.
+_INICIOS_SOLO_LECTURA = (
+    "eres el director de starseed os (un sistema operativo social",
+    "eres la imaginacion diaria",
+)
+
+
+def turno_hermes_solo_lectura(sesion, db=None):
+    """Mira en Hermes QUÉ turno se perdió. True si todos eran encargos de solo lectura, False si alguno no,
+    None si no se puede saber (sin base, sin turnos perdidos): entonces decide el registro del chat."""
+    if not sesion:
+        return None
+    try:
+        with sqlite3.connect("file:%s?mode=ro" % (db or os.path.expanduser("~/.hermes/state.db")),
+                             uri=True, timeout=3) as conn:
+            filas = conn.execute("SELECT payload_json FROM session_admissions "
+                                 "WHERE target_session_id = ? AND status = 'unknown'", (sesion,)).fetchall()
+        textos = [str(json.loads(f[0]).get("text") or "").strip().lower() for f in filas]
+    except Exception:  # noqa: BLE001 — ante la duda no se descarta nada
+        return None
+    return all(t.startswith(_INICIOS_SOLO_LECTURA) for t in textos) if textos else None
+
+
 def turno_perdido_solo_lectura(registros, mensaje_id=None, ultimo=None) -> bool:
     """PURA. ¿El último turno antes de `mensaje_id` era de solo lectura?
 
@@ -752,6 +792,19 @@ def recomendaciones_carga_mac() -> tuple:
         "Carga a quitar de la Mac: cerrar Antigravity/IDE pesados y `llama-server` de BitNet antes de las olas.",
         "Carga a quitar de la Mac: mover síntesis y archivado a ALM1121B; la pasarela de Hermes sola, sin builds.",
     )
+
+
+def modelo_codex(pedido: str, ruta=None) -> str:
+    """RES0101A · El modelo pedido si la cuenta de ChatGPT lo tiene; si no, el primero que Codex le ofrece.
+
+    Con el plan gratuito `gpt-5-codex` da error 400. Sin la lista que Codex guarda, se deja el pedido."""
+    try:
+        with open(ruta or os.path.expanduser("~/.codex/models_cache.json"), encoding="utf-8") as f:
+            modelos = json.load(f).get("models") or []
+        ids = [m["slug"] for m in modelos if m.get("visibility") == "list" and m.get("slug")]
+    except (OSError, ValueError, AttributeError, TypeError, KeyError):
+        ids = []
+    return pedido if pedido in ids or not ids else ids[0]
 
 
 def orden_codex(modelo: str, raiz: str) -> list:
@@ -1008,10 +1061,20 @@ def correr(orden, entrada=None, segundos=300, env=None, cwd=None, canal_decir=No
     if _es_claude_automatico(orden):
         # Uso automático de claude: cerrojo + token + aviso único
         env_preparado = preparar_env_claude(env or os.environ)
+        if entrada is None:
+            entrada = SIN_ENTRADA  # sin esto espera a la entrada heredada y mezcla un aviso en la respuesta
         with cerrojo_claude_auto():
             with (gancho() if gancho else contextlib.nullcontext()):
                 rc, salida = _correr(orden, entrada, segundos, env_preparado, cwd)
-            if detectar_no_logueado(salida) and not _aviso_no_logueado_ya_enviado():
+                token = env_preparado.get("CLAUDE_CODE_OAUTH_TOKEN")
+                if token and token_rechazado(rc, salida):
+                    # RES0101A: el token guardado ya no vale; se prueba con la sesión de la Mac (llavero).
+                    sin_token = {k: v for k, v in env_preparado.items() if k != "CLAUDE_CODE_OAUTH_TOKEN"}
+                    rc2, salida2 = _correr(orden, entrada, segundos, sin_token, cwd)
+                    if rc2 == 0:
+                        marcar_token_invalido(token)
+                    rc, salida = rc2, salida2
+            if (detectar_no_logueado(salida) or token_rechazado(rc, salida)) and not _aviso_no_logueado_ya_enviado():
                 if canal_decir:
                     avisar_no_logueado(canal_decir, tarea_id)
                 _marcar_aviso_no_logueado_enviado()

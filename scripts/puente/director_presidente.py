@@ -33,6 +33,7 @@ las pruebas usan falsos y carpetas temporales.
 
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -379,7 +380,16 @@ def _llamar_hermes(prompt, correr, sesion=None, prompt_fresco=None, info=None, s
     """(HER1111K) Con `sesion` en pausa o colgada por historial gigante, reintenta en sesión nueva con `prompt_fresco()`.
     `info` (dict) recibe {"pausa": …, "fresca": bool} para que `atender` avise y atribuya."""
     ejec = _ejecutar_hermes(correr, segundos=segundos)
-    res = motores_director.hermes_con_pausa(ejec, prompt, prompt_fresco or (lambda: prompt), sesion)
+
+    def resolver(pausa):  # RES0101A: un turno perdido que solo leía se descarta y se sigue en la misma sesión
+        if not motores_director.turno_hermes_solo_lectura(pausa.get("sesion")):
+            return False
+        return (motores_director.decidir_pausa(pausa, True)["accion"] == "descartar"
+                and motores_director.descartar_sesion_hermes(pausa["sesion"], correr))
+
+    res = motores_director.hermes_con_pausa(ejec, prompt, prompt_fresco or (lambda: prompt), sesion, resolver=resolver)
+    if res.get("recuperada"):
+        res = dict(res, pausa=None)
     rc, datos = res["rc"], res["uso"] or {}
     texto = (res["salida"] or "").strip()
     if sesion and not res["pausa"] and ((rc != 0 and not texto) or motores_director.es_fallo_hermes(texto)):
@@ -503,14 +513,22 @@ def _llamar_agy(prompt, correr, plan=False, segundos=None, conversacion=None):
     return lectura["texto"].strip(), "", uso
 
 
-def _llamar_chatgpt(prompt, correr, segundos=None):
+def _llamar_chatgpt(prompt, correr, segundos=None, modelo=None):
     tope = int(segundos or motores_director.SEGUNDOS_PROVEEDOR_PRESIDENTE)
-    rc, salida = correr(motores_director.orden_codex("gpt-5-codex", str(RAIZ)), entrada=prompt,
-                        segundos=tope)
-    texto = (salida or "").strip()
+    modelo = motores_director.modelo_codex(modelo or "gpt-5-codex")
+    orden = motores_director.orden_codex(modelo, str(RAIZ))
+    with tempfile.TemporaryDirectory(prefix="codex-respuesta-") as carpeta:
+        # RES0101A: la respuesta limpia va a un archivo; por la salida vienen también avisos y el registro.
+        limpia = Path(carpeta) / "respuesta.txt"
+        rc, salida = correr(orden[:-1] + ["-o", str(limpia), "-"], entrada=prompt, segundos=tope)
+        try:
+            texto = limpia.read_text(encoding="utf-8").strip()
+        except OSError:
+            texto = ""
+    texto = texto or (salida or "").strip()
     if rc != 0 or not texto:
-        return None, director_chat.tachar((texto or "sin salida (rc=%s)" % rc)[:200]), {}
-    return texto, "", {}
+        return None, director_chat.tachar((texto or "sin salida (rc=%s)" % rc)[-200:]), {}
+    return texto, "", {"modelo": "codex/" + modelo}
 
 
 def _cargar_entorno_flota():
@@ -535,6 +553,27 @@ def _cargar_entorno_flota():
         except OSError:
             pass
     return ent
+
+
+#: RES0101A · el 26-12 se publicó «Here's a thinking process:…» como si fuera la respuesta a Maggasukha.
+_RAZONAMIENTO = re.compile(
+    r"^\W*(?:here(?:'|’)?s (?:a|my|the) (?:thinking|thought) process|thinking process|okay, (?:the user|let me|so)"
+    r"|the user (?:is|wants|asks|asked|says|said)|we need to|let me (?:think|analy[sz]e))", re.I)
+_INGLES = re.compile(r"\b(?:the|and|is|of|to|that|this|with|user|should|need|which)\b", re.I)
+_ESPANOL = re.compile(r"\b(?:el|la|los|las|de|que|y|en|para|con|una?|por|se|del)\b", re.I)
+
+
+def limpiar_respuesta(texto):
+    """PURA. La respuesta sin el bloque <think>; "" si es razonamiento filtrado o está en inglés.
+
+    Solo se tira por el idioma un texto largo y claramente inglés: una cita o un registro corto no cuentan."""
+    t = re.sub(r"<think(?:ing)?>.*?</think(?:ing)?>", "", texto or "", flags=re.S | re.I).strip()
+    if re.match(r"<think", t, re.I) or _RAZONAMIENTO.match(t):
+        return ""
+    prosa = re.sub(r"```.*?```", "", t, flags=re.S)
+    if len(prosa) > 200 and len(_INGLES.findall(prosa)) > 2 * len(_ESPANOL.findall(prosa)) + 5:
+        return ""
+    return t
 
 
 def _llamar_flota_gratis(prompt, timeout=45, informe_ruta=None, abrir=None, entorno=None):
@@ -578,6 +617,7 @@ def _llamar_flota_gratis(prompt, timeout=45, informe_ruta=None, abrir=None, ento
                     d = json.loads(resp.read().decode("utf-8"))
                 partes = (((d.get("candidates") or [{}])[0].get("content") or {}).get("parts") or [])
                 txt = "".join(str(x.get("text") or "") for x in partes).strip()
+                txt = limpiar_respuesta(txt)
                 if txt:
                     return txt, "", {"provider": "google", "model": mod, "via": "flota-gratis-http", "segundos": round(time.time() - t0, 1)}
                 continue
@@ -622,6 +662,7 @@ def _llamar_flota_gratis(prompt, timeout=45, informe_ruta=None, abrir=None, ento
             with abrir(req, timeout=tope_por_intento) as resp:
                 d = json.loads(resp.read().decode("utf-8"))
             txt = ((((d.get("choices") or [{}])[0]).get("message") or {}).get("content") or "").strip()
+            txt = limpiar_respuesta(txt)
             if txt and not (len(txt) < 400 and "free resources" in txt.lower()):
                 return txt, "", {"provider": clave, "model": mod, "via": "flota-gratis-http", "segundos": round(time.time() - t0, 1)}
         except Exception:
@@ -1060,6 +1101,9 @@ def atender(mensaje, estado, raiz=None, correr=None, existe=None, limites=None,
                 texto, motivo, uso = _llamar_chatgpt(marcar_motor(prompt, "chatgpt"), correr, segundos=timeout_actual)
         except OSError as e:
             texto, motivo, uso = None, "no se pudo lanzar: %s" % e, {}
+        if texto:
+            texto = limpiar_respuesta(texto)
+            motivo = motivo if texto else "contestó con su razonamiento en inglés, no con una respuesta"
         if not texto:
             enfriados[p] = {"hasta": ahora + ENFRIAMIENTO_S, "motivo": motivo}
             descartes.append((p, motivo))
@@ -1073,6 +1117,8 @@ def atender(mensaje, estado, raiz=None, correr=None, existe=None, limites=None,
         modelo_publicado = MODELOS[p]
         if p == "agy":
             modelo_publicado = "agy/" + str(uso.pop("modelo", None) or motores_director.MODELO_AGY)
+        elif p == "chatgpt":
+            modelo_publicado = uso.pop("modelo", None) or modelo_publicado
         eleccion = {"proveedor": p, "modelo": modelo_publicado}
 
         # PET1112I: Para encargo, la respuesta es el plan mejorado (JSON)
@@ -1120,6 +1166,7 @@ def atender(mensaje, estado, raiz=None, correr=None, existe=None, limites=None,
             txt_f, mot_f, uso_f = fn_flota(marcar_motor(prompt, "flota"))
         except Exception as e:  # noqa: BLE001 — la ruta gratuita nunca tira la atención: queda en cola
             txt_f, mot_f, uso_f = None, "falló (%s)" % type(e).__name__, {}
+        txt_f = limpiar_respuesta(txt_f)
         if txt_f and es_encargo and datos_encargo:
             plan_f = parsear_plan_mejorado(txt_f)
             if plan_f:
