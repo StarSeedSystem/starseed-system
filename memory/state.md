@@ -4772,3 +4772,8 @@ Reddit y Hacker News en vivo. Contrato: `architecture/herramientas-video-1224.md
 - Hecho: en la Mac, con la app .92 oculta, `dentro lectura --que permisos` contestó `ok`; `--que vpn` dijo `sin-vpn-en-la-app` (la VPN llega con la .93, sin instalador de Mac); `descarga` dijo `una-sola-puerta` porque no había otra neurona viva.
 - Fallo hallado: una ventana de Chrome con Genesis tomaba la orden antes que la app y contestaba `desde-sin-aparato`. Ahora solo la toma la app (`tomarOrden`).
 - Pendiente: Maggabox (no aparece en la red), Maggaboard y Maggaphone (`desde-sin-enlace`).
+
+**PSP0101B (mismo día).** Con la Maggaboard y la Maggaphone abiertas: lecturas de permisos en las dos y mensaje directo en los dos sentidos por
+Bluetooth, bien (118 y 188 ms). Archivo: el destino pedía «Aceptar»; ahora el archivo de prueba de una neurona propia se acepta solo. Descarga en la
+Mac: 8,5 MB por UNA neurona con la huella igual, sin segunda puerta que quitar. Llamadas y VPN: sin resultado válido; la Mac iba con carga 180-200 y
+los dos Android se recargaron en plena ronda. Hay que repetirlas.
