@@ -35,6 +35,9 @@ Debe devolver `{"ok":true,...}`. Con `"turn":true` el nodo tiene TURN. Sin TURN,
 Ver el estado y el registro: `systemctl --user status starseed-nodo-encuentro.service` y
 `journalctl --user -u starseed-nodo-encuentro.service -n 30`.
 
+Para saber si se puede entrar a este nodo desde otras redes: `node servicios/nodo-encuentro/alcance.mjs`. Solo mira, no abre
+nada. Qué significa cada respuesta: `architecture/puentes-entre-neuronas-0101.md` §3.
+
 ## TURN (relé de medios)
 
 Hace falta `turnserver` (paquete coturn). Si no está, `instalar.sh --turn` lo dice y sigue sin TURN.

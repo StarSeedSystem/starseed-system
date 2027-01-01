@@ -95,6 +95,8 @@ export interface DepsMotorRelevo {
   cripto: CriptoRelevo;
   /** ¿Puedo hacer de relevo ahora para `bytes` más? (ajuste «mis neuronas», batería y datos del día). */
   puedoRelevar(bytes: number): { ok: boolean; motivo?: string };
+  /** PUE0101A · peso de estabilidad de una vecina como puente (1 = no se corta). Sin él, todas valen igual. */
+  estabilidad?(vecina: string): number;
   sumarRelevado?(bytes: number): void;
   entregar(m: MensajeRelevado): void;
   /** Una trama de archivo para mí: el que la recibe la pasa al motor con este canal de vuelta. */
@@ -302,7 +304,7 @@ export function crearMotorRelevo(deps: DepsMotorRelevo): MotorRelevo {
     for (const r of tabla.rutasHacia(destino, t, { yo, maxRelevos: maxRel })) {
       const c = mejorCarrilCon(r.cadena[0], lista);
       if (!c) continue;
-      const cand: Candidata = { relevo: r.cadena[0], cadena: r.cadena, carril: c, tramos: [{ carril: c.tipo, kbps: c.kbps, rttMs: c.rttMs }, ...r.tramos] };
+      const cand: Candidata = { relevo: r.cadena[0], cadena: r.cadena, carril: c, tramos: [{ carril: c.tipo, kbps: c.kbps, rttMs: c.rttMs }, ...r.tramos], peso: deps.estabilidad?.(r.cadena[0]) ?? 1 };
       (r.ofrece ? cands : noOfrece).push(cand);
     }
     return { cands, noOfrece };
@@ -343,7 +345,7 @@ export function crearMotorRelevo(deps: DepsMotorRelevo): MotorRelevo {
       const de = antes ? nombreClave(claveRuta(antes)) : "-";
       const a = ruta ? nombreClave(claveRuta(ruta)) : "-";
       const resto = ruta && ruta.relevo ? ruta.tramos.slice(1).map((x) => `+${x.carril ?? "?"}`).join("") || "+?" : "";
-      anotar(`ruta destino=${nombre(destino)} de=${de} a=${a} motivo=${motivo}${ruta ? ` carril=${ruta.carril.tipo}${resto} coste=${Math.round(ruta.costeMs)}ms` : ""}`);
+      anotar(`ruta destino=${nombre(destino)} de=${de} a=${a} motivo=${motivo}${ruta ? ` carril=${ruta.carril.tipo}${resto} coste=${Math.round(ruta.costeMs)}ms${ruta.relevo && deps.estabilidad ? ` estabilidad=x${deps.estabilidad(ruta.relevo).toFixed(2)}` : ""}` : ""}`);
     }
     if (ruta) {
       rutas.set(destino, { relevo: ruta.relevo, cadena: ruta.cadena });

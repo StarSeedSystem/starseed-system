@@ -653,7 +653,7 @@ Revisado el 2026-12-04 contra main (`09a7f82`): 2 hechos, 4 a medias, 1 pendient
 ### 14.2 · Elección de ruta y cambios
 
 - **Métrica**: ms que tarda en cruzar un trozo de referencia de 24 KiB cada tramo = ida y vuelta medida + serialización a la capacidad medida, más 25 ms por relevo. Sin medida, el valor de diseño del carril (Bluetooth 150 kb/s · 90 ms; red local 20 Mb/s · 8 ms; malla de la cuenta 5 Mb/s · 60 ms). El primer tramo lo mide A; el segundo lo anuncia B.
-- **Orden**: 1) un carril directo con el destino gana siempre (con directo no se relevea; lo que funciona hoy no cambia); 2) fuera los relevos vetados; 3) **histéresis del 25 %** (como los carriles de Wi‑Fi de MLL1111C): la ruta actual solo cambia por otra que cueste un 25 % menos; 4) si la actual ya no es posible, la mejor que quede.
+- **Orden**: 1) un carril directo con el destino gana siempre (con directo no se relevea; lo que funciona hoy no cambia); 2) fuera los relevos vetados; 3) **histéresis del 25 %** (como los carriles de Wi‑Fi de MLL1111C): la ruta actual solo cambia por otra que cueste un 25 % menos; 4) si la actual ya no es posible, la mejor que quede. Desde PUE0101A los costes de 3) y 4) van multiplicados por la estabilidad medida del relevo (`puentes-entre-neuronas-0101.md` §2).
 - **Vetos**: un relevo que dice que no (`tu.rvn`) queda vetado 30 s para ese destino; uno por el que no llegó el acuse, 12 s; el veto se levanta en cuanto ese relevo anuncia algo nuevo.
 - **Bucles**: imposibles en fase 1 por construcción: un relevo SOLO entrega por un carril directo con el destino (nunca a otro relevo) y la trama lleva `r` (neuronas por las que pasó, el origen primero) y `ttl` (2): si me llega con mi id en `r`, la corto; si el último de `r` no es quien me la da, la tiro; con `ttl` agotado, digo que no.
 - **El relevo cae a mitad**: un mensaje se repite con el MISMO id por la siguiente ruta (o espera a que aparezca una, dentro de su plazo de 20 s; el destino lo entrega una sola vez). Un archivo va trama a trama con acuse de punta a punta; la trama sin acuse se repite por otra ruta y, sin ruta, el canal dice «sin enlace» (`enlaceArriba`/`esperarListo`) y el motor de archivos espera en el mismo trozo hasta 60 s por vuelta, con sus reintentos.
@@ -700,7 +700,7 @@ Revisado el 2026-12-04 contra main (`09a7f82`): 2 hechos, 4 a medias, 1 pendient
 
 ### 14.7 · Lo que no está probado
 
-- **Aparatos reales**: nada. Todo está probado con el código real (transporte, relevo, motor de archivos, sello, señalización de llamadas) en Chromium, una neurona por contexto con sus propias claves, sobre carriles simulados.
+- **Aparatos reales**: el 2027-01-01 la Mac relevó entre Maggaboard y Maggaphone en los dos sentidos (`relevo-pasa`, red local ↔ Bluetooth, todos cerca). Entre redes distintas (carril «cuenta»), sin ver. Lo demás está probado con el código real (transporte, relevo, motor de archivos, sello, señalización de llamadas) en Chromium, una neurona por contexto con sus propias claves, sobre carriles simulados.
 - **Segundo plano**: el relevo vive en la página. En el Mac la app sigue viva (barra de menús). En Android, con la pantalla apagada, el WebView pausa sus temporizadores; `PuertaSegundoPlano` de `ServicioAntenas.kt` lo reanuda cada 15 s mientras el servicio de antenas corre (PTA1110B, sin verificar en aparato), así que como mucho relevaría a ráfagas. Lo fiable es la fase 3 (reenvío en Rust/Kotlin). iOS: sin build.
 - **Más de un relevo**: no (fase 2).
 

@@ -44,6 +44,8 @@ export class RedPrueba {
   maxRelevos: number | undefined = undefined;
   /** LAB1220C: tope de relevos de una neurona concreta (manda sobre `maxRelevos`). */
   topes = new Map<string, number>();
+  /** PUE0101A: peso de estabilidad de cada neurona como puente (sin fijar: 1). */
+  estabilidad = new Map<string, number>();
   /** LAB1220E: testigo de cada neurona (solo las que lo tengan encendido para una orden de prueba). */
   testigos = new Map<string, Testigo>();
 
@@ -79,6 +81,7 @@ export class RedPrueba {
       clavePublica: async (x) => (this.clavesEnVivo ? (this.directorioClaves.get(x) ?? null) : null),
       cripto,
       puedoRelevar: () => n.releva,
+      estabilidad: (v) => this.estabilidad.get(v) ?? 1,
       entregar: (m) => n.recibidos.push(m),
       alRelevar: (t) => n.relevadas.push(t),
       testigo: {
