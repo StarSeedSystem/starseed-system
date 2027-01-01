@@ -49,8 +49,7 @@ user-quota=12
 total-quota=40
 max-bps=500000
 bps-capacity=3750000
-no-stdout-log
-log-file=/dev/null
+log-file=stdout
 FIN
   for r in $RANGOS; do echo "denied-peer-ip=$r"; done
   # Dos aparatos que usan este mismo puente se hablan por la dirección del nodo; el cortafuegos deja solo esos puertos.
@@ -106,6 +105,8 @@ case "$1" in
 [Service]
 ExecStartPre=+/usr/local/sbin/nodo-turn.sh reglas
 ExecStopPost=+/usr/local/sbin/nodo-turn.sh sin-reglas
+# Sus avisos llevan direcciones de quien se conecta: no se guardan.
+StandardOutput=null
 NoNewPrivileges=yes
 MemoryMax=512M
 FIN
