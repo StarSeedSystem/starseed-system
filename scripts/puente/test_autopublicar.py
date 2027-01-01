@@ -225,6 +225,24 @@ class Puertas(unittest.TestCase):
         self.assertEqual(r["commits_de_respaldo_omitidos"], 2)
         self.assertTrue(any(t.startswith("SUP1213E: ") for t in r["tareas_integradas"]))
 
+    def test_jev_ve_las_propuestas_de_cambios(self):
+        """(INT0101B) «ID · título (PR #N)» es una tarea, y su unión en main no la cuenta dos veces."""
+        r = A.resumen_para_jev([
+            "INT0101A · La prueba de cápsulas ya no caduca al cambiar de trimestre (PR #84)",
+            "A1V0101 · El vigía del A1 vuelve a mirar: una prueba lo dejó dormido",
+            "INT0101A · La prueba de cápsulas ya no caduca al cambiar de trimestre",
+            "INT1222-X · Contrato: el dato exacto de la primera ronda",
+            "Merge remote-tracking branch 'origin/main'",
+            "Apartado · sin identificador",
+        ], 10)
+        self.assertEqual(r["tareas_integradas"], [
+            "INT0101A: La prueba de cápsulas ya no caduca al cambiar de trimestre",
+            "A1V0101: El vigía del A1 vuelve a mirar: una prueba lo dejó dormido",
+            "INT1222-X: Contrato: el dato exacto de la primera ronda",
+        ])
+        self.assertEqual(r["commits_de_la_direccion"],
+                         ["Merge remote-tracking branch 'origin/main'", "Apartado · sin identificador"])
+
     def test_publicar_sin_jev_levanta_solo_un_veto_de_jev(self):
         m = Falso(jev=True, peticion={"accion": "saltar-jev", "sha": SHA})
         e = A.pasada(m, {"vetados": {SHA: "Jev frenó el lote (seguro al 0,97)"}, "fase": "bloqueado"}, T0)
