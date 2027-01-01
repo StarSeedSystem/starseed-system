@@ -966,6 +966,7 @@ def publicar_informe_uso(estado, raiz=None):
 RAPIDOS = ("telegram",)
 CARRIL_COLA = "presidente"
 CARRIL_DIRECTO = "directo"
+CARRIL_CANALES = "canales"  # RES0101B: General y Diseño no esperan detrás del Principal
 
 
 class CerrojoEstado:
@@ -1003,11 +1004,11 @@ motores_director.SOLTAR_DURANTE_LLAMADA = CERROJO.soltar
 
 
 class Despachador:
-    """Lanza las entregas lentas en dos hilos (uno por carril) y recuerda lo que va en vuelo."""
+    """Lanza las entregas lentas en hilos (uno por carril) y recuerda lo que va en vuelo."""
 
     def __init__(self):
         self.carriles = {c: ThreadPoolExecutor(max_workers=1, thread_name_prefix="cartero-" + c)
-                         for c in (CARRIL_COLA, CARRIL_DIRECTO)}
+                         for c in (CARRIL_COLA, CARRIL_DIRECTO, CARRIL_CANALES)}
         self.en_vuelo = set()
 
     def lanzar(self, carril, clave, trabajo, estado_ref):
@@ -1107,6 +1108,15 @@ def pasada(estado, raiz=None, despachador=None):
         else:
             despachador.lanzar(_carril(canal), (mensaje["id"], canal),
                                lambda m=mensaje, c=canal: atender(m, c, estado, raiz=raiz), estado)
+    if sincronizado_local:
+        import respuestas_canales  # noqa: PLC0415 — importa a los directores, que importan el chat
+
+        for clave, contestar in respuestas_canales.trabajos(estado):  # RES0101B
+            if despachador is not None:
+                despachador.lanzar(CARRIL_CANALES, clave, contestar, estado)
+            else:
+                with CERROJO:
+                    contestar()
     with CERROJO:
         if time.time() - estado.get("ultimo_informe", 0.0) >= INFORME_CADA_SEGUNDOS:
             publicar_informe_uso(estado, raiz=raiz)
