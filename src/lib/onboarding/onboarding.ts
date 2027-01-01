@@ -43,6 +43,7 @@ export function textoErrorServicio(error: unknown): string {
  */
 
 import { createClient } from "@/utils/supabase/client";
+import { ejecutarClaim, exigirSinError, type EstadoClaim, type PasoClaim } from "./claim-profile";
 
 // ── identidad del usuario autenticado ──────────────────────────────────
 async function uid(): Promise<string | null> {
@@ -275,7 +276,7 @@ export async function saveProfileOptional(
 /**
  * (Adenda 194) Espejo en `os_profiles` — el perfil PÚBLICO que sirve
  * /profile/<handle>. Best-effort: si falla, la cuenta ya quedó bien en
- * `profiles` y no se bloquea el rito.
+ * `profiles` y no se bloquea el rito. Nunca lanza: devuelve el fallo.
  */
 export async function sincronizarPerfilPublico(
   owner: string,
@@ -283,7 +284,7 @@ export async function sincronizarPerfilPublico(
     handle?: string; display_name?: string; avatar_url?: string; cover_url?: string; bio?: string;
     avatar_marco?: Record<string, unknown> | null; avatar_3d?: Record<string, unknown> | null;
   },
-): Promise<void> {
+): Promise<{ error?: { message: string } }> {
   try {
     const sb = createClient();
     const patch: Record<string, unknown> = { user_id: owner, is_default: true, kind: "sovereign" };
@@ -294,36 +295,90 @@ export async function sincronizarPerfilPublico(
     if (campos.avatar_url) patch.avatar_url = campos.avatar_url;
     if (campos.cover_url) patch.cover_url = campos.cover_url;
     if (campos.bio) patch.bio = campos.bio;
-    await sb.from("os_profiles").upsert(patch, { onConflict: "user_id" });
-  } catch { /* el perfil privado ya está guardado; esto es el espejo público */ }
+    const { error } = await sb.from("os_profiles").upsert(patch, { onConflict: "user_id" });
+    return error ? { error: { message: error.message } } : {};
+  } catch (e) {
+    // El perfil privado ya está guardado; esto es el espejo público.
+    return { error: { message: (e as Error)?.message || "Error al guardar el perfil público." } };
+  }
 }
 
 /**
- * (Adenda 194) Renombra la identidad interna y su dirección @star.seed al
- * handle REAL elegido. Sin esto quedaba colgado el nombre secundario que el
+ * (Adenda 194) Pasos que llevan la identidad interna y su dirección @star.seed
+ * al handle REAL elegido. Sin esto quedaba colgado el nombre secundario que el
  * trigger inventaba al crear la cuenta.
+ * (SP12317) `starseed_identities` y `account_emails` guardan la MISMA dirección:
+ * si la segunda falla, la primera vuelve a su valor anterior.
  */
-export async function renombrarIdentidadInterna(owner: string, handle: string): Promise<void> {
+function pasosIdentidadInterna(owner: string, handle: string): PasoClaim[] {
   const nueva = `${handle}@${STARSEED_DOMAIN}`;
-  try {
-    const sb = createClient();
-    // ¿Esa dirección ya la tiene alguien más? Entonces no se toca nada.
-    const { data: ocupada } = await sb
-      .from("account_emails").select("id,user_id").ilike("address", nueva).limit(1);
-    const ajena = ((ocupada as { user_id?: string }[]) || []).find((r) => r.user_id && r.user_id !== owner);
-    if (ajena) return;
-    await sb.from("starseed_identities")
-      .update({ handle, email_handle: handle, address: nueva })
-      .eq("owner", owner).eq("kind", "internal");
-    await sb.from("account_emails")
-      .update({ address: nueva })
-      .eq("user_id", owner).eq("kind", "internal");
-    // (Adenda 197) Y su DIRECCIÓN PÚBLICA emparejada, la que sirve para recibir
-    // correo del resto de internet (`@star.seed` no existe en el DNS mundial).
-    // Si la red aún no tiene dominio conectado, esto no hace nada.
-    const dp = await import("@/lib/mail/direccion-publica");
-    await dp.asegurarDireccionPublica(nueva);
-  } catch { /* la cuenta funciona igual con la dirección anterior */ }
+  const sb = createClient();
+  type Previa = { id: string; handle: string | null; email_handle: string | null; address: string | null };
+  let previas: Previa[] = [];
+  return [
+    {
+      id: "identidad",
+      ejecutar: async () => {
+        // ¿Esa dirección ya la tiene alguien más? Entonces no se toca nada.
+        const ocupada = await sb
+          .from("account_emails").select("id,user_id").ilike("address", nueva).limit(1);
+        exigirSinError(ocupada);
+        const ajena = ((ocupada.data as { user_id?: string }[]) || []).find((r) => r.user_id && r.user_id !== owner);
+        if (ajena) return { estado: "omitido", motivo: "direccion-ajena" };
+        const antes = await sb.from("starseed_identities")
+          .select("id,handle,email_handle,address").eq("owner", owner).eq("kind", "internal");
+        exigirSinError(antes);
+        previas = (antes.data as Previa[]) || [];
+        exigirSinError(await sb.from("starseed_identities")
+          .update({ handle, email_handle: handle, address: nueva })
+          .eq("owner", owner).eq("kind", "internal"));
+        return { estado: "aplicado" };
+      },
+      deshacer: async () => {
+        for (const { id, ...campos } of previas) {
+          exigirSinError(await sb.from("starseed_identities").update(campos).eq("id", id).eq("owner", owner));
+        }
+      },
+    },
+    {
+      id: "correo-interno",
+      requiere: "identidad",
+      siFallaDeshacer: ["identidad"],
+      ejecutar: async () => {
+        exigirSinError(await sb.from("account_emails")
+          .update({ address: nueva })
+          .eq("user_id", owner).eq("kind", "internal"));
+        return { estado: "aplicado" };
+      },
+    },
+    {
+      // (Adenda 197) Y su DIRECCIÓN PÚBLICA emparejada, la que sirve para recibir
+      // correo del resto de internet (`@star.seed` no existe en el DNS mundial).
+      // Si la red aún no tiene dominio conectado, esto no hace nada.
+      id: "direccion-publica",
+      requiere: "correo-interno",
+      ejecutar: async () => {
+        const dp = await import("@/lib/mail/direccion-publica");
+        const r = await dp.asegurarDireccionPublica(nueva);
+        if (r.ok) return { estado: "aplicado" };
+        if (r.motivo === "sin-dominio") return { estado: "omitido", motivo: r.motivo };
+        throw new Error(`Dirección pública: ${r.motivo ?? "error"}`);
+      },
+    },
+  ];
+}
+
+/** Deja rastro de lo que no se aplicó: antes estos fallos eran invisibles. */
+function avisarPendientes(estado: EstadoClaim): void {
+  if (estado.fallos.length === 0) return;
+  console.warn("[onboarding] perfil con pasos pendientes:", estado.pendientes, estado.fallos);
+}
+
+/** Renombra la identidad interna. Best-effort: nunca lanza; devuelve qué se aplicó. */
+export async function renombrarIdentidadInterna(owner: string, handle: string): Promise<EstadoClaim> {
+  const estado = await ejecutarClaim(pasosIdentidadInterna(owner, handle));
+  avisarPendientes(estado);
+  return estado;
 }
 
 // ── @handle en la red (profiles) ─────────────────────────────────────────
@@ -414,10 +469,14 @@ export function suggestHandles(fullName: string, base?: string): string[] {
 /**
  * Crea o actualiza la fila `profiles` del usuario (display_name = nombre
  * completo, handle único). Resto de campos opcionales/editables.
+ *
+ * (SP12317) `ok` sigue significando «la cuenta quedó guardada en `profiles`».
+ * `estado` dice además qué pasos se aplicaron y cuáles quedaron pendientes;
+ * volver a llamar con los mismos datos los completa sin duplicar nada.
  */
 export async function claimProfile(
   input: ClaimProfileInput,
-): Promise<{ ok: boolean; error?: string }> {
+): Promise<{ ok: boolean; error?: string; estado?: EstadoClaim }> {
   const owner = await uid();
   if (!owner) return { ok: false, error: "Necesitas iniciar sesión." };
 
@@ -458,26 +517,39 @@ export async function claimProfile(
       ...optional,
     };
 
-    const { error } = await sb
-      .from("profiles")
-      .upsert(payload, { onConflict: "user_id" });
-    if (error) return { ok: false, error: error.message };
-
-    // (Adenda 194) El PERFIL PÚBLICO vive en `os_profiles`: es la tabla que lee
-    // /profile/<handle>. Antes solo se escribía `profiles`, así que toda cuenta
-    // nueva aterrizaba en «Perfil no encontrado» con el handle inventado por el
-    // trigger. Se sincroniza aquí, con el handle que el usuario SÍ eligió.
-    await sincronizarPerfilPublico(owner, {
-      handle,
-      display_name: fullName,
-      avatar_url: (optional as { avatar_url?: string }).avatar_url,
-      cover_url: (optional as { cover_url?: string }).cover_url,
-      bio: (optional as { bio?: string }).bio,
-    });
-    // Y la identidad interna sigue al handle elegido: sin ella quedaba vivo el
-    // «nombre secundario» (handle_aleatorio@star.seed) que nadie pidió.
-    await renombrarIdentidadInterna(owner, handle);
-    return { ok: true };
+    const estado = await ejecutarClaim([
+      {
+        id: "perfil",
+        critico: true,
+        ejecutar: async () => {
+          exigirSinError(await sb.from("profiles").upsert(payload, { onConflict: "user_id" }));
+          return { estado: "aplicado" };
+        },
+      },
+      {
+        // (Adenda 194) El PERFIL PÚBLICO vive en `os_profiles`: es la tabla que lee
+        // /profile/<handle>. Antes solo se escribía `profiles`, así que toda cuenta
+        // nueva aterrizaba en «Perfil no encontrado» con el handle inventado por el
+        // trigger. Se sincroniza aquí, con el handle que el usuario SÍ eligió.
+        id: "perfil-publico",
+        ejecutar: async () => {
+          exigirSinError(await sincronizarPerfilPublico(owner, {
+            handle,
+            display_name: fullName,
+            avatar_url: (optional as { avatar_url?: string }).avatar_url,
+            cover_url: (optional as { cover_url?: string }).cover_url,
+            bio: (optional as { bio?: string }).bio,
+          }));
+          return { estado: "aplicado" };
+        },
+      },
+      // Y la identidad interna sigue al handle elegido: sin ella quedaba vivo el
+      // «nombre secundario» (handle_aleatorio@star.seed) que nadie pidió.
+      ...pasosIdentidadInterna(owner, handle),
+    ]);
+    if (!estado.ok) return { ok: false, error: estado.fallos[0]?.error, estado };
+    avisarPendientes(estado);
+    return { ok: true, estado };
   } catch (e) {
     return { ok: false, error: (e as Error)?.message || "Error al guardar el perfil." };
   }
