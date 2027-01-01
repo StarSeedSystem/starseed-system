@@ -4779,3 +4779,7 @@ Pedido por Maggasukha. Interruptor y tiempo del bloqueo automático en el Centro
 completos en Cuenta › Personalización: fondo limpio con reloj (de fábrica), ocho animaciones, video, fotos, widgets, apps y
 programas HTML aislados. Apagado de fábrica: nada cambia hasta encenderlo. Solo web; cambiar el tiempo general de Android
 pide versión nueva y queda para después. Contrato: `architecture/salvapantallas-1224.md`.
+**PSP0101B (mismo día).** Con la Maggaboard y la Maggaphone abiertas: lecturas de permisos en las dos y mensaje directo en los dos sentidos por
+Bluetooth, bien (118 y 188 ms). Archivo: el destino pedía «Aceptar»; ahora el archivo de prueba de una neurona propia se acepta solo. Descarga en la
+Mac: 8,5 MB por UNA neurona con la huella igual, sin segunda puerta que quitar. Llamadas y VPN: sin resultado válido; la Mac iba con carga 180-200 y
+los dos Android se recargaron en plena ronda. Hay que repetirlas.

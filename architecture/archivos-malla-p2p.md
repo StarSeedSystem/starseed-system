@@ -166,6 +166,7 @@ el canal deje", nunca a un error.
 |---|---|---|
 | Misma cuenta (`mismaCuenta:true`) | **Auto-aceptar** | `setPreferenciaAutoAceptarMismaCuenta(false)` → pasa a "preguntar" (localStorage `starseed.archivos.auto-aceptar-misma-cuenta.v1`) |
 | Otra cuenta, SIN permiso | **Denegar** — ni siquiera se pregunta | Depende de `verificarPermiso()` (ver abajo) |
+| Archivo de prueba del banco (`prueba-malla.bin`, ≤ 100 MB) desde una neurona cuya firma ya consta como de esta cuenta, por Bluetooth o red local nativa (PSP0101B) | **Auto-aceptar**; cualquier otro archivo por esos carriles sigue preguntando | la misma preferencia: con «preguntar» también pregunta |
 | Otra cuenta, CON permiso | **Preguntar** — nunca se auto-acepta de otra cuenta | — |
 
 `verificarPermisoArchivosPorDefecto()` devuelve `false` — hasta que el módulo de vínculos

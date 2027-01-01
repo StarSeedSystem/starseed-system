@@ -1488,6 +1488,37 @@ export async function politicaPorDefecto(ctx: ContextoRecepcion): Promise<Politi
   return permitido ? "preguntar" : "denegar";
 }
 
+/** Nombre y tope del archivo que mandan las pruebas por dentro (PSP1224A). */
+export const ARCHIVO_DE_PRUEBA = "prueba-malla.bin";
+const ARCHIVO_DE_PRUEBA_MAX = 104_857_600;
+
+/** Huellas (firma comprobada) de las neuronas de ESTA cuenta, según el espejo local. */
+async function huellasDeMiCuenta(): Promise<string[]> {
+  const h = await import("@/lib/sin-internet/huellas-cuenta-vivas");
+  await h.cargarEspejo();
+  return h.vinculosDeCuentaCacheados().map((v) => v.huella);
+}
+
+/**
+ * (PSP0101B) Por Bluetooth y por la red local nativa todo archivo llega como «pregunta», también entre neuronas propias:
+ * una prueba sin pantalla se quedaba esperando un toque. SOLO el archivo de prueba, y SOLO de una neurona cuya firma ya
+ * está comprobada como de esta cuenta, se acepta solo. Respeta «preguntar siempre». Lo demás no cambia.
+ */
+export async function esPruebaPropia(
+  msg: { nombre?: unknown; tamano?: unknown },
+  ctx: ContextoRecepcion,
+  huellas: () => Promise<string[]> = huellasDeMiCuenta,
+): Promise<boolean> {
+  const huella = ctx.verificacion?.tipo === "firma" ? ctx.verificacion.huella : undefined;
+  if (msg.nombre !== ARCHIVO_DE_PRUEBA || !(Number(msg.tamano) <= ARCHIVO_DE_PRUEBA_MAX) || !huella) return false;
+  if (!preferenciaAutoAceptarMismaCuenta()) return false;
+  try {
+    return (await huellas()).includes(huella);
+  } catch {
+    return false;
+  }
+}
+
 export type PoliticaRecepcion = (ctx: ContextoRecepcion) => PoliticaResultado | Promise<PoliticaResultado>;
 
 /* ══════════════════════════ 6) Motor de transferencia ══════════════════════════ */
@@ -1585,6 +1616,8 @@ export const POLITICA_REINTENTO_POR_DEFECTO: Required<PoliticaReintento> = {
 export interface ConfigMotorArchivos {
   almacen?: AlmacenTrozos;
   politica?: PoliticaRecepcion;
+  /** (PSP0101B) Huellas de las neuronas de la cuenta; por defecto, el espejo local. */
+  huellasDeMiCuenta?: () => Promise<string[]>;
   /** Política de reintento automático para envíos. Por defecto: 5 intentos con backoff exponencial. */
   reintento?: PoliticaReintento;
   /** Se dispara cuando una oferta entrante necesita confirmación humana (fase "preguntar"). */
@@ -2215,7 +2248,8 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
     canalPorId.set(msg.id, canal);
     if (ctx.nodoId) nodoPorId.set(msg.id, ctx.nodoId);
     anunciosEntrantes.set(msg.id, msg);
-    const decision = await Promise.resolve((config.politica ?? politicaPorDefecto)(ctx));
+    const decidida = await Promise.resolve((config.politica ?? politicaPorDefecto)(ctx));
+    const decision = decidida === "preguntar" && msg.nombre === ARCHIVO_DE_PRUEBA && (await esPruebaPropia(msg, ctx, config.huellasDeMiCuenta)) ? "auto-aceptar" : decidida;
     if (estados.has(msg.id) || ofertasEntrantes.has(msg.id)) return; // mientras se decidía llegó la oferta
     const origen = msg.origen ?? ctx.etiquetaOrigen;
     const extras = extrasDeOferta({ ...msg, sha256: "" } as unknown as MsgOferta, ctx);
@@ -3235,7 +3269,8 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
     }
 
     // Política anterior (compatibilidad): auto-aceptar misma cuenta, preguntar otra cuenta, denegar sin permiso.
-    const decision = await Promise.resolve((config.politica ?? politicaPorDefecto)(ctx));
+    const decidida = await Promise.resolve((config.politica ?? politicaPorDefecto)(ctx));
+    const decision = decidida === "preguntar" && msg.nombre === ARCHIVO_DE_PRUEBA && (await esPruebaPropia(msg, ctx, config.huellasDeMiCuenta)) ? "auto-aceptar" : decidida;
 
     if (decision === "denegar") {
       emitir({ ...estadoBase, fase: "rechazada", motivo: "Sin permiso para recibir archivos de esta cuenta." });

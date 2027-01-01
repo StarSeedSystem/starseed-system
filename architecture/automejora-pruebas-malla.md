@@ -445,3 +445,6 @@ Formato: `prueba-control fin id=<id> ok=<true|false> motivo=<motivo>`
 - **El teléfono con la pantalla apagada** puede dormir el procesador aunque la app siga viva. En Android ayuda «Sin límite de batería», que se da una vez. Los diálogos de VPN y de compartir pantalla solo los acepta quien tiene el aparato.
 - La línea entera viaja en `<id>.resultado.json` (`linea`, 2.000 caracteres): el registro corta a 200.
 - **PSP0101A (2027-01-01) · solo la app toma la orden.** Una ventana del navegador en `localhost:9002` también sondea la orden; tiene otra identidad y no tiene la clave de este aparato, así que contestaba `desde-sin-aparato` antes de que la app pudiera tomarla (tres de cada cuatro veces). `tomarOrden` devuelve ahora «no» fuera de la app.
+- **PSP0101B (2027-01-01) · el archivo de prueba no espera un toque.** Por Bluetooth y por la red local nativa todo archivo entra como
+  «pregunta», también entre neuronas propias: la primera prueba tardó 53 s en aceptarse y la segunda no se aceptó. `esPruebaPropia`
+  (`archivos-malla.ts`) acepta solo `prueba-malla.bin` de una neurona cuya firma ya consta como de la cuenta. Lo demás sigue preguntando.
