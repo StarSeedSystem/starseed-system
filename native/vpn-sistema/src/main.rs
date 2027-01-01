@@ -33,7 +33,8 @@ use mac as sistema;
 use win as sistema;
 
 /// Sube cuando cambia lo que se instala con permiso de administrador: la app ofrece entonces actualizarlo.
-pub const REVISION: u32 = 1;
+/// Mac va por la 2: el camino propio al servidor (VPN0101B).
+pub const REVISION: u32 = if cfg!(target_os = "macos") { 2 } else { 1 };
 
 /// Un fallo con el código de salida que cruza el salto a administrador, donde el texto no siempre llega.
 #[derive(Debug, PartialEq)]

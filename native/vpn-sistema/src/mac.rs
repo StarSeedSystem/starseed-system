@@ -5,6 +5,7 @@
 //   /Library/PrivilegedHelperTools/app.starseed.os.vpn          una copia de este programa; solo la cambia un administrador
 //   /Library/Application Support/StarSeed VPN/starseed-os.conf  la VPN, con su clave; solo la lee el sistema
 //   /Library/Application Support/StarSeed VPN/estado.json       lo que va contando el túnel, sin claves
+//   /Library/Application Support/StarSeed VPN/ruta              la dirección a la que se puso camino propio, para poder quitarlo
 //   /Library/Application Support/StarSeed VPN/orden/            de la persona: `encendida` y `automatica`
 // launchd solo lo arranca mientras exista `orden/encendida`: apagada, no hay nada corriendo. Lo que hay en `orden/` lo escribe la
 // persona, así que aquí solo se mira si existe y a qué arranque del equipo pertenece; nunca elige servidor ni rutas.
@@ -213,6 +214,7 @@ fn parar_servicio() {
     let _ = std::fs::remove_file(orden("encendida"));
     let _ = correr("/bin/launchctl", &["bootout", &format!("system/{ETIQUETA}")]);
     quitar_dns();
+    quitar_ruta();
     let _ = std::fs::remove_file(en("estado.json"));
 }
 
@@ -303,6 +305,7 @@ pub fn servicio(_: &str) -> Res {
     let conf = Conf::leer(&texto).map_err(Fallo::Archivo)?;
 
     quitar_dns();
+    quitar_ruta();
     let anotar = |e: &EstadoMotor| {
         let _ = escribir(&en("estado.json"), serde_json::to_string(e).unwrap_or_default().as_bytes(), 0o644);
     };
@@ -344,36 +347,101 @@ fn quitar_dns() {
     let _ = scutil(&format!("remove {CLAVE_DNS}\nquit\n"));
 }
 
-/// De `netstat -rn`: la interfaz por la que se sale a internet sin contar los túneles.
-fn interfaz_fisica(netstat: &str) -> Option<String> {
+/// Por dónde se llega a un sitio: la interfaz y, si no está en la red de al lado, la puerta de enlace.
+#[derive(Clone, Debug, PartialEq)]
+struct Camino {
+    interfaz: String,
+    puerta: Option<String>,
+}
+
+/// «192.168.0.1» o «fe80::1%en0»; lo demás que enseñan las rutas (`link#22`) no es una puerta.
+fn puerta(t: &str) -> Option<String> {
+    t.split('%').next()?.parse::<IpAddr>().ok().map(|_| t.to_string())
+}
+
+fn es_tunel(interfaz: &str) -> bool {
+    ["utun", "ipsec", "ppp"].iter().any(|t| interfaz.starts_with(t))
+}
+
+/// De `netstat -rn`: por dónde se sale a internet sin contar los túneles.
+fn salida_fisica(netstat: &str) -> Option<Camino> {
     netstat.lines().filter(|l| l.starts_with("default")).find_map(|l| {
-        let i = l.split_whitespace().nth(3)?;
-        (!["utun", "ipsec", "ppp", "lo"].iter().any(|t| i.starts_with(t))).then(|| i.to_string())
+        let campos: Vec<&str> = l.split_whitespace().collect();
+        let i = *campos.get(3)?;
+        (!es_tunel(i) && !i.starts_with("lo")).then(|| Camino { interfaz: i.into(), puerta: puerta(campos[1]) })
     })
 }
 
 /// De `route -n get <ip>`: por dónde se llega ahora a ese sitio.
-fn interfaz_de_ruta(route: &str) -> Option<String> {
-    route.lines().find_map(|l| l.trim().strip_prefix("interface: ")).map(str::to_string)
+fn camino(route: &str) -> Option<Camino> {
+    let dato = |que: &str| route.lines().find_map(|l| l.trim().strip_prefix(que)).map(str::trim);
+    Some(Camino { interfaz: dato("interface:")?.into(), puerta: dato("gateway:").and_then(puerta) })
+}
+
+fn familia(ip: &IpAddr) -> &'static str {
+    if ip.is_ipv4() { "-inet" } else { "-inet6" }
+}
+
+fn borrar_ruta(ip: IpAddr) {
+    let _ = correr("/sbin/route", &["-q", "-n", "delete", familia(&ip), "-host", &ip.to_string()]);
+    let _ = std::fs::remove_file(en("ruta"));
+}
+
+/// El camino propio al servidor que dejó un servicio que murió sin despedirse. El que pusiera otro programa no se toca.
+fn quitar_ruta() {
+    if let Some(ip) = leer_corto(&en("ruta"), 64).and_then(|t| t.trim().parse().ok()) {
+        borrar_ruta(ip);
+    }
 }
 
 #[derive(Default)]
 struct RedMac {
     /// Aviso del sistema de que algo cambió en la red.
     avisos: Option<OwnedFd>,
+    tun: String,
+    servidor: Option<IpAddr>,
+    /// La interfaz por la que se llega al servidor.
     por: Option<String>,
-    v6: bool,
+    /// La salida a internet cuando se eligió `por`.
+    salida: Option<Camino>,
+    /// El camino propio al servidor, si hizo falta.
+    ruta: Option<IpAddr>,
     dns: bool,
 }
 
 impl RedMac {
-    fn defecto(&self) -> Option<String> {
-        interfaz_fisica(&correr("/usr/sbin/netstat", &["-rn", "-f", if self.v6 { "inet6" } else { "inet" }]).ok()?)
+    fn salida_de(ip: &IpAddr) -> Option<Camino> {
+        salida_fisica(&correr("/usr/sbin/netstat", &["-rn", "-f", &familia(ip)[1..]]).ok()?)
+    }
+
+    fn camino_a(ip: &IpAddr) -> Option<Camino> {
+        camino(&correr("/sbin/route", &["-n", "get", familia(ip), &ip.to_string()]).ok()?)
+    }
+
+    fn quitar_ruta(&mut self) {
+        if let Some(ip) = self.ruta.take() {
+            borrar_ruta(ip);
+        }
+    }
+
+    /// Las rutas de la VPN se llevan todo, también lo que va al servidor: sin un camino propio, lo cifrado no sale.
+    fn poner_ruta(&mut self, ip: IpAddr, por: &Camino) {
+        let (como, adonde) = match &por.puerta {
+            Some(p) => ("-gateway", p),
+            None if es_tunel(&por.interfaz) => ("-interface", &por.interfaz),
+            // En la red de al lado se llega directo: su ruta es más concreta que las de la VPN.
+            None => return,
+        };
+        if correr("/sbin/route", &["-q", "-n", "add", familia(&ip), "-host", &ip.to_string(), como, adonde]).is_ok() {
+            self.ruta = Some(ip);
+            let _ = escribir(&en("ruta"), ip.to_string().as_bytes(), 0o600);
+        }
     }
 }
 
 impl Red for RedMac {
     fn direcciones(&mut self, tun: &str, conf: &Conf) -> Result<(), String> {
+        self.tun = tun.into();
         for (ip, b) in &conf.direcciones {
             match ip {
                 IpAddr::V4(a) => correr("/sbin/ifconfig", &[tun, "inet", &format!("{a}/{b}"), &a.to_string(), "alias"]),
@@ -394,8 +462,7 @@ impl Red for RedMac {
 
     fn salir_por_ella(&mut self, tun: &str, conf: &Conf) -> Result<(), String> {
         for (ip, b) in rutas(&conf.permitidas) {
-            let familia = if ip.is_ipv4() { "-inet" } else { "-inet6" };
-            correr("/sbin/route", &["-q", "-n", "add", familia, &format!("{ip}/{b}"), "-interface", tun])?;
+            correr("/sbin/route", &["-q", "-n", "add", familia(&ip), &format!("{ip}/{b}"), "-interface", tun])?;
         }
         if !conf.dns.is_empty() {
             self.dns = true;
@@ -405,17 +472,23 @@ impl Red for RedMac {
     }
 
     fn por_fuera(&mut self, udp: &UdpSocket, destino: IpAddr) {
-        self.v6 = destino.is_ipv6();
-        if self.por.is_none() {
-            // Antes de tocar las rutas: el servidor puede estar en la red local y no por donde se sale a internet.
-            let familia = if self.v6 { "-inet6" } else { "-inet" };
-            self.por = correr("/sbin/route", &["-n", "get", familia, &destino.to_string()]).ok().and_then(|t| interfaz_de_ruta(&t));
+        self.quitar_ruta();
+        self.servidor = Some(destino);
+        self.salida = Self::salida_de(&destino);
+        // El servidor puede estar en la red local y no por donde se sale a internet; si lo que contesta es el túnel, vale esa salida.
+        let por = Self::camino_a(&destino).filter(|c| c.interfaz != self.tun).or_else(|| self.salida.clone());
+        if let Some(c) = por {
+            if !c.interfaz.starts_with("lo") {
+                self.poner_ruta(destino, &c);
+            }
+            self.por = Some(c.interfaz);
         }
+        // Atado además a esa interfaz: si el camino se pierde, lo cifrado se queda sin salir en vez de dar vueltas por el túnel.
         let Some(i) = self.por.as_deref().filter(|i| !i.starts_with("lo")).and_then(|i| CString::new(i).ok()) else { return };
         // SAFETY: nombre terminado en cero y opción de un entero sobre un socket abierto.
         unsafe {
             let n = libc::if_nametoindex(i.as_ptr());
-            let (nivel, que) = if self.v6 { (libc::IPPROTO_IPV6, libc::IPV6_BOUND_IF) } else { (libc::IPPROTO_IP, libc::IP_BOUND_IF) };
+            let (nivel, que) = if destino.is_ipv6() { (libc::IPPROTO_IPV6, libc::IPV6_BOUND_IF) } else { (libc::IPPROTO_IP, libc::IP_BOUND_IF) };
             if n > 0 {
                 libc::setsockopt(udp.as_raw_fd(), nivel, que, (&n as *const libc::c_uint).cast(), 4);
             }
@@ -427,17 +500,20 @@ impl Red for RedMac {
     }
 
     fn ha_cambiado(&mut self) -> bool {
-        // Sin red no se cambia nada: se espera a la siguiente.
-        let Some(nueva) = self.defecto() else { return false };
-        if self.por.as_deref() == Some(&nueva) || self.por.as_deref().is_some_and(|p| p.starts_with("lo")) {
-            return false;
+        let Some(ip) = self.servidor else { return false };
+        let salida = Self::salida_de(&ip);
+        let por = Self::camino_a(&ip).map(|c| c.interfaz);
+        if por.as_ref().is_none_or(|i| *i == self.tun) {
+            // Se perdió el camino. Sin red no se cambia nada: se espera a la siguiente.
+            return salida.is_some();
         }
-        self.por = Some(nueva);
-        true
+        // Con camino propio, el sistema lo enseña aunque ya no sirva: lo que dice la verdad es la salida a internet.
+        por != self.por || (self.ruta.is_some() && salida.is_some() && salida != self.salida)
     }
 
     fn deshacer(&mut self) {
-        // Las rutas se van con la interfaz.
+        // Las demás rutas se van con la interfaz.
+        self.quitar_ruta();
         if self.dns {
             quitar_dns();
         }
@@ -463,9 +539,13 @@ mod pruebas {
     #[test]
     fn entiende_las_rutas_y_a_osascript() {
         let t = "Internet:\nDestination Gateway Flags Netif Expire\ndefault link#22 UCSg utun4\ndefault 192.168.0.1 UGScg en0\n10.99/24 utun5 USc utun5\n";
-        assert_eq!(interfaz_fisica(t).as_deref(), Some("en0"));
-        assert_eq!(interfaz_fisica("default link#22 UCSg utun4"), None);
-        assert_eq!(interfaz_de_ruta("   route to: 1.1.1.1\n  interface: en7\n").as_deref(), Some("en7"));
+        let c = |i: &str, p: Option<&str>| Some(Camino { interfaz: i.into(), puerta: p.map(str::to_string) });
+        assert_eq!(salida_fisica(t), c("en0", Some("192.168.0.1")));
+        assert_eq!(salida_fisica("default link#22 UCSg utun4"), None);
+        assert_eq!(salida_fisica("default fe80::1%utun0 UGcIg utun0\ndefault fe80::aa:1%en0 UGcg en0\n"), c("en0", Some("fe80::aa:1%en0")));
+        assert_eq!(camino("   route to: 1.1.1.1\ndestination: default\n       mask: default\n    gateway: 192.168.0.1\n  interface: en7\n"), c("en7", Some("192.168.0.1")));
+        assert_eq!(camino("   route to: 192.168.0.9\ndestination: 192.168.0.9\n  interface: en0\n"), c("en0", None), "en la red de al lado no hay puerta");
+        assert_eq!(camino("  gateway: link#22\n  interface: utun4\n"), c("utun4", None));
         assert_eq!(fallo_de_osascript("186:304: execution error: User canceled. (-128)\n"), Fallo::Rechazado);
         assert_eq!(fallo_de_osascript("0:1: execution error: The command exited with a non-zero status. (12)\n").codigo(), 12);
     }
@@ -493,7 +573,7 @@ mod pruebas {
     }
 
     fn sale_por(ip: &str) -> Option<String> {
-        correr("/sbin/route", &["-n", "get", "-inet", ip]).ok().and_then(|t| interfaz_de_ruta(&t))
+        RedMac::camino_a(&ip.parse().unwrap()).map(|c| c.interfaz)
     }
 
     /// El servidor de `prueba-real.mjs` está en esta misma máquina y a él se llega siempre. Con uno de fuera, lo cifrado tiene
@@ -515,10 +595,22 @@ mod pruebas {
         red.salir_por_ella(&tun.nombre, &conf).unwrap();
         assert_eq!(sale_por("8.8.8.8").as_deref(), Some(tun.nombre.as_str()), "todo va por el túnel");
         contesta(&udp, servidor).expect("con todo por la VPN");
+        assert!(!red.ha_cambiado(), "sus propias rutas no cuentan como un cambio de red");
+
+        // Se pierde el camino, como al irse y volver el Wi-Fi: el sistema lo dice al mandar y se pone otro.
+        correr("/sbin/route", &["-n", "delete", "-inet", "-host", "1.1.1.1"]).unwrap();
+        let e = udp.send_to(&[0], servidor).expect_err("sin camino no se manda nada por el túnel");
+        assert!(motor::sin_camino(&e), "{e:?}");
+        assert!(red.ha_cambiado());
+        let udp = motor::abrir_udp(&mut red, servidor).unwrap();
+        contesta(&udp, servidor).expect("con el camino puesto otra vez");
+        assert!(!red.ha_cambiado());
 
         red.deshacer();
         drop(tun);
         assert_eq!(sale_por("8.8.8.8"), fisica);
+        let t = correr("/sbin/route", &["-n", "get", "-inet", "1.1.1.1"]).unwrap();
+        assert!(t.contains("destination: default"), "no queda ningún camino propio: {t}");
     }
 
     #[test]

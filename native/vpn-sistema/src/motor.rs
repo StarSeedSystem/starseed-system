@@ -18,6 +18,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 pub const MTU: u16 = 1420;
 const LOTE: usize = 128;
 const SIN_RESPUESTA: Duration = Duration::from_secs(20);
+const SIN_CAMINO: Duration = Duration::from_secs(4);
 
 /// Lo que cada sistema hace con su red.
 pub trait Red {
@@ -51,6 +52,22 @@ pub(crate) fn abrir_udp(red: &mut dyn Red, destino: SocketAddr) -> Result<UdpSoc
     }
     red.por_fuera(&udp, destino.ip());
     Ok(udp)
+}
+
+/// El equipo no tiene por dónde llegar al servidor. Un envío que no cabe o que llega tarde no cuenta: se pierde, como en cualquier red.
+pub(crate) fn sin_camino(e: &std::io::Error) -> bool {
+    matches!(e.raw_os_error(), Some(libc::ENETUNREACH | libc::EHOSTUNREACH | libc::ENETDOWN | libc::EHOSTDOWN | libc::EADDRNOTAVAIL))
+}
+
+/// Manda lo cifrado y apunta desde cuándo no hay camino.
+fn mandar(udp: &UdpSocket, p: &[u8], destino: SocketAddr, perdido: &mut Option<Instant>) {
+    match udp.send_to(p, destino) {
+        Ok(_) => *perdido = None,
+        Err(e) if sin_camino(&e) => {
+            perdido.get_or_insert_with(Instant::now);
+        }
+        Err(_) => {}
+    }
 }
 
 fn destino_de(paquete: &[u8]) -> Option<IpAddr> {
@@ -104,10 +121,12 @@ fn bucle(
     let mut red_cambio: Option<Instant> = None;
     // Desde cuándo se manda algo sin que el servidor conteste.
     let mut callado: Option<Instant> = None;
+    // Desde cuándo el propio equipo no encuentra por dónde llegar al servidor.
+    let mut perdido: Option<Instant> = None;
     let mut puesta = false;
 
     if let TunnResult::WriteToNetwork(p) = tunel.format_handshake_initiation(&mut sale, false) {
-        let _ = udp.send_to(p, destino);
+        mandar(&udp, p, destino, &mut perdido);
     }
 
     loop {
@@ -127,7 +146,7 @@ fn bucle(
                     match r {
                         // Contestación del saludo o lo que esperaba en la cola: se repite hasta vaciarla.
                         TunnResult::WriteToNetwork(p) => {
-                            let _ = udp.send_to(p, destino);
+                            mandar(&udp, p, destino, &mut perdido);
                             datos = &[];
                         }
                         TunnResult::WriteToTunnelV4(p, ip) => {
@@ -155,7 +174,7 @@ fn bucle(
                     continue;
                 }
                 if let TunnResult::WriteToNetwork(c) = tunel.encapsulate(p, &mut sale) {
-                    let _ = udp.send_to(c, destino);
+                    mandar(&udp, c, destino, &mut perdido);
                 }
                 callado.get_or_insert_with(Instant::now);
             }
@@ -185,20 +204,21 @@ fn bucle(
         }
         if (cambio && red.ha_cambiado()) || dormido {
             udp = abrir_udp(red, destino)?;
+            perdido = None;
             if let TunnResult::WriteToNetwork(p) = tunel.format_handshake_initiation(&mut sale, true) {
-                let _ = udp.send_to(p, destino);
+                mandar(&udp, p, destino, &mut perdido);
             }
         }
 
         match tunel.update_timers(&mut sale) {
             TunnResult::WriteToNetwork(p) => {
-                let _ = udp.send_to(p, destino);
+                mandar(&udp, p, destino, &mut perdido);
             }
             // Se cansó de llamar: se vuelve a empezar, con calma.
             TunnResult::Err(WireGuardError::ConnectionExpired) if ultimo_saludo.elapsed() > Duration::from_secs(5) => {
                 ultimo_saludo = Instant::now();
                 if let TunnResult::WriteToNetwork(p) = tunel.format_handshake_initiation(&mut sale, false) {
-                    let _ = udp.send_to(p, destino);
+                    mandar(&udp, p, destino, &mut perdido);
                 }
             }
             _ => {}
@@ -212,7 +232,10 @@ fn bucle(
         }
         let antes = (estado.fase, estado.error.is_some());
         let mudo = callado.is_some_and(|t| t.elapsed() > SIN_RESPUESTA);
+        let aislado = perdido.is_some_and(|t| t.elapsed() > SIN_CAMINO);
         (estado.fase, estado.error) = match (puesta, mudo) {
+            (true, _) if aislado => (Fase::Conectando, Some("Este equipo no encuentra por dónde llegar al servidor. Hasta que lo encuentre o la apagues, no sale nada por fuera de la VPN.".into())),
+            (false, _) if aislado => (Fase::Conectando, Some("Este equipo no encuentra por dónde llegar al servidor. Tu internet sigue como siempre.".into())),
             (true, false) => (Fase::Encendida, None),
             (true, true) => (Fase::Conectando, Some("El servidor ha dejado de contestar. Hasta que vuelva o la apagues, no sale nada por fuera de la VPN.".into())),
             (false, _) if empezo.elapsed() > SIN_RESPUESTA => (Fase::Conectando, Some("El servidor no contesta. Tu internet sigue como siempre.".into())),
@@ -249,6 +272,13 @@ mod pruebas {
             assert!(t.elapsed() < Duration::from_secs(s), "no llegó a tiempo: {que}");
             std::thread::sleep(Duration::from_millis(100));
         }
+    }
+
+    #[test]
+    fn solo_lo_que_deja_sin_camino_cuenta_como_perdido() {
+        let e = std::io::Error::from_raw_os_error;
+        assert!([libc::ENETUNREACH, libc::EHOSTUNREACH, libc::ENETDOWN].into_iter().all(|n| sin_camino(&e(n))));
+        assert!(![libc::ENOBUFS, libc::EAGAIN, libc::EMSGSIZE].into_iter().any(|n| sin_camino(&e(n))));
     }
 
     /// Un túnel de verdad: interfaz, saludo, rutas, ping, caída del servidor, vuelta y limpieza. Pide administrador:
