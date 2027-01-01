@@ -4790,3 +4790,12 @@ encendida, medida y apagada de nuevo. Mal: la llamada Maggaboard→Mac se contes
 medios de prueba con la ventana oculta y no entrar si ya colgaron). La descarga por dos neuronas se corta: la Maggaphone solo enlaza por Bluetooth
 (18-300 kb/s) porque no está en la red de la casa.
 - (1-01-2027, rama `claude/capa-lenta-0101`) CAP0101A. La app de la Mac descartó para siempre la versión que se acababa de publicar: la primera página tardó más de 10 s porque la máquina iba con carga 55. La misma capa, probada aparte, sirve bien (8,6 s en frío). Ahora una versión que solo tarda se aplaza y se vuelve a probar; solo se descarta la que contesta mal o se cae. Capa nativa de escritorio: llega con la próxima versión de las apps. Detalle: `architecture/apps-autonomas-sin-internet.md` §10.
+## 2027-01-01 — Repositorios nuevos, revisados cada día (REP0101)
+**Sesión por:** Claude (pedido de Maggasukha).
+**Resumen ejecutivo:** MetaGenesis revisa cada día la lista de repositorios de Drive, analiza los nuevos y propone cómo integrarlos; la síntesis del canal Principal lo recuerda hasta que cada uno se aprueba o se descarta.
+
+### Hecho
+- `scripts/puente/repos_nuevos.py`, con la síntesis, «Te toca a ti», el medidor «Imaginación» y el canal Principal (`/repos`). Contrato: `architecture/repos-nuevos-diarios.md`.
+
+### Decisiones tomadas
+- Nada se instala ni se encarga sin aprobar ese repositorio: la aprobación automática y Jev no los deciden.

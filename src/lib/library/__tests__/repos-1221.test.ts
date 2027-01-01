@@ -4,6 +4,7 @@
  * La ficha existe de verdad en el catálogo (StarSeed Labs), se siembra como preinstalada,
  * sigue sus releases (v*) y dice honestamente qué hace instalarla.
  */
+import { IDS_SIEMBRA_APROBADAS } from "../repos-aprobadas";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FICHAS_REPOS_1221, IDS_SIEMBRA_1221, TANDA_1221_FICHAS } from "../repos-1221";
@@ -48,7 +49,7 @@ describe("Biblioteca · Freefall original", () => {
   it("la siembra v30 la ofrece a quien ya tenía la v29", () => {
     expect(IDS_SIEMBRA_1221).toEqual([ID]);
     expect(RECOMMENDED_PACKAGE_IDS).toContain(ID);
-    expect(SEED_VERSION).toBe(31); // v31: Magnitude (REP1222A)
+    expect(SEED_VERSION).toBe(31 + IDS_SIEMBRA_APROBADAS.length); // v31: Magnitude (REP1222A)
     const plan = selectSeedIds({
       currentVersion: 29,
       seedVersion: SEED_VERSION,

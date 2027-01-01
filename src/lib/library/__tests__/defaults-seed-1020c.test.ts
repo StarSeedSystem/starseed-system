@@ -1,3 +1,4 @@
+import { IDS_SIEMBRA_APROBADAS } from "../repos-aprobadas";
 import { describe, it, expect } from "vitest";
 import {
   RECOMMENDED_PACKAGE_IDS,
@@ -39,7 +40,7 @@ function catalogo(ids: readonly string[]): SeedCatalogEntry[] {
 
 describe("defaults-seed · 3.ª tanda (Ola 1020T, solo sus «siempre» sembrables)", () => {
   it("mantiene la versión en 30, sin bajar de la 22 que trajo la 3.ª tanda", () => {
-    expect(SEED_VERSION).toBe(31); // v31: Magnitude (REP1222A)
+    expect(SEED_VERSION).toBe(31 + IDS_SIEMBRA_APROBADAS.length); // v31: Magnitude (REP1222A)
     expect(SEED_VERSION).toBeGreaterThanOrEqual(22);
   });
 
