@@ -8,11 +8,28 @@ Uso:
 Salida transparente: ProRes 4444 con alfa (.mov). Otros fondos: H.264 (.mp4).
 Modelo: PeterL1n/RobustVideoMatting v1.0.0 (GPL-3.0). Solo personas; para objetos usar otra vía.
 """
-import argparse, os, subprocess, sys, json
+import argparse, os, re, subprocess, sys, json
 import numpy as np
 
 MODELOS = [os.path.expanduser("~/.starseed/arsenal/modelos/rvm/rvm_mobilenetv3_fp32.onnx"),
            os.path.expanduser("~/StarSeed-almacen/modelos/rvm/rvm_mobilenetv3_fp32.onnx")]
+
+ORIGEN_MODELO = "https://github.com/PeterL1n/RobustVideoMatting/releases/tag/v1.0.0"
+
+
+def error_modelo(ruta):
+    """Motivo por el que no se puede usar el modelo, o None."""
+    if os.path.isfile(ruta):
+        return None
+    return ("no existe el modelo RVM en %s; descarga rvm_mobilenetv3_fp32.onnx de %s y guárdalo ahí, "
+            "o pasa otra ruta con --modelo" % (ruta, ORIGEN_MODELO))
+
+
+def error_fondo(valor):
+    """Motivo por el que --fondo no vale, o None."""
+    if valor in ("transparente", "verde") or re.fullmatch(r"#[0-9a-fA-F]{6}", valor) or os.path.isfile(valor):
+        return None
+    return "--fondo «%s» no vale: usa transparente, verde, #RRGGBB o un archivo de imagen que exista" % valor
 
 
 def sonda(ruta):
@@ -42,6 +59,9 @@ def main(argv=None):
     ap.add_argument("--ratio", type=float, default=0.25, help="downsample_ratio de RVM (0.25 para 1080p, 0.4 para 720p)")
     ap.add_argument("--max-lado", type=int, default=1280)
     a = ap.parse_args(argv)
+    error = error_fondo(a.fondo) or error_modelo(a.modelo)
+    if error:
+        ap.error(error)
     import onnxruntime as ort
     proveedores = [p for p in ("CoreMLExecutionProvider", "CPUExecutionProvider") if p in ort.get_available_providers()]
     ses = ort.InferenceSession(a.modelo, providers=proveedores)

@@ -25,12 +25,36 @@ class Arsenal1205(unittest.TestCase):
     def test_texto_por_etapa_sin_rutas_personales(self):
         for e in ("00", "02", "04", "05", "06", "07", "08", "09", "ps", "ida"):
             t = A.texto_para_etapa(e)
-            self.assertLessEqual(len(t), 900)
+            self.assertLessEqual(len(t), 1800)
+            for h in A.para_etapa(e):  # ninguna se pierde por el corte
+                (self.assertIn if h["nodos"] else self.assertNotIn)(h["nombre"], t, e)
             self.assertNotIn("/Users/", t)
             self.assertNotIn("Maggasukha", t)
         self.assertIn("Blender", A.texto_para_etapa("04"))
         self.assertIn("librosa", A.texto_para_etapa("08"))
         self.assertEqual(A.texto_para_etapa("00"), "")
+
+    def test_corte_por_herramienta_entera(self):
+        t = A.texto_para_etapa("09", 700)
+        self.assertLessEqual(len(t), 700)
+        self.assertIn("También: ", t)
+        self.assertEqual(t.count("("), t.count(")"))
+
+    def test_lo_que_no_esta_listo_no_se_ofrece(self):
+        import tempfile
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as tmp:
+            lista = {"id": "a", "nombre": "Lista", "ruta": tmp, "nodos": ["mac"], "como": "x", "etapas": ["08"], "licencia": ""}
+            rota = dict(lista, id="b", nombre="Rota", exige=[os.path.join(tmp, "nada-*")])
+            alterna = dict(lista, id="c", nombre="Alterna", exige=[(os.path.join(tmp, "no"), tmp)])
+            with mock.patch.object(A, "ARSENAL", [lista, rota, alterna]), mock.patch.object(A, "_aqui_vive", lambda: True):
+                t = A.texto_para_etapa("08")
+                self.assertIn("NO disponibles ahora: Rota.", t)
+                self.assertNotIn("Rota [", t)
+                self.assertIn("Alterna [", t)
+                self.assertTrue(A.estado()["b"]["falta"])
+            with mock.patch.object(A, "ARSENAL", [rota]), mock.patch.object(A, "_aqui_vive", lambda: False):
+                self.assertIn("Rota [", A.texto_para_etapa("08"))  # desde otro nodo no se puede saber
 
     def test_ficha_libreria_coherente(self):
         ruta = os.path.join(RAIZ, "config", "repos-libreria-1205.json")

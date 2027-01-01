@@ -17,7 +17,7 @@ import unicodedata
 from typing import Any, Optional
 
 try:
-    from canal_mensajes import Tarjeta, _es_tecnico
+    from canal_mensajes import LIMITE_TEXTO, Tarjeta, _cortar, _es_tecnico
 except Exception:  # noqa: BLE001 — sin mensajero, solo queda el registro local
     Tarjeta = None  # type: ignore[assignment]
     _es_tecnico = lambda _t: False  # type: ignore[assignment]
@@ -25,10 +25,10 @@ except Exception:  # noqa: BLE001 — sin mensajero, solo queda el registro loca
 # Intención técnica: qué se espera de Maggasukha en este caso, o nada.
 _TECNICO_RE = re.compile(
     r"mac no responde|puerta contest|sin respuesta|401|"
-    r"sesión|sesion|autenticación|reintent\w*|en cola|de vuelta|"
+    r"sesión|sesion|autenticación|reintent\w*|\ben cola\b|de vuelta|"
     r"orquestador|enjambre|commit|sha-?256|nota ??:|"
     r"no se pudo reparar|repara\w* automáticamente|24\s*h\b|"
-    r"mando|canal técnico", re.I)
+    r"\bmando\b|canal técnico", re.I)
 
 # Preferencias mal guardadas: el aviso de guardado no es para el chat.
 _AvisoGuardado_RE = re.compile(
@@ -58,7 +58,7 @@ def tarjeta_tecnica(titulo: str, detalle: str) -> Optional[Any]:
         return None
     import html as _html
     texto = f"🔧 <b>{_html.escape(titulo)}</b>\n{_html.escape(detalle)}"
-    return Tarjeta(texto=texto[:600], destino="tecnico")
+    return Tarjeta(texto=_cortar(texto, LIMITE_TEXTO), destino="tecnico")
 
 
 def avisar(titulo: str, detalle: str) -> bool:

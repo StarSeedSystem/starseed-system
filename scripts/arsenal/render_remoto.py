@@ -51,6 +51,11 @@ import time
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(AQUI))
+PUENTE = os.path.join(REPO, "scripts", "puente")  # aquí vive oracle_nodo
+
+# Blender de la Mac y ruta (relativa a la casa del nodo) del que ejecutan los nodos remotos
+BLENDER_MAC = "/Applications/Blender.app/Contents/MacOS/Blender"
+BLENDER_REMOTO = "~/StarSeed-almacen/arsenal/blender/blender"
 
 # Ruta por defecto de Blender 5.2.3 en la Maggabox
 BLENDER_MAGGA = os.path.expanduser("~/StarSeed-almacen/arsenal/blender/blender")
@@ -61,10 +66,10 @@ FORMATOS_VALIDOS = ("16:9", "4:3", "1:1", "9:16", "4:5")
 # Nodos disponibles (en orden de preferencia para renders)
 NODOS_DISPONIBLES = ("maggabox", "a1", "mac")
 
-# Límites por nodo
+# Límites por nodo (hilos = núcleos - 1: la Maggabox tiene 4 núcleos y el A1, 2)
 LIMITES_NODO = {
     "maggabox": {"tope_segundos": 3600, "hilos": 3, "ram_min_mb": 1400},
-    "a1": {"tope_segundos": 7200, "hilos": 7, "ram_min_mb": 3000},
+    "a1": {"tope_segundos": 7200, "hilos": 1, "ram_min_mb": 3000},
     "mac": {"tope_segundos": 3600, "hilos": 6, "ram_min_mb": 1800},
 }
 
@@ -83,12 +88,14 @@ def seleccionar_nodo(nodos: dict, ram_min_mb: int = 1400, preferir_maggabox: boo
             continue
         if m.get("ram_libre_mb", 0) < ram_min_mb:
             continue
+        if m.get("blender") is False:  # medido y no está instalado
+            continue
         # Verificar que Blender esté disponible: por clave o por ausencia en procesos
         tiene_blender = m.get("clave") == "Blender" or "Blender" not in m.get("procesos", [])
         if not tiene_blender:
             continue
         return nodo, "cumple requisitos"
-    return None, "no hay nodo libre con suficiente RAM"
+    return None, "no hay nodo libre con Blender y suficiente RAM"
 
 
 def verificar_blender_maggabox(ruta: str = BLENDER_MAGGA) -> tuple[bool, str]:
@@ -154,6 +161,39 @@ def preparar_copia_necessaria(spec_path: str, motor_py_path: str, cache_path: st
     return archivos, None
 
 
+def oracle():
+    """El módulo oracle_nodo, que vive en scripts/puente (no en scripts/arsenal)."""
+    if PUENTE not in sys.path:
+        sys.path.insert(0, PUENTE)
+    import oracle_nodo
+    return oracle_nodo
+
+
+def orden_medir(nodo: str) -> str:
+    """PURA. Orden shell que imprime ram=<MB>, blender=si y ocupado=si (cada línea solo si procede)."""
+    if nodo == "mac":
+        ram = ("t=$(sysctl -n hw.memsize); p=$(memory_pressure | sed -n 's/.*free percentage: *\\([0-9]*\\)%.*/\\1/p'); "
+               "[ -n \"$t\" ] && [ -n \"$p\" ] && echo ram=$((t / 1048576 * p / 100))")
+        blender, proceso = "test -x %s" % BLENDER_MAC, "Blender"
+    else:
+        ram = "awk '/^MemAvailable:/{print \"ram=\" int($2/1024)}' /proc/meminfo"
+        blender, proceso = "command -v %s >/dev/null 2>&1" % BLENDER_REMOTO, "blender"
+        if nodo == "a1":  # el A1 aún no lo tiene: además debe estar en el PATH
+            blender = "command -v blender >/dev/null 2>&1 && " + blender
+    return "%s; %s && echo blender=si; pgrep -x %s >/dev/null && echo ocupado=si; true" % (ram, blender, proceso)
+
+
+def medir_nodo(nodo: str, timeout: int = 20) -> dict:
+    """Mide RAM y Blender por el mismo transporte que el render. Sin RAM medida, el nodo no es elegible."""
+    rc, out = remoto(nodo, orden_medir(nodo), timeout=timeout)
+    lineas = [x.strip() for x in (out or "").splitlines()]
+    ram = next((int(x[4:]) for x in lineas if x.startswith("ram=") and x[4:].isdigit()), None)
+    if rc != 0 or ram is None:
+        return {"alcanzable": False}
+    return {"alcanzable": True, "ram_libre_mb": ram, "blender": "blender=si" in lineas,
+            "procesos": ["Blender"] if "ocupado=si" in lineas else []}
+
+
 def remoto(nodo: str, orden: str, timeout: int = 40) -> tuple[int, str]:
     """Ejecuta una orden en un nodo remoto.
 
@@ -176,8 +216,7 @@ def remoto(nodo: str, orden: str, timeout: int = 40) -> tuple[int, str]:
 
     if nodo == "a1":
         try:
-            sys.path.insert(0, AQUI)
-            import oracle_nodo as O
+            O = oracle()
             return O.ssh(orden, timeout=timeout)
         except Exception:
             return 1, ""
@@ -209,8 +248,7 @@ def copiar_a_nodo(nodo: str, ruta_local: str, ruta_remota: str, timeout: int = 6
         return 1, "mb.sh no existe"
     if nodo == "a1":
         try:
-            sys.path.insert(0, AQUI)
-            import oracle_nodo as O
+            O = oracle()
             rc, out = O.ssh(f"scp {ruta_local} {ruta_remota}", timeout=timeout)
             return rc, out or ""
         except Exception as e:
@@ -238,8 +276,7 @@ def copiar_desde_nodo(nodo: str, ruta_remota: str, ruta_local: str, timeout: int
         return 1, "mb.sh no existe"
     if nodo == "a1":
         try:
-            sys.path.insert(0, AQUI)
-            import oracle_nodo as O
+            O = oracle()
             rc, out = O.ssh(f"scp {ruta_remota} {ruta_local}", timeout=timeout)
             return rc, out or ""
         except Exception as e:
@@ -262,15 +299,14 @@ def traer_archivos_remoto(nodo: str, origen: str, destino: str) -> tuple[int, st
             return 1, "mb.sh no existe"
         try:
             cmd = f"rsync -avz {origen}/ {destino}/"
-            r = subprocess.run([mb, "sh", "-c", cmd], capture_output=True, text=True, timeout=120)
+            r = subprocess.run([mb, cmd], capture_output=True, text=True, timeout=120)
             return r.returncode, r.stderr or ""
         except Exception as e:
             return 1, str(e)
 
     if nodo == "a1":
         try:
-            sys.path.insert(0, AQUI)
-            import oracle_nodo as O
+            O = oracle()
             rc, out = O.ssh(f"rsync -avz {origen}/ {destino}/", timeout=120)
             return rc, out or ""
         except Exception as e:

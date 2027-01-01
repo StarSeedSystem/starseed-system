@@ -512,8 +512,11 @@ def otro_modelo_de_nivel(agente, modelo):
 
 def llamar_con_relevo(agente, pedido, cwd=None, con_herramientas=True, timeout=900, modelo=None, mcp=None,
                       run=None, casa=None, cerrojo=None,
-                      llamar_agy_fn=None, llamar_codex_fn=None, llamar_flota_fn=None):
+                      llamar_agy_fn=None, llamar_codex_fn=None, llamar_flota_fn=None, solo_claude=False):
     """Llama a un agente del equipo con relevo automático si Claude descansa o agota presupuesto.
+
+    `solo_claude`: para lo que exige abrir archivos de la carpeta (mirar imágenes, renderizar). Los motores de relevo
+    solo reciben texto, así que juzgarían sin ver: aquí no se releva fuera de Claude y el fallo se devuelve tal cual.
 
     Orden de relevo: 0) LIM1206B: si el modelo descansa por límite, OTRO Claude del mismo nivel (fable → opus);
     1) Gemini vía Antigravity (agy), 2) Codex si tiene crédito, 3) Flota gratuita.
@@ -537,6 +540,10 @@ def llamar_con_relevo(agente, pedido, cwd=None, con_herramientas=True, timeout=9
             if r2.get("ok"):
                 r2["motor"], r2["relevo"] = "claude", True
                 return r2
+
+    if solo_claude:
+        r["motor"], r["relevo"] = "claude", False
+        return r
 
     # Necesita relevo: construir prompt completo (sistema + pedido)
     prompt_completo = _construir_prompt_completo(agente, pedido)
@@ -571,7 +578,21 @@ def llamar_con_relevo(agente, pedido, cwd=None, con_herramientas=True, timeout=9
 
 # ── puerta de verificación visual ──
 
-def pedido_verificacion(piezas, contexto=""):
+NOTA_MINIMA = 7
+
+# CAL1224 · lo que delata una pieza hecha «a máquina», escrito para poder comprobarlo mirando el fotograma
+SENALES_GENERICO = (
+    "brillo, partículas, haces de luz o degradado sin una fuente ni un motivo en la escena",
+    "todo centrado y simétrico sin que la idea lo pida, sin primer término ni jerarquía",
+    "elementos hermanos clonados (tarjetas, hojas, personas o edificios iguales) donde debería haber variedad",
+    "vidrio o interfaz flotando sin nada reconocible detrás y sin función",
+    "color de otra fase o un acento que no significa nada",
+    "anatomía, manos, objetos o textos deformados",
+    "podría ser de cualquier marca: nada en el plano cuenta la idea concreta de este guion",
+)
+
+
+def pedido_verificacion(piezas, contexto="", referencias=()):
     """El pedido para la verificadora. `piezas` = [{"archivo": "P01.png", "titulo": …, "criterios": …}]. PURA."""
     lineas = ["- %s · «%s» · criterios: %s" % (p["archivo"], p.get("titulo") or "", p.get("criterios") or "los de la matriz visual")
               for p in piezas]
@@ -580,30 +601,72 @@ def pedido_verificacion(piezas, contexto=""):
             "la intención en 2 segundos?, ¿la luz y el color cumplen la fase y el Kelvin indicados?, ¿el lugar es coherente?, "
             "¿hay objetos y entorno reales (no formas sueltas ni marcos vacíos)?, ¿composición con capas y punto de interés "
             "claro?, ¿algún nombre de persona en pantalla (rechazo inmediato)?, ¿serviría como imagen de entrada para generar "
-            "vídeo? Responde SOLO con JSON: {\"piezas\": [{\"archivo\": …, \"aprobado\": true|false, \"nota\": 0-10, "
-            "\"se_ve\": \"qué se ve realmente, una frase\", \"motivos\": [..], \"correcciones\": [\"cambio concreto y "
-            "ejecutable en Blender\", ..]}]}. Aprobado exige nota ≥ 7 y ningún motivo grave."
-            % (contexto, "\n".join(lineas)))
+            "vídeo?\n\nSEÑALES DE PIEZA GENÉRICA (di cuáles ves y dónde):\n%s\n%s\nResponde SOLO con JSON: {\"piezas\": "
+            "[{\"archivo\": …, \"aprobado\": true|false, \"nota\": 0-10, "
+            "\"se_ve\": \"qué se ve realmente, una frase\", \"motivos\": [..], \"graves\": [\"motivo que impide usarla; "
+            "vacío si no hay\", ..], \"genericas\": [\"señal y dónde\", ..], \"correcciones\": [\"cambio concreto y "
+            "ejecutable en Blender\", ..]}]}. Aprobado exige nota ≥ %d, ningún motivo grave y menos de dos señales genéricas."
+            % (contexto, "\n".join(lineas), "\n".join("- " + s for s in SENALES_GENERICO),
+               ("\nCONTINUIDAD: abre también %s (plano ya aprobado, no lo juzgues) y comprueba que luz, paleta, escala y objetos "
+                "que se repiten encajan con él; una ruptura sin motivo en el guion es grave.\n" % ", ".join(referencias))
+               if referencias else "", NOTA_MINIMA))
 
 
-def verificar_visual(carpeta, piezas, contexto="", ancho=1280, llamar_fn=None, timeout=1200):
+def veredicto_firme(pieza):
+    """PURA. Aplica en código lo que el pedido exige: sin nota legible, con nota baja o con motivos graves no hay aprobado.
+    Devuelve la pieza con `aprobado` booleano y, si se corrige a la modelo, el porqué en `motivos`."""
+    p = dict(pieza)
+    nota = p.get("nota")
+    numero = isinstance(nota, (int, float)) and not isinstance(nota, bool)
+    frenos = []
+    if not numero:
+        frenos.append("el veredicto no trae una nota numérica")
+    elif not NOTA_MINIMA <= nota <= 10:
+        frenos.append("nota %s: hace falta un %d como mínimo" % (nota, NOTA_MINIMA))
+    for clave, tope in (("graves", 1), ("genericas", 2)):
+        v = p.get(clave) or []
+        v = v if isinstance(v, list) else [v]
+        if len(v) >= tope:
+            frenos.append("%s: %s" % ("motivos graves" if clave == "graves" else "señales genéricas", "; ".join(map(str, v))))
+    if p.get("aprobado") is True and frenos:
+        previos = p.get("motivos") or []
+        p["motivos"] = (previos if isinstance(previos, list) else [previos]) + frenos
+    p["aprobado"] = p.get("aprobado") is True and not frenos
+    return p
+
+
+def verificar_visual(carpeta, piezas, contexto="", ancho=1280, llamar_fn=None, timeout=1200, referencias=()):
     """Copia reducida de las imágenes a una carpeta temporal y pide el veredicto a «verificacion-visual»."""
     tmp = tempfile.mkdtemp(prefix="verificar-")
     try:
+        def reducir(origen, nombre):
+            destino = os.path.join(tmp, nombre)
+            try:
+                rc = subprocess.run(["sips", "-Z", str(ancho), origen, "--out", destino], capture_output=True).returncode
+            except OSError:  # sips solo existe en macOS
+                rc = 1
+            if rc != 0:
+                shutil.copy(origen, destino)
         vivas = []
         for p in piezas:
             origen = os.path.join(carpeta, p["archivo"])
             if not os.path.exists(origen):
                 continue
-            destino = os.path.join(tmp, os.path.basename(p["archivo"]))
-            r = subprocess.run(["sips", "-Z", str(ancho), origen, "--out", destino], capture_output=True)
-            if r.returncode != 0:
-                shutil.copy(origen, destino)
+            reducir(origen, os.path.basename(p["archivo"]))
             vivas.append(dict(p, archivo=os.path.basename(p["archivo"])))
         if not vivas:
             return {"ok": False, "error": "ninguna imagen encontrada", "piezas": []}
-        r = (llamar_fn or llamar)("verificacion-visual", pedido_verificacion(vivas, contexto), cwd=tmp, timeout=timeout)
-        lista = ((r.get("json") or {}).get("piezas") if isinstance(r.get("json"), dict) else None) or []
+        refs = []
+        for i, ruta in enumerate(referencias or (), 1):
+            if os.path.isfile(ruta):
+                refs.append("referencia-%d%s" % (i, os.path.splitext(ruta)[1]))
+                reducir(ruta, refs[-1])
+        r = (llamar_fn or llamar)("verificacion-visual", pedido_verificacion(vivas, contexto, refs), cwd=tmp, timeout=timeout)
+        crudas = (r.get("json") or {}).get("piezas") if isinstance(r.get("json"), dict) else None
+        # solo cuentan los veredictos de lo que se pidió mirar, por su nombre de archivo
+        pedidas = {p["archivo"] for p in vivas}
+        lista = [veredicto_firme(p) for p in (crudas if isinstance(crudas, list) else [])
+                 if isinstance(p, dict) and os.path.basename(str(p.get("archivo") or "")) in pedidas]
         return {"ok": bool(r.get("ok") and lista), "error": r.get("error") or (None if lista else "sin veredicto JSON"),
                 "piezas": lista, "verificado_por": "claude/%s · verificacion-visual" % (r.get("modelo_real") or r.get("modelo")),
                 "segundos": r.get("segundos"), "t": time.strftime("%Y-%m-%d %H:%M")}

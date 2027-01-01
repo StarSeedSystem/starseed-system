@@ -132,6 +132,13 @@ def _linea(informe):
     return " ".join(texto.split())
 
 
+def en_prueba_sobre_repo_real(raiz):
+    """CAL1224 · Una prueba que corre la autocuración no puede apartar el trabajo sin guardar de quien la lanza: el 24-12
+    pasó, y 35 archivos salieron del repositorio a mitad de la tarea. Las pruebas usan su propio repo temporal."""
+    aqui = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    return bool(os.environ.get("PYTEST_CURRENT_TEST")) and os.path.realpath(raiz) == os.path.realpath(aqui)
+
+
 def revisar(raiz=None, destino=None, ahora=None, avisar_fn=_avisar, quien_fn=_quien, aplicar=True):
     """Restaura lo protegido, aparta lo ajeno y avisa. Devuelve un informe; nunca borra.
     Si `aplicar=False`, solo simula (dry-run) y no toca nada."""
@@ -139,6 +146,9 @@ def revisar(raiz=None, destino=None, ahora=None, avisar_fn=_avisar, quien_fn=_qu
     ahora = time.time() if ahora is None else ahora
     informe = {"restaurados": [], "apartados": [], "fallos": [], "quien": [],
                "carpeta": None, "motivo": "", "aplicar": aplicar}
+    if en_prueba_sobre_repo_real(raiz):
+        informe["motivo"] = "prueba sobre la copia de verdad: no toco nada"
+        return informe
     gitdir = os.path.join(raiz, ".git")
     if not os.path.isdir(gitdir):
         informe["motivo"] = "no es la copia principal: no toco nada"

@@ -231,5 +231,31 @@ class TestCanalEstilo(unittest.TestCase):
 
 
 
+class TestPalabrasCorrientes1224(unittest.TestCase):
+    CREATIVOS = ("La puerta de madera se abre", "El plano termina con la cola del cometa", "Una ola de luz cruza la plaza",
+                 "Plano de frente: 500 personas cruzan la puerta", "La cámara gira hacia la puerta en el plano A1")
+
+    def test_el_guion_conserva_sus_palabras(self):
+        for texto in self.CREATIVOS[:4]:
+            assert CE.quitar_prohibidas(texto) == texto
+            assert not CE.hay_corriente_tecnica(texto)
+        assert "puerta" in CE.quitar_prohibidas(self.CREATIVOS[4])
+
+    def test_con_contexto_tecnico_siguen_siendo_jerga(self):
+        for texto, palabra in (("La puerta contestó 401", "puerta"), ("Dejo la orden en cola", "cola"),
+                               ("falta X (tarea C de la ola MVD1027)", "ola"), ("Abro el frente de trabajo", "frente")):
+            assert CE.hay_corriente_tecnica(texto), texto
+            assert palabra not in CE.quitar_prohibidas(texto).split(), texto
+
+    def test_se_decide_frase_a_frase(self):
+        limpio = CE.quitar_prohibidas("La puerta de madera se abre. La puerta contestó 401.")
+        assert limpio.count("puerta") == 1 and limpio.startswith("La puerta de madera")
+
+    def test_quita_enjambre_y_conserva_las_lineas(self):
+        assert "enjambre" in CE.PROHIBIDAS
+        assert CE.para_telegram("Propuesta:\n- La puerta se abre\n- El enjambre trabaja") == \
+            "Propuesta:\n• La puerta se abre\n• El trabaja"
+
+
 if __name__ == "__main__":
     unittest.main()

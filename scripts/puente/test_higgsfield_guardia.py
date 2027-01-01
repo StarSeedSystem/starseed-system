@@ -252,7 +252,9 @@ def test_comandos_libres_varios():
         ["project", "list"],
         ["folder", "list"],
         ["asset", "list"],
-        ["upload", "file.txt"],
+        ["upload", "create", "file.txt"],
+        ["gpu", "list", "--json"],
+        ["gpu", "job", "quote", "--gpu", "x"],
         ["soul-id", "list"],
         ["workflow", "list"],
         ["config", "get"],
@@ -273,12 +275,40 @@ def test_comandos_libres_varios():
             assert salida.read_text() == esperado, f"{argv}: salida distinta"
 
 
+def test_lo_que_gasta_dentro_de_grupos_de_consulta_pide_aprobacion(tmp_path):
+    salida = tmp_path / "salida.txt"
+    real = _binario_echo_salida(salida)
+    for argv in (["soul-id", "create"], ["workflow", "run", "x"], ["voice", "create"], ["gpu", "job", "start"], ["upscale", "x"]):
+        codigo, _, error = _correr_guardia(argv, repo=tmp_path, real_bin=real)
+        assert codigo == 3 and "HIGGSFIELD_APROBACION" in error, argv
+    assert not salida.exists()
+
+
+def test_una_aprobacion_vale_una_vez_y_reaprobar_abre_otra(tmp_path):
+    ruta = tmp_path / "starseed_memory_root" / "produccion" / "higgsfield" / "aprobaciones.json"
+    orden = ["generate", "seedance_2_0"]
+    real = _binario_echo_salida(tmp_path / "salida.txt", codigo=9)
+    ficha = {"id": "h1", "estado": "aprobada", "por": "Maggasukha", "cuando": "2026-12-24T10:00:00+00:00",
+             "sha256": _sha256_argv(orden)}
+    _escribir_aprobaciones(ruta, {"h1": ficha})
+    correr = lambda: _correr_guardia(orden, repo=tmp_path, real_bin=real, aprobacion="h1")
+    assert correr()[0] == 9  # llegó al CLI y falló: aun así cuenta como usada
+    codigo, _, error = correr()
+    assert codigo == 3 and "ya se usó" in error
+    _escribir_aprobaciones(ruta, {"h1": dict(ficha, cuando="2026-12-24T11:00:00+00:00")})
+    assert correr()[0] == 9
+
+
 if __name__ == "__main__":
     pruebas = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and callable(f)]
     fallos = 0
     for nombre, funcion in pruebas:
         try:
-            funcion()
+            if "tmp_path" in funcion.__code__.co_varnames[:funcion.__code__.co_argcount]:
+                with tempfile.TemporaryDirectory() as tmp:
+                    funcion(Path(tmp))
+            else:
+                funcion()
             print(f"  ok   {nombre}")
         except Exception as error:
             fallos += 1

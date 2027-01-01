@@ -1,9 +1,11 @@
 """Pruebas de transcribir_local (ARS1205G) · sin red, sin whisper real."""
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
@@ -86,6 +88,63 @@ class TranscribirLocal(unittest.TestCase):
             res = T.transcribir("entrada.mp4", dir_modelos=d, binario="no-existe-whisper-cli")
         self.assertFalse(res["ok"])
         self.assertTrue(res["error"])
+
+    def test_sin_dato_la_confianza_es_null_y_con_dato_se_conserva(self):
+        palabras = T.palabras_desde_whisper(WHISPER_JSON)
+        self.assertIsNone(palabras[0]["confidence"])
+        alt = T.formato_deepgram(palabras)["results"]["channels"][0]["alternatives"][0]
+        self.assertIsNone(alt["confidence"])
+        palabras[0]["confidence"] = 0.5
+        self.assertEqual(T.formato_deepgram(palabras)["results"]["utterances"][0]["confidence"], 0.5)
+
+    def test_utterances_cortan_por_puntuacion_y_por_pausa(self):
+        def p(w, a, b):
+            return {"word": w, "start": a, "end": b, "confidence": None, "punctuated_word": w}
+        palabras = [p("Hola", 0, .4), p("mundo.", .4, .9), p("Esto", 1, 1.2), p("sigue", 1.3, 1.6), p("luego", 3, 3.4)]
+        u = T.formato_deepgram(palabras)["results"]["utterances"]
+        self.assertEqual([x["transcript"] for x in u], ["Hola mundo.", "Esto sigue", "luego"])
+        self.assertEqual([(x["start"], x["end"]) for x in u], [(0, .9), (1, 1.6), (3, 3.4)])
+        self.assertEqual([w for x in u for w in x["words"]], palabras)
+        self.assertEqual(T.formato_deepgram([])["results"]["utterances"], [])
+
+
+class Ejecucion(unittest.TestCase):
+    """Orden exacta a whisper.cpp y resultado, con ffmpeg y whisper dobles."""
+
+    def _transcribir(self, datos, **k):
+        ordenes = []
+
+        def run(cmd, **_):
+            ordenes.append(cmd)
+            with open(cmd[cmd.index("-of") + 1] + ".json", "w", encoding="utf-8") as f:
+                json.dump(datos, f)
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+
+        with tempfile.TemporaryDirectory() as d:
+            modelo = os.path.join(d, "ggml-small.bin")
+            with open(modelo, "wb") as f:
+                f.write(b"m")
+            with mock.patch.object(T, "buscar_binario", return_value="whisper-cli"), \
+                    mock.patch.object(T, "_extraer_audio", return_value={"ok": True, "ruta": "a.wav"}), \
+                    mock.patch.object(T.subprocess, "run", side_effect=run):
+                res = T.transcribir(modelo, dir_modelos=d, **k)
+        return res, ordenes[0]
+
+    def test_corta_por_palabra_y_en_espanol_por_defecto(self):
+        res, cmd = self._transcribir(WHISPER_JSON)
+        self.assertTrue(res["ok"])
+        self.assertEqual(cmd[cmd.index("-ml"):cmd.index("-of")], ["-ml", "1", "-sow", "-l", "es"])
+
+    def test_idioma_auto(self):
+        _, cmd = self._transcribir(WHISPER_JSON, idioma="auto")
+        self.assertEqual(cmd[cmd.index("-l") + 1], "auto")
+
+    def test_sin_palabras_no_es_un_exito(self):
+        blanco = {"transcription": [{"offsets": {"from": 0, "to": 900}, "text": " [BLANK_AUDIO]"}]}
+        for datos in ({"transcription": []}, blanco):
+            res, _ = self._transcribir(datos)
+            self.assertFalse(res["ok"])
+            self.assertIn("ninguna palabra", res["error"])
 
 
 if __name__ == "__main__":

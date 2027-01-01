@@ -23,7 +23,7 @@ def _correr(**cambios):
         estado["argv"] = argv
         return {"codigo": 0, "stdout": '{"credits": 7.5}', "stderr": ""}
     datos = dict(propuestas=[PROPUESTA], aprobaciones={}, gastos=[], limites={"demo": 100},
-                 lanzar=lanzar, hay_cli=lambda _n: True, hay_sesion=lambda: True,
+                 lanzar=lanzar, hay_cli=lambda _n: True, hay_sesion=lambda: (True, {"credits": 500}),
                  anotar=estado["gastos"].append, ahora=AHORA)
     datos.update(cambios)
     return ha.ejecutar("h1", **datos), estado  # type: ignore[arg-type]
@@ -85,7 +85,7 @@ def test_ejecutar_lee_y_escribe_en_disco():
         ha.guardar_aprobacion(ha.aprobar(PROPUESTA, "Alex", ahora=AHORA), base=base)
         with open(os.path.join(base, "presupuestos.json"), "w", encoding="utf-8") as f:
             json.dump({"proyectos": {"demo": {"creditos": 100}}}, f)
-        r = ha.ejecutar("h1", base=base, hay_cli=lambda _n: True, hay_sesion=lambda: True,
+        r = ha.ejecutar("h1", base=base, hay_cli=lambda _n: True, hay_sesion=lambda: (True, {"credits": 500}),
                         ahora=AHORA, lanzar=lambda a: {"codigo": 0, "stdout": '{"credits": 7.5}', "stderr": ""})
         assert r["ok"]
         with open(os.path.join(base, "gasto.jsonl"), encoding="utf-8") as f: linea = json.loads(f.read().strip())
@@ -158,9 +158,49 @@ def test_presupuesto_mensual_desde_cuenta_json_en_tmp():
         with open(os.path.join(base, "cuenta.json"), "w", encoding="utf-8") as f: json.dump({"creditos_mes": 5}, f)
         with open(os.path.join(base, "gasto.jsonl"), "w", encoding="utf-8") as f:
             f.write(json.dumps({"proyecto": "demo", "creditos": 5, "cuando": AHORA_TXT}) + "\n")
-        r = ha.ejecutar("h1", base=base, hay_cli=lambda _n: True, hay_sesion=lambda: True,
+        r = ha.ejecutar("h1", base=base, hay_cli=lambda _n: True, hay_sesion=lambda: (True, {"credits": 500}),
                         ahora=AHORA, lanzar=lambda a: {"codigo": 0, "stdout": "{}", "stderr": ""})
         assert not r["ok"] and "mensual" in r["motivo"]
+
+def test_cada_aprobacion_vale_para_una_sola_generacion():
+    usado = [{"id": "h1", "proyecto": "demo", "creditos": 7.5, "cuando": AHORA_TXT}]
+    r, e = _aprobada(gastos=usado)
+    assert not r["ok"] and "ya se usó" in r["motivo"] and e["llamadas"] == 0
+    despues = datetime(2026, 11, 13, 11, 0, tzinfo=timezone.utc)
+    r, e = _correr(gastos=usado, ahora=despues, aprobaciones={"h1": ha.aprobar(PROPUESTA, "Maggasukha", ahora=despues)})
+    assert r["ok"] and e["llamadas"] == 1
+
+def test_sin_saldo_suficiente_o_desconocido_no_se_gasta():
+    for sesion, motivo in (((True, {"credits": 9.99}), "no alcanza"), (True, "no dice el saldo")):
+        r, e = _aprobada(hay_sesion=lambda: sesion)
+        assert not r["ok"] and motivo in r["motivo"] and e["llamadas"] == 0
+    # cuenta.json es una copia: no sirve para decir que hay saldo
+    r, e = _aprobada(hay_sesion=lambda: True, cuenta={"creditos": 900})
+    assert not r["ok"] and e["llamadas"] == 0
+
+def test_sin_precio_cotizado_no_se_gasta():
+    for valor in (None, 0, -5, "ocho"):
+        p = dict(PROPUESTA, creditos_estimados=valor)
+        r, e = _correr(propuestas=[p], aprobaciones={"h1": ha.aprobar(p, "Maggasukha", ahora=AHORA)})
+        assert not r["ok"] and "cotizados" in r["motivo"] and e["llamadas"] == 0
+
+def test_si_sube_el_precio_hay_que_volver_a_aprobar():
+    r, e = _aprobada(propuestas=[dict(PROPUESTA, creditos_estimados=12)])
+    assert not r["ok"] and "subió" in r["motivo"] and e["llamadas"] == 0
+    antigua = ha.aprobar(PROPUESTA, "Maggasukha", ahora=AHORA); antigua.pop("creditos")
+    assert _correr(aprobaciones={"h1": antigua})[0]["ok"]
+
+def test_recargas_y_devoluciones_no_cuentan_como_gasto():
+    con_tipo = [{"credits": 1000, "type": "subscription_grant", "created_at": AHORA_TXT},
+                {"credits": 40, "type": "generation", "created_at": AHORA_TXT}]
+    con_signo = [{"amount": 1000, "created_at": AHORA_TXT}, {"amount": -40, "created_at": AHORA_TXT}]
+    assert ha._gasto_real_mes(con_tipo, AHORA) == ha._gasto_real_mes(con_signo, AHORA) == 40
+
+def test_una_linea_rota_no_borra_el_gasto_anotado():
+    with tempfile.TemporaryDirectory() as base:
+        with open(os.path.join(base, "gasto.jsonl"), "w", encoding="utf-8") as f:
+            f.write('{"creditos": 5}\n{"credi\n{"creditos": 7}\n')
+        assert [g["creditos"] for g in ha._gastos(base)] == [5, 7]
 
 GPU = {"id": "g1", "tipo": "gpu", "proyecto": "demo", "pieza": "render",
        "gpu": "rtx-4090", "numero": 1, "horas_max": 4, "precio_hora_cotizado": 25.0,

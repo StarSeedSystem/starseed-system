@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -23,6 +24,8 @@ from typing import Any
 MODELOS_ORDEN = ("small", "base")
 DIR_MODELOS = os.path.expanduser("~/.starseed/arsenal/modelos/whisper")
 BINARIOS = ("whisper-cli", "whisper-cpp", "main")
+#: Silencio entre palabras a partir del cual empieza otra frase (utterance).
+PAUSA_FRASE_S = 0.8
 
 
 def _ts_a_segundos(ts: str) -> float:
@@ -53,7 +56,7 @@ def palabras_desde_whisper(data: dict[str, Any]) -> list[dict[str, Any]]:
     palabras: list[dict[str, Any]] = []
     for seg in data.get("transcription") or []:
         texto = (seg.get("text") or "").strip()
-        if not texto:
+        if not texto or re.fullmatch(r"\[.*\]", texto):  # «[BLANK_AUDIO]» y similares no son palabras
             continue
         offsets = seg.get("offsets") or {}
         ts = seg.get("timestamps") or {}
@@ -67,16 +70,41 @@ def palabras_desde_whisper(data: dict[str, Any]) -> list[dict[str, Any]]:
             continue
         conf = seg.get("confidence")
         if conf is None:
-            # whisper.cpp por segmento a veces no da confianza por palabra
-            conf = float(seg.get("probability", 0.9))
+            # whisper.cpp no suele dar confianza por palabra: sin dato va null, no una inventada
+            conf = seg.get("probability")
         palabras.append({
             "word": texto,
             "start": round(inicio, 3),
             "end": round(fin, 3),
-            "confidence": round(float(conf), 4),
+            "confidence": None if conf is None else round(float(conf), 4),
             "punctuated_word": texto,
         })
     return palabras
+
+
+def _confianza_media(palabras: list[dict[str, Any]]) -> float | None:
+    """Media de las confianzas conocidas; None si no hay ninguna."""
+    conocidas = [p["confidence"] for p in palabras if p.get("confidence") is not None]
+    return round(sum(conocidas) / len(conocidas), 4) if conocidas else None
+
+
+def frases(palabras: list[dict[str, Any]], pausa_s: float = PAUSA_FRASE_S) -> list[dict[str, Any]]:
+    """Agrupa palabras en utterances: corta tras puntuación final o tras una pausa larga."""
+    grupos: list[list[dict[str, Any]]] = []
+    for p in palabras:
+        previa = grupos[-1][-1] if grupos else None
+        if (previa is None or p["start"] - previa["end"] >= pausa_s
+                or re.search(r"[.?!…][\"'»”’)]*$", previa["word"])):
+            grupos.append([])
+        grupos[-1].append(p)
+    return [{
+        "start": g[0]["start"],
+        "end": g[-1]["end"],
+        "confidence": _confianza_media(g),
+        "channel": 0,
+        "transcript": " ".join(p["word"] for p in g),
+        "words": g,
+    } for g in grupos]
 
 
 def formato_deepgram(palabras: list[dict[str, Any]], modelo: str = "") -> dict[str, Any]:
@@ -90,15 +118,13 @@ def formato_deepgram(palabras: list[dict[str, Any]], modelo: str = "") -> dict[s
                     "alternatives": [
                         {
                             "transcript": transcript,
-                            "confidence": (
-                                round(sum(p["confidence"] for p in palabras) / len(palabras), 4)
-                                if palabras else 0.0
-                            ),
+                            "confidence": _confianza_media(palabras),
                             "words": palabras,
                         }
                     ]
                 }
-            ]
+            ],
+            "utterances": frases(palabras),
         },
     }
 
@@ -148,7 +174,8 @@ def buscar_binario(nombre: str | None = None) -> str | None:
         ruta = shutil.which(b)
         if ruta:
             return ruta
-    for base in ("/opt/homebrew/bin", "/usr/local/bin", os.path.expanduser("~/.local/bin")):
+    for base in ("/opt/homebrew/bin", "/usr/local/bin", os.path.expanduser("~/.local/bin"),
+                 os.path.expanduser("~/.starseed/arsenal/whisper.cpp/build/bin")):  # compilado dentro del arsenal
         for b in BINARIOS:
             ruta = os.path.join(base, b)
             if os.path.isfile(ruta) and os.access(ruta, os.X_OK):
@@ -172,6 +199,7 @@ def transcribir(
     dir_modelos: str = DIR_MODELOS,
     preferido: str = "small",
     binario: str | None = None,
+    idioma: str = "es",
 ) -> dict[str, Any]:
     """Transcribe un audio/vídeo y devuelve JSON compatible con Deepgram + SRT/VTT."""
     if not os.path.isfile(entrada):
@@ -206,7 +234,9 @@ def transcribir(
             "-m", modelo["ruta"],
             "-f", audio["ruta"],
             "-oj",            # JSON
-            "-ml", "1",       # un segmento por palabra/token
+            "-ml", "1",       # un segmento por palabra…
+            "-sow",           # …cortando por palabra y no por token
+            "-l", idioma,     # sin -l whisper.cpp supone inglés
             "-of", salida_base,
         ]
         r = subprocess.run(cmd, capture_output=True, text=True)
@@ -223,6 +253,9 @@ def transcribir(
 
         data = json.load(open(json_path, encoding="utf-8"))
         palabras = palabras_desde_whisper(data)
+        if not palabras:
+            return {"ok": False, "error": "whisper.cpp no reconoció ninguna palabra (¿silencio, música o idioma "
+                                          "equivocado? idioma usado: %s)" % idioma}
         deepgram = formato_deepgram(palabras, modelo=os.path.basename(modelo["ruta"]))
         return {
             "ok": True,
@@ -241,11 +274,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--modelo", default="small", help="Modelo preferido: small o base (default: small)")
     ap.add_argument("--dir-modelos", default=DIR_MODELOS, help="Directorio de modelos ggml")
     ap.add_argument("--binario", default=None, help="Ruta/nombre del binario whisper.cpp")
+    ap.add_argument("--idioma", default="es", help="Código de idioma (es, en…) o «auto» para detectarlo (default: es)")
     ap.add_argument("--salida", default="", help="Ruta base de salida (escribe .json, .srt, .vtt)")
     ap.add_argument("--formato", choices=["deepgram", "palabras", "srt", "vtt"], default="deepgram")
     a = ap.parse_args(argv)
 
-    res = transcribir(a.entrada, dir_modelos=a.dir_modelos, preferido=a.modelo, binario=a.binario)
+    res = transcribir(a.entrada, dir_modelos=a.dir_modelos, preferido=a.modelo, binario=a.binario, idioma=a.idioma)
     if not res["ok"]:
         sys.stdout.write(json.dumps(res, ensure_ascii=False) + "\n")
         return 1

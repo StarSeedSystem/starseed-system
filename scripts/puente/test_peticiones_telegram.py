@@ -944,17 +944,22 @@ def test_higgsfield_listar_con_propuestas(tmp_path, monkeypatch):
     assert "25.0" in texto or "25" in texto
 
 
-def test_higgsfield_aprobar_ejecuta(tmp_path, monkeypatch):
-    """/higgsfield aprobar <id> aprueba y ejecuta la propuesta."""
+def test_higgsfield_aprobar_no_finge_que_genera(tmp_path, monkeypatch):
+    """/higgsfield aprobar <id> guarda la aprobación y dice que falta generar; no apunta gasto."""
     propuestas = [
         {"id": "test123", "proyecto": "demo", "pieza": "intro", "modelo": "seedance-2.0",
          "comando": ["higgsfield", "generate", "seedance_2_0"], "tomas": 1, "creditos_estimados": 10.0,
          "motivo": "test"},
     ]
     respuestas = _recibir_higgsfield(tmp_path, monkeypatch, "/higgsfield aprobar test123", propuestas=propuestas)
-    # Debe responder con aprobada y ejecutada
-    assert any("Aprobada" in r for r in respuestas)
-    assert any("completada" in r or "falló" in r for r in respuestas)
+    assert any("Aprobada" in r and "pendiente de generar" in r for r in respuestas)
+    assert not any("completada" in r for r in respuestas)
+    base = _hfa_base_test(tmp_path)
+    with open(os.path.join(base, "gasto.jsonl"), encoding="utf-8") as f:
+        assert f.read() == ""
+    with open(os.path.join(base, "aprobaciones.json"), encoding="utf-8") as f:
+        guardada = json.load(f)["test123"]
+    assert guardada["estado"] == "aprobada" and guardada["creditos"] == 10.0
 
 
 def test_higgsfield_aprobar_no_existe(tmp_path, monkeypatch):
@@ -1046,53 +1051,6 @@ def test_espanol_veo_no_dispara_higgsfield():
     """El verbo español «veo» no debe activar Higgsfield; «veo 3» sí."""
     assert mod._es_peticion_higgsfield("no veo respuesta sobre los demás mensajes") is False
     assert mod._es_peticion_higgsfield("haz un clip con veo 3") is True
-
-
-def test_comando_higgsfield_aprobar_llama_drive(tmp_path, monkeypatch):
-    """/higgsfield aprobar llama a la función de subida a Drive cuando la ejecución es exitosa."""
-    propuestas = [
-        {"id": "test-drive", "proyecto": "demo", "pieza": "intro", "modelo": "seedance-2.0",
-         "comando": ["higgsfield", "generate", "seedance_2_0"], "tomas": 1, "creditos_estimados": 10.0,
-         "motivo": "test"},
-    ]
-    drive_calls = []
-    def mock_subir(propuesta, resultado):
-        drive_calls.append((propuesta, resultado))
-    monkeypatch.setattr(mod, "_subir_resultado_higgsfield_a_drive", mock_subir)
-    respuestas = _recibir_higgsfield(tmp_path, monkeypatch, "/higgsfield aprobar test-drive", propuestas=propuestas)
-    # Verificar que se llamó a la función de Drive
-    assert len(drive_calls) == 1
-    assert drive_calls[0][0]["id"] == "test-drive"
-    assert drive_calls[0][1].get("ok") is True
-    # Verificar respuestas: aprobada + completada
-    assert any("Aprobada" in r for r in respuestas)
-    assert any("completada" in r for r in respuestas)
-
-
-def test_comando_higgsfield_aprobar_no_llama_drive_si_falla(tmp_path, monkeypatch):
-    """/higgsfield aprobar NO llama a Drive si la ejecución falla."""
-    propuestas = [
-        {"id": "test-drive-fail", "proyecto": "demo", "pieza": "intro", "modelo": "seedance-2.0",
-         "comando": ["higgsfield", "generate", "seedance_2_0"], "tomas": 1, "creditos_estimados": 10.0,
-         "motivo": "test"},
-    ]
-    drive_calls = []
-    def mock_subir(propuesta, resultado):
-        drive_calls.append((propuesta, resultado))
-    # Mock ejecutar para que falle
-    import higgsfield_aprobado as hfa_mod
-    original_ejecutar = hfa_mod.ejecutar
-    def mock_ejecutar(*args, **kwargs):
-        return {"ok": False, "motivo": "error de prueba", "creditos": 0, "aviso": "", "reintentado": False}
-    monkeypatch.setattr(hfa_mod, "ejecutar", mock_ejecutar)
-    try:
-        respuestas = _recibir_higgsfield(tmp_path, monkeypatch, "/higgsfield aprobar test-drive-fail", propuestas=propuestas)
-    finally:
-        monkeypatch.setattr(hfa_mod, "ejecutar", original_ejecutar)
-    # Verificar que NO se llamó a Drive
-    assert len(drive_calls) == 0
-    # Verificar respuesta de error
-    assert any("falló" in r for r in respuestas)
 
 
 if __name__ == "__main__":

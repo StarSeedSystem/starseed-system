@@ -191,13 +191,12 @@ def _enviar_tar(nodo: str, escena: str, tar: str, run=None) -> tuple[bool, str]:
             mb = _mb_sh()
             if not os.path.exists(mb):
                 return False, "mb.sh no existe"
-            r = run([mb, "sh", "-c", orden], input=datos, capture_output=True, timeout=600)
+            r = run([mb, orden], input=datos, capture_output=True, timeout=600)
             return r.returncode == 0, "" if r.returncode == 0 else "no se pudo copiar el tar a la Maggabox"
         if nodo == "a1":
-            sys.path.insert(0, AQUI)
-            import importlib
-            O = importlib.import_module("oracle_nodo")
-            rc, _ = O._ssh_bytes(orden, datos, timeout=600)
+            if RR is None:
+                return False, "render_remoto no disponible"
+            rc, _ = RR.oracle()._ssh_bytes(orden, datos, timeout=600)
             return rc == 0, "" if rc == 0 else "no se pudo copiar el tar al A1"
         return False, "nodo remoto desconocido: %s" % nodo
     except Exception as e:
@@ -237,7 +236,7 @@ def _traer_resultados(nodo: str, escena: str, salida: str, run=None) -> tuple[li
             mb = _mb_sh()
             empaquetar = ("cd %s && tar -cf - $(find . -name '*.png' 2>/dev/null) "
                           "estado.json render.log 2>/dev/null") % base
-            r = run([mb, "sh", "-c", empaquetar], capture_output=True, timeout=900)
+            r = run([mb, empaquetar], capture_output=True, timeout=900)
             if r.returncode != 0 or not r.stdout:
                 return [], "no se pudieron traer los fotogramas de la Maggabox"
             x = run(["tar", "-xf", "-", "-C", salida], input=r.stdout, capture_output=True, timeout=900)
@@ -293,44 +292,30 @@ def render_en_nodo(nodo: str, motor: str, spec: str, salida: str, modo: str,
         shutil.rmtree(os.path.dirname(tar), ignore_errors=True)
 
 
-def seleccionar_nodo_auto(motor_path: str, spec_path: str) -> tuple[str | None, str]:
-    """Selecciona el mejor nodo disponible para render usando render_remoto.seleccionar_nodo.
-    Devuelve (nodo, mensaje)."""
+def candidatos_auto() -> tuple[list[str], str]:
+    """Nodos aptos en orden de preferencia, medidos de verdad. El que no se puede medir no entra."""
     if RR is None:
-        return None, "render_remoto no disponible"
+        return [], "render_remoto no disponible"
+    nodos_info = {}
+    for nodo in RR.NODOS_DISPONIBLES:
+        try:
+            nodos_info[nodo] = RR.medir_nodo(nodo)
+        except Exception:
+            nodos_info[nodo] = {"alcanzable": False}
+    aptos, motivo = [], ""
+    while True:
+        elegido, msg = RR.seleccionar_nodo(nodos_info, ram_min_mb=1500, preferir_maggabox=True)
+        motivo = motivo or msg
+        if not elegido:
+            return aptos, motivo
+        aptos.append(elegido)
+        del nodos_info[elegido]
 
-    try:
-        with open(spec_path, encoding="utf-8") as f:
-            spec = json.load(f)
 
-        nodos_info = {}
-        for nodo in ("maggabox", "a1", "mac"):
-            if nodo == "mac":
-                try:
-                    carga = os.getloadavg()[0]
-                    ram_libre = 4000
-                    procesos = []
-                    if os.path.exists("/Applications/Blender.app/Contents/MacOS/Blender"):
-                        rc, out = subprocess.run(["pgrep", "-x", "Blender"], capture_output=True).returncode, ""
-                        if rc == 0:
-                            procesos = ["Blender"]
-                    nodos_info[nodo] = {"alcanzable": True, "carga": carga, "ram_libre_mb": ram_libre, "procesos": procesos}
-                except Exception:
-                    nodos_info[nodo] = {"alcanzable": False}
-            else:
-                rc, out = RR.remoto(nodo, "echo test", timeout=5)
-                if rc == 0:
-                    ram_libre = 3000 if nodo == "maggabox" else 6000
-                    nodos_info[nodo] = {"alcanzable": True, "ram_libre_mb": ram_libre, "procesos": []}
-                else:
-                    nodos_info[nodo] = {"alcanzable": False}
-
-        elegido, motivo = RR.seleccionar_nodo(nodos_info, ram_min_mb=1500, preferir_maggabox=True)
-        if elegido:
-            return elegido, motivo
-        return None, motivo
-    except Exception as e:
-        return None, str(e)
+def seleccionar_nodo_auto(motor_path: str, spec_path: str) -> tuple[str | None, str]:
+    """Selecciona el mejor nodo disponible para render. Devuelve (nodo, mensaje)."""
+    aptos, motivo = candidatos_auto()
+    return (aptos[0] if aptos else None), motivo
 
 
 def copiar_resultados_remotos(info: dict, salida_destino: str) -> None:
@@ -365,9 +350,7 @@ def main(argv):
 
     if nodo_arg in ("auto", "maggabox", "a1", "mac"):
         if nodo_arg == "auto":
-            nodo_elegido, msg = seleccionar_nodo_auto(motor, spec)
-            candidatos = ([nodo_elegido] if nodo_elegido else []) + \
-                [n for n in ("maggabox", "a1", "mac") if n != nodo_elegido]
+            candidatos, msg = candidatos_auto()
         else:
             candidatos, msg = [nodo_arg], None
 

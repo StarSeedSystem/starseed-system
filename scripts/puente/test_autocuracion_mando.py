@@ -5,6 +5,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import autocuracion_mando as A  # noqa: E402
@@ -54,6 +55,25 @@ class Disco(unittest.TestCase):
 
     def test_en_disco_critico_tambien_la_cache_de_next(self):
         self.assertIn("next-cache", A.ids_a_limpiar(2.0))
+
+    def test_ningun_camino_automatico_borra_los_navegadores_de_playwright(self):
+        self.assertNotIn("playwright", A.ids_a_limpiar(1.0))
+        pedidos = []
+
+        def url(req, timeout=0):
+            pedidos.append(json.loads(req.data)["ids"])
+            raise OSError("sin Genesis en la prueba")
+
+        with mock.patch("urllib.request.urlopen", side_effect=url), \
+                mock.patch.object(A, "espacio_libre_gb", return_value=1.0), \
+                mock.patch("os.listdir", return_value=[]), \
+                mock.patch.dict(sys.modules, {"director_chat": mock.Mock(), "respaldo_maggabox": mock.Mock(
+                    aliviar=lambda: {"libre_gb": 1.0, "anterior_libre_gb": 1.0})}):
+            A.liberar_disco(5.0)
+            A.decidir_disco_bajo(1.0)
+        self.assertEqual(len(pedidos), 3)
+        self.assertNotIn("playwright", sum(pedidos, []))
+        self.assertEqual(pedidos[-1], list(A.LIMPIABLES))
 
 
 class Llenado(unittest.TestCase):

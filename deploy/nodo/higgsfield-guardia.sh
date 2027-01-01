@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Guardia v2 de Higgsfield (HGF1129B): deja pasar solo lo que no gasta y, para
 # generar, exige una aprobación humana con el sha256 de la orden exacta.
+# Cada aprobación vale UNA vez (CAL1224), también si la orden falla: no se repite para «reintentar».
 # Se instala como ~/.local/bin/higgsfield; el binario real va en HIGGSFIELD_REAL.
 # Pruebas sin red ni créditos: bash higgsfield-guardia.sh --autoprueba
 set -uo pipefail
@@ -46,6 +47,28 @@ if not a.get("por") or not a.get("cuando"):
     print("la aprobación %s no dice quién ni cuándo" % pid); raise SystemExit(3)
 if a.get("sha256") != sha:
     print("la orden no coincide con la aprobación (sha256)"); raise SystemExit(3)
+PY
+}
+
+# Marca la aprobación como usada de forma atómica: de dos órdenes a la vez, solo pasa una. La GPU por horas no se
+# marca (sus arranques los limita el tope de horas y créditos de higgsfield_aprobado.py).
+usar() {
+  python3 - "$APROB" "$1" <<'PY'
+import hashlib, json, os, sys
+ruta, pid = sys.argv[1:3]
+with open(ruta, encoding="utf-8") as f:
+    a = json.load(f)[pid]
+if a.get("tipo") == "gpu":
+    raise SystemExit(0)
+carpeta = os.path.join(os.path.dirname(ruta), "usadas")
+marca = hashlib.sha256(("%s|%s" % (pid, a.get("cuando"))).encode("utf-8")).hexdigest()
+try:
+    os.makedirs(carpeta, exist_ok=True)
+    os.close(os.open(os.path.join(carpeta, marca), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+except FileExistsError:
+    print("la aprobación %s ya se usó; otra toma necesita otra aprobación" % pid); raise SystemExit(3)
+except OSError as e:
+    print("no se pudo anotar el uso de la aprobación (%s)" % e); raise SystemExit(3)
 PY
 }
 
@@ -98,6 +121,8 @@ PY
   comprobar 3 "$(correr generate seedance_2_0 --duration 5 --resolution 1080p)" "aprobada pero orden distinta: 3"
   comprobar 0 "$(correr "${orden[@]}")" "aprobada y misma orden: pasa"
   comprobar "generate seedance_2_0 --duration 5" "$(cat "$salida")" "no duplica el ejecutable higgsfield"
+  comprobar 3 "$(correr "${orden[@]}")" "la misma aprobación no vale dos veces: 3"
+  rm -rf "$tmp/repo/starseed_memory_root/produccion/higgsfield/usadas"
   comprobar 0 "$(correr higgsfield "${orden[@]}")" "sintaxis con ejecutable incluido: pasa"
   comprobar "generate seedance_2_0 --duration 5" "$(cat "$salida")" "sintaxis con ejecutable: no lo duplica"
 
@@ -133,7 +158,18 @@ libre=0
 case "$grupo" in
   generate)
     case "$sub" in cost|list|get|wait) libre=1 ;; esac ;;
-  account|workspace|model|models|preset|presets|voice|voices|auth|project|projects|folder|folders|asset|assets|upload|soul-id|workflow|workflows|config) libre=1 ;;
+  account|workspace|model|models|preset|presets|auth|config|help|version|--help|--version) libre=1 ;;
+  project|projects|folder|folders|asset|assets) libre=1 ;;
+  gpu)
+    case "$sub" in
+      list) libre=1 ;;
+      job) case "${ARGS[2]:-}" in quote|status) libre=1 ;; esac ;;
+    esac ;;
+  # aquí hay subórdenes que gastan (crear una voz, entrenar un personaje, correr un flujo): solo consultar
+  voice|voices|soul-id|workflow|workflows)
+    case "$sub" in list|get) libre=1 ;; esac ;;
+  upload)
+    case "$sub" in create|list) libre=1 ;; esac ;;
 esac
 
 REAL="$(resolver_real)" || die "no encuentro el CLI real de Higgsfield (define HIGGSFIELD_REAL)"
@@ -146,6 +182,7 @@ pid="${HIGGSFIELD_APROBACION:-}"
 [ -n "$pid" ] || die "falta HIGGSFIELD_APROBACION=<id> para gastar créditos"
 sha="$(hash_argv "${ARGS[@]}")" || die "no se pudo calcular el sha256 de la orden"
 motivo="$(verificar "$pid" "$sha" 2>&1)" || die "${motivo:-aprobación no válida}"
+motivo="$(usar "$pid" 2>&1)" || die "${motivo:-aprobación ya usada}"
 export HIGGSFIELD_APROBACION="$pid"
 # Se lanza el argv EXACTO aprobado, sin repetir "higgsfield" como argumento.
 exec "$REAL" "${ARGS[@]}"

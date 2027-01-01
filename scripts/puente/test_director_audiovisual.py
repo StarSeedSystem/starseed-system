@@ -544,3 +544,60 @@ class Hermes1201(unittest.TestCase):
         self.assertGreaterEqual(D.HERMES_REINTENTOS, 2)
         with mock.patch.object(D.os.path, "exists", return_value=True):
             self.assertFalse(D.motor_libre("hermes:web", {"hermes": 1}))
+
+
+class NotasDeDireccion1224(unittest.TestCase):
+    """Las notas de Maggasukha llegan a cada paso, sin recortar y sin mezclar proyectos."""
+
+    def setUp(self):
+        self.d = tempfile.TemporaryDirectory()
+        self.addCleanup(self.d.cleanup)
+        self.libro = os.path.join(self.d.name, "n.jsonl")
+        p = mock.patch.object(D.PA, "LIBRO", self.libro)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def _prompt(self, paso, largo=0, nombre="Una solución para la paz :)"):
+        plan = D.PLAN_PAZ1202
+        etapa = D.etapas_del_plan(plan, 3)[0]
+        gordo = {"propuestas": [{"titulo": "Versión expresiva", "cuerpo": "x" * largo}]}
+        with mock.patch.object(D, "resultado", return_value=gordo if largo else None):
+            return D.prompt(plan, 3, nombre, etapa, paso, "")
+
+    def test_llegan_a_todos_los_pasos_por_numero_y_enteras(self):
+        D.PA.anotar("#03", "04", "decision", "Sin tronos en el Concilio. " + "z" * 400 + " FIN-A", "Maggasukha")
+        D.PA.anotar("#3 · «Una solución para la paz :)»", "04", "eleccion", "Taller B", "Maggasukha")
+        D.PA.anotar("#12 · Explicador", "01", "decision", "ES-DEL-12", "Maggasukha")
+        for nombre in ("Una solución para la paz :)", "#3"):
+            for paso in ("INV", "VAR", "CRI", "FIN", "CRI2", "FIN2", "VER"):
+                for largo in (0, 30000):
+                    t = self._prompt(paso, largo, nombre)
+                    self.assertIn("Sin tronos", t, paso)
+                    self.assertIn("FIN-A", t, paso)
+                    self.assertIn("Taller B", t, paso)
+                    self.assertNotIn("ES-DEL-12", t, paso)
+                    self.assertLessEqual(len(t), D.LIMITE_PROMPT)
+
+    def test_los_partes_automaticos_no_desplazan_una_decision(self):
+        D.PA.anotar("#03", "04", "decision", "DECISION-VIEJA", "Maggasukha")
+        for i in range(12):
+            D.PA.anotar("#03", "04", "parte", "parte %d" % i, "taller-produccion")
+        t = self._prompt("FIN2")
+        self.assertIn("DECISION-VIEJA", t)
+        self.assertIn("parte 11", t)
+        self.assertNotIn("parte 3\n", t)
+
+    def test_notas_antiguas_con_otra_clave_no_salen_vacias(self):
+        with open(self.libro, "w", encoding="utf-8") as f:
+            f.write(json.dumps({"fecha": "2026-12-06", "proyecto": "#03", "tipo": "decision", "nota": "Taller A"}) + "\n")
+        self.assertIn("2026-12-06 · #03", self._prompt("FIN"))
+        self.assertIn("Taller A", self._prompt("FIN"))
+
+    def test_el_buzon_anota_una_vez_y_con_su_proyecto(self):
+        self.assertEqual(D.anotar_del_buzon({"id": "a", "texto": "#03 04: nota: luz cálida\ny sin tronos"}), "detalle")
+        self.assertEqual(D.anotar_del_buzon({"id": "b", "texto": "nota: más ritmo", "analisis": {"casos": [12]}}), "detalle")
+        self.assertIsNone(D.anotar_del_buzon({"id": "c", "texto": "prepara el guion"}))
+        notas = D.PA.notas()
+        self.assertEqual([(x["proyecto"], x["paso"], x["texto"]) for x in notas],
+                         [("#03", "04", "luz cálida\ny sin tronos"), ("#12", "", "más ritmo")])
+        self.assertIn("luz cálida", self._prompt("FIN"))

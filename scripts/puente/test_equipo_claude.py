@@ -130,6 +130,52 @@ class Equipo1205(unittest.TestCase):
         self.assertNotIn("Blender.app", t)
         self.assertIn("NO hagas render completo", t)
 
+    def test_veredicto_firme_no_se_fia_de_la_palabra_aprobado(self):
+        ok = {"archivo": "P01.png", "aprobado": True, "nota": 8}
+        self.assertTrue(Q.veredicto_firme(ok)["aprobado"])
+        for mal in ({"aprobado": "false"}, {"aprobado": "true"}, {"nota": None}, {"nota": "9"}, {"nota": True}, {"nota": 6.9},
+                    {"nota": 80}, {"graves": ["texto deformado"]}, {"genericas": ["brillo sin fuente", "todo centrado"]}):
+            r = Q.veredicto_firme(dict(ok, **mal))
+            self.assertIs(r["aprobado"], False, mal)
+        self.assertTrue(Q.veredicto_firme(dict(ok, genericas=["brillo sin fuente"]))["aprobado"])
+        self.assertIs(Q.veredicto_firme({})["aprobado"], False)
+
+    def test_verificar_visual_ignora_veredictos_de_otro_archivo_y_lleva_la_continuidad(self):
+        with tempfile.TemporaryDirectory() as t:
+            for n in ("P02.png", "P01.png"):
+                open(os.path.join(t, n), "wb").write(b"x")
+            visto = {}
+            def llamar(agente, pedido, cwd=None, timeout=None):
+                visto.update(pedido=pedido, archivos=sorted(os.listdir(cwd)))
+                return {"ok": True, "json": {"piezas": [{"archivo": "P09.png", "aprobado": True, "nota": 9}, "ruido",
+                                                         {"archivo": "P02.png", "aprobado": True, "nota": 2}]}}
+            r = Q.verificar_visual(t, [{"archivo": "P02.png"}], llamar_fn=llamar, referencias=[os.path.join(t, "P01.png")])
+        self.assertEqual([(p["archivo"], p["aprobado"]) for p in r["piezas"]], [("P02.png", False)])
+        self.assertEqual(visto["archivos"], ["P02.png", "referencia-1.png"])
+        self.assertIn("CONTINUIDAD", visto["pedido"])
+        self.assertIn("SEÑALES DE PIEZA GENÉRICA", visto["pedido"])
+
+    def test_solo_claude_no_releva_a_motores_que_no_ven(self):
+        fuera = []
+        def otro(*a, **k):
+            fuera.append(a)
+            return {"ok": True, "texto": "aprobado"}
+        from unittest import mock
+        with mock.patch.object(Q, "llamar", lambda *a, **k: {"ok": False, "limite": True, "error": "límite"}):
+            r = Q.llamar_con_relevo("verificacion-visual", "mira", solo_claude=True,
+                                    llamar_agy_fn=otro, llamar_codex_fn=otro, llamar_flota_fn=otro)
+        self.assertFalse(r["ok"])
+        self.assertEqual(fuera, [])
+
+    def test_fotograma_de_otra_vuelta_no_se_da_por_nuevo(self):
+        with tempfile.TemporaryDirectory() as t:
+            viejo = os.path.join(t, "P07.png")
+            open(viejo, "wb").write(b"x")
+            os.utime(viejo, (1000, 1000))
+            self.assertEqual(M.fotograma(t, "P07", "P07.png"), viejo)
+            self.assertIsNone(M.fotograma(t, "P07", "P07.png", desde=2000))
+            self.assertIsNone(M.fotograma(t, "P07", "../../etc/hosts"))
+
     def test_mesa_previz_aprueba_solo_con_veredicto(self):
         with tempfile.TemporaryDirectory() as d:
             etapa = os.path.join(d, "04"); os.makedirs(os.path.join(etapa, "material", "escenas-3d"))
