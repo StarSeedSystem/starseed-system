@@ -42,7 +42,7 @@ ESTADO = os.path.join(HOME, ".starseed", "a1-autocuracion.json")
 CERROJO = os.path.join(HOME, ".starseed", "cerrojos", "a1-autocuracion.lock")
 NOMBRE_INSTANCIA = "starseed-a1"
 SERVICIOS = ("starseed-medio", "starseed-metagenesis", "starseed-puerta-datos", "starseed-freellmapi",
-             "starseed-bitnet", "starseed-genesis")
+             "starseed-bitnet", "starseed-genesis", "coturn")
 #: (NOD1224) Nodo StarSeed. Se mira si CONTESTA: un servicio que arranca y muere en bucle sale «activating», nunca
 #: «failed» (el 24-12 pasó así dos horas y cuarto, con más de 1.400 reinicios, y nadie lo vio).
 SERVICIOS_NODO = ("starseed-nodo-ejecutor", "starseed-nodo")
