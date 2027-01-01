@@ -15464,3 +15464,17 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `ENT-agentes-referencias-diseno-agentes-re-f85d28-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-f85d28-v1.json
 - `ENT-agentes-referencias-diseno-agentes-re-f86519-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-f86519-v1.json
 - `ENT-agentes-referencias-diseno-agentes-re-5a2d82-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-5a2d82-v1.json
+
+## 2027-01-01 14:13 · auto-0101-140857
+
+**Lo que se pidió.** riesgos
+
+**Resultado.** 0 de 2 integradas. 2 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 2 tareas se fueron por lo mismo — otra cosa (DR0101-3, DR0101-4). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `DR0101-3` — otra cosa: prestada al carril en la nube (sonnet)
+- `DR0101-4` — otra cosa: prestada al carril en la nube (sonnet)
