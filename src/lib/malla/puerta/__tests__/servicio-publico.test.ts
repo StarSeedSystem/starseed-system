@@ -102,6 +102,26 @@ describe("la puerta con neuronas de otras cuentas", () => {
   });
 });
 
+describe("INT1222-AC · cuándo se da por perdido el internet propio", () => {
+  const vueltas = async (duda: boolean) => {
+    let hay = true;
+    let sondas = 0;
+    parar = iniciarPuertaMalla({ transporte: solo, yo: "mi-neurona", esNativo: false, sonda: async () => (sondas++, { conInternet: hay, latenciaMs: null, duda: !hay && duda }), publico: async () => null });
+    await vi.waitFor(() => expect(estadoPuerta().conInternet && sondas === 1).toBe(true), 3000);
+    hay = false;
+    const visto: boolean[] = [];
+    for (let n = 2; n <= 4; n++) {
+      window.dispatchEvent(new Event("online")); // vuelta inmediata, sin esperar al reloj
+      await vi.waitFor(() => expect(sondas).toBe(n), 3000);
+      await new Promise((r) => setTimeout(r, 60));
+      visto.push(estadoPuerta().conInternet);
+    }
+    return visto;
+  };
+  it("dos fallos claros seguidos", async () => expect(await vueltas(false)).toEqual([true, false, false]));
+  it("si es duda, hace falta uno más", async () => expect(await vueltas(true)).toEqual([true, true, false]));
+});
+
 describe("INT1222-C · el Wi-Fi gratuito visto desde la página", () => {
   const responde = (cuerpo: unknown, ok = true) => {
     const pedidos: string[] = [];

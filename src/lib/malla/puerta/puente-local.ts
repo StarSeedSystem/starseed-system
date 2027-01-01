@@ -117,12 +117,12 @@ export async function wifiGratuito(post: PostLocal, activo: boolean): Promise<Es
 }
 
 /** PTA1110A · ¿Hay salida PROPIA? La mide Node con un TCP directo. `null` = Node no contestó. */
-export async function sondaPropiaNode(post: PostLocal, host: string, port: number): Promise<{ ok: boolean; ms: number | null } | null> {
+export async function sondaPropiaNode(post: PostLocal, host: string, port: number): Promise<{ ok: boolean; ms: number | null; /** INT1222-AC · Se acabó el plazo, pero el sistema no dice que no haya red. */ duda: boolean } | null> {
   try {
     const r = await post("sonda", JSON.stringify({ host, port }), { "content-type": "application/json" });
     if (!r.ok) return null;
-    const j = (await r.json()) as { ok?: boolean; ms?: number | null };
-    return { ok: j.ok === true, ms: typeof j.ms === "number" ? j.ms : null };
+    const j = (await r.json()) as { ok?: boolean; ms?: number | null; duda?: boolean };
+    return { ok: j.ok === true, ms: typeof j.ms === "number" ? j.ms : null, duda: j.duda === true };
   } catch {
     return null;
   }

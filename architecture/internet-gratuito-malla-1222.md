@@ -461,6 +461,7 @@ Por eso **el Wi-Fi abierto lo levantan nodos y routers**, y los teléfonos y ord
 | El límite de cada antena se mueve solo y cede ante la casa (INT1222-X, §2) | Hecho, con pruebas; medido sin la app entre la Mac y la Maggabox (§9), **sin medir con la app instalada**. Solo web |
 | «No de pago» solo vale en la red en la que se dijo (INT1222-Z, §1.3) | Hecho, con pruebas; **sin ver en un aparato**. Solo web |
 | Datos móviles: se detectan solos, medidor por horas, límite y aviso (INT1222-AA y AB, §1) | Hecho, con pruebas; **sin ver en un teléfono**. Los MB de StarSeed OS y del teléfono piden app nueva |
+| Una conexión lenta o un aparato cargado ya no se toman por «sin internet» (INT1222-AC, `red-sin-dependencias.md` §5.3) | Hecho, con pruebas; **sin ver en un aparato**. Va en la capa del servidor local: no pide app nueva |
 | Con la batería baja no se anuncia ni ofrece, y sigue usando la malla (INT1222-Y, §2) | Hecho, con pruebas; **sin ver en un aparato**. Solo web |
 | Tarjeta «Internet gratuito» en Conexiones › Internet | Hecha |
 | Portal y nodo Linux | Hecho; probado en red simulada con dos nodos y dos aparatos (`prueba-red-simulada.sh`) y, el 22-12, con la antena de la Maggabox y una tableta |

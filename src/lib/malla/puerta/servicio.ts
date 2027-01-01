@@ -153,7 +153,12 @@ export function suscribirPuerta(cb: () => void): () => void {
 export interface SondaSalida {
   conInternet: boolean;
   latenciaMs: number | null;
+  /** INT1222-AC · No contestó a tiempo, pero el sistema no dice que no haya red: puede estar llena o el aparato cargado. */
+  duda?: boolean;
 }
+/** Fallos seguidos para dar la salida por perdida, lo que corta a quien la está usando. */
+const FALLOS_SIN_SALIDA = 2;
+const FALLOS_CON_DUDA = 3;
 
 /** Comprueba la salida con una petición ligera (opaca, sin cookies) al propio Supabase del OS. */
 export async function sondearSalida(fetchCrudo: typeof fetch = fetch, ahora: () => number = () => Date.now()): Promise<SondaSalida> {
@@ -198,7 +203,7 @@ async function sondearSalidaNode(post: PostLocal, previa: SondaSalida): Promise<
   const r = await sondaPropiaNode(post, hostDeSonda(), 443);
   // Node no contestó (sin lado de Node): se conserva lo que ya se sabía en vez de inventar un corte.
   if (r === null) return previa;
-  return { conInternet: r.ok, latenciaMs: r.ms };
+  return { conInternet: r.ok, latenciaMs: r.ms, duda: r.duda };
 }
 
 async function leerEstadoFisico(conLimite: boolean): Promise<Pick<EstadoPropio, "bateria" | "cargando" | "medida">> {
@@ -630,7 +635,7 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
         if (!vivo) return;
         // PTA1110A · La salida PROPIA se mide desde Node (un TCP directo): una sonda del webview saldría por el proxy de la malla
         // en cuanto este estuviera encendido, «vería internet» y apagaría el modo (parpadeo). Con histéresis: hacen falta
-        // 2 fallos seguidos para dar la salida por perdida; un acierto basta para darla por vuelta.
+        // 2 fallos seguidos para dar la salida por perdida (3 si es duda, INT1222-AC); un acierto basta para darla por vuelta.
         // DIR1129G · En la web la sonda es una petición al Supabase del OS: no se gasta en cada vuelta (eran ~10.800 al día
         // por pestaña a la vista), solo cuando hay algo que decidir (`sonda-economica`).
         const sondaWeb = async (): Promise<SondaSalida> => {
@@ -647,7 +652,7 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
           fallosSonda = 0;
           sonda = medida;
           if (nativo) gratuito.anotarRetraso(medida.latenciaMs); // INT1222-X
-        } else if (++fallosSonda >= 2 || !sonda.conInternet) {
+        } else if (++fallosSonda >= (medida.duda ? FALLOS_CON_DUDA : FALLOS_SIN_SALIDA) || !sonda.conInternet) {
           sonda = medida;
         }
         const { medida: sistema, moviles } = nativo ? await leerConexionSistema(post) : { medida: null, moviles: null };
@@ -759,7 +764,7 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
       let relojCiclo: ReturnType<typeof setTimeout> | null = null;
       const siguiente = (): void => {
         if (!vivo) return;
-        relojCiclo = setTimeout(() => void ciclo().finally(siguiente), sonda.conInternet ? 8000 : 4000);
+        relojCiclo = setTimeout(() => void ciclo().finally(siguiente), sonda.conInternet && !(nativo && fallosSonda) ? 8000 : 4000); // INT1222-AC: con un fallo, se confirma antes
       };
       siguiente();
       bajas.push(() => relojCiclo && clearTimeout(relojCiclo));

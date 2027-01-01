@@ -328,6 +328,8 @@ Hecho en código y probado con el motor real y vías simuladas. Pendiente: dos a
 
 **Proxy del webview, automático.** `servicio.ts` lo enciende solo cuando no hay salida propia y existe una puerta y lo apaga cuando vuelve la propia. La prueba de «salida propia» ya no la hace el webview (saldría por el propio proxy y vería «internet»): la hace Node con un TCP directo (`/__starseed/puerta/sonda`, solo hosts públicos y puertos web) con histéresis (2 fallos para bajar, 1 acierto para subir). Ciclo de 4 s sin salida, 8 s con salida.
 
+**Lento no es «sin internet»** (INT1222-AC, 1-01-2027). En la Mac, cargada y con el Wi-Fi lleno (abrir una conexión costaba 0,8 s de media, hasta 2 s), la app se dio por sin internet dos veces en tres minutos, unos 20 s cada vez, y eso corta a quien esté usando su conexión. La prueba miraba un solo sitio con un plazo de 3 s. Ahora, si el servidor del OS no contesta en 1 s, se prueba también 1.1.1.1 y vale el primero; una conexión que llegó mientras el proceso estaba parado cuenta; y si a quien usa esta conexión le siguen llegando datos, hay internet. Cuando nadie contesta pero el sistema no dice que falte la red (`duda`) hacen falta 3 fallos, comprobados cada 4 s.
+
 **Rendimiento en un carril simulado de 300 kb/s** (`rendimiento-carril.test.ts`, reloj virtual, 25 ms de ida; control con prioridad como el motor). Antes = el gestor de HEAD congelado en `__tests__/fixtures/tunel-antes.ts`.
 
 | Medida | Antes (ventana 8, JSON+base64) | Nuevo JSON (par antiguo) | Nuevo binario negociado |
