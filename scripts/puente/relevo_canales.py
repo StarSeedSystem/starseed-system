@@ -167,7 +167,7 @@ def contestar(canal, u, api, chat, base=None, preguntar_fn=None, hablado=(), ult
         nombrado = presidente.agente_nombrado(texto)
         if nombrado:
             respuesta = "(%s no puede contestar mientras la Mac duerme.)\n\n%s" % (
-                presidente.NOMBRES_MOTOR.get(nombrado, nombrado), respuesta)
+                presidente.NOMBRES_MOTOR.get(nombrado, nombrado).split(" (")[0], respuesta)
     if not enviar(respuesta) and not ultimo_intento:
         return None
     SC.dejar_saliente({"tipo": "relevo", "canal": canal, "id": "relevo-%s-%s" % (canal, u["update_id"]), "update": u,

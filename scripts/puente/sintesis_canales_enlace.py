@@ -26,7 +26,9 @@ import sintesis_canales as SC
 RAIZ = os.environ.get("STARSEED_ROOT") or os.path.dirname(os.path.dirname(AQUI))
 CADA_S = 180
 PAQUETES_CADA_S = 900
-ORDEN_A1 = "sudo -u starseed -H sh -c 'cd %s && python3 scripts/puente/sintesis_canales_motor.py intercambio'"
+# La señal de que la Mac está despierta va aparte (RES0101D): el repo del A1 cambia de versión con cada cola y una
+# versión vieja de `intercambio` no la escribiría; el relevo creería que la Mac duerme.
+ORDEN_A1 = "sudo -u starseed -H sh -c 'date +{\\\"t\\\":%%s} > /home/starseed/.starseed/sintesis-canales/mac.json; cd %s && python3 scripts/puente/sintesis_canales_motor.py intercambio'"
 RE_PRIVADO = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+|(?<![\w/.=-])\+\d[\d ().-]{8,16}\d")
 REL_DISENO = "starseed_memory_root/produccion-audiovisual/sintesis"
 

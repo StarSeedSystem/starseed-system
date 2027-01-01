@@ -195,3 +195,16 @@ def test_lo_que_la_mac_ya_leyo_no_entra_dos_veces_pero_dos_si_son_dos(tmp_path):
 def test_el_hilo_que_viaja_no_lleva_correos(tmp_path):
     E.publicar(recado("general", "escribe a ana@example.com", False), raiz=tmp_path)
     assert "@example" not in json.dumps(E.hilos(raiz=tmp_path)) and E.hilos(raiz=tmp_path)["general"]
+
+
+def test_la_senal_de_la_mac_no_depende_de_la_version_del_repo_del_a1(tmp_path):
+    """La orden que la Mac corre en el A1 deja ella misma la hora, aunque `intercambio` sea una versión vieja."""
+    import json
+    import subprocess
+    import time
+    import sintesis_canales_enlace as E
+    destino = tmp_path / "mac.json"
+    orden = (E.ORDEN_A1 % tmp_path).replace("sudo -u starseed -H ", "").replace(
+        "/home/starseed/.starseed/sintesis-canales/mac.json", str(destino))
+    subprocess.run(orden, shell=True, capture_output=True)  # el motor no existe ahí: falla, y la señal queda igual
+    assert abs(json.loads(destino.read_text())["t"] - time.time()) < 30

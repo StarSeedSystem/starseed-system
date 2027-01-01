@@ -58,7 +58,7 @@ de la Mac; lo que no es de la síntesis llega al hilo con el mismo formato que `
 
 ### Relevo con la Mac dormida (RES0101D, aprobado el 01-01-2027)
 
-Principal y General los lee la Mac. `starseed-relevo-canales.service` (A1, `relevo_canales.py escuchar`) mira sin molestar cuántos
+Principal y General los lee la Mac. `starseed-relevo-canales.service` (A1, `relevo_canales.py escuchar` desde su copia `/home/starseed/relevo-canales`, que se renueva del main cada 6 h; unidad en `servicios/relevo-canales/deploy/`) mira sin molestar cuántos
 mensajes hay sin leer (`getWebhookInfo`) y solo los recoge si la Mac lleva 270 s sin hablar con el A1 y el mensaje 45 s sin lector,
 o si lleva 20 min sin leer aunque la Mac hable. Contesta con los modelos gratuitos del A1 y el último hilo que mandó la Mac. No
 ejecuta ni aprueba nada: las órdenes, los «sí» y los trabajos quedan pendientes y los atiende el director del canal al despertar.
