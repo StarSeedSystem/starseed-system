@@ -591,6 +591,8 @@ pero el estado sigue releyéndose.
   carpetas en macOS y el Firewall de Windows. La web, la PWA y el iPhone no tienen esta ventana.
 
 **La entrada a la ventana (PIN1224D, 2026-12-24).** Visto en la Maggaphone con la 0.6.1-prueba.93: la ventana dice «lo
+
+**PIN0101A (01-01-2027).** Android puede quitar «Llamadas sobre la pantalla de bloqueo» al instalar una versión encima de otra (visto al poner la .95 en la Maggaphone y la Maggaboard). La ventana recuerda que estaba concedido y, si el sistema lo retira, lo ofrece otra vez; si se omite, no insiste. La app nunca se lo concede sola.
 retomas desde los ajustes de la neurona» y allí no había ninguna entrada; la única estaba al final de Señales, con el texto
 aplastado junto al botón. Ahora `boton-repasar-permisos.tsx` es la misma tarjeta en «Ajustes de mi neurona» (lo primero) y
 en «Permisos de antenas», solo en la app. La nota de la VPN ya no dice que nunca se marca como concedida: con la app .93
