@@ -15704,3 +15704,18 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
 - `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
 - `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
+
+## 2027-01-01 14:52 · auto-0101-144033
+
+**Lo que se pidió.** riesgos
+
+**Resultado.** 0 de 3 integradas. 3 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 2 tareas se fueron por lo mismo — otra cosa (DR0101-3, RIM-diaria-arreglar-el-lector-637b19-v2). Es 67 % de la ola.
+- claude/sonnet no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `DR0101-3` — otra cosa: NO APLICA: el informe no se sostiene como tarea de código, y no encontré nada que arreglar en este repo. No cambié archivos, así que no hay 
+- `DR0101-4` — la revisión lo rechazó: NO APLICA: no encuentro ninguna tarea bloqueante de las olas 221-226, así que no hay código que cambiar
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
