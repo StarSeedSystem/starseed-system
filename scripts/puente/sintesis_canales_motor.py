@@ -64,7 +64,10 @@ def api_de(canal, espera=30):
     token, _ = credenciales(canal)
     if not token:
         raise RuntimeError("falta el bot del canal %s en esta máquina" % canal)
+    return api_con(token, espera)
 
+
+def api_con(token, espera=30):
     def api(metodo, datos, archivo=None):
         url = "https://api.telegram.org/bot%s/%s" % (token, metodo)
         if archivo:
@@ -542,6 +545,9 @@ def atender_o_pasar(canal, u, api, chat, base=None, ahora=None):
 
 def intercambio(entrada, base=None, api_de_fn=None, ahora=None):
     """La Mac llama por SSH: deja datos y botones del canal Principal, y se lleva los recados pendientes."""
+    SC.escribir_json(SC._ruta("mac.json", base), {"t": time.time()})  # RES0101D: mientras la Mac hable, el relevo no entra
+    if isinstance(entrada.get("hilos"), dict):
+        SC.escribir_json(SC._ruta("hilos.json", base), entrada["hilos"])
     for canal, datos in (entrada.get("paquetes") or {}).items():
         if canal in SC.CANALES and isinstance(datos, dict):
             SC.escribir_json(SC._ruta("paquetes/%s.json" % canal, base), datos)

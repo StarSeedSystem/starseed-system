@@ -1103,7 +1103,7 @@ y `mando/director/contactos.jsonl`. **Claude, Codex, Hermes y Antigravity leen y
 `starseed-director` (`canal_leer`, `canal_decir`).
 
 **Quién contesta (RES0101):** Principal, `director_presidente.py`; General y Diseño, `respuestas_canales.py`; Contactos,
-`director_contactos.py`. Los lanza el cartero de la Mac. Empezar el mensaje con «Claude, …», «Hermes, …», «Antigravity, …»,
+`director_contactos.py`. Los lanza el cartero de la Mac. Con la Mac dormida, el A1 contesta en Principal y General (`relevo_canales.py`, RES0101D); no ejecuta ni aprueba nada: lo deja pendiente para la Mac. Empezar el mensaje con «Claude, …», «Hermes, …», «Antigravity, …»,
 «ChatGPT, …» o con `@nombre` elige quién contesta; si ese no puede, contesta otro y dice por qué. Estado real de cada medio:
 `python3 scripts/puente/sincronizador_direccion.py medios`.
 
