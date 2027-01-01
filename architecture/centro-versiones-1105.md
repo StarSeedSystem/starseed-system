@@ -314,6 +314,14 @@ gh workflow run native-build.yml -R StarSeedSystem/starseed-system --ref main \
 (`etiqueta` no hace falta: el canal de pruebas siempre usa `canal-pruebas`. `systems` no cambia nada en
 este flujo: la matriz del canal de pruebas ya es solo `os`.)
 
+- **(ACT0101B · 01-01) El servidor local de Android va siempre en pruebas.** La .94 se lanzó a mano sin
+  `servidor_local_android=true` y su APK salió con 74 MB en vez de 175, sin servidor local: los aparatos que ya lo usan
+  pasarían a la web publicada (otro origen: sin internet no abre y la sesión se pide otra vez). Ahora `canal=pruebas` lo
+  enciende solo, y una APK sin `assets/servidor-local/` no se publica: los aparatos siguen en la prueba anterior.
+- **Solo Android:** `-f plataformas=android`. `latest-prueba.json` no cambia, el número siguiente sale del mayor de los dos
+  manifiestos y la limpieza conserva lo de la versión de escritorio (la .95 borró el `.dmg` de la .94, que solo sirve para
+  instalar de cero en una Mac; el paquete con el que se actualiza sola sigue ahí).
+
 ### 9.5 Dentro de la app
 
 **Escritorio** (`canal_actualizacion.rs::buscar`, usado por la vigilancia de 6 h, `check_update` y
