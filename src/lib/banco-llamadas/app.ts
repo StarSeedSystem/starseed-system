@@ -27,6 +27,7 @@ import type { MensajeMalla } from "@/lib/mensajeria/neuronas/bandeja";
 import type { ViaMensaje } from "@/lib/mensajeria/medios/tipos";
 import type { ResultadoArchivoNeurona } from "@/lib/mensajeria/neuronas/archivos-neurona";
 import type { Args } from "@/lib/control-remoto/niveles";
+import { esAppNativa } from "@/lib/nativa/puente";
 import type { EnlaceLocalVivo } from "@/lib/malla/registro-enlaces-locales";
 import type { EnlaceGrupo } from "@/lib/llamadas/grupo-malla";
 
@@ -206,8 +207,11 @@ export function marcoDeLaPagina(w: { top?: unknown; self?: unknown } | undefined
 /**
  * BAN1222F: toma la orden en el servidor de la Mac antes de ejecutarla; solo la página que la crea la ejecuta.
  * Un servidor sin la toma (400) deja seguir, como antes; ya-tomada o un fallo de red, no.
+ * PSP0101A: solo la toma la app. Una ventana del navegador en localhost:9002 también sondea, tiene otra identidad y no
+ * tiene la clave de este aparato: la tomaba antes que la app y contestaba «desde-sin-aparato».
  */
-export async function tomarOrden(id: string, f: typeof fetch = fetch, marco = marcoDeLaPagina()): Promise<boolean> {
+export async function tomarOrden(id: string, f: typeof fetch = fetch, marco = marcoDeLaPagina(), nativa = esAppNativa()): Promise<boolean> {
+    if (!nativa) return false;
     try {
         const r = await f("/api/banco-llamadas", {
             method: "POST",
