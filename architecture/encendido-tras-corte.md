@@ -61,3 +61,11 @@ cambiar la Mac de red parecía apagada, aunque su señal seguía llegando al A1.
 - `deploy/nodo/via-nodo.sh`: la Mac prueba la red local (2 s) y, si no contesta, va por el A1. Vale para todos los
   scripts que ya usan ese nombre, sin cambiarlos.
 - La llave del nodo en el A1 solo sirve para ese puerto interno: sin consola, sin órdenes y sin salida a otros sitios.
+
+## Reabrirse sola si se cae (VIG0101A · 2027-01-01)
+
+Abrirse al encender no bastaba: el 27-12 la app de la Maggabox desapareció a las 19:50 y nadie la reabrió hasta el 01-01.
+`deploy/nodo/vigia-app.py` ocupa el sitio de la app en el arranque automático y en el menú, y la reabre **solo si se cae**
+(señal del sistema o salida distinta de 0). «Salir del todo» la deja cerrada; al actualizarse, sigue a la copia nueva. Si
+cae 5 veces en 10 minutos, espera 10. Registro en el nodo: `~/.starseed/vigia-app.log`.
+Poner o quitar, desde la Mac: `bash deploy/nodo/instalar-vigia-app.sh <nodo> [--quitar]`. No pide administrador.
