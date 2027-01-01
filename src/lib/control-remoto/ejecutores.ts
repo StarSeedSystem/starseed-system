@@ -233,9 +233,12 @@ export async function ejecutarEnApp(
             const { conversacionDeNeurona } = await import("@/lib/mensajeria/neuronas/agrupar");
             const { llamarANeurona } = await import("@/lib/mensajeria/neuronas/llamadas-neurona");
             const conversacion = conversacionDeNeurona({ id: String(args.neurona), name: "Neurona" });
-            (await import("@/lib/banco-llamadas/a-mano")).vigiaMano.esperar("llamar", Date.now()); // ORD1114Q
-            const r = await llamarANeurona({ conversacion, tipo: args.tipo === "audio" ? "audio" : "video" } as Parameters<typeof llamarANeurona>[0]);
-            return r;
+            const marcada = (await import("@/lib/banco-llamadas/a-mano")).vigiaMano.empezar("llamar", Date.now()); // ORD1114Q
+            try {
+                return await llamarANeurona({ conversacion, tipo: args.tipo === "audio" ? "audio" : "video" } as Parameters<typeof llamarANeurona>[0]);
+            } finally {
+                marcada(Date.now());
+            }
         }
         case "contestar": {
             const e = await llamadas();
@@ -245,9 +248,19 @@ export async function ejecutarEnApp(
             if (!t) throw new Error("sin-timbre");
             if (await mediosNegados(args.camara === true)) throw new Error("falta-permiso");
             const { aceptarTimbre } = await import("@/lib/llamadas/acciones");
-            (await import("@/lib/banco-llamadas/a-mano")).vigiaMano.esperar("contestar", Date.now()); // ORD1114Q
-            await aceptarTimbre(t, { camara: args.camara === true });
             const b = args.banco as { esc: string; serie: string; n: number } | undefined;
+            // PSP0101C · con la marca del banco y la ventana oculta se contesta con medios de prueba: WebKit no abre la
+            // cámara hasta que se ve (el 01-01 la Mac contestó 70 s tarde, a una llamada ya colgada).
+            const mb = b ? await import("@/lib/llamadas/medios-banco") : null;
+            const contestada = (await import("@/lib/banco-llamadas/a-mano")).vigiaMano.empezar("contestar", Date.now()); // ORD1114Q
+            mb?.permitirMediosSinteticos(30_000);
+            try {
+                await aceptarTimbre(t, { camara: args.camara === true });
+            } finally {
+                mb?.cerrarMediosSinteticos();
+                contestada(Date.now());
+            }
+            if (!t.malla && (await llamadas()).activa?.sesionId !== t.sesionId) throw new Error("no-contestada");
             if (b) {
                 const { anotarLlamada } = await import("@/lib/llamadas/voz-datos/diagnostico");
                 anotarLlamada("banco", null, `contesta esc=${b.esc} serie=${b.serie} n=${b.n} camara=${args.camara === true ? "si" : "no"}`);

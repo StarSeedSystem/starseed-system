@@ -448,3 +448,8 @@ Formato: `prueba-control fin id=<id> ok=<true|false> motivo=<motivo>`
 - **PSP0101B (2027-01-01) · el archivo de prueba no espera un toque.** Por Bluetooth y por la red local nativa todo archivo entra como
   «pregunta», también entre neuronas propias: la primera prueba tardó 53 s en aceptarse y la segunda no se aceptó. `esPruebaPropia`
   (`archivos-malla.ts`) acepta solo `prueba-malla.bin` de una neurona cuya firma ya consta como de la cuenta. Lo demás sigue preguntando.
+- **PSP0101C (2027-01-01) · contestar a tiempo con la ventana oculta.** De la Maggaboard a la Mac la llamada salió `desde-a-mano`: la
+  orden `contestar` pedía la cámara de verdad, WebKit no la abre con la ventana oculta y tardó 70 s. La Maggaboard ya había colgado, el
+  vigía tomó la respuesta tardía por una persona y la Mac se quedó en una llamada vacía con la cámara encendida. Ahora la orden lleva la
+  marca del banco y quien contesta usa medios de prueba si su ventana está oculta; el vigía espera a que la orden termine; y nadie
+  (tampoco una persona) entra en una llamada 1 a 1 que colgaron mientras se abría la cámara: `unirseALlamada` la suelta y lo dice.
