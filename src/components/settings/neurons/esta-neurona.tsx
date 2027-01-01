@@ -154,7 +154,7 @@ export function EstaNeurona() {
     });
     if (!r.ok) {
       setFase("");
-      setMensaje(r.motivo);
+      setMensaje(textoEstadoActualizacion({ fase: "error", mensaje: r.motivo }));
       return;
     }
     if (r.valor.listaParaReiniciar) {
