@@ -47,3 +47,17 @@ enchufar y no tocar nada. El router y el módem también tienen que volver solos
 Fuentes: [setpci en el Mac mini Server 2011](https://gist.github.com/MrTheFirst/1dab701b2afcf68fec198680d0fd59b4) ·
 [Apple 120622](https://support.apple.com/120622) (portátiles con chip Apple) ·
 [Apple 125517](https://support.apple.com/en-us/125517) (sobremesa).
+
+## Entrar a un nodo desde cualquier red (RED0101A · 01-01-2027)
+
+Maggasukha: la Maggabox debe funcionar aunque la Mac esté en otra red, igual que el A1; la malla es una vía más cuando
+está disponible. Hasta hoy los scripts solo la buscaban por su nombre de red local (`starseed-nodo-1.local`): al
+cambiar la Mac de red parecía apagada, aunque su señal seguía llegando al A1.
+
+- **Antes de decir que un nodo está apagado**, mirar su última señal en la puerta de datos del A1 (`nodos_mg`).
+- `deploy/nodo/entrar-desde-cualquier-red.sh <equipo ssh> <nombre en su red> <puerto 22xx>`: el nodo abre una conexión
+  de salida hacia el A1 y la mantiene; no se abre nada en su router ni en internet. Se lanza una vez con el nodo
+  alcanzable: `… starseed-maggabox starseed-nodo-1.local 2223`. `--quitar` lo deshace.
+- `deploy/nodo/via-nodo.sh`: la Mac prueba la red local (2 s) y, si no contesta, va por el A1. Vale para todos los
+  scripts que ya usan ese nombre, sin cambiarlos.
+- La llave del nodo en el A1 solo sirve para ese puerto interno: sin consola, sin órdenes y sin salida a otros sitios.
