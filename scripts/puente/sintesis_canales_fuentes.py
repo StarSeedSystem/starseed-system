@@ -236,7 +236,7 @@ def reunir(canal, ahora, base=None, abrir=None, drive=None, raiz=RAIZ, correr=No
     if mac["edad_h"] is None or mac["edad_h"] > 12:
         faltan.append("datos de la Mac (%s)" % ("nunca llegaron" if mac["edad_h"] is None else "de hace %s h" % mac["edad_h"]))
     if mac["edad_h"] is not None and mac["edad_h"] <= 48:
-        ctx["desde_la_mac"] = {k: v for k, v in mac.items() if k != "t"}
+        ctx["desde_la_mac"] = {k: v for k, v in mac.items() if k not in ("t", "repos_nuevos")}  # los repositorios van aparte, sin modelo
     desde = (hoy - timedelta(days=30)).isoformat()
 
     if canal == "audiovisual":

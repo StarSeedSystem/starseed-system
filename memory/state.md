@@ -4783,3 +4783,13 @@ los dos Android se recargaron en plena ronda. Hay que repetirlas.
 - (24-12, rama `claude/datos-moviles-1224`) INT1222-AB, con la parte nativa de INT1222-AA (PR #81). El sistema detecta solo los datos móviles y deja de compartir. Red Mesh › «Datos móviles» enseña los MB hora a hora, el botón que abre el interruptor de Android (ninguna app puede apagarlos) y un límite al día o al mes que para de compartir o apaga el internet gratuito. El límite guardado antes (`mbDia`) sigue valiendo. Los MB de StarSeed OS y del teléfono piden la app nueva; sin ella solo se cuenta lo compartido. Sin ver en un teléfono. Contrato: `architecture/internet-gratuito-malla-1222.md` §1.
 - (1-01-2027, rama `claude/salida-dudosa-0101`) INT1222-AC. Una neurona lenta o con el Wi-Fi lleno se daba por «sin internet» y cortaba a quien usaba su conexión (visto en la Mac, dos veces de 20 s). La prueba de salida consulta un segundo sitio, cuenta la conexión que llegó durante un parón y los datos que siguen entrando, y con duda pide 3 fallos. Detalle: `architecture/red-sin-dependencias.md`, «Lento no es sin internet». El mismo día se midió otra causa que no es nuestra: el router de casa cambia de banda a la Mac cada 20 s y la deja sin red unos segundos.
 - (1-01-2027, rama `claude/cortes-wifi-0101`) INT1222-AD. Cuando una Mac se queda sin internet, la app mira si el router la estaba cambiando de banda y, si es así, avisa con los pasos para arreglarlo en el router. Se lee del registro de macOS después del corte; mirar la banda cada 20 s no lo habría visto, porque el cambio dura un segundo. Contrato: `architecture/internet-gratuito-malla-1222.md`, «Cómo se coloca cada nodo».
+
+## 2027-01-01 — Repositorios nuevos, revisados cada día (REP0101)
+**Sesión por:** Claude (pedido de Maggasukha).
+**Resumen ejecutivo:** MetaGenesis revisa cada día la lista de repositorios de Drive, analiza los nuevos y propone cómo integrarlos; la síntesis del canal Principal lo recuerda hasta que cada uno se aprueba o se descarta.
+
+### Hecho
+- `scripts/puente/repos_nuevos.py`, con la síntesis, «Te toca a ti», el medidor «Imaginación» y el canal Principal (`/repos`). Contrato: `architecture/repos-nuevos-diarios.md`.
+
+### Decisiones tomadas
+- Nada se instala ni se encarga sin aprobar ese repositorio: la aprobación automática y Jev no los deciden.

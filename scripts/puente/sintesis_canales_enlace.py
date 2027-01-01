@@ -21,6 +21,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 if AQUI not in sys.path:
     sys.path.insert(0, AQUI)
 
+import repos_nuevos
 import sintesis_canales as SC
 
 RAIZ = os.environ.get("STARSEED_ROOT") or os.path.dirname(os.path.dirname(AQUI))
@@ -99,7 +100,8 @@ def paquetes(ahora=None, raiz=RAIZ, contactos=_contactos):
                             "publicado": [h for h in pub.get("historial") or [] if str(h.get("dia")) >= (
                                 datetime.fromisoformat(fecha) - timedelta(days=1)).date().isoformat()][-6:]},
             "espera_tu_decision": [{"titulo": _corto(a.get("titulo"), 140), "por_que": _corto(a.get("por_que"), 260)}
-                                   for a in acciones if isinstance(a, dict)][:12]},
+                                   for a in acciones if isinstance(a, dict) and a.get("id") != "repos-nuevos"][:12],
+            "repos_nuevos": probar(lambda: repos_nuevos.resumen(raiz), {})},
         "audiovisual": {"t": ahora, "analisis_de_los_agentes": _flota(
             raiz, fecha, ("noticias", "referencias", "ideas", "guiones", "youtube"))},
         "contactos": {"t": ahora, **probar(contactos, {})}}

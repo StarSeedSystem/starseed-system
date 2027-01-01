@@ -1,3 +1,4 @@
+import { IDS_SIEMBRA_APROBADAS } from "../repos-aprobadas";
 import { describe, it, expect } from "vitest";
 import {
   RECOMMENDED_PACKAGE_IDS,
@@ -18,7 +19,7 @@ function catalogo(ids: readonly string[]): SeedCatalogEntry[] {
 
 describe("defaults-seed · tanda 1213 (Ola LIB1213, 63 «siempre» de la colección «programación» de Instagram)", () => {
   it("la versión está en 30, sin bajar de la 28 que trajo el arsenal audiovisual", () => {
-    expect(SEED_VERSION).toBe(31); // v31: Magnitude (REP1222A)
+    expect(SEED_VERSION).toBe(31 + IDS_SIEMBRA_APROBADAS.length); // v31: Magnitude (REP1222A)
     expect(SEED_VERSION).toBeGreaterThanOrEqual(28);
   });
 

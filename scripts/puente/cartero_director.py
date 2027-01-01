@@ -29,6 +29,7 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import contactos_canal  # noqa: E402
+import repos_nuevos  # noqa: E402
 import sintesis_canales_enlace  # noqa: E402
 import director_chat
 import director_presidente  # DIR1111G
@@ -1085,6 +1086,10 @@ def pasada(estado, raiz=None, despachador=None):
                 sintesis_canales_enlace.lanzar_si_toca()  # SIN1222: datos al motor del A1 y recados de vuelta
             except Exception as e:  # noqa: BLE001
                 print("[cartero] síntesis: %s" % type(e).__name__, flush=True)
+            try:
+                repos_nuevos.lanzar_si_toca()  # REP0101: revisión diaria de la lista y alta de lo aprobado
+            except Exception as e:  # noqa: BLE001
+                print("[cartero] repositorios: %s" % type(e).__name__, flush=True)
         registros = registros_de_la_pasada(raiz=raiz)  # DIR1212 AG3: persona 24 h siempre a la vista
         if sincronizado_local:
             sincronizador_direccion.espejar_a_telegram_direccion(registros, estado, cfg_pres)

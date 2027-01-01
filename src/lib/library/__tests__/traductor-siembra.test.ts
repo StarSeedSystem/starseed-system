@@ -1,3 +1,4 @@
+import { IDS_SIEMBRA_APROBADAS } from "../repos-aprobadas";
 import { describe, it, expect } from "vitest";
 
 import { IDS_SIEMBRA_TRADUCTOR } from "../traductor-1116";
@@ -14,7 +15,7 @@ function catalogo(ids: readonly string[]): SeedCatalogEntry[] {
 
 describe("defaults-seed · Traductor (TU31 · TRA1116-APP-F1)", () => {
   it("la versión de siembra sube a 30 (antes 29; v30 trae Freefall)", () => {
-    expect(SEED_VERSION).toBe(31); // v31: Magnitude (REP1222A)
+    expect(SEED_VERSION).toBe(31 + IDS_SIEMBRA_APROBADAS.length); // v31: Magnitude (REP1222A)
   });
 
   it("IDS_SIEMBRA_TRADUCTOR está en RECOMMENDED_PACKAGE_IDS", () => {

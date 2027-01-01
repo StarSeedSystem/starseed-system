@@ -370,6 +370,8 @@ export const reimaginacionesLibres = (p: PropuestaImaginacion, ajustes: AjustesA
 
 export type HacerDecision = "integrar" | "reimaginar" | "rechazar" | "posponer";
 export type HacerLote = Exclude<HacerDecision, "posponer">;
+/** REP0101: propuesta de la revisión diaria de repositorios (`scripts/puente/repos_nuevos.py`), también si es una versión reimaginada. */
+export const esDeReposNuevos = (p: Pick<PropuestaImaginacion, "id" | "version_de">) => `${p.id} ${p.version_de ?? ""}`.includes("repos-nuevos-");
 /**
  * Por qué no se puede tomar esta decisión sobre la propuesta, o null si se puede. Alex decide todo lo decidible;
  * la automática solo integra lo bajo/medio con utilidad ≥ umbral (con su interruptor encendido) y solo reimagina
@@ -378,6 +380,7 @@ export type HacerLote = Exclude<HacerDecision, "posponer">;
 export function vetoDecision(p: PropuestaImaginacion, hacer: HacerDecision, por: QuienDecide, ajustes: AjustesAutodesarrollo): string | null {
   if (!esDecidible(p.estado)) return `Esa propuesta está «${p.estado}»: no espera tu decisión.`;
   if (por !== "automatica") return null;
+  if (esDeReposNuevos(p)) return "Un repositorio nuevo siempre espera tu decisión: la automática no lo toca.";
   if (hacer === "integrar") {
     if (exigeVistoBueno(p.importancia)) return `Importancia ${p.importancia}: la automática nunca la integra, espera tu visto bueno.`;
     if (!ajustes.auto.aprobar) return "La aprobación automática está apagada.";
