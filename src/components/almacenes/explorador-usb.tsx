@@ -10,6 +10,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronRight, File as IconoArchivo, Folder, HardDrive, Loader2, Lock, RefreshCw, Search } from "lucide-react";
+import { SobrasUsbPanel } from "@/components/almacenes/sobras-usb";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { almacenDeCerebro, hace, type AlmacenCuenta } from "@/lib/almacenes/almacenes-cuenta";
@@ -168,6 +169,8 @@ export function ExploradorUsb() {
         ) : null}
         <Link href="/almacenes" className="text-xs text-cyan-200 underline underline-offset-2">Estado de las copias y opciones</Link>
       </header>
+
+      {ruta === "" && estado?.conocida ? <SobrasUsbPanel /> : null}
 
       <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void buscar(); }}>
         <Input value={texto} onChange={(e) => { setTexto(e.target.value); if (!e.target.value) setHallado(null); }} placeholder="Buscar por nombre en toda la USB" aria-label="Buscar por nombre en toda la USB" />

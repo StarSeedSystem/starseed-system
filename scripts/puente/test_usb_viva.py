@@ -66,6 +66,26 @@ class Avisar(unittest.TestCase):
         self.assertIsNone(U.avisar({"ultima_conexion": AHORA}, AHORA, dichos.append))
         self.assertEqual(len(dichos), 2)
 
+    def test_poco_espacio_avisa_por_debajo_del_limite_y_una_vez_por_semana(self):
+        def estado(libre):
+            return {"ultima_conexion": AHORA, "volumenes": {"viva": {"libre_gb": libre, "avisar_gb": 10}}, "sobras": {"bytes": 3 * U.GB}}
+        self.assertIsNone(U.motivo_de_aviso(estado(10), AHORA))
+        e, dichos = estado(9.4), []
+        self.assertIn("9.4 GB libres", U.avisar(e, AHORA, dichos.append))
+        self.assertIn("3.0 GB", dichos[0])
+        e["volumenes"]["viva"]["libre_gb"] = 9.1
+        e["ultima_conexion"] = AHORA + 2 * 86400
+        self.assertIsNone(U.avisar(e, AHORA + 2 * 86400, dichos.append))
+        e["ultima_conexion"] = AHORA + 8 * 86400
+        self.assertIsNotNone(U.avisar(e, AHORA + 8 * 86400, dichos.append))
+
+    def test_la_revision_avisa_una_vez_y_solo_si_hay_algo(self):
+        dichos = []
+        e = {"sobras": {"grupos": 2, "n": 5, "bytes": U.GB}}
+        self.assertIn("No se ha borrado nada", U.avisar_revision(e, dichos.append))
+        self.assertIsNone(U.avisar_revision(e, dichos.append))
+        self.assertIsNone(U.avisar_revision({"sobras": {"grupos": 0}}, dichos.append))
+
     def test_un_archivo_danado_es_lo_primero(self):
         estado = {"trabajos": {"verificar": {"danados": ["a.dmg"], "fallos_seguidos": 9}}, "ultima_conexion": AHORA}
         self.assertIn("a.dmg", U.motivo_de_aviso(estado, AHORA))
@@ -184,6 +204,20 @@ class EnDisco(unittest.TestCase):
         with mock.patch.object(U, "Drive", Falso):
             U.trabajo_drive(self.ctx)
         self.assertEqual(vistas, ["root", "p", "s"])
+        self.assertTrue(os.path.exists(os.path.join(self.viva, ".starseed", "google-drive-vistos.json")))
+
+    def test_si_drive_no_se_recorre_entero_no_queda_lista_para_la_revision(self):
+        class Falso:
+            def __init__(self, cuenta):
+                pass
+
+            def hijos(self, carpeta):
+                return [{"id": "p", "name": "P", "mimeType": U.CARPETA_DRIVE}] if carpeta == "root" else [{"id": "a", "name": "a.txt", "mimeType": "text/plain", "modifiedTime": "1"}]
+        self.ctx.cfg = dict(self.ctx.cfg, drive=[{"cuenta": "x", "ruta": "P"}])
+        self.ctx.fin = 0
+        with mock.patch.object(U, "Drive", Falso), self.assertRaisesRegex(RuntimeError, "próxima pasada"):
+            U.trabajo_drive(self.ctx)
+        self.assertFalse(os.path.exists(os.path.join(self.viva, ".starseed", "google-drive-vistos.json")))
 
     def test_drive_encuentra_carpetas_con_acentos_en_dos_piezas(self):
         self.assertTrue(U.mismo_nombre("Fundacio\u0301n", "Fundaci\u00f3n "))

@@ -262,6 +262,7 @@ interface EstadoCrudo {
 const NOMBRE_TRABAJO: Record<string, string> = {
     guias: "Guías", repos: "Repositorios de GitHub", codigo: "Código de los programas", instaladores: "Instaladores", memoria: "Memoria de MetaGenesis",
     estado: "Ajustes cifrados", base: "Base de datos cifrada", carpetas: "Carpetas de trabajo", modelos: "Modelos de IA", drive: "Google Drive", verificar: "Comprobación de archivos",
+    revision: "Revisión de lo que sobra",
 };
 
 export async function verEstado(e: Entorno = entornoReal()): Promise<EstadoUsb> {

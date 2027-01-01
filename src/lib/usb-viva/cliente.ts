@@ -11,7 +11,7 @@ import { miAccesoMetaGenesis } from "@/lib/metagenesis/accesos";
 import { comprobarConexion, type FaseConexion } from "@/lib/metagenesis/conexion";
 import { leerMotor, leerMotores, proveedorTokenDeLaSesion, sondearMotor } from "@/lib/metagenesis/motor";
 import { cabecerasConToken, hostsExtraDeEntorno, type ModoRemoto } from "@/lib/metagenesis/remoto";
-import { ENLACE_MEDIO, enlaceUsb, madreDe, type BusquedaUsb, type CarpetaUsb, type EntradaUsb, type EstadoUsb, type OrigenUsb } from "./tipos";
+import { ENLACE_MEDIO, enlaceUsb, madreDe, type BusquedaUsb, type CarpetaUsb, type DecisionSobras, type EntradaUsb, type EstadoUsb, type OrigenUsb, type SobrasUsb } from "./tipos";
 
 export type MotivoSinUsb = "sin-sesion" | "sin-acceso" | "mac-apagada" | "sin-red" | "no-existe";
 
@@ -67,12 +67,12 @@ function puerta(): Promise<Puerta> {
 /** Olvida por dónde se llegaba (al pulsar «Reintentar»). */
 export const olvidarPuerta = (): void => void (abierta = null);
 
-async function pedir(consulta: Record<string, string>, cabeceras?: HeadersInit): Promise<Response> {
+async function pedir(consulta: Record<string, string>, cabeceras?: HeadersInit, cuerpo?: unknown): Promise<Response> {
     const p = await puerta();
     const url = `${p.base}/api/mando/usb-viva?${new URLSearchParams(consulta)}`;
     const ir = async (forzar: boolean) => {
         const remoto = p.base !== "";
-        return fetchSinGuardia()(url, { cache: "no-store", headers: remoto ? cabecerasConToken(cabeceras, await p.token(forzar)) : cabeceras, credentials: remoto ? "omit" : "same-origin" });
+        return fetchSinGuardia()(url, { ...(cuerpo ? { method: "POST", body: JSON.stringify(cuerpo) } : {}), cache: "no-store", headers: remoto ? cabecerasConToken(cabeceras, await p.token(forzar)) : cabeceras, credentials: remoto ? "omit" : "same-origin" });
     };
     let r: Response;
     try {
@@ -93,6 +93,10 @@ async function pedir(consulta: Record<string, string>, cabeceras?: HeadersInit):
 export const pedirEstado = async (): Promise<EstadoUsb> => (await pedir({ accion: "estado" })).json();
 export const pedirCarpeta = async (ruta: string): Promise<CarpetaUsb> => (await pedir({ accion: "carpeta", ruta })).json();
 export const pedirBusqueda = async (q: string): Promise<BusquedaUsb> => (await pedir({ accion: "buscar", q })).json();
+
+export const pedirSobras = async (): Promise<SobrasUsb> => (await pedir({ accion: "sobras" })).json();
+/** Anota qué hacer con un grupo. Lo cumple la próxima copia, no esta llamada. */
+export const decidirSobras = async (id: string, decision: DecisionSobras): Promise<SobrasUsb> => (await pedir({}, { "Content-Type": "application/json" }, { id, decision })).json();
 
 export async function leerArchivo(ruta: string, rango?: { desde: number; hasta: number }): Promise<Blob> {
     return (await pedir({ accion: "archivo", ruta }, rango ? { Range: `bytes=${rango.desde}-${rango.hasta}` } : undefined)).blob();
