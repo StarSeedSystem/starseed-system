@@ -5,7 +5,8 @@
    "uuid": "ECAD009A-0E83-42B3-B638-C98F13B610AD",
    "nombre": "StarSeed-Viva",
    "cifrado": true,
-   "minimo_libre_gb": 5
+   "minimo_libre_gb": 5,
+   "avisar_libre_gb": 10
   },
   "kit": {
    "uuid": "A9ABA8F5-355D-320B-A3BA-335D2D35D62D",
@@ -24,7 +25,8 @@
   "drive": 24,
   "modelos": 168,
   "guias": 24,
-  "verificar": 24
+  "verificar": 24,
+  "revision": 720
  },
  "cerebro": {
   "descripcion": "Respaldo vivo de StarSeed OS, Audiomorphic, Omnifrecuencias, MetaGenesis y Google Drive en una memoria USB. Se actualiza sola al conectarse a la Mac.",
