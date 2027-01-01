@@ -35,6 +35,8 @@ LIMPIAR_GB, PARADO_GB, ENTRE_AVISOS_S = 8.0, 5.5, 6 * 3600
 LISTA_CERRADA = {"/home/%s/.npm/_cacache" % u: u for u in ("starseed", "ubuntu")}
 #: Solo se mide y se propone; borrarlo lo decide una persona.
 PROPONIBLES = {"/home/starseed/.local/share/opencode": "historial de opencode",
+               "/home/ubuntu/.local/share/opencode": "historial de opencode (ubuntu)",
+               "/var/lib/containerd": "imágenes de contenedores",
                "/home/starseed/.claude/projects": "historial de Claude", "/home/starseed/.codex": "historial de Codex",
                "/home/starseed/.hermes": "datos e historial de Hermes",
                "/var/lib/docker": "imágenes de contenedores", "/var/lib/containers": "imágenes de contenedores",
@@ -134,6 +136,12 @@ ESTADO_DISCO = os.path.join(HOME, ".starseed", "a1-disco-autocuracion.json")
 
 # ── Lógica pura ────────────────────────────────────────────────────────────────
 
+def toca_comprobar(estado: dict, ahora: float) -> bool:
+    """PURA (A1V0101). ¿Ha pasado el intervalo? Una fecha del futuro no vale: se comprueba ya (el 1-1 el estado decía
+    «15 de enero de 2027», que dejó escrito una prueba, y el disco se llenó sin que nadie lo mirara)."""
+    return not 0 <= ahora - float((estado or {}).get("ultima_comprobacion_disco") or 0) < COMPROBAR_CADA_S
+
+
 def decidir_disco(sonda_disco: dict | None, estado: dict | float, ahora: float | None = None) -> tuple[str, str]:
     """PURA. Decide qué hacer según el estado del disco.
 
@@ -153,8 +161,8 @@ def decidir_disco(sonda_disco: dict | None, estado: dict | float, ahora: float |
         return "nada", "sin SSH: no se consulta el disco"
 
     # Intervalo mínimo entre comprobaciones
-    ultima = float(estado.get("ultima_comprobacion_disco") or 0)
-    if ahora - ultima < COMPROBAR_CADA_S:
+    if not toca_comprobar(estado, ahora):
+        ultima = float(estado.get("ultima_comprobacion_disco") or 0)
         return "nada", f"comprobado hace {(ahora - ultima) // 60:.0f} min"
 
     disco_gb = float(sonda_disco.get("disco_libre_gb") or 0)
@@ -230,6 +238,12 @@ def pasada_disco(estado_autocuracion: dict, sonda_ssh: dict, ahora: float | None
     if not sonda_ssh.get("ssh"):
         return {"hecho": "nada", "motivo": "sin SSH: no se consulta el disco", "disco_libre_gb": None}
 
+    # (A1V0101) Antes se anotaba la hora en CADA pasada, también cuando no tocaba: con una pasada cada 5 min los
+    # 30 min no se cumplían nunca y no se volvía a decidir nada.
+    if not toca_comprobar(estado, ahora):
+        return {"hecho": "nada", "motivo": "disco comprobado hace poco", "disco_libre_gb": estado.get("ultimo_disco_gb"),
+                "disco_bloqueo_hasta": estado.get("disco_bloqueo_hasta")}
+
     sonda_disco = sondear_disco()
     accion, motivo = decidir_disco(sonda_disco, estado, ahora)
 
@@ -246,6 +260,16 @@ def pasada_disco(estado_autocuracion: dict, sonda_ssh: dict, ahora: float | None
     
     _guardar_estado_disco(estado)
 
+    # (A1V0101) La limpieza de la lista cerrada y el aviso con lo que propone existían, pero nadie los llamaba.
+    limpieza = None
+    if sonda_disco and sonda_disco["disco_libre_gb"] < LIMPIAR_GB:
+        import oracle_nodo as O
+
+        estado_limpieza = O._leer(ESTADO, {}) or {}
+        limpieza = pasada(O.ssh, O._avisar, estado_limpieza, ahora=ahora)
+        if limpieza["ok"]:
+            O._escribir(ESTADO, estado_limpieza)
+
     # También actualizar el estado principal de autocuración para que oracle_nodo lo vea
     if accion in ("bloquear", "desbloquear"):
         estado_autocuracion["disco_bloqueo_hasta"] = estado["disco_bloqueo_hasta"]
@@ -256,6 +280,8 @@ def pasada_disco(estado_autocuracion: dict, sonda_ssh: dict, ahora: float | None
         "disco_libre_gb": sonda_disco.get("disco_libre_gb") if sonda_disco else None,
         "disco_bloqueo_hasta": estado.get("disco_bloqueo_hasta"),
     }
+    if limpieza is not None:
+        resultado["limpieza"] = limpieza
     return resultado
 
 

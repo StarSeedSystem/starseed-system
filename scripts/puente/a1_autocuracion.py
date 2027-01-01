@@ -309,7 +309,8 @@ def _relanzar_trabajo():
 def pasada(forzar=False, ahora=None):
     ahora = time.time() if ahora is None else ahora
     estado = _leer(ESTADO, {}) or {}
-    if not forzar and ahora - float(estado.get("ultima_sonda") or 0) < SONDA_CADA_S:
+    # (A1V0101) Una `ultima_sonda` del futuro no cuenta: dejó el vigía dormido hasta el 15 de enero.
+    if not forzar and 0 <= ahora - float(estado.get("ultima_sonda") or 0) < SONDA_CADA_S:
         return {"hecho": "nada", "motivo": "sondeado hace menos de %d min" % (SONDA_CADA_S // 60)}
     import oracle_nodo as O
 
