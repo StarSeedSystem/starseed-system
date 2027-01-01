@@ -188,6 +188,23 @@ def _parecidos(texto, raiz, tope=8):
     return [t for _, t in sorted(puntos, reverse=True)[:tope]]
 
 
+def usos(repos, raiz=None):
+    """{owner/repo en minúsculas: archivos que ya lo nombran}, en una sola búsqueda: una por repositorio tardaba minutos en la Mac."""
+    salida = {}
+    if repos:
+        try:
+            r = subprocess.run(["git", "grep", "-IioF"] + [a for x in repos for a in ("-e", x)] + ["--", "src", "scripts", "native"],
+                               cwd=raiz or RAIZ, capture_output=True, text=True, timeout=180).stdout
+        except (OSError, subprocess.TimeoutExpired):
+            r = ""
+        for linea in r.splitlines():
+            archivo, _, repo = linea.partition(":")
+            vistos = salida.setdefault(repo.lower(), [])
+            if archivo not in vistos and len(vistos) < 5:
+                vistos.append(archivo)
+    return salida
+
+
 def investigar(repo, raiz=None, gh=_gh):
     """Datos reales de GitHub. {"falta": True} si no existe; None si GitHub no contestó (se repite luego)."""
     codigo, d = gh("repos/" + repo)
@@ -203,15 +220,10 @@ def investigar(repo, raiz=None, gh=_gh):
         texto = re.sub(r"[ \t]+", " ", re.sub(r"\n\s*\n+", "\n", texto)).strip()[:6000]
     lic = (d.get("license") or {}).get("spdx_id") or ""
     nombre = d["full_name"].split("/")[1]
-    try:
-        uso = subprocess.run(["git", "grep", "-lIiF", "--max-count=1", d["full_name"], "--", "src", "scripts", "native"], cwd=raiz or RAIZ,
-                             capture_output=True, text=True, timeout=60).stdout.split()[:5]
-    except (OSError, subprocess.TimeoutExpired):
-        uso = []
     return {"repo": d["full_name"], "descripcion": _frase(d.get("description"), 400), "licencia": "" if lic == "NOASSERTION" else lic,
             "estrellas": int(d.get("stargazers_count") or 0), "lenguaje": d.get("language") or "", "temas": (d.get("topics") or [])[:12],
             "archivado": bool(d.get("archived")), "movido": str(d.get("pushed_at") or "")[:10], "rama": d.get("default_branch") or "main",
-            "leeme": texto, "uso": uso, "parecidos": _parecidos("%s %s %s" % (nombre, d.get("description") or "", " ".join(d.get("topics") or [])), raiz)}
+            "leeme": texto, "parecidos": _parecidos("%s %s %s" % (nombre, d.get("description") or "", " ".join(d.get("topics") or [])), raiz)}
 
 
 # ─── El análisis ──────────────────────────────────────────────────────────────
@@ -230,7 +242,7 @@ def encargo(lote):
         "- «integracion» dice qué podrá hacer la persona, desde qué lugar de StarSeed OS y qué pasa en los aparatos donde no cabe "
         "(por ejemplo, usarlo desde otro aparato propio de la red).\n"
         "- «cuidado» nombra lo que pesa en la decisión: licencia que limita el uso comercial o que no consta, memoria gráfica, cuentas o "
-        "claves de pago, condiciones de un servicio ajeno, permisos delicados, proyecto abandonado. Vacío si no hay nada.\n"
+        "claves de pago, condiciones de un servicio ajeno, permisos delicados, proyecto abandonado. Lo que no es un problema (licencia permisiva, proyecto activo) no va aquí. Vacío si no hay nada.\n"
         "- «ya_cubierto» nombra el repositorio de «parecidos» que ya hace lo mismo, solo si de verdad lo hace. Vacío si no.\n"
         "- «exclusion» solo si el fin principal es uno de estos: %s. Una herramienta de doble uso no se excluye: se explica en «cuidado».\n"
         "- «utilidad» de 1 a 5: 5, función nueva e importante para StarSeed; 3, útil para algunas personas; 1, no aporta."
@@ -348,6 +360,9 @@ def revisar(raiz=None, casa=None, lista=None, gh=_gh, llamar=None, ahora=None):
                 x.update(estado="ya-estaba", motivo="es %s, que ya estaba" % d["repo"])
             else:
                 quedan.append({**x, "clave": clave, "datos": d})
+        uso = usos([x["datos"]["repo"] for x in quedan], raiz)
+        for x in quedan:
+            x["datos"]["uso"] = uso.get(x["datos"]["repo"].lower(), [])
         if quedan and llamar is None:
             llamar = _llamar_flota()
         for i in range(0, len(quedan), LOTE):
