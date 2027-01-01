@@ -28,6 +28,8 @@ try:
         leer_entorno_claude_token,
         detectar_no_logueado,
         avisar_no_logueado,
+        token_rechazado,
+        marcar_token_invalido,
     )
 except ImportError:
     def esta_ocupado(*a, **k):
@@ -37,6 +39,10 @@ except ImportError:
     def detectar_no_logueado(salida):
         return False
     def avisar_no_logueado(*a, **k):
+        pass
+    def token_rechazado(rc, salida):
+        return False
+    def marcar_token_invalido(*a, **k):
         pass
 
 _LINE_RE = re.compile(r"Current (?P<ventana>.+?): (?P<pct>\d+)% used · resets (?P<mes>\w+) (?P<dia>\d+) at (?P<hora>\d{1,2}(?::\d{2})?(?:am|pm)) \((?P<zona>[^)]+)\)")
@@ -195,16 +201,24 @@ def leer(
     env["PATH"] = bin_path + (":" + env.get("PATH", "") if env.get("PATH") else "")
 
     # 4. Ejecutar claude -p /usage.
-    try:
-        r = ejecutar(
+    def leer_uso(entorno_claude):
+        return ejecutar(
             ["claude", "-p", "/usage"],
             stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
             timeout=60,
             cwd=entrada_dir,
-            env=env,
+            env=entorno_claude,
         )
+
+    try:
+        r = leer_uso(env)
+        if token and token_rechazado(r.returncode, (r.stdout or "") + (getattr(r, "stderr", "") or "")):
+            # RES0101A: token guardado caducado; sin él vale la sesión de la Mac. Sin lectura no se usa Claude.
+            r = leer_uso({k: v for k, v in env.items() if k != "CLAUDE_CODE_OAUTH_TOKEN"})
+            if r.returncode == 0:
+                marcar_token_invalido(token)
     except FileNotFoundError:
         return _medidor_error(ahora_dt, "claude no encontrado")
     except subprocess.TimeoutExpired:

@@ -77,7 +77,10 @@ def guardar_estado(estado, raiz=None):
     estado["atendidos"] = estado["atendidos"][-400:]
     ruta = _ruta_estado(raiz)
     ruta.parent.mkdir(parents=True, exist_ok=True)
-    ruta.write_text(json.dumps(estado, ensure_ascii=False, indent=2), encoding="utf-8")
+    # RES0101A: de una pieza. Leído a medias, el cartero creería no haber atendido nada.
+    tmp = ruta.with_name("%s.%d.tmp" % (ruta.name, os.getpid()))
+    tmp.write_text(json.dumps(estado, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(tmp, ruta)
 
 
 # ── ACC1121 · recarga sola, como `director-nube.py` ────────────────────────────────
@@ -621,9 +624,11 @@ def _entregar_hermes(mensaje, modelo_pedido, raiz=None, estado=None):
     def resolver(pausa):
         # SES1121B: solo se descarta solo si la pausa vino de un reinicio y el turno era de lectura.
         registros = director_chat.leer(limite=200, raiz=raiz)
-        solo_lectura = motores_director.turno_perdido_solo_lectura(
-            registros, mensaje.get("id"), estado.get("hermes_ultimo_turno")
-        )
+        solo_lectura = motores_director.turno_hermes_solo_lectura(pausa.get("sesion"))
+        if solo_lectura is None:
+            solo_lectura = motores_director.turno_perdido_solo_lectura(
+                registros, mensaje.get("id"), estado.get("hermes_ultimo_turno")
+            )
         decision = motores_director.decidir_pausa(pausa, solo_lectura)
         if decision["accion"] != "descartar":
             return False
@@ -726,28 +731,23 @@ def _entregar_hermes(mensaje, modelo_pedido, raiz=None, estado=None):
 
 
 def _entregar_chatgpt(mensaje, modelo_pedido, raiz=None):
-    modelo = modelo_pedido.split("/", 1)[-1] or "gpt-5-codex"
     inicio = time.time()
-    rc, salida = motores_director.correr(
-        motores_director.orden_codex(modelo, str(RAIZ)),
-        entrada=motores_director.prompt_con_ficha(
+    texto, motivo, uso = director_presidente._llamar_chatgpt(
+        motores_director.prompt_con_ficha(
             "principal", motores_director.prompt_con_permisos(mensaje.get("texto", ""))
         ),
+        motores_director.correr,
         segundos=600,
+        modelo=modelo_pedido.split("/", 1)[-1],
     )
-    if rc != 0 and not salida.strip():
-        _fallo(
-            mensaje,
-            "chatgpt",
-            director_chat.tachar((salida or "sin salida")[:300]),
-            raiz=raiz,
-        )
+    if not texto:  # RES0101A: un error de Codex nunca se publica como respuesta
+        _fallo(mensaje, "chatgpt", motivo[:300], raiz=raiz)
         return
     _publicar_respuesta(
         mensaje,
         "chatgpt",
-        salida.strip(),
-        "codex/" + modelo,
+        texto,
+        uso["modelo"],
         {"segundos": round(time.time() - inicio, 1)},
         raiz,
     )
