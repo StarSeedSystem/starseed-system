@@ -373,6 +373,20 @@ describe("native-build.yml · canal de pruebas", () => {
     expect(paso("canal-pruebas-plan", /versionCode/)!.run).toContain("for M in latest-prueba.json latest-prueba-android.json");
   });
 
+  it("(ACT0101B) una prueba solo de Android no borra el .dmg de la versión de escritorio", () => {
+    const url = (n: string) => ({ url: `https://x/canal-pruebas/${n}` });
+    const escritorio = { version: "0.6.1-prueba.94", platforms: { "darwin-aarch64": url("StarSeed.OS_0.6.1-prueba.94_universal.app.tar.gz") } };
+    const android = { version: "0.6.1-prueba.95", apk: "https://x/canal-pruebas/StarSeed-os-0.6.1-prueba.95.apk" };
+    const nombres = [
+      "StarSeed.OS_0.6.1-prueba.94_universal.app.tar.gz",
+      "StarSeed.OS_0.6.1-prueba.94_universal.dmg",
+      "StarSeed.OS_0.6.1-prueba.93_x64-setup.exe",
+      "StarSeed-os-0.6.1-prueba.94.apk",
+      "StarSeed-os-0.6.1-prueba.95.apk",
+    ];
+    expect(sobrantes(nombres, { escritorio, android, version: "0.6.1-prueba.95" })).toEqual(["StarSeed.OS_0.6.1-prueba.93_x64-setup.exe", "StarSeed-os-0.6.1-prueba.94.apk"]);
+  });
+
   it("Android: versionCode en los dos canales, mismo keystore, APK + manifiesto en la prerelease", () => {
     const job = flujo.jobs["build-android"];
     expect(job.needs).toBe("canal-pruebas-plan");

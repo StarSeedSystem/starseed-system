@@ -315,8 +315,9 @@ este flujo: la matriz del canal de pruebas ya es solo `os`.)
   `servidor_local_android=true` y su APK salió con 74 MB en vez de 175, sin servidor local: los aparatos que ya lo usan
   pasarían a la web publicada (otro origen: sin internet no abre y la sesión se pide otra vez). Ahora `canal=pruebas` lo
   enciende solo, y una APK sin `assets/servidor-local/` no se publica: los aparatos siguen en la prueba anterior.
-- **Solo Android:** `-f plataformas=android`. `latest-prueba.json` no cambia, y el número siguiente sale del mayor de los
-  dos manifiestos.
+- **Solo Android:** `-f plataformas=android`. `latest-prueba.json` no cambia, el número siguiente sale del mayor de los dos
+  manifiestos y la limpieza conserva lo de la versión de escritorio (la .95 borró el `.dmg` de la .94, que solo sirve para
+  instalar de cero en una Mac; el paquete con el que se actualiza sola sigue ahí).
 
 ### 9.5 Dentro de la app
 

@@ -335,7 +335,10 @@ export function sobrantes(nombres, { escritorio, android, version }) {
     }
   }
   if (android?.apk) conservar.add(nombreDeUrl(android.apk));
-  return nombres.filter((n) => !conservar.has(n) && !(version && n.includes(version)));
+  // (ACT0101B) También todo lo de la versión que anuncia el escritorio: el .dmg no va en el manifiesto y una prueba solo de
+  // Android (la .95) lo borró. Los APK no cuentan: de esos solo queda el vigente.
+  const deEscritorio = (n) => Boolean(escritorio?.version) && !n.endsWith(".apk") && esDeVersion(n, escritorio.version);
+  return nombres.filter((n) => !conservar.has(n) && !deEscritorio(n) && !(version && n.includes(version)));
 }
 
 // ─────────────────────────────── CLI ───────────────────────────────
