@@ -1,8 +1,12 @@
 # -*- coding: utf-8 -*-
 """POT1223L · Pruebas de la comprobación de disco del A1 en la autocuración."""
+import json
 import os
+import shutil
 import sys
+import tempfile
 import unittest
+from unittest.mock import patch
 
 DIR = os.path.dirname(os.path.abspath(__file__))
 if DIR not in sys.path:
@@ -58,12 +62,55 @@ class DiscoPuro(unittest.TestCase):
 
 
 class DiscoIntegracion(unittest.TestCase):
-    """Pruebas de integración con la pasada de autocuración."""
+    """Pruebas de integración con la pasada de autocuración.
+
+    (A1V0101) SIEMPRE con archivos de estado propios: estas pruebas escribían en `~/.starseed/` de la máquina donde
+    corrían y dejaron el vigía del A1 dormido hasta el 15 de enero de 2027, con el disco del A1 lleno."""
+
+    def setUp(self):
+        import a1_autocuracion as A
+
+        self.dir = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.dir, True)
+        self.estado = os.path.join(self.dir, "a1.json")
+        self.estado_disco = os.path.join(self.dir, "disco.json")
+        for objeto, nombre, valor in ((A, "ESTADO", self.estado), (D, "ESTADO_DISCO", self.estado_disco),
+                                      (D, "ESTADO", os.path.join(self.dir, "limpieza.json"))):
+            p = patch.object(objeto, nombre, valor)
+            p.start()
+            self.addCleanup(p.stop)
+
+    def _pasada(self, ahora, libre_gb, forzar=False, limpieza=None):
+        import a1_autocuracion as A
+
+        with patch("a1_autocuracion.sondear", return_value={"ssh": True, "caidos": []}) as sonda, \
+             patch("a1_autocuracion._avisar"), patch("oracle_nodo._ip", return_value="1.2.3.4"), \
+             patch("a1_disco.sondear_disco", return_value={"disco_libre_gb": libre_gb}) as disco, \
+             patch("a1_disco.pasada", return_value=limpieza or {"ok": True, "limpiado": []}) as limpiar:
+            return A.pasada(forzar=forzar, ahora=ahora), sonda.call_count, disco.call_count, limpiar.call_count
+
+    def test_una_fecha_del_futuro_no_duerme_al_vigia(self):
+        for ruta, clave in ((self.estado, "ultima_sonda"), (self.estado_disco, "ultima_comprobacion_disco")):
+            with open(ruta, "w", encoding="utf-8") as f:
+                json.dump({clave: 1_800_000_000.0}, f)
+        resultado, sondas, discos, _ = self._pasada(1_798_823_700.0, 20.0)
+        self.assertEqual((sondas, discos), (1, 1))
+        self.assertTrue(resultado["ssh"])
+
+    def test_con_pasadas_cada_5_min_el_disco_se_vuelve_a_mirar_a_los_30(self):
+        t0 = 1_798_823_700.0
+        vistos = sum(self._pasada(t0 + 300 * i, 20.0)[2] for i in range(13))  # una hora
+        self.assertEqual(vistos, 3)
+
+    def test_con_poco_disco_llama_a_la_limpieza_de_la_lista_cerrada(self):
+        resultado, _, _, limpiezas = self._pasada(1_798_823_700.0, 0.0,
+                                                  limpieza={"ok": True, "limpiado": ["x"], "parado": True})
+        self.assertEqual(limpiezas, 1)
+        self.assertEqual(resultado["disco"]["limpieza"]["limpiado"], ["x"])
+        self.assertEqual(self._pasada(1_798_900_000.0, 20.0)[3], 0)
 
     def test_pasada_incluye_disco_cuando_ssh_ok(self):
         """La pasada incluye resultado de disco cuando SSH responde."""
-        from unittest.mock import MagicMock, patch
-        
         with patch("a1_autocuracion.sondear") as mock_sondear, \
              patch("a1_autocuracion.instancia_oci") as mock_oci, \
              patch("a1_autocuracion._avisar"), \
@@ -83,8 +130,6 @@ class DiscoIntegracion(unittest.TestCase):
 
     def test_fallo_disco_no_rompe_reparacion(self):
         """Un fallo al consultar el disco no rompe la reparación normal."""
-        from unittest.mock import MagicMock, patch
-        
         with patch("a1_autocuracion.sondear") as mock_sondear, \
              patch("a1_autocuracion.instancia_oci") as mock_oci, \
              patch("a1_autocuracion._avisar"), \
