@@ -159,6 +159,8 @@ export interface SondaSalida {
 /** Fallos seguidos para dar la salida por perdida, lo que corta a quien la está usando. */
 const FALLOS_SIN_SALIDA = 2;
 const FALLOS_CON_DUDA = 3;
+/** INT1222-AD · Buscar en el router la causa de un corte cuesta unos 10 s de lectura: como mucho, una vez en este tiempo. */
+const MIRAR_CORTE_CADA_MS = 30 * 60_000;
 
 /** Comprueba la salida con una petición ligera (opaca, sin cookies) al propio Supabase del OS. */
 export async function sondearSalida(fetchCrudo: typeof fetch = fetch, ahora: () => number = () => Date.now()): Promise<SondaSalida> {
@@ -379,6 +381,7 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
   let capasDetectadas: CapaPuerta[] = []; // PTA1108C
   let cacheVecinosLan: string[] = []; // PTA1108C
   let fallosSonda = 0; // PTA1110A
+  let corteMirado = -Infinity; // INT1222-AD
   let ultimaLinea = ""; // INT1222 · última línea del internet gratuito en el registro
   let usadas = 0;
   let atendidas = 0;
@@ -653,6 +656,10 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
           sonda = medida;
           if (nativo) gratuito.anotarRetraso(medida.latenciaMs); // INT1222-X
         } else if (++fallosSonda >= (medida.duda ? FALLOS_CON_DUDA : FALLOS_SIN_SALIDA) || !sonda.conInternet) {
+          if (nativo && sonda.conInternet && Date.now() - corteMirado >= MIRAR_CORTE_CADA_MS) {
+            corteMirado = Date.now();
+            void import("@/lib/malla/internet-gratuito/avisos-antenas").then((m) => m.revisarCorte(post)).catch(() => undefined);
+          }
           sonda = medida;
         }
         const { medida: sistema, moviles } = nativo ? await leerConexionSistema(post) : { medida: null, moviles: null };

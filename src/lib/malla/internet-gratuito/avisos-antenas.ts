@@ -5,10 +5,11 @@
  * lo eligió, publica la sugerencia en sus chats de grupo o de página (INT1222-I). Las reglas viven en `sugerencias-antenas.ts`.
  */
 import { postLocalPorDefecto } from "@/lib/malla/puerta/puente-local";
-import { CLAVE_SUGERENCIAS, encargoAstraura, porAvisar, sanearAjustesSugerencias, sanearAntenas, sugerirAntenas, type AjustesSugerencias, type AntenasNodo, type NodoConAntenas, type SugerenciaAntenas } from "./sugerencias-antenas";
+import { CLAVE_SUGERENCIAS, encargoAstraura, porAvisar, sanearAjustesSugerencias, sanearAntenas, sanearCortes, sugerirAntenas, type AjustesSugerencias, type AntenasNodo, type CortesRouter, type NodoConAntenas, type SugerenciaAntenas } from "./sugerencias-antenas";
 
 const PRIMERA_MS = 2 * 60_000;
 const CADA_MS = 6 * 60 * 60_000;
+const CLAVE_CORTES = "starseed.cortes-router.v1";
 
 /** `null` en el navegador y en apps sin esta lectura. */
 export async function leerAntenasDeEsteNodo(post = postLocalPorDefecto()): Promise<AntenasNodo | null> {
@@ -29,7 +30,7 @@ export async function nodosDeLaCuenta(): Promise<NodoConAntenas[]> {
     const a = sanearAntenas(n.capabilities?.antenas);
     return a ? [{ ...a, id: n.id, nombre: n.name }] : [];
   });
-  return aqui ? [{ ...aqui, id: yo, nombre: lista.find((n) => n.id === yo)?.name ?? "Este aparato", esEste: true }, ...otros] : otros;
+  return aqui ? [{ ...aqui, id: yo, nombre: lista.find((n) => n.id === yo)?.name ?? "Este aparato", esEste: true, cortes: leerCortes() }, ...otros] : otros;
 }
 
 export function leerAjustesSugerencias(): AjustesSugerencias {
@@ -71,6 +72,23 @@ export async function revisarAntenas(nodos: () => Promise<NodoConAntenas[]> = no
     for (const chat of ajustes.chats) for (const s of avisos) await sendMessage(chat, { body: textoParaChat(s), kind: "agent" });
   }
   return avisos;
+}
+
+function leerCortes(): CortesRouter | null {
+  try {
+    return sanearCortes(JSON.parse(window.localStorage.getItem(CLAVE_CORTES) ?? "null"), Date.now());
+  } catch {
+    return null;
+  }
+}
+
+/** INT1222-AD · Tras un corte: si viene del router, se guarda y se avisa ya (la revisión normal tarda horas). */
+export async function revisarCorte(post = postLocalPorDefecto()): Promise<SugerenciaAntenas[]> {
+  const r = await post("cambios-wifi", "{}");
+  const visto = r.ok ? sanearCortes({ ...(await r.json()), visto: Date.now() }, Date.now()) : null;
+  if (!visto) return [];
+  window.localStorage.setItem(CLAVE_CORTES, JSON.stringify(visto));
+  return revisarAntenas();
 }
 
 /** Con los modelos que la persona tenga puestos en Astraura, locales o de fuera, en su orden de siempre. */

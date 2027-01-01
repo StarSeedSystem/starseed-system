@@ -252,6 +252,11 @@ se gestiona solo.
   cada una (cable, antena USB, la misma antena, o nada). Son reglas, no IA: funcionan sin internet.
 - **Astraura** ayuda a aplicarlas con los modelos que la persona tenga puestos, locales o externos. Recibe las antenas y
   la pregunta; nunca el nombre de la red ni claves.
+- **Cortes que vienen del router** (INT1222-AD): muchos routers empujan al aparato de 5 a 2,4 GHz y, si él vuelve solo, no
+  para. Después de un corte, y como mucho cada media hora, la app cuenta esos cambios en el registro del sistema (acción
+  `cambios-wifi` de `puerta.cjs`). Con cinco o más en 15 minutos avisa en el momento y dice qué apagar en el router; a las
+  24 horas sin repetirse, la sugerencia se va. Mirar la banda cada rato no sirve: el cambio dura un segundo. Solo en macOS
+  con una cuenta de administrador; Windows, Linux y Android no lo miran todavía.
 - **Avisos:** un aviso por situación y solo del propio aparato, en Notificaciones. Se apaga en la tarjeta. Los chats de
   grupos y páginas no reciben nada hasta que la persona marca cuáles; se publica en su nombre y sin el nombre del nodo.
 
@@ -462,6 +467,7 @@ Por eso **el Wi-Fi abierto lo levantan nodos y routers**, y los teléfonos y ord
 | «No de pago» solo vale en la red en la que se dijo (INT1222-Z, §1.3) | Hecho, con pruebas; **sin ver en un aparato**. Solo web |
 | Datos móviles: se detectan solos, medidor por horas, límite y aviso (INT1222-AA y AB, §1) | Hecho, con pruebas; **sin ver en un teléfono**. Los MB de StarSeed OS y del teléfono piden app nueva |
 | Una conexión lenta o un aparato cargado ya no se toman por «sin internet» (INT1222-AC, `red-sin-dependencias.md` §5.3) | Hecho, con pruebas; **sin ver en un aparato**. Va en la capa del servidor local: no pide app nueva |
+| Detecta que el router corta al aparato al cambiarlo de banda y dice cómo arreglarlo (INT1222-AD, §2) | Hecho, con pruebas; la lectura del registro, probada en la Mac; **sin ver el aviso en un aparato**. Solo macOS. Va en la capa del servidor local y la web: no pide app nueva |
 | Con la batería baja no se anuncia ni ofrece, y sigue usando la malla (INT1222-Y, §2) | Hecho, con pruebas; **sin ver en un aparato**. Solo web |
 | Tarjeta «Internet gratuito» en Conexiones › Internet | Hecha |
 | Portal y nodo Linux | Hecho; probado en red simulada con dos nodos y dos aparatos (`prueba-red-simulada.sh`) y, el 22-12, con la antena de la Maggabox y una tableta |
