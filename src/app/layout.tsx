@@ -52,6 +52,7 @@ import { HostVentanasCreacion } from "@/components/creacion/host-ventanas-creaci
 import { OmniDock } from "@/components/layout/omni-dock";
 import { EntornoMontaje } from "@/components/entorno/entorno-montaje";
 import { BloqueoMontaje } from "@/components/bloqueo/bloqueo-montaje";
+import { SalvapantallasMontaje } from "@/components/salvapantallas/salvapantallas-montaje"; // SAL1224
 import { SoloFueraDeConsola, SoloFueraDeMinima, SoloFueraDePortada } from "@/components/layout/solo-fuera-de-consola";
 // Línea de carga global (2 px arriba): rutas y peticiones en vuelo, con umbral y
 // animación solo en el compositor; adaptativa a reduced-motion / saveData / poca RAM.
@@ -385,6 +386,8 @@ export default function RootLayout({
                             En móviles/gama baja (eco) NO se montan las 6 capas
                             pesadas; queda el fondo estático cristalino StarSeed. */}
                         <PerfController />
+                        {/* `data-fondo-os`: lo que el salvapantallas deja a la vista (SAL1224). Sin caja propia. */}
+                        <div data-fondo-os className="contents">
                         <SoloFueraDeConsola>
                         <PerfStaticBackdrop />
                         <LiquidGlass /></SoloFueraDeConsola>
@@ -405,6 +408,7 @@ export default function RootLayout({
                         <SoloFueraDeConsola><GlobalEnvironment /></SoloFueraDeConsola>
                         {/* Fondo del ThemePack activo (catálogo de temas), si define uno. */}
                         <SoloFueraDeConsola><DynamicThemeBackgroundHost /></SoloFueraDeConsola>
+                        </div>
                         <SystemSelectionProvider>
                           {/* Landmark objetivo del salto de accesibilidad y del
                               enfoque por cambio de ruta (RouteFocus). display:contents
@@ -436,6 +440,8 @@ export default function RootLayout({
                         <SoloFueraDeConsola><EntornoMontaje /></SoloFueraDeConsola>
                         {/* Pantalla de bloqueo de esta neurona (Ola 382): ligera; la pantalla se carga a demanda. */}
                         <BloqueoMontaje />
+                        {/* SAL1224: salvapantallas y bloqueo automático; ligero, lo que se ve se carga a demanda. */}
+                        <LimiteDeFallo seccion="global/salvapantallas" variante="invisible"><SalvapantallasMontaje /></LimiteDeFallo>
                         <SoloFueraDeConsola><PinnedWidgetOverlay /></SoloFueraDeConsola>
                         {/* Mini-reproductor global del media center (aparece al reproducir). */}
                         <SoloFueraDeConsola><MediaMiniDock /></SoloFueraDeConsola>

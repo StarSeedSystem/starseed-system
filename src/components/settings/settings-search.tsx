@@ -36,6 +36,7 @@ import {
     Sparkles,
     Cpu,
     Monitor,
+    MonitorPlay,
     User,
     Lock,
     Bot,
@@ -117,6 +118,17 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
         tab: "appearance",
         description: "Disposición general y estilo de los widgets del dashboard.",
         icon: Monitor,
+        category: "Apariencia",
+    },
+
+    {
+        id: "salvapantallas",
+        label: "Salvapantallas y bloqueo automático",
+        keywords: ["salvapantallas", "protector de pantalla", "reloj", "bloqueo automatico", "apagar pantalla", "inactividad", "screensaver"],
+        tab: "appearance",
+        anchor: "salvapantallas",
+        description: "Qué se ve cuando dejas la pantalla quieta, su reloj y cuándo se apaga.",
+        icon: MonitorPlay,
         category: "Apariencia",
     },
 

@@ -209,6 +209,7 @@ export function encolarAcotado<T>(cola: readonly T[], item: T, max = BROADCAST_C
 // custom que cada store usa para refrescar su UI en la MISMA pestaña).
 const EVENT_BY_KEY: Record<string, string[]> = {
     "starseed.desktops.v1": ["starseed:desktops"],
+    "starseed.salvapantallas.v1": ["starseed:salvapantallas-config"],
     "starseed.cursorfx.v1": ["starseed:cursorfx"],
     "starseed.temas.v1": ["starseed:temas"],
     "starseed.cursor.ajustes.v1": ["starseed:cursor-ajustes"],

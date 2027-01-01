@@ -16,7 +16,15 @@
  */
 
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { MARCO_SALVA } from "@/lib/salvapantallas/config";
+
+/** Dentro del salvapantallas (SAL1224) una app se ve sola, sin dock, orbes ni ventanas de arranque. */
+function useEnSalvapantallas(): boolean {
+    const [dentro, setDentro] = useState(false);
+    useEffect(() => setDentro(window.name === MARCO_SALVA && window.self !== window.top), []);
+    return dentro;
+}
 
 /** Rutas que son consola de trabajo, no escaparate (sin fondos, hosts ni overlays). */
 export const RUTAS_CONSOLA = ["/genesis", "/metagenesis", "/mando", "/voces"];
@@ -56,13 +64,15 @@ export function SoloFueraDeConsola({ children }: { children: ReactNode }) {
 /** Cromo que tampoco se monta en las rutas mínimas (dock, Trinity, guía, ventanas de arranque). */
 export function SoloFueraDeMinima({ children, tambienEnPortada = false }: { children: ReactNode; tambienEnPortada?: boolean }) {
     const ruta = usePathname();
-    if (esRutaMinima(ruta) || (esRutaPortada(ruta) && !tambienEnPortada)) return null;
+    const enSalva = useEnSalvapantallas();
+    if (enSalva || esRutaMinima(ruta) || (esRutaPortada(ruta) && !tambienEnPortada)) return null;
     return <>{children}</>;
 }
 
 /** Los orbes: siguen en las rutas de consola y mínimas, pero en la portada no. */
 export function SoloFueraDePortada({ children }: { children: ReactNode }) {
     const ruta = usePathname();
-    if (esRutaPortada(ruta)) return null;
+    const enSalva = useEnSalvapantallas();
+    if (enSalva || esRutaPortada(ruta)) return null;
     return <>{children}</>;
 }

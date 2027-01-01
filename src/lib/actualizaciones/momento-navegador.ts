@@ -47,6 +47,11 @@ export function marcarOcupado(id: string, tipo: Ocupacion): () => void {
   };
 }
 
+/** ¿Hay una llamada, un directo o un control en marcha? (SAL1224: el salvapantallas no salta encima.) */
+export function hayOcupacion(): boolean {
+  return ocupados.size > 0;
+}
+
 function hayMarca(selector: string): boolean {
   try {
     return typeof document !== "undefined" && !!document.querySelector(selector);

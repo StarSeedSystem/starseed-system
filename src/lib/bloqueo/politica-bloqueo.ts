@@ -22,6 +22,15 @@ export interface ConfigBloqueo {
 export const CLAVE_BLOQUEO = "starseed.bloqueo.v1";
 export const CLAVE_SESION_BLOQUEO = "starseed.bloqueo.sesion.v1";
 export const EVENTO_CONFIG_BLOQUEO = "starseed:bloqueo-config";
+/** Bloquea a mano: `window.dispatchEvent(new Event(EVENTO_BLOQUEAR))`. */
+export const EVENTO_BLOQUEAR = "starseed:bloquear";
+/** La pantalla de bloqueo acaba de aparecer o de quitarse; `estaBloqueado()` dice cuál. */
+export const EVENTO_BLOQUEADO = "starseed:bloqueado";
+export function marcarBloqueado(si: boolean): void {
+    document.documentElement.toggleAttribute("data-bloqueado", si);
+    window.dispatchEvent(new Event(EVENTO_BLOQUEADO));
+}
+export const estaBloqueado = (): boolean => document.documentElement.hasAttribute("data-bloqueado");
 export const SIN_BLOQUEO: ConfigBloqueo = { metodo: "ninguno", alAbrir: false, minutosInactividad: 0, v: 1 };
 
 function leerTodo(): Record<string, ConfigBloqueo> {

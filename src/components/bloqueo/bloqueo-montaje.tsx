@@ -9,14 +9,16 @@ import * as React from "react";
 import dynamic from "next/dynamic";
 import { AnimatePresence } from "framer-motion";
 import { deviceId } from "@/lib/sync/entity-state";
+import { leerSalva } from "@/lib/salvapantallas/almacen";
 import {
-    CLAVE_BLOQUEO, EVENTO_CONFIG_BLOQUEO, debeBloquear, leerConfigBloqueo, leerDesbloqueoSesion, marcarDesbloqueoSesion,
+    CLAVE_BLOQUEO, EVENTO_BLOQUEAR, EVENTO_CONFIG_BLOQUEO, debeBloquear, leerConfigBloqueo, leerDesbloqueoSesion, marcarBloqueado,
+    marcarDesbloqueoSesion,
     type ConfigBloqueo,
 } from "@/lib/bloqueo/politica-bloqueo";
 
 const PantallaBloqueo = dynamic(() => import("./pantalla-bloqueo").then((m) => m.PantallaBloqueo), { ssr: false });
 
-export const EVENTO_BLOQUEAR = "starseed:bloquear";
+export { EVENTO_BLOQUEAR };
 
 export function BloqueoMontaje() {
     const [cfg, setCfg] = React.useState<ConfigBloqueo | null>(null);
@@ -40,6 +42,8 @@ export function BloqueoMontaje() {
         if (c.metodo === "ninguno") return;
         const evaluar = (recienAbierta: boolean) => {
             const ahora = Date.now();
+            // Bloqueo automático apagado en el Centro de Control: con StarSeed a la vista no se bloquea por no tocar nada.
+            if (!leerSalva().tiempos.bloqueo && document.visibilityState === "visible" && ocultaDesde.current === null) actividad.current = ahora;
             if (debeBloquear({ cfg: c, desbloqueadoEn: leerDesbloqueoSesion(), ultimaActividad: actividad.current, ocultaDesde: ocultaDesde.current, ahora, recienAbierta })) {
                 marcarDesbloqueoSesion(null);
                 setBloqueado(true);
@@ -66,6 +70,9 @@ export function BloqueoMontaje() {
             window.removeEventListener(EVENTO_BLOQUEAR, aMano);
         };
     }, [version]);
+
+    const puesto = bloqueado && cfg !== null && cfg.metodo !== "ninguno";
+    React.useEffect(() => { marcarBloqueado(puesto); return () => marcarBloqueado(false); }, [puesto]);
 
     if (!cfg || cfg.metodo === "ninguno") return null;
     return (

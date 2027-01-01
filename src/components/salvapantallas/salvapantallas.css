@@ -1,0 +1,23 @@
+/*
+ * Salvapantallas (SAL1224). Mientras está puesto, todo StarSeed desaparece menos el fondo (`data-fondo-os`) y su propia
+ * capa. `visibility` se hereda y se puede volver a encender dentro, así que nada se desmonta: al volver, todo sigue igual.
+ */
+html[data-salvapantallas] body { visibility: hidden; }
+html[data-salvapantallas] body :not([data-salva-capa], [data-salva-capa] *, [data-fondo-os], [data-fondo-os] *) { visibility: hidden !important; }
+html[data-salvapantallas] [data-salva-capa],
+html[data-salvapantallas="fondo"] [data-fondo-os] { visibility: visible; }
+/* Las capas de difuminado oscuro que van sobre el fondo. */
+html[data-salvapantallas] :is([data-telon="base"], [data-telon="velo"], [data-telon="textura"]) { visibility: hidden !important; }
+html[data-salvapantallas]:not([data-salva-interactivo]), html[data-salvapantallas]:not([data-salva-interactivo]) * { cursor: none !important; }
+/* El cursor de StarSeed se sigue viendo cuando se puede tocar. */
+html[data-salva-interactivo] body [data-cursor-fx-capa], html[data-salva-interactivo] body [data-cursor-fx-capa] * { visibility: visible !important; }
+
+html[data-salvapantallas]::view-transition-old(root), html[data-salvapantallas]::view-transition-new(root) { animation-duration: 900ms; }
+html:not([data-salvapantallas])::view-transition-old(root), html:not([data-salvapantallas])::view-transition-new(root) { animation-duration: 260ms; }
+
+.salva-widgets { display: grid; gap: 2.5cqmin; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); grid-auto-rows: minmax(200px, 1fr); }
+.salva-foto { animation: salva-aparece 1.6s ease both; }
+.salva-foto-viva { animation: salva-aparece 1.6s ease both, salva-pasea var(--salva-foto-s, 14s) linear both; }
+@keyframes salva-aparece { from { opacity: 0; } }
+@keyframes salva-pasea { from { transform: scale(1.02); } to { transform: scale(1.12) translate(1.5%, -1.5%); } }
+@media (prefers-reduced-motion: reduce) { .salva-foto, .salva-foto-viva { animation: none; } }

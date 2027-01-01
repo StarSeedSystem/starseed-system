@@ -4772,3 +4772,10 @@ Reddit y Hacker News en vivo. Contrato: `architecture/herramientas-video-1224.md
 - Hecho: en la Mac, con la app .92 oculta, `dentro lectura --que permisos` contestó `ok`; `--que vpn` dijo `sin-vpn-en-la-app` (la VPN llega con la .93, sin instalador de Mac); `descarga` dijo `una-sola-puerta` porque no había otra neurona viva.
 - Fallo hallado: una ventana de Chrome con Genesis tomaba la orden antes que la app y contestaba `desde-sin-aparato`. Ahora solo la toma la app (`tomarOrden`).
 - Pendiente: Maggabox (no aparece en la red), Maggaboard y Maggaphone (`desde-sin-enlace`).
+
+## 2026-12-24 · SAL1224 · Salvapantallas y bloqueo automático (rama `claude/salvapantallas-1224`)
+
+Pedido por Maggasukha. Interruptor y tiempo del bloqueo automático en el Centro de Control, y salvapantallas con ajustes
+completos en Cuenta › Personalización: fondo limpio con reloj (de fábrica), ocho animaciones, video, fotos, widgets, apps y
+programas HTML aislados. Apagado de fábrica: nada cambia hasta encenderlo. Solo web; cambiar el tiempo general de Android
+pide versión nueva y queda para después. Contrato: `architecture/salvapantallas-1224.md`.

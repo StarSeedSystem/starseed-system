@@ -116,6 +116,7 @@ import { claveDeAjuste } from "@/lib/variaciones/claves-ajustes";
 import { activeProfileId } from "@/lib/profiles/profiles";
 import { deviceId } from "@/lib/sync/entity-state";
 // Solo se carga al abrir Cuenta: pantalla inicial (INI5) + bloqueo del dispositivo (BLQ6).
+const AjustesSalvapantallas = dynamic(() => import("@/components/salvapantallas/ajustes-salvapantallas"), { ssr: false }); // SAL1224
 const PreferenciasArranque = dynamic(() => import("@/components/inicio/preferencias-arranque").then((m) => m.PreferenciasArranque), { ssr: false });
 
 import {
@@ -590,7 +591,7 @@ function CuentaContent() {
         icon: Palette,
         title: "Personalización",
         summary: `${desktopsInfo.count} escritorio${desktopsInfo.count === 1 ? "" : "s"}${desktopsInfo.active ? ` · activo: ${desktopsInfo.active}` : ""}`,
-        keywords: "apariencia tema escritorios trinity personalizacion diseno",
+        keywords: "apariencia tema escritorios trinity personalizacion diseno salvapantallas reloj bloqueo pantalla",
         accent: "text-violet-400",
         accentBg: "bg-violet-400/10 border-violet-400/20",
       },
@@ -1084,6 +1085,14 @@ function CuentaContent() {
         </div>
         {/* Capa sobre el fondo de pantalla: opacidad y texturas (CAP1223) */}
         <CapaFondoPanel />
+        {/* SAL1224: salvapantallas, reloj y bloqueo automático (abre #salvapantallas). */}
+        <ConClave clave={claveDeAjuste("salvapantallas")}>
+          <div id="salvapantallas" className="scroll-mt-6" style={card}>
+            <h3 className="text-sm font-semibold mb-1">Salvapantallas y bloqueo automático</h3>
+            <p className="text-xs text-muted-foreground mb-3">Lo que se ve cuando dejas la pantalla quieta, y cuándo se apaga.</p>
+            <AjustesSalvapantallas />
+          </div>
+        </ConClave>
         {/* Estudio Universal de Diseño: importar / temas en carpetas / exportar (Adenda 72 C1) */}
         <div style={card}>
           <ConClave clave={claveDeAjuste("tema-apariencia")}>
