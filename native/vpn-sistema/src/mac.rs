@@ -447,6 +447,7 @@ impl Red for RedMac {
 #[cfg(test)]
 mod pruebas {
     use super::*;
+    use std::net::SocketAddr;
 
     #[test]
     fn solo_arranca_cuando_toca() {
@@ -467,6 +468,57 @@ mod pruebas {
         assert_eq!(interfaz_de_ruta("   route to: 1.1.1.1\n  interface: en7\n").as_deref(), Some("en7"));
         assert_eq!(fallo_de_osascript("186:304: execution error: User canceled. (-128)\n"), Fallo::Rechazado);
         assert_eq!(fallo_de_osascript("0:1: execution error: The command exited with a non-zero status. (12)\n").codigo(), 12);
+    }
+
+    /// Pregunta un nombre a un servidor de internet por ese canal: que conteste prueba que se sale y se vuelve.
+    fn contesta(udp: &UdpSocket, servidor: SocketAddr) -> std::io::Result<()> {
+        let mut pregunta = vec![7, 7, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0];
+        for parte in ["one", "one", "one", "one"] {
+            pregunta.push(parte.len() as u8);
+            pregunta.extend(parte.as_bytes());
+        }
+        pregunta.extend([0, 0, 1, 0, 1]);
+        let mut b = [0u8; 512];
+        for _ in 0..5 {
+            udp.send_to(&pregunta, servidor)?;
+            let t = Instant::now();
+            while t.elapsed() < Duration::from_secs(2) {
+                match udp.recv_from(&mut b) {
+                    Ok((n, de)) if n > 12 && de == servidor && b[..2] == [7, 7] => return Ok(()),
+                    _ => std::thread::sleep(Duration::from_millis(20)),
+                }
+            }
+        }
+        Err(std::io::ErrorKind::TimedOut.into())
+    }
+
+    fn sale_por(ip: &str) -> Option<String> {
+        correr("/sbin/route", &["-n", "get", "-inet", ip]).ok().and_then(|t| interfaz_de_ruta(&t))
+    }
+
+    /// El servidor de `prueba-real.mjs` está en esta misma máquina y a él se llega siempre. Con uno de fuera, lo cifrado tiene
+    /// que seguir saliendo por la red de verdad cuando todo lo demás ya va por el túnel.
+    #[test]
+    #[ignore = "cambia las rutas del equipo: hace falta administrador"]
+    fn con_todo_por_la_vpn_se_llega_al_servidor_de_fuera() {
+        let servidor: SocketAddr = "1.1.1.1:53".parse().unwrap();
+        let clave = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+        let conf = format!("[Interface]\nPrivateKey = {clave}\nAddress = 10.99.0.2/32\n\n[Peer]\nPublicKey = {clave}\nEndpoint = {servidor}\nAllowedIPs = 0.0.0.0/0\n");
+        let conf = Conf::leer(&conf).unwrap();
+        let fisica = sale_por("8.8.8.8");
+        let tun = crate::tun::Tun::abrir().unwrap();
+        let mut red = RedMac::default();
+        red.direcciones(&tun.nombre, &conf).unwrap();
+
+        let udp = motor::abrir_udp(&mut red, servidor).unwrap();
+        contesta(&udp, servidor).expect("antes de encenderla");
+        red.salir_por_ella(&tun.nombre, &conf).unwrap();
+        assert_eq!(sale_por("8.8.8.8").as_deref(), Some(tun.nombre.as_str()), "todo va por el túnel");
+        contesta(&udp, servidor).expect("con todo por la VPN");
+
+        red.deshacer();
+        drop(tun);
+        assert_eq!(sale_por("8.8.8.8"), fisica);
     }
 
     #[test]

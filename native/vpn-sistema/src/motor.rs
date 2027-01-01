@@ -41,7 +41,7 @@ fn ahora_ms() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
 }
 
-fn abrir_udp(red: &mut dyn Red, destino: SocketAddr) -> Result<UdpSocket, String> {
+pub(crate) fn abrir_udp(red: &mut dyn Red, destino: SocketAddr) -> Result<UdpSocket, String> {
     let udp = UdpSocket::bind(if destino.is_ipv4() { "0.0.0.0:0" } else { "[::]:0" }).map_err(|e| format!("No se pudo abrir la red: {e}"))?;
     udp.set_nonblocking(true).map_err(|e| e.to_string())?;
     let tam: libc::c_int = 4 << 20;
