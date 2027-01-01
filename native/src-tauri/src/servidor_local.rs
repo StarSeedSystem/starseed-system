@@ -371,10 +371,17 @@ fn arrancar(app: AppHandle) {
             Ok(puerto) => {
                 // (BAP1127G) Humo HTTP solo a la capa PENDIENTE, antes de promoverla.
                 if eleccion.a_prueba() {
-                    if let Some(motivo) = crate::servidor_capas::humo(&eleccion, puerto) {
+                    if let Some(mut tropiezo) = crate::servidor_capas::humo(&eleccion, puerto) {
+                        if interno().apagando.load(Ordering::SeqCst) {
+                            return; // (CAP0101A) se cierra la app a media prueba: no dice nada de la capa
+                        }
+                        if let Some(codigo) = proceso_termino() {
+                            // (CAP0101A) No contestó porque se cayó: eso sí es culpa de la capa.
+                            tropiezo = c::Tropiezo::Mala(format!("se cerró al pedir la primera página ({codigo})"));
+                        }
                         detener_proceso();
-                        crate::servidor_capas::tras_fallo(&eleccion, &motivo);
-                        escribir_registro(registro.as_ref(), &format!("[servidor-local] la capa nueva no pasó el humo ({motivo}): se vuelve a la anterior"));
+                        crate::servidor_capas::tras_tropiezo(&eleccion, &tropiezo);
+                        escribir_registro(registro.as_ref(), &format!("[servidor-local] la capa nueva no pasó el humo ({tropiezo:?}): se vuelve a la anterior"));
                         recargar = true;
                         continue;
                     }
@@ -456,8 +463,10 @@ fn arrancar(app: AppHandle) {
                 let motivo = fallo.motivo;
                 escribir_registro(registro.as_ref(), &format!("[servidor-local] no arrancó: {motivo}"));
                 if fallo.de_la_capa && eleccion.a_prueba() {
-                    // (CAP1107A) La capa nueva no pasó la salud: mala, y se relanza ya con la anterior.
-                    crate::servidor_capas::tras_fallo(&eleccion, &motivo);
+                    // (CAP1107A) La capa nueva no pasó la salud: se relanza ya con la anterior. Mala si se cerró al
+                    // arrancar; si solo no contestó a tiempo, se aplaza (CAP0101A).
+                    let tropiezo = if fallo.por_tiempo { c::Tropiezo::Lenta(motivo) } else { c::Tropiezo::Mala(motivo) };
+                    crate::servidor_capas::tras_tropiezo(&eleccion, &tropiezo);
                     recargar = true;
                     continue;
                 }
@@ -493,10 +502,12 @@ fn arrancar(app: AppHandle) {
 struct Fallo {
     motivo: String,
     de_la_capa: bool,
+    /// (CAP0101A) Se agotó la espera: no contestó, pero tampoco se cerró.
+    por_tiempo: bool,
 }
 
 fn fallo_entorno(motivo: String) -> Fallo {
-    Fallo { motivo, de_la_capa: false }
+    Fallo { motivo, de_la_capa: false, por_tiempo: false }
 }
 
 /// Elige puerto, lanza el Node y espera (hasta `espera_ms`) a que conteste con su firma. Devuelve el puerto.
@@ -577,7 +588,7 @@ fn lanzar_y_esperar(
             return Err(fallo_entorno("La app se está cerrando.".into()));
         }
         if let Some(codigo) = proceso_termino() {
-            return Err(Fallo { motivo: format!("El servidor local se cerró al arrancar ({codigo})."), de_la_capa: true });
+            return Err(Fallo { motivo: format!("El servidor local se cerró al arrancar ({codigo})."), de_la_capa: true, por_tiempo: false });
         }
         match sondear_salud(puerto, &firma) {
             Some(l::Salud::Lista) => return Ok(puerto),
@@ -590,7 +601,7 @@ fn lanzar_y_esperar(
         }
         if Instant::now() >= tope {
             detener_proceso();
-            return Err(Fallo { motivo: format!("El servidor local no respondió en {} s.", espera_ms / 1000), de_la_capa: true });
+            return Err(Fallo { motivo: format!("El servidor local no respondió en {} s.", espera_ms / 1000), de_la_capa: true, por_tiempo: true });
         }
         std::thread::sleep(Duration::from_millis(l::PASO_SONDEO_MS));
     }
@@ -739,23 +750,43 @@ fn codigo_http(respuesta: &str) -> Option<u32> {
     linea.split_whitespace().nth(1)?.parse().ok()
 }
 
-/// (BAP1127G) Dos GET al Node local (10 s cada uno, con el pase como cookie): el cuerpo de `/version.json`
-/// y el estado exacto de `/`. None si no se pudo leer.
+/// (BAP1127G) Dos GET al Node local (con el pase como cookie): el cuerpo de `/version.json` y el estado exacto de
+/// `/`. None si no se pudo leer. (CAP0101A) La primera página se pide hasta que conteste, `ESPERA_HUMO_MS` como mucho:
+/// en frío tarda, y más con el equipo cargado. Una respuesta mala (500…) vale a la primera: no se repite.
 pub fn humo_http(puerto: u16) -> (Option<String>, Option<u16>) {
+    let seguir = || !interno().apagando.load(Ordering::SeqCst) && proceso_termino().is_none();
+    pedir_humo(puerto, &interno().pase, Duration::from_millis(c::ESPERA_HUMO_MS), Duration::from_secs(20), seguir)
+}
+
+/// (CAP0101A) Lo de `humo_http` con sus tiempos a la vista: `tope` en total, `lectura` por intento, y se deja de
+/// insistir en cuanto `seguir` dice que no (la app se cierra o el Node ya no está).
+fn pedir_humo(puerto: u16, pase: &str, tope: Duration, lectura: Duration, seguir: impl Fn() -> bool) -> (Option<String>, Option<u16>) {
+    let fin = Instant::now() + tope;
     let leer = |ruta: &str| -> Option<(u16, String)> {
         let dir = std::net::SocketAddr::from(([127, 0, 0, 1], puerto));
-        let mut s = TcpStream::connect_timeout(&dir, Duration::from_secs(10)).ok()?;
-        let _ = s.set_read_timeout(Some(Duration::from_secs(10)));
-        let _ = s.set_write_timeout(Some(Duration::from_secs(10)));
-        s.write_all(peticion_pagina(puerto, ruta, &interno().pase).as_bytes()).ok()?;
+        let queda = fin.saturating_duration_since(Instant::now()).clamp(Duration::from_millis(200), lectura);
+        let mut s = TcpStream::connect_timeout(&dir, queda).ok()?;
+        let _ = s.set_read_timeout(Some(queda));
+        let _ = s.set_write_timeout(Some(queda));
+        s.write_all(peticion_pagina(puerto, ruta, pase).as_bytes()).ok()?;
         let mut crudo = Vec::new();
         let _ = s.take(256 * 1024).read_to_end(&mut crudo);
         let t = String::from_utf8_lossy(&crudo).into_owned();
         let codigo = codigo_http(&t)? as u16;
         Some((codigo, t.split_once("\r\n\r\n").map(|x| x.1.to_string()).unwrap_or_default()))
     };
-    let version = leer("/version.json").filter(|(c, _)| *c == 200).map(|x| x.1);
-    (version, leer("/").map(|x| x.0))
+    let insistir = |ruta: &str| loop {
+        if let Some(x) = leer(ruta) {
+            return Some(x);
+        }
+        if Instant::now() >= fin || !seguir() {
+            return None;
+        }
+        std::thread::sleep(Duration::from_millis(250));
+    };
+    let pagina = insistir("/").map(|x| x.0);
+    let version = insistir("/version.json").filter(|(c, _)| *c == 200).map(|x| x.1);
+    (version, pagina)
 }
 
 /// (CAP1125A) Una pasada: pide la página y dice si responde con un estado menor que 500.
@@ -886,5 +917,60 @@ fn abrir_registro(app: &AppHandle) -> Option<File> {
 fn escribir_registro(registro: Option<&File>, linea: &str) {
     if let Some(mut f) = registro {
         let _ = writeln!(f, "{} {linea}", ahora_ms());
+    }
+}
+
+#[cfg(test)]
+mod humo_lento {
+    use super::*;
+    use std::sync::atomic::AtomicUsize;
+    use std::sync::Arc;
+
+    /// Servidor de mentira: calla en las primeras `mudas` conexiones y luego contesta `estado`. Cuenta las conexiones.
+    fn servidor(mudas: usize, estado: &'static str) -> (u16, Arc<AtomicUsize>) {
+        let l = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let puerto = l.local_addr().unwrap().port();
+        let vistas = Arc::new(AtomicUsize::new(0));
+        let v = vistas.clone();
+        std::thread::spawn(move || {
+            let mut calladas = Vec::new();
+            for s in l.incoming() {
+                let Ok(mut s) = s else { return };
+                if v.fetch_add(1, Ordering::SeqCst) < mudas {
+                    calladas.push(s); // abierta y sin contestar, como un Node que aún compila la página
+                    continue;
+                }
+                let mut b = [0u8; 2048];
+                let _ = s.read(&mut b);
+                let _ = s.write_all(format!("HTTP/1.1 {estado}\r\nConnection: close\r\n\r\n{{\"sha\":\"abc1234\"}}").as_bytes());
+            }
+        });
+        (puerto, vistas)
+    }
+
+    #[test]
+    fn insiste_hasta_que_la_primera_pagina_contesta() {
+        let (p, _) = servidor(2, "200 OK");
+        let (version, pagina) = pedir_humo(p, "x", Duration::from_secs(20), Duration::from_millis(300), || true);
+        assert_eq!(pagina, Some(200));
+        assert!(version.unwrap().contains("abc1234"));
+    }
+
+    #[test]
+    fn una_respuesta_mala_vale_a_la_primera() {
+        let (p, vistas) = servidor(0, "500 Internal Server Error");
+        let (version, pagina) = pedir_humo(p, "x", Duration::from_secs(20), Duration::from_secs(5), || true);
+        assert_eq!((version, pagina), (None, Some(500)));
+        assert_eq!(vistas.load(Ordering::SeqCst), 2, "una petición por ruta");
+    }
+
+    #[test]
+    fn no_insiste_si_el_servidor_ya_no_esta_ni_pasado_el_tope() {
+        let (p, vistas) = servidor(usize::MAX, "200 OK");
+        assert_eq!(pedir_humo(p, "x", Duration::from_secs(20), Duration::from_millis(200), || false), (None, None));
+        assert_eq!(vistas.load(Ordering::SeqCst), 2);
+        let desde = Instant::now();
+        assert_eq!(pedir_humo(p, "x", Duration::from_millis(600), Duration::from_millis(200), || true), (None, None));
+        assert!(desde.elapsed() < Duration::from_secs(10));
     }
 }
