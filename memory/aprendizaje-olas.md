@@ -15258,3 +15258,19 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
 - `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
 - `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
+
+## 2027-01-01 11:30 · auto-0101-110221
+
+**Lo que se pidió.** adn:astraura
+
+**Resultado.** 0 de 4 integradas. 4 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 3 tareas se fueron por lo mismo — otra cosa (IRD01012, IRD01013, IRD01011). Es 75 % de la ola.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 3 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `IRD01012` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2027-01-01-2.json
+- `IRD01013` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2027-01-01-3.json
+- `REAPLICAR-20261220-183708` — pruebas en rojo: supervisión 01-01: la prueba en cuarentena (avisos-sesion-con-guia.test.ts.main) es idéntica a la de main, que ya pasa (vitest 3/3 verde); n
+- `IRD01011` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2027-01-01-1.json
