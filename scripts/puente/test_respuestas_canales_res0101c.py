@@ -84,6 +84,9 @@ class TestAntigravity(unittest.TestCase):
                     self.assertEqual(SD.sincronizar_antigravity_canal_secundario(canal, estado, **kw), 1)
                 self.assertEqual(pub.call_args[0][:2], (canal, "¿qué falta?"))
 
+    def test_una_prueba_nuestra_no_entra_como_mensaje_de_la_persona(self):
+        self.assertTrue(SD.es_eco_interno("[prueba de sincronía] Este es el chat del canal"))
+
     def test_encuentra_el_chat_creado_con_agy(self):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {"HOME": tmp}):
             (Path(tmp) / ".gemini/antigravity-cli/brain/c2").mkdir(parents=True)

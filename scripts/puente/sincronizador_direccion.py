@@ -95,6 +95,7 @@ _PREFIJOS_ECO_INTERNO = (
     "nota: esta es una sesión nueva de hermes",
     "nota: esta es una sesion nueva de hermes",
     "modo headless sin permisos interactivos",
+    "[prueba de sincronía]",  # RES0101C: prueba de la dirección, no un mensaje de Maggasukha
     "responde solo ok y confirma capacidad activa",
     "confirma solo con ok que quedas registrada como sesión dedicada",
     "[context compaction",
