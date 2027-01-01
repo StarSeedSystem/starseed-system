@@ -863,7 +863,7 @@ export function VentanaControl(props: PropsVentanaControl) {
     const chip = (
         <span
             data-testid="ventana-control-chip"
-            className={`${!minimizada && cabecera === "minima" ? "sr-only" : "inline-flex"} ${holgada ? "min-w-[6.5rem]" : "min-w-0"} items-center justify-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ${
+            className={`${!minimizada && cabecera === "minima" ? "sr-only" : "inline-flex"} ${holgada ? "min-w-[6.5rem]" : "min-w-0"} items-center justify-center gap-1 whitespace-nowrap flex-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ${
                 estado === "en-vivo" ? "bg-emerald-500/20 text-emerald-300" : estado === "cerrada" ? "bg-white/10 text-white/60" : "bg-amber-400/20 text-amber-200"
             }`}
         >

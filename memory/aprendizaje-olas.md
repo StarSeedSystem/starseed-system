@@ -10252,3 +10252,5009 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
 - `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
 - `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
+
+## 2026-12-24 14:59 · 311-puente-verificable
+
+**Lo que se pidió.** pendiente de verificar
+
+**Resultado.** 61 de 152 integradas. 91 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 78 tareas se fueron por lo mismo — otra cosa (SIN12235, SIN12231, SIN12234, IDE1217P, CTL1220A, IRD12201). Es 51 % de la ola.
+- 7 tareas se fueron por lo mismo — la revisión lo rechazó (ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1, REAPLICAR-20261220-183708, MNU1217Qs, MNU1217Q, GUI1217A, PRM1221B). Es 5 % de la ola.
+- 5 tareas se fueron por lo mismo — los tipos no compilan (CAL1218J-d2, PRY1218B, FAJ1221D, FDE1221B, FPR1221A). Es 3 % de la ola.
+- explabs/gpt-6-luna no integró ninguna de sus 11 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 6 tareas.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 6 tareas.
+- cloudroom:acp-opencode/opencode/mimo-v2.6-flash-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/nemotron-3.5-lightning-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/hy4-flash-free no integró ninguna de sus 3 tareas.
+- groq/qwen/qwen3.8-27b no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/big-pickle no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/iceman-free no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `SIN12235` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-ideas.json
+- `SIN12231` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-contactos.json (ya estaba)
+- `SIN12234` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-actividad.json
+- `IDE1217P` — otra cosa: sustituida por BLQ1220P (f773ecc4b6, en main): el plan como documento; ola 1220-reparar-bloqueadas
+- `CTL1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `MNU1217Qs` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `IRD12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-1.json · cloudroom-suenos
+- `IRD12202` — otra cosa: 4 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-2.json · cloudroom-suenos
+- `IRD12203` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-3.json (ya estaba)
+- `SA122010` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220100` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--ux-accesibilidad-diseno.md
+- `SA1220101` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220102` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--seguridad-privacidad.md
+- `SA1220103` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--pruebas-fiabilidad.md (ya estaba)
+- `SA1220104` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--coherencia-triada.md · cloudroom-suenos
+- `SA1220105` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122011` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--seguridad-privacidad.md
+- `SA122012` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--pruebas-fiabilidad.md
+- `SA122013` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--coherencia-triada.md
+- `SA122014` — otra cosa: 0 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--funcional-caracteristicas.md
+- `SA122015` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--arquitectura-deuda.md · cloudroom-suenos
+- `SA122016` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--ux-accesibilidad-diseno.md
+- `SA122018` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--seguridad-privacidad.md
+- `SA122021` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122025` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/laboratorio--seguridad-privacidad.md
+- `SA122031` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--rendimiento-consumo.md · cloudroom-suenos
+- `SA122032` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--seguridad-privacidad.md
+- `SA122038` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--rendimiento-consumo.md · cloudroom-suenos
+- `SA122039` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--seguridad-privacidad.md
+- `SA12204` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/rito--seguridad-privacidad.md
+- `SA122040` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122046` — otra cosa: 2 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--seguridad-privacidad.md
+- `SA122047` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122048` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--coherencia-triada.md · cloudroom-suenos
+- `SA122049` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122050` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--arquitectura-deuda.md · cloudroom-suenos
+- `SA122051` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--ux-accesibilidad-diseno.md · cloudroom-suenos
+- `SA122052` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--rendimiento-consumo.md · cloudroom-suenos
+- `SA122053` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--seguridad-privacidad.md
+- `SA122054` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122055` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--coherencia-triada.md · cloudroom-suenos
+- `SA122056` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--funcional-caracteristicas.md
+- `SA122057` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--arquitectura-deuda.md
+- `SA122058` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--ux-accesibilidad-diseno.md
+- `SA122059` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--rendimiento-consumo.md
+- `SA122060` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--seguridad-privacidad.md
+- `SA122061` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--pruebas-fiabilidad.md
+- `SA122062` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--coherencia-triada.md
+- `SA122063` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--funcional-caracteristicas.md · cloudroom-suenos
+- `SIN12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-contactos.json · cloudroom-suenos
+- `SIN12202` — otra cosa: 5 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-noticias.json · cloudroom-suenos
+- `SIN12203` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-referencias.json
+- `SIN12204` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-actividad.json
+- `SIN12205` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-ideas.json
+- `SIN12206` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-guiones.json
+- `SIN12207` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-youtube.json
+- `MNU1217I` — otra cosa: continúa como MNU1217Ib desde la rama nube-ola/50697992412/ola/MNU1217I (traer_nube)
+- `CDA1217F` — otra cosa: sustituida por FF1221 (control directo Freefall completo del carril Claude, PR #5, en main dec8be0148)
+- `LIB1217B` — otra cosa: sustituida por FF1221 (control directo Freefall completo del carril Claude, PR #5, en main dec8be0148)
+- `MNU1217P` — otra cosa: hecha a mano en la Mac (22-12): los tres archivos viven en una carpeta que git ignora, por eso ningún clon podía hacerla y no hay commit
+- `MNU1217Q` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/MNU1217Q conservada
+- `PRY1218E` — no escribió nada: revisor: dividida en PRY1218E-d1, PRY1218E-d2, PRY1218E-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `PRY1218F` — otra cosa: continúa como PRY1218Fb desde la rama nube-ola/50605718306/ola/PRY1218F (traer_nube)
+- `CHT1206Ab` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `CAL1218J-d2` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/CAL1218J-d2 conservada)
+- `SAL1219C` — otra cosa: sustituida por BLQ1220J (en main, 2af6dac1a9); ola 1220-reparar-bloqueadas
+- `PRY1218B` — los tipos no compilan: 2 errores tsc (rama ola/PRY1218B conservada)
+- `A88D91C8A` — otra cosa: revisor: la publicación 4d848d307 ya salió: no queda nada que desbloquear
+- `CAL1218D` — otra cosa: revisor: dividida en CAL1218D-d1, CAL1218D-d2, CAL1218D-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CAL1218J` — otra cosa: revisor: dividida en CAL1218J-d1, CAL1218J-d2, CAL1218J-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CDA1217D` — otra cosa: continúa como CDA1217Dc desde la rama nube/50441063980 (traer_nube)
+- `GUI1217A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/GUI1217A conservada
+- `GUI1218B` — otra cosa: revisor: dividida en GUI1218B-d1, GUI1218B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `REAPLICAR-20261206-001153-d1b` — otra cosa: su parche ya está en main (fdf297380f), comprobado por la sesión que la abrió
+- `REAPLICAR-20261220-172218` — otra cosa: NO APLICA: con una comprobación pendiente.** No cambié ningún archivo. No pude ejecutar el reaplicador seguro: la orden pide un permiso que 
+- `LAB1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `PRM1221A` — otra cosa: integrada a mano en main (747c86167b), publicada en f7f50e620a
+- `PRM1221B` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/PRM1221B conservada
+- `FAJ1221D` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/FAJ1221D conservada)
+- `FDE1221B` — los tipos no compilan: 4 errores tsc (rama ola/FDE1221B conservada)
+- `FPR1221A` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/FPR1221A conservada)
+- `FRE1221A` — otra cosa: continúa como FRE1221Ab desde la rama nube-ola/50794210823/ola/FRE1221A (traer_nube)
+- `FTA1221A` — otra cosa: continúa como FTA1221Ab desde la rama nube-ola/50794210823/ola/FTA1221A (traer_nube)
+- `FTI1221A` — otra cosa: continúa como FTI1221Ab desde la rama nube-ola/50794210823/ola/FTI1221A (traer_nube)
+- `FDI1221A` — otra cosa: revisor: dividida en FDI1221A-d1, FDI1221A-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FTA1221B` — otra cosa: revisor: dividida en FTA1221B-d1, FTA1221B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
+- `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
+
+## 2026-12-24 19:00 · auto-1224-182909
+
+**Lo que se pidió.** Arreglar el lector
+
+**Resultado.** 1 de 2 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-24 19:51 · auto-1224-194423
+
+**Lo que se pidió.** menú Trinity
+
+**Resultado.** 0 de 2 integradas. 2 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 2 tareas se fueron por lo mismo — otra cosa (MNU1217Qs, CDA1217F). Es 100 % de la ola.
+
+**Lo que quedó fuera, una por una:**
+- `MNU1217Qs` — otra cosa: repositorio o rama ajenos: worktree conservado
+- `CDA1217F` — otra cosa: el carril en la nube no dio sesión: vuelve al enjambre
+
+## 2026-12-24 21:56 · auto-1224-195223
+
+**Lo que se pidió.** menú Trinity
+
+**Resultado.** 0 de 5 integradas. 5 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 4 tareas se fueron por lo mismo — otra cosa (MNU1217Qs, ENT-agentes-referencias-diseno-agentes-re-1ba9a9-v1, ENT-agentes-referencias-diseno-agentes-re-83fd16-v1, RIM-diaria-arreglar-el-lector-637b19-v2). Es 80 % de la ola.
+- freellmapi/auto no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `MNU1217Qs` — otra cosa: repositorio o rama ajenos: worktree conservado
+- `ENT-agentes-referencias-diseno-agentes-re-1ba9a9-v1` — otra cosa: 1 hallazgos · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-1ba9a9-v1.json · clo
+- `CDA1217F` — pruebas en rojo: vitest falla (rama conservada)
+- `ENT-agentes-referencias-diseno-agentes-re-83fd16-v1` — otra cosa: 1 hallazgos · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-83fd16-v1.json · clo
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-24 22:02 · 311-puente-verificable
+
+**Lo que se pidió.** pendiente de verificar
+
+**Resultado.** 61 de 152 integradas. 91 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 77 tareas se fueron por lo mismo — otra cosa (SIN12235, SIN12231, SIN12234, IDE1217P, CTL1220A, IRD12201). Es 51 % de la ola.
+- 8 tareas se fueron por lo mismo — la revisión lo rechazó (ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1, REAPLICAR-20261220-183708, MNU1217Qs, CDA1217F, MNU1217Q, GUI1217A). Es 5 % de la ola.
+- 5 tareas se fueron por lo mismo — los tipos no compilan (CAL1218J-d2, PRY1218B, FAJ1221D, FDE1221B, FPR1221A). Es 3 % de la ola.
+- explabs/gpt-6-luna no integró ninguna de sus 11 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 6 tareas.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 6 tareas.
+- cloudroom:acp-opencode/opencode/mimo-v2.6-flash-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/nemotron-3.5-lightning-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/hy4-flash-free no integró ninguna de sus 3 tareas.
+- groq/qwen/qwen3.8-27b no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/big-pickle no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/iceman-free no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `SIN12235` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-ideas.json
+- `SIN12231` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-contactos.json (ya estaba)
+- `SIN12234` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-actividad.json
+- `IDE1217P` — otra cosa: sustituida por BLQ1220P (f773ecc4b6, en main): el plan como documento; ola 1220-reparar-bloqueadas
+- `CTL1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `MNU1217Qs` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `IRD12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-1.json · cloudroom-suenos
+- `IRD12202` — otra cosa: 4 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-2.json · cloudroom-suenos
+- `IRD12203` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-3.json (ya estaba)
+- `SA122010` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220100` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--ux-accesibilidad-diseno.md
+- `SA1220101` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220102` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--seguridad-privacidad.md
+- `SA1220103` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--pruebas-fiabilidad.md (ya estaba)
+- `SA1220104` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--coherencia-triada.md · cloudroom-suenos
+- `SA1220105` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122011` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--seguridad-privacidad.md
+- `SA122012` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--pruebas-fiabilidad.md
+- `SA122013` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--coherencia-triada.md
+- `SA122014` — otra cosa: 0 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--funcional-caracteristicas.md
+- `SA122015` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--arquitectura-deuda.md · cloudroom-suenos
+- `SA122016` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--ux-accesibilidad-diseno.md
+- `SA122018` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--seguridad-privacidad.md
+- `SA122021` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122025` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/laboratorio--seguridad-privacidad.md
+- `SA122031` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--rendimiento-consumo.md · cloudroom-suenos
+- `SA122032` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--seguridad-privacidad.md
+- `SA122038` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--rendimiento-consumo.md · cloudroom-suenos
+- `SA122039` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--seguridad-privacidad.md
+- `SA12204` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/rito--seguridad-privacidad.md
+- `SA122040` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122046` — otra cosa: 2 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--seguridad-privacidad.md
+- `SA122047` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122048` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--coherencia-triada.md · cloudroom-suenos
+- `SA122049` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122050` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--arquitectura-deuda.md · cloudroom-suenos
+- `SA122051` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--ux-accesibilidad-diseno.md · cloudroom-suenos
+- `SA122052` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--rendimiento-consumo.md · cloudroom-suenos
+- `SA122053` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--seguridad-privacidad.md
+- `SA122054` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122055` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--coherencia-triada.md · cloudroom-suenos
+- `SA122056` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--funcional-caracteristicas.md
+- `SA122057` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--arquitectura-deuda.md
+- `SA122058` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--ux-accesibilidad-diseno.md
+- `SA122059` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--rendimiento-consumo.md
+- `SA122060` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--seguridad-privacidad.md
+- `SA122061` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--pruebas-fiabilidad.md
+- `SA122062` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--coherencia-triada.md
+- `SA122063` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--funcional-caracteristicas.md · cloudroom-suenos
+- `SIN12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-contactos.json · cloudroom-suenos
+- `SIN12202` — otra cosa: 5 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-noticias.json · cloudroom-suenos
+- `SIN12203` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-referencias.json
+- `SIN12204` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-actividad.json
+- `SIN12205` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-ideas.json
+- `SIN12206` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-guiones.json
+- `SIN12207` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-youtube.json
+- `MNU1217I` — otra cosa: continúa como MNU1217Ib desde la rama nube-ola/50697992412/ola/MNU1217I (traer_nube)
+- `CDA1217F` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `LIB1217B` — otra cosa: sustituida por FF1221 (control directo Freefall completo del carril Claude, PR #5, en main dec8be0148)
+- `MNU1217P` — otra cosa: hecha a mano en la Mac (22-12): los tres archivos viven en una carpeta que git ignora, por eso ningún clon podía hacerla y no hay commit
+- `MNU1217Q` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/MNU1217Q conservada
+- `PRY1218E` — no escribió nada: revisor: dividida en PRY1218E-d1, PRY1218E-d2, PRY1218E-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `PRY1218F` — otra cosa: continúa como PRY1218Fb desde la rama nube-ola/50605718306/ola/PRY1218F (traer_nube)
+- `CHT1206Ab` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `CAL1218J-d2` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/CAL1218J-d2 conservada)
+- `SAL1219C` — otra cosa: sustituida por BLQ1220J (en main, 2af6dac1a9); ola 1220-reparar-bloqueadas
+- `PRY1218B` — los tipos no compilan: 2 errores tsc (rama ola/PRY1218B conservada)
+- `A88D91C8A` — otra cosa: revisor: la publicación 4d848d307 ya salió: no queda nada que desbloquear
+- `CAL1218D` — otra cosa: revisor: dividida en CAL1218D-d1, CAL1218D-d2, CAL1218D-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CAL1218J` — otra cosa: revisor: dividida en CAL1218J-d1, CAL1218J-d2, CAL1218J-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CDA1217D` — otra cosa: continúa como CDA1217Dc desde la rama nube/50441063980 (traer_nube)
+- `GUI1217A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/GUI1217A conservada
+- `GUI1218B` — otra cosa: revisor: dividida en GUI1218B-d1, GUI1218B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `REAPLICAR-20261206-001153-d1b` — otra cosa: su parche ya está en main (fdf297380f), comprobado por la sesión que la abrió
+- `REAPLICAR-20261220-172218` — otra cosa: NO APLICA: con una comprobación pendiente.** No cambié ningún archivo. No pude ejecutar el reaplicador seguro: la orden pide un permiso que 
+- `LAB1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `PRM1221A` — otra cosa: integrada a mano en main (747c86167b), publicada en f7f50e620a
+- `PRM1221B` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/PRM1221B conservada
+- `FAJ1221D` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/FAJ1221D conservada)
+- `FDE1221B` — los tipos no compilan: 4 errores tsc (rama ola/FDE1221B conservada)
+- `FPR1221A` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/FPR1221A conservada)
+- `FRE1221A` — otra cosa: continúa como FRE1221Ab desde la rama nube-ola/50794210823/ola/FRE1221A (traer_nube)
+- `FTA1221A` — otra cosa: continúa como FTA1221Ab desde la rama nube-ola/50794210823/ola/FTA1221A (traer_nube)
+- `FTI1221A` — otra cosa: continúa como FTI1221Ab desde la rama nube-ola/50794210823/ola/FTI1221A (traer_nube)
+- `FDI1221A` — otra cosa: revisor: dividida en FDI1221A-d1, FDI1221A-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FTA1221B` — otra cosa: revisor: dividida en FTA1221B-d1, FTA1221B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
+- `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
+
+## 2026-12-24 22:45 · 311-puente-verificable
+
+**Lo que se pidió.** pendiente de verificar
+
+**Resultado.** 61 de 152 integradas. 91 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 77 tareas se fueron por lo mismo — otra cosa (SIN12235, SIN12231, SIN12234, IDE1217P, CTL1220A, IRD12201). Es 51 % de la ola.
+- 8 tareas se fueron por lo mismo — la revisión lo rechazó (ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1, REAPLICAR-20261220-183708, MNU1217Qs, CDA1217F, MNU1217Q, GUI1217A). Es 5 % de la ola.
+- 5 tareas se fueron por lo mismo — los tipos no compilan (CAL1218J-d2, PRY1218B, FAJ1221D, FDE1221B, FPR1221A). Es 3 % de la ola.
+- explabs/gpt-6-luna no integró ninguna de sus 11 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 6 tareas.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 6 tareas.
+- cloudroom:acp-opencode/opencode/mimo-v2.6-flash-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/nemotron-3.5-lightning-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/hy4-flash-free no integró ninguna de sus 3 tareas.
+- groq/qwen/qwen3.8-27b no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/big-pickle no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/iceman-free no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `SIN12235` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-ideas.json
+- `SIN12231` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-contactos.json (ya estaba)
+- `SIN12234` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-actividad.json
+- `IDE1217P` — otra cosa: sustituida por BLQ1220P (f773ecc4b6, en main): el plan como documento; ola 1220-reparar-bloqueadas
+- `CTL1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `MNU1217Qs` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `IRD12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-1.json · cloudroom-suenos
+- `IRD12202` — otra cosa: 4 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-2.json · cloudroom-suenos
+- `IRD12203` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-3.json (ya estaba)
+- `SA122010` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220100` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--ux-accesibilidad-diseno.md
+- `SA1220101` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220102` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--seguridad-privacidad.md
+- `SA1220103` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--pruebas-fiabilidad.md (ya estaba)
+- `SA1220104` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--coherencia-triada.md · cloudroom-suenos
+- `SA1220105` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122011` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--seguridad-privacidad.md
+- `SA122012` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--pruebas-fiabilidad.md
+- `SA122013` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--coherencia-triada.md
+- `SA122014` — otra cosa: 0 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--funcional-caracteristicas.md
+- `SA122015` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--arquitectura-deuda.md · cloudroom-suenos
+- `SA122016` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--ux-accesibilidad-diseno.md
+- `SA122018` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--seguridad-privacidad.md
+- `SA122021` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122025` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/laboratorio--seguridad-privacidad.md
+- `SA122031` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--rendimiento-consumo.md · cloudroom-suenos
+- `SA122032` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--seguridad-privacidad.md
+- `SA122038` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--rendimiento-consumo.md · cloudroom-suenos
+- `SA122039` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--seguridad-privacidad.md
+- `SA12204` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/rito--seguridad-privacidad.md
+- `SA122040` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122046` — otra cosa: 2 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--seguridad-privacidad.md
+- `SA122047` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122048` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--coherencia-triada.md · cloudroom-suenos
+- `SA122049` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122050` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--arquitectura-deuda.md · cloudroom-suenos
+- `SA122051` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--ux-accesibilidad-diseno.md · cloudroom-suenos
+- `SA122052` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--rendimiento-consumo.md · cloudroom-suenos
+- `SA122053` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--seguridad-privacidad.md
+- `SA122054` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122055` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--coherencia-triada.md · cloudroom-suenos
+- `SA122056` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--funcional-caracteristicas.md
+- `SA122057` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--arquitectura-deuda.md
+- `SA122058` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--ux-accesibilidad-diseno.md
+- `SA122059` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--rendimiento-consumo.md
+- `SA122060` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--seguridad-privacidad.md
+- `SA122061` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--pruebas-fiabilidad.md
+- `SA122062` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--coherencia-triada.md
+- `SA122063` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--funcional-caracteristicas.md · cloudroom-suenos
+- `SIN12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-contactos.json · cloudroom-suenos
+- `SIN12202` — otra cosa: 5 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-noticias.json · cloudroom-suenos
+- `SIN12203` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-referencias.json
+- `SIN12204` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-actividad.json
+- `SIN12205` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-ideas.json
+- `SIN12206` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-guiones.json
+- `SIN12207` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-youtube.json
+- `MNU1217I` — otra cosa: continúa como MNU1217Ib desde la rama nube-ola/50697992412/ola/MNU1217I (traer_nube)
+- `CDA1217F` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `LIB1217B` — otra cosa: sustituida por FF1221 (control directo Freefall completo del carril Claude, PR #5, en main dec8be0148)
+- `MNU1217P` — otra cosa: hecha a mano en la Mac (22-12): los tres archivos viven en una carpeta que git ignora, por eso ningún clon podía hacerla y no hay commit
+- `MNU1217Q` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/MNU1217Q conservada
+- `PRY1218E` — no escribió nada: revisor: dividida en PRY1218E-d1, PRY1218E-d2, PRY1218E-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `PRY1218F` — otra cosa: continúa como PRY1218Fb desde la rama nube-ola/50605718306/ola/PRY1218F (traer_nube)
+- `CHT1206Ab` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `CAL1218J-d2` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/CAL1218J-d2 conservada)
+- `SAL1219C` — otra cosa: sustituida por BLQ1220J (en main, 2af6dac1a9); ola 1220-reparar-bloqueadas
+- `PRY1218B` — los tipos no compilan: 2 errores tsc (rama ola/PRY1218B conservada)
+- `A88D91C8A` — otra cosa: revisor: la publicación 4d848d307 ya salió: no queda nada que desbloquear
+- `CAL1218D` — otra cosa: revisor: dividida en CAL1218D-d1, CAL1218D-d2, CAL1218D-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CAL1218J` — otra cosa: revisor: dividida en CAL1218J-d1, CAL1218J-d2, CAL1218J-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CDA1217D` — otra cosa: continúa como CDA1217Dc desde la rama nube/50441063980 (traer_nube)
+- `GUI1217A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/GUI1217A conservada
+- `GUI1218B` — otra cosa: revisor: dividida en GUI1218B-d1, GUI1218B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `REAPLICAR-20261206-001153-d1b` — otra cosa: su parche ya está en main (fdf297380f), comprobado por la sesión que la abrió
+- `REAPLICAR-20261220-172218` — otra cosa: NO APLICA: con una comprobación pendiente.** No cambié ningún archivo. No pude ejecutar el reaplicador seguro: la orden pide un permiso que 
+- `LAB1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `PRM1221A` — otra cosa: integrada a mano en main (747c86167b), publicada en f7f50e620a
+- `PRM1221B` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/PRM1221B conservada
+- `FAJ1221D` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/FAJ1221D conservada)
+- `FDE1221B` — los tipos no compilan: 4 errores tsc (rama ola/FDE1221B conservada)
+- `FPR1221A` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/FPR1221A conservada)
+- `FRE1221A` — otra cosa: continúa como FRE1221Ab desde la rama nube-ola/50794210823/ola/FRE1221A (traer_nube)
+- `FTA1221A` — otra cosa: continúa como FTA1221Ab desde la rama nube-ola/50794210823/ola/FTA1221A (traer_nube)
+- `FTI1221A` — otra cosa: continúa como FTI1221Ab desde la rama nube-ola/50794210823/ola/FTI1221A (traer_nube)
+- `FDI1221A` — otra cosa: revisor: dividida en FDI1221A-d1, FDI1221A-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FTA1221B` — otra cosa: revisor: dividida en FTA1221B-d1, FTA1221B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
+- `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
+
+## 2026-12-24 23:13 · 311-puente-verificable
+
+**Lo que se pidió.** pendiente de verificar
+
+**Resultado.** 61 de 152 integradas. 91 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 77 tareas se fueron por lo mismo — otra cosa (SIN12235, SIN12231, SIN12234, IDE1217P, CTL1220A, IRD12201). Es 51 % de la ola.
+- 8 tareas se fueron por lo mismo — la revisión lo rechazó (ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1, REAPLICAR-20261220-183708, MNU1217Qs, CDA1217F, MNU1217Q, GUI1217A). Es 5 % de la ola.
+- 5 tareas se fueron por lo mismo — los tipos no compilan (CAL1218J-d2, PRY1218B, FAJ1221D, FDE1221B, FPR1221A). Es 3 % de la ola.
+- explabs/gpt-6-luna no integró ninguna de sus 11 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 6 tareas.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 6 tareas.
+- cloudroom:acp-opencode/opencode/mimo-v2.6-flash-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/nemotron-3.5-lightning-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/hy4-flash-free no integró ninguna de sus 3 tareas.
+- groq/qwen/qwen3.8-27b no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/big-pickle no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/iceman-free no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `SIN12235` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-ideas.json
+- `SIN12231` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-contactos.json (ya estaba)
+- `SIN12234` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-actividad.json
+- `IDE1217P` — otra cosa: sustituida por BLQ1220P (f773ecc4b6, en main): el plan como documento; ola 1220-reparar-bloqueadas
+- `CTL1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `MNU1217Qs` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `IRD12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-1.json · cloudroom-suenos
+- `IRD12202` — otra cosa: 4 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-2.json · cloudroom-suenos
+- `IRD12203` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-3.json (ya estaba)
+- `SA122010` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220100` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--ux-accesibilidad-diseno.md
+- `SA1220101` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220102` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--seguridad-privacidad.md
+- `SA1220103` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--pruebas-fiabilidad.md (ya estaba)
+- `SA1220104` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--coherencia-triada.md · cloudroom-suenos
+- `SA1220105` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122011` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--seguridad-privacidad.md
+- `SA122012` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--pruebas-fiabilidad.md
+- `SA122013` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--coherencia-triada.md
+- `SA122014` — otra cosa: 0 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--funcional-caracteristicas.md
+- `SA122015` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--arquitectura-deuda.md · cloudroom-suenos
+- `SA122016` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--ux-accesibilidad-diseno.md
+- `SA122018` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--seguridad-privacidad.md
+- `SA122021` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122025` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/laboratorio--seguridad-privacidad.md
+- `SA122031` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--rendimiento-consumo.md · cloudroom-suenos
+- `SA122032` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--seguridad-privacidad.md
+- `SA122038` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--rendimiento-consumo.md · cloudroom-suenos
+- `SA122039` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--seguridad-privacidad.md
+- `SA12204` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/rito--seguridad-privacidad.md
+- `SA122040` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122046` — otra cosa: 2 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--seguridad-privacidad.md
+- `SA122047` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122048` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--coherencia-triada.md · cloudroom-suenos
+- `SA122049` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122050` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--arquitectura-deuda.md · cloudroom-suenos
+- `SA122051` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--ux-accesibilidad-diseno.md · cloudroom-suenos
+- `SA122052` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--rendimiento-consumo.md · cloudroom-suenos
+- `SA122053` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--seguridad-privacidad.md
+- `SA122054` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122055` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--coherencia-triada.md · cloudroom-suenos
+- `SA122056` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--funcional-caracteristicas.md
+- `SA122057` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--arquitectura-deuda.md
+- `SA122058` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--ux-accesibilidad-diseno.md
+- `SA122059` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--rendimiento-consumo.md
+- `SA122060` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--seguridad-privacidad.md
+- `SA122061` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--pruebas-fiabilidad.md
+- `SA122062` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--coherencia-triada.md
+- `SA122063` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--funcional-caracteristicas.md · cloudroom-suenos
+- `SIN12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-contactos.json · cloudroom-suenos
+- `SIN12202` — otra cosa: 5 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-noticias.json · cloudroom-suenos
+- `SIN12203` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-referencias.json
+- `SIN12204` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-actividad.json
+- `SIN12205` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-ideas.json
+- `SIN12206` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-guiones.json
+- `SIN12207` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-youtube.json
+- `MNU1217I` — otra cosa: continúa como MNU1217Ib desde la rama nube-ola/50697992412/ola/MNU1217I (traer_nube)
+- `CDA1217F` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `LIB1217B` — otra cosa: sustituida por FF1221 (control directo Freefall completo del carril Claude, PR #5, en main dec8be0148)
+- `MNU1217P` — otra cosa: hecha a mano en la Mac (22-12): los tres archivos viven en una carpeta que git ignora, por eso ningún clon podía hacerla y no hay commit
+- `MNU1217Q` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/MNU1217Q conservada
+- `PRY1218E` — no escribió nada: revisor: dividida en PRY1218E-d1, PRY1218E-d2, PRY1218E-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `PRY1218F` — otra cosa: continúa como PRY1218Fb desde la rama nube-ola/50605718306/ola/PRY1218F (traer_nube)
+- `CHT1206Ab` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `CAL1218J-d2` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/CAL1218J-d2 conservada)
+- `SAL1219C` — otra cosa: sustituida por BLQ1220J (en main, 2af6dac1a9); ola 1220-reparar-bloqueadas
+- `PRY1218B` — los tipos no compilan: 2 errores tsc (rama ola/PRY1218B conservada)
+- `A88D91C8A` — otra cosa: revisor: la publicación 4d848d307 ya salió: no queda nada que desbloquear
+- `CAL1218D` — otra cosa: revisor: dividida en CAL1218D-d1, CAL1218D-d2, CAL1218D-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CAL1218J` — otra cosa: revisor: dividida en CAL1218J-d1, CAL1218J-d2, CAL1218J-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CDA1217D` — otra cosa: continúa como CDA1217Dc desde la rama nube/50441063980 (traer_nube)
+- `GUI1217A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/GUI1217A conservada
+- `GUI1218B` — otra cosa: revisor: dividida en GUI1218B-d1, GUI1218B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `REAPLICAR-20261206-001153-d1b` — otra cosa: su parche ya está en main (fdf297380f), comprobado por la sesión que la abrió
+- `REAPLICAR-20261220-172218` — otra cosa: NO APLICA: con una comprobación pendiente.** No cambié ningún archivo. No pude ejecutar el reaplicador seguro: la orden pide un permiso que 
+- `LAB1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `PRM1221A` — otra cosa: integrada a mano en main (747c86167b), publicada en f7f50e620a
+- `PRM1221B` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/PRM1221B conservada
+- `FAJ1221D` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/FAJ1221D conservada)
+- `FDE1221B` — los tipos no compilan: 4 errores tsc (rama ola/FDE1221B conservada)
+- `FPR1221A` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/FPR1221A conservada)
+- `FRE1221A` — otra cosa: continúa como FRE1221Ab desde la rama nube-ola/50794210823/ola/FRE1221A (traer_nube)
+- `FTA1221A` — otra cosa: continúa como FTA1221Ab desde la rama nube-ola/50794210823/ola/FTA1221A (traer_nube)
+- `FTI1221A` — otra cosa: continúa como FTI1221Ab desde la rama nube-ola/50794210823/ola/FTI1221A (traer_nube)
+- `FDI1221A` — otra cosa: revisor: dividida en FDI1221A-d1, FDI1221A-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FTA1221B` — otra cosa: revisor: dividida en FTA1221B-d1, FTA1221B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
+- `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
+
+## 2026-12-24 23:24 · 311-puente-verificable
+
+**Lo que se pidió.** pendiente de verificar
+
+**Resultado.** 61 de 152 integradas. 91 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 77 tareas se fueron por lo mismo — otra cosa (SIN12235, SIN12231, SIN12234, IDE1217P, CTL1220A, IRD12201). Es 51 % de la ola.
+- 8 tareas se fueron por lo mismo — la revisión lo rechazó (ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1, REAPLICAR-20261220-183708, MNU1217Qs, CDA1217F, MNU1217Q, GUI1217A). Es 5 % de la ola.
+- 5 tareas se fueron por lo mismo — los tipos no compilan (CAL1218J-d2, PRY1218B, FAJ1221D, FDE1221B, FPR1221A). Es 3 % de la ola.
+- explabs/gpt-6-luna no integró ninguna de sus 11 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 6 tareas.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 6 tareas.
+- cloudroom:acp-opencode/opencode/mimo-v2.6-flash-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/nemotron-3.5-lightning-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/hy4-flash-free no integró ninguna de sus 3 tareas.
+- groq/qwen/qwen3.8-27b no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/big-pickle no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/iceman-free no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `SIN12235` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-ideas.json
+- `SIN12231` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-contactos.json (ya estaba)
+- `SIN12234` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-actividad.json
+- `IDE1217P` — otra cosa: sustituida por BLQ1220P (f773ecc4b6, en main): el plan como documento; ola 1220-reparar-bloqueadas
+- `CTL1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `MNU1217Qs` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `IRD12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-1.json · cloudroom-suenos
+- `IRD12202` — otra cosa: 4 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-2.json · cloudroom-suenos
+- `IRD12203` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-3.json (ya estaba)
+- `SA122010` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220100` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--ux-accesibilidad-diseno.md
+- `SA1220101` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220102` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--seguridad-privacidad.md
+- `SA1220103` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--pruebas-fiabilidad.md (ya estaba)
+- `SA1220104` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--coherencia-triada.md · cloudroom-suenos
+- `SA1220105` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122011` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--seguridad-privacidad.md
+- `SA122012` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--pruebas-fiabilidad.md
+- `SA122013` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--coherencia-triada.md
+- `SA122014` — otra cosa: 0 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--funcional-caracteristicas.md
+- `SA122015` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--arquitectura-deuda.md · cloudroom-suenos
+- `SA122016` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--ux-accesibilidad-diseno.md
+- `SA122018` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--seguridad-privacidad.md
+- `SA122021` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122025` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/laboratorio--seguridad-privacidad.md
+- `SA122031` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--rendimiento-consumo.md · cloudroom-suenos
+- `SA122032` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--seguridad-privacidad.md
+- `SA122038` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--rendimiento-consumo.md · cloudroom-suenos
+- `SA122039` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--seguridad-privacidad.md
+- `SA12204` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/rito--seguridad-privacidad.md
+- `SA122040` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122046` — otra cosa: 2 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--seguridad-privacidad.md
+- `SA122047` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122048` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--coherencia-triada.md · cloudroom-suenos
+- `SA122049` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122050` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--arquitectura-deuda.md · cloudroom-suenos
+- `SA122051` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--ux-accesibilidad-diseno.md · cloudroom-suenos
+- `SA122052` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--rendimiento-consumo.md · cloudroom-suenos
+- `SA122053` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--seguridad-privacidad.md
+- `SA122054` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122055` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--coherencia-triada.md · cloudroom-suenos
+- `SA122056` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--funcional-caracteristicas.md
+- `SA122057` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--arquitectura-deuda.md
+- `SA122058` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--ux-accesibilidad-diseno.md
+- `SA122059` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--rendimiento-consumo.md
+- `SA122060` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--seguridad-privacidad.md
+- `SA122061` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--pruebas-fiabilidad.md
+- `SA122062` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--coherencia-triada.md
+- `SA122063` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--funcional-caracteristicas.md · cloudroom-suenos
+- `SIN12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-contactos.json · cloudroom-suenos
+- `SIN12202` — otra cosa: 5 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-noticias.json · cloudroom-suenos
+- `SIN12203` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-referencias.json
+- `SIN12204` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-actividad.json
+- `SIN12205` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-ideas.json
+- `SIN12206` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-guiones.json
+- `SIN12207` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-youtube.json
+- `MNU1217I` — otra cosa: continúa como MNU1217Ib desde la rama nube-ola/50697992412/ola/MNU1217I (traer_nube)
+- `CDA1217F` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `LIB1217B` — otra cosa: sustituida por FF1221 (control directo Freefall completo del carril Claude, PR #5, en main dec8be0148)
+- `MNU1217P` — otra cosa: hecha a mano en la Mac (22-12): los tres archivos viven en una carpeta que git ignora, por eso ningún clon podía hacerla y no hay commit
+- `MNU1217Q` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/MNU1217Q conservada
+- `PRY1218E` — no escribió nada: revisor: dividida en PRY1218E-d1, PRY1218E-d2, PRY1218E-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `PRY1218F` — otra cosa: continúa como PRY1218Fb desde la rama nube-ola/50605718306/ola/PRY1218F (traer_nube)
+- `CHT1206Ab` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `CAL1218J-d2` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/CAL1218J-d2 conservada)
+- `SAL1219C` — otra cosa: sustituida por BLQ1220J (en main, 2af6dac1a9); ola 1220-reparar-bloqueadas
+- `PRY1218B` — los tipos no compilan: 2 errores tsc (rama ola/PRY1218B conservada)
+- `A88D91C8A` — otra cosa: revisor: la publicación 4d848d307 ya salió: no queda nada que desbloquear
+- `CAL1218D` — otra cosa: revisor: dividida en CAL1218D-d1, CAL1218D-d2, CAL1218D-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CAL1218J` — otra cosa: revisor: dividida en CAL1218J-d1, CAL1218J-d2, CAL1218J-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CDA1217D` — otra cosa: continúa como CDA1217Dc desde la rama nube/50441063980 (traer_nube)
+- `GUI1217A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/GUI1217A conservada
+- `GUI1218B` — otra cosa: revisor: dividida en GUI1218B-d1, GUI1218B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `REAPLICAR-20261206-001153-d1b` — otra cosa: su parche ya está en main (fdf297380f), comprobado por la sesión que la abrió
+- `REAPLICAR-20261220-172218` — otra cosa: NO APLICA: con una comprobación pendiente.** No cambié ningún archivo. No pude ejecutar el reaplicador seguro: la orden pide un permiso que 
+- `LAB1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `PRM1221A` — otra cosa: integrada a mano en main (747c86167b), publicada en f7f50e620a
+- `PRM1221B` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/PRM1221B conservada
+- `FAJ1221D` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/FAJ1221D conservada)
+- `FDE1221B` — los tipos no compilan: 4 errores tsc (rama ola/FDE1221B conservada)
+- `FPR1221A` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/FPR1221A conservada)
+- `FRE1221A` — otra cosa: continúa como FRE1221Ab desde la rama nube-ola/50794210823/ola/FRE1221A (traer_nube)
+- `FTA1221A` — otra cosa: continúa como FTA1221Ab desde la rama nube-ola/50794210823/ola/FTA1221A (traer_nube)
+- `FTI1221A` — otra cosa: continúa como FTI1221Ab desde la rama nube-ola/50794210823/ola/FTI1221A (traer_nube)
+- `FDI1221A` — otra cosa: revisor: dividida en FDI1221A-d1, FDI1221A-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FTA1221B` — otra cosa: revisor: dividida en FTA1221B-d1, FTA1221B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
+- `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
+
+## 2026-12-24 23:36 · 311-puente-verificable
+
+**Lo que se pidió.** pendiente de verificar
+
+**Resultado.** 61 de 152 integradas. 91 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 77 tareas se fueron por lo mismo — otra cosa (SIN12235, SIN12231, SIN12234, IDE1217P, CTL1220A, IRD12201). Es 51 % de la ola.
+- 8 tareas se fueron por lo mismo — la revisión lo rechazó (ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1, REAPLICAR-20261220-183708, MNU1217Qs, CDA1217F, MNU1217Q, GUI1217A). Es 5 % de la ola.
+- 5 tareas se fueron por lo mismo — los tipos no compilan (CAL1218J-d2, PRY1218B, FAJ1221D, FDE1221B, FPR1221A). Es 3 % de la ola.
+- explabs/gpt-6-luna no integró ninguna de sus 11 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 6 tareas.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 6 tareas.
+- cloudroom:acp-opencode/opencode/mimo-v2.6-flash-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/nemotron-3.5-lightning-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/hy4-flash-free no integró ninguna de sus 3 tareas.
+- groq/qwen/qwen3.8-27b no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/big-pickle no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/iceman-free no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `SIN12235` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-ideas.json
+- `SIN12231` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-contactos.json (ya estaba)
+- `SIN12234` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-actividad.json
+- `IDE1217P` — otra cosa: sustituida por BLQ1220P (f773ecc4b6, en main): el plan como documento; ola 1220-reparar-bloqueadas
+- `CTL1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `MNU1217Qs` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `IRD12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-1.json · cloudroom-suenos
+- `IRD12202` — otra cosa: 4 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-2.json · cloudroom-suenos
+- `IRD12203` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-3.json (ya estaba)
+- `SA122010` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220100` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--ux-accesibilidad-diseno.md
+- `SA1220101` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220102` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--seguridad-privacidad.md
+- `SA1220103` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--pruebas-fiabilidad.md (ya estaba)
+- `SA1220104` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--coherencia-triada.md · cloudroom-suenos
+- `SA1220105` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122011` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--seguridad-privacidad.md
+- `SA122012` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--pruebas-fiabilidad.md
+- `SA122013` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--coherencia-triada.md
+- `SA122014` — otra cosa: 0 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--funcional-caracteristicas.md
+- `SA122015` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--arquitectura-deuda.md · cloudroom-suenos
+- `SA122016` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--ux-accesibilidad-diseno.md
+- `SA122018` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--seguridad-privacidad.md
+- `SA122021` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122025` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/laboratorio--seguridad-privacidad.md
+- `SA122031` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--rendimiento-consumo.md · cloudroom-suenos
+- `SA122032` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--seguridad-privacidad.md
+- `SA122038` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--rendimiento-consumo.md · cloudroom-suenos
+- `SA122039` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--seguridad-privacidad.md
+- `SA12204` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/rito--seguridad-privacidad.md
+- `SA122040` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122046` — otra cosa: 2 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--seguridad-privacidad.md
+- `SA122047` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122048` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--coherencia-triada.md · cloudroom-suenos
+- `SA122049` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122050` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--arquitectura-deuda.md · cloudroom-suenos
+- `SA122051` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--ux-accesibilidad-diseno.md · cloudroom-suenos
+- `SA122052` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--rendimiento-consumo.md · cloudroom-suenos
+- `SA122053` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--seguridad-privacidad.md
+- `SA122054` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122055` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--coherencia-triada.md · cloudroom-suenos
+- `SA122056` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--funcional-caracteristicas.md
+- `SA122057` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--arquitectura-deuda.md
+- `SA122058` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--ux-accesibilidad-diseno.md
+- `SA122059` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--rendimiento-consumo.md
+- `SA122060` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--seguridad-privacidad.md
+- `SA122061` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--pruebas-fiabilidad.md
+- `SA122062` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--coherencia-triada.md
+- `SA122063` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--funcional-caracteristicas.md · cloudroom-suenos
+- `SIN12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-contactos.json · cloudroom-suenos
+- `SIN12202` — otra cosa: 5 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-noticias.json · cloudroom-suenos
+- `SIN12203` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-referencias.json
+- `SIN12204` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-actividad.json
+- `SIN12205` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-ideas.json
+- `SIN12206` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-guiones.json
+- `SIN12207` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-youtube.json
+- `MNU1217I` — otra cosa: continúa como MNU1217Ib desde la rama nube-ola/50697992412/ola/MNU1217I (traer_nube)
+- `CDA1217F` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `LIB1217B` — otra cosa: sustituida por FF1221 (control directo Freefall completo del carril Claude, PR #5, en main dec8be0148)
+- `MNU1217P` — otra cosa: hecha a mano en la Mac (22-12): los tres archivos viven en una carpeta que git ignora, por eso ningún clon podía hacerla y no hay commit
+- `MNU1217Q` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/MNU1217Q conservada
+- `PRY1218E` — no escribió nada: revisor: dividida en PRY1218E-d1, PRY1218E-d2, PRY1218E-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `PRY1218F` — otra cosa: continúa como PRY1218Fb desde la rama nube-ola/50605718306/ola/PRY1218F (traer_nube)
+- `CHT1206Ab` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `CAL1218J-d2` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/CAL1218J-d2 conservada)
+- `SAL1219C` — otra cosa: sustituida por BLQ1220J (en main, 2af6dac1a9); ola 1220-reparar-bloqueadas
+- `PRY1218B` — los tipos no compilan: 2 errores tsc (rama ola/PRY1218B conservada)
+- `A88D91C8A` — otra cosa: revisor: la publicación 4d848d307 ya salió: no queda nada que desbloquear
+- `CAL1218D` — otra cosa: revisor: dividida en CAL1218D-d1, CAL1218D-d2, CAL1218D-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CAL1218J` — otra cosa: revisor: dividida en CAL1218J-d1, CAL1218J-d2, CAL1218J-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CDA1217D` — otra cosa: continúa como CDA1217Dc desde la rama nube/50441063980 (traer_nube)
+- `GUI1217A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/GUI1217A conservada
+- `GUI1218B` — otra cosa: revisor: dividida en GUI1218B-d1, GUI1218B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `REAPLICAR-20261206-001153-d1b` — otra cosa: su parche ya está en main (fdf297380f), comprobado por la sesión que la abrió
+- `REAPLICAR-20261220-172218` — otra cosa: NO APLICA: con una comprobación pendiente.** No cambié ningún archivo. No pude ejecutar el reaplicador seguro: la orden pide un permiso que 
+- `LAB1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `PRM1221A` — otra cosa: integrada a mano en main (747c86167b), publicada en f7f50e620a
+- `PRM1221B` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/PRM1221B conservada
+- `FAJ1221D` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/FAJ1221D conservada)
+- `FDE1221B` — los tipos no compilan: 4 errores tsc (rama ola/FDE1221B conservada)
+- `FPR1221A` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/FPR1221A conservada)
+- `FRE1221A` — otra cosa: continúa como FRE1221Ab desde la rama nube-ola/50794210823/ola/FRE1221A (traer_nube)
+- `FTA1221A` — otra cosa: continúa como FTA1221Ab desde la rama nube-ola/50794210823/ola/FTA1221A (traer_nube)
+- `FTI1221A` — otra cosa: continúa como FTI1221Ab desde la rama nube-ola/50794210823/ola/FTI1221A (traer_nube)
+- `FDI1221A` — otra cosa: revisor: dividida en FDI1221A-d1, FDI1221A-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FTA1221B` — otra cosa: revisor: dividida en FTA1221B-d1, FTA1221B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
+- `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
+
+## 2026-12-24 23:48 · 311-puente-verificable
+
+**Lo que se pidió.** pendiente de verificar
+
+**Resultado.** 61 de 152 integradas. 91 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 77 tareas se fueron por lo mismo — otra cosa (SIN12235, SIN12231, SIN12234, IDE1217P, CTL1220A, IRD12201). Es 51 % de la ola.
+- 8 tareas se fueron por lo mismo — la revisión lo rechazó (ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1, REAPLICAR-20261220-183708, MNU1217Qs, CDA1217F, MNU1217Q, GUI1217A). Es 5 % de la ola.
+- 5 tareas se fueron por lo mismo — los tipos no compilan (CAL1218J-d2, PRY1218B, FAJ1221D, FDE1221B, FPR1221A). Es 3 % de la ola.
+- explabs/gpt-6-luna no integró ninguna de sus 11 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 6 tareas.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 6 tareas.
+- cloudroom:acp-opencode/opencode/mimo-v2.6-flash-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/nemotron-3.5-lightning-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/hy4-flash-free no integró ninguna de sus 3 tareas.
+- groq/qwen/qwen3.8-27b no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/big-pickle no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/iceman-free no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `SIN12235` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-ideas.json
+- `SIN12231` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-contactos.json (ya estaba)
+- `SIN12234` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-actividad.json
+- `IDE1217P` — otra cosa: sustituida por BLQ1220P (f773ecc4b6, en main): el plan como documento; ola 1220-reparar-bloqueadas
+- `CTL1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `MNU1217Qs` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `IRD12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-1.json · cloudroom-suenos
+- `IRD12202` — otra cosa: 4 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-2.json · cloudroom-suenos
+- `IRD12203` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-3.json (ya estaba)
+- `SA122010` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220100` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--ux-accesibilidad-diseno.md
+- `SA1220101` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220102` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--seguridad-privacidad.md
+- `SA1220103` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--pruebas-fiabilidad.md (ya estaba)
+- `SA1220104` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--coherencia-triada.md · cloudroom-suenos
+- `SA1220105` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122011` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--seguridad-privacidad.md
+- `SA122012` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--pruebas-fiabilidad.md
+- `SA122013` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--coherencia-triada.md
+- `SA122014` — otra cosa: 0 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--funcional-caracteristicas.md
+- `SA122015` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--arquitectura-deuda.md · cloudroom-suenos
+- `SA122016` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--ux-accesibilidad-diseno.md
+- `SA122018` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--seguridad-privacidad.md
+- `SA122021` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122025` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/laboratorio--seguridad-privacidad.md
+- `SA122031` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--rendimiento-consumo.md · cloudroom-suenos
+- `SA122032` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--seguridad-privacidad.md
+- `SA122038` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--rendimiento-consumo.md · cloudroom-suenos
+- `SA122039` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--seguridad-privacidad.md
+- `SA12204` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/rito--seguridad-privacidad.md
+- `SA122040` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122046` — otra cosa: 2 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--seguridad-privacidad.md
+- `SA122047` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122048` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--coherencia-triada.md · cloudroom-suenos
+- `SA122049` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122050` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--arquitectura-deuda.md · cloudroom-suenos
+- `SA122051` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--ux-accesibilidad-diseno.md · cloudroom-suenos
+- `SA122052` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--rendimiento-consumo.md · cloudroom-suenos
+- `SA122053` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--seguridad-privacidad.md
+- `SA122054` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122055` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--coherencia-triada.md · cloudroom-suenos
+- `SA122056` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--funcional-caracteristicas.md
+- `SA122057` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--arquitectura-deuda.md
+- `SA122058` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--ux-accesibilidad-diseno.md
+- `SA122059` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--rendimiento-consumo.md
+- `SA122060` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--seguridad-privacidad.md
+- `SA122061` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--pruebas-fiabilidad.md
+- `SA122062` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--coherencia-triada.md
+- `SA122063` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--funcional-caracteristicas.md · cloudroom-suenos
+- `SIN12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-contactos.json · cloudroom-suenos
+- `SIN12202` — otra cosa: 5 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-noticias.json · cloudroom-suenos
+- `SIN12203` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-referencias.json
+- `SIN12204` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-actividad.json
+- `SIN12205` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-ideas.json
+- `SIN12206` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-guiones.json
+- `SIN12207` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-youtube.json
+- `MNU1217I` — otra cosa: continúa como MNU1217Ib desde la rama nube-ola/50697992412/ola/MNU1217I (traer_nube)
+- `CDA1217F` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `LIB1217B` — otra cosa: sustituida por FF1221 (control directo Freefall completo del carril Claude, PR #5, en main dec8be0148)
+- `MNU1217P` — otra cosa: hecha a mano en la Mac (22-12): los tres archivos viven en una carpeta que git ignora, por eso ningún clon podía hacerla y no hay commit
+- `MNU1217Q` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/MNU1217Q conservada
+- `PRY1218E` — no escribió nada: revisor: dividida en PRY1218E-d1, PRY1218E-d2, PRY1218E-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `PRY1218F` — otra cosa: continúa como PRY1218Fb desde la rama nube-ola/50605718306/ola/PRY1218F (traer_nube)
+- `CHT1206Ab` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `CAL1218J-d2` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/CAL1218J-d2 conservada)
+- `SAL1219C` — otra cosa: sustituida por BLQ1220J (en main, 2af6dac1a9); ola 1220-reparar-bloqueadas
+- `PRY1218B` — los tipos no compilan: 2 errores tsc (rama ola/PRY1218B conservada)
+- `A88D91C8A` — otra cosa: revisor: la publicación 4d848d307 ya salió: no queda nada que desbloquear
+- `CAL1218D` — otra cosa: revisor: dividida en CAL1218D-d1, CAL1218D-d2, CAL1218D-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CAL1218J` — otra cosa: revisor: dividida en CAL1218J-d1, CAL1218J-d2, CAL1218J-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CDA1217D` — otra cosa: continúa como CDA1217Dc desde la rama nube/50441063980 (traer_nube)
+- `GUI1217A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/GUI1217A conservada
+- `GUI1218B` — otra cosa: revisor: dividida en GUI1218B-d1, GUI1218B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `REAPLICAR-20261206-001153-d1b` — otra cosa: su parche ya está en main (fdf297380f), comprobado por la sesión que la abrió
+- `REAPLICAR-20261220-172218` — otra cosa: NO APLICA: con una comprobación pendiente.** No cambié ningún archivo. No pude ejecutar el reaplicador seguro: la orden pide un permiso que 
+- `LAB1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `PRM1221A` — otra cosa: integrada a mano en main (747c86167b), publicada en f7f50e620a
+- `PRM1221B` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/PRM1221B conservada
+- `FAJ1221D` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/FAJ1221D conservada)
+- `FDE1221B` — los tipos no compilan: 4 errores tsc (rama ola/FDE1221B conservada)
+- `FPR1221A` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/FPR1221A conservada)
+- `FRE1221A` — otra cosa: continúa como FRE1221Ab desde la rama nube-ola/50794210823/ola/FRE1221A (traer_nube)
+- `FTA1221A` — otra cosa: continúa como FTA1221Ab desde la rama nube-ola/50794210823/ola/FTA1221A (traer_nube)
+- `FTI1221A` — otra cosa: continúa como FTI1221Ab desde la rama nube-ola/50794210823/ola/FTI1221A (traer_nube)
+- `FDI1221A` — otra cosa: revisor: dividida en FDI1221A-d1, FDI1221A-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FTA1221B` — otra cosa: revisor: dividida en FTA1221B-d1, FTA1221B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
+- `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
+
+## 2026-12-25 00:10 · 311-puente-verificable
+
+**Lo que se pidió.** pendiente de verificar
+
+**Resultado.** 61 de 152 integradas. 91 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 77 tareas se fueron por lo mismo — otra cosa (SIN12235, SIN12231, SIN12234, IDE1217P, CTL1220A, IRD12201). Es 51 % de la ola.
+- 8 tareas se fueron por lo mismo — la revisión lo rechazó (ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1, REAPLICAR-20261220-183708, MNU1217Qs, CDA1217F, MNU1217Q, GUI1217A). Es 5 % de la ola.
+- 5 tareas se fueron por lo mismo — los tipos no compilan (CAL1218J-d2, PRY1218B, FAJ1221D, FDE1221B, FPR1221A). Es 3 % de la ola.
+- explabs/gpt-6-luna no integró ninguna de sus 11 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 6 tareas.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 6 tareas.
+- cloudroom:acp-opencode/opencode/mimo-v2.6-flash-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/nemotron-3.5-lightning-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/hy4-flash-free no integró ninguna de sus 3 tareas.
+- groq/qwen/qwen3.8-27b no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/big-pickle no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/iceman-free no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `SIN12235` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-ideas.json
+- `SIN12231` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-contactos.json (ya estaba)
+- `SIN12234` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-actividad.json
+- `IDE1217P` — otra cosa: sustituida por BLQ1220P (f773ecc4b6, en main): el plan como documento; ola 1220-reparar-bloqueadas
+- `CTL1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `MNU1217Qs` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `IRD12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-1.json · cloudroom-suenos
+- `IRD12202` — otra cosa: 4 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-2.json · cloudroom-suenos
+- `IRD12203` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-3.json (ya estaba)
+- `SA122010` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220100` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--ux-accesibilidad-diseno.md
+- `SA1220101` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220102` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--seguridad-privacidad.md
+- `SA1220103` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--pruebas-fiabilidad.md (ya estaba)
+- `SA1220104` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--coherencia-triada.md · cloudroom-suenos
+- `SA1220105` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122011` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--seguridad-privacidad.md
+- `SA122012` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--pruebas-fiabilidad.md
+- `SA122013` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--coherencia-triada.md
+- `SA122014` — otra cosa: 0 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--funcional-caracteristicas.md
+- `SA122015` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--arquitectura-deuda.md · cloudroom-suenos
+- `SA122016` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--ux-accesibilidad-diseno.md
+- `SA122018` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--seguridad-privacidad.md
+- `SA122021` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122025` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/laboratorio--seguridad-privacidad.md
+- `SA122031` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--rendimiento-consumo.md · cloudroom-suenos
+- `SA122032` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--seguridad-privacidad.md
+- `SA122038` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--rendimiento-consumo.md · cloudroom-suenos
+- `SA122039` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--seguridad-privacidad.md
+- `SA12204` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/rito--seguridad-privacidad.md
+- `SA122040` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122046` — otra cosa: 2 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--seguridad-privacidad.md
+- `SA122047` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122048` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--coherencia-triada.md · cloudroom-suenos
+- `SA122049` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122050` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--arquitectura-deuda.md · cloudroom-suenos
+- `SA122051` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--ux-accesibilidad-diseno.md · cloudroom-suenos
+- `SA122052` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--rendimiento-consumo.md · cloudroom-suenos
+- `SA122053` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--seguridad-privacidad.md
+- `SA122054` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122055` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--coherencia-triada.md · cloudroom-suenos
+- `SA122056` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--funcional-caracteristicas.md
+- `SA122057` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--arquitectura-deuda.md
+- `SA122058` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--ux-accesibilidad-diseno.md
+- `SA122059` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--rendimiento-consumo.md
+- `SA122060` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--seguridad-privacidad.md
+- `SA122061` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--pruebas-fiabilidad.md
+- `SA122062` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--coherencia-triada.md
+- `SA122063` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--funcional-caracteristicas.md · cloudroom-suenos
+- `SIN12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-contactos.json · cloudroom-suenos
+- `SIN12202` — otra cosa: 5 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-noticias.json · cloudroom-suenos
+- `SIN12203` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-referencias.json
+- `SIN12204` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-actividad.json
+- `SIN12205` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-ideas.json
+- `SIN12206` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-guiones.json
+- `SIN12207` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-youtube.json
+- `MNU1217I` — otra cosa: continúa como MNU1217Ib desde la rama nube-ola/50697992412/ola/MNU1217I (traer_nube)
+- `CDA1217F` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `LIB1217B` — otra cosa: sustituida por FF1221 (control directo Freefall completo del carril Claude, PR #5, en main dec8be0148)
+- `MNU1217P` — otra cosa: hecha a mano en la Mac (22-12): los tres archivos viven en una carpeta que git ignora, por eso ningún clon podía hacerla y no hay commit
+- `MNU1217Q` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/MNU1217Q conservada
+- `PRY1218E` — no escribió nada: revisor: dividida en PRY1218E-d1, PRY1218E-d2, PRY1218E-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `PRY1218F` — otra cosa: continúa como PRY1218Fb desde la rama nube-ola/50605718306/ola/PRY1218F (traer_nube)
+- `CHT1206Ab` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `CAL1218J-d2` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/CAL1218J-d2 conservada)
+- `SAL1219C` — otra cosa: sustituida por BLQ1220J (en main, 2af6dac1a9); ola 1220-reparar-bloqueadas
+- `PRY1218B` — los tipos no compilan: 2 errores tsc (rama ola/PRY1218B conservada)
+- `A88D91C8A` — otra cosa: revisor: la publicación 4d848d307 ya salió: no queda nada que desbloquear
+- `CAL1218D` — otra cosa: revisor: dividida en CAL1218D-d1, CAL1218D-d2, CAL1218D-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CAL1218J` — otra cosa: revisor: dividida en CAL1218J-d1, CAL1218J-d2, CAL1218J-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CDA1217D` — otra cosa: continúa como CDA1217Dc desde la rama nube/50441063980 (traer_nube)
+- `GUI1217A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/GUI1217A conservada
+- `GUI1218B` — otra cosa: revisor: dividida en GUI1218B-d1, GUI1218B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `REAPLICAR-20261206-001153-d1b` — otra cosa: su parche ya está en main (fdf297380f), comprobado por la sesión que la abrió
+- `REAPLICAR-20261220-172218` — otra cosa: NO APLICA: con una comprobación pendiente.** No cambié ningún archivo. No pude ejecutar el reaplicador seguro: la orden pide un permiso que 
+- `LAB1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `PRM1221A` — otra cosa: integrada a mano en main (747c86167b), publicada en f7f50e620a
+- `PRM1221B` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/PRM1221B conservada
+- `FAJ1221D` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/FAJ1221D conservada)
+- `FDE1221B` — los tipos no compilan: 4 errores tsc (rama ola/FDE1221B conservada)
+- `FPR1221A` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/FPR1221A conservada)
+- `FRE1221A` — otra cosa: continúa como FRE1221Ab desde la rama nube-ola/50794210823/ola/FRE1221A (traer_nube)
+- `FTA1221A` — otra cosa: continúa como FTA1221Ab desde la rama nube-ola/50794210823/ola/FTA1221A (traer_nube)
+- `FTI1221A` — otra cosa: continúa como FTI1221Ab desde la rama nube-ola/50794210823/ola/FTI1221A (traer_nube)
+- `FDI1221A` — otra cosa: revisor: dividida en FDI1221A-d1, FDI1221A-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FTA1221B` — otra cosa: revisor: dividida en FTA1221B-d1, FTA1221B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
+- `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
+
+## 2026-12-25 00:23 · 311-puente-verificable
+
+**Lo que se pidió.** pendiente de verificar
+
+**Resultado.** 61 de 152 integradas. 91 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 77 tareas se fueron por lo mismo — otra cosa (SIN12235, SIN12231, SIN12234, IDE1217P, CTL1220A, IRD12201). Es 51 % de la ola.
+- 8 tareas se fueron por lo mismo — la revisión lo rechazó (ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1, REAPLICAR-20261220-183708, MNU1217Qs, CDA1217F, MNU1217Q, GUI1217A). Es 5 % de la ola.
+- 5 tareas se fueron por lo mismo — los tipos no compilan (CAL1218J-d2, PRY1218B, FAJ1221D, FDE1221B, FPR1221A). Es 3 % de la ola.
+- explabs/gpt-6-luna no integró ninguna de sus 11 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 6 tareas.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 6 tareas.
+- cloudroom:acp-opencode/opencode/mimo-v2.6-flash-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/nemotron-3.5-lightning-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/hy4-flash-free no integró ninguna de sus 3 tareas.
+- groq/qwen/qwen3.8-27b no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/big-pickle no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/iceman-free no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `SIN12235` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-ideas.json
+- `SIN12231` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-contactos.json (ya estaba)
+- `SIN12234` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-actividad.json
+- `IDE1217P` — otra cosa: sustituida por BLQ1220P (f773ecc4b6, en main): el plan como documento; ola 1220-reparar-bloqueadas
+- `CTL1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `MNU1217Qs` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `IRD12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-1.json · cloudroom-suenos
+- `IRD12202` — otra cosa: 4 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-2.json · cloudroom-suenos
+- `IRD12203` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-3.json (ya estaba)
+- `SA122010` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220100` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--ux-accesibilidad-diseno.md
+- `SA1220101` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220102` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--seguridad-privacidad.md
+- `SA1220103` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--pruebas-fiabilidad.md (ya estaba)
+- `SA1220104` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--coherencia-triada.md · cloudroom-suenos
+- `SA1220105` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122011` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--seguridad-privacidad.md
+- `SA122012` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--pruebas-fiabilidad.md
+- `SA122013` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--coherencia-triada.md
+- `SA122014` — otra cosa: 0 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--funcional-caracteristicas.md
+- `SA122015` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--arquitectura-deuda.md · cloudroom-suenos
+- `SA122016` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--ux-accesibilidad-diseno.md
+- `SA122018` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--seguridad-privacidad.md
+- `SA122021` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122025` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/laboratorio--seguridad-privacidad.md
+- `SA122031` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--rendimiento-consumo.md · cloudroom-suenos
+- `SA122032` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--seguridad-privacidad.md
+- `SA122038` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--rendimiento-consumo.md · cloudroom-suenos
+- `SA122039` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--seguridad-privacidad.md
+- `SA12204` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/rito--seguridad-privacidad.md
+- `SA122040` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122046` — otra cosa: 2 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--seguridad-privacidad.md
+- `SA122047` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122048` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--coherencia-triada.md · cloudroom-suenos
+- `SA122049` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122050` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--arquitectura-deuda.md · cloudroom-suenos
+- `SA122051` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--ux-accesibilidad-diseno.md · cloudroom-suenos
+- `SA122052` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--rendimiento-consumo.md · cloudroom-suenos
+- `SA122053` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--seguridad-privacidad.md
+- `SA122054` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122055` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--coherencia-triada.md · cloudroom-suenos
+- `SA122056` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--funcional-caracteristicas.md
+- `SA122057` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--arquitectura-deuda.md
+- `SA122058` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--ux-accesibilidad-diseno.md
+- `SA122059` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--rendimiento-consumo.md
+- `SA122060` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--seguridad-privacidad.md
+- `SA122061` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--pruebas-fiabilidad.md
+- `SA122062` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--coherencia-triada.md
+- `SA122063` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--funcional-caracteristicas.md · cloudroom-suenos
+- `SIN12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-contactos.json · cloudroom-suenos
+- `SIN12202` — otra cosa: 5 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-noticias.json · cloudroom-suenos
+- `SIN12203` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-referencias.json
+- `SIN12204` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-actividad.json
+- `SIN12205` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-ideas.json
+- `SIN12206` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-guiones.json
+- `SIN12207` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-youtube.json
+- `MNU1217I` — otra cosa: continúa como MNU1217Ib desde la rama nube-ola/50697992412/ola/MNU1217I (traer_nube)
+- `CDA1217F` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `LIB1217B` — otra cosa: sustituida por FF1221 (control directo Freefall completo del carril Claude, PR #5, en main dec8be0148)
+- `MNU1217P` — otra cosa: hecha a mano en la Mac (22-12): los tres archivos viven en una carpeta que git ignora, por eso ningún clon podía hacerla y no hay commit
+- `MNU1217Q` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/MNU1217Q conservada
+- `PRY1218E` — no escribió nada: revisor: dividida en PRY1218E-d1, PRY1218E-d2, PRY1218E-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `PRY1218F` — otra cosa: continúa como PRY1218Fb desde la rama nube-ola/50605718306/ola/PRY1218F (traer_nube)
+- `CHT1206Ab` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `CAL1218J-d2` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/CAL1218J-d2 conservada)
+- `SAL1219C` — otra cosa: sustituida por BLQ1220J (en main, 2af6dac1a9); ola 1220-reparar-bloqueadas
+- `PRY1218B` — los tipos no compilan: 2 errores tsc (rama ola/PRY1218B conservada)
+- `A88D91C8A` — otra cosa: revisor: la publicación 4d848d307 ya salió: no queda nada que desbloquear
+- `CAL1218D` — otra cosa: revisor: dividida en CAL1218D-d1, CAL1218D-d2, CAL1218D-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CAL1218J` — otra cosa: revisor: dividida en CAL1218J-d1, CAL1218J-d2, CAL1218J-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CDA1217D` — otra cosa: continúa como CDA1217Dc desde la rama nube/50441063980 (traer_nube)
+- `GUI1217A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/GUI1217A conservada
+- `GUI1218B` — otra cosa: revisor: dividida en GUI1218B-d1, GUI1218B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `REAPLICAR-20261206-001153-d1b` — otra cosa: su parche ya está en main (fdf297380f), comprobado por la sesión que la abrió
+- `REAPLICAR-20261220-172218` — otra cosa: NO APLICA: con una comprobación pendiente.** No cambié ningún archivo. No pude ejecutar el reaplicador seguro: la orden pide un permiso que 
+- `LAB1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `PRM1221A` — otra cosa: integrada a mano en main (747c86167b), publicada en f7f50e620a
+- `PRM1221B` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/PRM1221B conservada
+- `FAJ1221D` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/FAJ1221D conservada)
+- `FDE1221B` — los tipos no compilan: 4 errores tsc (rama ola/FDE1221B conservada)
+- `FPR1221A` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/FPR1221A conservada)
+- `FRE1221A` — otra cosa: continúa como FRE1221Ab desde la rama nube-ola/50794210823/ola/FRE1221A (traer_nube)
+- `FTA1221A` — otra cosa: continúa como FTA1221Ab desde la rama nube-ola/50794210823/ola/FTA1221A (traer_nube)
+- `FTI1221A` — otra cosa: continúa como FTI1221Ab desde la rama nube-ola/50794210823/ola/FTI1221A (traer_nube)
+- `FDI1221A` — otra cosa: revisor: dividida en FDI1221A-d1, FDI1221A-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FTA1221B` — otra cosa: revisor: dividida en FTA1221B-d1, FTA1221B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
+- `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
+
+## 2026-12-25 01:13 · 311-puente-verificable
+
+**Lo que se pidió.** pendiente de verificar
+
+**Resultado.** 61 de 152 integradas. 91 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 77 tareas se fueron por lo mismo — otra cosa (SIN12235, SIN12231, SIN12234, IDE1217P, CTL1220A, IRD12201). Es 51 % de la ola.
+- 8 tareas se fueron por lo mismo — la revisión lo rechazó (ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1, REAPLICAR-20261220-183708, MNU1217Qs, CDA1217F, MNU1217Q, GUI1217A). Es 5 % de la ola.
+- 5 tareas se fueron por lo mismo — los tipos no compilan (CAL1218J-d2, PRY1218B, FAJ1221D, FDE1221B, FPR1221A). Es 3 % de la ola.
+- explabs/gpt-6-luna no integró ninguna de sus 11 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 6 tareas.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 6 tareas.
+- cloudroom:acp-opencode/opencode/mimo-v2.6-flash-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/nemotron-3.5-lightning-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/hy4-flash-free no integró ninguna de sus 3 tareas.
+- groq/qwen/qwen3.8-27b no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/big-pickle no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/iceman-free no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `SIN12235` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-ideas.json
+- `SIN12231` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-contactos.json (ya estaba)
+- `SIN12234` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-actividad.json
+- `IDE1217P` — otra cosa: sustituida por BLQ1220P (f773ecc4b6, en main): el plan como documento; ola 1220-reparar-bloqueadas
+- `CTL1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `MNU1217Qs` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `IRD12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-1.json · cloudroom-suenos
+- `IRD12202` — otra cosa: 4 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-2.json · cloudroom-suenos
+- `IRD12203` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-3.json (ya estaba)
+- `SA122010` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220100` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--ux-accesibilidad-diseno.md
+- `SA1220101` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220102` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--seguridad-privacidad.md
+- `SA1220103` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--pruebas-fiabilidad.md (ya estaba)
+- `SA1220104` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--coherencia-triada.md · cloudroom-suenos
+- `SA1220105` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122011` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--seguridad-privacidad.md
+- `SA122012` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--pruebas-fiabilidad.md
+- `SA122013` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--coherencia-triada.md
+- `SA122014` — otra cosa: 0 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--funcional-caracteristicas.md
+- `SA122015` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--arquitectura-deuda.md · cloudroom-suenos
+- `SA122016` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--ux-accesibilidad-diseno.md
+- `SA122018` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--seguridad-privacidad.md
+- `SA122021` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122025` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/laboratorio--seguridad-privacidad.md
+- `SA122031` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--rendimiento-consumo.md · cloudroom-suenos
+- `SA122032` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--seguridad-privacidad.md
+- `SA122038` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--rendimiento-consumo.md · cloudroom-suenos
+- `SA122039` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--seguridad-privacidad.md
+- `SA12204` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/rito--seguridad-privacidad.md
+- `SA122040` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122046` — otra cosa: 2 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--seguridad-privacidad.md
+- `SA122047` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122048` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--coherencia-triada.md · cloudroom-suenos
+- `SA122049` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122050` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--arquitectura-deuda.md · cloudroom-suenos
+- `SA122051` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--ux-accesibilidad-diseno.md · cloudroom-suenos
+- `SA122052` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--rendimiento-consumo.md · cloudroom-suenos
+- `SA122053` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--seguridad-privacidad.md
+- `SA122054` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122055` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--coherencia-triada.md · cloudroom-suenos
+- `SA122056` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--funcional-caracteristicas.md
+- `SA122057` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--arquitectura-deuda.md
+- `SA122058` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--ux-accesibilidad-diseno.md
+- `SA122059` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--rendimiento-consumo.md
+- `SA122060` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--seguridad-privacidad.md
+- `SA122061` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--pruebas-fiabilidad.md
+- `SA122062` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--coherencia-triada.md
+- `SA122063` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--funcional-caracteristicas.md · cloudroom-suenos
+- `SIN12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-contactos.json · cloudroom-suenos
+- `SIN12202` — otra cosa: 5 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-noticias.json · cloudroom-suenos
+- `SIN12203` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-referencias.json
+- `SIN12204` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-actividad.json
+- `SIN12205` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-ideas.json
+- `SIN12206` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-guiones.json
+- `SIN12207` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-youtube.json
+- `MNU1217I` — otra cosa: continúa como MNU1217Ib desde la rama nube-ola/50697992412/ola/MNU1217I (traer_nube)
+- `CDA1217F` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `LIB1217B` — otra cosa: sustituida por FF1221 (control directo Freefall completo del carril Claude, PR #5, en main dec8be0148)
+- `MNU1217P` — otra cosa: hecha a mano en la Mac (22-12): los tres archivos viven en una carpeta que git ignora, por eso ningún clon podía hacerla y no hay commit
+- `MNU1217Q` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/MNU1217Q conservada
+- `PRY1218E` — no escribió nada: revisor: dividida en PRY1218E-d1, PRY1218E-d2, PRY1218E-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `PRY1218F` — otra cosa: continúa como PRY1218Fb desde la rama nube-ola/50605718306/ola/PRY1218F (traer_nube)
+- `CHT1206Ab` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `CAL1218J-d2` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/CAL1218J-d2 conservada)
+- `SAL1219C` — otra cosa: sustituida por BLQ1220J (en main, 2af6dac1a9); ola 1220-reparar-bloqueadas
+- `PRY1218B` — los tipos no compilan: 2 errores tsc (rama ola/PRY1218B conservada)
+- `A88D91C8A` — otra cosa: revisor: la publicación 4d848d307 ya salió: no queda nada que desbloquear
+- `CAL1218D` — otra cosa: revisor: dividida en CAL1218D-d1, CAL1218D-d2, CAL1218D-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CAL1218J` — otra cosa: revisor: dividida en CAL1218J-d1, CAL1218J-d2, CAL1218J-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CDA1217D` — otra cosa: continúa como CDA1217Dc desde la rama nube/50441063980 (traer_nube)
+- `GUI1217A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/GUI1217A conservada
+- `GUI1218B` — otra cosa: revisor: dividida en GUI1218B-d1, GUI1218B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `REAPLICAR-20261206-001153-d1b` — otra cosa: su parche ya está en main (fdf297380f), comprobado por la sesión que la abrió
+- `REAPLICAR-20261220-172218` — otra cosa: NO APLICA: con una comprobación pendiente.** No cambié ningún archivo. No pude ejecutar el reaplicador seguro: la orden pide un permiso que 
+- `LAB1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `PRM1221A` — otra cosa: integrada a mano en main (747c86167b), publicada en f7f50e620a
+- `PRM1221B` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/PRM1221B conservada
+- `FAJ1221D` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/FAJ1221D conservada)
+- `FDE1221B` — los tipos no compilan: 4 errores tsc (rama ola/FDE1221B conservada)
+- `FPR1221A` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/FPR1221A conservada)
+- `FRE1221A` — otra cosa: continúa como FRE1221Ab desde la rama nube-ola/50794210823/ola/FRE1221A (traer_nube)
+- `FTA1221A` — otra cosa: continúa como FTA1221Ab desde la rama nube-ola/50794210823/ola/FTA1221A (traer_nube)
+- `FTI1221A` — otra cosa: continúa como FTI1221Ab desde la rama nube-ola/50794210823/ola/FTI1221A (traer_nube)
+- `FDI1221A` — otra cosa: revisor: dividida en FDI1221A-d1, FDI1221A-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FTA1221B` — otra cosa: revisor: dividida en FTA1221B-d1, FTA1221B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
+- `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
+
+## 2026-12-25 01:25 · 311-puente-verificable
+
+**Lo que se pidió.** pendiente de verificar
+
+**Resultado.** 61 de 152 integradas. 91 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 77 tareas se fueron por lo mismo — otra cosa (SIN12235, SIN12231, SIN12234, IDE1217P, CTL1220A, IRD12201). Es 51 % de la ola.
+- 8 tareas se fueron por lo mismo — la revisión lo rechazó (ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1, REAPLICAR-20261220-183708, MNU1217Qs, CDA1217F, MNU1217Q, GUI1217A). Es 5 % de la ola.
+- 5 tareas se fueron por lo mismo — los tipos no compilan (CAL1218J-d2, PRY1218B, FAJ1221D, FDE1221B, FPR1221A). Es 3 % de la ola.
+- explabs/gpt-6-luna no integró ninguna de sus 11 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 6 tareas.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 6 tareas.
+- cloudroom:acp-opencode/opencode/mimo-v2.6-flash-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/nemotron-3.5-lightning-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/hy4-flash-free no integró ninguna de sus 3 tareas.
+- groq/qwen/qwen3.8-27b no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/big-pickle no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/iceman-free no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `SIN12235` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-ideas.json
+- `SIN12231` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-contactos.json (ya estaba)
+- `SIN12234` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-actividad.json
+- `IDE1217P` — otra cosa: sustituida por BLQ1220P (f773ecc4b6, en main): el plan como documento; ola 1220-reparar-bloqueadas
+- `CTL1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `MNU1217Qs` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `IRD12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-1.json · cloudroom-suenos
+- `IRD12202` — otra cosa: 4 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-2.json · cloudroom-suenos
+- `IRD12203` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-3.json (ya estaba)
+- `SA122010` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220100` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--ux-accesibilidad-diseno.md
+- `SA1220101` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220102` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--seguridad-privacidad.md
+- `SA1220103` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--pruebas-fiabilidad.md (ya estaba)
+- `SA1220104` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--coherencia-triada.md · cloudroom-suenos
+- `SA1220105` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122011` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--seguridad-privacidad.md
+- `SA122012` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--pruebas-fiabilidad.md
+- `SA122013` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--coherencia-triada.md
+- `SA122014` — otra cosa: 0 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--funcional-caracteristicas.md
+- `SA122015` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--arquitectura-deuda.md · cloudroom-suenos
+- `SA122016` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--ux-accesibilidad-diseno.md
+- `SA122018` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--seguridad-privacidad.md
+- `SA122021` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122025` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/laboratorio--seguridad-privacidad.md
+- `SA122031` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--rendimiento-consumo.md · cloudroom-suenos
+- `SA122032` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--seguridad-privacidad.md
+- `SA122038` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--rendimiento-consumo.md · cloudroom-suenos
+- `SA122039` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--seguridad-privacidad.md
+- `SA12204` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/rito--seguridad-privacidad.md
+- `SA122040` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122046` — otra cosa: 2 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--seguridad-privacidad.md
+- `SA122047` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122048` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--coherencia-triada.md · cloudroom-suenos
+- `SA122049` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122050` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--arquitectura-deuda.md · cloudroom-suenos
+- `SA122051` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--ux-accesibilidad-diseno.md · cloudroom-suenos
+- `SA122052` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--rendimiento-consumo.md · cloudroom-suenos
+- `SA122053` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--seguridad-privacidad.md
+- `SA122054` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122055` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--coherencia-triada.md · cloudroom-suenos
+- `SA122056` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--funcional-caracteristicas.md
+- `SA122057` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--arquitectura-deuda.md
+- `SA122058` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--ux-accesibilidad-diseno.md
+- `SA122059` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--rendimiento-consumo.md
+- `SA122060` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--seguridad-privacidad.md
+- `SA122061` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--pruebas-fiabilidad.md
+- `SA122062` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--coherencia-triada.md
+- `SA122063` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--funcional-caracteristicas.md · cloudroom-suenos
+- `SIN12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-contactos.json · cloudroom-suenos
+- `SIN12202` — otra cosa: 5 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-noticias.json · cloudroom-suenos
+- `SIN12203` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-referencias.json
+- `SIN12204` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-actividad.json
+- `SIN12205` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-ideas.json
+- `SIN12206` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-guiones.json
+- `SIN12207` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-youtube.json
+- `MNU1217I` — otra cosa: continúa como MNU1217Ib desde la rama nube-ola/50697992412/ola/MNU1217I (traer_nube)
+- `CDA1217F` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `LIB1217B` — otra cosa: sustituida por FF1221 (control directo Freefall completo del carril Claude, PR #5, en main dec8be0148)
+- `MNU1217P` — otra cosa: hecha a mano en la Mac (22-12): los tres archivos viven en una carpeta que git ignora, por eso ningún clon podía hacerla y no hay commit
+- `MNU1217Q` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/MNU1217Q conservada
+- `PRY1218E` — no escribió nada: revisor: dividida en PRY1218E-d1, PRY1218E-d2, PRY1218E-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `PRY1218F` — otra cosa: continúa como PRY1218Fb desde la rama nube-ola/50605718306/ola/PRY1218F (traer_nube)
+- `CHT1206Ab` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `CAL1218J-d2` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/CAL1218J-d2 conservada)
+- `SAL1219C` — otra cosa: sustituida por BLQ1220J (en main, 2af6dac1a9); ola 1220-reparar-bloqueadas
+- `PRY1218B` — los tipos no compilan: 2 errores tsc (rama ola/PRY1218B conservada)
+- `A88D91C8A` — otra cosa: revisor: la publicación 4d848d307 ya salió: no queda nada que desbloquear
+- `CAL1218D` — otra cosa: revisor: dividida en CAL1218D-d1, CAL1218D-d2, CAL1218D-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CAL1218J` — otra cosa: revisor: dividida en CAL1218J-d1, CAL1218J-d2, CAL1218J-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CDA1217D` — otra cosa: continúa como CDA1217Dc desde la rama nube/50441063980 (traer_nube)
+- `GUI1217A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/GUI1217A conservada
+- `GUI1218B` — otra cosa: revisor: dividida en GUI1218B-d1, GUI1218B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `REAPLICAR-20261206-001153-d1b` — otra cosa: su parche ya está en main (fdf297380f), comprobado por la sesión que la abrió
+- `REAPLICAR-20261220-172218` — otra cosa: NO APLICA: con una comprobación pendiente.** No cambié ningún archivo. No pude ejecutar el reaplicador seguro: la orden pide un permiso que 
+- `LAB1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `PRM1221A` — otra cosa: integrada a mano en main (747c86167b), publicada en f7f50e620a
+- `PRM1221B` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/PRM1221B conservada
+- `FAJ1221D` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/FAJ1221D conservada)
+- `FDE1221B` — los tipos no compilan: 4 errores tsc (rama ola/FDE1221B conservada)
+- `FPR1221A` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/FPR1221A conservada)
+- `FRE1221A` — otra cosa: continúa como FRE1221Ab desde la rama nube-ola/50794210823/ola/FRE1221A (traer_nube)
+- `FTA1221A` — otra cosa: continúa como FTA1221Ab desde la rama nube-ola/50794210823/ola/FTA1221A (traer_nube)
+- `FTI1221A` — otra cosa: continúa como FTI1221Ab desde la rama nube-ola/50794210823/ola/FTI1221A (traer_nube)
+- `FDI1221A` — otra cosa: revisor: dividida en FDI1221A-d1, FDI1221A-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FTA1221B` — otra cosa: revisor: dividida en FTA1221B-d1, FTA1221B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
+- `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
+
+## 2026-12-25 01:29 · 311-puente-verificable
+
+**Lo que se pidió.** pendiente de verificar
+
+**Resultado.** 61 de 152 integradas. 91 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 77 tareas se fueron por lo mismo — otra cosa (SIN12235, SIN12231, SIN12234, IDE1217P, CTL1220A, IRD12201). Es 51 % de la ola.
+- 8 tareas se fueron por lo mismo — la revisión lo rechazó (ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1, REAPLICAR-20261220-183708, MNU1217Qs, CDA1217F, MNU1217Q, GUI1217A). Es 5 % de la ola.
+- 5 tareas se fueron por lo mismo — los tipos no compilan (CAL1218J-d2, PRY1218B, FAJ1221D, FDE1221B, FPR1221A). Es 3 % de la ola.
+- explabs/gpt-6-luna no integró ninguna de sus 11 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 6 tareas.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 6 tareas.
+- cloudroom:acp-opencode/opencode/mimo-v2.6-flash-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/nemotron-3.5-lightning-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/hy4-flash-free no integró ninguna de sus 3 tareas.
+- groq/qwen/qwen3.8-27b no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/big-pickle no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/iceman-free no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `SIN12235` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-ideas.json
+- `SIN12231` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-contactos.json (ya estaba)
+- `SIN12234` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-actividad.json
+- `IDE1217P` — otra cosa: sustituida por BLQ1220P (f773ecc4b6, en main): el plan como documento; ola 1220-reparar-bloqueadas
+- `CTL1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `MNU1217Qs` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `IRD12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-1.json · cloudroom-suenos
+- `IRD12202` — otra cosa: 4 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-2.json · cloudroom-suenos
+- `IRD12203` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-3.json (ya estaba)
+- `SA122010` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220100` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--ux-accesibilidad-diseno.md
+- `SA1220101` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220102` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--seguridad-privacidad.md
+- `SA1220103` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--pruebas-fiabilidad.md (ya estaba)
+- `SA1220104` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--coherencia-triada.md · cloudroom-suenos
+- `SA1220105` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122011` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--seguridad-privacidad.md
+- `SA122012` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--pruebas-fiabilidad.md
+- `SA122013` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--coherencia-triada.md
+- `SA122014` — otra cosa: 0 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--funcional-caracteristicas.md
+- `SA122015` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--arquitectura-deuda.md · cloudroom-suenos
+- `SA122016` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--ux-accesibilidad-diseno.md
+- `SA122018` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--seguridad-privacidad.md
+- `SA122021` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122025` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/laboratorio--seguridad-privacidad.md
+- `SA122031` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--rendimiento-consumo.md · cloudroom-suenos
+- `SA122032` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--seguridad-privacidad.md
+- `SA122038` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--rendimiento-consumo.md · cloudroom-suenos
+- `SA122039` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--seguridad-privacidad.md
+- `SA12204` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/rito--seguridad-privacidad.md
+- `SA122040` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122046` — otra cosa: 2 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--seguridad-privacidad.md
+- `SA122047` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122048` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--coherencia-triada.md · cloudroom-suenos
+- `SA122049` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122050` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--arquitectura-deuda.md · cloudroom-suenos
+- `SA122051` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--ux-accesibilidad-diseno.md · cloudroom-suenos
+- `SA122052` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--rendimiento-consumo.md · cloudroom-suenos
+- `SA122053` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--seguridad-privacidad.md
+- `SA122054` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122055` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--coherencia-triada.md · cloudroom-suenos
+- `SA122056` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--funcional-caracteristicas.md
+- `SA122057` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--arquitectura-deuda.md
+- `SA122058` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--ux-accesibilidad-diseno.md
+- `SA122059` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--rendimiento-consumo.md
+- `SA122060` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--seguridad-privacidad.md
+- `SA122061` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--pruebas-fiabilidad.md
+- `SA122062` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--coherencia-triada.md
+- `SA122063` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--funcional-caracteristicas.md · cloudroom-suenos
+- `SIN12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-contactos.json · cloudroom-suenos
+- `SIN12202` — otra cosa: 5 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-noticias.json · cloudroom-suenos
+- `SIN12203` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-referencias.json
+- `SIN12204` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-actividad.json
+- `SIN12205` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-ideas.json
+- `SIN12206` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-guiones.json
+- `SIN12207` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-youtube.json
+- `MNU1217I` — otra cosa: continúa como MNU1217Ib desde la rama nube-ola/50697992412/ola/MNU1217I (traer_nube)
+- `CDA1217F` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `LIB1217B` — otra cosa: sustituida por FF1221 (control directo Freefall completo del carril Claude, PR #5, en main dec8be0148)
+- `MNU1217P` — otra cosa: hecha a mano en la Mac (22-12): los tres archivos viven en una carpeta que git ignora, por eso ningún clon podía hacerla y no hay commit
+- `MNU1217Q` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/MNU1217Q conservada
+- `PRY1218E` — no escribió nada: revisor: dividida en PRY1218E-d1, PRY1218E-d2, PRY1218E-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `PRY1218F` — otra cosa: continúa como PRY1218Fb desde la rama nube-ola/50605718306/ola/PRY1218F (traer_nube)
+- `CHT1206Ab` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `CAL1218J-d2` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/CAL1218J-d2 conservada)
+- `SAL1219C` — otra cosa: sustituida por BLQ1220J (en main, 2af6dac1a9); ola 1220-reparar-bloqueadas
+- `PRY1218B` — los tipos no compilan: 2 errores tsc (rama ola/PRY1218B conservada)
+- `A88D91C8A` — otra cosa: revisor: la publicación 4d848d307 ya salió: no queda nada que desbloquear
+- `CAL1218D` — otra cosa: revisor: dividida en CAL1218D-d1, CAL1218D-d2, CAL1218D-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CAL1218J` — otra cosa: revisor: dividida en CAL1218J-d1, CAL1218J-d2, CAL1218J-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CDA1217D` — otra cosa: continúa como CDA1217Dc desde la rama nube/50441063980 (traer_nube)
+- `GUI1217A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/GUI1217A conservada
+- `GUI1218B` — otra cosa: revisor: dividida en GUI1218B-d1, GUI1218B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `REAPLICAR-20261206-001153-d1b` — otra cosa: su parche ya está en main (fdf297380f), comprobado por la sesión que la abrió
+- `REAPLICAR-20261220-172218` — otra cosa: NO APLICA: con una comprobación pendiente.** No cambié ningún archivo. No pude ejecutar el reaplicador seguro: la orden pide un permiso que 
+- `LAB1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `PRM1221A` — otra cosa: integrada a mano en main (747c86167b), publicada en f7f50e620a
+- `PRM1221B` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/PRM1221B conservada
+- `FAJ1221D` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/FAJ1221D conservada)
+- `FDE1221B` — los tipos no compilan: 4 errores tsc (rama ola/FDE1221B conservada)
+- `FPR1221A` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/FPR1221A conservada)
+- `FRE1221A` — otra cosa: continúa como FRE1221Ab desde la rama nube-ola/50794210823/ola/FRE1221A (traer_nube)
+- `FTA1221A` — otra cosa: continúa como FTA1221Ab desde la rama nube-ola/50794210823/ola/FTA1221A (traer_nube)
+- `FTI1221A` — otra cosa: continúa como FTI1221Ab desde la rama nube-ola/50794210823/ola/FTI1221A (traer_nube)
+- `FDI1221A` — otra cosa: revisor: dividida en FDI1221A-d1, FDI1221A-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FTA1221B` — otra cosa: revisor: dividida en FTA1221B-d1, FTA1221B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
+- `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
+
+## 2026-12-25 01:34 · 311-puente-verificable
+
+**Lo que se pidió.** pendiente de verificar
+
+**Resultado.** 61 de 152 integradas. 91 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 77 tareas se fueron por lo mismo — otra cosa (SIN12235, SIN12231, SIN12234, IDE1217P, CTL1220A, IRD12201). Es 51 % de la ola.
+- 8 tareas se fueron por lo mismo — la revisión lo rechazó (ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1, REAPLICAR-20261220-183708, MNU1217Qs, CDA1217F, MNU1217Q, GUI1217A). Es 5 % de la ola.
+- 5 tareas se fueron por lo mismo — los tipos no compilan (CAL1218J-d2, PRY1218B, FAJ1221D, FDE1221B, FPR1221A). Es 3 % de la ola.
+- explabs/gpt-6-luna no integró ninguna de sus 11 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 6 tareas.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 6 tareas.
+- cloudroom:acp-opencode/opencode/mimo-v2.6-flash-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/nemotron-3.5-lightning-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/hy4-flash-free no integró ninguna de sus 3 tareas.
+- groq/qwen/qwen3.8-27b no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/big-pickle no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/iceman-free no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `SIN12235` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-ideas.json
+- `SIN12231` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-contactos.json (ya estaba)
+- `SIN12234` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-actividad.json
+- `IDE1217P` — otra cosa: sustituida por BLQ1220P (f773ecc4b6, en main): el plan como documento; ola 1220-reparar-bloqueadas
+- `CTL1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `MNU1217Qs` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `IRD12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-1.json · cloudroom-suenos
+- `IRD12202` — otra cosa: 4 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-2.json · cloudroom-suenos
+- `IRD12203` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-3.json (ya estaba)
+- `SA122010` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220100` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--ux-accesibilidad-diseno.md
+- `SA1220101` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220102` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--seguridad-privacidad.md
+- `SA1220103` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--pruebas-fiabilidad.md (ya estaba)
+- `SA1220104` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--coherencia-triada.md · cloudroom-suenos
+- `SA1220105` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122011` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--seguridad-privacidad.md
+- `SA122012` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--pruebas-fiabilidad.md
+- `SA122013` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--coherencia-triada.md
+- `SA122014` — otra cosa: 0 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--funcional-caracteristicas.md
+- `SA122015` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--arquitectura-deuda.md · cloudroom-suenos
+- `SA122016` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--ux-accesibilidad-diseno.md
+- `SA122018` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--seguridad-privacidad.md
+- `SA122021` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122025` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/laboratorio--seguridad-privacidad.md
+- `SA122031` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--rendimiento-consumo.md · cloudroom-suenos
+- `SA122032` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--seguridad-privacidad.md
+- `SA122038` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--rendimiento-consumo.md · cloudroom-suenos
+- `SA122039` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--seguridad-privacidad.md
+- `SA12204` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/rito--seguridad-privacidad.md
+- `SA122040` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122046` — otra cosa: 2 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--seguridad-privacidad.md
+- `SA122047` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122048` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--coherencia-triada.md · cloudroom-suenos
+- `SA122049` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122050` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--arquitectura-deuda.md · cloudroom-suenos
+- `SA122051` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--ux-accesibilidad-diseno.md · cloudroom-suenos
+- `SA122052` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--rendimiento-consumo.md · cloudroom-suenos
+- `SA122053` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--seguridad-privacidad.md
+- `SA122054` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122055` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--coherencia-triada.md · cloudroom-suenos
+- `SA122056` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--funcional-caracteristicas.md
+- `SA122057` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--arquitectura-deuda.md
+- `SA122058` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--ux-accesibilidad-diseno.md
+- `SA122059` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--rendimiento-consumo.md
+- `SA122060` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--seguridad-privacidad.md
+- `SA122061` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--pruebas-fiabilidad.md
+- `SA122062` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--coherencia-triada.md
+- `SA122063` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--funcional-caracteristicas.md · cloudroom-suenos
+- `SIN12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-contactos.json · cloudroom-suenos
+- `SIN12202` — otra cosa: 5 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-noticias.json · cloudroom-suenos
+- `SIN12203` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-referencias.json
+- `SIN12204` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-actividad.json
+- `SIN12205` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-ideas.json
+- `SIN12206` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-guiones.json
+- `SIN12207` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-youtube.json
+- `MNU1217I` — otra cosa: continúa como MNU1217Ib desde la rama nube-ola/50697992412/ola/MNU1217I (traer_nube)
+- `CDA1217F` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `LIB1217B` — otra cosa: sustituida por FF1221 (control directo Freefall completo del carril Claude, PR #5, en main dec8be0148)
+- `MNU1217P` — otra cosa: hecha a mano en la Mac (22-12): los tres archivos viven en una carpeta que git ignora, por eso ningún clon podía hacerla y no hay commit
+- `MNU1217Q` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/MNU1217Q conservada
+- `PRY1218E` — no escribió nada: revisor: dividida en PRY1218E-d1, PRY1218E-d2, PRY1218E-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `PRY1218F` — otra cosa: continúa como PRY1218Fb desde la rama nube-ola/50605718306/ola/PRY1218F (traer_nube)
+- `CHT1206Ab` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `CAL1218J-d2` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/CAL1218J-d2 conservada)
+- `SAL1219C` — otra cosa: sustituida por BLQ1220J (en main, 2af6dac1a9); ola 1220-reparar-bloqueadas
+- `PRY1218B` — los tipos no compilan: 2 errores tsc (rama ola/PRY1218B conservada)
+- `A88D91C8A` — otra cosa: revisor: la publicación 4d848d307 ya salió: no queda nada que desbloquear
+- `CAL1218D` — otra cosa: revisor: dividida en CAL1218D-d1, CAL1218D-d2, CAL1218D-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CAL1218J` — otra cosa: revisor: dividida en CAL1218J-d1, CAL1218J-d2, CAL1218J-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CDA1217D` — otra cosa: continúa como CDA1217Dc desde la rama nube/50441063980 (traer_nube)
+- `GUI1217A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/GUI1217A conservada
+- `GUI1218B` — otra cosa: revisor: dividida en GUI1218B-d1, GUI1218B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `REAPLICAR-20261206-001153-d1b` — otra cosa: su parche ya está en main (fdf297380f), comprobado por la sesión que la abrió
+- `REAPLICAR-20261220-172218` — otra cosa: NO APLICA: con una comprobación pendiente.** No cambié ningún archivo. No pude ejecutar el reaplicador seguro: la orden pide un permiso que 
+- `LAB1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `PRM1221A` — otra cosa: integrada a mano en main (747c86167b), publicada en f7f50e620a
+- `PRM1221B` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/PRM1221B conservada
+- `FAJ1221D` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/FAJ1221D conservada)
+- `FDE1221B` — los tipos no compilan: 4 errores tsc (rama ola/FDE1221B conservada)
+- `FPR1221A` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/FPR1221A conservada)
+- `FRE1221A` — otra cosa: continúa como FRE1221Ab desde la rama nube-ola/50794210823/ola/FRE1221A (traer_nube)
+- `FTA1221A` — otra cosa: continúa como FTA1221Ab desde la rama nube-ola/50794210823/ola/FTA1221A (traer_nube)
+- `FTI1221A` — otra cosa: continúa como FTI1221Ab desde la rama nube-ola/50794210823/ola/FTI1221A (traer_nube)
+- `FDI1221A` — otra cosa: revisor: dividida en FDI1221A-d1, FDI1221A-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FTA1221B` — otra cosa: revisor: dividida en FTA1221B-d1, FTA1221B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
+- `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
+
+## 2026-12-25 01:40 · 311-puente-verificable
+
+**Lo que se pidió.** pendiente de verificar
+
+**Resultado.** 61 de 152 integradas. 91 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 77 tareas se fueron por lo mismo — otra cosa (SIN12235, SIN12231, SIN12234, IDE1217P, CTL1220A, IRD12201). Es 51 % de la ola.
+- 8 tareas se fueron por lo mismo — la revisión lo rechazó (ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1, REAPLICAR-20261220-183708, MNU1217Qs, CDA1217F, MNU1217Q, GUI1217A). Es 5 % de la ola.
+- 5 tareas se fueron por lo mismo — los tipos no compilan (CAL1218J-d2, PRY1218B, FAJ1221D, FDE1221B, FPR1221A). Es 3 % de la ola.
+- explabs/gpt-6-luna no integró ninguna de sus 11 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 6 tareas.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 6 tareas.
+- cloudroom:acp-opencode/opencode/mimo-v2.6-flash-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/nemotron-3.5-lightning-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/hy4-flash-free no integró ninguna de sus 3 tareas.
+- groq/qwen/qwen3.8-27b no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/big-pickle no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/iceman-free no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `SIN12235` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-ideas.json
+- `SIN12231` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-contactos.json (ya estaba)
+- `SIN12234` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-actividad.json
+- `IDE1217P` — otra cosa: sustituida por BLQ1220P (f773ecc4b6, en main): el plan como documento; ola 1220-reparar-bloqueadas
+- `CTL1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `MNU1217Qs` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `IRD12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-1.json · cloudroom-suenos
+- `IRD12202` — otra cosa: 4 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-2.json · cloudroom-suenos
+- `IRD12203` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-3.json (ya estaba)
+- `SA122010` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220100` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--ux-accesibilidad-diseno.md
+- `SA1220101` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220102` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--seguridad-privacidad.md
+- `SA1220103` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--pruebas-fiabilidad.md (ya estaba)
+- `SA1220104` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--coherencia-triada.md · cloudroom-suenos
+- `SA1220105` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122011` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--seguridad-privacidad.md
+- `SA122012` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--pruebas-fiabilidad.md
+- `SA122013` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--coherencia-triada.md
+- `SA122014` — otra cosa: 0 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--funcional-caracteristicas.md
+- `SA122015` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--arquitectura-deuda.md · cloudroom-suenos
+- `SA122016` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--ux-accesibilidad-diseno.md
+- `SA122018` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--seguridad-privacidad.md
+- `SA122021` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122025` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/laboratorio--seguridad-privacidad.md
+- `SA122031` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--rendimiento-consumo.md · cloudroom-suenos
+- `SA122032` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--seguridad-privacidad.md
+- `SA122038` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--rendimiento-consumo.md · cloudroom-suenos
+- `SA122039` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--seguridad-privacidad.md
+- `SA12204` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/rito--seguridad-privacidad.md
+- `SA122040` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122046` — otra cosa: 2 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--seguridad-privacidad.md
+- `SA122047` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122048` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--coherencia-triada.md · cloudroom-suenos
+- `SA122049` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122050` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--arquitectura-deuda.md · cloudroom-suenos
+- `SA122051` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--ux-accesibilidad-diseno.md · cloudroom-suenos
+- `SA122052` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--rendimiento-consumo.md · cloudroom-suenos
+- `SA122053` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--seguridad-privacidad.md
+- `SA122054` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122055` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--coherencia-triada.md · cloudroom-suenos
+- `SA122056` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--funcional-caracteristicas.md
+- `SA122057` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--arquitectura-deuda.md
+- `SA122058` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--ux-accesibilidad-diseno.md
+- `SA122059` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--rendimiento-consumo.md
+- `SA122060` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--seguridad-privacidad.md
+- `SA122061` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--pruebas-fiabilidad.md
+- `SA122062` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--coherencia-triada.md
+- `SA122063` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--funcional-caracteristicas.md · cloudroom-suenos
+- `SIN12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-contactos.json · cloudroom-suenos
+- `SIN12202` — otra cosa: 5 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-noticias.json · cloudroom-suenos
+- `SIN12203` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-referencias.json
+- `SIN12204` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-actividad.json
+- `SIN12205` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-ideas.json
+- `SIN12206` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-guiones.json
+- `SIN12207` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-youtube.json
+- `MNU1217I` — otra cosa: continúa como MNU1217Ib desde la rama nube-ola/50697992412/ola/MNU1217I (traer_nube)
+- `CDA1217F` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `LIB1217B` — otra cosa: sustituida por FF1221 (control directo Freefall completo del carril Claude, PR #5, en main dec8be0148)
+- `MNU1217P` — otra cosa: hecha a mano en la Mac (22-12): los tres archivos viven en una carpeta que git ignora, por eso ningún clon podía hacerla y no hay commit
+- `MNU1217Q` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/MNU1217Q conservada
+- `PRY1218E` — no escribió nada: revisor: dividida en PRY1218E-d1, PRY1218E-d2, PRY1218E-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `PRY1218F` — otra cosa: continúa como PRY1218Fb desde la rama nube-ola/50605718306/ola/PRY1218F (traer_nube)
+- `CHT1206Ab` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `CAL1218J-d2` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/CAL1218J-d2 conservada)
+- `SAL1219C` — otra cosa: sustituida por BLQ1220J (en main, 2af6dac1a9); ola 1220-reparar-bloqueadas
+- `PRY1218B` — los tipos no compilan: 2 errores tsc (rama ola/PRY1218B conservada)
+- `A88D91C8A` — otra cosa: revisor: la publicación 4d848d307 ya salió: no queda nada que desbloquear
+- `CAL1218D` — otra cosa: revisor: dividida en CAL1218D-d1, CAL1218D-d2, CAL1218D-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CAL1218J` — otra cosa: revisor: dividida en CAL1218J-d1, CAL1218J-d2, CAL1218J-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CDA1217D` — otra cosa: continúa como CDA1217Dc desde la rama nube/50441063980 (traer_nube)
+- `GUI1217A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/GUI1217A conservada
+- `GUI1218B` — otra cosa: revisor: dividida en GUI1218B-d1, GUI1218B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `REAPLICAR-20261206-001153-d1b` — otra cosa: su parche ya está en main (fdf297380f), comprobado por la sesión que la abrió
+- `REAPLICAR-20261220-172218` — otra cosa: NO APLICA: con una comprobación pendiente.** No cambié ningún archivo. No pude ejecutar el reaplicador seguro: la orden pide un permiso que 
+- `LAB1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `PRM1221A` — otra cosa: integrada a mano en main (747c86167b), publicada en f7f50e620a
+- `PRM1221B` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/PRM1221B conservada
+- `FAJ1221D` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/FAJ1221D conservada)
+- `FDE1221B` — los tipos no compilan: 4 errores tsc (rama ola/FDE1221B conservada)
+- `FPR1221A` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/FPR1221A conservada)
+- `FRE1221A` — otra cosa: continúa como FRE1221Ab desde la rama nube-ola/50794210823/ola/FRE1221A (traer_nube)
+- `FTA1221A` — otra cosa: continúa como FTA1221Ab desde la rama nube-ola/50794210823/ola/FTA1221A (traer_nube)
+- `FTI1221A` — otra cosa: continúa como FTI1221Ab desde la rama nube-ola/50794210823/ola/FTI1221A (traer_nube)
+- `FDI1221A` — otra cosa: revisor: dividida en FDI1221A-d1, FDI1221A-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FTA1221B` — otra cosa: revisor: dividida en FTA1221B-d1, FTA1221B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
+- `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
+
+## 2026-12-25 01:43 · 311-puente-verificable
+
+**Lo que se pidió.** pendiente de verificar
+
+**Resultado.** 61 de 152 integradas. 91 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 77 tareas se fueron por lo mismo — otra cosa (SIN12235, SIN12231, SIN12234, IDE1217P, CTL1220A, IRD12201). Es 51 % de la ola.
+- 8 tareas se fueron por lo mismo — la revisión lo rechazó (ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1, REAPLICAR-20261220-183708, MNU1217Qs, CDA1217F, MNU1217Q, GUI1217A). Es 5 % de la ola.
+- 5 tareas se fueron por lo mismo — los tipos no compilan (CAL1218J-d2, PRY1218B, FAJ1221D, FDE1221B, FPR1221A). Es 3 % de la ola.
+- explabs/gpt-6-luna no integró ninguna de sus 11 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 6 tareas.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 6 tareas.
+- cloudroom:acp-opencode/opencode/mimo-v2.6-flash-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/nemotron-3.5-lightning-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/hy4-flash-free no integró ninguna de sus 3 tareas.
+- groq/qwen/qwen3.8-27b no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/big-pickle no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/iceman-free no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `SIN12235` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-ideas.json
+- `SIN12231` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-contactos.json (ya estaba)
+- `SIN12234` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-actividad.json
+- `IDE1217P` — otra cosa: sustituida por BLQ1220P (f773ecc4b6, en main): el plan como documento; ola 1220-reparar-bloqueadas
+- `CTL1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `MNU1217Qs` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `IRD12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-1.json · cloudroom-suenos
+- `IRD12202` — otra cosa: 4 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-2.json · cloudroom-suenos
+- `IRD12203` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-3.json (ya estaba)
+- `SA122010` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220100` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--ux-accesibilidad-diseno.md
+- `SA1220101` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220102` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--seguridad-privacidad.md
+- `SA1220103` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--pruebas-fiabilidad.md (ya estaba)
+- `SA1220104` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--coherencia-triada.md · cloudroom-suenos
+- `SA1220105` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122011` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--seguridad-privacidad.md
+- `SA122012` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--pruebas-fiabilidad.md
+- `SA122013` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--coherencia-triada.md
+- `SA122014` — otra cosa: 0 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--funcional-caracteristicas.md
+- `SA122015` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--arquitectura-deuda.md · cloudroom-suenos
+- `SA122016` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--ux-accesibilidad-diseno.md
+- `SA122018` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--seguridad-privacidad.md
+- `SA122021` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122025` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/laboratorio--seguridad-privacidad.md
+- `SA122031` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--rendimiento-consumo.md · cloudroom-suenos
+- `SA122032` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--seguridad-privacidad.md
+- `SA122038` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--rendimiento-consumo.md · cloudroom-suenos
+- `SA122039` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--seguridad-privacidad.md
+- `SA12204` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/rito--seguridad-privacidad.md
+- `SA122040` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122046` — otra cosa: 2 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--seguridad-privacidad.md
+- `SA122047` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122048` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--coherencia-triada.md · cloudroom-suenos
+- `SA122049` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122050` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--arquitectura-deuda.md · cloudroom-suenos
+- `SA122051` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--ux-accesibilidad-diseno.md · cloudroom-suenos
+- `SA122052` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--rendimiento-consumo.md · cloudroom-suenos
+- `SA122053` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--seguridad-privacidad.md
+- `SA122054` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122055` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--coherencia-triada.md · cloudroom-suenos
+- `SA122056` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--funcional-caracteristicas.md
+- `SA122057` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--arquitectura-deuda.md
+- `SA122058` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--ux-accesibilidad-diseno.md
+- `SA122059` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--rendimiento-consumo.md
+- `SA122060` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--seguridad-privacidad.md
+- `SA122061` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--pruebas-fiabilidad.md
+- `SA122062` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--coherencia-triada.md
+- `SA122063` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--funcional-caracteristicas.md · cloudroom-suenos
+- `SIN12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-contactos.json · cloudroom-suenos
+- `SIN12202` — otra cosa: 5 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-noticias.json · cloudroom-suenos
+- `SIN12203` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-referencias.json
+- `SIN12204` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-actividad.json
+- `SIN12205` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-ideas.json
+- `SIN12206` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-guiones.json
+- `SIN12207` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-youtube.json
+- `MNU1217I` — otra cosa: continúa como MNU1217Ib desde la rama nube-ola/50697992412/ola/MNU1217I (traer_nube)
+- `CDA1217F` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `LIB1217B` — otra cosa: sustituida por FF1221 (control directo Freefall completo del carril Claude, PR #5, en main dec8be0148)
+- `MNU1217P` — otra cosa: hecha a mano en la Mac (22-12): los tres archivos viven en una carpeta que git ignora, por eso ningún clon podía hacerla y no hay commit
+- `MNU1217Q` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/MNU1217Q conservada
+- `PRY1218E` — no escribió nada: revisor: dividida en PRY1218E-d1, PRY1218E-d2, PRY1218E-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `PRY1218F` — otra cosa: continúa como PRY1218Fb desde la rama nube-ola/50605718306/ola/PRY1218F (traer_nube)
+- `CHT1206Ab` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `CAL1218J-d2` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/CAL1218J-d2 conservada)
+- `SAL1219C` — otra cosa: sustituida por BLQ1220J (en main, 2af6dac1a9); ola 1220-reparar-bloqueadas
+- `PRY1218B` — los tipos no compilan: 2 errores tsc (rama ola/PRY1218B conservada)
+- `A88D91C8A` — otra cosa: revisor: la publicación 4d848d307 ya salió: no queda nada que desbloquear
+- `CAL1218D` — otra cosa: revisor: dividida en CAL1218D-d1, CAL1218D-d2, CAL1218D-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CAL1218J` — otra cosa: revisor: dividida en CAL1218J-d1, CAL1218J-d2, CAL1218J-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CDA1217D` — otra cosa: continúa como CDA1217Dc desde la rama nube/50441063980 (traer_nube)
+- `GUI1217A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/GUI1217A conservada
+- `GUI1218B` — otra cosa: revisor: dividida en GUI1218B-d1, GUI1218B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `REAPLICAR-20261206-001153-d1b` — otra cosa: su parche ya está en main (fdf297380f), comprobado por la sesión que la abrió
+- `REAPLICAR-20261220-172218` — otra cosa: NO APLICA: con una comprobación pendiente.** No cambié ningún archivo. No pude ejecutar el reaplicador seguro: la orden pide un permiso que 
+- `LAB1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `PRM1221A` — otra cosa: integrada a mano en main (747c86167b), publicada en f7f50e620a
+- `PRM1221B` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/PRM1221B conservada
+- `FAJ1221D` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/FAJ1221D conservada)
+- `FDE1221B` — los tipos no compilan: 4 errores tsc (rama ola/FDE1221B conservada)
+- `FPR1221A` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/FPR1221A conservada)
+- `FRE1221A` — otra cosa: continúa como FRE1221Ab desde la rama nube-ola/50794210823/ola/FRE1221A (traer_nube)
+- `FTA1221A` — otra cosa: continúa como FTA1221Ab desde la rama nube-ola/50794210823/ola/FTA1221A (traer_nube)
+- `FTI1221A` — otra cosa: continúa como FTI1221Ab desde la rama nube-ola/50794210823/ola/FTI1221A (traer_nube)
+- `FDI1221A` — otra cosa: revisor: dividida en FDI1221A-d1, FDI1221A-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FTA1221B` — otra cosa: revisor: dividida en FTA1221B-d1, FTA1221B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
+- `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
+
+## 2026-12-25 01:58 · 311-puente-verificable
+
+**Lo que se pidió.** pendiente de verificar
+
+**Resultado.** 61 de 152 integradas. 91 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 77 tareas se fueron por lo mismo — otra cosa (SIN12235, SIN12231, SIN12234, IDE1217P, CTL1220A, IRD12201). Es 51 % de la ola.
+- 8 tareas se fueron por lo mismo — la revisión lo rechazó (ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1, REAPLICAR-20261220-183708, MNU1217Qs, CDA1217F, MNU1217Q, GUI1217A). Es 5 % de la ola.
+- 5 tareas se fueron por lo mismo — los tipos no compilan (CAL1218J-d2, PRY1218B, FAJ1221D, FDE1221B, FPR1221A). Es 3 % de la ola.
+- explabs/gpt-6-luna no integró ninguna de sus 11 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 6 tareas.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 6 tareas.
+- cloudroom:acp-opencode/opencode/mimo-v2.6-flash-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/nemotron-3.5-lightning-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/hy4-flash-free no integró ninguna de sus 3 tareas.
+- groq/qwen/qwen3.8-27b no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/big-pickle no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/iceman-free no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `SIN12235` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-ideas.json
+- `SIN12231` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-contactos.json (ya estaba)
+- `SIN12234` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-actividad.json
+- `IDE1217P` — otra cosa: sustituida por BLQ1220P (f773ecc4b6, en main): el plan como documento; ola 1220-reparar-bloqueadas
+- `CTL1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `MNU1217Qs` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `IRD12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-1.json · cloudroom-suenos
+- `IRD12202` — otra cosa: 4 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-2.json · cloudroom-suenos
+- `IRD12203` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-3.json (ya estaba)
+- `SA122010` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220100` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--ux-accesibilidad-diseno.md
+- `SA1220101` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220102` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--seguridad-privacidad.md
+- `SA1220103` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--pruebas-fiabilidad.md (ya estaba)
+- `SA1220104` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--coherencia-triada.md · cloudroom-suenos
+- `SA1220105` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122011` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--seguridad-privacidad.md
+- `SA122012` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--pruebas-fiabilidad.md
+- `SA122013` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--coherencia-triada.md
+- `SA122014` — otra cosa: 0 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--funcional-caracteristicas.md
+- `SA122015` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--arquitectura-deuda.md · cloudroom-suenos
+- `SA122016` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--ux-accesibilidad-diseno.md
+- `SA122018` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--seguridad-privacidad.md
+- `SA122021` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122025` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/laboratorio--seguridad-privacidad.md
+- `SA122031` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--rendimiento-consumo.md · cloudroom-suenos
+- `SA122032` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--seguridad-privacidad.md
+- `SA122038` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--rendimiento-consumo.md · cloudroom-suenos
+- `SA122039` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--seguridad-privacidad.md
+- `SA12204` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/rito--seguridad-privacidad.md
+- `SA122040` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122046` — otra cosa: 2 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--seguridad-privacidad.md
+- `SA122047` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122048` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--coherencia-triada.md · cloudroom-suenos
+- `SA122049` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122050` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--arquitectura-deuda.md · cloudroom-suenos
+- `SA122051` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--ux-accesibilidad-diseno.md · cloudroom-suenos
+- `SA122052` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--rendimiento-consumo.md · cloudroom-suenos
+- `SA122053` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--seguridad-privacidad.md
+- `SA122054` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122055` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--coherencia-triada.md · cloudroom-suenos
+- `SA122056` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--funcional-caracteristicas.md
+- `SA122057` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--arquitectura-deuda.md
+- `SA122058` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--ux-accesibilidad-diseno.md
+- `SA122059` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--rendimiento-consumo.md
+- `SA122060` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--seguridad-privacidad.md
+- `SA122061` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--pruebas-fiabilidad.md
+- `SA122062` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--coherencia-triada.md
+- `SA122063` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--funcional-caracteristicas.md · cloudroom-suenos
+- `SIN12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-contactos.json · cloudroom-suenos
+- `SIN12202` — otra cosa: 5 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-noticias.json · cloudroom-suenos
+- `SIN12203` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-referencias.json
+- `SIN12204` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-actividad.json
+- `SIN12205` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-ideas.json
+- `SIN12206` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-guiones.json
+- `SIN12207` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-youtube.json
+- `MNU1217I` — otra cosa: continúa como MNU1217Ib desde la rama nube-ola/50697992412/ola/MNU1217I (traer_nube)
+- `CDA1217F` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `LIB1217B` — otra cosa: sustituida por FF1221 (control directo Freefall completo del carril Claude, PR #5, en main dec8be0148)
+- `MNU1217P` — otra cosa: hecha a mano en la Mac (22-12): los tres archivos viven en una carpeta que git ignora, por eso ningún clon podía hacerla y no hay commit
+- `MNU1217Q` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/MNU1217Q conservada
+- `PRY1218E` — no escribió nada: revisor: dividida en PRY1218E-d1, PRY1218E-d2, PRY1218E-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `PRY1218F` — otra cosa: continúa como PRY1218Fb desde la rama nube-ola/50605718306/ola/PRY1218F (traer_nube)
+- `CHT1206Ab` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `CAL1218J-d2` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/CAL1218J-d2 conservada)
+- `SAL1219C` — otra cosa: sustituida por BLQ1220J (en main, 2af6dac1a9); ola 1220-reparar-bloqueadas
+- `PRY1218B` — los tipos no compilan: 2 errores tsc (rama ola/PRY1218B conservada)
+- `A88D91C8A` — otra cosa: revisor: la publicación 4d848d307 ya salió: no queda nada que desbloquear
+- `CAL1218D` — otra cosa: revisor: dividida en CAL1218D-d1, CAL1218D-d2, CAL1218D-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CAL1218J` — otra cosa: revisor: dividida en CAL1218J-d1, CAL1218J-d2, CAL1218J-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CDA1217D` — otra cosa: continúa como CDA1217Dc desde la rama nube/50441063980 (traer_nube)
+- `GUI1217A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/GUI1217A conservada
+- `GUI1218B` — otra cosa: revisor: dividida en GUI1218B-d1, GUI1218B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `REAPLICAR-20261206-001153-d1b` — otra cosa: su parche ya está en main (fdf297380f), comprobado por la sesión que la abrió
+- `REAPLICAR-20261220-172218` — otra cosa: NO APLICA: con una comprobación pendiente.** No cambié ningún archivo. No pude ejecutar el reaplicador seguro: la orden pide un permiso que 
+- `LAB1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `PRM1221A` — otra cosa: integrada a mano en main (747c86167b), publicada en f7f50e620a
+- `PRM1221B` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/PRM1221B conservada
+- `FAJ1221D` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/FAJ1221D conservada)
+- `FDE1221B` — los tipos no compilan: 4 errores tsc (rama ola/FDE1221B conservada)
+- `FPR1221A` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/FPR1221A conservada)
+- `FRE1221A` — otra cosa: continúa como FRE1221Ab desde la rama nube-ola/50794210823/ola/FRE1221A (traer_nube)
+- `FTA1221A` — otra cosa: continúa como FTA1221Ab desde la rama nube-ola/50794210823/ola/FTA1221A (traer_nube)
+- `FTI1221A` — otra cosa: continúa como FTI1221Ab desde la rama nube-ola/50794210823/ola/FTI1221A (traer_nube)
+- `FDI1221A` — otra cosa: revisor: dividida en FDI1221A-d1, FDI1221A-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FTA1221B` — otra cosa: revisor: dividida en FTA1221B-d1, FTA1221B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
+- `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
+
+## 2026-12-25 02:10 · 311-puente-verificable
+
+**Lo que se pidió.** pendiente de verificar
+
+**Resultado.** 61 de 152 integradas. 91 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 78 tareas se fueron por lo mismo — otra cosa (REAPLICAR-20261220-183708, SIN12235, SIN12231, SIN12234, IDE1217P, CTL1220A). Es 51 % de la ola.
+- 7 tareas se fueron por lo mismo — la revisión lo rechazó (ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1, MNU1217Qs, CDA1217F, MNU1217Q, GUI1217A, PRM1221B). Es 5 % de la ola.
+- 5 tareas se fueron por lo mismo — los tipos no compilan (CAL1218J-d2, PRY1218B, FAJ1221D, FDE1221B, FPR1221A). Es 3 % de la ola.
+- explabs/gpt-6-luna no integró ninguna de sus 11 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 6 tareas.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 6 tareas.
+- cloudroom:acp-opencode/opencode/mimo-v2.6-flash-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/nemotron-3.5-lightning-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/hy4-flash-free no integró ninguna de sus 3 tareas.
+- groq/qwen/qwen3.8-27b no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/big-pickle no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/iceman-free no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `REAPLICAR-20261220-183708` — otra cosa: director: escalada a Claude Opus (suscripción) 3/3
+- `SIN12235` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-ideas.json
+- `SIN12231` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-contactos.json (ya estaba)
+- `SIN12234` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-actividad.json
+- `IDE1217P` — otra cosa: sustituida por BLQ1220P (f773ecc4b6, en main): el plan como documento; ola 1220-reparar-bloqueadas
+- `CTL1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `MNU1217Qs` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `IRD12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-1.json · cloudroom-suenos
+- `IRD12202` — otra cosa: 4 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-2.json · cloudroom-suenos
+- `IRD12203` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-3.json (ya estaba)
+- `SA122010` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220100` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--ux-accesibilidad-diseno.md
+- `SA1220101` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220102` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--seguridad-privacidad.md
+- `SA1220103` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--pruebas-fiabilidad.md (ya estaba)
+- `SA1220104` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--coherencia-triada.md · cloudroom-suenos
+- `SA1220105` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122011` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--seguridad-privacidad.md
+- `SA122012` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--pruebas-fiabilidad.md
+- `SA122013` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--coherencia-triada.md
+- `SA122014` — otra cosa: 0 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--funcional-caracteristicas.md
+- `SA122015` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--arquitectura-deuda.md · cloudroom-suenos
+- `SA122016` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--ux-accesibilidad-diseno.md
+- `SA122018` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--seguridad-privacidad.md
+- `SA122021` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122025` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/laboratorio--seguridad-privacidad.md
+- `SA122031` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--rendimiento-consumo.md · cloudroom-suenos
+- `SA122032` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--seguridad-privacidad.md
+- `SA122038` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--rendimiento-consumo.md · cloudroom-suenos
+- `SA122039` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--seguridad-privacidad.md
+- `SA12204` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/rito--seguridad-privacidad.md
+- `SA122040` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122046` — otra cosa: 2 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--seguridad-privacidad.md
+- `SA122047` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122048` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--coherencia-triada.md · cloudroom-suenos
+- `SA122049` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122050` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--arquitectura-deuda.md · cloudroom-suenos
+- `SA122051` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--ux-accesibilidad-diseno.md · cloudroom-suenos
+- `SA122052` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--rendimiento-consumo.md · cloudroom-suenos
+- `SA122053` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--seguridad-privacidad.md
+- `SA122054` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122055` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--coherencia-triada.md · cloudroom-suenos
+- `SA122056` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--funcional-caracteristicas.md
+- `SA122057` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--arquitectura-deuda.md
+- `SA122058` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--ux-accesibilidad-diseno.md
+- `SA122059` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--rendimiento-consumo.md
+- `SA122060` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--seguridad-privacidad.md
+- `SA122061` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--pruebas-fiabilidad.md
+- `SA122062` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--coherencia-triada.md
+- `SA122063` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--funcional-caracteristicas.md · cloudroom-suenos
+- `SIN12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-contactos.json · cloudroom-suenos
+- `SIN12202` — otra cosa: 5 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-noticias.json · cloudroom-suenos
+- `SIN12203` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-referencias.json
+- `SIN12204` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-actividad.json
+- `SIN12205` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-ideas.json
+- `SIN12206` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-guiones.json
+- `SIN12207` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-youtube.json
+- `MNU1217I` — otra cosa: continúa como MNU1217Ib desde la rama nube-ola/50697992412/ola/MNU1217I (traer_nube)
+- `CDA1217F` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `LIB1217B` — otra cosa: sustituida por FF1221 (control directo Freefall completo del carril Claude, PR #5, en main dec8be0148)
+- `MNU1217P` — otra cosa: hecha a mano en la Mac (22-12): los tres archivos viven en una carpeta que git ignora, por eso ningún clon podía hacerla y no hay commit
+- `MNU1217Q` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/MNU1217Q conservada
+- `PRY1218E` — no escribió nada: revisor: dividida en PRY1218E-d1, PRY1218E-d2, PRY1218E-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `PRY1218F` — otra cosa: continúa como PRY1218Fb desde la rama nube-ola/50605718306/ola/PRY1218F (traer_nube)
+- `CHT1206Ab` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `CAL1218J-d2` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/CAL1218J-d2 conservada)
+- `SAL1219C` — otra cosa: sustituida por BLQ1220J (en main, 2af6dac1a9); ola 1220-reparar-bloqueadas
+- `PRY1218B` — los tipos no compilan: 2 errores tsc (rama ola/PRY1218B conservada)
+- `A88D91C8A` — otra cosa: revisor: la publicación 4d848d307 ya salió: no queda nada que desbloquear
+- `CAL1218D` — otra cosa: revisor: dividida en CAL1218D-d1, CAL1218D-d2, CAL1218D-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CAL1218J` — otra cosa: revisor: dividida en CAL1218J-d1, CAL1218J-d2, CAL1218J-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CDA1217D` — otra cosa: continúa como CDA1217Dc desde la rama nube/50441063980 (traer_nube)
+- `GUI1217A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/GUI1217A conservada
+- `GUI1218B` — otra cosa: revisor: dividida en GUI1218B-d1, GUI1218B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `REAPLICAR-20261206-001153-d1b` — otra cosa: su parche ya está en main (fdf297380f), comprobado por la sesión que la abrió
+- `REAPLICAR-20261220-172218` — otra cosa: NO APLICA: con una comprobación pendiente.** No cambié ningún archivo. No pude ejecutar el reaplicador seguro: la orden pide un permiso que 
+- `LAB1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `PRM1221A` — otra cosa: integrada a mano en main (747c86167b), publicada en f7f50e620a
+- `PRM1221B` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/PRM1221B conservada
+- `FAJ1221D` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/FAJ1221D conservada)
+- `FDE1221B` — los tipos no compilan: 4 errores tsc (rama ola/FDE1221B conservada)
+- `FPR1221A` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/FPR1221A conservada)
+- `FRE1221A` — otra cosa: continúa como FRE1221Ab desde la rama nube-ola/50794210823/ola/FRE1221A (traer_nube)
+- `FTA1221A` — otra cosa: continúa como FTA1221Ab desde la rama nube-ola/50794210823/ola/FTA1221A (traer_nube)
+- `FTI1221A` — otra cosa: continúa como FTI1221Ab desde la rama nube-ola/50794210823/ola/FTI1221A (traer_nube)
+- `FDI1221A` — otra cosa: revisor: dividida en FDI1221A-d1, FDI1221A-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FTA1221B` — otra cosa: revisor: dividida en FTA1221B-d1, FTA1221B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
+- `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
+
+## 2026-12-25 02:34 · 311-puente-verificable
+
+**Lo que se pidió.** pendiente de verificar
+
+**Resultado.** 61 de 152 integradas. 91 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 77 tareas se fueron por lo mismo — otra cosa (SIN12235, SIN12231, SIN12234, IDE1217P, CTL1220A, IRD12201). Es 51 % de la ola.
+- 8 tareas se fueron por lo mismo — la revisión lo rechazó (ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1, REAPLICAR-20261220-183708, MNU1217Qs, CDA1217F, MNU1217Q, GUI1217A). Es 5 % de la ola.
+- 5 tareas se fueron por lo mismo — los tipos no compilan (CAL1218J-d2, PRY1218B, FAJ1221D, FDE1221B, FPR1221A). Es 3 % de la ola.
+- explabs/gpt-6-luna no integró ninguna de sus 11 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 6 tareas.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 6 tareas.
+- cloudroom:acp-opencode/opencode/mimo-v2.6-flash-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/nemotron-3.5-lightning-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/hy4-flash-free no integró ninguna de sus 3 tareas.
+- groq/qwen/qwen3.8-27b no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/big-pickle no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/iceman-free no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/REAPLICAR-20261220-183708 conservada)
+- `SIN12235` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-ideas.json
+- `SIN12231` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-contactos.json (ya estaba)
+- `SIN12234` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-actividad.json
+- `IDE1217P` — otra cosa: sustituida por BLQ1220P (f773ecc4b6, en main): el plan como documento; ola 1220-reparar-bloqueadas
+- `CTL1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `MNU1217Qs` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `IRD12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-1.json · cloudroom-suenos
+- `IRD12202` — otra cosa: 4 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-2.json · cloudroom-suenos
+- `IRD12203` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-3.json (ya estaba)
+- `SA122010` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220100` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--ux-accesibilidad-diseno.md
+- `SA1220101` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220102` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--seguridad-privacidad.md
+- `SA1220103` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--pruebas-fiabilidad.md (ya estaba)
+- `SA1220104` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--coherencia-triada.md · cloudroom-suenos
+- `SA1220105` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122011` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--seguridad-privacidad.md
+- `SA122012` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--pruebas-fiabilidad.md
+- `SA122013` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--coherencia-triada.md
+- `SA122014` — otra cosa: 0 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--funcional-caracteristicas.md
+- `SA122015` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--arquitectura-deuda.md · cloudroom-suenos
+- `SA122016` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--ux-accesibilidad-diseno.md
+- `SA122018` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--seguridad-privacidad.md
+- `SA122021` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122025` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/laboratorio--seguridad-privacidad.md
+- `SA122031` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--rendimiento-consumo.md · cloudroom-suenos
+- `SA122032` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--seguridad-privacidad.md
+- `SA122038` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--rendimiento-consumo.md · cloudroom-suenos
+- `SA122039` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--seguridad-privacidad.md
+- `SA12204` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/rito--seguridad-privacidad.md
+- `SA122040` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122046` — otra cosa: 2 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--seguridad-privacidad.md
+- `SA122047` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122048` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--coherencia-triada.md · cloudroom-suenos
+- `SA122049` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122050` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--arquitectura-deuda.md · cloudroom-suenos
+- `SA122051` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--ux-accesibilidad-diseno.md · cloudroom-suenos
+- `SA122052` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--rendimiento-consumo.md · cloudroom-suenos
+- `SA122053` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--seguridad-privacidad.md
+- `SA122054` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122055` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--coherencia-triada.md · cloudroom-suenos
+- `SA122056` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--funcional-caracteristicas.md
+- `SA122057` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--arquitectura-deuda.md
+- `SA122058` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--ux-accesibilidad-diseno.md
+- `SA122059` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--rendimiento-consumo.md
+- `SA122060` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--seguridad-privacidad.md
+- `SA122061` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--pruebas-fiabilidad.md
+- `SA122062` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--coherencia-triada.md
+- `SA122063` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--funcional-caracteristicas.md · cloudroom-suenos
+- `SIN12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-contactos.json · cloudroom-suenos
+- `SIN12202` — otra cosa: 5 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-noticias.json · cloudroom-suenos
+- `SIN12203` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-referencias.json
+- `SIN12204` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-actividad.json
+- `SIN12205` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-ideas.json
+- `SIN12206` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-guiones.json
+- `SIN12207` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-youtube.json
+- `MNU1217I` — otra cosa: continúa como MNU1217Ib desde la rama nube-ola/50697992412/ola/MNU1217I (traer_nube)
+- `CDA1217F` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `LIB1217B` — otra cosa: sustituida por FF1221 (control directo Freefall completo del carril Claude, PR #5, en main dec8be0148)
+- `MNU1217P` — otra cosa: hecha a mano en la Mac (22-12): los tres archivos viven en una carpeta que git ignora, por eso ningún clon podía hacerla y no hay commit
+- `MNU1217Q` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/MNU1217Q conservada
+- `PRY1218E` — no escribió nada: revisor: dividida en PRY1218E-d1, PRY1218E-d2, PRY1218E-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `PRY1218F` — otra cosa: continúa como PRY1218Fb desde la rama nube-ola/50605718306/ola/PRY1218F (traer_nube)
+- `CHT1206Ab` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `CAL1218J-d2` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/CAL1218J-d2 conservada)
+- `SAL1219C` — otra cosa: sustituida por BLQ1220J (en main, 2af6dac1a9); ola 1220-reparar-bloqueadas
+- `PRY1218B` — los tipos no compilan: 2 errores tsc (rama ola/PRY1218B conservada)
+- `A88D91C8A` — otra cosa: revisor: la publicación 4d848d307 ya salió: no queda nada que desbloquear
+- `CAL1218D` — otra cosa: revisor: dividida en CAL1218D-d1, CAL1218D-d2, CAL1218D-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CAL1218J` — otra cosa: revisor: dividida en CAL1218J-d1, CAL1218J-d2, CAL1218J-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CDA1217D` — otra cosa: continúa como CDA1217Dc desde la rama nube/50441063980 (traer_nube)
+- `GUI1217A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/GUI1217A conservada
+- `GUI1218B` — otra cosa: revisor: dividida en GUI1218B-d1, GUI1218B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `REAPLICAR-20261206-001153-d1b` — otra cosa: su parche ya está en main (fdf297380f), comprobado por la sesión que la abrió
+- `REAPLICAR-20261220-172218` — otra cosa: NO APLICA: con una comprobación pendiente.** No cambié ningún archivo. No pude ejecutar el reaplicador seguro: la orden pide un permiso que 
+- `LAB1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `PRM1221A` — otra cosa: integrada a mano en main (747c86167b), publicada en f7f50e620a
+- `PRM1221B` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/PRM1221B conservada
+- `FAJ1221D` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/FAJ1221D conservada)
+- `FDE1221B` — los tipos no compilan: 4 errores tsc (rama ola/FDE1221B conservada)
+- `FPR1221A` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/FPR1221A conservada)
+- `FRE1221A` — otra cosa: continúa como FRE1221Ab desde la rama nube-ola/50794210823/ola/FRE1221A (traer_nube)
+- `FTA1221A` — otra cosa: continúa como FTA1221Ab desde la rama nube-ola/50794210823/ola/FTA1221A (traer_nube)
+- `FTI1221A` — otra cosa: continúa como FTI1221Ab desde la rama nube-ola/50794210823/ola/FTI1221A (traer_nube)
+- `FDI1221A` — otra cosa: revisor: dividida en FDI1221A-d1, FDI1221A-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FTA1221B` — otra cosa: revisor: dividida en FTA1221B-d1, FTA1221B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
+- `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
+
+## 2026-12-25 03:00 · auto-1225-025343
+
+**Lo que se pidió.** Arreglar el lector
+
+**Resultado.** 0 de 2 integradas. 2 tareas se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/REAPLICAR-20261220-183708 conservada)
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-25 03:09 · auto-1225-030504
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/REAPLICAR-20261220-183708 conservada)
+
+## 2026-12-25 03:16 · auto-1225-031113
+
+**Lo que se pidió.** Arreglar el lector
+
+**Resultado.** 0 de 2 integradas. 2 tareas se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/REAPLICAR-20261220-183708 conservada)
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-25 04:45 · auto-1225-044039
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/REAPLICAR-20261220-183708 conservada)
+
+## 2026-12-25 05:30 · auto-1225-052543
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/REAPLICAR-20261220-183708 conservada)
+
+## 2026-12-25 05:46 · auto-1225-053238
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/REAPLICAR-20261220-183708 conservada)
+
+## 2026-12-25 06:02 · auto-1225-055703
+
+**Lo que se pidió.** Así es StarSeed OS hoy
+
+**Resultado.** 0 de 9 integradas. 9 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 8 tareas se fueron por lo mismo — otra cosa (SIN12251, SIN12252, SIN12253, SIN12254, SIN12255, SIN12256). Es 89 % de la ola.
+- sin modelo anotado no integró ninguna de sus 7 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/REAPLICAR-20261220-183708 conservada)
+- `SIN12251` — otra cosa
+- `SIN12252` — otra cosa
+- `SIN12253` — otra cosa
+- `SIN12254` — otra cosa
+- `SIN12255` — otra cosa
+- `SIN12256` — otra cosa
+- `SIN12257` — otra cosa
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-25 06:59 · auto-1225-060312
+
+**Lo que se pidió.** Así es StarSeed OS hoy
+
+**Resultado.** 0 de 9 integradas. 9 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 8 tareas se fueron por lo mismo — otra cosa (SIN12251, SIN12252, SIN12253, SIN12254, SIN12255, SIN12256). Es 89 % de la ola.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 7 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `SIN12251` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-25-contactos.json
+- `SIN12252` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-25-noticias.json
+- `SIN12253` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-25-referencias.json
+- `SIN12254` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-25-actividad.json
+- `SIN12255` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-25-ideas.json
+- `SIN12256` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-25-guiones.json
+- `SIN12257` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-25-youtube.json
+- `VGR-122506-f3cd73` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/VGR-122506-f3cd73 conservada)
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-25 07:26 · auto-1225-070622
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 2 integradas. 2 tareas se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122507-c09c05` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/VGR-122507-c09c05 conservada)
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-25 07:52 · auto-1225-073131
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 2 integradas. 2 tareas se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122507-c09c05` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/VGR-122507-c09c05 conservada)
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-25 08:02 · auto-1225-075642
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122507-c09c05` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/VGR-122507-c09c05 conservada)
+
+## 2026-12-25 08:15 · auto-1225-080834
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122508-c09c05` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/VGR-122508-c09c05 conservada)
+
+## 2026-12-25 08:23 · auto-1225-081656
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 2 integradas. 2 tareas se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122508-c09c05` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/VGR-122508-c09c05 conservada)
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-25 08:26 · 311-puente-verificable
+
+**Lo que se pidió.** pendiente de verificar
+
+**Resultado.** 61 de 152 integradas. 91 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 78 tareas se fueron por lo mismo — otra cosa (REAPLICAR-20261220-183708, SIN12235, SIN12231, SIN12234, IDE1217P, CTL1220A). Es 51 % de la ola.
+- 7 tareas se fueron por lo mismo — la revisión lo rechazó (ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1, MNU1217Qs, CDA1217F, MNU1217Q, GUI1217A, PRM1221B). Es 5 % de la ola.
+- 5 tareas se fueron por lo mismo — los tipos no compilan (CAL1218J-d2, PRY1218B, FAJ1221D, FDE1221B, FPR1221A). Es 3 % de la ola.
+- explabs/gpt-6-luna no integró ninguna de sus 11 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 6 tareas.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 6 tareas.
+- cloudroom:acp-opencode/opencode/mimo-v2.6-flash-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/nemotron-3.5-lightning-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/hy4-flash-free no integró ninguna de sus 3 tareas.
+- groq/qwen/qwen3.8-27b no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/big-pickle no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/iceman-free no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `REAPLICAR-20261220-183708` — otra cosa: ningún proveedor respondió (todos caídos)
+- `SIN12235` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-ideas.json
+- `SIN12231` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-contactos.json (ya estaba)
+- `SIN12234` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-actividad.json
+- `IDE1217P` — otra cosa: sustituida por BLQ1220P (f773ecc4b6, en main): el plan como documento; ola 1220-reparar-bloqueadas
+- `CTL1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `MNU1217Qs` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `IRD12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-1.json · cloudroom-suenos
+- `IRD12202` — otra cosa: 4 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-2.json · cloudroom-suenos
+- `IRD12203` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-3.json (ya estaba)
+- `SA122010` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220100` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--ux-accesibilidad-diseno.md
+- `SA1220101` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220102` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--seguridad-privacidad.md
+- `SA1220103` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--pruebas-fiabilidad.md (ya estaba)
+- `SA1220104` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--coherencia-triada.md · cloudroom-suenos
+- `SA1220105` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122011` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--seguridad-privacidad.md
+- `SA122012` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--pruebas-fiabilidad.md
+- `SA122013` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--coherencia-triada.md
+- `SA122014` — otra cosa: 0 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--funcional-caracteristicas.md
+- `SA122015` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--arquitectura-deuda.md · cloudroom-suenos
+- `SA122016` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--ux-accesibilidad-diseno.md
+- `SA122018` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--seguridad-privacidad.md
+- `SA122021` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122025` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/laboratorio--seguridad-privacidad.md
+- `SA122031` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--rendimiento-consumo.md · cloudroom-suenos
+- `SA122032` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--seguridad-privacidad.md
+- `SA122038` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--rendimiento-consumo.md · cloudroom-suenos
+- `SA122039` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--seguridad-privacidad.md
+- `SA12204` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/rito--seguridad-privacidad.md
+- `SA122040` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122046` — otra cosa: 2 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--seguridad-privacidad.md
+- `SA122047` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122048` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--coherencia-triada.md · cloudroom-suenos
+- `SA122049` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122050` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--arquitectura-deuda.md · cloudroom-suenos
+- `SA122051` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--ux-accesibilidad-diseno.md · cloudroom-suenos
+- `SA122052` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--rendimiento-consumo.md · cloudroom-suenos
+- `SA122053` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--seguridad-privacidad.md
+- `SA122054` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122055` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--coherencia-triada.md · cloudroom-suenos
+- `SA122056` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--funcional-caracteristicas.md
+- `SA122057` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--arquitectura-deuda.md
+- `SA122058` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--ux-accesibilidad-diseno.md
+- `SA122059` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--rendimiento-consumo.md
+- `SA122060` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--seguridad-privacidad.md
+- `SA122061` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--pruebas-fiabilidad.md
+- `SA122062` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--coherencia-triada.md
+- `SA122063` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--funcional-caracteristicas.md · cloudroom-suenos
+- `SIN12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-contactos.json · cloudroom-suenos
+- `SIN12202` — otra cosa: 5 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-noticias.json · cloudroom-suenos
+- `SIN12203` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-referencias.json
+- `SIN12204` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-actividad.json
+- `SIN12205` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-ideas.json
+- `SIN12206` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-guiones.json
+- `SIN12207` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-youtube.json
+- `MNU1217I` — otra cosa: continúa como MNU1217Ib desde la rama nube-ola/50697992412/ola/MNU1217I (traer_nube)
+- `CDA1217F` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `LIB1217B` — otra cosa: sustituida por FF1221 (control directo Freefall completo del carril Claude, PR #5, en main dec8be0148)
+- `MNU1217P` — otra cosa: hecha a mano en la Mac (22-12): los tres archivos viven en una carpeta que git ignora, por eso ningún clon podía hacerla y no hay commit
+- `MNU1217Q` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/MNU1217Q conservada
+- `PRY1218E` — no escribió nada: revisor: dividida en PRY1218E-d1, PRY1218E-d2, PRY1218E-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `PRY1218F` — otra cosa: continúa como PRY1218Fb desde la rama nube-ola/50605718306/ola/PRY1218F (traer_nube)
+- `CHT1206Ab` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `CAL1218J-d2` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/CAL1218J-d2 conservada)
+- `SAL1219C` — otra cosa: sustituida por BLQ1220J (en main, 2af6dac1a9); ola 1220-reparar-bloqueadas
+- `PRY1218B` — los tipos no compilan: 2 errores tsc (rama ola/PRY1218B conservada)
+- `A88D91C8A` — otra cosa: revisor: la publicación 4d848d307 ya salió: no queda nada que desbloquear
+- `CAL1218D` — otra cosa: revisor: dividida en CAL1218D-d1, CAL1218D-d2, CAL1218D-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CAL1218J` — otra cosa: revisor: dividida en CAL1218J-d1, CAL1218J-d2, CAL1218J-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CDA1217D` — otra cosa: continúa como CDA1217Dc desde la rama nube/50441063980 (traer_nube)
+- `GUI1217A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/GUI1217A conservada
+- `GUI1218B` — otra cosa: revisor: dividida en GUI1218B-d1, GUI1218B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `REAPLICAR-20261206-001153-d1b` — otra cosa: su parche ya está en main (fdf297380f), comprobado por la sesión que la abrió
+- `REAPLICAR-20261220-172218` — otra cosa: NO APLICA: con una comprobación pendiente.** No cambié ningún archivo. No pude ejecutar el reaplicador seguro: la orden pide un permiso que 
+- `LAB1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `PRM1221A` — otra cosa: integrada a mano en main (747c86167b), publicada en f7f50e620a
+- `PRM1221B` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/PRM1221B conservada
+- `FAJ1221D` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/FAJ1221D conservada)
+- `FDE1221B` — los tipos no compilan: 4 errores tsc (rama ola/FDE1221B conservada)
+- `FPR1221A` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/FPR1221A conservada)
+- `FRE1221A` — otra cosa: continúa como FRE1221Ab desde la rama nube-ola/50794210823/ola/FRE1221A (traer_nube)
+- `FTA1221A` — otra cosa: continúa como FTA1221Ab desde la rama nube-ola/50794210823/ola/FTA1221A (traer_nube)
+- `FTI1221A` — otra cosa: continúa como FTI1221Ab desde la rama nube-ola/50794210823/ola/FTI1221A (traer_nube)
+- `FDI1221A` — otra cosa: revisor: dividida en FDI1221A-d1, FDI1221A-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FTA1221B` — otra cosa: revisor: dividida en FTA1221B-d1, FTA1221B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
+- `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
+
+## 2026-12-25 08:33 · auto-1225-082741
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122508-c09c05` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/VGR-122508-c09c05 conservada)
+
+## 2026-12-25 09:14 · auto-1225-091007
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122509-c09c05` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/VGR-122509-c09c05 conservada)
+
+## 2026-12-25 09:22 · auto-1225-091822
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 2 integradas. 2 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 2 tareas se fueron por lo mismo — otra cosa (VGR-122509-c09c05, RIM-diaria-arreglar-el-lector-637b19-v2). Es 100 % de la ola.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122509-c09c05` — otra cosa: directorio sin worktree Git: conservado para recuperación
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-25 09:26 · auto-1225-092301
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122509-c09c05` — otra cosa: revisor: es la misma tarea que VGR-122507-c09c05 (mismo título y archivos): se queda VGR-122507-c09c05
+
+## 2026-12-25 09:32 · auto-1225-092821
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/REAPLICAR-20261220-183708 conservada)
+
+## 2026-12-25 09:46 · 311-puente-verificable
+
+**Lo que se pidió.** pendiente de verificar
+
+**Resultado.** 61 de 152 integradas. 91 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 78 tareas se fueron por lo mismo — otra cosa (REAPLICAR-20261220-183708, SIN12235, SIN12231, SIN12234, IDE1217P, CTL1220A). Es 51 % de la ola.
+- 7 tareas se fueron por lo mismo — la revisión lo rechazó (ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1, MNU1217Qs, CDA1217F, MNU1217Q, GUI1217A, PRM1221B). Es 5 % de la ola.
+- 5 tareas se fueron por lo mismo — los tipos no compilan (CAL1218J-d2, PRY1218B, FAJ1221D, FDE1221B, FPR1221A). Es 3 % de la ola.
+- explabs/gpt-6-luna no integró ninguna de sus 11 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 6 tareas.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 6 tareas.
+- cloudroom:acp-opencode/opencode/mimo-v2.6-flash-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/nemotron-3.5-lightning-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/hy4-flash-free no integró ninguna de sus 3 tareas.
+- groq/qwen/qwen3.8-27b no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/big-pickle no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/iceman-free no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `REAPLICAR-20261220-183708` — otra cosa: ningún proveedor respondió (todos caídos)
+- `SIN12235` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-ideas.json
+- `SIN12231` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-contactos.json (ya estaba)
+- `SIN12234` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-actividad.json
+- `IDE1217P` — otra cosa: sustituida por BLQ1220P (f773ecc4b6, en main): el plan como documento; ola 1220-reparar-bloqueadas
+- `CTL1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `MNU1217Qs` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `IRD12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-1.json · cloudroom-suenos
+- `IRD12202` — otra cosa: 4 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-2.json · cloudroom-suenos
+- `IRD12203` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-3.json (ya estaba)
+- `SA122010` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220100` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--ux-accesibilidad-diseno.md
+- `SA1220101` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220102` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--seguridad-privacidad.md
+- `SA1220103` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--pruebas-fiabilidad.md (ya estaba)
+- `SA1220104` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--coherencia-triada.md · cloudroom-suenos
+- `SA1220105` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122011` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--seguridad-privacidad.md
+- `SA122012` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--pruebas-fiabilidad.md
+- `SA122013` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--coherencia-triada.md
+- `SA122014` — otra cosa: 0 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--funcional-caracteristicas.md
+- `SA122015` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--arquitectura-deuda.md · cloudroom-suenos
+- `SA122016` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--ux-accesibilidad-diseno.md
+- `SA122018` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--seguridad-privacidad.md
+- `SA122021` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122025` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/laboratorio--seguridad-privacidad.md
+- `SA122031` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--rendimiento-consumo.md · cloudroom-suenos
+- `SA122032` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--seguridad-privacidad.md
+- `SA122038` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--rendimiento-consumo.md · cloudroom-suenos
+- `SA122039` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--seguridad-privacidad.md
+- `SA12204` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/rito--seguridad-privacidad.md
+- `SA122040` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122046` — otra cosa: 2 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--seguridad-privacidad.md
+- `SA122047` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122048` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--coherencia-triada.md · cloudroom-suenos
+- `SA122049` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122050` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--arquitectura-deuda.md · cloudroom-suenos
+- `SA122051` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--ux-accesibilidad-diseno.md · cloudroom-suenos
+- `SA122052` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--rendimiento-consumo.md · cloudroom-suenos
+- `SA122053` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--seguridad-privacidad.md
+- `SA122054` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122055` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--coherencia-triada.md · cloudroom-suenos
+- `SA122056` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--funcional-caracteristicas.md
+- `SA122057` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--arquitectura-deuda.md
+- `SA122058` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--ux-accesibilidad-diseno.md
+- `SA122059` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--rendimiento-consumo.md
+- `SA122060` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--seguridad-privacidad.md
+- `SA122061` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--pruebas-fiabilidad.md
+- `SA122062` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--coherencia-triada.md
+- `SA122063` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--funcional-caracteristicas.md · cloudroom-suenos
+- `SIN12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-contactos.json · cloudroom-suenos
+- `SIN12202` — otra cosa: 5 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-noticias.json · cloudroom-suenos
+- `SIN12203` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-referencias.json
+- `SIN12204` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-actividad.json
+- `SIN12205` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-ideas.json
+- `SIN12206` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-guiones.json
+- `SIN12207` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-youtube.json
+- `MNU1217I` — otra cosa: continúa como MNU1217Ib desde la rama nube-ola/50697992412/ola/MNU1217I (traer_nube)
+- `CDA1217F` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `LIB1217B` — otra cosa: sustituida por FF1221 (control directo Freefall completo del carril Claude, PR #5, en main dec8be0148)
+- `MNU1217P` — otra cosa: hecha a mano en la Mac (22-12): los tres archivos viven en una carpeta que git ignora, por eso ningún clon podía hacerla y no hay commit
+- `MNU1217Q` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/MNU1217Q conservada
+- `PRY1218E` — no escribió nada: revisor: dividida en PRY1218E-d1, PRY1218E-d2, PRY1218E-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `PRY1218F` — otra cosa: continúa como PRY1218Fb desde la rama nube-ola/50605718306/ola/PRY1218F (traer_nube)
+- `CHT1206Ab` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `CAL1218J-d2` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/CAL1218J-d2 conservada)
+- `SAL1219C` — otra cosa: sustituida por BLQ1220J (en main, 2af6dac1a9); ola 1220-reparar-bloqueadas
+- `PRY1218B` — los tipos no compilan: 2 errores tsc (rama ola/PRY1218B conservada)
+- `A88D91C8A` — otra cosa: revisor: la publicación 4d848d307 ya salió: no queda nada que desbloquear
+- `CAL1218D` — otra cosa: revisor: dividida en CAL1218D-d1, CAL1218D-d2, CAL1218D-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CAL1218J` — otra cosa: revisor: dividida en CAL1218J-d1, CAL1218J-d2, CAL1218J-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CDA1217D` — otra cosa: continúa como CDA1217Dc desde la rama nube/50441063980 (traer_nube)
+- `GUI1217A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/GUI1217A conservada
+- `GUI1218B` — otra cosa: revisor: dividida en GUI1218B-d1, GUI1218B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `REAPLICAR-20261206-001153-d1b` — otra cosa: su parche ya está en main (fdf297380f), comprobado por la sesión que la abrió
+- `REAPLICAR-20261220-172218` — otra cosa: NO APLICA: con una comprobación pendiente.** No cambié ningún archivo. No pude ejecutar el reaplicador seguro: la orden pide un permiso que 
+- `LAB1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `PRM1221A` — otra cosa: integrada a mano en main (747c86167b), publicada en f7f50e620a
+- `PRM1221B` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/PRM1221B conservada
+- `FAJ1221D` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/FAJ1221D conservada)
+- `FDE1221B` — los tipos no compilan: 4 errores tsc (rama ola/FDE1221B conservada)
+- `FPR1221A` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/FPR1221A conservada)
+- `FRE1221A` — otra cosa: continúa como FRE1221Ab desde la rama nube-ola/50794210823/ola/FRE1221A (traer_nube)
+- `FTA1221A` — otra cosa: continúa como FTA1221Ab desde la rama nube-ola/50794210823/ola/FTA1221A (traer_nube)
+- `FTI1221A` — otra cosa: continúa como FTI1221Ab desde la rama nube-ola/50794210823/ola/FTI1221A (traer_nube)
+- `FDI1221A` — otra cosa: revisor: dividida en FDI1221A-d1, FDI1221A-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FTA1221B` — otra cosa: revisor: dividida en FTA1221B-d1, FTA1221B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
+- `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
+
+## 2026-12-25 10:01 · 311-puente-verificable
+
+**Lo que se pidió.** pendiente de verificar
+
+**Resultado.** 61 de 152 integradas. 91 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 77 tareas se fueron por lo mismo — otra cosa (SIN12235, SIN12231, SIN12234, IDE1217P, CTL1220A, IRD12201). Es 51 % de la ola.
+- 8 tareas se fueron por lo mismo — la revisión lo rechazó (ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1, REAPLICAR-20261220-183708, MNU1217Qs, CDA1217F, MNU1217Q, GUI1217A). Es 5 % de la ola.
+- 5 tareas se fueron por lo mismo — los tipos no compilan (CAL1218J-d2, PRY1218B, FAJ1221D, FDE1221B, FPR1221A). Es 3 % de la ola.
+- explabs/gpt-6-luna no integró ninguna de sus 11 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 6 tareas.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 6 tareas.
+- cloudroom:acp-opencode/opencode/mimo-v2.6-flash-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/nemotron-3.5-lightning-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/hy4-flash-free no integró ninguna de sus 3 tareas.
+- groq/qwen/qwen3.8-27b no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/big-pickle no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/iceman-free no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/REAPLICAR-20261220-183708 conservada)
+- `SIN12235` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-ideas.json
+- `SIN12231` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-contactos.json (ya estaba)
+- `SIN12234` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-actividad.json
+- `IDE1217P` — otra cosa: sustituida por BLQ1220P (f773ecc4b6, en main): el plan como documento; ola 1220-reparar-bloqueadas
+- `CTL1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `MNU1217Qs` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `IRD12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-1.json · cloudroom-suenos
+- `IRD12202` — otra cosa: 4 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-2.json · cloudroom-suenos
+- `IRD12203` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-3.json (ya estaba)
+- `SA122010` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220100` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--ux-accesibilidad-diseno.md
+- `SA1220101` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220102` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--seguridad-privacidad.md
+- `SA1220103` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--pruebas-fiabilidad.md (ya estaba)
+- `SA1220104` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--coherencia-triada.md · cloudroom-suenos
+- `SA1220105` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122011` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--seguridad-privacidad.md
+- `SA122012` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--pruebas-fiabilidad.md
+- `SA122013` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--coherencia-triada.md
+- `SA122014` — otra cosa: 0 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--funcional-caracteristicas.md
+- `SA122015` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--arquitectura-deuda.md · cloudroom-suenos
+- `SA122016` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--ux-accesibilidad-diseno.md
+- `SA122018` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--seguridad-privacidad.md
+- `SA122021` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122025` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/laboratorio--seguridad-privacidad.md
+- `SA122031` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--rendimiento-consumo.md · cloudroom-suenos
+- `SA122032` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--seguridad-privacidad.md
+- `SA122038` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--rendimiento-consumo.md · cloudroom-suenos
+- `SA122039` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--seguridad-privacidad.md
+- `SA12204` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/rito--seguridad-privacidad.md
+- `SA122040` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122046` — otra cosa: 2 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--seguridad-privacidad.md
+- `SA122047` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122048` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--coherencia-triada.md · cloudroom-suenos
+- `SA122049` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122050` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--arquitectura-deuda.md · cloudroom-suenos
+- `SA122051` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--ux-accesibilidad-diseno.md · cloudroom-suenos
+- `SA122052` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--rendimiento-consumo.md · cloudroom-suenos
+- `SA122053` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--seguridad-privacidad.md
+- `SA122054` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122055` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--coherencia-triada.md · cloudroom-suenos
+- `SA122056` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--funcional-caracteristicas.md
+- `SA122057` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--arquitectura-deuda.md
+- `SA122058` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--ux-accesibilidad-diseno.md
+- `SA122059` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--rendimiento-consumo.md
+- `SA122060` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--seguridad-privacidad.md
+- `SA122061` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--pruebas-fiabilidad.md
+- `SA122062` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--coherencia-triada.md
+- `SA122063` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--funcional-caracteristicas.md · cloudroom-suenos
+- `SIN12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-contactos.json · cloudroom-suenos
+- `SIN12202` — otra cosa: 5 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-noticias.json · cloudroom-suenos
+- `SIN12203` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-referencias.json
+- `SIN12204` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-actividad.json
+- `SIN12205` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-ideas.json
+- `SIN12206` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-guiones.json
+- `SIN12207` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-youtube.json
+- `MNU1217I` — otra cosa: continúa como MNU1217Ib desde la rama nube-ola/50697992412/ola/MNU1217I (traer_nube)
+- `CDA1217F` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `LIB1217B` — otra cosa: sustituida por FF1221 (control directo Freefall completo del carril Claude, PR #5, en main dec8be0148)
+- `MNU1217P` — otra cosa: hecha a mano en la Mac (22-12): los tres archivos viven en una carpeta que git ignora, por eso ningún clon podía hacerla y no hay commit
+- `MNU1217Q` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/MNU1217Q conservada
+- `PRY1218E` — no escribió nada: revisor: dividida en PRY1218E-d1, PRY1218E-d2, PRY1218E-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `PRY1218F` — otra cosa: continúa como PRY1218Fb desde la rama nube-ola/50605718306/ola/PRY1218F (traer_nube)
+- `CHT1206Ab` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `CAL1218J-d2` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/CAL1218J-d2 conservada)
+- `SAL1219C` — otra cosa: sustituida por BLQ1220J (en main, 2af6dac1a9); ola 1220-reparar-bloqueadas
+- `PRY1218B` — los tipos no compilan: 2 errores tsc (rama ola/PRY1218B conservada)
+- `A88D91C8A` — otra cosa: revisor: la publicación 4d848d307 ya salió: no queda nada que desbloquear
+- `CAL1218D` — otra cosa: revisor: dividida en CAL1218D-d1, CAL1218D-d2, CAL1218D-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CAL1218J` — otra cosa: revisor: dividida en CAL1218J-d1, CAL1218J-d2, CAL1218J-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CDA1217D` — otra cosa: continúa como CDA1217Dc desde la rama nube/50441063980 (traer_nube)
+- `GUI1217A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/GUI1217A conservada
+- `GUI1218B` — otra cosa: revisor: dividida en GUI1218B-d1, GUI1218B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `REAPLICAR-20261206-001153-d1b` — otra cosa: su parche ya está en main (fdf297380f), comprobado por la sesión que la abrió
+- `REAPLICAR-20261220-172218` — otra cosa: NO APLICA: con una comprobación pendiente.** No cambié ningún archivo. No pude ejecutar el reaplicador seguro: la orden pide un permiso que 
+- `LAB1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `PRM1221A` — otra cosa: integrada a mano en main (747c86167b), publicada en f7f50e620a
+- `PRM1221B` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/PRM1221B conservada
+- `FAJ1221D` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/FAJ1221D conservada)
+- `FDE1221B` — los tipos no compilan: 4 errores tsc (rama ola/FDE1221B conservada)
+- `FPR1221A` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/FPR1221A conservada)
+- `FRE1221A` — otra cosa: continúa como FRE1221Ab desde la rama nube-ola/50794210823/ola/FRE1221A (traer_nube)
+- `FTA1221A` — otra cosa: continúa como FTA1221Ab desde la rama nube-ola/50794210823/ola/FTA1221A (traer_nube)
+- `FTI1221A` — otra cosa: continúa como FTI1221Ab desde la rama nube-ola/50794210823/ola/FTI1221A (traer_nube)
+- `FDI1221A` — otra cosa: revisor: dividida en FDI1221A-d1, FDI1221A-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FTA1221B` — otra cosa: revisor: dividida en FTA1221B-d1, FTA1221B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
+- `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
+
+## 2026-12-25 10:13 · auto-1225-100935
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 2 integradas. 2 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 2 tareas se fueron por lo mismo — otra cosa (REAPLICAR-20261220-183708, VGR-122510-c09c05). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `REAPLICAR-20261220-183708` — otra cosa: el carril en la nube no dio sesión: vuelve al enjambre
+- `VGR-122510-c09c05` — otra cosa: el carril en la nube no dio sesión: vuelve al enjambre
+
+## 2026-12-25 10:20 · auto-1225-101343
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 2 integradas. 2 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 2 tareas se fueron por lo mismo — la revisión lo rechazó (VGR-122510-c09c05, REAPLICAR-20261220-183708). Es 100 % de la ola.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122510-c09c05` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/VGR-122510-c09c05 conservada)
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/REAPLICAR-20261220-183708 conservada)
+
+## 2026-12-25 10:36 · auto-1225-102603
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122510-c09c05` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/VGR-122510-c09c05 conservada)
+
+## 2026-12-25 11:20 · auto-1225-111432
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122511-c09c05` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/VGR-122511-c09c05 conservada)
+
+## 2026-12-25 11:32 · auto-1225-112345
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122511-c09c05` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/VGR-122511-c09c05 conservada)
+
+## 2026-12-25 11:43 · auto-1225-113326
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 2 integradas. 2 tareas se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122511-c09c05` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/VGR-122511-c09c05 conservada)
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-25 12:23 · auto-1225-121753
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122512-c09c05` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/VGR-122512-c09c05 conservada)
+
+## 2026-12-25 12:30 · auto-1225-122558
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122512-c09c05` — otra cosa: directorio sin worktree Git: conservado para recuperación
+
+## 2026-12-25 12:35 · auto-1225-123035
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122512-c09c05` — otra cosa: directorio sin worktree Git: conservado para recuperación
+
+## 2026-12-25 12:41 · auto-1225-123644
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 2 integradas. 2 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 2 tareas se fueron por lo mismo — otra cosa (VGR-122512-c09c05, RIM-diaria-arreglar-el-lector-637b19-v2). Es 100 % de la ola.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122512-c09c05` — otra cosa: directorio sin worktree Git: conservado para recuperación
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-25 12:47 · auto-1225-124230
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122512-c09c05` — otra cosa: directorio sin worktree Git: conservado para recuperación
+
+## 2026-12-25 12:52 · auto-1225-124717
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122512-c09c05` — otra cosa: directorio sin worktree Git: conservado para recuperación
+
+## 2026-12-25 13:00 · auto-1225-125331
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 2 integradas. 2 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 2 tareas se fueron por lo mismo — otra cosa (VGR-122512-c09c05, RIM-diaria-arreglar-el-lector-637b19-v2). Es 100 % de la ola.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122512-c09c05` — otra cosa: directorio sin worktree Git: conservado para recuperación
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-25 13:06 · auto-1225-130028
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122512-c09c05` — otra cosa: reasignada · cloudroom-local en starseed-maggabox (acp-opencode/opencode/mimo-v2.6-flash-free)
+
+## 2026-12-25 13:42 · auto-1225-133427
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 2 integradas. 2 tareas se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122512-c09c05` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/VGR-122512-c09c05 conservada)
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-25 14:16 · auto-1225-135116
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 2 integradas. 2 tareas se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122513-f3cd73` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/VGR-122513-f3cd73 conservada)
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-25 14:37 · auto-1225-142304
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 2 integradas. 2 tareas se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122513-f3cd73` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/VGR-122513-f3cd73 conservada)
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-25 15:04 · auto-1225-145541
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 2 integradas. 2 tareas se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122514-f3cd73` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/VGR-122514-f3cd73 conservada)
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-25 15:16 · auto-1225-150936
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 2 integradas. 2 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 2 tareas se fueron por lo mismo — otra cosa (VGR-122514-f3cd73, RIM-diaria-arreglar-el-lector-637b19-v2). Es 100 % de la ola.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122514-f3cd73` — otra cosa: directorio sin worktree Git: conservado para recuperación
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-25 15:22 · auto-1225-151637
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122514-f3cd73` — otra cosa: directorio sin worktree Git: conservado para recuperación
+
+## 2026-12-25 15:28 · auto-1225-152301
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122514-f3cd73` — otra cosa: directorio sin worktree Git: conservado para recuperación
+
+## 2026-12-25 15:35 · auto-1225-152848
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 2 integradas. 2 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 2 tareas se fueron por lo mismo — otra cosa (VGR-122514-f3cd73, RIM-diaria-arreglar-el-lector-637b19-v2). Es 100 % de la ola.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122514-f3cd73` — otra cosa: directorio sin worktree Git: conservado para recuperación
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-25 15:42 · auto-1225-153645
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122514-f3cd73` — otra cosa: directorio sin worktree Git: conservado para recuperación
+
+## 2026-12-25 15:50 · auto-1225-154303
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 2 integradas. 2 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 2 tareas se fueron por lo mismo — otra cosa (VGR-122514-f3cd73, RIM-diaria-arreglar-el-lector-637b19-v2). Es 100 % de la ola.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122514-f3cd73` — otra cosa: el carril en la nube no dio sesión: vuelve al enjambre
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-25 15:57 · auto-1225-155102
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122514-f3cd73` — otra cosa: directorio sin worktree Git: conservado para recuperación
+
+## 2026-12-25 16:05 · auto-1225-155858
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 2 integradas. 2 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 2 tareas se fueron por lo mismo — otra cosa (VGR-122514-f3cd73, RIM-diaria-arreglar-el-lector-637b19-v2). Es 100 % de la ola.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122514-f3cd73` — otra cosa: directorio sin worktree Git: conservado para recuperación
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-25 16:12 · auto-1225-160653
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122514-f3cd73` — otra cosa: directorio sin worktree Git: conservado para recuperación
+
+## 2026-12-25 16:19 · auto-1225-161329
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 2 integradas. 2 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 2 tareas se fueron por lo mismo — otra cosa (VGR-122514-f3cd73, RIM-diaria-arreglar-el-lector-637b19-v2). Es 100 % de la ola.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122514-f3cd73` — otra cosa: directorio sin worktree Git: conservado para recuperación
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-25 16:24 · auto-1225-162007
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122514-f3cd73` — otra cosa: directorio sin worktree Git: conservado para recuperación
+
+## 2026-12-25 16:30 · auto-1225-162443
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122514-f3cd73` — otra cosa: directorio sin worktree Git: conservado para recuperación
+
+## 2026-12-25 16:37 · auto-1225-163111
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 2 integradas. 2 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 2 tareas se fueron por lo mismo — otra cosa (VGR-122514-f3cd73, RIM-diaria-arreglar-el-lector-637b19-v2). Es 100 % de la ola.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122514-f3cd73` — otra cosa: directorio sin worktree Git: conservado para recuperación
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-25 16:43 · auto-1225-163726
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122514-f3cd73` — otra cosa: directorio sin worktree Git: conservado para recuperación
+
+## 2026-12-25 16:51 · auto-1225-164410
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 2 integradas. 2 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 2 tareas se fueron por lo mismo — otra cosa (VGR-122514-f3cd73, RIM-diaria-arreglar-el-lector-637b19-v2). Es 100 % de la ola.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122514-f3cd73` — otra cosa: directorio sin worktree Git: conservado para recuperación
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-25 16:57 · auto-1225-165232
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122514-f3cd73` — otra cosa: directorio sin worktree Git: conservado para recuperación
+
+## 2026-12-25 17:03 · auto-1225-165757
+
+**Lo que se pidió.** no toco ninguno de los archivos declarados … rama … conservada
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `VGR-122514-f3cd73` — otra cosa: directorio sin worktree Git: conservado para recuperación
+
+## 2026-12-25 17:36 · auto-1225-172721
+
+**Lo que se pidió.** Arreglar el lector
+
+**Resultado.** 0 de 2 integradas. 2 tareas se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/REAPLICAR-20261220-183708 conservada)
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-12-25 19:38 · 311-puente-verificable
+
+**Lo que se pidió.** pendiente de verificar
+
+**Resultado.** 61 de 152 integradas. 91 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 77 tareas se fueron por lo mismo — otra cosa (SIN12235, SIN12231, SIN12234, IDE1217P, CTL1220A, IRD12201). Es 51 % de la ola.
+- 8 tareas se fueron por lo mismo — la revisión lo rechazó (ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1, REAPLICAR-20261220-183708, MNU1217Qs, CDA1217F, MNU1217Q, GUI1217A). Es 5 % de la ola.
+- 5 tareas se fueron por lo mismo — los tipos no compilan (CAL1218J-d2, PRY1218B, FAJ1221D, FDE1221B, FPR1221A). Es 3 % de la ola.
+- explabs/gpt-6-luna no integró ninguna de sus 11 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 6 tareas.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 6 tareas.
+- cloudroom:acp-opencode/opencode/mimo-v2.6-flash-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/nemotron-3.5-lightning-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/hy4-flash-free no integró ninguna de sus 3 tareas.
+- groq/qwen/qwen3.8-27b no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/big-pickle no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/iceman-free no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `SIN12235` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-ideas.json
+- `SIN12231` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-contactos.json (ya estaba)
+- `SIN12234` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-actividad.json
+- `IDE1217P` — otra cosa: sustituida por BLQ1220P (f773ecc4b6, en main): el plan como documento; ola 1220-reparar-bloqueadas
+- `CTL1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `MNU1217Qs` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `IRD12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-1.json · cloudroom-suenos
+- `IRD12202` — otra cosa: 4 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-2.json · cloudroom-suenos
+- `IRD12203` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-3.json (ya estaba)
+- `SA122010` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220100` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--ux-accesibilidad-diseno.md
+- `SA1220101` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220102` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--seguridad-privacidad.md
+- `SA1220103` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--pruebas-fiabilidad.md (ya estaba)
+- `SA1220104` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--coherencia-triada.md · cloudroom-suenos
+- `SA1220105` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122011` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--seguridad-privacidad.md
+- `SA122012` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--pruebas-fiabilidad.md
+- `SA122013` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--coherencia-triada.md
+- `SA122014` — otra cosa: 0 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--funcional-caracteristicas.md
+- `SA122015` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--arquitectura-deuda.md · cloudroom-suenos
+- `SA122016` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--ux-accesibilidad-diseno.md
+- `SA122018` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--seguridad-privacidad.md
+- `SA122021` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122025` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/laboratorio--seguridad-privacidad.md
+- `SA122031` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--rendimiento-consumo.md · cloudroom-suenos
+- `SA122032` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--seguridad-privacidad.md
+- `SA122038` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--rendimiento-consumo.md · cloudroom-suenos
+- `SA122039` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--seguridad-privacidad.md
+- `SA12204` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/rito--seguridad-privacidad.md
+- `SA122040` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122046` — otra cosa: 2 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--seguridad-privacidad.md
+- `SA122047` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122048` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--coherencia-triada.md · cloudroom-suenos
+- `SA122049` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122050` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--arquitectura-deuda.md · cloudroom-suenos
+- `SA122051` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--ux-accesibilidad-diseno.md · cloudroom-suenos
+- `SA122052` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--rendimiento-consumo.md · cloudroom-suenos
+- `SA122053` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--seguridad-privacidad.md
+- `SA122054` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122055` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--coherencia-triada.md · cloudroom-suenos
+- `SA122056` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--funcional-caracteristicas.md
+- `SA122057` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--arquitectura-deuda.md
+- `SA122058` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--ux-accesibilidad-diseno.md
+- `SA122059` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--rendimiento-consumo.md
+- `SA122060` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--seguridad-privacidad.md
+- `SA122061` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--pruebas-fiabilidad.md
+- `SA122062` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--coherencia-triada.md
+- `SA122063` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--funcional-caracteristicas.md · cloudroom-suenos
+- `SIN12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-contactos.json · cloudroom-suenos
+- `SIN12202` — otra cosa: 5 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-noticias.json · cloudroom-suenos
+- `SIN12203` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-referencias.json
+- `SIN12204` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-actividad.json
+- `SIN12205` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-ideas.json
+- `SIN12206` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-guiones.json
+- `SIN12207` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-youtube.json
+- `MNU1217I` — otra cosa: continúa como MNU1217Ib desde la rama nube-ola/50697992412/ola/MNU1217I (traer_nube)
+- `CDA1217F` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `LIB1217B` — otra cosa: sustituida por FF1221 (control directo Freefall completo del carril Claude, PR #5, en main dec8be0148)
+- `MNU1217P` — otra cosa: hecha a mano en la Mac (22-12): los tres archivos viven en una carpeta que git ignora, por eso ningún clon podía hacerla y no hay commit
+- `MNU1217Q` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/MNU1217Q conservada
+- `PRY1218E` — no escribió nada: revisor: dividida en PRY1218E-d1, PRY1218E-d2, PRY1218E-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `PRY1218F` — otra cosa: continúa como PRY1218Fb desde la rama nube-ola/50605718306/ola/PRY1218F (traer_nube)
+- `CHT1206Ab` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `CAL1218J-d2` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/CAL1218J-d2 conservada)
+- `SAL1219C` — otra cosa: sustituida por BLQ1220J (en main, 2af6dac1a9); ola 1220-reparar-bloqueadas
+- `PRY1218B` — los tipos no compilan: 2 errores tsc (rama ola/PRY1218B conservada)
+- `A88D91C8A` — otra cosa: revisor: la publicación 4d848d307 ya salió: no queda nada que desbloquear
+- `CAL1218D` — otra cosa: revisor: dividida en CAL1218D-d1, CAL1218D-d2, CAL1218D-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CAL1218J` — otra cosa: revisor: dividida en CAL1218J-d1, CAL1218J-d2, CAL1218J-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CDA1217D` — otra cosa: continúa como CDA1217Dc desde la rama nube/50441063980 (traer_nube)
+- `GUI1217A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/GUI1217A conservada
+- `GUI1218B` — otra cosa: revisor: dividida en GUI1218B-d1, GUI1218B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `REAPLICAR-20261206-001153-d1b` — otra cosa: su parche ya está en main (fdf297380f), comprobado por la sesión que la abrió
+- `REAPLICAR-20261220-172218` — otra cosa: NO APLICA: con una comprobación pendiente.** No cambié ningún archivo. No pude ejecutar el reaplicador seguro: la orden pide un permiso que 
+- `LAB1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `PRM1221A` — otra cosa: integrada a mano en main (747c86167b), publicada en f7f50e620a
+- `PRM1221B` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/PRM1221B conservada
+- `FAJ1221D` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/FAJ1221D conservada)
+- `FDE1221B` — los tipos no compilan: 4 errores tsc (rama ola/FDE1221B conservada)
+- `FPR1221A` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/FPR1221A conservada)
+- `FRE1221A` — otra cosa: continúa como FRE1221Ab desde la rama nube-ola/50794210823/ola/FRE1221A (traer_nube)
+- `FTA1221A` — otra cosa: continúa como FTA1221Ab desde la rama nube-ola/50794210823/ola/FTA1221A (traer_nube)
+- `FTI1221A` — otra cosa: continúa como FTI1221Ab desde la rama nube-ola/50794210823/ola/FTI1221A (traer_nube)
+- `FDI1221A` — otra cosa: revisor: dividida en FDI1221A-d1, FDI1221A-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FTA1221B` — otra cosa: revisor: dividida en FTA1221B-d1, FTA1221B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
+- `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
+
+## 2026-12-25 20:05 · 311-puente-verificable
+
+**Lo que se pidió.** pendiente de verificar
+
+**Resultado.** 61 de 152 integradas. 91 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 77 tareas se fueron por lo mismo — otra cosa (SIN12235, SIN12231, SIN12234, IDE1217P, CTL1220A, IRD12201). Es 51 % de la ola.
+- 8 tareas se fueron por lo mismo — la revisión lo rechazó (ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1, REAPLICAR-20261220-183708, MNU1217Qs, CDA1217F, MNU1217Q, GUI1217A). Es 5 % de la ola.
+- 5 tareas se fueron por lo mismo — los tipos no compilan (CAL1218J-d2, PRY1218B, FAJ1221D, FDE1221B, FPR1221A). Es 3 % de la ola.
+- explabs/gpt-6-luna no integró ninguna de sus 11 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 6 tareas.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 6 tareas.
+- cloudroom:acp-opencode/opencode/mimo-v2.6-flash-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/nemotron-3.5-lightning-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/hy4-flash-free no integró ninguna de sus 3 tareas.
+- groq/qwen/qwen3.8-27b no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/big-pickle no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/iceman-free no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `SIN12235` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-ideas.json
+- `SIN12231` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-contactos.json (ya estaba)
+- `SIN12234` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-actividad.json
+- `IDE1217P` — otra cosa: sustituida por BLQ1220P (f773ecc4b6, en main): el plan como documento; ola 1220-reparar-bloqueadas
+- `CTL1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `MNU1217Qs` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `IRD12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-1.json · cloudroom-suenos
+- `IRD12202` — otra cosa: 4 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-2.json · cloudroom-suenos
+- `IRD12203` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-3.json (ya estaba)
+- `SA122010` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220100` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--ux-accesibilidad-diseno.md
+- `SA1220101` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220102` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--seguridad-privacidad.md
+- `SA1220103` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--pruebas-fiabilidad.md (ya estaba)
+- `SA1220104` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--coherencia-triada.md · cloudroom-suenos
+- `SA1220105` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122011` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--seguridad-privacidad.md
+- `SA122012` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--pruebas-fiabilidad.md
+- `SA122013` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--coherencia-triada.md
+- `SA122014` — otra cosa: 0 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--funcional-caracteristicas.md
+- `SA122015` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--arquitectura-deuda.md · cloudroom-suenos
+- `SA122016` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--ux-accesibilidad-diseno.md
+- `SA122018` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--seguridad-privacidad.md
+- `SA122021` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122025` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/laboratorio--seguridad-privacidad.md
+- `SA122031` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--rendimiento-consumo.md · cloudroom-suenos
+- `SA122032` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--seguridad-privacidad.md
+- `SA122038` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--rendimiento-consumo.md · cloudroom-suenos
+- `SA122039` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--seguridad-privacidad.md
+- `SA12204` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/rito--seguridad-privacidad.md
+- `SA122040` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122046` — otra cosa: 2 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--seguridad-privacidad.md
+- `SA122047` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122048` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--coherencia-triada.md · cloudroom-suenos
+- `SA122049` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122050` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--arquitectura-deuda.md · cloudroom-suenos
+- `SA122051` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--ux-accesibilidad-diseno.md · cloudroom-suenos
+- `SA122052` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--rendimiento-consumo.md · cloudroom-suenos
+- `SA122053` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--seguridad-privacidad.md
+- `SA122054` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122055` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--coherencia-triada.md · cloudroom-suenos
+- `SA122056` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--funcional-caracteristicas.md
+- `SA122057` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--arquitectura-deuda.md
+- `SA122058` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--ux-accesibilidad-diseno.md
+- `SA122059` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--rendimiento-consumo.md
+- `SA122060` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--seguridad-privacidad.md
+- `SA122061` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--pruebas-fiabilidad.md
+- `SA122062` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--coherencia-triada.md
+- `SA122063` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--funcional-caracteristicas.md · cloudroom-suenos
+- `SIN12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-contactos.json · cloudroom-suenos
+- `SIN12202` — otra cosa: 5 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-noticias.json · cloudroom-suenos
+- `SIN12203` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-referencias.json
+- `SIN12204` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-actividad.json
+- `SIN12205` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-ideas.json
+- `SIN12206` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-guiones.json
+- `SIN12207` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-youtube.json
+- `MNU1217I` — otra cosa: continúa como MNU1217Ib desde la rama nube-ola/50697992412/ola/MNU1217I (traer_nube)
+- `CDA1217F` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `LIB1217B` — otra cosa: sustituida por FF1221 (control directo Freefall completo del carril Claude, PR #5, en main dec8be0148)
+- `MNU1217P` — otra cosa: hecha a mano en la Mac (22-12): los tres archivos viven en una carpeta que git ignora, por eso ningún clon podía hacerla y no hay commit
+- `MNU1217Q` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/MNU1217Q conservada
+- `PRY1218E` — no escribió nada: revisor: dividida en PRY1218E-d1, PRY1218E-d2, PRY1218E-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `PRY1218F` — otra cosa: continúa como PRY1218Fb desde la rama nube-ola/50605718306/ola/PRY1218F (traer_nube)
+- `CHT1206Ab` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `CAL1218J-d2` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/CAL1218J-d2 conservada)
+- `SAL1219C` — otra cosa: sustituida por BLQ1220J (en main, 2af6dac1a9); ola 1220-reparar-bloqueadas
+- `PRY1218B` — los tipos no compilan: 2 errores tsc (rama ola/PRY1218B conservada)
+- `A88D91C8A` — otra cosa: revisor: la publicación 4d848d307 ya salió: no queda nada que desbloquear
+- `CAL1218D` — otra cosa: revisor: dividida en CAL1218D-d1, CAL1218D-d2, CAL1218D-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CAL1218J` — otra cosa: revisor: dividida en CAL1218J-d1, CAL1218J-d2, CAL1218J-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CDA1217D` — otra cosa: continúa como CDA1217Dc desde la rama nube/50441063980 (traer_nube)
+- `GUI1217A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/GUI1217A conservada
+- `GUI1218B` — otra cosa: revisor: dividida en GUI1218B-d1, GUI1218B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `REAPLICAR-20261206-001153-d1b` — otra cosa: su parche ya está en main (fdf297380f), comprobado por la sesión que la abrió
+- `REAPLICAR-20261220-172218` — otra cosa: NO APLICA: con una comprobación pendiente.** No cambié ningún archivo. No pude ejecutar el reaplicador seguro: la orden pide un permiso que 
+- `LAB1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `PRM1221A` — otra cosa: integrada a mano en main (747c86167b), publicada en f7f50e620a
+- `PRM1221B` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/PRM1221B conservada
+- `FAJ1221D` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/FAJ1221D conservada)
+- `FDE1221B` — los tipos no compilan: 4 errores tsc (rama ola/FDE1221B conservada)
+- `FPR1221A` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/FPR1221A conservada)
+- `FRE1221A` — otra cosa: continúa como FRE1221Ab desde la rama nube-ola/50794210823/ola/FRE1221A (traer_nube)
+- `FTA1221A` — otra cosa: continúa como FTA1221Ab desde la rama nube-ola/50794210823/ola/FTA1221A (traer_nube)
+- `FTI1221A` — otra cosa: continúa como FTI1221Ab desde la rama nube-ola/50794210823/ola/FTI1221A (traer_nube)
+- `FDI1221A` — otra cosa: revisor: dividida en FDI1221A-d1, FDI1221A-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FTA1221B` — otra cosa: revisor: dividida en FTA1221B-d1, FTA1221B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
+- `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
+
+## 2026-12-25 21:40 · 311-puente-verificable
+
+**Lo que se pidió.** pendiente de verificar
+
+**Resultado.** 61 de 152 integradas. 91 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 77 tareas se fueron por lo mismo — otra cosa (SIN12235, SIN12231, SIN12234, IDE1217P, CTL1220A, IRD12201). Es 51 % de la ola.
+- 8 tareas se fueron por lo mismo — la revisión lo rechazó (ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1, REAPLICAR-20261220-183708, MNU1217Qs, CDA1217F, MNU1217Q, GUI1217A). Es 5 % de la ola.
+- 5 tareas se fueron por lo mismo — los tipos no compilan (CAL1218J-d2, PRY1218B, FAJ1221D, FDE1221B, FPR1221A). Es 3 % de la ola.
+- explabs/gpt-6-luna no integró ninguna de sus 11 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 6 tareas.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 6 tareas.
+- cloudroom:acp-opencode/opencode/mimo-v2.6-flash-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/nemotron-3.5-lightning-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/hy4-flash-free no integró ninguna de sus 3 tareas.
+- groq/qwen/qwen3.8-27b no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/big-pickle no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/iceman-free no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `SIN12235` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-ideas.json
+- `SIN12231` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-contactos.json (ya estaba)
+- `SIN12234` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-actividad.json
+- `IDE1217P` — otra cosa: sustituida por BLQ1220P (f773ecc4b6, en main): el plan como documento; ola 1220-reparar-bloqueadas
+- `CTL1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `MNU1217Qs` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `IRD12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-1.json · cloudroom-suenos
+- `IRD12202` — otra cosa: 4 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-2.json · cloudroom-suenos
+- `IRD12203` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-3.json (ya estaba)
+- `SA122010` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220100` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--ux-accesibilidad-diseno.md
+- `SA1220101` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220102` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--seguridad-privacidad.md
+- `SA1220103` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--pruebas-fiabilidad.md (ya estaba)
+- `SA1220104` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--coherencia-triada.md · cloudroom-suenos
+- `SA1220105` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122011` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--seguridad-privacidad.md
+- `SA122012` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--pruebas-fiabilidad.md
+- `SA122013` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--coherencia-triada.md
+- `SA122014` — otra cosa: 0 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--funcional-caracteristicas.md
+- `SA122015` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--arquitectura-deuda.md · cloudroom-suenos
+- `SA122016` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--ux-accesibilidad-diseno.md
+- `SA122018` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--seguridad-privacidad.md
+- `SA122021` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122025` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/laboratorio--seguridad-privacidad.md
+- `SA122031` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--rendimiento-consumo.md · cloudroom-suenos
+- `SA122032` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--seguridad-privacidad.md
+- `SA122038` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--rendimiento-consumo.md · cloudroom-suenos
+- `SA122039` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--seguridad-privacidad.md
+- `SA12204` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/rito--seguridad-privacidad.md
+- `SA122040` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122046` — otra cosa: 2 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--seguridad-privacidad.md
+- `SA122047` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122048` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--coherencia-triada.md · cloudroom-suenos
+- `SA122049` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122050` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--arquitectura-deuda.md · cloudroom-suenos
+- `SA122051` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--ux-accesibilidad-diseno.md · cloudroom-suenos
+- `SA122052` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--rendimiento-consumo.md · cloudroom-suenos
+- `SA122053` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--seguridad-privacidad.md
+- `SA122054` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122055` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--coherencia-triada.md · cloudroom-suenos
+- `SA122056` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--funcional-caracteristicas.md
+- `SA122057` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--arquitectura-deuda.md
+- `SA122058` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--ux-accesibilidad-diseno.md
+- `SA122059` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--rendimiento-consumo.md
+- `SA122060` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--seguridad-privacidad.md
+- `SA122061` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--pruebas-fiabilidad.md
+- `SA122062` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--coherencia-triada.md
+- `SA122063` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--funcional-caracteristicas.md · cloudroom-suenos
+- `SIN12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-contactos.json · cloudroom-suenos
+- `SIN12202` — otra cosa: 5 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-noticias.json · cloudroom-suenos
+- `SIN12203` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-referencias.json
+- `SIN12204` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-actividad.json
+- `SIN12205` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-ideas.json
+- `SIN12206` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-guiones.json
+- `SIN12207` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-youtube.json
+- `MNU1217I` — otra cosa: continúa como MNU1217Ib desde la rama nube-ola/50697992412/ola/MNU1217I (traer_nube)
+- `CDA1217F` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `LIB1217B` — otra cosa: sustituida por FF1221 (control directo Freefall completo del carril Claude, PR #5, en main dec8be0148)
+- `MNU1217P` — otra cosa: hecha a mano en la Mac (22-12): los tres archivos viven en una carpeta que git ignora, por eso ningún clon podía hacerla y no hay commit
+- `MNU1217Q` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/MNU1217Q conservada
+- `PRY1218E` — no escribió nada: revisor: dividida en PRY1218E-d1, PRY1218E-d2, PRY1218E-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `PRY1218F` — otra cosa: continúa como PRY1218Fb desde la rama nube-ola/50605718306/ola/PRY1218F (traer_nube)
+- `CHT1206Ab` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `CAL1218J-d2` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/CAL1218J-d2 conservada)
+- `SAL1219C` — otra cosa: sustituida por BLQ1220J (en main, 2af6dac1a9); ola 1220-reparar-bloqueadas
+- `PRY1218B` — los tipos no compilan: 2 errores tsc (rama ola/PRY1218B conservada)
+- `A88D91C8A` — otra cosa: revisor: la publicación 4d848d307 ya salió: no queda nada que desbloquear
+- `CAL1218D` — otra cosa: revisor: dividida en CAL1218D-d1, CAL1218D-d2, CAL1218D-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CAL1218J` — otra cosa: revisor: dividida en CAL1218J-d1, CAL1218J-d2, CAL1218J-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CDA1217D` — otra cosa: continúa como CDA1217Dc desde la rama nube/50441063980 (traer_nube)
+- `GUI1217A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/GUI1217A conservada
+- `GUI1218B` — otra cosa: revisor: dividida en GUI1218B-d1, GUI1218B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `REAPLICAR-20261206-001153-d1b` — otra cosa: su parche ya está en main (fdf297380f), comprobado por la sesión que la abrió
+- `REAPLICAR-20261220-172218` — otra cosa: NO APLICA: con una comprobación pendiente.** No cambié ningún archivo. No pude ejecutar el reaplicador seguro: la orden pide un permiso que 
+- `LAB1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `PRM1221A` — otra cosa: integrada a mano en main (747c86167b), publicada en f7f50e620a
+- `PRM1221B` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/PRM1221B conservada
+- `FAJ1221D` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/FAJ1221D conservada)
+- `FDE1221B` — los tipos no compilan: 4 errores tsc (rama ola/FDE1221B conservada)
+- `FPR1221A` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/FPR1221A conservada)
+- `FRE1221A` — otra cosa: continúa como FRE1221Ab desde la rama nube-ola/50794210823/ola/FRE1221A (traer_nube)
+- `FTA1221A` — otra cosa: continúa como FTA1221Ab desde la rama nube-ola/50794210823/ola/FTA1221A (traer_nube)
+- `FTI1221A` — otra cosa: continúa como FTI1221Ab desde la rama nube-ola/50794210823/ola/FTI1221A (traer_nube)
+- `FDI1221A` — otra cosa: revisor: dividida en FDI1221A-d1, FDI1221A-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FTA1221B` — otra cosa: revisor: dividida en FTA1221B-d1, FTA1221B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
+- `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
+
+## 2026-12-25 21:59 · 311-puente-verificable
+
+**Lo que se pidió.** pendiente de verificar
+
+**Resultado.** 61 de 152 integradas. 91 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 77 tareas se fueron por lo mismo — otra cosa (SIN12235, SIN12231, SIN12234, IDE1217P, CTL1220A, IRD12201). Es 51 % de la ola.
+- 8 tareas se fueron por lo mismo — la revisión lo rechazó (ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1, REAPLICAR-20261220-183708, MNU1217Qs, CDA1217F, MNU1217Q, GUI1217A). Es 5 % de la ola.
+- 5 tareas se fueron por lo mismo — los tipos no compilan (CAL1218J-d2, PRY1218B, FAJ1221D, FDE1221B, FPR1221A). Es 3 % de la ola.
+- explabs/gpt-6-luna no integró ninguna de sus 11 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 6 tareas.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 6 tareas.
+- cloudroom:acp-opencode/opencode/mimo-v2.6-flash-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/nemotron-3.5-lightning-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/hy4-flash-free no integró ninguna de sus 3 tareas.
+- groq/qwen/qwen3.8-27b no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/big-pickle no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/iceman-free no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `SIN12235` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-ideas.json
+- `SIN12231` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-contactos.json (ya estaba)
+- `SIN12234` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-actividad.json
+- `IDE1217P` — otra cosa: sustituida por BLQ1220P (f773ecc4b6, en main): el plan como documento; ola 1220-reparar-bloqueadas
+- `CTL1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `MNU1217Qs` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `IRD12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-1.json · cloudroom-suenos
+- `IRD12202` — otra cosa: 4 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-2.json · cloudroom-suenos
+- `IRD12203` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-3.json (ya estaba)
+- `SA122010` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220100` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--ux-accesibilidad-diseno.md
+- `SA1220101` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220102` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--seguridad-privacidad.md
+- `SA1220103` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--pruebas-fiabilidad.md (ya estaba)
+- `SA1220104` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--coherencia-triada.md · cloudroom-suenos
+- `SA1220105` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122011` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--seguridad-privacidad.md
+- `SA122012` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--pruebas-fiabilidad.md
+- `SA122013` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--coherencia-triada.md
+- `SA122014` — otra cosa: 0 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--funcional-caracteristicas.md
+- `SA122015` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--arquitectura-deuda.md · cloudroom-suenos
+- `SA122016` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--ux-accesibilidad-diseno.md
+- `SA122018` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--seguridad-privacidad.md
+- `SA122021` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122025` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/laboratorio--seguridad-privacidad.md
+- `SA122031` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--rendimiento-consumo.md · cloudroom-suenos
+- `SA122032` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--seguridad-privacidad.md
+- `SA122038` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--rendimiento-consumo.md · cloudroom-suenos
+- `SA122039` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--seguridad-privacidad.md
+- `SA12204` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/rito--seguridad-privacidad.md
+- `SA122040` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122046` — otra cosa: 2 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--seguridad-privacidad.md
+- `SA122047` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122048` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--coherencia-triada.md · cloudroom-suenos
+- `SA122049` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122050` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--arquitectura-deuda.md · cloudroom-suenos
+- `SA122051` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--ux-accesibilidad-diseno.md · cloudroom-suenos
+- `SA122052` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--rendimiento-consumo.md · cloudroom-suenos
+- `SA122053` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--seguridad-privacidad.md
+- `SA122054` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122055` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--coherencia-triada.md · cloudroom-suenos
+- `SA122056` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--funcional-caracteristicas.md
+- `SA122057` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--arquitectura-deuda.md
+- `SA122058` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--ux-accesibilidad-diseno.md
+- `SA122059` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--rendimiento-consumo.md
+- `SA122060` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--seguridad-privacidad.md
+- `SA122061` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--pruebas-fiabilidad.md
+- `SA122062` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--coherencia-triada.md
+- `SA122063` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--funcional-caracteristicas.md · cloudroom-suenos
+- `SIN12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-contactos.json · cloudroom-suenos
+- `SIN12202` — otra cosa: 5 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-noticias.json · cloudroom-suenos
+- `SIN12203` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-referencias.json
+- `SIN12204` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-actividad.json
+- `SIN12205` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-ideas.json
+- `SIN12206` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-guiones.json
+- `SIN12207` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-youtube.json
+- `MNU1217I` — otra cosa: continúa como MNU1217Ib desde la rama nube-ola/50697992412/ola/MNU1217I (traer_nube)
+- `CDA1217F` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `LIB1217B` — otra cosa: sustituida por FF1221 (control directo Freefall completo del carril Claude, PR #5, en main dec8be0148)
+- `MNU1217P` — otra cosa: hecha a mano en la Mac (22-12): los tres archivos viven en una carpeta que git ignora, por eso ningún clon podía hacerla y no hay commit
+- `MNU1217Q` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/MNU1217Q conservada
+- `PRY1218E` — no escribió nada: revisor: dividida en PRY1218E-d1, PRY1218E-d2, PRY1218E-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `PRY1218F` — otra cosa: continúa como PRY1218Fb desde la rama nube-ola/50605718306/ola/PRY1218F (traer_nube)
+- `CHT1206Ab` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `CAL1218J-d2` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/CAL1218J-d2 conservada)
+- `SAL1219C` — otra cosa: sustituida por BLQ1220J (en main, 2af6dac1a9); ola 1220-reparar-bloqueadas
+- `PRY1218B` — los tipos no compilan: 2 errores tsc (rama ola/PRY1218B conservada)
+- `A88D91C8A` — otra cosa: revisor: la publicación 4d848d307 ya salió: no queda nada que desbloquear
+- `CAL1218D` — otra cosa: revisor: dividida en CAL1218D-d1, CAL1218D-d2, CAL1218D-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CAL1218J` — otra cosa: revisor: dividida en CAL1218J-d1, CAL1218J-d2, CAL1218J-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CDA1217D` — otra cosa: continúa como CDA1217Dc desde la rama nube/50441063980 (traer_nube)
+- `GUI1217A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/GUI1217A conservada
+- `GUI1218B` — otra cosa: revisor: dividida en GUI1218B-d1, GUI1218B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `REAPLICAR-20261206-001153-d1b` — otra cosa: su parche ya está en main (fdf297380f), comprobado por la sesión que la abrió
+- `REAPLICAR-20261220-172218` — otra cosa: NO APLICA: con una comprobación pendiente.** No cambié ningún archivo. No pude ejecutar el reaplicador seguro: la orden pide un permiso que 
+- `LAB1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `PRM1221A` — otra cosa: integrada a mano en main (747c86167b), publicada en f7f50e620a
+- `PRM1221B` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/PRM1221B conservada
+- `FAJ1221D` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/FAJ1221D conservada)
+- `FDE1221B` — los tipos no compilan: 4 errores tsc (rama ola/FDE1221B conservada)
+- `FPR1221A` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/FPR1221A conservada)
+- `FRE1221A` — otra cosa: continúa como FRE1221Ab desde la rama nube-ola/50794210823/ola/FRE1221A (traer_nube)
+- `FTA1221A` — otra cosa: continúa como FTA1221Ab desde la rama nube-ola/50794210823/ola/FTA1221A (traer_nube)
+- `FTI1221A` — otra cosa: continúa como FTI1221Ab desde la rama nube-ola/50794210823/ola/FTI1221A (traer_nube)
+- `FDI1221A` — otra cosa: revisor: dividida en FDI1221A-d1, FDI1221A-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FTA1221B` — otra cosa: revisor: dividida en FTA1221B-d1, FTA1221B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
+- `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
+
+## 2026-12-25 22:16 · 311-puente-verificable
+
+**Lo que se pidió.** pendiente de verificar
+
+**Resultado.** 61 de 152 integradas. 91 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 77 tareas se fueron por lo mismo — otra cosa (SIN12235, SIN12231, SIN12234, IDE1217P, CTL1220A, IRD12201). Es 51 % de la ola.
+- 8 tareas se fueron por lo mismo — la revisión lo rechazó (ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1, REAPLICAR-20261220-183708, MNU1217Qs, CDA1217F, MNU1217Q, GUI1217A). Es 5 % de la ola.
+- 5 tareas se fueron por lo mismo — los tipos no compilan (CAL1218J-d2, PRY1218B, FAJ1221D, FDE1221B, FPR1221A). Es 3 % de la ola.
+- explabs/gpt-6-luna no integró ninguna de sus 11 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 6 tareas.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 6 tareas.
+- cloudroom:acp-opencode/opencode/mimo-v2.6-flash-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/nemotron-3.5-lightning-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/hy4-flash-free no integró ninguna de sus 3 tareas.
+- groq/qwen/qwen3.8-27b no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/big-pickle no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/iceman-free no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `SIN12235` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-ideas.json
+- `SIN12231` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-contactos.json (ya estaba)
+- `SIN12234` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-actividad.json
+- `IDE1217P` — otra cosa: sustituida por BLQ1220P (f773ecc4b6, en main): el plan como documento; ola 1220-reparar-bloqueadas
+- `CTL1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `MNU1217Qs` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `IRD12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-1.json · cloudroom-suenos
+- `IRD12202` — otra cosa: 4 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-2.json · cloudroom-suenos
+- `IRD12203` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-3.json (ya estaba)
+- `SA122010` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220100` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--ux-accesibilidad-diseno.md
+- `SA1220101` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220102` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--seguridad-privacidad.md
+- `SA1220103` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--pruebas-fiabilidad.md (ya estaba)
+- `SA1220104` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--coherencia-triada.md · cloudroom-suenos
+- `SA1220105` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122011` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--seguridad-privacidad.md
+- `SA122012` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--pruebas-fiabilidad.md
+- `SA122013` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--coherencia-triada.md
+- `SA122014` — otra cosa: 0 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--funcional-caracteristicas.md
+- `SA122015` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--arquitectura-deuda.md · cloudroom-suenos
+- `SA122016` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--ux-accesibilidad-diseno.md
+- `SA122018` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--seguridad-privacidad.md
+- `SA122021` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122025` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/laboratorio--seguridad-privacidad.md
+- `SA122031` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--rendimiento-consumo.md · cloudroom-suenos
+- `SA122032` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--seguridad-privacidad.md
+- `SA122038` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--rendimiento-consumo.md · cloudroom-suenos
+- `SA122039` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--seguridad-privacidad.md
+- `SA12204` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/rito--seguridad-privacidad.md
+- `SA122040` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122046` — otra cosa: 2 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--seguridad-privacidad.md
+- `SA122047` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122048` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--coherencia-triada.md · cloudroom-suenos
+- `SA122049` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122050` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--arquitectura-deuda.md · cloudroom-suenos
+- `SA122051` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--ux-accesibilidad-diseno.md · cloudroom-suenos
+- `SA122052` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--rendimiento-consumo.md · cloudroom-suenos
+- `SA122053` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--seguridad-privacidad.md
+- `SA122054` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122055` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--coherencia-triada.md · cloudroom-suenos
+- `SA122056` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--funcional-caracteristicas.md
+- `SA122057` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--arquitectura-deuda.md
+- `SA122058` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--ux-accesibilidad-diseno.md
+- `SA122059` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--rendimiento-consumo.md
+- `SA122060` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--seguridad-privacidad.md
+- `SA122061` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--pruebas-fiabilidad.md
+- `SA122062` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--coherencia-triada.md
+- `SA122063` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--funcional-caracteristicas.md · cloudroom-suenos
+- `SIN12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-contactos.json · cloudroom-suenos
+- `SIN12202` — otra cosa: 5 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-noticias.json · cloudroom-suenos
+- `SIN12203` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-referencias.json
+- `SIN12204` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-actividad.json
+- `SIN12205` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-ideas.json
+- `SIN12206` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-guiones.json
+- `SIN12207` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-youtube.json
+- `MNU1217I` — otra cosa: continúa como MNU1217Ib desde la rama nube-ola/50697992412/ola/MNU1217I (traer_nube)
+- `CDA1217F` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `LIB1217B` — otra cosa: sustituida por FF1221 (control directo Freefall completo del carril Claude, PR #5, en main dec8be0148)
+- `MNU1217P` — otra cosa: hecha a mano en la Mac (22-12): los tres archivos viven en una carpeta que git ignora, por eso ningún clon podía hacerla y no hay commit
+- `MNU1217Q` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/MNU1217Q conservada
+- `PRY1218E` — no escribió nada: revisor: dividida en PRY1218E-d1, PRY1218E-d2, PRY1218E-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `PRY1218F` — otra cosa: continúa como PRY1218Fb desde la rama nube-ola/50605718306/ola/PRY1218F (traer_nube)
+- `CHT1206Ab` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `CAL1218J-d2` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/CAL1218J-d2 conservada)
+- `SAL1219C` — otra cosa: sustituida por BLQ1220J (en main, 2af6dac1a9); ola 1220-reparar-bloqueadas
+- `PRY1218B` — los tipos no compilan: 2 errores tsc (rama ola/PRY1218B conservada)
+- `A88D91C8A` — otra cosa: revisor: la publicación 4d848d307 ya salió: no queda nada que desbloquear
+- `CAL1218D` — otra cosa: revisor: dividida en CAL1218D-d1, CAL1218D-d2, CAL1218D-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CAL1218J` — otra cosa: revisor: dividida en CAL1218J-d1, CAL1218J-d2, CAL1218J-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CDA1217D` — otra cosa: continúa como CDA1217Dc desde la rama nube/50441063980 (traer_nube)
+- `GUI1217A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/GUI1217A conservada
+- `GUI1218B` — otra cosa: revisor: dividida en GUI1218B-d1, GUI1218B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `REAPLICAR-20261206-001153-d1b` — otra cosa: su parche ya está en main (fdf297380f), comprobado por la sesión que la abrió
+- `REAPLICAR-20261220-172218` — otra cosa: NO APLICA: con una comprobación pendiente.** No cambié ningún archivo. No pude ejecutar el reaplicador seguro: la orden pide un permiso que 
+- `LAB1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `PRM1221A` — otra cosa: integrada a mano en main (747c86167b), publicada en f7f50e620a
+- `PRM1221B` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/PRM1221B conservada
+- `FAJ1221D` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/FAJ1221D conservada)
+- `FDE1221B` — los tipos no compilan: 4 errores tsc (rama ola/FDE1221B conservada)
+- `FPR1221A` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/FPR1221A conservada)
+- `FRE1221A` — otra cosa: continúa como FRE1221Ab desde la rama nube-ola/50794210823/ola/FRE1221A (traer_nube)
+- `FTA1221A` — otra cosa: continúa como FTA1221Ab desde la rama nube-ola/50794210823/ola/FTA1221A (traer_nube)
+- `FTI1221A` — otra cosa: continúa como FTI1221Ab desde la rama nube-ola/50794210823/ola/FTI1221A (traer_nube)
+- `FDI1221A` — otra cosa: revisor: dividida en FDI1221A-d1, FDI1221A-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FTA1221B` — otra cosa: revisor: dividida en FTA1221B-d1, FTA1221B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
+- `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
+
+## 2026-12-25 22:41 · 311-puente-verificable
+
+**Lo que se pidió.** pendiente de verificar
+
+**Resultado.** 61 de 152 integradas. 91 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 77 tareas se fueron por lo mismo — otra cosa (SIN12235, SIN12231, SIN12234, IDE1217P, CTL1220A, IRD12201). Es 51 % de la ola.
+- 8 tareas se fueron por lo mismo — la revisión lo rechazó (ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1, REAPLICAR-20261220-183708, MNU1217Qs, CDA1217F, MNU1217Q, GUI1217A). Es 5 % de la ola.
+- 5 tareas se fueron por lo mismo — los tipos no compilan (CAL1218J-d2, PRY1218B, FAJ1221D, FDE1221B, FPR1221A). Es 3 % de la ola.
+- explabs/gpt-6-luna no integró ninguna de sus 11 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 6 tareas.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 6 tareas.
+- cloudroom:acp-opencode/opencode/mimo-v2.6-flash-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/nemotron-3.5-lightning-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/hy4-flash-free no integró ninguna de sus 3 tareas.
+- groq/qwen/qwen3.8-27b no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/big-pickle no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/iceman-free no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `SIN12235` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-ideas.json
+- `SIN12231` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-contactos.json (ya estaba)
+- `SIN12234` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-actividad.json
+- `IDE1217P` — otra cosa: sustituida por BLQ1220P (f773ecc4b6, en main): el plan como documento; ola 1220-reparar-bloqueadas
+- `CTL1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `MNU1217Qs` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `IRD12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-1.json · cloudroom-suenos
+- `IRD12202` — otra cosa: 4 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-2.json · cloudroom-suenos
+- `IRD12203` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-3.json (ya estaba)
+- `SA122010` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220100` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--ux-accesibilidad-diseno.md
+- `SA1220101` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220102` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--seguridad-privacidad.md
+- `SA1220103` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--pruebas-fiabilidad.md (ya estaba)
+- `SA1220104` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--coherencia-triada.md · cloudroom-suenos
+- `SA1220105` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122011` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--seguridad-privacidad.md
+- `SA122012` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--pruebas-fiabilidad.md
+- `SA122013` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--coherencia-triada.md
+- `SA122014` — otra cosa: 0 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--funcional-caracteristicas.md
+- `SA122015` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--arquitectura-deuda.md · cloudroom-suenos
+- `SA122016` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--ux-accesibilidad-diseno.md
+- `SA122018` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--seguridad-privacidad.md
+- `SA122021` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122025` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/laboratorio--seguridad-privacidad.md
+- `SA122031` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--rendimiento-consumo.md · cloudroom-suenos
+- `SA122032` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--seguridad-privacidad.md
+- `SA122038` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--rendimiento-consumo.md · cloudroom-suenos
+- `SA122039` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--seguridad-privacidad.md
+- `SA12204` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/rito--seguridad-privacidad.md
+- `SA122040` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122046` — otra cosa: 2 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--seguridad-privacidad.md
+- `SA122047` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122048` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--coherencia-triada.md · cloudroom-suenos
+- `SA122049` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122050` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--arquitectura-deuda.md · cloudroom-suenos
+- `SA122051` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--ux-accesibilidad-diseno.md · cloudroom-suenos
+- `SA122052` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--rendimiento-consumo.md · cloudroom-suenos
+- `SA122053` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--seguridad-privacidad.md
+- `SA122054` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122055` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--coherencia-triada.md · cloudroom-suenos
+- `SA122056` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--funcional-caracteristicas.md
+- `SA122057` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--arquitectura-deuda.md
+- `SA122058` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--ux-accesibilidad-diseno.md
+- `SA122059` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--rendimiento-consumo.md
+- `SA122060` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--seguridad-privacidad.md
+- `SA122061` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--pruebas-fiabilidad.md
+- `SA122062` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--coherencia-triada.md
+- `SA122063` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--funcional-caracteristicas.md · cloudroom-suenos
+- `SIN12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-contactos.json · cloudroom-suenos
+- `SIN12202` — otra cosa: 5 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-noticias.json · cloudroom-suenos
+- `SIN12203` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-referencias.json
+- `SIN12204` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-actividad.json
+- `SIN12205` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-ideas.json
+- `SIN12206` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-guiones.json
+- `SIN12207` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-youtube.json
+- `MNU1217I` — otra cosa: continúa como MNU1217Ib desde la rama nube-ola/50697992412/ola/MNU1217I (traer_nube)
+- `CDA1217F` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `LIB1217B` — otra cosa: sustituida por FF1221 (control directo Freefall completo del carril Claude, PR #5, en main dec8be0148)
+- `MNU1217P` — otra cosa: hecha a mano en la Mac (22-12): los tres archivos viven en una carpeta que git ignora, por eso ningún clon podía hacerla y no hay commit
+- `MNU1217Q` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/MNU1217Q conservada
+- `PRY1218E` — no escribió nada: revisor: dividida en PRY1218E-d1, PRY1218E-d2, PRY1218E-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `PRY1218F` — otra cosa: continúa como PRY1218Fb desde la rama nube-ola/50605718306/ola/PRY1218F (traer_nube)
+- `CHT1206Ab` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `CAL1218J-d2` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/CAL1218J-d2 conservada)
+- `SAL1219C` — otra cosa: sustituida por BLQ1220J (en main, 2af6dac1a9); ola 1220-reparar-bloqueadas
+- `PRY1218B` — los tipos no compilan: 2 errores tsc (rama ola/PRY1218B conservada)
+- `A88D91C8A` — otra cosa: revisor: la publicación 4d848d307 ya salió: no queda nada que desbloquear
+- `CAL1218D` — otra cosa: revisor: dividida en CAL1218D-d1, CAL1218D-d2, CAL1218D-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CAL1218J` — otra cosa: revisor: dividida en CAL1218J-d1, CAL1218J-d2, CAL1218J-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CDA1217D` — otra cosa: continúa como CDA1217Dc desde la rama nube/50441063980 (traer_nube)
+- `GUI1217A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/GUI1217A conservada
+- `GUI1218B` — otra cosa: revisor: dividida en GUI1218B-d1, GUI1218B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `REAPLICAR-20261206-001153-d1b` — otra cosa: su parche ya está en main (fdf297380f), comprobado por la sesión que la abrió
+- `REAPLICAR-20261220-172218` — otra cosa: NO APLICA: con una comprobación pendiente.** No cambié ningún archivo. No pude ejecutar el reaplicador seguro: la orden pide un permiso que 
+- `LAB1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `PRM1221A` — otra cosa: integrada a mano en main (747c86167b), publicada en f7f50e620a
+- `PRM1221B` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/PRM1221B conservada
+- `FAJ1221D` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/FAJ1221D conservada)
+- `FDE1221B` — los tipos no compilan: 4 errores tsc (rama ola/FDE1221B conservada)
+- `FPR1221A` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/FPR1221A conservada)
+- `FRE1221A` — otra cosa: continúa como FRE1221Ab desde la rama nube-ola/50794210823/ola/FRE1221A (traer_nube)
+- `FTA1221A` — otra cosa: continúa como FTA1221Ab desde la rama nube-ola/50794210823/ola/FTA1221A (traer_nube)
+- `FTI1221A` — otra cosa: continúa como FTI1221Ab desde la rama nube-ola/50794210823/ola/FTI1221A (traer_nube)
+- `FDI1221A` — otra cosa: revisor: dividida en FDI1221A-d1, FDI1221A-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FTA1221B` — otra cosa: revisor: dividida en FTA1221B-d1, FTA1221B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
+- `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
+
+## 2026-12-25 22:57 · 311-puente-verificable
+
+**Lo que se pidió.** pendiente de verificar
+
+**Resultado.** 61 de 152 integradas. 91 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 77 tareas se fueron por lo mismo — otra cosa (SIN12235, SIN12231, SIN12234, IDE1217P, CTL1220A, IRD12201). Es 51 % de la ola.
+- 8 tareas se fueron por lo mismo — la revisión lo rechazó (ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1, REAPLICAR-20261220-183708, MNU1217Qs, CDA1217F, MNU1217Q, GUI1217A). Es 5 % de la ola.
+- 5 tareas se fueron por lo mismo — los tipos no compilan (CAL1218J-d2, PRY1218B, FAJ1221D, FDE1221B, FPR1221A). Es 3 % de la ola.
+- explabs/gpt-6-luna no integró ninguna de sus 11 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 6 tareas.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 6 tareas.
+- cloudroom:acp-opencode/opencode/mimo-v2.6-flash-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/nemotron-3.5-lightning-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/hy4-flash-free no integró ninguna de sus 3 tareas.
+- groq/qwen/qwen3.8-27b no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/big-pickle no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/iceman-free no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `SIN12235` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-ideas.json
+- `SIN12231` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-contactos.json (ya estaba)
+- `SIN12234` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-actividad.json
+- `IDE1217P` — otra cosa: sustituida por BLQ1220P (f773ecc4b6, en main): el plan como documento; ola 1220-reparar-bloqueadas
+- `CTL1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `MNU1217Qs` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `IRD12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-1.json · cloudroom-suenos
+- `IRD12202` — otra cosa: 4 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-2.json · cloudroom-suenos
+- `IRD12203` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-3.json (ya estaba)
+- `SA122010` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220100` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--ux-accesibilidad-diseno.md
+- `SA1220101` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220102` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--seguridad-privacidad.md
+- `SA1220103` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--pruebas-fiabilidad.md (ya estaba)
+- `SA1220104` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--coherencia-triada.md · cloudroom-suenos
+- `SA1220105` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122011` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--seguridad-privacidad.md
+- `SA122012` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--pruebas-fiabilidad.md
+- `SA122013` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--coherencia-triada.md
+- `SA122014` — otra cosa: 0 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--funcional-caracteristicas.md
+- `SA122015` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--arquitectura-deuda.md · cloudroom-suenos
+- `SA122016` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--ux-accesibilidad-diseno.md
+- `SA122018` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--seguridad-privacidad.md
+- `SA122021` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122025` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/laboratorio--seguridad-privacidad.md
+- `SA122031` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--rendimiento-consumo.md · cloudroom-suenos
+- `SA122032` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--seguridad-privacidad.md
+- `SA122038` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--rendimiento-consumo.md · cloudroom-suenos
+- `SA122039` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--seguridad-privacidad.md
+- `SA12204` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/rito--seguridad-privacidad.md
+- `SA122040` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122046` — otra cosa: 2 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--seguridad-privacidad.md
+- `SA122047` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122048` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--coherencia-triada.md · cloudroom-suenos
+- `SA122049` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122050` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--arquitectura-deuda.md · cloudroom-suenos
+- `SA122051` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--ux-accesibilidad-diseno.md · cloudroom-suenos
+- `SA122052` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--rendimiento-consumo.md · cloudroom-suenos
+- `SA122053` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--seguridad-privacidad.md
+- `SA122054` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122055` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--coherencia-triada.md · cloudroom-suenos
+- `SA122056` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--funcional-caracteristicas.md
+- `SA122057` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--arquitectura-deuda.md
+- `SA122058` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--ux-accesibilidad-diseno.md
+- `SA122059` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--rendimiento-consumo.md
+- `SA122060` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--seguridad-privacidad.md
+- `SA122061` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--pruebas-fiabilidad.md
+- `SA122062` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--coherencia-triada.md
+- `SA122063` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--funcional-caracteristicas.md · cloudroom-suenos
+- `SIN12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-contactos.json · cloudroom-suenos
+- `SIN12202` — otra cosa: 5 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-noticias.json · cloudroom-suenos
+- `SIN12203` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-referencias.json
+- `SIN12204` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-actividad.json
+- `SIN12205` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-ideas.json
+- `SIN12206` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-guiones.json
+- `SIN12207` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-youtube.json
+- `MNU1217I` — otra cosa: continúa como MNU1217Ib desde la rama nube-ola/50697992412/ola/MNU1217I (traer_nube)
+- `CDA1217F` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `LIB1217B` — otra cosa: sustituida por FF1221 (control directo Freefall completo del carril Claude, PR #5, en main dec8be0148)
+- `MNU1217P` — otra cosa: hecha a mano en la Mac (22-12): los tres archivos viven en una carpeta que git ignora, por eso ningún clon podía hacerla y no hay commit
+- `MNU1217Q` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/MNU1217Q conservada
+- `PRY1218E` — no escribió nada: revisor: dividida en PRY1218E-d1, PRY1218E-d2, PRY1218E-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `PRY1218F` — otra cosa: continúa como PRY1218Fb desde la rama nube-ola/50605718306/ola/PRY1218F (traer_nube)
+- `CHT1206Ab` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `CAL1218J-d2` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/CAL1218J-d2 conservada)
+- `SAL1219C` — otra cosa: sustituida por BLQ1220J (en main, 2af6dac1a9); ola 1220-reparar-bloqueadas
+- `PRY1218B` — los tipos no compilan: 2 errores tsc (rama ola/PRY1218B conservada)
+- `A88D91C8A` — otra cosa: revisor: la publicación 4d848d307 ya salió: no queda nada que desbloquear
+- `CAL1218D` — otra cosa: revisor: dividida en CAL1218D-d1, CAL1218D-d2, CAL1218D-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CAL1218J` — otra cosa: revisor: dividida en CAL1218J-d1, CAL1218J-d2, CAL1218J-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CDA1217D` — otra cosa: continúa como CDA1217Dc desde la rama nube/50441063980 (traer_nube)
+- `GUI1217A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/GUI1217A conservada
+- `GUI1218B` — otra cosa: revisor: dividida en GUI1218B-d1, GUI1218B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `REAPLICAR-20261206-001153-d1b` — otra cosa: su parche ya está en main (fdf297380f), comprobado por la sesión que la abrió
+- `REAPLICAR-20261220-172218` — otra cosa: NO APLICA: con una comprobación pendiente.** No cambié ningún archivo. No pude ejecutar el reaplicador seguro: la orden pide un permiso que 
+- `LAB1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `PRM1221A` — otra cosa: integrada a mano en main (747c86167b), publicada en f7f50e620a
+- `PRM1221B` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/PRM1221B conservada
+- `FAJ1221D` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/FAJ1221D conservada)
+- `FDE1221B` — los tipos no compilan: 4 errores tsc (rama ola/FDE1221B conservada)
+- `FPR1221A` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/FPR1221A conservada)
+- `FRE1221A` — otra cosa: continúa como FRE1221Ab desde la rama nube-ola/50794210823/ola/FRE1221A (traer_nube)
+- `FTA1221A` — otra cosa: continúa como FTA1221Ab desde la rama nube-ola/50794210823/ola/FTA1221A (traer_nube)
+- `FTI1221A` — otra cosa: continúa como FTI1221Ab desde la rama nube-ola/50794210823/ola/FTI1221A (traer_nube)
+- `FDI1221A` — otra cosa: revisor: dividida en FDI1221A-d1, FDI1221A-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FTA1221B` — otra cosa: revisor: dividida en FTA1221B-d1, FTA1221B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
+- `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
+
+## 2026-12-25 23:20 · 311-puente-verificable
+
+**Lo que se pidió.** pendiente de verificar
+
+**Resultado.** 61 de 152 integradas. 91 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 77 tareas se fueron por lo mismo — otra cosa (SIN12235, SIN12231, SIN12234, IDE1217P, CTL1220A, IRD12201). Es 51 % de la ola.
+- 8 tareas se fueron por lo mismo — la revisión lo rechazó (ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1, REAPLICAR-20261220-183708, MNU1217Qs, CDA1217F, MNU1217Q, GUI1217A). Es 5 % de la ola.
+- 5 tareas se fueron por lo mismo — los tipos no compilan (CAL1218J-d2, PRY1218B, FAJ1221D, FDE1221B, FPR1221A). Es 3 % de la ola.
+- explabs/gpt-6-luna no integró ninguna de sus 11 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 6 tareas.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 6 tareas.
+- cloudroom:acp-opencode/opencode/mimo-v2.6-flash-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/nemotron-3.5-lightning-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/hy4-flash-free no integró ninguna de sus 3 tareas.
+- groq/qwen/qwen3.8-27b no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/big-pickle no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/iceman-free no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `SIN12235` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-ideas.json
+- `SIN12231` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-contactos.json (ya estaba)
+- `SIN12234` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-actividad.json
+- `IDE1217P` — otra cosa: sustituida por BLQ1220P (f773ecc4b6, en main): el plan como documento; ola 1220-reparar-bloqueadas
+- `CTL1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `MNU1217Qs` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `IRD12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-1.json · cloudroom-suenos
+- `IRD12202` — otra cosa: 4 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-2.json · cloudroom-suenos
+- `IRD12203` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-3.json (ya estaba)
+- `SA122010` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220100` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--ux-accesibilidad-diseno.md
+- `SA1220101` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220102` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--seguridad-privacidad.md
+- `SA1220103` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--pruebas-fiabilidad.md (ya estaba)
+- `SA1220104` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--coherencia-triada.md · cloudroom-suenos
+- `SA1220105` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122011` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--seguridad-privacidad.md
+- `SA122012` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--pruebas-fiabilidad.md
+- `SA122013` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--coherencia-triada.md
+- `SA122014` — otra cosa: 0 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--funcional-caracteristicas.md
+- `SA122015` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--arquitectura-deuda.md · cloudroom-suenos
+- `SA122016` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--ux-accesibilidad-diseno.md
+- `SA122018` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--seguridad-privacidad.md
+- `SA122021` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122025` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/laboratorio--seguridad-privacidad.md
+- `SA122031` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--rendimiento-consumo.md · cloudroom-suenos
+- `SA122032` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--seguridad-privacidad.md
+- `SA122038` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--rendimiento-consumo.md · cloudroom-suenos
+- `SA122039` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--seguridad-privacidad.md
+- `SA12204` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/rito--seguridad-privacidad.md
+- `SA122040` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122046` — otra cosa: 2 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--seguridad-privacidad.md
+- `SA122047` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122048` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--coherencia-triada.md · cloudroom-suenos
+- `SA122049` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122050` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--arquitectura-deuda.md · cloudroom-suenos
+- `SA122051` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--ux-accesibilidad-diseno.md · cloudroom-suenos
+- `SA122052` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--rendimiento-consumo.md · cloudroom-suenos
+- `SA122053` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--seguridad-privacidad.md
+- `SA122054` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122055` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--coherencia-triada.md · cloudroom-suenos
+- `SA122056` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--funcional-caracteristicas.md
+- `SA122057` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--arquitectura-deuda.md
+- `SA122058` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--ux-accesibilidad-diseno.md
+- `SA122059` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--rendimiento-consumo.md
+- `SA122060` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--seguridad-privacidad.md
+- `SA122061` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--pruebas-fiabilidad.md
+- `SA122062` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--coherencia-triada.md
+- `SA122063` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--funcional-caracteristicas.md · cloudroom-suenos
+- `SIN12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-contactos.json · cloudroom-suenos
+- `SIN12202` — otra cosa: 5 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-noticias.json · cloudroom-suenos
+- `SIN12203` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-referencias.json
+- `SIN12204` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-actividad.json
+- `SIN12205` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-ideas.json
+- `SIN12206` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-guiones.json
+- `SIN12207` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-youtube.json
+- `MNU1217I` — otra cosa: continúa como MNU1217Ib desde la rama nube-ola/50697992412/ola/MNU1217I (traer_nube)
+- `CDA1217F` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `LIB1217B` — otra cosa: sustituida por FF1221 (control directo Freefall completo del carril Claude, PR #5, en main dec8be0148)
+- `MNU1217P` — otra cosa: hecha a mano en la Mac (22-12): los tres archivos viven en una carpeta que git ignora, por eso ningún clon podía hacerla y no hay commit
+- `MNU1217Q` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/MNU1217Q conservada
+- `PRY1218E` — no escribió nada: revisor: dividida en PRY1218E-d1, PRY1218E-d2, PRY1218E-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `PRY1218F` — otra cosa: continúa como PRY1218Fb desde la rama nube-ola/50605718306/ola/PRY1218F (traer_nube)
+- `CHT1206Ab` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `CAL1218J-d2` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/CAL1218J-d2 conservada)
+- `SAL1219C` — otra cosa: sustituida por BLQ1220J (en main, 2af6dac1a9); ola 1220-reparar-bloqueadas
+- `PRY1218B` — los tipos no compilan: 2 errores tsc (rama ola/PRY1218B conservada)
+- `A88D91C8A` — otra cosa: revisor: la publicación 4d848d307 ya salió: no queda nada que desbloquear
+- `CAL1218D` — otra cosa: revisor: dividida en CAL1218D-d1, CAL1218D-d2, CAL1218D-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CAL1218J` — otra cosa: revisor: dividida en CAL1218J-d1, CAL1218J-d2, CAL1218J-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CDA1217D` — otra cosa: continúa como CDA1217Dc desde la rama nube/50441063980 (traer_nube)
+- `GUI1217A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/GUI1217A conservada
+- `GUI1218B` — otra cosa: revisor: dividida en GUI1218B-d1, GUI1218B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `REAPLICAR-20261206-001153-d1b` — otra cosa: su parche ya está en main (fdf297380f), comprobado por la sesión que la abrió
+- `REAPLICAR-20261220-172218` — otra cosa: NO APLICA: con una comprobación pendiente.** No cambié ningún archivo. No pude ejecutar el reaplicador seguro: la orden pide un permiso que 
+- `LAB1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `PRM1221A` — otra cosa: integrada a mano en main (747c86167b), publicada en f7f50e620a
+- `PRM1221B` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/PRM1221B conservada
+- `FAJ1221D` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/FAJ1221D conservada)
+- `FDE1221B` — los tipos no compilan: 4 errores tsc (rama ola/FDE1221B conservada)
+- `FPR1221A` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/FPR1221A conservada)
+- `FRE1221A` — otra cosa: continúa como FRE1221Ab desde la rama nube-ola/50794210823/ola/FRE1221A (traer_nube)
+- `FTA1221A` — otra cosa: continúa como FTA1221Ab desde la rama nube-ola/50794210823/ola/FTA1221A (traer_nube)
+- `FTI1221A` — otra cosa: continúa como FTI1221Ab desde la rama nube-ola/50794210823/ola/FTI1221A (traer_nube)
+- `FDI1221A` — otra cosa: revisor: dividida en FDI1221A-d1, FDI1221A-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FTA1221B` — otra cosa: revisor: dividida en FTA1221B-d1, FTA1221B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
+- `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
+
+## 2026-12-25 23:34 · 311-puente-verificable
+
+**Lo que se pidió.** pendiente de verificar
+
+**Resultado.** 61 de 152 integradas. 91 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 77 tareas se fueron por lo mismo — otra cosa (SIN12235, SIN12231, SIN12234, IDE1217P, CTL1220A, IRD12201). Es 51 % de la ola.
+- 8 tareas se fueron por lo mismo — la revisión lo rechazó (ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1, REAPLICAR-20261220-183708, MNU1217Qs, CDA1217F, MNU1217Q, GUI1217A). Es 5 % de la ola.
+- 5 tareas se fueron por lo mismo — los tipos no compilan (CAL1218J-d2, PRY1218B, FAJ1221D, FDE1221B, FPR1221A). Es 3 % de la ola.
+- explabs/gpt-6-luna no integró ninguna de sus 11 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 6 tareas.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 6 tareas.
+- cloudroom:acp-opencode/opencode/mimo-v2.6-flash-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/nemotron-3.5-lightning-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/hy4-flash-free no integró ninguna de sus 3 tareas.
+- groq/qwen/qwen3.8-27b no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/big-pickle no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/iceman-free no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `SIN12235` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-ideas.json
+- `SIN12231` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-contactos.json (ya estaba)
+- `SIN12234` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-actividad.json
+- `IDE1217P` — otra cosa: sustituida por BLQ1220P (f773ecc4b6, en main): el plan como documento; ola 1220-reparar-bloqueadas
+- `CTL1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `MNU1217Qs` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `IRD12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-1.json · cloudroom-suenos
+- `IRD12202` — otra cosa: 4 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-2.json · cloudroom-suenos
+- `IRD12203` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-3.json (ya estaba)
+- `SA122010` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220100` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--ux-accesibilidad-diseno.md
+- `SA1220101` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220102` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--seguridad-privacidad.md
+- `SA1220103` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--pruebas-fiabilidad.md (ya estaba)
+- `SA1220104` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--coherencia-triada.md · cloudroom-suenos
+- `SA1220105` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122011` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--seguridad-privacidad.md
+- `SA122012` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--pruebas-fiabilidad.md
+- `SA122013` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--coherencia-triada.md
+- `SA122014` — otra cosa: 0 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--funcional-caracteristicas.md
+- `SA122015` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--arquitectura-deuda.md · cloudroom-suenos
+- `SA122016` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--ux-accesibilidad-diseno.md
+- `SA122018` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--seguridad-privacidad.md
+- `SA122021` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122025` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/laboratorio--seguridad-privacidad.md
+- `SA122031` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--rendimiento-consumo.md · cloudroom-suenos
+- `SA122032` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--seguridad-privacidad.md
+- `SA122038` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--rendimiento-consumo.md · cloudroom-suenos
+- `SA122039` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--seguridad-privacidad.md
+- `SA12204` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/rito--seguridad-privacidad.md
+- `SA122040` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122046` — otra cosa: 2 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--seguridad-privacidad.md
+- `SA122047` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122048` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--coherencia-triada.md · cloudroom-suenos
+- `SA122049` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122050` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--arquitectura-deuda.md · cloudroom-suenos
+- `SA122051` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--ux-accesibilidad-diseno.md · cloudroom-suenos
+- `SA122052` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--rendimiento-consumo.md · cloudroom-suenos
+- `SA122053` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--seguridad-privacidad.md
+- `SA122054` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122055` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--coherencia-triada.md · cloudroom-suenos
+- `SA122056` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--funcional-caracteristicas.md
+- `SA122057` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--arquitectura-deuda.md
+- `SA122058` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--ux-accesibilidad-diseno.md
+- `SA122059` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--rendimiento-consumo.md
+- `SA122060` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--seguridad-privacidad.md
+- `SA122061` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--pruebas-fiabilidad.md
+- `SA122062` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--coherencia-triada.md
+- `SA122063` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--funcional-caracteristicas.md · cloudroom-suenos
+- `SIN12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-contactos.json · cloudroom-suenos
+- `SIN12202` — otra cosa: 5 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-noticias.json · cloudroom-suenos
+- `SIN12203` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-referencias.json
+- `SIN12204` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-actividad.json
+- `SIN12205` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-ideas.json
+- `SIN12206` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-guiones.json
+- `SIN12207` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-youtube.json
+- `MNU1217I` — otra cosa: continúa como MNU1217Ib desde la rama nube-ola/50697992412/ola/MNU1217I (traer_nube)
+- `CDA1217F` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `LIB1217B` — otra cosa: sustituida por FF1221 (control directo Freefall completo del carril Claude, PR #5, en main dec8be0148)
+- `MNU1217P` — otra cosa: hecha a mano en la Mac (22-12): los tres archivos viven en una carpeta que git ignora, por eso ningún clon podía hacerla y no hay commit
+- `MNU1217Q` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/MNU1217Q conservada
+- `PRY1218E` — no escribió nada: revisor: dividida en PRY1218E-d1, PRY1218E-d2, PRY1218E-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `PRY1218F` — otra cosa: continúa como PRY1218Fb desde la rama nube-ola/50605718306/ola/PRY1218F (traer_nube)
+- `CHT1206Ab` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `CAL1218J-d2` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/CAL1218J-d2 conservada)
+- `SAL1219C` — otra cosa: sustituida por BLQ1220J (en main, 2af6dac1a9); ola 1220-reparar-bloqueadas
+- `PRY1218B` — los tipos no compilan: 2 errores tsc (rama ola/PRY1218B conservada)
+- `A88D91C8A` — otra cosa: revisor: la publicación 4d848d307 ya salió: no queda nada que desbloquear
+- `CAL1218D` — otra cosa: revisor: dividida en CAL1218D-d1, CAL1218D-d2, CAL1218D-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CAL1218J` — otra cosa: revisor: dividida en CAL1218J-d1, CAL1218J-d2, CAL1218J-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CDA1217D` — otra cosa: continúa como CDA1217Dc desde la rama nube/50441063980 (traer_nube)
+- `GUI1217A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/GUI1217A conservada
+- `GUI1218B` — otra cosa: revisor: dividida en GUI1218B-d1, GUI1218B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `REAPLICAR-20261206-001153-d1b` — otra cosa: su parche ya está en main (fdf297380f), comprobado por la sesión que la abrió
+- `REAPLICAR-20261220-172218` — otra cosa: NO APLICA: con una comprobación pendiente.** No cambié ningún archivo. No pude ejecutar el reaplicador seguro: la orden pide un permiso que 
+- `LAB1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `PRM1221A` — otra cosa: integrada a mano en main (747c86167b), publicada en f7f50e620a
+- `PRM1221B` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/PRM1221B conservada
+- `FAJ1221D` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/FAJ1221D conservada)
+- `FDE1221B` — los tipos no compilan: 4 errores tsc (rama ola/FDE1221B conservada)
+- `FPR1221A` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/FPR1221A conservada)
+- `FRE1221A` — otra cosa: continúa como FRE1221Ab desde la rama nube-ola/50794210823/ola/FRE1221A (traer_nube)
+- `FTA1221A` — otra cosa: continúa como FTA1221Ab desde la rama nube-ola/50794210823/ola/FTA1221A (traer_nube)
+- `FTI1221A` — otra cosa: continúa como FTI1221Ab desde la rama nube-ola/50794210823/ola/FTI1221A (traer_nube)
+- `FDI1221A` — otra cosa: revisor: dividida en FDI1221A-d1, FDI1221A-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FTA1221B` — otra cosa: revisor: dividida en FTA1221B-d1, FTA1221B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
+- `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
+
+## 2026-12-25 23:51 · 311-puente-verificable
+
+**Lo que se pidió.** pendiente de verificar
+
+**Resultado.** 61 de 152 integradas. 91 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 77 tareas se fueron por lo mismo — otra cosa (SIN12235, SIN12231, SIN12234, IDE1217P, CTL1220A, IRD12201). Es 51 % de la ola.
+- 8 tareas se fueron por lo mismo — la revisión lo rechazó (ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1, REAPLICAR-20261220-183708, MNU1217Qs, CDA1217F, MNU1217Q, GUI1217A). Es 5 % de la ola.
+- 5 tareas se fueron por lo mismo — los tipos no compilan (CAL1218J-d2, PRY1218B, FAJ1221D, FDE1221B, FPR1221A). Es 3 % de la ola.
+- explabs/gpt-6-luna no integró ninguna de sus 11 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 6 tareas.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 6 tareas.
+- cloudroom:acp-opencode/opencode/mimo-v2.6-flash-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/nemotron-3.5-lightning-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/hy4-flash-free no integró ninguna de sus 3 tareas.
+- groq/qwen/qwen3.8-27b no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/big-pickle no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/iceman-free no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `SIN12235` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-ideas.json
+- `SIN12231` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-contactos.json (ya estaba)
+- `SIN12234` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-actividad.json
+- `IDE1217P` — otra cosa: sustituida por BLQ1220P (f773ecc4b6, en main): el plan como documento; ola 1220-reparar-bloqueadas
+- `CTL1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `MNU1217Qs` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `IRD12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-1.json · cloudroom-suenos
+- `IRD12202` — otra cosa: 4 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-2.json · cloudroom-suenos
+- `IRD12203` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-3.json (ya estaba)
+- `SA122010` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220100` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--ux-accesibilidad-diseno.md
+- `SA1220101` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220102` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--seguridad-privacidad.md
+- `SA1220103` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--pruebas-fiabilidad.md (ya estaba)
+- `SA1220104` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--coherencia-triada.md · cloudroom-suenos
+- `SA1220105` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122011` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--seguridad-privacidad.md
+- `SA122012` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--pruebas-fiabilidad.md
+- `SA122013` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--coherencia-triada.md
+- `SA122014` — otra cosa: 0 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--funcional-caracteristicas.md
+- `SA122015` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--arquitectura-deuda.md · cloudroom-suenos
+- `SA122016` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--ux-accesibilidad-diseno.md
+- `SA122018` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--seguridad-privacidad.md
+- `SA122021` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122025` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/laboratorio--seguridad-privacidad.md
+- `SA122031` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--rendimiento-consumo.md · cloudroom-suenos
+- `SA122032` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--seguridad-privacidad.md
+- `SA122038` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--rendimiento-consumo.md · cloudroom-suenos
+- `SA122039` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--seguridad-privacidad.md
+- `SA12204` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/rito--seguridad-privacidad.md
+- `SA122040` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122046` — otra cosa: 2 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--seguridad-privacidad.md
+- `SA122047` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122048` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--coherencia-triada.md · cloudroom-suenos
+- `SA122049` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122050` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--arquitectura-deuda.md · cloudroom-suenos
+- `SA122051` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--ux-accesibilidad-diseno.md · cloudroom-suenos
+- `SA122052` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--rendimiento-consumo.md · cloudroom-suenos
+- `SA122053` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--seguridad-privacidad.md
+- `SA122054` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122055` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--coherencia-triada.md · cloudroom-suenos
+- `SA122056` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--funcional-caracteristicas.md
+- `SA122057` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--arquitectura-deuda.md
+- `SA122058` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--ux-accesibilidad-diseno.md
+- `SA122059` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--rendimiento-consumo.md
+- `SA122060` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--seguridad-privacidad.md
+- `SA122061` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--pruebas-fiabilidad.md
+- `SA122062` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--coherencia-triada.md
+- `SA122063` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--funcional-caracteristicas.md · cloudroom-suenos
+- `SIN12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-contactos.json · cloudroom-suenos
+- `SIN12202` — otra cosa: 5 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-noticias.json · cloudroom-suenos
+- `SIN12203` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-referencias.json
+- `SIN12204` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-actividad.json
+- `SIN12205` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-ideas.json
+- `SIN12206` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-guiones.json
+- `SIN12207` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-youtube.json
+- `MNU1217I` — otra cosa: continúa como MNU1217Ib desde la rama nube-ola/50697992412/ola/MNU1217I (traer_nube)
+- `CDA1217F` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `LIB1217B` — otra cosa: sustituida por FF1221 (control directo Freefall completo del carril Claude, PR #5, en main dec8be0148)
+- `MNU1217P` — otra cosa: hecha a mano en la Mac (22-12): los tres archivos viven en una carpeta que git ignora, por eso ningún clon podía hacerla y no hay commit
+- `MNU1217Q` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/MNU1217Q conservada
+- `PRY1218E` — no escribió nada: revisor: dividida en PRY1218E-d1, PRY1218E-d2, PRY1218E-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `PRY1218F` — otra cosa: continúa como PRY1218Fb desde la rama nube-ola/50605718306/ola/PRY1218F (traer_nube)
+- `CHT1206Ab` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `CAL1218J-d2` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/CAL1218J-d2 conservada)
+- `SAL1219C` — otra cosa: sustituida por BLQ1220J (en main, 2af6dac1a9); ola 1220-reparar-bloqueadas
+- `PRY1218B` — los tipos no compilan: 2 errores tsc (rama ola/PRY1218B conservada)
+- `A88D91C8A` — otra cosa: revisor: la publicación 4d848d307 ya salió: no queda nada que desbloquear
+- `CAL1218D` — otra cosa: revisor: dividida en CAL1218D-d1, CAL1218D-d2, CAL1218D-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CAL1218J` — otra cosa: revisor: dividida en CAL1218J-d1, CAL1218J-d2, CAL1218J-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CDA1217D` — otra cosa: continúa como CDA1217Dc desde la rama nube/50441063980 (traer_nube)
+- `GUI1217A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/GUI1217A conservada
+- `GUI1218B` — otra cosa: revisor: dividida en GUI1218B-d1, GUI1218B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `REAPLICAR-20261206-001153-d1b` — otra cosa: su parche ya está en main (fdf297380f), comprobado por la sesión que la abrió
+- `REAPLICAR-20261220-172218` — otra cosa: NO APLICA: con una comprobación pendiente.** No cambié ningún archivo. No pude ejecutar el reaplicador seguro: la orden pide un permiso que 
+- `LAB1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `PRM1221A` — otra cosa: integrada a mano en main (747c86167b), publicada en f7f50e620a
+- `PRM1221B` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/PRM1221B conservada
+- `FAJ1221D` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/FAJ1221D conservada)
+- `FDE1221B` — los tipos no compilan: 4 errores tsc (rama ola/FDE1221B conservada)
+- `FPR1221A` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/FPR1221A conservada)
+- `FRE1221A` — otra cosa: continúa como FRE1221Ab desde la rama nube-ola/50794210823/ola/FRE1221A (traer_nube)
+- `FTA1221A` — otra cosa: continúa como FTA1221Ab desde la rama nube-ola/50794210823/ola/FTA1221A (traer_nube)
+- `FTI1221A` — otra cosa: continúa como FTI1221Ab desde la rama nube-ola/50794210823/ola/FTI1221A (traer_nube)
+- `FDI1221A` — otra cosa: revisor: dividida en FDI1221A-d1, FDI1221A-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FTA1221B` — otra cosa: revisor: dividida en FTA1221B-d1, FTA1221B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
+- `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
+
+## 2026-12-26 00:13 · 311-puente-verificable
+
+**Lo que se pidió.** pendiente de verificar
+
+**Resultado.** 61 de 152 integradas. 91 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 77 tareas se fueron por lo mismo — otra cosa (SIN12235, SIN12231, SIN12234, IDE1217P, CTL1220A, IRD12201). Es 51 % de la ola.
+- 8 tareas se fueron por lo mismo — la revisión lo rechazó (ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1, REAPLICAR-20261220-183708, MNU1217Qs, CDA1217F, MNU1217Q, GUI1217A). Es 5 % de la ola.
+- 5 tareas se fueron por lo mismo — los tipos no compilan (CAL1218J-d2, PRY1218B, FAJ1221D, FDE1221B, FPR1221A). Es 3 % de la ola.
+- explabs/gpt-6-luna no integró ninguna de sus 11 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 6 tareas.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 6 tareas.
+- cloudroom:acp-opencode/opencode/mimo-v2.6-flash-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/nemotron-3.5-lightning-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/hy4-flash-free no integró ninguna de sus 3 tareas.
+- groq/qwen/qwen3.8-27b no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/big-pickle no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/iceman-free no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `SIN12235` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-ideas.json
+- `SIN12231` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-contactos.json (ya estaba)
+- `SIN12234` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-actividad.json
+- `IDE1217P` — otra cosa: sustituida por BLQ1220P (f773ecc4b6, en main): el plan como documento; ola 1220-reparar-bloqueadas
+- `CTL1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `MNU1217Qs` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `IRD12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-1.json · cloudroom-suenos
+- `IRD12202` — otra cosa: 4 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-2.json · cloudroom-suenos
+- `IRD12203` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-3.json (ya estaba)
+- `SA122010` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220100` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--ux-accesibilidad-diseno.md
+- `SA1220101` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220102` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--seguridad-privacidad.md
+- `SA1220103` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--pruebas-fiabilidad.md (ya estaba)
+- `SA1220104` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--coherencia-triada.md · cloudroom-suenos
+- `SA1220105` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122011` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--seguridad-privacidad.md
+- `SA122012` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--pruebas-fiabilidad.md
+- `SA122013` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--coherencia-triada.md
+- `SA122014` — otra cosa: 0 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--funcional-caracteristicas.md
+- `SA122015` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--arquitectura-deuda.md · cloudroom-suenos
+- `SA122016` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--ux-accesibilidad-diseno.md
+- `SA122018` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--seguridad-privacidad.md
+- `SA122021` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122025` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/laboratorio--seguridad-privacidad.md
+- `SA122031` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--rendimiento-consumo.md · cloudroom-suenos
+- `SA122032` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--seguridad-privacidad.md
+- `SA122038` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--rendimiento-consumo.md · cloudroom-suenos
+- `SA122039` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--seguridad-privacidad.md
+- `SA12204` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/rito--seguridad-privacidad.md
+- `SA122040` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122046` — otra cosa: 2 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--seguridad-privacidad.md
+- `SA122047` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122048` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--coherencia-triada.md · cloudroom-suenos
+- `SA122049` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122050` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--arquitectura-deuda.md · cloudroom-suenos
+- `SA122051` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--ux-accesibilidad-diseno.md · cloudroom-suenos
+- `SA122052` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--rendimiento-consumo.md · cloudroom-suenos
+- `SA122053` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--seguridad-privacidad.md
+- `SA122054` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122055` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--coherencia-triada.md · cloudroom-suenos
+- `SA122056` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--funcional-caracteristicas.md
+- `SA122057` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--arquitectura-deuda.md
+- `SA122058` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--ux-accesibilidad-diseno.md
+- `SA122059` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--rendimiento-consumo.md
+- `SA122060` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--seguridad-privacidad.md
+- `SA122061` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--pruebas-fiabilidad.md
+- `SA122062` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--coherencia-triada.md
+- `SA122063` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--funcional-caracteristicas.md · cloudroom-suenos
+- `SIN12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-contactos.json · cloudroom-suenos
+- `SIN12202` — otra cosa: 5 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-noticias.json · cloudroom-suenos
+- `SIN12203` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-referencias.json
+- `SIN12204` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-actividad.json
+- `SIN12205` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-ideas.json
+- `SIN12206` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-guiones.json
+- `SIN12207` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-youtube.json
+- `MNU1217I` — otra cosa: continúa como MNU1217Ib desde la rama nube-ola/50697992412/ola/MNU1217I (traer_nube)
+- `CDA1217F` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `LIB1217B` — otra cosa: sustituida por FF1221 (control directo Freefall completo del carril Claude, PR #5, en main dec8be0148)
+- `MNU1217P` — otra cosa: hecha a mano en la Mac (22-12): los tres archivos viven en una carpeta que git ignora, por eso ningún clon podía hacerla y no hay commit
+- `MNU1217Q` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/MNU1217Q conservada
+- `PRY1218E` — no escribió nada: revisor: dividida en PRY1218E-d1, PRY1218E-d2, PRY1218E-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `PRY1218F` — otra cosa: continúa como PRY1218Fb desde la rama nube-ola/50605718306/ola/PRY1218F (traer_nube)
+- `CHT1206Ab` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `CAL1218J-d2` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/CAL1218J-d2 conservada)
+- `SAL1219C` — otra cosa: sustituida por BLQ1220J (en main, 2af6dac1a9); ola 1220-reparar-bloqueadas
+- `PRY1218B` — los tipos no compilan: 2 errores tsc (rama ola/PRY1218B conservada)
+- `A88D91C8A` — otra cosa: revisor: la publicación 4d848d307 ya salió: no queda nada que desbloquear
+- `CAL1218D` — otra cosa: revisor: dividida en CAL1218D-d1, CAL1218D-d2, CAL1218D-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CAL1218J` — otra cosa: revisor: dividida en CAL1218J-d1, CAL1218J-d2, CAL1218J-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CDA1217D` — otra cosa: continúa como CDA1217Dc desde la rama nube/50441063980 (traer_nube)
+- `GUI1217A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/GUI1217A conservada
+- `GUI1218B` — otra cosa: revisor: dividida en GUI1218B-d1, GUI1218B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `REAPLICAR-20261206-001153-d1b` — otra cosa: su parche ya está en main (fdf297380f), comprobado por la sesión que la abrió
+- `REAPLICAR-20261220-172218` — otra cosa: NO APLICA: con una comprobación pendiente.** No cambié ningún archivo. No pude ejecutar el reaplicador seguro: la orden pide un permiso que 
+- `LAB1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `PRM1221A` — otra cosa: integrada a mano en main (747c86167b), publicada en f7f50e620a
+- `PRM1221B` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/PRM1221B conservada
+- `FAJ1221D` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/FAJ1221D conservada)
+- `FDE1221B` — los tipos no compilan: 4 errores tsc (rama ola/FDE1221B conservada)
+- `FPR1221A` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/FPR1221A conservada)
+- `FRE1221A` — otra cosa: continúa como FRE1221Ab desde la rama nube-ola/50794210823/ola/FRE1221A (traer_nube)
+- `FTA1221A` — otra cosa: continúa como FTA1221Ab desde la rama nube-ola/50794210823/ola/FTA1221A (traer_nube)
+- `FTI1221A` — otra cosa: continúa como FTI1221Ab desde la rama nube-ola/50794210823/ola/FTI1221A (traer_nube)
+- `FDI1221A` — otra cosa: revisor: dividida en FDI1221A-d1, FDI1221A-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FTA1221B` — otra cosa: revisor: dividida en FTA1221B-d1, FTA1221B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
+- `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
+
+## 2026-12-26 01:00 · 311-puente-verificable
+
+**Lo que se pidió.** pendiente de verificar
+
+**Resultado.** 61 de 152 integradas. 91 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 77 tareas se fueron por lo mismo — otra cosa (SIN12235, SIN12231, SIN12234, IDE1217P, CTL1220A, IRD12201). Es 51 % de la ola.
+- 8 tareas se fueron por lo mismo — la revisión lo rechazó (ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1, REAPLICAR-20261220-183708, MNU1217Qs, CDA1217F, MNU1217Q, GUI1217A). Es 5 % de la ola.
+- 5 tareas se fueron por lo mismo — los tipos no compilan (CAL1218J-d2, PRY1218B, FAJ1221D, FDE1221B, FPR1221A). Es 3 % de la ola.
+- explabs/gpt-6-luna no integró ninguna de sus 11 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 6 tareas.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 6 tareas.
+- cloudroom:acp-opencode/opencode/mimo-v2.6-flash-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/nemotron-3.5-lightning-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/hy4-flash-free no integró ninguna de sus 3 tareas.
+- groq/qwen/qwen3.8-27b no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/big-pickle no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/iceman-free no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `SIN12235` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-ideas.json
+- `SIN12231` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-contactos.json (ya estaba)
+- `SIN12234` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-actividad.json
+- `IDE1217P` — otra cosa: sustituida por BLQ1220P (f773ecc4b6, en main): el plan como documento; ola 1220-reparar-bloqueadas
+- `CTL1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `MNU1217Qs` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `IRD12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-1.json · cloudroom-suenos
+- `IRD12202` — otra cosa: 4 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-2.json · cloudroom-suenos
+- `IRD12203` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-3.json (ya estaba)
+- `SA122010` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220100` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--ux-accesibilidad-diseno.md
+- `SA1220101` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220102` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--seguridad-privacidad.md
+- `SA1220103` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--pruebas-fiabilidad.md (ya estaba)
+- `SA1220104` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--coherencia-triada.md · cloudroom-suenos
+- `SA1220105` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122011` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--seguridad-privacidad.md
+- `SA122012` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--pruebas-fiabilidad.md
+- `SA122013` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--coherencia-triada.md
+- `SA122014` — otra cosa: 0 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--funcional-caracteristicas.md
+- `SA122015` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--arquitectura-deuda.md · cloudroom-suenos
+- `SA122016` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--ux-accesibilidad-diseno.md
+- `SA122018` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--seguridad-privacidad.md
+- `SA122021` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122025` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/laboratorio--seguridad-privacidad.md
+- `SA122031` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--rendimiento-consumo.md · cloudroom-suenos
+- `SA122032` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--seguridad-privacidad.md
+- `SA122038` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--rendimiento-consumo.md · cloudroom-suenos
+- `SA122039` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--seguridad-privacidad.md
+- `SA12204` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/rito--seguridad-privacidad.md
+- `SA122040` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122046` — otra cosa: 2 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--seguridad-privacidad.md
+- `SA122047` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122048` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--coherencia-triada.md · cloudroom-suenos
+- `SA122049` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122050` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--arquitectura-deuda.md · cloudroom-suenos
+- `SA122051` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--ux-accesibilidad-diseno.md · cloudroom-suenos
+- `SA122052` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--rendimiento-consumo.md · cloudroom-suenos
+- `SA122053` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--seguridad-privacidad.md
+- `SA122054` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122055` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--coherencia-triada.md · cloudroom-suenos
+- `SA122056` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--funcional-caracteristicas.md
+- `SA122057` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--arquitectura-deuda.md
+- `SA122058` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--ux-accesibilidad-diseno.md
+- `SA122059` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--rendimiento-consumo.md
+- `SA122060` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--seguridad-privacidad.md
+- `SA122061` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--pruebas-fiabilidad.md
+- `SA122062` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--coherencia-triada.md
+- `SA122063` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--funcional-caracteristicas.md · cloudroom-suenos
+- `SIN12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-contactos.json · cloudroom-suenos
+- `SIN12202` — otra cosa: 5 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-noticias.json · cloudroom-suenos
+- `SIN12203` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-referencias.json
+- `SIN12204` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-actividad.json
+- `SIN12205` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-ideas.json
+- `SIN12206` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-guiones.json
+- `SIN12207` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-youtube.json
+- `MNU1217I` — otra cosa: continúa como MNU1217Ib desde la rama nube-ola/50697992412/ola/MNU1217I (traer_nube)
+- `CDA1217F` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `LIB1217B` — otra cosa: sustituida por FF1221 (control directo Freefall completo del carril Claude, PR #5, en main dec8be0148)
+- `MNU1217P` — otra cosa: hecha a mano en la Mac (22-12): los tres archivos viven en una carpeta que git ignora, por eso ningún clon podía hacerla y no hay commit
+- `MNU1217Q` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/MNU1217Q conservada
+- `PRY1218E` — no escribió nada: revisor: dividida en PRY1218E-d1, PRY1218E-d2, PRY1218E-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `PRY1218F` — otra cosa: continúa como PRY1218Fb desde la rama nube-ola/50605718306/ola/PRY1218F (traer_nube)
+- `CHT1206Ab` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `CAL1218J-d2` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/CAL1218J-d2 conservada)
+- `SAL1219C` — otra cosa: sustituida por BLQ1220J (en main, 2af6dac1a9); ola 1220-reparar-bloqueadas
+- `PRY1218B` — los tipos no compilan: 2 errores tsc (rama ola/PRY1218B conservada)
+- `A88D91C8A` — otra cosa: revisor: la publicación 4d848d307 ya salió: no queda nada que desbloquear
+- `CAL1218D` — otra cosa: revisor: dividida en CAL1218D-d1, CAL1218D-d2, CAL1218D-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CAL1218J` — otra cosa: revisor: dividida en CAL1218J-d1, CAL1218J-d2, CAL1218J-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CDA1217D` — otra cosa: continúa como CDA1217Dc desde la rama nube/50441063980 (traer_nube)
+- `GUI1217A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/GUI1217A conservada
+- `GUI1218B` — otra cosa: revisor: dividida en GUI1218B-d1, GUI1218B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `REAPLICAR-20261206-001153-d1b` — otra cosa: su parche ya está en main (fdf297380f), comprobado por la sesión que la abrió
+- `REAPLICAR-20261220-172218` — otra cosa: NO APLICA: con una comprobación pendiente.** No cambié ningún archivo. No pude ejecutar el reaplicador seguro: la orden pide un permiso que 
+- `LAB1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `PRM1221A` — otra cosa: integrada a mano en main (747c86167b), publicada en f7f50e620a
+- `PRM1221B` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/PRM1221B conservada
+- `FAJ1221D` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/FAJ1221D conservada)
+- `FDE1221B` — los tipos no compilan: 4 errores tsc (rama ola/FDE1221B conservada)
+- `FPR1221A` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/FPR1221A conservada)
+- `FRE1221A` — otra cosa: continúa como FRE1221Ab desde la rama nube-ola/50794210823/ola/FRE1221A (traer_nube)
+- `FTA1221A` — otra cosa: continúa como FTA1221Ab desde la rama nube-ola/50794210823/ola/FTA1221A (traer_nube)
+- `FTI1221A` — otra cosa: continúa como FTI1221Ab desde la rama nube-ola/50794210823/ola/FTI1221A (traer_nube)
+- `FDI1221A` — otra cosa: revisor: dividida en FDI1221A-d1, FDI1221A-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FTA1221B` — otra cosa: revisor: dividida en FTA1221B-d1, FTA1221B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
+- `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
+
+## 2026-12-26 01:25 · 311-puente-verificable
+
+**Lo que se pidió.** pendiente de verificar
+
+**Resultado.** 61 de 152 integradas. 91 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 77 tareas se fueron por lo mismo — otra cosa (SIN12235, SIN12231, SIN12234, IDE1217P, CTL1220A, IRD12201). Es 51 % de la ola.
+- 8 tareas se fueron por lo mismo — la revisión lo rechazó (ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1, REAPLICAR-20261220-183708, MNU1217Qs, CDA1217F, MNU1217Q, GUI1217A). Es 5 % de la ola.
+- 5 tareas se fueron por lo mismo — los tipos no compilan (CAL1218J-d2, PRY1218B, FAJ1221D, FDE1221B, FPR1221A). Es 3 % de la ola.
+- explabs/gpt-6-luna no integró ninguna de sus 11 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 6 tareas.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 6 tareas.
+- cloudroom:acp-opencode/opencode/mimo-v2.6-flash-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/nemotron-3.5-lightning-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/hy4-flash-free no integró ninguna de sus 3 tareas.
+- groq/qwen/qwen3.8-27b no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/big-pickle no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/iceman-free no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `SIN12235` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-ideas.json
+- `SIN12231` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-contactos.json (ya estaba)
+- `SIN12234` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-actividad.json
+- `IDE1217P` — otra cosa: sustituida por BLQ1220P (f773ecc4b6, en main): el plan como documento; ola 1220-reparar-bloqueadas
+- `CTL1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `MNU1217Qs` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `IRD12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-1.json · cloudroom-suenos
+- `IRD12202` — otra cosa: 4 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-2.json · cloudroom-suenos
+- `IRD12203` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-3.json (ya estaba)
+- `SA122010` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220100` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--ux-accesibilidad-diseno.md
+- `SA1220101` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220102` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--seguridad-privacidad.md
+- `SA1220103` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--pruebas-fiabilidad.md (ya estaba)
+- `SA1220104` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--coherencia-triada.md · cloudroom-suenos
+- `SA1220105` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122011` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--seguridad-privacidad.md
+- `SA122012` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--pruebas-fiabilidad.md
+- `SA122013` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--coherencia-triada.md
+- `SA122014` — otra cosa: 0 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--funcional-caracteristicas.md
+- `SA122015` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--arquitectura-deuda.md · cloudroom-suenos
+- `SA122016` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--ux-accesibilidad-diseno.md
+- `SA122018` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--seguridad-privacidad.md
+- `SA122021` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122025` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/laboratorio--seguridad-privacidad.md
+- `SA122031` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--rendimiento-consumo.md · cloudroom-suenos
+- `SA122032` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--seguridad-privacidad.md
+- `SA122038` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--rendimiento-consumo.md · cloudroom-suenos
+- `SA122039` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--seguridad-privacidad.md
+- `SA12204` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/rito--seguridad-privacidad.md
+- `SA122040` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122046` — otra cosa: 2 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--seguridad-privacidad.md
+- `SA122047` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122048` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--coherencia-triada.md · cloudroom-suenos
+- `SA122049` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122050` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--arquitectura-deuda.md · cloudroom-suenos
+- `SA122051` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--ux-accesibilidad-diseno.md · cloudroom-suenos
+- `SA122052` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--rendimiento-consumo.md · cloudroom-suenos
+- `SA122053` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--seguridad-privacidad.md
+- `SA122054` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122055` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--coherencia-triada.md · cloudroom-suenos
+- `SA122056` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--funcional-caracteristicas.md
+- `SA122057` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--arquitectura-deuda.md
+- `SA122058` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--ux-accesibilidad-diseno.md
+- `SA122059` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--rendimiento-consumo.md
+- `SA122060` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--seguridad-privacidad.md
+- `SA122061` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--pruebas-fiabilidad.md
+- `SA122062` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--coherencia-triada.md
+- `SA122063` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--funcional-caracteristicas.md · cloudroom-suenos
+- `SIN12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-contactos.json · cloudroom-suenos
+- `SIN12202` — otra cosa: 5 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-noticias.json · cloudroom-suenos
+- `SIN12203` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-referencias.json
+- `SIN12204` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-actividad.json
+- `SIN12205` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-ideas.json
+- `SIN12206` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-guiones.json
+- `SIN12207` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-youtube.json
+- `MNU1217I` — otra cosa: continúa como MNU1217Ib desde la rama nube-ola/50697992412/ola/MNU1217I (traer_nube)
+- `CDA1217F` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `LIB1217B` — otra cosa: sustituida por FF1221 (control directo Freefall completo del carril Claude, PR #5, en main dec8be0148)
+- `MNU1217P` — otra cosa: hecha a mano en la Mac (22-12): los tres archivos viven en una carpeta que git ignora, por eso ningún clon podía hacerla y no hay commit
+- `MNU1217Q` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/MNU1217Q conservada
+- `PRY1218E` — no escribió nada: revisor: dividida en PRY1218E-d1, PRY1218E-d2, PRY1218E-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `PRY1218F` — otra cosa: continúa como PRY1218Fb desde la rama nube-ola/50605718306/ola/PRY1218F (traer_nube)
+- `CHT1206Ab` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `CAL1218J-d2` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/CAL1218J-d2 conservada)
+- `SAL1219C` — otra cosa: sustituida por BLQ1220J (en main, 2af6dac1a9); ola 1220-reparar-bloqueadas
+- `PRY1218B` — los tipos no compilan: 2 errores tsc (rama ola/PRY1218B conservada)
+- `A88D91C8A` — otra cosa: revisor: la publicación 4d848d307 ya salió: no queda nada que desbloquear
+- `CAL1218D` — otra cosa: revisor: dividida en CAL1218D-d1, CAL1218D-d2, CAL1218D-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CAL1218J` — otra cosa: revisor: dividida en CAL1218J-d1, CAL1218J-d2, CAL1218J-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CDA1217D` — otra cosa: continúa como CDA1217Dc desde la rama nube/50441063980 (traer_nube)
+- `GUI1217A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/GUI1217A conservada
+- `GUI1218B` — otra cosa: revisor: dividida en GUI1218B-d1, GUI1218B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `REAPLICAR-20261206-001153-d1b` — otra cosa: su parche ya está en main (fdf297380f), comprobado por la sesión que la abrió
+- `REAPLICAR-20261220-172218` — otra cosa: NO APLICA: con una comprobación pendiente.** No cambié ningún archivo. No pude ejecutar el reaplicador seguro: la orden pide un permiso que 
+- `LAB1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `PRM1221A` — otra cosa: integrada a mano en main (747c86167b), publicada en f7f50e620a
+- `PRM1221B` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/PRM1221B conservada
+- `FAJ1221D` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/FAJ1221D conservada)
+- `FDE1221B` — los tipos no compilan: 4 errores tsc (rama ola/FDE1221B conservada)
+- `FPR1221A` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/FPR1221A conservada)
+- `FRE1221A` — otra cosa: continúa como FRE1221Ab desde la rama nube-ola/50794210823/ola/FRE1221A (traer_nube)
+- `FTA1221A` — otra cosa: continúa como FTA1221Ab desde la rama nube-ola/50794210823/ola/FTA1221A (traer_nube)
+- `FTI1221A` — otra cosa: continúa como FTI1221Ab desde la rama nube-ola/50794210823/ola/FTI1221A (traer_nube)
+- `FDI1221A` — otra cosa: revisor: dividida en FDI1221A-d1, FDI1221A-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FTA1221B` — otra cosa: revisor: dividida en FTA1221B-d1, FTA1221B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
+- `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
+
+## 2026-12-26 01:43 · 311-puente-verificable
+
+**Lo que se pidió.** pendiente de verificar
+
+**Resultado.** 61 de 152 integradas. 91 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 77 tareas se fueron por lo mismo — otra cosa (SIN12235, SIN12231, SIN12234, IDE1217P, CTL1220A, IRD12201). Es 51 % de la ola.
+- 8 tareas se fueron por lo mismo — la revisión lo rechazó (ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1, REAPLICAR-20261220-183708, MNU1217Qs, CDA1217F, MNU1217Q, GUI1217A). Es 5 % de la ola.
+- 5 tareas se fueron por lo mismo — los tipos no compilan (CAL1218J-d2, PRY1218B, FAJ1221D, FDE1221B, FPR1221A). Es 3 % de la ola.
+- explabs/gpt-6-luna no integró ninguna de sus 11 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 6 tareas.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 6 tareas.
+- cloudroom:acp-opencode/opencode/mimo-v2.6-flash-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/nemotron-3.5-lightning-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/hy4-flash-free no integró ninguna de sus 3 tareas.
+- groq/qwen/qwen3.8-27b no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/big-pickle no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/iceman-free no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `SIN12235` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-ideas.json
+- `SIN12231` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-contactos.json (ya estaba)
+- `SIN12234` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-actividad.json
+- `IDE1217P` — otra cosa: sustituida por BLQ1220P (f773ecc4b6, en main): el plan como documento; ola 1220-reparar-bloqueadas
+- `CTL1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `MNU1217Qs` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `IRD12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-1.json · cloudroom-suenos
+- `IRD12202` — otra cosa: 4 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-2.json · cloudroom-suenos
+- `IRD12203` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-3.json (ya estaba)
+- `SA122010` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220100` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--ux-accesibilidad-diseno.md
+- `SA1220101` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220102` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--seguridad-privacidad.md
+- `SA1220103` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--pruebas-fiabilidad.md (ya estaba)
+- `SA1220104` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--coherencia-triada.md · cloudroom-suenos
+- `SA1220105` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122011` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--seguridad-privacidad.md
+- `SA122012` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--pruebas-fiabilidad.md
+- `SA122013` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--coherencia-triada.md
+- `SA122014` — otra cosa: 0 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--funcional-caracteristicas.md
+- `SA122015` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--arquitectura-deuda.md · cloudroom-suenos
+- `SA122016` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--ux-accesibilidad-diseno.md
+- `SA122018` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--seguridad-privacidad.md
+- `SA122021` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122025` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/laboratorio--seguridad-privacidad.md
+- `SA122031` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--rendimiento-consumo.md · cloudroom-suenos
+- `SA122032` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--seguridad-privacidad.md
+- `SA122038` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--rendimiento-consumo.md · cloudroom-suenos
+- `SA122039` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--seguridad-privacidad.md
+- `SA12204` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/rito--seguridad-privacidad.md
+- `SA122040` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122046` — otra cosa: 2 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--seguridad-privacidad.md
+- `SA122047` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122048` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--coherencia-triada.md · cloudroom-suenos
+- `SA122049` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122050` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--arquitectura-deuda.md · cloudroom-suenos
+- `SA122051` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--ux-accesibilidad-diseno.md · cloudroom-suenos
+- `SA122052` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--rendimiento-consumo.md · cloudroom-suenos
+- `SA122053` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--seguridad-privacidad.md
+- `SA122054` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122055` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--coherencia-triada.md · cloudroom-suenos
+- `SA122056` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--funcional-caracteristicas.md
+- `SA122057` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--arquitectura-deuda.md
+- `SA122058` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--ux-accesibilidad-diseno.md
+- `SA122059` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--rendimiento-consumo.md
+- `SA122060` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--seguridad-privacidad.md
+- `SA122061` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--pruebas-fiabilidad.md
+- `SA122062` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--coherencia-triada.md
+- `SA122063` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--funcional-caracteristicas.md · cloudroom-suenos
+- `SIN12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-contactos.json · cloudroom-suenos
+- `SIN12202` — otra cosa: 5 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-noticias.json · cloudroom-suenos
+- `SIN12203` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-referencias.json
+- `SIN12204` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-actividad.json
+- `SIN12205` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-ideas.json
+- `SIN12206` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-guiones.json
+- `SIN12207` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-youtube.json
+- `MNU1217I` — otra cosa: continúa como MNU1217Ib desde la rama nube-ola/50697992412/ola/MNU1217I (traer_nube)
+- `CDA1217F` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `LIB1217B` — otra cosa: sustituida por FF1221 (control directo Freefall completo del carril Claude, PR #5, en main dec8be0148)
+- `MNU1217P` — otra cosa: hecha a mano en la Mac (22-12): los tres archivos viven en una carpeta que git ignora, por eso ningún clon podía hacerla y no hay commit
+- `MNU1217Q` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/MNU1217Q conservada
+- `PRY1218E` — no escribió nada: revisor: dividida en PRY1218E-d1, PRY1218E-d2, PRY1218E-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `PRY1218F` — otra cosa: continúa como PRY1218Fb desde la rama nube-ola/50605718306/ola/PRY1218F (traer_nube)
+- `CHT1206Ab` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `CAL1218J-d2` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/CAL1218J-d2 conservada)
+- `SAL1219C` — otra cosa: sustituida por BLQ1220J (en main, 2af6dac1a9); ola 1220-reparar-bloqueadas
+- `PRY1218B` — los tipos no compilan: 2 errores tsc (rama ola/PRY1218B conservada)
+- `A88D91C8A` — otra cosa: revisor: la publicación 4d848d307 ya salió: no queda nada que desbloquear
+- `CAL1218D` — otra cosa: revisor: dividida en CAL1218D-d1, CAL1218D-d2, CAL1218D-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CAL1218J` — otra cosa: revisor: dividida en CAL1218J-d1, CAL1218J-d2, CAL1218J-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CDA1217D` — otra cosa: continúa como CDA1217Dc desde la rama nube/50441063980 (traer_nube)
+- `GUI1217A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/GUI1217A conservada
+- `GUI1218B` — otra cosa: revisor: dividida en GUI1218B-d1, GUI1218B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `REAPLICAR-20261206-001153-d1b` — otra cosa: su parche ya está en main (fdf297380f), comprobado por la sesión que la abrió
+- `REAPLICAR-20261220-172218` — otra cosa: NO APLICA: con una comprobación pendiente.** No cambié ningún archivo. No pude ejecutar el reaplicador seguro: la orden pide un permiso que 
+- `LAB1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `PRM1221A` — otra cosa: integrada a mano en main (747c86167b), publicada en f7f50e620a
+- `PRM1221B` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/PRM1221B conservada
+- `FAJ1221D` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/FAJ1221D conservada)
+- `FDE1221B` — los tipos no compilan: 4 errores tsc (rama ola/FDE1221B conservada)
+- `FPR1221A` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/FPR1221A conservada)
+- `FRE1221A` — otra cosa: continúa como FRE1221Ab desde la rama nube-ola/50794210823/ola/FRE1221A (traer_nube)
+- `FTA1221A` — otra cosa: continúa como FTA1221Ab desde la rama nube-ola/50794210823/ola/FTA1221A (traer_nube)
+- `FTI1221A` — otra cosa: continúa como FTI1221Ab desde la rama nube-ola/50794210823/ola/FTI1221A (traer_nube)
+- `FDI1221A` — otra cosa: revisor: dividida en FDI1221A-d1, FDI1221A-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FTA1221B` — otra cosa: revisor: dividida en FTA1221B-d1, FTA1221B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
+- `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
+
+## 2026-12-26 01:51 · 311-puente-verificable
+
+**Lo que se pidió.** pendiente de verificar
+
+**Resultado.** 61 de 152 integradas. 91 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 77 tareas se fueron por lo mismo — otra cosa (SIN12235, SIN12231, SIN12234, IDE1217P, CTL1220A, IRD12201). Es 51 % de la ola.
+- 8 tareas se fueron por lo mismo — la revisión lo rechazó (ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1, REAPLICAR-20261220-183708, MNU1217Qs, CDA1217F, MNU1217Q, GUI1217A). Es 5 % de la ola.
+- 5 tareas se fueron por lo mismo — los tipos no compilan (CAL1218J-d2, PRY1218B, FAJ1221D, FDE1221B, FPR1221A). Es 3 % de la ola.
+- explabs/gpt-6-luna no integró ninguna de sus 11 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 6 tareas.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 6 tareas.
+- cloudroom:acp-opencode/opencode/mimo-v2.6-flash-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/nemotron-3.5-lightning-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/hy4-flash-free no integró ninguna de sus 3 tareas.
+- groq/qwen/qwen3.8-27b no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/big-pickle no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/iceman-free no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `SIN12235` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-ideas.json
+- `SIN12231` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-contactos.json (ya estaba)
+- `SIN12234` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-actividad.json
+- `IDE1217P` — otra cosa: sustituida por BLQ1220P (f773ecc4b6, en main): el plan como documento; ola 1220-reparar-bloqueadas
+- `CTL1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `MNU1217Qs` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `IRD12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-1.json · cloudroom-suenos
+- `IRD12202` — otra cosa: 4 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-2.json · cloudroom-suenos
+- `IRD12203` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-3.json (ya estaba)
+- `SA122010` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220100` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--ux-accesibilidad-diseno.md
+- `SA1220101` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220102` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--seguridad-privacidad.md
+- `SA1220103` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--pruebas-fiabilidad.md (ya estaba)
+- `SA1220104` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--coherencia-triada.md · cloudroom-suenos
+- `SA1220105` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122011` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--seguridad-privacidad.md
+- `SA122012` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--pruebas-fiabilidad.md
+- `SA122013` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--coherencia-triada.md
+- `SA122014` — otra cosa: 0 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--funcional-caracteristicas.md
+- `SA122015` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--arquitectura-deuda.md · cloudroom-suenos
+- `SA122016` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--ux-accesibilidad-diseno.md
+- `SA122018` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--seguridad-privacidad.md
+- `SA122021` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122025` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/laboratorio--seguridad-privacidad.md
+- `SA122031` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--rendimiento-consumo.md · cloudroom-suenos
+- `SA122032` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--seguridad-privacidad.md
+- `SA122038` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--rendimiento-consumo.md · cloudroom-suenos
+- `SA122039` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--seguridad-privacidad.md
+- `SA12204` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/rito--seguridad-privacidad.md
+- `SA122040` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122046` — otra cosa: 2 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--seguridad-privacidad.md
+- `SA122047` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122048` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--coherencia-triada.md · cloudroom-suenos
+- `SA122049` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122050` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--arquitectura-deuda.md · cloudroom-suenos
+- `SA122051` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--ux-accesibilidad-diseno.md · cloudroom-suenos
+- `SA122052` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--rendimiento-consumo.md · cloudroom-suenos
+- `SA122053` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--seguridad-privacidad.md
+- `SA122054` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122055` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--coherencia-triada.md · cloudroom-suenos
+- `SA122056` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--funcional-caracteristicas.md
+- `SA122057` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--arquitectura-deuda.md
+- `SA122058` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--ux-accesibilidad-diseno.md
+- `SA122059` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--rendimiento-consumo.md
+- `SA122060` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--seguridad-privacidad.md
+- `SA122061` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--pruebas-fiabilidad.md
+- `SA122062` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--coherencia-triada.md
+- `SA122063` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--funcional-caracteristicas.md · cloudroom-suenos
+- `SIN12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-contactos.json · cloudroom-suenos
+- `SIN12202` — otra cosa: 5 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-noticias.json · cloudroom-suenos
+- `SIN12203` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-referencias.json
+- `SIN12204` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-actividad.json
+- `SIN12205` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-ideas.json
+- `SIN12206` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-guiones.json
+- `SIN12207` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-youtube.json
+- `MNU1217I` — otra cosa: continúa como MNU1217Ib desde la rama nube-ola/50697992412/ola/MNU1217I (traer_nube)
+- `CDA1217F` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `LIB1217B` — otra cosa: sustituida por FF1221 (control directo Freefall completo del carril Claude, PR #5, en main dec8be0148)
+- `MNU1217P` — otra cosa: hecha a mano en la Mac (22-12): los tres archivos viven en una carpeta que git ignora, por eso ningún clon podía hacerla y no hay commit
+- `MNU1217Q` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/MNU1217Q conservada
+- `PRY1218E` — no escribió nada: revisor: dividida en PRY1218E-d1, PRY1218E-d2, PRY1218E-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `PRY1218F` — otra cosa: continúa como PRY1218Fb desde la rama nube-ola/50605718306/ola/PRY1218F (traer_nube)
+- `CHT1206Ab` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `CAL1218J-d2` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/CAL1218J-d2 conservada)
+- `SAL1219C` — otra cosa: sustituida por BLQ1220J (en main, 2af6dac1a9); ola 1220-reparar-bloqueadas
+- `PRY1218B` — los tipos no compilan: 2 errores tsc (rama ola/PRY1218B conservada)
+- `A88D91C8A` — otra cosa: revisor: la publicación 4d848d307 ya salió: no queda nada que desbloquear
+- `CAL1218D` — otra cosa: revisor: dividida en CAL1218D-d1, CAL1218D-d2, CAL1218D-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CAL1218J` — otra cosa: revisor: dividida en CAL1218J-d1, CAL1218J-d2, CAL1218J-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CDA1217D` — otra cosa: continúa como CDA1217Dc desde la rama nube/50441063980 (traer_nube)
+- `GUI1217A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/GUI1217A conservada
+- `GUI1218B` — otra cosa: revisor: dividida en GUI1218B-d1, GUI1218B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `REAPLICAR-20261206-001153-d1b` — otra cosa: su parche ya está en main (fdf297380f), comprobado por la sesión que la abrió
+- `REAPLICAR-20261220-172218` — otra cosa: NO APLICA: con una comprobación pendiente.** No cambié ningún archivo. No pude ejecutar el reaplicador seguro: la orden pide un permiso que 
+- `LAB1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `PRM1221A` — otra cosa: integrada a mano en main (747c86167b), publicada en f7f50e620a
+- `PRM1221B` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/PRM1221B conservada
+- `FAJ1221D` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/FAJ1221D conservada)
+- `FDE1221B` — los tipos no compilan: 4 errores tsc (rama ola/FDE1221B conservada)
+- `FPR1221A` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/FPR1221A conservada)
+- `FRE1221A` — otra cosa: continúa como FRE1221Ab desde la rama nube-ola/50794210823/ola/FRE1221A (traer_nube)
+- `FTA1221A` — otra cosa: continúa como FTA1221Ab desde la rama nube-ola/50794210823/ola/FTA1221A (traer_nube)
+- `FTI1221A` — otra cosa: continúa como FTI1221Ab desde la rama nube-ola/50794210823/ola/FTI1221A (traer_nube)
+- `FDI1221A` — otra cosa: revisor: dividida en FDI1221A-d1, FDI1221A-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FTA1221B` — otra cosa: revisor: dividida en FTA1221B-d1, FTA1221B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
+- `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
+
+## 2026-12-26 05:08 · 311-puente-verificable
+
+**Lo que se pidió.** pendiente de verificar
+
+**Resultado.** 61 de 152 integradas. 91 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 77 tareas se fueron por lo mismo — otra cosa (SIN12235, SIN12231, SIN12234, IDE1217P, CTL1220A, IRD12201). Es 51 % de la ola.
+- 8 tareas se fueron por lo mismo — la revisión lo rechazó (ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1, REAPLICAR-20261220-183708, MNU1217Qs, CDA1217F, MNU1217Q, GUI1217A). Es 5 % de la ola.
+- 5 tareas se fueron por lo mismo — los tipos no compilan (CAL1218J-d2, PRY1218B, FAJ1221D, FDE1221B, FPR1221A). Es 3 % de la ola.
+- explabs/gpt-6-luna no integró ninguna de sus 11 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 6 tareas.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 6 tareas.
+- cloudroom:acp-opencode/opencode/mimo-v2.6-flash-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/nemotron-3.5-lightning-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/hy4-flash-free no integró ninguna de sus 3 tareas.
+- groq/qwen/qwen3.8-27b no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/big-pickle no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/iceman-free no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `SIN12235` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-ideas.json
+- `SIN12231` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-contactos.json (ya estaba)
+- `SIN12234` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-actividad.json
+- `IDE1217P` — otra cosa: sustituida por BLQ1220P (f773ecc4b6, en main): el plan como documento; ola 1220-reparar-bloqueadas
+- `CTL1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `MNU1217Qs` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `IRD12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-1.json · cloudroom-suenos
+- `IRD12202` — otra cosa: 4 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-2.json · cloudroom-suenos
+- `IRD12203` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-3.json (ya estaba)
+- `SA122010` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220100` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--ux-accesibilidad-diseno.md
+- `SA1220101` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220102` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--seguridad-privacidad.md
+- `SA1220103` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--pruebas-fiabilidad.md (ya estaba)
+- `SA1220104` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--coherencia-triada.md · cloudroom-suenos
+- `SA1220105` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122011` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--seguridad-privacidad.md
+- `SA122012` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--pruebas-fiabilidad.md
+- `SA122013` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--coherencia-triada.md
+- `SA122014` — otra cosa: 0 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--funcional-caracteristicas.md
+- `SA122015` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--arquitectura-deuda.md · cloudroom-suenos
+- `SA122016` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--ux-accesibilidad-diseno.md
+- `SA122018` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--seguridad-privacidad.md
+- `SA122021` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122025` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/laboratorio--seguridad-privacidad.md
+- `SA122031` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--rendimiento-consumo.md · cloudroom-suenos
+- `SA122032` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--seguridad-privacidad.md
+- `SA122038` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--rendimiento-consumo.md · cloudroom-suenos
+- `SA122039` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--seguridad-privacidad.md
+- `SA12204` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/rito--seguridad-privacidad.md
+- `SA122040` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122046` — otra cosa: 2 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--seguridad-privacidad.md
+- `SA122047` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122048` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--coherencia-triada.md · cloudroom-suenos
+- `SA122049` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122050` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--arquitectura-deuda.md · cloudroom-suenos
+- `SA122051` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--ux-accesibilidad-diseno.md · cloudroom-suenos
+- `SA122052` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--rendimiento-consumo.md · cloudroom-suenos
+- `SA122053` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--seguridad-privacidad.md
+- `SA122054` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122055` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--coherencia-triada.md · cloudroom-suenos
+- `SA122056` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--funcional-caracteristicas.md
+- `SA122057` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--arquitectura-deuda.md
+- `SA122058` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--ux-accesibilidad-diseno.md
+- `SA122059` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--rendimiento-consumo.md
+- `SA122060` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--seguridad-privacidad.md
+- `SA122061` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--pruebas-fiabilidad.md
+- `SA122062` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--coherencia-triada.md
+- `SA122063` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--funcional-caracteristicas.md · cloudroom-suenos
+- `SIN12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-contactos.json · cloudroom-suenos
+- `SIN12202` — otra cosa: 5 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-noticias.json · cloudroom-suenos
+- `SIN12203` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-referencias.json
+- `SIN12204` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-actividad.json
+- `SIN12205` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-ideas.json
+- `SIN12206` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-guiones.json
+- `SIN12207` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-youtube.json
+- `MNU1217I` — otra cosa: continúa como MNU1217Ib desde la rama nube-ola/50697992412/ola/MNU1217I (traer_nube)
+- `CDA1217F` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `LIB1217B` — otra cosa: sustituida por FF1221 (control directo Freefall completo del carril Claude, PR #5, en main dec8be0148)
+- `MNU1217P` — otra cosa: hecha a mano en la Mac (22-12): los tres archivos viven en una carpeta que git ignora, por eso ningún clon podía hacerla y no hay commit
+- `MNU1217Q` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/MNU1217Q conservada
+- `PRY1218E` — no escribió nada: revisor: dividida en PRY1218E-d1, PRY1218E-d2, PRY1218E-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `PRY1218F` — otra cosa: continúa como PRY1218Fb desde la rama nube-ola/50605718306/ola/PRY1218F (traer_nube)
+- `CHT1206Ab` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `CAL1218J-d2` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/CAL1218J-d2 conservada)
+- `SAL1219C` — otra cosa: sustituida por BLQ1220J (en main, 2af6dac1a9); ola 1220-reparar-bloqueadas
+- `PRY1218B` — los tipos no compilan: 2 errores tsc (rama ola/PRY1218B conservada)
+- `A88D91C8A` — otra cosa: revisor: la publicación 4d848d307 ya salió: no queda nada que desbloquear
+- `CAL1218D` — otra cosa: revisor: dividida en CAL1218D-d1, CAL1218D-d2, CAL1218D-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CAL1218J` — otra cosa: revisor: dividida en CAL1218J-d1, CAL1218J-d2, CAL1218J-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CDA1217D` — otra cosa: continúa como CDA1217Dc desde la rama nube/50441063980 (traer_nube)
+- `GUI1217A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/GUI1217A conservada
+- `GUI1218B` — otra cosa: revisor: dividida en GUI1218B-d1, GUI1218B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `REAPLICAR-20261206-001153-d1b` — otra cosa: su parche ya está en main (fdf297380f), comprobado por la sesión que la abrió
+- `REAPLICAR-20261220-172218` — otra cosa: NO APLICA: con una comprobación pendiente.** No cambié ningún archivo. No pude ejecutar el reaplicador seguro: la orden pide un permiso que 
+- `LAB1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `PRM1221A` — otra cosa: integrada a mano en main (747c86167b), publicada en f7f50e620a
+- `PRM1221B` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/PRM1221B conservada
+- `FAJ1221D` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/FAJ1221D conservada)
+- `FDE1221B` — los tipos no compilan: 4 errores tsc (rama ola/FDE1221B conservada)
+- `FPR1221A` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/FPR1221A conservada)
+- `FRE1221A` — otra cosa: continúa como FRE1221Ab desde la rama nube-ola/50794210823/ola/FRE1221A (traer_nube)
+- `FTA1221A` — otra cosa: continúa como FTA1221Ab desde la rama nube-ola/50794210823/ola/FTA1221A (traer_nube)
+- `FTI1221A` — otra cosa: continúa como FTI1221Ab desde la rama nube-ola/50794210823/ola/FTI1221A (traer_nube)
+- `FDI1221A` — otra cosa: revisor: dividida en FDI1221A-d1, FDI1221A-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FTA1221B` — otra cosa: revisor: dividida en FTA1221B-d1, FTA1221B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
+- `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
+
+## 2026-12-26 07:46 · 311-puente-verificable
+
+**Lo que se pidió.** pendiente de verificar
+
+**Resultado.** 61 de 152 integradas. 91 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 77 tareas se fueron por lo mismo — otra cosa (SIN12235, SIN12231, SIN12234, IDE1217P, CTL1220A, IRD12201). Es 51 % de la ola.
+- 8 tareas se fueron por lo mismo — la revisión lo rechazó (ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1, REAPLICAR-20261220-183708, MNU1217Qs, CDA1217F, MNU1217Q, GUI1217A). Es 5 % de la ola.
+- 5 tareas se fueron por lo mismo — los tipos no compilan (CAL1218J-d2, PRY1218B, FAJ1221D, FDE1221B, FPR1221A). Es 3 % de la ola.
+- explabs/gpt-6-luna no integró ninguna de sus 11 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 6 tareas.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 6 tareas.
+- cloudroom:acp-opencode/opencode/mimo-v2.6-flash-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/nemotron-3.5-lightning-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/hy4-flash-free no integró ninguna de sus 3 tareas.
+- groq/qwen/qwen3.8-27b no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/big-pickle no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/iceman-free no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `SIN12235` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-ideas.json
+- `SIN12231` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-contactos.json (ya estaba)
+- `SIN12234` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-actividad.json
+- `IDE1217P` — otra cosa: sustituida por BLQ1220P (f773ecc4b6, en main): el plan como documento; ola 1220-reparar-bloqueadas
+- `CTL1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `MNU1217Qs` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `IRD12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-1.json · cloudroom-suenos
+- `IRD12202` — otra cosa: 4 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-2.json · cloudroom-suenos
+- `IRD12203` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-3.json (ya estaba)
+- `SA122010` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220100` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--ux-accesibilidad-diseno.md
+- `SA1220101` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220102` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--seguridad-privacidad.md
+- `SA1220103` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--pruebas-fiabilidad.md (ya estaba)
+- `SA1220104` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--coherencia-triada.md · cloudroom-suenos
+- `SA1220105` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122011` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--seguridad-privacidad.md
+- `SA122012` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--pruebas-fiabilidad.md
+- `SA122013` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--coherencia-triada.md
+- `SA122014` — otra cosa: 0 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--funcional-caracteristicas.md
+- `SA122015` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--arquitectura-deuda.md · cloudroom-suenos
+- `SA122016` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--ux-accesibilidad-diseno.md
+- `SA122018` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--seguridad-privacidad.md
+- `SA122021` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122025` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/laboratorio--seguridad-privacidad.md
+- `SA122031` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--rendimiento-consumo.md · cloudroom-suenos
+- `SA122032` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--seguridad-privacidad.md
+- `SA122038` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--rendimiento-consumo.md · cloudroom-suenos
+- `SA122039` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--seguridad-privacidad.md
+- `SA12204` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/rito--seguridad-privacidad.md
+- `SA122040` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122046` — otra cosa: 2 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--seguridad-privacidad.md
+- `SA122047` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122048` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--coherencia-triada.md · cloudroom-suenos
+- `SA122049` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122050` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--arquitectura-deuda.md · cloudroom-suenos
+- `SA122051` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--ux-accesibilidad-diseno.md · cloudroom-suenos
+- `SA122052` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--rendimiento-consumo.md · cloudroom-suenos
+- `SA122053` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--seguridad-privacidad.md
+- `SA122054` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122055` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--coherencia-triada.md · cloudroom-suenos
+- `SA122056` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--funcional-caracteristicas.md
+- `SA122057` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--arquitectura-deuda.md
+- `SA122058` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--ux-accesibilidad-diseno.md
+- `SA122059` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--rendimiento-consumo.md
+- `SA122060` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--seguridad-privacidad.md
+- `SA122061` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--pruebas-fiabilidad.md
+- `SA122062` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--coherencia-triada.md
+- `SA122063` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--funcional-caracteristicas.md · cloudroom-suenos
+- `SIN12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-contactos.json · cloudroom-suenos
+- `SIN12202` — otra cosa: 5 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-noticias.json · cloudroom-suenos
+- `SIN12203` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-referencias.json
+- `SIN12204` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-actividad.json
+- `SIN12205` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-ideas.json
+- `SIN12206` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-guiones.json
+- `SIN12207` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-youtube.json
+- `MNU1217I` — otra cosa: continúa como MNU1217Ib desde la rama nube-ola/50697992412/ola/MNU1217I (traer_nube)
+- `CDA1217F` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `LIB1217B` — otra cosa: sustituida por FF1221 (control directo Freefall completo del carril Claude, PR #5, en main dec8be0148)
+- `MNU1217P` — otra cosa: hecha a mano en la Mac (22-12): los tres archivos viven en una carpeta que git ignora, por eso ningún clon podía hacerla y no hay commit
+- `MNU1217Q` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/MNU1217Q conservada
+- `PRY1218E` — no escribió nada: revisor: dividida en PRY1218E-d1, PRY1218E-d2, PRY1218E-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `PRY1218F` — otra cosa: continúa como PRY1218Fb desde la rama nube-ola/50605718306/ola/PRY1218F (traer_nube)
+- `CHT1206Ab` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `CAL1218J-d2` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/CAL1218J-d2 conservada)
+- `SAL1219C` — otra cosa: sustituida por BLQ1220J (en main, 2af6dac1a9); ola 1220-reparar-bloqueadas
+- `PRY1218B` — los tipos no compilan: 2 errores tsc (rama ola/PRY1218B conservada)
+- `A88D91C8A` — otra cosa: revisor: la publicación 4d848d307 ya salió: no queda nada que desbloquear
+- `CAL1218D` — otra cosa: revisor: dividida en CAL1218D-d1, CAL1218D-d2, CAL1218D-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CAL1218J` — otra cosa: revisor: dividida en CAL1218J-d1, CAL1218J-d2, CAL1218J-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CDA1217D` — otra cosa: continúa como CDA1217Dc desde la rama nube/50441063980 (traer_nube)
+- `GUI1217A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/GUI1217A conservada
+- `GUI1218B` — otra cosa: revisor: dividida en GUI1218B-d1, GUI1218B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `REAPLICAR-20261206-001153-d1b` — otra cosa: su parche ya está en main (fdf297380f), comprobado por la sesión que la abrió
+- `REAPLICAR-20261220-172218` — otra cosa: NO APLICA: con una comprobación pendiente.** No cambié ningún archivo. No pude ejecutar el reaplicador seguro: la orden pide un permiso que 
+- `LAB1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `PRM1221A` — otra cosa: integrada a mano en main (747c86167b), publicada en f7f50e620a
+- `PRM1221B` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/PRM1221B conservada
+- `FAJ1221D` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/FAJ1221D conservada)
+- `FDE1221B` — los tipos no compilan: 4 errores tsc (rama ola/FDE1221B conservada)
+- `FPR1221A` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/FPR1221A conservada)
+- `FRE1221A` — otra cosa: continúa como FRE1221Ab desde la rama nube-ola/50794210823/ola/FRE1221A (traer_nube)
+- `FTA1221A` — otra cosa: continúa como FTA1221Ab desde la rama nube-ola/50794210823/ola/FTA1221A (traer_nube)
+- `FTI1221A` — otra cosa: continúa como FTI1221Ab desde la rama nube-ola/50794210823/ola/FTI1221A (traer_nube)
+- `FDI1221A` — otra cosa: revisor: dividida en FDI1221A-d1, FDI1221A-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FTA1221B` — otra cosa: revisor: dividida en FTA1221B-d1, FTA1221B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
+- `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
+
+## 2026-12-26 07:55 · 311-puente-verificable
+
+**Lo que se pidió.** pendiente de verificar
+
+**Resultado.** 61 de 152 integradas. 91 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 77 tareas se fueron por lo mismo — otra cosa (SIN12235, SIN12231, SIN12234, IDE1217P, CTL1220A, IRD12201). Es 51 % de la ola.
+- 8 tareas se fueron por lo mismo — la revisión lo rechazó (ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1, REAPLICAR-20261220-183708, MNU1217Qs, CDA1217F, MNU1217Q, GUI1217A). Es 5 % de la ola.
+- 5 tareas se fueron por lo mismo — los tipos no compilan (CAL1218J-d2, PRY1218B, FAJ1221D, FDE1221B, FPR1221A). Es 3 % de la ola.
+- explabs/gpt-6-luna no integró ninguna de sus 11 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 6 tareas.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 6 tareas.
+- cloudroom:acp-opencode/opencode/mimo-v2.6-flash-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/nemotron-3.5-lightning-free no integró ninguna de sus 5 tareas.
+- cloudroom:acp-opencode/opencode/hy4-flash-free no integró ninguna de sus 3 tareas.
+- groq/qwen/qwen3.8-27b no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/big-pickle no integró ninguna de sus 3 tareas.
+- cloudroom:acp-opencode/opencode/iceman-free no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `REAPLICAR-20261220-183708` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `SIN12235` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-ideas.json
+- `SIN12231` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-contactos.json (ya estaba)
+- `SIN12234` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-23-actividad.json
+- `IDE1217P` — otra cosa: sustituida por BLQ1220P (f773ecc4b6, en main): el plan como documento; ola 1220-reparar-bloqueadas
+- `CTL1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `MNU1217Qs` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `IRD12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-1.json · cloudroom-suenos
+- `IRD12202` — otra cosa: 4 hallazgos · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-2.json · cloudroom-suenos
+- `IRD12203` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-12-20-3.json (ya estaba)
+- `SA122010` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220100` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--ux-accesibilidad-diseno.md
+- `SA1220101` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--rendimiento-consumo.md · cloudroom-suenos
+- `SA1220102` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--seguridad-privacidad.md
+- `SA1220103` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--pruebas-fiabilidad.md (ya estaba)
+- `SA1220104` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--coherencia-triada.md · cloudroom-suenos
+- `SA1220105` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/multiverso--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122011` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--seguridad-privacidad.md
+- `SA122012` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--pruebas-fiabilidad.md
+- `SA122013` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--coherencia-triada.md
+- `SA122014` — otra cosa: 0 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/voz--funcional-caracteristicas.md
+- `SA122015` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--arquitectura-deuda.md · cloudroom-suenos
+- `SA122016` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--ux-accesibilidad-diseno.md
+- `SA122018` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--seguridad-privacidad.md
+- `SA122021` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/avatares--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122025` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/laboratorio--seguridad-privacidad.md
+- `SA122031` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--rendimiento-consumo.md · cloudroom-suenos
+- `SA122032` — otra cosa: 6 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/astraura--seguridad-privacidad.md
+- `SA122038` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--rendimiento-consumo.md · cloudroom-suenos
+- `SA122039` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--seguridad-privacidad.md
+- `SA12204` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/rito--seguridad-privacidad.md
+- `SA122040` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/social--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122046` — otra cosa: 2 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--seguridad-privacidad.md
+- `SA122047` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122048` — otra cosa: 4 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--coherencia-triada.md · cloudroom-suenos
+- `SA122049` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/creacion--funcional-caracteristicas.md · cloudroom-suenos
+- `SA122050` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--arquitectura-deuda.md · cloudroom-suenos
+- `SA122051` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--ux-accesibilidad-diseno.md · cloudroom-suenos
+- `SA122052` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--rendimiento-consumo.md · cloudroom-suenos
+- `SA122053` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--seguridad-privacidad.md
+- `SA122054` — otra cosa: 5 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--pruebas-fiabilidad.md · cloudroom-suenos
+- `SA122055` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--coherencia-triada.md · cloudroom-suenos
+- `SA122056` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/biblioteca--funcional-caracteristicas.md
+- `SA122057` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--arquitectura-deuda.md
+- `SA122058` — otra cosa: 7 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--ux-accesibilidad-diseno.md
+- `SA122059` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--rendimiento-consumo.md
+- `SA122060` — otra cosa: 9 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--seguridad-privacidad.md
+- `SA122061` — otra cosa: 8 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--pruebas-fiabilidad.md
+- `SA122062` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--coherencia-triada.md
+- `SA122063` — otra cosa: 1 hallazgos · starseed_memory_root/dream/profundo/2026-12-20/conexiones--funcional-caracteristicas.md · cloudroom-suenos
+- `SIN12201` — otra cosa: 3 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-contactos.json · cloudroom-suenos
+- `SIN12202` — otra cosa: 5 hallazgos · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-noticias.json · cloudroom-suenos
+- `SIN12203` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-referencias.json
+- `SIN12204` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-actividad.json
+- `SIN12205` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-ideas.json
+- `SIN12206` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-guiones.json
+- `SIN12207` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-12-20-youtube.json
+- `MNU1217I` — otra cosa: continúa como MNU1217Ib desde la rama nube-ola/50697992412/ola/MNU1217I (traer_nube)
+- `CDA1217F` — la revisión lo rechazó: director: escalada agotada tras 15 intentos (libre×8, agy×2, claude×3, codex×2): requiere una persona
+- `LIB1217B` — otra cosa: sustituida por FF1221 (control directo Freefall completo del carril Claude, PR #5, en main dec8be0148)
+- `MNU1217P` — otra cosa: hecha a mano en la Mac (22-12): los tres archivos viven en una carpeta que git ignora, por eso ningún clon podía hacerla y no hay commit
+- `MNU1217Q` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/MNU1217Q conservada
+- `PRY1218E` — no escribió nada: revisor: dividida en PRY1218E-d1, PRY1218E-d2, PRY1218E-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `PRY1218F` — otra cosa: continúa como PRY1218Fb desde la rama nube-ola/50605718306/ola/PRY1218F (traer_nube)
+- `CHT1206Ab` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `CAL1218J-d2` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/CAL1218J-d2 conservada)
+- `SAL1219C` — otra cosa: sustituida por BLQ1220J (en main, 2af6dac1a9); ola 1220-reparar-bloqueadas
+- `PRY1218B` — los tipos no compilan: 2 errores tsc (rama ola/PRY1218B conservada)
+- `A88D91C8A` — otra cosa: revisor: la publicación 4d848d307 ya salió: no queda nada que desbloquear
+- `CAL1218D` — otra cosa: revisor: dividida en CAL1218D-d1, CAL1218D-d2, CAL1218D-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CAL1218J` — otra cosa: revisor: dividida en CAL1218J-d1, CAL1218J-d2, CAL1218J-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `CDA1217D` — otra cosa: continúa como CDA1217Dc desde la rama nube/50441063980 (traer_nube)
+- `GUI1217A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/GUI1217A conservada
+- `GUI1218B` — otra cosa: revisor: dividida en GUI1218B-d1, GUI1218B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `REAPLICAR-20261206-001153-d1b` — otra cosa: su parche ya está en main (fdf297380f), comprobado por la sesión que la abrió
+- `REAPLICAR-20261220-172218` — otra cosa: NO APLICA: con una comprobación pendiente.** No cambié ningún archivo. No pude ejecutar el reaplicador seguro: la orden pide un permiso que 
+- `LAB1220A` — otra cosa: hecha por el carril Claude: INT1221 integrada en main (53de971c9e)
+- `PRM1221A` — otra cosa: integrada a mano en main (747c86167b), publicada en f7f50e620a
+- `PRM1221B` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/PRM1221B conservada
+- `FAJ1221D` — los tipos no compilan: modelo no pudo escribir la reparación tsc (rc=-15) (rama ola/FAJ1221D conservada)
+- `FDE1221B` — los tipos no compilan: 4 errores tsc (rama ola/FDE1221B conservada)
+- `FPR1221A` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/FPR1221A conservada)
+- `FRE1221A` — otra cosa: continúa como FRE1221Ab desde la rama nube-ola/50794210823/ola/FRE1221A (traer_nube)
+- `FTA1221A` — otra cosa: continúa como FTA1221Ab desde la rama nube-ola/50794210823/ola/FTA1221A (traer_nube)
+- `FTI1221A` — otra cosa: continúa como FTI1221Ab desde la rama nube-ola/50794210823/ola/FTI1221A (traer_nube)
+- `FDI1221A` — otra cosa: revisor: dividida en FDI1221A-d1, FDI1221A-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FTA1221B` — otra cosa: revisor: dividida en FTA1221B-d1, FTA1221B-d2 (tarea:otro con 2 archivos: se divide en 2 partes encadenadas)
+- `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
+- `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
+- `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada

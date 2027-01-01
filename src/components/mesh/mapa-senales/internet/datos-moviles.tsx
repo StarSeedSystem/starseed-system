@@ -89,7 +89,7 @@ function LineaDelTiempo({ datos, vista, partes }: { datos: Barra[]; vista: Vista
           ))}
         </div>
         <div aria-hidden="true" className="mt-1 flex h-3 text-[10px] leading-3 text-white/55">
-          {datos.map((b, i) => <span key={b.desde} className="flex min-w-0 flex-1 justify-center whitespace-nowrap">{marcaBarra(b, vista, i)}</span>)}
+          {datos.map((b, i) => <span key={b.desde} className="flex min-w-0 flex-1 flex-nowrap justify-center whitespace-nowrap">{marcaBarra(b, vista, i)}</span>)}
         </div>
       </div>
       <details className="text-[11px] text-white/75">
