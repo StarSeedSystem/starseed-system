@@ -8,6 +8,8 @@ Contrato: architecture/usb-viva.md. Qué guarda y cada cuánto: config/usb-viva.
   usb_viva.py ahora <trabajo>…  hace esos trabajos aunque no toquen
   usb_viva.py estado            dice si está conectada y cómo va cada trabajo
   usb_viva.py vincular <correo> crea su cerebro en esa cuenta de StarSeed y lo anota en la USB
+  usb_viva.py sobras            lista lo que sobra según la última revisión mensual; no borra
+  usb_viva.py sobras borrar|conservar|nada <id>   anota la decisión de Maggasukha (solo con su palabra)
   usb_viva.py preguntar "…"     un modelo ligero guardado en la propia USB explica el estado
 
 Reglas: la USB se reconoce por el identificador de su volumen, nunca por el nombre; si no está,
@@ -47,13 +49,17 @@ ESTADO_LOCAL = os.path.join(DIR_LOCAL, "estado.json")
 INDICE_LOCAL = os.path.join(DIR_LOCAL, "indice.json")
 MANIFIESTO = os.path.join(".starseed", "almacen.json")
 GB = 1024 ** 3
-ORDEN = ("guias", "repos", "codigo", "instaladores", "memoria", "estado", "base", "modelos", "drive", "carpetas", "verificar")
+ORDEN = ("guias", "repos", "codigo", "instaladores", "memoria", "estado", "base", "modelos", "drive", "carpetas", "verificar", "revision")
 NOMBRES = {"guias": "Guías", "repos": "Repositorios de GitHub", "codigo": "Código de los programas", "instaladores": "Instaladores",
            "memoria": "Memoria de MetaGenesis", "estado": "Ajustes cifrados", "base": "Base de datos cifrada", "carpetas": "Carpetas de trabajo",
-           "modelos": "Modelos de IA", "drive": "Google Drive", "verificar": "Comprobación de archivos"}
+           "modelos": "Modelos de IA", "drive": "Google Drive", "verificar": "Comprobación de archivos",
+           "revision": "Revisión de lo que sobra"}
 TOPE_TRABAJO_S = 45 * 60
 DIAS_SIN_CONECTAR = 7
 REPETIR_AVISO_S = 24 * 3600
+REPETIR_ESPACIO_S = 7 * 24 * 3600
+PANTALLA = "https://starseed-os.vercel.app/almacenes/usb"
+POCO_ESPACIO = "A la USB StarSeed Viva le queda poco espacio"
 #: Lo que se reconstruye solo: no se copia en ninguna carpeta.
 REGENERABLE = ("node_modules", ".next", ".next-anterior", ".turbo", ".gitnexus", "venv", ".venv", "__pycache__",
                ".gradle", "target", ".DS_Store", ".git", "dist-electron")
@@ -143,7 +149,16 @@ def motivo_de_aviso(estado: Dict[str, Any], ahora: float) -> Optional[str]:
     malos = [n for n, t in trabajos.items() if int(t.get("fallos_seguidos") or 0) >= 4]
     if malos:
         return "La USB StarSeed Viva no consigue actualizar: %s. Motivo del primero: %s" % (", ".join(malos), str(trabajos[malos[0]].get("detalle"))[:200])
+    if queda_poco(estado):
+        sobra = float((estado.get("sobras") or {}).get("bytes") or 0) / GB
+        que = "La última revisión encontró %.1f GB que podrían sobrar: decide qué se borra en %s" % (sobra, PANTALLA) if sobra >= 0.1 else "La última revisión no encontró nada que sobre: conviene pasar algo a otro sitio."
+        return "%s: %.1f GB libres. %s" % (POCO_ESPACIO, float(estado["volumenes"]["viva"]["libre_gb"]), que)
     return None
+
+
+def queda_poco(estado: Dict[str, Any]) -> bool:
+    viva = (estado.get("volumenes") or {}).get("viva") or {}
+    return float(viva.get("libre_gb") or 0) < float(viva.get("avisar_gb") or 0)
 
 
 def resumen(estado: Dict[str, Any], ahora: float) -> str:
@@ -539,7 +554,7 @@ def _rsync(origen: str, destino: str, borrar: bool = False) -> str:
         argv += ["--include", patron]
     for patron in REGENERABLE + SECRETOS:
         argv += ["--exclude", patron]
-    r = orden(argv + ["-e", "ssh -o BatchMode=yes -o ConnectTimeout=10", origen.rstrip("/") + "/", destino + "/"], TOPE_TRABAJO_S)
+    r = orden(argv + ["-e", "ssh -o BatchMode=yes -o ConnectTimeout=60", origen.rstrip("/") + "/", destino + "/"], TOPE_TRABAJO_S)
     if r.returncode in (23, 24):  # un archivo desapareció o no se dejó leer mientras se copiaba: el resto está
         return "con algún archivo en uso sin copiar"
     exigir(r, os.path.basename(origen))
@@ -692,6 +707,7 @@ def trabajo_drive(ctx: Contexto) -> str:
     ruta_mapa = os.path.join(ctx.viva, ".starseed", "google-drive.json")
     mapa: Dict[str, Any] = leer_json(ruta_mapa, {}) or {}
     copiados, omitidos, quedan = 0, 0, False
+    vistos: Dict[str, str] = {}
     try:
         for d in ctx.cfg["drive"]:
             api = Drive(d["cuenta"])
@@ -729,6 +745,7 @@ def trabajo_drive(ctx: Contexto) -> str:
                     base = os.path.join("6-Boveda-cifrada", "google-drive") if cifra else "7-Google-Drive"
                     destino_rel = os.path.join(base, rel, nombre + (".gpg" if cifra else ""))
                     marca = [a.get("md5Checksum") or a["modifiedTime"], destino_rel]
+                    vistos[a["id"]] = destino_rel
                     destino = os.path.join(ctx.viva, destino_rel)
                     if mapa.get(a["id"]) == marca and os.path.exists(destino):
                         continue
@@ -749,6 +766,10 @@ def trabajo_drive(ctx: Contexto) -> str:
             escribir_json(ruta_mapa, mapa)
     if quedan:
         raise RuntimeError("sigue en la próxima pasada (%d copiados en esta, %d en total)" % (copiados, len(mapa)))
+    # Se recorrió todo: esto es lo que hay en Drive. La revisión mensual lo compara con lo que hay en la USB.
+    escribir_json(os.path.join(ctx.viva, ".starseed", "google-drive-vistos.json"), {"t": time.time(), "rutas": sorted(vistos.values())})
+    mapa = {i: m for i, m in mapa.items() if i in vistos}
+    escribir_json(ruta_mapa, mapa)
     return "%d archivos en total, %d nuevos%s" % (len(mapa), copiados, ", %d que Google no deja descargar" % omitidos if omitidos else "")
 
 
@@ -791,7 +812,7 @@ def trabajo_modelos(ctx: Contexto) -> str:
         os.makedirs(os.path.dirname(destino), exist_ok=True)
         parcial = destino + ".tmp"
         if m.get("nodo"):
-            exigir(orden(["rsync", "-t", "--partial", "-e", "ssh -o BatchMode=yes -o ConnectTimeout=10", m["nodo"], parcial], TOPE_TRABAJO_S * 2), m["archivo"])
+            exigir(orden(["rsync", "-t", "--partial", "-e", "ssh -o BatchMode=yes -o ConnectTimeout=60", m["nodo"], parcial], TOPE_TRABAJO_S * 2), m["archivo"])
         else:
             exigir(orden(["curl", "-fsSL", "--retry", "3", "-C", "-", "-o", parcial, m["url"]], TOPE_TRABAJO_S * 2), m["archivo"])
         if huella(parcial) != m["sha256"]:
@@ -897,6 +918,17 @@ def trabajo_verificar(ctx: Contexto) -> str:
     return "%.1f GB releídos sin daños; %d de %d archivos con huella" % (leidos / GB, total - (sin or 0), total)
 
 
+def trabajo_revision(ctx: Contexto) -> str:
+    """Una vez al mes: lista lo que sobra y cuánto ocupa. No borra nada (architecture/usb-viva.md)."""
+    import usb_sobras as SO
+    if ctx.cfg.get("drive") and SO.drive_visto(ctx.viva, time.time()) is None:
+        raise RuntimeError("espera la lista completa de Google Drive; sigue en la próxima pasada")
+    lista = SO.revisar(ctx.cfg, ctx.viva, ctx.kit, time.time())
+    escribir_json(os.path.join(DIR_LOCAL, SO.LISTA), lista)
+    nota = "; sin comprobar: " + ", ".join(lista["sin_mirar"]) if lista["sin_mirar"] else ""
+    return "%d archivos podrían sobrar, %.1f GB%s" % (sum(g["n"] for g in lista["grupos"]), sum(g["bytes"] for g in lista["grupos"]) / GB, nota)
+
+
 TRABAJOS: Dict[str, Callable[[Contexto], str]] = {n: globals()["trabajo_" + n] for n in ORDEN}
 
 
@@ -906,7 +938,8 @@ def medir(cfg: Dict[str, Any], rutas: Dict[str, str]) -> Dict[str, Any]:
     salida = {}
     for clave, ruta in rutas.items():
         u = shutil.disk_usage(ruta)
-        salida[clave] = {"nombre": cfg["volumenes"][clave]["nombre"], "ruta": ruta, "libre_gb": round(u.free / GB, 1), "total_gb": round(u.total / GB, 1), "cifrado": esta_cifrado(ruta)}
+        salida[clave] = {"nombre": cfg["volumenes"][clave]["nombre"], "ruta": ruta, "libre_gb": round(u.free / GB, 1), "total_gb": round(u.total / GB, 1), "cifrado": esta_cifrado(ruta),
+                         "avisar_gb": cfg["volumenes"][clave].get("avisar_libre_gb") or 0}
     return salida
 
 
@@ -918,13 +951,34 @@ def avisar(estado: Dict[str, Any], ahora: float, publicar: Optional[Callable[[st
         estado["aviso"] = {}
         return None
     causa = texto[:45]
-    if previo.get("causa") == causa and ahora - float(previo.get("t") or 0) < REPETIR_AVISO_S:
+    if previo.get("causa") == causa and ahora - float(previo.get("t") or 0) < (REPETIR_ESPACIO_S if texto.startswith(POCO_ESPACIO) else REPETIR_AVISO_S):
         return None
     if publicar is None:
         from aviso_capa import avisar as publicar  # type: ignore[no-redef]
     publicar(texto)  # type: ignore[misc]
     estado["aviso"] = {"causa": causa, "t": ahora}
     return texto
+
+
+def avisar_revision(estado: Dict[str, Any], publicar: Optional[Callable[[str], Any]] = None) -> Optional[str]:
+    """Una sola vez por revisión, y solo si hay algo que decidir."""
+    s = estado.get("sobras") or {}
+    if not s.get("grupos") or s.get("avisado"):
+        return None
+    if publicar is None:
+        from aviso_capa import avisar as publicar  # type: ignore[no-redef]
+    texto = ("Revisión de la USB StarSeed Viva: %d archivos podrían sobrar y ocupan %.1f GB. No se ha borrado nada. "
+             "Mira la lista y decide qué se borra en %s" % (s["n"], float(s["bytes"]) / GB, PANTALLA))
+    publicar(texto)  # type: ignore[misc]
+    s["avisado"] = True
+    return texto
+
+
+def resumen_sobras() -> Dict[str, Any]:
+    """Lo que falta por decidir, para los avisos."""
+    import usb_sobras as SO
+    grupos = SO.pendientes(DIR_LOCAL)
+    return {"grupos": len(grupos), "n": sum(g["n"] for g in grupos), "bytes": sum(g["bytes"] for g in grupos)}
 
 
 # ── El cerebro de la cuenta ──────────────────────────────────────────────────
@@ -1076,6 +1130,10 @@ def pasada(forzados: Optional[List[str]] = None) -> int:
     elif not forzados and float(prefs.get("pedirAhoraMs") or 0) > float(estado.get("pedido_atendido_ms") or 0):
         lista = list(ORDEN)
         estado["pedido_atendido_ms"] = float(prefs["pedirAhoraMs"])
+    estado["volumenes"] = medir(cfg, rutas)
+    if not prefs.get("pausado") and "revision" not in lista and queda_poco(estado) and time.time() - float(((estado.get("trabajos") or {}).get("revision") or {}).get("t") or 0) > 7 * 86400:
+        lista = lista + ["revision"]  # falta sitio: no se espera al mes
+    borrado = _borrar_lo_aprobado(cfg, rutas)
     codigo = 0
     for nombre in lista:
         ctx, inicio = Contexto(cfg, rutas), time.time()
@@ -1103,16 +1161,33 @@ def pasada(forzados: Optional[List[str]] = None) -> int:
     estado.pop("haciendo", None)
     if estado["conectada"]:
         estado["volumenes"] = medir(cfg, rutas)
-        if lista or not os.path.exists(INDICE_LOCAL):
+        if lista or borrado or not os.path.exists(INDICE_LOCAL):
             guardar_lista(rutas, estado)
     if lista:
         _con_la_cuenta(cfg, estado)
     if estado["conectada"]:
         escribir_json(os.path.join(rutas["viva"], ".starseed", "estado.json"), estado)
         escribir(os.path.join(rutas["viva"], "ESTADO.txt"), "Actualizado: %s\n\n%s\n" % (time.strftime("%Y-%m-%d %H:%M"), resumen(estado, time.time())))
+    previas = estado.get("sobras") or {}
+    revisada = ((estado.get("trabajos") or {}).get("revision") or {}).get("ultimo_bien")
+    estado["sobras"] = dict(resumen_sobras(), revisada=revisada, avisado=previas.get("avisado") if previas.get("revisada") == revisada else False)
+    avisar_revision(estado)
     avisar(estado, time.time())
     escribir_json(ESTADO_LOCAL, estado)
     return codigo
+
+
+def _borrar_lo_aprobado(cfg: Dict[str, Any], rutas: Dict[str, str]) -> bool:
+    """Lo que Maggasukha aprobó en la pantalla. Un fallo aquí no detiene las copias: lo aprobado espera a la próxima."""
+    import usb_sobras as SO
+    try:
+        b = SO.aplicar(cfg, rutas["viva"], rutas["kit"], DIR_LOCAL, time.time())
+    except OSError as e:
+        print("usb-viva: no se pudo borrar lo aprobado (%s); se reintenta" % type(e).__name__)
+        return False
+    if b:
+        print("usb-viva: borrados %d archivos aprobados (%.2f GB); %d se quedan porque cambiaron" % (b["n"], b["bytes"] / GB, b["quedan"]), flush=True)
+    return bool(b)
 
 
 def preguntar(pregunta: str) -> int:
@@ -1160,6 +1235,13 @@ def main(argv: Optional[List[str]] = None) -> int:
         return pasada(args[1:])
     if accion == "preguntar" and args[1:]:
         return preguntar(" ".join(args[1:]))
+    if accion == "sobras":
+        import usb_sobras as SO
+        if len(args) == 3 and not SO.decidir(DIR_LOCAL, args[2], args[1], time.time()):
+            print("usb-viva: no conozco esa decisión o ese grupo ya no está en la lista")
+            return 1
+        print(SO.texto(DIR_LOCAL, time.time()))
+        return 0
     if accion == "vincular" and len(args) == 2:
         return vincular(args[1])
     if accion == "estado":
