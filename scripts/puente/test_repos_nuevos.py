@@ -90,6 +90,11 @@ def test_validar_limpia_y_exige():
         RN.validar({"titulo": "x"})
 
 
+def test_usos_en_una_sola_busqueda():
+    u = RN.usos(["Acme/No-Existe-" + "x1", "abhigyanpatwari/gitnexus"], RN.RAIZ)
+    assert set(u) <= {"abhigyanpatwari/gitnexus"} and all(1 <= len(v) <= 5 for v in u.values())
+
+
 def test_revisar_propone_lo_nuevo_y_no_repite(m):
     r = m.revisar()
     assert r == {"ok": True, "lista": 5, "por_analizar": 0, "propuestos_hoy": 2}
