@@ -15,7 +15,7 @@ Se apoya en el relevo de `red-sin-dependencias.md` §14 y en `servicios/nodo-enc
 | Qué viaja | Hoy | Falta |
 |---|---|---|
 | Mensajes y archivos entre neuronas de una cuenta | Relevo por cualquiera de ellas, sin el A1 | Verlo entre redes distintas en aparatos reales |
-| Llamadas, vídeo y control remoto | Solo directo: producción responde `fuente: stun`, sin puente | Parte 2 (§4) |
+| Llamadas, vídeo y control remoto | Directo primero; si no se puede, por el puente del A1 (§4) | Un segundo puente en otro nodo con entrada desde fuera |
 | Encontrarse al cambiar de red | Supabase hace de punto de encuentro | Nodos de encuentro propios como segunda vía |
 
 ## 2 · Parte 1: elegir el puente por su estabilidad (PUE0101A · hecho en código)
@@ -48,9 +48,25 @@ distingue quién se cortó, así que no se le achaca.
 Medido el 2027-01-01: Mac (fuera de casa) `abriendo-puerto`; Maggabox `no`; A1 `por-comprobar` (Oracle da la dirección pública
 por fuera del aparato). Las tres dan `directa: facil`. La Maggabox sí vale de relevo (§2), porque abre ella los enlaces.
 
-## 4 · Parte 2: puente para llamadas, vídeo y control remoto (pendiente de la palabra de Maggasukha)
+## 4 · Parte 2: puente para llamadas, vídeo y control remoto (PUE0101B · aprobada el 2027-01-01)
 
-- Un TURN de `servicios/nodo-encuentro` en cada nodo al que se pueda entrar desde fuera. El tráfico va cifrado de punta a punta
-  (DTLS): el puente no lo lee.
-- La app recibe varios puentes a la vez y WebRTC usa el que funcione; directo primero. Así ninguno es imprescindible.
-- Exige abrir puertos en ese nodo. Hoy el único candidato comprobado a medias es el A1.
+Un TURN (coturn) en un nodo al que se pueda entrar desde fuera. WebRTC prueba directo primero y solo lo usa si no hay otro
+camino. Lo que pasa va cifrado entre los dos aparatos (DTLS): el nodo no lo lee, y no anota quién se conecta.
+
+- **Instalar o poner al día:** `sudo deploy/oracle/nodo-turn.sh instalar <ip-pública>`. El secreto nace en el nodo
+  (`/etc/turnserver.conf`, solo root y coturn) y se pasa por tubería, nunca por un chat.
+- **Puertos:** 3478 (UDP y TCP) y 49160-49200 (UDP), en iptables y en el grupo de red de la nube. Ninguno más.
+- **Cerrado hacia dentro, dos veces:** coturn niega las redes internas y los datos de la máquina en la nube
+  (169.254.169.254), y el cortafuegos se lo niega también a su usuario. Única excepción: la propia dirección del nodo, solo en los
+  puertos de paso, para que dos aparatos que usan el mismo puente se hablen.
+- **Topes:** 4 Mb/s por aparato, 30 en total (la línea del A1 da unos 50), 12 pasos por persona y 40 en total.
+- **En la web:** `TURN_SECRET` y `TURN_URLS` en Vercel; `/api/llamadas/ice` da a cada persona una clave de una hora. Una llamada
+  que ya está en marcha no se corta cuando esa clave caduca (probado). `TURN_URLS` admite varios, pero todos con el mismo secreto.
+- **Si se cae:** lo levanta systemd y, si no, la autocuración del A1 (`coturn` en `SERVICIOS`). Sin él, todo sigue en directo.
+- **Comprobar:** `ssh <nodo> sudo nodo-turn.sh secreto | python3 deploy/oracle/comprobar_turn.py <ip-pública>`.
+
+Medido el 2027-01-01 desde la red de la Mac: 20 de 20 paquetes por UDP (107 ms) y por TCP (125 ms), ocho destinos internos
+negados y una clave mala rechazada.
+
+El puente de la Maggabox (`servicios/nodo-encuentro`) sigue siendo para su red de casa: no lleva este cierre porque cortaría los
+pasos locales. No se abre a internet tal cual.
