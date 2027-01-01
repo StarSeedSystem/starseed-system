@@ -7,8 +7,8 @@ set -euo pipefail
 EQUIPO="${1:?falta el equipo: starseed-a1 o starseed-maggabox}"
 RAIZ="$(cd "$(dirname "$0")/../.." && pwd)"
 TMP=".starseed-limpieza-instalar"
-ssh -o ConnectTimeout=15 "$EQUIPO" "umask 077; mkdir -p $TMP && cat > $TMP/limpieza_nodo.py" < "$RAIZ/scripts/puente/limpieza_nodo.py"
-ssh -o ConnectTimeout=15 "$EQUIPO" "cat > $TMP/instalar.sh" <<'NODO'
+ssh -o ConnectTimeout=90 "$EQUIPO" "umask 077; mkdir -p $TMP && cat > $TMP/limpieza_nodo.py" < "$RAIZ/scripts/puente/limpieza_nodo.py"
+ssh -o ConnectTimeout=90 "$EQUIPO" "cat > $TMP/instalar.sh" <<'NODO'
 set -euo pipefail
 mkdir -p /opt/starseed/limpieza /etc/starseed
 install -m 644 "$(dirname "$0")/limpieza_nodo.py" /opt/starseed/limpieza/limpieza_nodo.py
@@ -41,5 +41,5 @@ systemctl enable --now starseed-limpieza.timer
 systemctl is-active starseed-limpieza.timer
 NODO
 # En los nodos que piden contraseña de administrador (la Maggabox), la pregunta el propio nodo en esta ventana.
-TTY=-T; ssh -o ConnectTimeout=15 "$EQUIPO" 'sudo -n true' 2>/dev/null || TTY=-t
-ssh $TTY -o ConnectTimeout=15 "$EQUIPO" "sudo bash $TMP/instalar.sh; r=\$?; rm -rf $TMP; exit \$r"
+TTY=-T; ssh -o ConnectTimeout=90 "$EQUIPO" 'sudo -n true' 2>/dev/null || TTY=-t
+ssh $TTY -o ConnectTimeout=90 "$EQUIPO" "sudo bash $TMP/instalar.sh; r=\$?; rm -rf $TMP; exit \$r"

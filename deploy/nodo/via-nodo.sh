@@ -7,4 +7,5 @@ LIMITE="-w 2"; [ "$(uname -s)" = Darwin ] && LIMITE="-G 2"   # en macOS, -w no a
 # -4: el nombre .local resuelve antes a una IPv6 de enlace local que no contesta (DIR1125O).
 # shellcheck disable=SC2086
 if nc -4 -z $LIMITE "$HOST" "$PUERTO" >/dev/null 2>&1; then exec nc -4 "$HOST" "$PUERTO"; fi
-exec ssh -o BatchMode=yes -o ConnectTimeout=6 -W "127.0.0.1:$REMOTO" "$PUENTE"
+# Con la red lenta 6 s no bastan y se daría por caído al A1 (LIM0101B).
+exec ssh -o BatchMode=yes -o ConnectTimeout=20 -o ConnectionAttempts=4 -W "127.0.0.1:$REMOTO" "$PUENTE"
