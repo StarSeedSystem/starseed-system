@@ -105,12 +105,50 @@ def paquetes(ahora=None, raiz=RAIZ, contactos=_contactos):
         "contactos": {"t": ahora, **probar(contactos, {})}}
 
 
+def hilos(raiz=None):
+    """RES0101D · Lo último hablado en Principal y General, para que el relevo del A1 siga la conversación."""
+    import sincronizador_direccion as SD
+    return {canal: [{"de": "Maggasukha" if r.get("rol") == "alex" else _corto(r.get("de"), 40), "texto": _corto(r.get("texto"), 700)}
+                    for r in SD._leer_jsonl_canal(SD._archivo_canal_jsonl(canal, raiz=raiz), limite=80)
+                    if r.get("texto") and r.get("tipo") in ("mensaje", "respuesta")][-12:] for canal in ("principal", "general")}
+
+
 # ─── Lo que vuelve ────────────────────────────────────────────────────────────
+
+def publicar_relevo(recado, raiz=None):
+    """RES0101D · Lo hablado con el A1 mientras la Mac dormía. Lo pendiente entra como recién escrito y lo atiende su director."""
+    import director_chat as DC
+    import sincronizador_direccion as SD
+    canal, texto, pendiente = recado["canal"], recado["texto"], recado.get("pendiente")
+    if canal not in ("principal", "general"):
+        return False
+    regs = SD._leer_jsonl_canal(SD._archivo_canal_jsonl(canal, raiz=raiz), limite=60)
+    escrito = float(((recado["update"].get("message") or recado["update"].get("edited_message") or {}).get("date")) or 0)
+    if any(r.get("rol") == "alex" and r.get("canal") == "telegram" and r.get("texto") == DC.tachar(texto)
+           and escrito - 5 <= DC._epoch_de(r) / 1000 < recado["t"] for r in regs):
+        return True  # la Mac lo leyó justo antes de dormirse: ya está en el hilo y tiene quien lo atienda
+    responde_a = None
+    if canal == "principal" and pendiente:
+        uid = int(recado["update"]["update_id"])
+        SD.recoger_maggacortex_telegram({"maggacortex_tg_offset": uid}, {}, get_updates_fn=lambda _o: [recado["update"]], raiz=raiz)
+    elif canal == "principal":
+        responde_a = DC.publicar(texto, de="alex", rol="alex", tipo="mensaje", canal="telegram", canales=["antigravity"], raiz=raiz)["id"]
+    else:
+        SD.publicar_en_canal_especializado(canal, texto, de="alex", origen="relevo-a1" if pendiente else "telegram",
+                                           enviar_telegram=False, raiz=raiz)
+    if canal == "principal":
+        DC.publicar(recado["respuesta"], de="relevo-a1", rol="director", tipo="respuesta", canal="telegram", responde_a=responde_a, raiz=raiz)
+    else:
+        SD.publicar_en_canal_especializado(canal, recado["respuesta"], de="relevo-a1", origen="telegram", enviar_telegram=False, raiz=raiz)
+    return True
+
 
 def publicar(recado, raiz=None, escribir=None, publicar_canal=None):
     """Escribe un recado del motor en el hilo de su canal. Lo elegido o escrito es de la persona; la síntesis, del director."""
     import sincronizador_direccion as SD
     canal, tipo = recado["canal"], recado["tipo"]
+    if tipo == "relevo":
+        return publicar_relevo(recado, raiz=raiz)
     if canal not in SC.CANALES:
         return False
     escribir = escribir or (lambda c, r: SD._escribir_jsonl_canal(c, r, raiz=raiz))
@@ -141,7 +179,7 @@ def dejar_orden(canal, texto, base=None):
     SC.escribir_json(SC._ruta("avisos/orden-%d.json" % time.time_ns(), base), {"canal": canal, "texto": texto})
 
 
-def pasada(base=None, llamar=None, publicar_fn=publicar, paquetes_fn=paquetes, ahora=None):
+def pasada(base=None, llamar=None, publicar_fn=publicar, paquetes_fn=paquetes, ahora=None, hilos_fn=hilos):
     """Una ida y vuelta. Lo que no se confirma se queda para la siguiente."""
     ahora = ahora or time.time()
     with SC.cerrojo("enlace", base, esperar=False) as mio:
@@ -156,7 +194,7 @@ def pasada(base=None, llamar=None, publicar_fn=publicar, paquetes_fn=paquetes, a
         entrada = {"confirmados": estado.get("por_confirmar") or [],
                    "avisos": [d for d in pendientes.values() if d.get("update")],
                    "ordenes": [d for d in pendientes.values() if d.get("texto")],
-                   "paquetes": paquetes_fn() if con_paquetes else {}}
+                   "paquetes": paquetes_fn() if con_paquetes else {}, "hilos": hilos_fn()}
         if llamar is None:
             import oracle_nodo as ON
 
