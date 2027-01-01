@@ -1,6 +1,6 @@
 # Genesis · contexto compartido de los cuatro entornos
 
-> Generado por `scripts/puente/sincronizar-ides.py` el 2027-01-01 11:30:55 desde Genesis vivo.
+> Generado por `scripts/puente/sincronizar-ides.py` el 2027-01-01 11:44:55 desde Genesis vivo.
 > **No lo edites a mano: se regenera.** Lo permanente va en `metagenesis.md` y en `AGENTS.md`.
 
 Este archivo es el primer mensaje del chat principal en **Claude (Cowork)**, **Codex**,
@@ -12,21 +12,20 @@ mismo canal, así que ninguno necesita que otro le resuma nada.
 | | |
 |---|---|
 | Genesis | **encendido** en http://127.0.0.1:9002/mando |
-| Ola arriba | Ola A-desbloqueo · publicacion-7bc92543e |
+| Ola arriba | Ola A-desbloqueo · publicacion-9750b5703 |
 | Agentes escribiendo | **0** |
-| En esta ola | integradas 1 · en curso 0 · esperando aprobación 0 · pendientes 0 |
-| Últimas 4 olas | en curso 0 · pendientes 0 · integradas 2 |
-| HEAD | `36f0decc76 chore(memoria): aprendizaje de la ola auto-0101-110221` |
-| Sin publicar | 6 commits |
+| En esta ola | integradas 0 · en curso 0 · esperando aprobación 0 · pendientes 1 |
+| Últimas 4 olas | en curso 0 · pendientes 1 · integradas 2 |
+| HEAD | `cb4c8e6657 chore(memoria): aprendizaje de la ola auto-0101-113114` |
+| Sin publicar | 12 commits |
 | Árbol | limpio |
 
-## Quién escribe ahora (latido de `cola-auto-0101-110221.json`, hace 17s)
+## Quién escribe ahora (latido de `cola-auto-0101-113114.json`, hace 16s)
 
 | tarea | fase | modelo | lleva | quieto | bytes |
 |---|---|---|---|---|---|
-| `IRD01013` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 3 min | 171 s | 745 |
-| `IRD01012` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 9 min | 532 s | 745 |
-| `IRD01011` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 16 min | 976 s | 1448 |
+| `DR0101-2` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 3 min | 161 s | 32552 |
+| `DR0101-1` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 7 min | 404 s | 69824 |
 
 **Estar quieta no es estar colgada:** un escritor gratuito puede pensar 5-15 min sin escribir un byte.
 El orquestador ya corta él solo la que se cuelga y pasa al siguiente escritor: no la sueltes a mano.
