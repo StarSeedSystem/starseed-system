@@ -1,6 +1,6 @@
 # Genesis · contexto compartido de los cuatro entornos
 
-> Generado por `scripts/puente/sincronizar-ides.py` el 2027-01-01 11:44:55 desde Genesis vivo.
+> Generado por `scripts/puente/sincronizar-ides.py` el 2027-01-01 12:40:22 desde Genesis vivo.
 > **No lo edites a mano: se regenera.** Lo permanente va en `metagenesis.md` y en `AGENTS.md`.
 
 Este archivo es el primer mensaje del chat principal en **Claude (Cowork)**, **Codex**,
@@ -14,18 +14,17 @@ mismo canal, así que ninguno necesita que otro le resuma nada.
 | Genesis | **encendido** en http://127.0.0.1:9002/mando |
 | Ola arriba | Ola A-desbloqueo · publicacion-9750b5703 |
 | Agentes escribiendo | **0** |
-| En esta ola | integradas 0 · en curso 0 · esperando aprobación 0 · pendientes 1 |
-| Últimas 4 olas | en curso 0 · pendientes 1 · integradas 2 |
-| HEAD | `cb4c8e6657 chore(memoria): aprendizaje de la ola auto-0101-113114` |
-| Sin publicar | 12 commits |
+| En esta ola | integradas 1 · en curso 0 · esperando aprobación 0 · pendientes 0 |
+| Últimas 4 olas | en curso 0 · pendientes 0 · integradas 3 |
+| HEAD | `3cc875ecf1 chore(memoria): aprendizaje de la ola auto-0101-114517` |
+| Sin publicar | 31 commits |
 | Árbol | limpio |
 
-## Quién escribe ahora (latido de `cola-auto-0101-113114.json`, hace 16s)
+## Quién escribe ahora (latido de `cola-auto-0101-114517.json`, hace 14s)
 
 | tarea | fase | modelo | lleva | quieto | bytes |
 |---|---|---|---|---|---|
-| `DR0101-2` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 3 min | 161 s | 32552 |
-| `DR0101-1` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 7 min | 404 s | 69824 |
+| `A5143F347` | hecho | freellmapi/auto | 2 min | 144 s | 66920 |
 
 **Estar quieta no es estar colgada:** un escritor gratuito puede pensar 5-15 min sin escribir un byte.
 El orquestador ya corta él solo la que se cuelga y pasa al siguiente escritor: no la sueltes a mano.
