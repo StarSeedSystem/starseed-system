@@ -15416,3 +15416,51 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 
 **Lo que quedó fuera, una por una:**
 - `CDA1217F` — la revisión lo rechazó: no toco NINGUNO de los 3 archivos que declaraba (rama ola/CDA1217F conservada)
+
+## 2027-01-01 14:08 · auto-0101-132441
+
+**Lo que se pidió.** ensayo
+
+**Resultado.** 0 de 33 integradas. 33 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 33 tareas se fueron por lo mismo — otra cosa (CDA1217F, ENT-agentes-referencias-diseno-agentes-re-9fa96b-v1, ENT-agentes-referencias-diseno-agentes-re-62a39c-v1, ENT-agentes-referencias-diseno-agentes-re-bc010d-v1, ENT-agentes-referencias-diseno-agentes-re-a24d50-v1, ENT-agentes-reimaginada-agentes-referenci-143383-v2). Es 100 % de la ola.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 19 tareas.
+- openrouter/nvidia/nemotron-3-ultra-550b-a55b:free no integró ninguna de sus 5 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 3 tareas.
+- openrouter/z-ai/glm-5.3:free no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `CDA1217F` — otra cosa: NO APLICA: No toqué ningún archivo. La ola 1221 (FOR1221A) ya puso esta función en `main`, y la rama `ola/CDA1217F` es idéntica a `main
+- `ENT-agentes-referencias-diseno-agentes-re-9fa96b-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-9fa96b-v1.json
+- `ENT-agentes-referencias-diseno-agentes-re-62a39c-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-62a39c-v1.json
+- `ENT-agentes-referencias-diseno-agentes-re-bc010d-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-bc010d-v1.json
+- `ENT-agentes-referencias-diseno-agentes-re-a24d50-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-a24d50-v1.json
+- `ENT-agentes-reimaginada-agentes-referenci-143383-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-reimaginada-agentes-referencias-diseno-agente-143383-v2.json
+- `ENT-agentes-referencias-diseno-agentes-re-708e96-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-708e96-v1.json
+- `ENT-agentes-referencias-diseno-agentes-re-9ff5f6-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-9ff5f6-v1.json
+- `ENT-agentes-referencias-diseno-agentes-re-86202f-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-86202f-v1.json
+- `ENT-agentes-referencias-diseno-agentes-re-b20e95-v1` — otra cosa: 1 hallazgos · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-b20e95-v1.json · clo
+- `ENT-agentes-referencias-diseno-agentes-re-d9c964-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-d9c964-v1.json
+- `ENT-agentes-referencias-diseno-agentes-re-d8d5b4-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-d8d5b4-v1.json
+- `ENT-agentes-referencias-diseno-agentes-re-cfd721-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-cfd721-v1.json
+- `ENT-agentes-referencias-diseno-agentes-re-83cf59-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-83cf59-v1.json
+- `ENT-agentes-referencias-diseno-agentes-re-ac2010-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-ac2010-v1.json
+- `ENT-agentes-referencias-diseno-agentes-re-c30f36-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-c30f36-v1.json
+- `ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1-r2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-d5bde1-v1-r2.json
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+- `IMG-diaria-canal-params-de-la-orbe-para-tele` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/img-diaria-canal-params-de-la-orbe-para-tele.json
+- `IMG-diaria-watchdog-multi-proveedor-para-dre` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/img-diaria-watchdog-multi-proveedor-para-dre.json
+- `ENT-agentes-referencias-diseno-agentes-re-277ed8-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-277ed8-v1.json
+- `ENT-agentes-referencias-diseno-agentes-re-843af4-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-843af4-v1.json
+- `ENT-agentes-referencias-diseno-agentes-re-51f63b-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-51f63b-v1.json
+- `ENT-agentes-referencias-diseno-agentes-re-d36532-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-d36532-v1.json
+- `ENT-agentes-referencias-diseno-agentes-re-12aad6-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-12aad6-v1.json
+- `ENT-agentes-referencias-diseno-agentes-re-9d46bb-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-9d46bb-v1.json
+- `ENT-agentes-referencias-diseno-agentes-re-1f2065-v1` — otra cosa: 1 hallazgos · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-1f2065-v1.json · clo
+- `ENT-agentes-referencias-diseno-agentes-re-1441c1-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-1441c1-v1.json
+- `ENT-agentes-referencias-diseno-agentes-re-ec517d-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-ec517d-v1.json
+- `ENT-agentes-referencias-diseno-agentes-re-fa3b95-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-fa3b95-v1.json
+- `ENT-agentes-referencias-diseno-agentes-re-f85d28-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-f85d28-v1.json
+- `ENT-agentes-referencias-diseno-agentes-re-f86519-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-f86519-v1.json
+- `ENT-agentes-referencias-diseno-agentes-re-5a2d82-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-5a2d82-v1.json
