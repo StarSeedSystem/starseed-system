@@ -163,7 +163,9 @@ def maximo_por_hardware(ram_total_mb, nucleos) -> int:
     if ram_total_mb is None:
         return 2
     gb = ram_total_mb / 1024
-    por_ram = 3 if gb <= 8.5 else 5 if gb <= 16.5 else 8 if gb <= 32.5 else 12
+    # (MAC0101A, 01-01-2027) En la Mac de 8 GB, 3 trabajadores + las pruebas de publicación + los motores locales
+    # la dejaron sin memoria y se reinició sola tres veces (31-12 15:37, 01-01 01:33 y 16:35). Con 8 GB, 2.
+    por_ram = 2 if gb <= 8.5 else 5 if gb <= 16.5 else 8 if gb <= 32.5 else 12
     por_cpu = max(1, int(nucleos or 2) - 1)
     return max(1, min(por_ram, por_cpu))
 
@@ -174,7 +176,8 @@ def decidir(idle_s, ram_libre_mb, swap_mb, maximo, *,
             ram_pura_mb=None, swap_total_mb=None, disco_libre_mb=None, presion=None,
             interactivo_s=UMBRAL_INTERACTIVO_S, swap_rojo=SWAP_ROJO_MB,
             swap_ambar=SWAP_AMBAR_MB, ram_roja=RAM_ROJA_MB,
-            ram_bitnet=RAM_PARA_BITNET_MB, escritor_remoto=False) -> dict:
+            ram_bitnet=RAM_PARA_BITNET_MB, escritor_remoto=False, bitnet_a_demanda=False,
+            recien_encendida=False) -> dict:
     """Devuelve {'trabajadores', 'motivo', 'interactivo', 'bitnet'}.
 
     `bitnet` es 'despertar' cuando Alex está delante y hay RAM para el motor,
@@ -211,8 +214,62 @@ def decidir(idle_s, ram_libre_mb, swap_mb, maximo, *,
                 n, motivo = maximo, "máximo (%s)" % ("Maggasukha al teclado" if interactivo else "máquina libre")
         else:
             n, motivo = maximo, "máximo (%s)" % ("Maggasukha al teclado" if interactivo else "máquina libre")
-    bitnet = "despertar" if interactivo and ram >= ram_bitnet else "dejar"
+    # (MAC0101A) Recién encendida la máquina (o con BitNet «a demanda») no se despierta por tener a alguien al
+    # teclado: despertarlo al iniciar sesión lo subía a memoria en plena avalancha de arranque.
+    bitnet = ("despertar" if interactivo and ram >= ram_bitnet and not bitnet_a_demanda and not recien_encendida
+              else "dejar")
     return {"trabajadores": n, "motivo": motivo, "interactivo": interactivo, "bitnet": bitnet}
+
+
+def bitnet_a_demanda(entorno=None) -> bool:
+    """(MAC0101A) `STARSEED_BITNET_A_DEMANDA=1`: el gobernador nunca despierta a BitNet; se carga cuando Astraura
+    tiene que contestar (la primera respuesta tarda ~30 s más). Sin la variable, como antes."""
+    entorno = os.environ if entorno is None else entorno
+    return str(entorno.get("STARSEED_BITNET_A_DEMANDA", "")).strip().lower() in ("1", "si", "sí", "true")
+
+
+#: Minutos tras el encendido en que no se despierta a BitNet (la avalancha de arranque).
+RECIEN_ENCENDIDA_S = 600
+
+
+def segundos_encendida(ahora=None):
+    """Segundos desde el arranque del sistema, o None si no se sabe."""
+    ahora = time.time() if ahora is None else ahora
+    if platform.system() == "Darwin":
+        try:
+            return max(0.0, ahora - int(_salida(["sysctl", "-n", "kern.boottime"]).split("sec =")[1].split(",")[0]))
+        except (IndexError, ValueError):
+            return None
+    try:
+        with open("/proc/uptime", encoding="utf-8") as f:
+            return float(f.read().split()[0])
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+#: Lo que delata unas pruebas de publicación en marcha: las del puente (unittest discover) y las del árbol de
+#: pruebas de la autopublicación (tsc y vitest bajo ~/.starseed/produccion/arbol-pruebas).
+SEÑALES_PUBLICACION = ("unittest discover -s scripts/puente", "/.starseed/produccion/arbol-pruebas/")
+
+
+def pruebas_de_publicacion(ps_salida: str) -> bool:
+    """PURA: ¿hay pruebas de publicación corriendo, según la salida de `ps -axo args=`?"""
+    for linea in (ps_salida or "").splitlines():
+        if "gobernador-recursos" in linea:
+            continue
+        if any(s in linea for s in SEÑALES_PUBLICACION):
+            return True
+    return False
+
+
+def retener_por_publicacion(decision: dict, publicando: bool, ahora: float, retencion_s: float = 240) -> dict:
+    """PURA (MAC0101A): mientras corren las pruebas de publicación no se LANZAN agentes nuevos; lo que está en
+    marcha termina. Usa la misma marca que los espacios dedicados (`retener_arranques`, que caduca sola), así
+    que un gobernador muerto nunca frena al enjambre. Un espacio dedicado que ya retiene no se toca."""
+    if not publicando or decision.get("retener_arranques"):
+        return decision
+    return dict(decision, trabajadores=1, retener_arranques=True, retener_hasta=ahora + retencion_s,
+                motivo="pruebas de publicación en marcha: no se lanzan agentes nuevos hasta que acaben")
 
 
 # ───────────────────────── efectos ─────────────────────────
@@ -252,7 +309,8 @@ def main() -> int:
     d = decidir(idle, mem["ram_libre_mb"], mem["swap_mb"], maximo,
                 ram_pura_mb=mem["ram_pura_mb"], swap_total_mb=mem["swap_total_mb"],
                 disco_libre_mb=mem["disco_libre_mb"], presion=mem.get("presion"),
-                escritor_remoto=escritor_remoto)
+                escritor_remoto=escritor_remoto, bitnet_a_demanda=bitnet_a_demanda(),
+                recien_encendida=(segundos_encendida() or RECIEN_ENCENDIDA_S) < RECIEN_ENCENDIDA_S)
     medidas = {"presion": mem.get("presion"), "idle_s": None if idle is None else round(idle), "maximo": maximo,
                "maximo_hardware": por_hw, "nucleos": nucleos,
                "ram_total_mb": None if mem["ram_total_mb"] is None else round(mem["ram_total_mb"]),
@@ -275,6 +333,12 @@ def main() -> int:
     except Exception as e:  # noqa: BLE001  el reparto nunca rompe al gobernador
         d = dict(d, retener_arranques=False, retener_hasta=0, espacio=None)
         print("gobernador: espacios dedicados con error (%s: %s)" % (type(e).__name__, str(e)[:120]))
+    # (MAC0101A) Las pruebas de publicación también piden la máquina para ellas solas.
+    if str(os.environ.get("STARSEED_GOB_PAUSA_PUBLICACION", "1")).strip() != "0":
+        try:
+            d = retener_por_publicacion(d, pruebas_de_publicacion(_salida(["ps", "-axo", "args="])), time.time())
+        except Exception as e:  # noqa: BLE001  nunca rompe al gobernador
+            print("gobernador: no pude mirar las pruebas de publicación (%s)" % type(e).__name__)
     escribir_estado(d, medidas)
     print("gobernador: %d/%d trabajadores · %s · bitnet %s" % (d["trabajadores"], maximo, d["motivo"], d["bitnet"]))
     return 0

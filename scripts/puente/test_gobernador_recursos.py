@@ -132,7 +132,7 @@ class ColapsoSwapYDisco(unittest.TestCase):
 
 class MaximoPorHardware(unittest.TestCase):
     def test_escalones_medidos_por_ram(self):
-        self.assertEqual(gob.maximo_por_hardware(8192, 8), 3)     # Mac M1 8 GB
+        self.assertEqual(gob.maximo_por_hardware(8192, 8), 2)     # Mac M1 8 GB (MAC0101A: con 3 se reiniciaba)
         self.assertEqual(gob.maximo_por_hardware(16384, 8), 5)
         self.assertEqual(gob.maximo_por_hardware(24576, 4), 3)    # Oracle Free Tier: 4 núcleos frenan
         self.assertEqual(gob.maximo_por_hardware(32768, 16), 8)
@@ -143,6 +143,60 @@ class MaximoPorHardware(unittest.TestCase):
 
     def test_sin_medida_vale_dos(self):
         self.assertEqual(gob.maximo_por_hardware(None, 8), 2)
+
+
+class MacSinAhogo0101(unittest.TestCase):
+    """MAC0101A (01-01-2027): la Mac de 8 GB se reinició sola tres veces por falta de memoria."""
+
+    PS_PUBLICANDO = "\n".join([
+        "/opt/homebrew/bin/python3 scripts/puente/autopublicar.py",
+        "/Users/alex/.starseed/venvs/pytest-315/bin/python3 -m unittest discover -s scripts/puente -p test_*.py",
+    ])
+
+    def test_reconoce_las_pruebas_del_puente(self):
+        self.assertTrue(gob.pruebas_de_publicacion(self.PS_PUBLICANDO))
+
+    def test_reconoce_el_arbol_de_pruebas(self):
+        self.assertTrue(gob.pruebas_de_publicacion(
+            "node /Users/alex/.starseed/produccion/arbol-pruebas/node_modules/.bin/vitest run"))
+
+    def test_sin_pruebas_no_hay_publicacion(self):
+        self.assertFalse(gob.pruebas_de_publicacion("/opt/homebrew/bin/python3 scripts/puente/autopublicar.py --bucle\n"))
+        self.assertFalse(gob.pruebas_de_publicacion(""))
+
+    def test_no_se_cuenta_a_si_mismo(self):
+        self.assertFalse(gob.pruebas_de_publicacion(
+            "python3 gobernador-recursos.py unittest discover -s scripts/puente"))
+
+    def test_publicando_retiene_arranques_con_caducidad(self):
+        d = gob.retener_por_publicacion({"trabajadores": 2, "motivo": "máximo"}, True, 1000.0)
+        self.assertTrue(d["retener_arranques"])
+        self.assertEqual(d["retener_hasta"], 1240.0)
+        self.assertIn("publicación", d["motivo"])
+
+    def test_sin_publicar_no_cambia_nada(self):
+        base = {"trabajadores": 2, "motivo": "máximo", "retener_arranques": False, "retener_hasta": 0}
+        self.assertEqual(gob.retener_por_publicacion(base, False, 1000.0), base)
+
+    def test_un_espacio_dedicado_que_ya_retiene_se_respeta(self):
+        base = {"trabajadores": 1, "motivo": "espacio dedicado a «render»", "retener_arranques": True,
+                "retener_hasta": 5000.0}
+        self.assertEqual(gob.retener_por_publicacion(base, True, 1000.0), base)
+
+    def test_bitnet_a_demanda_solo_si_se_pide(self):
+        self.assertFalse(gob.bitnet_a_demanda(entorno={}))
+        self.assertTrue(gob.bitnet_a_demanda(entorno={"STARSEED_BITNET_A_DEMANDA": "1"}))
+
+    def test_a_demanda_no_despierta_bitnet_al_teclado(self):
+        d = gob.decidir(idle_s=12, ram_libre_mb=4000, swap_mb=0, maximo=2, bitnet_a_demanda=True)
+        self.assertEqual(d["bitnet"], "dejar")
+        self.assertEqual(d["trabajadores"], 2)
+
+    def test_recien_encendida_no_despierta_bitnet(self):
+        d = gob.decidir(idle_s=12, ram_libre_mb=4000, swap_mb=0, maximo=2, recien_encendida=True)
+        self.assertEqual(d["bitnet"], "dejar")
+        d = gob.decidir(idle_s=12, ram_libre_mb=4000, swap_mb=0, maximo=2, recien_encendida=False)
+        self.assertEqual(d["bitnet"], "despertar")
 
 
 class Estado(unittest.TestCase):
