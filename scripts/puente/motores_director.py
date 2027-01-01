@@ -876,6 +876,12 @@ _AGY_PERMISOS = (
 _AGY_TOPE_FALLO = 600
 
 
+#: RES0101C: sin terminal, `agy` niega toda herramienta MCP y la respuesta sale vacía. Se le deja SOLO leer los
+#: canales, y solo en la sesión que lanza la dirección (`--settings` no se guarda en su configuración).
+AJUSTES_AGY_LECTURA = json.dumps(
+    {"permissions": {"allow": ["mcp(starseed-director/canal_leer)", "mcp(starseed-director/leer_canal)"]}})
+
+
 def orden_agy(prompt: str, modelo=None, segundos=None, con_permisos=True,
               canal=None, conversacion=None) -> list:
     """La orden de `agy` con la sesión de Google de Alex (100 % headless sin GUI).
@@ -902,6 +908,8 @@ def orden_agy(prompt: str, modelo=None, segundos=None, con_permisos=True,
         modelo or MODELO_AGY,
         "--mode",
         "plan",
+        "--settings",
+        AJUSTES_AGY_LECTURA,
         "--disable-slash-commands",
         "--print-timeout",
         "%ds" % segundos,

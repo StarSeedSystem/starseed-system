@@ -123,6 +123,26 @@ PALABRAS_ACCION = {
 }
 
 
+def _conversar(msg: dict) -> str:
+    """RES0101C: una pregunta o una charla recibe una respuesta de verdad; la ayuda fija queda para cuando nadie puede.
+
+    A los modelos solo les llega el hilo y el estado de los casos, sin correos ni teléfonos.
+    """
+    import director_presidente as presidente
+    import respuestas_canales as respuestas
+    limpio = {**msg, "texto": CES.sin_datos(str(msg.get("texto") or ""))}
+    hilo = [{**r, "texto": CES.sin_datos(str(r.get("texto") or ""))} for r in CEN._leer_jsonl(HiloContactos)[-12:]]
+    prompt = respuestas.prompt_canal("contactos", limpio, hilo) + (
+        "\n\nEstado de los casos:\n" + CES.sin_datos(_resumen_casos()) + "\n\nEn este canal un caso se abre mandando el "
+        "enlace de la persona o el proyecto. Tú no abres casos, no apruebas borradores ni envías nada: si pide eso, di "
+        "cómo se hace (el enlace, o los botones del borrador) y no digas que ya está hecho.")
+    texto, modelo = respuestas.preguntar(
+        prompt, nombrado=presidente.agente_nombrado(limpio["texto"]), canal="contactos")
+    if not texto:
+        print(f"[contactos] nadie pudo contestar: {modelo}", file=sys.stderr)
+    return texto or AYUDA
+
+
 def _resumen_casos() -> str:
     casos = estado_director()["casos"]
     if not casos:
@@ -148,7 +168,7 @@ def _encargar(caso: dict, ahora: datetime) -> tuple[str | None, list[dict]]:
     return accion, tareas
 
 
-def _atender_mensaje(msg: dict, ahora: datetime, seco: bool, raiz: str | None) -> dict[str, Any]:
+def _atender_mensaje(msg: dict, ahora: datetime, seco: bool, raiz: str | None, conversar=None) -> dict[str, Any]:
     texto = str(msg.get("texto") or "")
     ident = msg.get("id", "")
     orden = CO.interpretar(texto)
@@ -177,8 +197,9 @@ def _atender_mensaje(msg: dict, ahora: datetime, seco: bool, raiz: str | None) -
         return {"mensaje": ident, "accion": "lista", "caso": None}
     # Una charla suelta no abre un caso: hace falta un enlace o una petición de contacto.
     if not DCL.RE_URL.search(texto) and not CEN.es_peticion_de_contactos(texto):
-        if not seco:
-            CC.publicar(AYUDA, raiz=raiz)
+        # Lo escrito dentro de Hermes o de Antigravity ya lo contesta ese mismo agente.
+        if not seco and msg.get("canal") not in ("hermes", "antigravity"):
+            CC.publicar((conversar or _conversar)(msg), raiz=raiz)
         return {"mensaje": ident, "accion": "sin_vinculo", "caso": None}
     if seco:
         return {"mensaje": ident, "accion": "caso", "caso": DCL.identificar_vinculo(texto)}
