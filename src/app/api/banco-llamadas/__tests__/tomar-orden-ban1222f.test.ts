@@ -39,14 +39,21 @@ describe("POST tomar-orden (BAN1222F)", () => {
 });
 
 describe("tomarOrden en la app (BAN1222F)", () => {
+    it("PSP0101A: una ventana del navegador no toma la orden ni la pide", async () => {
+        let pedidas = 0;
+        const f = (async () => { pedidas++; return new Response(JSON.stringify({ ok: true })); }) as unknown as typeof fetch;
+        expect(await tomarOrden("a", f, "top", false)).toBe(false);
+        expect(await tomarOrden("a", f)).toBe(false);
+        expect(pedidas).toBe(0);
+    });
     const resp = (status: number, cuerpo: unknown) => (async () => new Response(JSON.stringify(cuerpo), { status })) as unknown as typeof fetch;
     it("ejecuta solo si el servidor dice ok; ya-tomada o error de red, no", async () => {
-        expect(await tomarOrden("a", resp(200, { ok: true }), "top")).toBe(true);
-        expect(await tomarOrden("a", resp(200, { ok: false, motivo: "ya-tomada" }), "top")).toBe(false);
-        expect(await tomarOrden("a", (async () => { throw new Error("red"); }) as unknown as typeof fetch, "top")).toBe(false);
+        expect(await tomarOrden("a", resp(200, { ok: true }), "top", true)).toBe(true);
+        expect(await tomarOrden("a", resp(200, { ok: false, motivo: "ya-tomada" }), "top", true)).toBe(false);
+        expect(await tomarOrden("a", (async () => { throw new Error("red"); }) as unknown as typeof fetch, "top", true)).toBe(false);
     });
     it("un servidor viejo sin la toma (400) deja seguir como antes", async () => {
-        expect(await tomarOrden("a", resp(400, { ok: false }), "top")).toBe(true);
+        expect(await tomarOrden("a", resp(400, { ok: false }), "top", true)).toBe(true);
     });
     it("marcoDeLaPagina distingue la ventana de arriba de una copia en un marco", () => {
         const w = {} as { top?: unknown; self?: unknown };
