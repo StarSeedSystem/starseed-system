@@ -6,7 +6,10 @@ import { activarInternetGratuito, estadoPuerta, iniciarPuertaMalla, lineaInterne
 import { leerConexionSistema, wifiGratuito, type PostLocal } from "../puente-local";
 import type { TransportePuerta } from "../tunel";
 
-const vecinas = (n: number) => vi.waitFor(() => expect(estadoPuerta().gratuitoVivo?.vecinos).toBe(n), 3000);
+// Con la Mac cargada (150 de carga), abrir la puerta por primera vez pasa de 3 s: se espera lo que haga falta, no un plazo justo.
+const ESPERA = 40_000;
+vi.setConfig({ testTimeout: 120_000 });
+const vecinas = (n: number) => vi.waitFor(() => expect(estadoPuerta().gratuitoVivo?.vecinos).toBe(n), ESPERA);
 
 /** El enlace con otras cuentas, de mentira: se le puede hacer llegar y perder a una vecina. */
 function publicoDeMentira() {
@@ -75,7 +78,7 @@ describe("la puerta con neuronas de otras cuentas", () => {
     await vecinas(1);
     expect(p.necesidad()?.hayPuertas()).toBe(true);
     window.dispatchEvent(new Event("online")); // vuelta inmediata, sin esperar al reloj
-    await vi.waitFor(() => expect(estadoPuerta().puertas).toHaveLength(1), 3000);
+    await vi.waitFor(() => expect(estadoPuerta().puertas).toHaveLength(1), ESPERA);
     expect(estadoPuerta().puertas.map((x) => x.nombre)).toEqual(["Neurona StarSeed cercana"]);
 
     p.seVa();
@@ -107,12 +110,12 @@ describe("INT1222-AC · cuándo se da por perdido el internet propio", () => {
     let hay = true;
     let sondas = 0;
     parar = iniciarPuertaMalla({ transporte: solo, yo: "mi-neurona", esNativo: false, sonda: async () => (sondas++, { conInternet: hay, latenciaMs: null, duda: !hay && duda }), publico: async () => null });
-    await vi.waitFor(() => expect(estadoPuerta().conInternet && sondas === 1).toBe(true), 3000);
+    await vi.waitFor(() => expect(estadoPuerta().conInternet && sondas === 1).toBe(true), ESPERA);
     hay = false;
     const visto: boolean[] = [];
     for (let n = 2; n <= 4; n++) {
       window.dispatchEvent(new Event("online")); // vuelta inmediata, sin esperar al reloj
-      await vi.waitFor(() => expect(sondas).toBe(n), 3000);
+      await vi.waitFor(() => expect(sondas).toBe(n), ESPERA);
       await new Promise((r) => setTimeout(r, 60));
       visto.push(estadoPuerta().conInternet);
     }
