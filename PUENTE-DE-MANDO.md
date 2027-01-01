@@ -1,6 +1,6 @@
 # Genesis · contexto compartido de los cuatro entornos
 
-> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-26 07:46:19 desde Genesis vivo.
+> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-26 07:55:17 desde Genesis vivo.
 > **No lo edites a mano: se regenera.** Lo permanente va en `metagenesis.md` y en `AGENTS.md`.
 
 Este archivo es el primer mensaje del chat principal en **Claude (Cowork)**, **Codex**,
@@ -16,57 +16,9 @@ mismo canal, así que ninguno necesita que otro le resuma nada.
 | Agentes escribiendo | **8** |
 | En esta ola | integradas 0 · en curso 8 · esperando aprobación 0 · pendientes 49 |
 | Últimas 5 olas | en curso 8 · pendientes 49 · integradas 3 |
-| HEAD | `fa45f481a0 chore(memoria): aprendizaje de la ola 311-puente-verificable` |
-| Sin publicar | 2 commits |
+| HEAD | `85719fc055 chore(memoria): aprendizaje de la ola 311-puente-verificable` |
+| Sin publicar | 4 commits |
 | Árbol | limpio |
-
-## Quién escribe ahora (latido de `cola-suenos-2026-12-26.json`, hace 3s)
-
-| tarea | fase | modelo | lleva | quieto | bytes |
-|---|---|---|---|---|---|
-| `SA122645` | analizando | groq/openai/gpt-oss-20b | 182 min | 4 s | 7424 |
-| `SA122653` | analizando | groq/openai/gpt-oss-120b | 126 min | 4 s | 4404 |
-| `SA122644` | analizando | groq/openai/gpt-oss-20b | 182 min | 5 s | 6474 |
-| `SA122646` | analizando | groq/openai/gpt-oss-20b | 182 min | 7 s | 5671 |
-| `SA122643` | analizando | groq/openai/gpt-oss-120b | 195 min | 7 s | 8908 |
-| `SA122652` | analizando | nim/minimaxai/minimax-m3.1-flash | 126 min | 42 s | 4550 |
-| `SA122649` | analizando | nim/minimaxai/minimax-m3.1-flash | 170 min | 42 s | 6785 |
-| `SA122647` | analizando | nim/minimaxai/minimax-m3.1-flash | 182 min | 42 s | 7544 |
-| `SA122633` | hecho | groq/qwen/qwen3.8-27b | 147 min | 8802 s | 2622 |
-| `SA122637` | hecho | groq/qwen/qwen3.8-27b | 158 min | 9493 s | 3860 |
-| `SA122638` | hecho | groq/qwen/qwen3.8-27b | 180 min | 10813 s | 1937 |
-| `SA122642` | hecho | groq/qwen/qwen3.8-27b | 184 min | 11025 s | 546 |
-| `SA122636` | hecho | groq/openai/gpt-oss-120b | 184 min | 11053 s | 2519 |
-| `SA122639` | hecho | freellmapi/auto | 185 min | 11091 s | 1987 |
-| `SA122641` | hecho | freellmapi/auto | 189 min | 11340 s | 1402 |
-| `SA122635` | hecho | explabs/gpt-6-luna | 198 min | 11855 s | 1676 |
-| `SA122632` | hecho | explabs/gpt-6-luna | 210 min | 12573 s | 2001 |
-| `SA122631` | hecho | explabs/gpt-6-luna | 213 min | 12796 s | 1091 |
-| `SA122629` | hecho | explabs/gpt-6-luna | 217 min | 13034 s | 3312 |
-| `SA122634` | hecho | freellmapi/auto | 228 min | 13686 s | 1025 |
-| `SA122626` | hecho | freellmapi/auto | 236 min | 14140 s | 1383 |
-| `SA122623` | hecho | freellmapi/auto | 236 min | 14156 s | 1121 |
-| `SA122627` | hecho | explabs/gpt-6-luna | 236 min | 14172 s | 1141 |
-| `SA122628` | hecho | xkiro/qwen/qwen3-coder-plus:free | 237 min | 14225 s | 1043 |
-| `SA122625` | hecho | freellmapi/auto | 237 min | 14241 s | 1038 |
-| `SA122624` | hecho | xkiro/qwen/qwen3-coder-plus:free | 240 min | 14415 s | 1713 |
-| `SA122622` | hecho | freellmapi/auto | 241 min | 14439 s | 1850 |
-| `SA122618` | hecho | explabs/gpt-6-luna | 259 min | 15517 s | 759 |
-| `SA122610` | hecho | freellmapi/auto | 263 min | 15804 s | 4679 |
-| `SA122615` | hecho | freellmapi/auto | 267 min | 16046 s | 3045 |
-| `SA12265` | hecho | freellmapi/auto | 279 min | 16735 s | 3317 |
-| `SA122617` | hecho | freellmapi/auto | 283 min | 16966 s | 993 |
-| `SA122616` | hecho | xkiro/qwen/qwen3-coder-plus:free | 283 min | 16999 s | 1889 |
-| `SA12269` | hecho | tokenrouter/deepseek/deepseek-v4.1 | 292 min | 17531 s | 2791 |
-| `SA122611` | hecho | tokenrouter/deepseek/deepseek-v4.1 | 292 min | 17543 s | 1984 |
-| `SA12268` | hecho | tokenrouter/deepseek/deepseek-v4.1 | 293 min | 17552 s | 1360 |
-| `SA12267` | hecho | freellmapi/auto | 298 min | 17878 s | 1549 |
-| `SA12261` | hecho | tokenrouter/deepseek/deepseek-v4.1 | 308 min | 18507 s | 6000 |
-| `SA12264` | hecho | tokenrouter/deepseek/deepseek-v4.1 | 309 min | 18523 s | 2227 |
-| `SA12266` | hecho | tokenrouter/deepseek/deepseek-v4.1 | 309 min | 18549 s | 2495 |
-
-**Estar quieta no es estar colgada:** un escritor gratuito puede pensar 5-15 min sin escribir un byte.
-El orquestador ya corta él solo la que se cuelga y pasa al siguiente escritor: no la sueltes a mano.
 
 ## Cómo dirige cada IDE (idéntico en los cuatro)
 
