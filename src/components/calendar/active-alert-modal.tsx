@@ -44,7 +44,7 @@ export function ActiveAlertModal() {
 
   return (
     <Dialog open onOpenChange={(o) => !o && dismiss()}>
-      <DialogContent className="max-w-md liquid-glass-panel border-red-500/30 animate-in zoom-in-95 fade-in-50 duration-300">
+      <DialogContent data-aviso-urgente className="max-w-md liquid-glass-panel border-red-500/30 animate-in zoom-in-95 fade-in-50 duration-300">
         <DialogHeader className="space-y-3">
           <div className="flex items-center justify-center">
             <div className="relative">

@@ -18,6 +18,7 @@
  *   · Astraura            → ventana de sistemas de Astraura de esta neurona + el valor efectivo de cada uno.
  *   · Atmósfera del fondo → atajo a la sección «Atmósfera» (smart-home-tab.tsx).
  *   · Ajustes completos   → /cuenta.
+ *   · Bloqueo automático  → tiempos de pantalla de esta neurona y salvapantallas (lib/salvapantallas).
  * No hay "sonido/SFX de UI" real en el proyecto: no se pinta un interruptor falso.
  */
 
@@ -42,10 +43,12 @@ import { openAstrauraConfig } from "@/lib/astraura/config-ui";
 import type { ResolvedPersonaSystems } from "@/lib/astraura/neuron-persona-systems";
 import { thisDeviceId } from "@/lib/neurons/neurons";
 import { pedirSeccion } from "../control-center-events";
+import { usePanelCortina } from "../panel-cortina";
 import { SeccionLogic } from "../logic/seccion-logic";
 import { PildoraEstado } from "../logic/pildora-estado";
 import { Segmentado } from "../logic/segmentado";
 import { FilaAcceso } from "../logic/fila-acceso";
+import { ControlRapidoPantalla } from "@/components/salvapantallas/control-rapido";
 import { TarjetaXR } from "../logic/tarjeta-xr";
 import { DeslizadorLogic } from "../logic/deslizador-logic";
 import { useIrCerrando } from "../logic/use-ir-cerrando";
@@ -104,6 +107,7 @@ function puntoTiempoReal(state: RealtimeSyncStatus["state"] | undefined): string
 
 export function QuickSettingsTab() {
     const ir = useIrCerrando();
+    const panel = usePanelCortina();
     const { setTheme, theme } = useTheme();
     const { config, updateSection, updateLocalDisplay } = useAppearance();
     const { controlador, estado: grabadora } = useGrabadora();
@@ -335,6 +339,7 @@ export function QuickSettingsTab() {
                         <DeslizadorLogic icono={Layers} etiqueta="Transparencia del cristal" valor={opacityPct} onCambio={setOpacityPct} testId="deslizador-transparencia" />
                         <DeslizadorLogic icono={SunDim} etiqueta="Brillo del fondo" valor={brightnessPct} onCambio={setBrightnessPct} testId="deslizador-brillo" />
                     </div>
+                    <ControlRapidoPantalla onAjustes={() => ir("/cuenta?section=salvapantallas")} onVer={() => panel?.cerrar()} />
                     <p className="px-1 text-[11px] leading-snug text-amber-100/55">Solo aplica en esta neurona.</p>
                 </div>
             </SeccionLogic>

@@ -117,6 +117,7 @@ export function TimbreLlamada({ timbre, miUid }: { timbre: TimbreEntrante; miUid
     return (
         <motion.section
             layout
+            data-aviso-urgente
             role="alertdialog"
             aria-live="assertive"
             aria-label={`${titulo} de ${timbre.llamante.nombre}`}

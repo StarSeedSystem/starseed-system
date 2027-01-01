@@ -989,6 +989,7 @@ export function DesktopCanvas({ spaceId = null, entidadSimbolo = null }: {
                         exit={{ opacity: 0 }}
                         transition={{ duration: reduced ? 0 : 0.5 }}
                         aria-hidden
+                        data-fondo-os
                         className="absolute inset-0 z-0"
                     >
                         {wallpaperIsImage ? (
@@ -997,7 +998,7 @@ export function DesktopCanvas({ spaceId = null, entidadSimbolo = null }: {
                         ) : (
                             <div className="h-full w-full" style={{ background: wallpaper!.value }} />
                         )}
-                        <span className="absolute inset-0 bg-black/25" />
+                        <span data-telon="velo" className="absolute inset-0 bg-black/25" />
                     </motion.div>
                 )}
             </AnimatePresence>

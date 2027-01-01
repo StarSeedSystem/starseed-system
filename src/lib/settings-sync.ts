@@ -91,6 +91,7 @@ export const SYNCED_KEYS = [
     //    savedAt); con los dos canales escribiendo la misma clave, cada uno devolvía el eco del
 //    otro y un escritorio viejo pisaba al que se estaba moviendo: Alex, «se traba y a veces
 //    se reinicia constantemente aunque intente modificar algo».
+    "starseed.salvapantallas.v1",        // (SAL1224) salvapantallas de la cuenta y tiempos de pantalla por neurona — lib/salvapantallas/config.ts
     "starseed.cursorfx.v1",              // cursor personalizado + animaciones de clic — cursor-fx.tsx
     "starseed.cursor.ajustes.v1",        // (CUR1221B) ajustes del cursor por cuenta y por neurona — lib/desktop/cursor-ajustes.ts
     "starseed.cursores.propios.v1",      // (CUR1221C) cursores propios (archivos, Biblioteca, Astraura) — lib/desktop/cursores/propios.ts

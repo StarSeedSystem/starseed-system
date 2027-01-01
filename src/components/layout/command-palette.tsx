@@ -64,6 +64,7 @@ import {
   CornerDownLeft,
   Cpu,
   Mic,
+  MonitorPlay,
   MonitorSmartphone,
   Radio,
   Search,
@@ -74,6 +75,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { verSalvapantallas } from "@/lib/salvapantallas/almacen";
 import { useModalA11y } from "@/hooks/use-modal-a11y";
 import {
   DOCK_PRESETS,
@@ -385,6 +387,15 @@ export function CommandPalette() {
         icon: Binary,
         color: "cyan",
         activate: () => router.push("/agent?tab=astraura-158"),
+      },
+      {
+        id: "action:salvapantallas",
+        kind: "action",
+        label: "Mostrar el salvapantallas",
+        hint: "Descansa la pantalla ahora, con tu fondo limpio y el reloj",
+        icon: MonitorPlay,
+        color: "cyan",
+        activate: () => verSalvapantallas(),
       },
       {
         id: "action:aurora-setup",

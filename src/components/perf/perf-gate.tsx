@@ -88,7 +88,8 @@ export function PerfHeavyOnly({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
-const TELON =
+/** El telón de StarSeed; también lo usa el salvapantallas debajo del fondo. */
+export const TELON =
   "radial-gradient(120% 90% at 15% 10%, color-mix(in srgb, var(--primary, #7C3AED) 22%, transparent), transparent 55%)," +
   "radial-gradient(120% 100% at 85% 20%, color-mix(in srgb, #06B6D4 18%, transparent), transparent 55%)," +
   "radial-gradient(140% 120% at 50% 100%, color-mix(in srgb, #DC143C 12%, transparent), transparent 60%)," +
