@@ -52,7 +52,6 @@ import {
     sesionColgada,
     type LlamadaActiva,
     type TimbreEntrante,
-    sesionColgada,
 } from "@/lib/llamadas/store";
 import { MAX_PARTICIPANTES, type AdjuntoLlamadaRegistro } from "@/lib/llamadas/tipos";
 // (LLA1110D) Llamar desde una neurona sin internet: id local, identidad conocida y registro del servidor más tarde.
