@@ -31,6 +31,7 @@ import contactos_especialista as CES  # noqa: E402
 import contactos_ordenes as CO  # noqa: E402
 import contactos_recogida as CR  # noqa: E402
 import alcance_objetivos as AO  # noqa: E402
+from director_chat import en_pruebas  # noqa: E402
 import director_contactos_logica as DCL  # noqa: E402
 from alcance_objetivos import ruta_almacen  # noqa: E402
 
@@ -123,7 +124,7 @@ PALABRAS_ACCION = {
 }
 
 
-def _conversar(msg: dict) -> str:
+def _conversar(msg: dict, preguntar=None) -> str:
     """RES0101C: una pregunta o una charla recibe una respuesta de verdad; la ayuda fija queda para cuando nadie puede.
 
     A los modelos solo les llega el hilo y el estado de los casos, sin correos ni teléfonos.
@@ -136,7 +137,9 @@ def _conversar(msg: dict) -> str:
         "\n\nEstado de los casos:\n" + CES.sin_datos(_resumen_casos()) + "\n\nEn este canal un caso se abre mandando el "
         "enlace de la persona o el proyecto. Tú no abres casos, no apruebas borradores ni envías nada: si pide eso, di "
         "cómo se hace (el enlace, o los botones del borrador) y no digas que ya está hecho.")
-    texto, modelo = respuestas.preguntar(
+    if en_pruebas() and preguntar is None:
+        return AYUDA  # las pruebas nunca llaman a un modelo de verdad
+    texto, modelo = (preguntar or respuestas.preguntar)(
         prompt, nombrado=presidente.agente_nombrado(limpio["texto"]), canal="contactos")
     if not texto:
         print(f"[contactos] nadie pudo contestar: {modelo}", file=sys.stderr)
