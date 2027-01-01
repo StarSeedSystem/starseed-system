@@ -4777,3 +4777,9 @@ Reddit y Hacker News en vivo. Contrato: `architecture/herramientas-video-1224.md
 Bluetooth, bien (118 y 188 ms). Archivo: el destino pedía «Aceptar»; ahora el archivo de prueba de una neurona propia se acepta solo. Descarga en la
 Mac: 8,5 MB por UNA neurona con la huella igual, sin segunda puerta que quitar. Llamadas y VPN: sin resultado válido; la Mac iba con carga 180-200 y
 los dos Android se recargaron en plena ronda. Hay que repetirlas.
+
+**PSP0101C (mismo día, con los dos Android en la .95 y la Mac en la .94).** Bien: permisos, mensaje Maggaboard→Maggaphone, llamada
+Mac→Maggaboard con sonido e imagen en los dos lados, llamada Maggaphone→Maggaboard por Bluetooth con sonido y sin imagen, y VPN de la Maggaphone
+encendida, medida y apagada de nuevo. Mal: la llamada Maggaboard→Mac se contestó 70 s tarde y dejó la cámara de la Mac encendida en una llamada vacía (corregido:
+medios de prueba con la ventana oculta y no entrar si ya colgaron). La descarga por dos neuronas se corta: la Maggaphone solo enlaza por Bluetooth
+(18-300 kb/s) porque no está en la red de la casa.

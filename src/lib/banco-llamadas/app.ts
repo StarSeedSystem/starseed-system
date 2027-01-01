@@ -252,7 +252,7 @@ function sesionCon(neurona: string): SesionHacia {
 const esPropia = async (neurona: string): Promise<boolean> => (await import("./prueba-remota-real")).soyEstaNeurona(neurona);
 
 async function contestarEn(neurona: string): Promise<{ ok: boolean; motivo?: string }> {
-    const r = await conTope(sesionCon(neurona).orden("contestar", { camara: true }), 10_000, null);
+    const r = await conTope(sesionCon(neurona).orden("contestar", { camara: true, banco: { esc: "malla", serie: "dentro", n: 1 } }), 10_000, null); // PSP0101C: la marca dice que es una prueba
     return r ? { ok: r.ok, motivo: r.motivo } : { ok: false, motivo: "orden-sin-respuesta" };
 }
 
