@@ -125,12 +125,18 @@ class TestContactos(unittest.TestCase):
             self.assertEqual(self._atender(texto="¿cómo ves lo de ayer?", canal=canal), [])
 
     def test_a_los_modelos_no_les_llegan_correos(self):
-        with mock.patch.object(R, "preguntar", return_value=(None, "nadie")) as q, \
-                mock.patch.object(DC, "_resumen_casos", return_value="• Ana ana@ejemplo.org"), \
+        q = mock.Mock(return_value=(None, "nadie"))
+        with mock.patch.object(DC, "_resumen_casos", return_value="• Ana ana@ejemplo.org"), \
                 mock.patch.object(DC.CEN, "_leer_jsonl", return_value=[{"id": "x", "rol": "alex", "texto": "es b@ejemplo.org"}]):
-            self.assertEqual(DC._conversar({"id": "m1", "texto": "Hermes, ¿escribo a c@ejemplo.org?"}), DC.AYUDA)
+            self.assertEqual(DC._conversar({"id": "m1", "texto": "Hermes, ¿escribo a c@ejemplo.org?"}, q), DC.AYUDA)
         self.assertNotIn("@ejemplo.org", q.call_args[0][0])
         self.assertEqual(q.call_args[1]["nombrado"], "hermes")
+
+    def test_una_prueba_nunca_llama_a_un_modelo(self):
+        with mock.patch.object(R, "preguntar") as q, mock.patch.object(DC.CEN, "_leer_jsonl", return_value=[]), \
+                mock.patch.object(DC, "_resumen_casos", return_value=""):
+            self.assertEqual(DC._conversar({"id": "m1", "texto": "hola"}), DC.AYUDA)
+        q.assert_not_called()
 
 
 if __name__ == "__main__":
