@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, readFile, readdir, rm, stat, truncate, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, readdir, rm, stat, truncate, utimes, writeFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
@@ -41,6 +41,14 @@ describe("cifrar una capa en disco", () => {
     const r = await cifrarCapa(en("capa"), en("cifrada"), FRASE);
     expect(r).toMatchObject({ hechos: 1, iguales: 2, codigo: null, sobran: ["vacio.cifrado"] });
     await expect(cifrarCapa(en("capa"), en("cifrada"), "otra frase bien larga")).rejects.toThrow(/contraseña/);
+  });
+
+  it("un archivo guardado justo antes de cambiar de segundo tampoco se cifra otra vez", async () => {
+    for (const f of ["a.txt", "vacio", "sub/grande.bin", "sub/justo.bin"]) await utimes(en("capa", f), 1_800_000_000.9997, 1_800_000_000.9997);
+    await cifrarCapa(en("capa"), en("cifrada"), FRASE, RAPIDO);
+    expect(await cifrarCapa(en("capa"), en("cifrada"), FRASE)).toMatchObject({ hechos: 0, iguales: 4 });
+    await abrirCapa(en("cifrada"), en("abierta"), FRASE);
+    expect(Math.trunc((await stat(en("abierta", "a.txt"))).mtimeMs / 1000)).toBe(1_800_000_000);
   });
 
   it("nota archivos cortados y se niega a mezclar carpetas", async () => {
