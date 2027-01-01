@@ -1,6 +1,6 @@
 # Genesis · contexto compartido de los cuatro entornos
 
-> Generado por `scripts/puente/sincronizar-ides.py` el 2027-01-01 14:08:11 desde Genesis vivo.
+> Generado por `scripts/puente/sincronizar-ides.py` el 2027-01-01 14:13:30 desde Genesis vivo.
 > **No lo edites a mano: se regenera.** Lo permanente va en `metagenesis.md` y en `AGENTS.md`.
 
 Este archivo es el primer mensaje del chat principal en **Claude (Cowork)**, **Codex**,
@@ -16,44 +16,15 @@ mismo canal, así que ninguno necesita que otro le resuma nada.
 | Agentes escribiendo | **0** |
 | En esta ola | integradas 1 · en curso 0 · esperando aprobación 0 · pendientes 0 |
 | Últimas 4 olas | en curso 0 · pendientes 0 · integradas 3 |
-| HEAD | `bee2837ab6 chore(memoria): aprendizaje de la ola auto-0101-132441` |
-| Sin publicar | 26 commits |
+| HEAD | `ef73c02b85 chore(memoria): aprendizaje de la ola auto-0101-140857` |
+| Sin publicar | 28 commits |
 | Árbol | limpio |
 
-## Quién escribe ahora (latido de `cola-auto-0101-132441.json`, hace 15s)
+## Quién escribe ahora (latido de `cola-auto-0101-140857.json`, hace 10s)
 
 | tarea | fase | modelo | lleva | quieto | bytes |
 |---|---|---|---|---|---|
-| `ENT-agentes-referencias-diseno-agentes-re-5a2d82-v1` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 3 min | 156 s | 672 |
-| `ENT-agentes-referencias-diseno-agentes-re-fa3b95-v1` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 3 min | 164 s | 673 |
-| `ENT-agentes-referencias-diseno-agentes-re-f86519-v1` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 3 min | 172 s | 672 |
-| `ENT-agentes-referencias-diseno-agentes-re-f85d28-v1` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 3 min | 174 s | 673 |
-| `ENT-agentes-referencias-diseno-agentes-re-ec517d-v1` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 3 min | 204 s | 673 |
-| `ENT-agentes-referencias-diseno-agentes-re-1441c1-v1` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 4 min | 256 s | 672 |
-| `ENT-agentes-referencias-diseno-agentes-re-843af4-v1` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 5 min | 311 s | 1324 |
-| `ENT-agentes-referencias-diseno-agentes-re-277ed8-v1` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 7 min | 426 s | 795 |
-| `ENT-agentes-referencias-diseno-agentes-re-51f63b-v1` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 8 min | 458 s | 795 |
-| `ENT-agentes-referencias-diseno-agentes-re-d36532-v1` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 8 min | 473 s | 794 |
-| `ENT-agentes-referencias-diseno-agentes-re-12aad6-v1` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 8 min | 499 s | 795 |
-| `ENT-agentes-referencias-diseno-agentes-re-9d46bb-v1` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 8 min | 510 s | 794 |
-| `IMG-diaria-watchdog-multi-proveedor-para-dre` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 11 min | 689 s | 1977 |
-| `IMG-diaria-canal-params-de-la-orbe-para-tele` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 12 min | 699 s | 1985 |
-| `ENT-agentes-referencias-diseno-agentes-re-ac2010-v1` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 17 min | 1007 s | 2239 |
-| `ENT-agentes-referencias-diseno-agentes-re-d9c964-v1` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 20 min | 1201 s | 1603 |
-| `ENT-agentes-referencias-diseno-agentes-re-c30f36-v1` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 23 min | 1375 s | 889 |
-| `ENT-agentes-referencias-diseno-agentes-re-d5bde1-v1-r2` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 23 min | 1378 s | 891 |
-| `ENT-agentes-referencias-diseno-agentes-re-9fa96b-v1` | hecho | openrouter/nvidia/nemotron-3-ultra | 28 min | 1673 s | 1649 |
-| `ENT-agentes-referencias-diseno-agentes-re-a24d50-v1` | hecho | openrouter/nvidia/nemotron-3-ultra | 28 min | 1677 s | 1011 |
-| `ENT-agentes-referencias-diseno-agentes-re-62a39c-v1` | hecho | openrouter/nvidia/nemotron-3-ultra | 28 min | 1693 s | 1012 |
-| `ENT-agentes-referencias-diseno-agentes-re-86202f-v1` | hecho | openrouter/nvidia/nemotron-3-ultra | 29 min | 1715 s | 1013 |
-| `ENT-agentes-reimaginada-agentes-referenci-143383-v2` | hecho | openrouter/nvidia/nemotron-3-ultra | 29 min | 1728 s | 1957 |
-| `ENT-agentes-referencias-diseno-agentes-re-d8d5b4-v1` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 29 min | 1734 s | 794 |
-| `ENT-agentes-referencias-diseno-agentes-re-83cf59-v1` | hecho | groq/openai/gpt-oss-120b | 33 min | 1970 s | 665 |
-| `ENT-agentes-referencias-diseno-agentes-re-cfd721-v1` | hecho | groq/openai/gpt-oss-120b | 34 min | 2041 s | 664 |
-| `ENT-agentes-referencias-diseno-agentes-re-708e96-v1` | hecho | groq/openai/gpt-oss-120b | 34 min | 2047 s | 987 |
-| `ENT-agentes-referencias-diseno-agentes-re-9ff5f6-v1` | hecho | openrouter/z-ai/glm-5.3:free | 34 min | 2059 s | 669 |
-| `ENT-agentes-referencias-diseno-agentes-re-bc010d-v1` | hecho | openrouter/z-ai/glm-5.3:free | 34 min | 2061 s | 668 |
-| `CDA1217F` | hecho | claude/opus | 36 min | 2158 s | 1409619 |
+| `DR0101-3` | hecho | claude/sonnet | 2 min | 147 s | 1450 |
 
 **Estar quieta no es estar colgada:** un escritor gratuito puede pensar 5-15 min sin escribir un byte.
 El orquestador ya corta él solo la que se cuelga y pasa al siguiente escritor: no la sueltes a mano.
