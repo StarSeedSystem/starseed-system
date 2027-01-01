@@ -20,6 +20,8 @@
 
 export const MOTIVO_BOTON_COLGAR = "Has salido de la llamada.";
 export const VENTANA_ESPERA_MS = 8_000;
+/** PSP0101C · mientras la orden sigue en marcha: abrir la cámara puede tardar más de un minuto (70 s medidos el 01-01). */
+export const VENTANA_EN_CURSO_MS = 120_000;
 
 export type AccionGuion = "contestar" | "llamar" | "colgar";
 export type Intervencion = "contesto" | "llamo" | "colgo" | "rechazo";
@@ -39,18 +41,35 @@ export interface FotoLlamadas {
 }
 
 export class VigiaMano {
-    private esperadas: Array<{ a: AccionGuion; t: number }> = [];
+    private esperadas: Array<{ a: AccionGuion; hasta: number }> = [];
     private previa: FotoLlamadas | null = null;
     private rechazadas = new Set<string>(); // ORD1114T: un rechazo se cuenta una vez por llamada
 
     /** El guion va a hacer `a` ahora mismo. */
     esperar(a: AccionGuion, ahora: number): void {
-        this.esperadas = this.esperadas.filter((x) => ahora - x.t < VENTANA_ESPERA_MS);
-        this.esperadas.push({ a, t: ahora });
+        this.anotarEspera(a, ahora, VENTANA_ESPERA_MS);
+    }
+
+    /**
+     * PSP0101C · El guion empieza `a` y puede tardar (permisos, cámara lenta, ventana oculta). Devuelve `terminar`:
+     * desde ahí queda solo la ventana corta, para que lo que haga después una persona no se tome por el guion.
+     */
+    empezar(a: AccionGuion, ahora: number): (fin: number) => void {
+        const e = this.anotarEspera(a, ahora, VENTANA_EN_CURSO_MS);
+        return (fin) => {
+            e.hasta = Math.min(e.hasta, fin + VENTANA_ESPERA_MS);
+        };
+    }
+
+    private anotarEspera(a: AccionGuion, ahora: number, ms: number): { a: AccionGuion; hasta: number } {
+        this.esperadas = this.esperadas.filter((x) => ahora < x.hasta);
+        const e = { a, hasta: ahora + ms };
+        this.esperadas.push(e);
+        return e;
     }
 
     private consumir(acciones: AccionGuion[], ahora: number): boolean {
-        const i = this.esperadas.findIndex((x) => acciones.includes(x.a) && ahora - x.t < VENTANA_ESPERA_MS);
+        const i = this.esperadas.findIndex((x) => acciones.includes(x.a) && ahora < x.hasta);
         if (i < 0) return false;
         this.esperadas.splice(i, 1);
         return true;

@@ -17,6 +17,7 @@
  * ═══════════════════════════════════════════════════════════════════════════
  */
 
+import { describirError } from "@/lib/actualizaciones/errores";
 import { esVersionMasNueva } from "@/lib/version/os-release";
 
 /* ─────────────────────── Escritorio: evento de progreso ─────────────────────── */
@@ -76,6 +77,17 @@ export function porcentajeDescarga(estado: EstadoActualizacionNativa): number | 
   return Math.max(0, Math.min(100, pct));
 }
 
+/**
+ * (ACT0101A) El motivo que manda Rust lleva dentro el texto del updater, en inglés. Se traduce con el mismo
+ * diccionario que Ajustes; lo que no reconoce se deja como llegó.
+ */
+function textoError(mensaje: string | null | undefined): string {
+  const crudo = (mensaje ?? "").trim();
+  if (!crudo) return "No se pudo comprobar actualizaciones.";
+  const d = describirError(crudo);
+  return d.codigo === "otro" ? crudo : d.texto;
+}
+
 /** Texto en español para el toast, listo para pintar. "" = no mostrar nada. */
 export function textoEstadoActualizacion(estado: EstadoActualizacionNativa): string {
   const version = estado.version ? ` ${estado.version}` : "";
@@ -91,15 +103,20 @@ export function textoEstadoActualizacion(estado: EstadoActualizacionNativa): str
     case "lista":
       return `Lista: reinicia para aplicar la actualización${version}.`;
     case "error":
-      return estado.mensaje && estado.mensaje.trim() ? estado.mensaje : "No se pudo comprobar actualizaciones.";
+      return textoError(estado.mensaje);
     case "al-dia":
     default:
       return "";
   }
 }
 
-/** ¿Este estado merece un toast visible? ("al-dia" y "" son silenciosos). */
+/**
+ * ¿Este estado merece un toast visible? ("al-dia" y "" son silenciosos).
+ * (ACT0101A) «Sin paquete para este sistema» tampoco: la app instalada lo mira sola al abrirse y cada 6 h, la
+ * persona no ha pedido nada y no puede hacer nada. Si lo pide ella, se lo dice la ventana o «Esta neurona».
+ */
 export function debeMostrarToast(estado: EstadoActualizacionNativa): boolean {
+  if (estado.fase === "error") return describirError(estado.mensaje).codigo !== "sin-plataforma";
   return estado.fase !== "" && estado.fase !== "al-dia";
 }
 

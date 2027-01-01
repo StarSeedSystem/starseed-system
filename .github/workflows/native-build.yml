@@ -36,6 +36,7 @@
 # SERVIDOR LOCAL EN ANDROID (AND1107A): el mismo servidor DENTRO de la APK de StarSeed OS (nodejs-mobile), detrás
 # de un interruptor APAGADO por defecto (input `servidor_local_android` o variable del repo
 # STARSEED_SERVIDOR_LOCAL_ANDROID=1). Sin él, el job de Android es exactamente el de antes. Contrato §9.1.
+# (ACT0101B) En el canal de pruebas va siempre: la .94 se lanzó sin el interruptor y su APK salió sin servidor local.
 # CANAL DE PRUEBAS (ACT1108A, 2026-11-08): con el input `canal=pruebas`, StarSeed OS (escritorio y Android)
 # sale como <oficial + 1 parche>-prueba.<n.º de ejecución> en la prerelease FIJA `canal-pruebas` (nunca
 # «Latest»), con latest-prueba.json (updater, firmado) y latest-prueba-android.json (APK + sha256): las
@@ -87,7 +88,7 @@ on:
       # (AND1107A) Interruptor APAGADO por defecto: solo para probar en un aparato real. También se
       # enciende con la variable del repo STARSEED_SERVIDOR_LOCAL_ANDROID=1 (p. ej. en las etiquetas).
       servidor_local_android:
-        description: "(Pruebas · AND1107A) Meter el servidor local DENTRO de la APK de StarSeed OS (nodejs-mobile). Apagado = la APK de siempre"
+        description: "(AND1107A) Meter el servidor local DENTRO de la APK de StarSeed OS (nodejs-mobile). Apagado = la APK de siempre. En canal=pruebas va SIEMPRE (ACT0101B)"
         type: boolean
         required: false
         default: false
@@ -159,9 +160,14 @@ jobs:
             | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{process.stdout.write(String(JSON.parse(s).versionCode||""))}catch{}})' || true)
           echo "versionCode anterior: ${ANTERIOR:-ninguno}"
           # (MAN1130P) La versión de prueba se basa en la última PUBLICADA + 1, no en el número de ejecución de GitHub.
-          ULTIMA_PUBLICADA=$(gh release download canal-pruebas -R "$GITHUB_REPOSITORY" -p latest-prueba.json -O - 2>/dev/null \
-            | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{process.stdout.write(String(JSON.parse(s).version||""))}catch{}})' || true)
-          echo "última publicada: ${ULTIMA_PUBLICADA:-ninguna}"
+          # (ACT0101B) La mayor de los dos manifiestos: una prueba solo de Android no cambia el de escritorio.
+          ULTIMA_PUBLICADA=""
+          for M in latest-prueba.json latest-prueba-android.json; do
+            V=$(gh release download canal-pruebas -R "$GITHUB_REPOSITORY" -p "$M" -O - 2>/dev/null \
+              | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{process.stdout.write(String(JSON.parse(s).version||""))}catch{}})' || true)
+            ULTIMA_PUBLICADA="${ULTIMA_PUBLICADA:+$ULTIMA_PUBLICADA,}$V"
+          done
+          echo "últimas publicadas (escritorio, Android): ${ULTIMA_PUBLICADA:-ninguna}"
           node native/scripts/canal-pruebas.mjs plan --conf native/src-tauri/tauri.conf.json --ejecucion "$GITHUB_RUN_NUMBER" ${ANTERIOR:+--anterior "$ANTERIOR"} ${ULTIMA_PUBLICADA:+--ultima-publicada "$ULTIMA_PUBLICADA"} | tee -a "$GITHUB_OUTPUT"
       - name: Notas de esta prueba
         shell: bash
@@ -217,7 +223,7 @@ jobs:
   servidor-local-next:
     name: servidor local · next build (standalone)
     # (AND1107A) También cuando el interruptor de Android lo pide (su APK usa este mismo build).
-    if: github.event_name != 'workflow_dispatch' || contains(inputs.plataformas, 'escritorio') || inputs.servidor_local_android
+    if: github.event_name != 'workflow_dispatch' || contains(inputs.plataformas, 'escritorio') || inputs.servidor_local_android || inputs.canal == 'pruebas'
     runs-on: ubuntu-24.04
     continue-on-error: true
     timeout-minutes: 45
@@ -822,7 +828,7 @@ jobs:
         system: ${{ fromJSON(inputs.canal == 'pruebas' && '["os"]' || '["os","nexus","cafe"]') }}
     runs-on: ubuntu-22.04
     # (CI1111M) Tope del job (ver build-desktop). Con el servidor local de Android encendido espera hasta 60 min al build de Next.
-    timeout-minutes: ${{ (inputs.servidor_local_android == true || vars.STARSEED_SERVIDOR_LOCAL_ANDROID == '1') && 120 || 60 }}
+    timeout-minutes: ${{ (inputs.canal == 'pruebas' || inputs.servidor_local_android == true || vars.STARSEED_SERVIDOR_LOCAL_ANDROID == '1') && 120 || 60 }}
     # (AND1107A) `actions: read` solo para esperar el artefacto `servidor-local-next` cuando el
     # interruptor del servidor local está encendido; `contents: write` es el de siempre (Release).
     permissions:
@@ -950,7 +956,7 @@ jobs:
       # architecture/apps-autonomas-sin-internet.md §9.1.
       - name: Servidor local Android · interruptor
         id: sl_android
-        if: matrix.system == 'os' && (inputs.servidor_local_android == true || vars.STARSEED_SERVIDOR_LOCAL_ANDROID == '1')
+        if: matrix.system == 'os' && (inputs.canal == 'pruebas' || inputs.servidor_local_android == true || vars.STARSEED_SERVIDOR_LOCAL_ANDROID == '1')
         shell: bash
         run: echo "encendido=si" >> "$GITHUB_OUTPUT"
       - name: Servidor local Android · esperar el build de Next
@@ -1100,6 +1106,19 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: canal-pruebas-notas
+      # (ACT0101B) Las apps de pruebas ya abren su servidor local (otro origen que la web): una APK sin él las pasaría a la
+      # web publicada, sin internet no abriría y pediría la sesión otra vez. Así el manifiesto se queda en la anterior.
+      - name: Canal de pruebas · la APK lleva su servidor local
+        if: inputs.canal == 'pruebas'
+        shell: bash
+        run: |
+          APK="StarSeed-${{ matrix.system }}-${{ steps.ver.outputs.version }}.apk"
+          N=$(unzip -Z1 "$APK" | grep -c '^assets/servidor-local/' || true)
+          if [ "$N" -eq 0 ]; then
+            echo "::error::$APK no lleva el servidor local: no se publica y los aparatos siguen en la prueba anterior. Mira los pasos «Servidor local Android» de este job."
+            exit 1
+          fi
+          echo "- $APK lleva su servidor local ($N archivos)" >> "$GITHUB_STEP_SUMMARY"
       - name: Canal de pruebas · subir el APK y latest-prueba-android.json
         if: inputs.canal == 'pruebas'
         shell: bash

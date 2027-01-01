@@ -120,6 +120,17 @@ export function extraerNumeroPrueba(version) {
   return m ? Number(m[1]) : null;
 }
 
+/** PURA. (ACT0101B) De «escritorio,android» (una puede faltar), la de número de prueba mayor; null si no hay ninguna. */
+export function ultimaPublicada(lista) {
+  return (
+    String(lista ?? "")
+      .split(",")
+      .map((v) => v.trim())
+      .filter((v) => extraerNumeroPrueba(v) !== null)
+      .sort((a, b) => extraerNumeroPrueba(b) - extraerNumeroPrueba(a))[0] ?? null
+  );
+}
+
 /** PURA. Calcula la siguiente versión de prueba basada en la última PUBLICADA + 1.
  * Si no hay última publicada, usa la ejecución de GitHub como fallback (compatibilidad).
  * @param {string} versionOficial - Versión base oficial (ej. "0.5.0")
@@ -324,7 +335,10 @@ export function sobrantes(nombres, { escritorio, android, version }) {
     }
   }
   if (android?.apk) conservar.add(nombreDeUrl(android.apk));
-  return nombres.filter((n) => !conservar.has(n) && !(version && n.includes(version)));
+  // (ACT0101B) También todo lo de la versión que anuncia el escritorio: el .dmg no va en el manifiesto y una prueba solo de
+  // Android (la .95) lo borró. Los APK no cuentan: de esos solo queda el vigente.
+  const deEscritorio = (n) => Boolean(escritorio?.version) && !n.endsWith(".apk") && esDeVersion(n, escritorio.version);
+  return nombres.filter((n) => !conservar.has(n) && !deEscritorio(n) && !(version && n.includes(version)));
 }
 
 // ─────────────────────────────── CLI ───────────────────────────────
@@ -446,8 +460,7 @@ async function main() {
   const o = args(resto);
   if (orden === "plan") {
     const conf = leerJson(o.conf);
-    const ultimaPublicada = o["ultima-publicada"] || null;
-    const p = plan(conf.version, o.ejecucion, o.anterior === true ? undefined : o.anterior, ultimaPublicada);
+    const p = plan(conf.version, o.ejecucion, o.anterior === true ? undefined : o.anterior, ultimaPublicada(o["ultima-publicada"]));
     for (const [k, v] of Object.entries(p)) console.log(`${k}=${v}`);
     return;
   }
