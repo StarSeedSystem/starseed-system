@@ -298,6 +298,9 @@ Dos pruebas a la vez van en fila (`concurrency: native-canal-pruebas`).
     hay una oficial más nueva, ofrece esa. Protege también a las apps ya instaladas y a los manifiestos ya publicados;
   - la app (Rust) trata «no hay paquete para este sistema» y «el paquete es de otra versión» como «nada nuevo en ese
     canal», no como un fallo: ni baja el paquete viejo cada 6 h ni enseña el error en inglés.
+  - (ACT0101A · 01-01) Las apps anteriores a ese cambio de Rust siguen buscando solas al abrirse y cada 6 h, sin pasar por
+    la web: la Mac en la .92 seguía enseñando el error. Mientras no reciban su versión, la web no abre aviso por «sin
+    paquete para este sistema» si la persona no lo pidió, y traduce el resto de motivos (`actualizacion-nativa-logica.ts`).
 - Canal oficial: sin esas ventanas (cada etiqueta `v*` tiene su propio Release en borrador con su `latest.json`
   y sus archivos; nada se publica hasta que Alex lo publica). Sí comparte el job: los topes y el apt acotado le valen.
 
