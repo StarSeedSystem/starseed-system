@@ -4789,3 +4789,4 @@ Mac→Maggaboard con sonido e imagen en los dos lados, llamada Maggaphone→Magg
 encendida, medida y apagada de nuevo. Mal: la llamada Maggaboard→Mac se contestó 70 s tarde y dejó la cámara de la Mac encendida en una llamada vacía (corregido:
 medios de prueba con la ventana oculta y no entrar si ya colgaron). La descarga por dos neuronas se corta: la Maggaphone solo enlaza por Bluetooth
 (18-300 kb/s) porque no está en la red de la casa.
+- (1-01-2027, rama `claude/capa-lenta-0101`) CAP0101A. La app de la Mac descartó para siempre la versión que se acababa de publicar: la primera página tardó más de 10 s porque la máquina iba con carga 55. La misma capa, probada aparte, sirve bien (8,6 s en frío). Ahora una versión que solo tarda se aplaza y se vuelve a probar; solo se descarta la que contesta mal o se cae. Capa nativa de escritorio: llega con la próxima versión de las apps. Detalle: `architecture/apps-autonomas-sin-internet.md` §10.

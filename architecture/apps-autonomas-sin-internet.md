@@ -992,8 +992,13 @@ adjunta al release para revisarla.
    actualizado, no se usa. El Node es siempre el de la app.
 
 **Cómo se vuelve atrás.**
-- Capa a prueba que no da «listo» en **60 s**, o cuyo Node se cierra al arrancar → **mala** (no se vuelve a bajar),
-  se borra su carpeta y se relanza AL MOMENTO con la anterior (no cuenta como caída).
+- Capa a prueba cuyo Node se cierra al arrancar, o que contesta mal (la página no da 200, u otra versión) → **mala**
+  (no se vuelve a bajar), se borra su carpeta y se relanza AL MOMENTO con la anterior (no cuenta como caída).
+- **(CAP0101A, escritorio)** Capa a prueba que solo TARDA (no da «listo» en **60 s**, o su primera página no llega en
+  otros **60 s**) → no es mala: se sirve la anterior, sigue pendiente y se vuelve a ofrecer a los **10 min** o al abrir
+  la app, hasta 3 intentos. Antes, 10 s sin primera página la descartaban para siempre: el 1-01-2027 la Mac, con carga
+  55, tiró así una versión buena (en un equipo libre esa primera página ya tarda 8,6 s). Android sigue como estaba: no
+  pide la primera página, y allí cada intento reabre la app.
 - Recién promovida, si se cae en sus primeros **30 s** → lo mismo.
 - Una capa que se cae una y otra vez (la política de siempre: más de 3 caídas en 5 min) → mala y a la anterior, en
   vez de rendirse a la web publicada.
