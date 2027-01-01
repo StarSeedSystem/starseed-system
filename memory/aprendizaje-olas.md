@@ -15274,3 +15274,18 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `IRD01013` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2027-01-01-3.json
 - `REAPLICAR-20261220-183708` — pruebas en rojo: supervisión 01-01: la prueba en cuarentena (avisos-sesion-con-guia.test.ts.main) es idéntica a la de main, que ya pasa (vitest 3/3 verde); n
 - `IRD01011` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2027-01-01-1.json
+
+## 2027-01-01 11:44 · auto-0101-113114
+
+**Lo que se pidió.** riesgos
+
+**Resultado.** 0 de 3 integradas. 3 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 2 tareas se fueron por lo mismo — otra cosa (DR0101-1, A5143F347). Es 67 % de la ola.
+- nvidia/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `DR0101-1` — otra cosa: NO APLICA: El informe origen (`starseed_memory_root/dream/sugerencias-2027-01-01.md`) no existe. De los 4 commits citados, `0210a107` no exi
+- `DR0101-2` — la revisión lo rechazó: NO APLICA: La condición descrita en el prompt ya no es cierta. Los "3 tareas bloqueantes en ola 221-226" provienen del análisis nocturno (Im
+- `A5143F347` — otra cosa
