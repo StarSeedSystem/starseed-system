@@ -187,13 +187,30 @@ export function yaPedido(g: Pick<GuardadoPermisos, "avisos">, id: IdPermiso): bo
   return !!g.avisos?.includes(id);
 }
 
+/**
+ * (PIN0101A) Permisos que Android puede retirar al instalar una versión encima de otra. Medido el 01-01-2027: tras poner
+ * la 0.6.1-prueba.95, «Llamadas sobre la pantalla de bloqueo» pasó de concedido a no concedido en dos aparatos.
+ */
+const PIERDE_AL_ACTUALIZAR: readonly IdPermiso[] = ["llamadas"];
+
+/** ¿Estaba concedido y el sistema lo retiró? Se ofrece otra vez; si la persona lo omite, ya no insiste. Pura. */
+export function seRetiro(g: GuardadoPermisos, id: IdPermiso, estado: EstadoSistema | undefined): boolean {
+  return PIERDE_AL_ACTUALIZAR.includes(id) && g.resultados[id] === "concedido" && (estado === "no-concedido" || estado === "denegado");
+}
+
+/** Anota como concedido lo que el sistema da por concedido, para notar después si lo retira. Devuelve `g` si nada cambia. Pura. */
+export function conConcedidos(g: GuardadoPermisos, estados: EstadosSistema): GuardadoPermisos {
+  const nuevos = PIERDE_AL_ACTUALIZAR.filter((id) => estados[id] === "concedido" && g.resultados[id] !== "concedido");
+  return nuevos.length ? { ...g, resultados: { ...g.resultados, ...Object.fromEntries(nuevos.map((id) => [id, "concedido"])) } } : g;
+}
+
 /** Los permisos que se pueden pedir ahora y no están concedidos (todos, o solo los que esa persona no vio). */
 export function colaDe(sistema: SistemaAsistente, g: GuardadoPermisos, estados: EstadosSistema = {}, forzar = false): DefPermiso[] {
   const cola = catalogoDe(sistema).filter(
     (d) =>
       d.fase <= FASE_ACTUAL &&
       esAccionable(accionConMatriz(sistema, d, estados[d.id], yaPedido(g, d.id))) &&
-      (forzar || !g.vistos.includes(d.id)),
+      (forzar || !g.vistos.includes(d.id) || seRetiro(g, d.id, estados[d.id])),
   );
   // (PIN1224A) Primero lo que se encadena solo; al final lo que decide la persona, y lo último lo que sale de la ventana.
   const turno = (d: DefPermiso) => (d.como === "guiado" ? 2 : d.decide ? 1 : 0);

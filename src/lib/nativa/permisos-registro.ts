@@ -261,7 +261,7 @@ const BASE: Record<IdPermiso, Base> = {
   llamadas: {
     grupo: "comunicacion",
     titulo: "Llamadas sobre la pantalla de bloqueo",
-    porQue: "Para que una llamada de StarSeed aparezca a pantalla completa con el teléfono bloqueado. Sin esto llega como aviso emergente.",
+    porQue: "Para que una llamada de StarSeed aparezca a pantalla completa con el teléfono bloqueado. Sin esto llega como aviso emergente. Android puede quitarlo al actualizar la app.",
     desde: 2,
     funciones: ["llamadas"],
   },
