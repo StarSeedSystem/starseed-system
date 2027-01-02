@@ -5,6 +5,7 @@ import { fetchConPuerta } from "@/lib/malla/puerta/fetch-puerta";
 // DIR1129C: las difusiones del navegador nunca salen por REST (una petición por mensaje, fuera del guardián).
 import { crearFetchSinDifusionRest } from "@/lib/network/difusion-sin-rest";
 import { ahorrarAuth, type AuthAhorrable } from "@/lib/consumo/auth-ahorro";
+import { mantenerTokenVivo } from "@/lib/sync/token-canal";
 
 // Advertencia única (por sesión de navegador) si faltan las envs públicas de
 // Supabase: sin ellas, TODAS las llamadas (auth/rest/storage/realtime) fallan
@@ -129,6 +130,7 @@ export const createClient = () => {
     if (typeof window === "undefined") return buildClient();
     if (!browserClient) {
         browserClient = buildClient();
+        mantenerTokenVivo(browserClient); // PSP0102G · antes de ahorrarAuth: necesita todos los SIGNED_IN
         // (CON1010 · 2026-10-10) getUser() compartido 60 s y sin ecos SIGNED_IN de la misma cuenta
         // al volver a la pestaña: 21 → 1 petición a /auth/v1/user al cargar. Ver consumo/auth-ahorro.ts.
         ahorrarAuth(browserClient.auth as unknown as AuthAhorrable);

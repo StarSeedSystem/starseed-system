@@ -4832,3 +4832,7 @@ medios de prueba con la ventana oculta y no entrar si ya colgaron). La descarga 
 **Sesión por:** Claude (pruebas de las neuronas por dentro)
 **Resumen ejecutivo:** con las dos apps de Android detrás, mensajes y archivos van bien en los dos sentidos. La Mac ya no da por fallida una prueba si pierde un momento la clave de la neurona a la que pregunta. Solo web.
 - También: en una descarga repartida, una neurona muy lenta suelta la parte que le queda y ya no frena a las rápidas.
+
+## 2027-01-02 — PSP0102G · el token del tiempo real no se queda viejo con la app oculta
+
+`src/lib/sync/token-canal.ts` (nuevo), `realtime-sync.ts` y `utils/supabase/client.ts`. Con la app oculta, el token fijado por supabase-js caducaba y el servidor cerraba el canal de la cuenta una y otra vez. Se renueva con el latido y antes de cada canal nuevo; el registro dice si el token había caducado. Causa deducida de la librería y coherente con las horas de los cierres; por medir en aparatos.
