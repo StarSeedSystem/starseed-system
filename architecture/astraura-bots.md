@@ -228,6 +228,13 @@ sentido sin `Decision` permitida; nada se aplica sin propuesta; lo que pide conf
 memoria, el resto en `astraura_bots_registro`); **pausar** apaga todos los sentidos y suelta lo pendiente. «Entender» es
 el reparto de modelo (§9) + la decisión Needle → Laya → Jev; «proponer» es `validarAccion` + `decidirAccion`.
 
+**Un solo despacho (BOT0102).** Voz, widget de Astraura, `/agent` y Explorer pasan por `adaptadores/despacho-bot.ts`: lee las
+directivas `[[BOT: {"tipo":…,"args":{…}}]]` (5 como mucho), usa el bot **guardado** (en pausa o con nivel «nada» no actúa) y
+el nivel elegido en «Tus bots». Cada acción lleva su propio bucle, así que varias propuestas esperan a la vez. El modelo
+conoce las acciones y los ids reales por `adaptadores/guia-bot.ts`; los nombres de chats, pizarras y páginas solo se le dan
+si el pedido los menciona. Las propuestas no sobreviven a recargar la página, y el registro es **de este aparato**: todavía
+no se sube a la cuenta (`astraura_bots_registro` tiene dos migraciones con tipos de `bot_id` distintos; hay que unificarlas).
+
 ## 6 · Acciones sobre el OS (`acciones.ts`)
 
 ### 6.1 Vocabulario cerrado
@@ -237,8 +244,8 @@ el reparto de modelo (§9) + la decisión Needle → Laya → Jev; «proponer» 
 | `navegar`, `abrir-app` | bajo | sí | inverso / cerrar | `aurora/actions` (`navegar`, `ir_app`) |
 | `capa-pantalla` (resaltar, nota, flecha o widget `UiSpec` sobre la pantalla) | bajo | sí | retirar | `screen-overlay` + renderizador de `UiSpec` |
 | `widget.añadir/mover/quitar`, `dashboard.editar`, `escritorio.organizar` | bajo–medio | no | inverso | dashboards, escritorios |
-| `pizarra.operar` | medio | no | inverso | `salas/sincronia-sala` |
-| `pagina.editar` | **alto** | no | inverso | `genesis/operaciones` |
+| `pizarra.operar` | medio | no | inverso | `lib/canvas/canvas` (solo pizarras propias; si está abierta, la cambia ella) |
+| `pagina.editar` | **alto** | no | retirar | `genesis/operaciones` |
 | `ajuste.proponer`, `ui.proponer` | medio | no | inverso | `ui-acciones` / `validarUiSpec` |
 | `protomolecula.operar` | medio | no | inverso | Protomolécula §5.1 |
 | `xr.intencion` | medio | sí | (la suya) | `xr/intenciones-voz` |
@@ -246,8 +253,8 @@ el reparto de modelo (§9) + la decisión Needle → Laya → Jev; «proponer» 
 | `computadora.ejecutar` | medio | no | irreversible (se restaura la copia) | computadora del bot (§7) |
 | `mensaje.enviar` | **alto** | no | retirar | mensajería |
 | `publicacion.borrador` | medio | sí | inverso | lienzo universal (publicar es humano) |
-| `tarea.crear` | medio | no | inverso | tareas con director (§8) |
-| `memoria.recordar` | bajo | no | inverso (olvidar) | cerebros, con `puedeEscribirMemoria` |
+| `tarea.crear` | medio | no | retirar | tareas con director (§8) |
+| `memoria.recordar` | bajo | no | retirar (olvidar) | cerebros, con `puedeEscribirMemoria` |
 | `notificar` | bajo | sí | retirar | notificaciones |
 
 `validarAccion` desconfía: tipo desconocido → fuera; campo no declarado → descartado (y dicho); rutas solo internas (sin
@@ -255,7 +262,16 @@ el reparto de modelo (§9) + la decisión Needle → Laya → Jev; «proponer» 
 JSON ≤ 20 000 caracteres y sin código incrustado; nada con forma de clave (`sk-`, `gsk_`, `Bearer`) ni rutas del disco
 (`/Users/…`, `/home/…`); un candidato nunca apunta al **núcleo intocable** (`NUCLEO_INTOCABLE`).
 
+**Qué ejecuta cada una (BOT0102, 2027-01-02).** `acciones-tablero.ts`: widgets, tableros y escritorios.
+`acciones-contenido.ts`: pizarras, tareas, recuerdos, mensajes, imágenes y páginas. `retirar.ts`: deshacer lo que no tiene
+inversa. `render-uispec.tsx` pinta las `UiSpec` (texto de React; enlaces solo internos). Límites que se dicen al usarlas:
+recuerdos solo en la bóveda personal (no hay aún dónde escribir los de grupo o públicos); tareas de grupo en PoliGenesis;
+sin robot vinculado no se mueve nada; la computadora depende de su medio (§7); `xr.intencion` solo dentro de una sala XR.
+
 ### 6.2 Decisión (`permisos.ts#decidirAccion`)
+
+La persona confirma en la tarjeta `propuestas-bot.tsx`, que enseña **entero** lo que se va a aplicar y a quién. Lo aplicado
+ofrece «Deshacer» y se aparta solo; lo que espera respuesta no se va por su cuenta ni se confirma solo.
 
 Nivel por persona y bot (`nada` · **`proponer` por defecto** · `aplicar`), como `ui-permisos.ts`. Riesgo alto → siempre se
 confirma. Invitado → siempre se confirma y nunca computadora ni mensajes. Observador/invitado → no cambia nada que perdure.
@@ -342,6 +358,7 @@ sentidos habilitados, nivel por acción, modelo (reparto, nivelador, API fija), 
 | **F0** | Contrato + núcleo puro (`tipos`, `permisos`, `personalidad-adaptable`, `acciones`, `reparto-de-modelo`, `bucle`) con 91 pruebas | **Hecho** (2026-10-11), sin integrar en `main` todavía |
 | F1 | Almacén, migración, orbe-bot fusionada, indicador y consentimiento, puente de sentidos, ejecutor de acciones, tarjeta y registro, panel en Genesis, bots de entidad con votación | Cola BOT1011A–J2 |
 | F2 | Computadora (cliente), AG-UI e invitados, reparto vivo, memoria por capas, tono en el chat, Protomolécula/XR, cuerpo, capas sobre la pantalla, tareas con director, sincronía, Biblioteca y lanzador | Cola BOT1011K–Z (31 tareas en total) |
+| F2b | Acciones que decían «próximamente»: tableros, escritorios, pizarras, páginas, mensajes, tareas, recuerdos, interfaz e imágenes; guía del modelo, tarjeta y deshacer | **Hecho** (2027-01-02, BOT0102) |
 | F3 | Computadora en el A1 (con visto bueno), XR/VRM, terminal del aparato en la app nativa | Depende de Alex y de XR1010A |
 
 **Lo que NO se puede prometer**: ver la pantalla de **otras apps** en la web sin que la persona comparta pantalla cada vez
@@ -358,6 +375,7 @@ expresada y tiene límites); que la computadora del A1 aguante muchos bots a la 
 | `personalidad-adaptable.ts` | `mezclarPersonalidad`, `estadoEmocional`, `expresionCuerpo`, `instruccionesDeTono`, `LIMITES_HONESTOS`, `SITUACIONES`, `DERIVA_MAXIMA`, `PESO_AGENTE`, `INERCIA` |
 | `acciones.ts` | `TIPOS_ACCION`, `META_ACCION`, `AccionBot`, `validarAccion`, `deshacer`/`Previo`/`ResultadoDeshacer`, `NUCLEO_INTOCABLE`, `tieneSecreto`, `tocaNucleo` |
 | `reparto-de-modelo.ts` | `repartir`, `capaDeTarea`, `TAREAS_BOT`, `EntradaReparto`, `PlanReparto`, `MAX_RESPALDO` |
+| `descripcion-accion.ts` | `describirAccion` (qué va a hacer una acción, en palabras, antes de confirmarla) |
 | `bucle.ts` | `bucleInicial`, `avanzar`, `indicadorVisible`, `EstadoBucle`, `EventoBucle`, `EntradaRegistro`, `MAX_REGISTRO` |
 
 Pruebas: `npx vitest run src/lib/astraura-bots` (91 en verde el 2026-10-11, incluida la guardia de pureza: sin React, red,

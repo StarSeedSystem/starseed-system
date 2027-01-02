@@ -4815,3 +4815,13 @@ medios de prueba con la ventana oculta y no entrar si ya colgaron). La descarga 
 ## 2027-01-02 — PSP0102D · la prueba de llamada dice por qué no sale la imagen
 **Sesión por:** Claude (pruebas de las neuronas por dentro)
 **Resumen ejecutivo:** si a una neurona no le llega la imagen, la línea añade `envio=<aquí>/<allí>` con el camino y el motivo de cada lado. Solo web. Además: una llamada sin sonido medido cuenta como fallo, y por Bluetooth la voz espera al saludo del otro (3 s como mucho) para salir en Opus y no llenar el enlace.
+## 2027-01-02 — BOT0102 · los bots de Astraura hacen de verdad lo que decía «próximamente»
+**Sesión por:** Claude (hilo «Completar acciones de los bots de Astraura»)
+**Resumen ejecutivo:** los bots añaden, mueven y quitan widgets, ordenan tableros y escritorios, cambian pizarras y páginas, crean tareas y recuerdos, envían mensajes y enseñan interfaces, con confirmación y «Deshacer». Solo web.
+
+### Hecho
+- Un solo despacho para la voz y todos los chats (`despacho-bot.ts`), guía con ids reales para el modelo (`guia-bot.ts`), tarjeta «Confirmar / Rechazar / Deshacer» y renderizador de `UiSpec`. Contrato: `architecture/astraura-bots.md` §5.3, §6 y §14.
+- Corregido: el modelo nunca supo que podía pedir acciones de bot, el bot guardado (pausa y nivel) no se usaba, y `ajuste.proponer` se rechazaba siempre por el formato del actor.
+
+### Pendiente / Próximos pasos
+- Registro en la cuenta (unificar las dos migraciones de `astraura_bots_registro`), memoria y tareas de grupo, «bot.configurar» en grupos, computadora del A1, robot y XR.

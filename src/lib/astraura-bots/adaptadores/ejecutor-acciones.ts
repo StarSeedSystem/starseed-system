@@ -7,7 +7,10 @@
  * `decidirAccion` y por el bucle (`avanzar` de `bucle.ts`) en fase `actuando`;
  * aquí jamás se vuelve a decidir el permiso, solo se traduce al ejecutor real:
  *   navegar/abrir-app → `navegar`/`ir_app` de `AURORA_ACTIONS` (buscados por nombre)
- *   widget.añadir     → `agregar_widget` de `AURORA_ACTIONS`
+ *   widget.* · dashboard.editar · escritorio.organizar → `acciones-tablero.ts` (a demanda)
+ *   pizarra.operar · tarea.crear · memoria.recordar · mensaje.enviar · imagen.generar · pagina.editar
+ *                     → `acciones-contenido.ts` (a demanda)
+ *   ui.proponer       → capa «widget» con la `UiSpec` validada: la pinta `RenderUiSpec`, sin código
  *   capa-pantalla     → `normalizarCapa` + apilar (máx. 8 por bot) en el panel de capas
  *                       (evento `EVENTO_CAPA_BOT`, lo pinta `CapaPantallaBot` con BOT1011V)
  *   ajuste.proponer   → `validarAccionUi` + aplicador con bitácora deshacible
@@ -15,7 +18,7 @@
  *   codigo.proponer   → solo se guarda el CANDIDATO en `starseed.astraura.bots.candidatos.v1`; jamás se ejecuta
  *   publicacion.borrador → `publicarComoAgente` (Ola 1025U · U3): publica en un grupo, comunidad o página a los que
  *                       el perfil del bot está VINCULADO, siempre con la marca «Bot de IA»; en privado, no publica
- *   el resto          → «próximamente: …» con la tarea que lo trae.
+ *   robot.*           → se dice que no hay ningún robot vinculado: nunca se simula un movimiento
  * Devuelve el `previo` que `deshacer` (acciones.ts) necesita para el camino de vuelta.
  */
 import { AURORA_ACTIONS, type AuroraActionContext, type AuroraRouter } from "@/lib/aurora/actions";
@@ -25,6 +28,7 @@ import { notifyFromApp } from "@/lib/notifications/app-notify";
 import type { AppearanceConfig } from "../../../context/appearance-context";
 import type { AgenteMundoRef } from "@/lib/avatares/mundo/agente-mundo";
 import type { AccionBot, Previo, TipoAccion } from "../acciones";
+import type { Bot } from "../tipos";
 import { apilar, esCapaValida, normalizarCapa, retirar, type CapaActiva } from "../capa-pantalla";
 import { emitirAccionAgente } from "@/lib/mausbot/estado-astraura";
 import { ejecutar, type OpcionesComputadora } from "./computadora-cliente";
@@ -36,6 +40,8 @@ export interface DepsEjecutor {
   onStatus?: (estado: string) => void;
   /** Quién actúa, p. ej. `bot:cafe-personal` (queda en la bitácora de ajustes). */
   actor?: string;
+  /** El bot que actúa: lo necesitan las tareas (quién la dirige) y la memoria (qué alcance puede escribir). */
+  bot?: Bot;
   /**
    * (Ola 1025U · U3) El agente que actúa, tal como lo conoce el mundo. Sin él, el bot no puede publicar en la red:
    * no se adivina quién es. Lo pone `useBucleBot` a partir del bot.
@@ -133,7 +139,7 @@ function capaPantalla(args: AccionBot["args"], dep: DepsEjecutor): ResultadoEjec
   if (!enCliente()) return f("No hay pantalla donde pintar la capa.");
   const botId = dep.actor ?? "bot:astraura";
   const id = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `capa-${Date.now()}`;
-  const preparado = prepararCapa(args, CAPA_ID.test(id) ? id : `capa-panel`, botId, botId.replace(/^bot:/, ""));
+  const preparado = prepararCapa(args, CAPA_ID.test(id) ? id : `capa-panel`, botId, dep.bot?.nombre ?? botId.replace(/^bot:/, ""));
   if ("problemas" in preparado) return f(`Capa rechazada: ${preparado.problemas.join(" ")}`);
   capasPanel = apilar(capasPanel, preparado.capa);
   emitirCapas();
@@ -168,22 +174,20 @@ function ajusteProponer(args: AccionBot["args"], dep: DepsEjecutor): ResultadoEj
     tipo: args.campo as TipoAccionUi, ambito: "cuenta",
     parche: typeof args.valor === "object" && args.valor !== null ? args.valor : {},
     motivo: typeof args.motivo === "string" ? args.motivo : "Ajuste propuesto por tu bot.",
-    actor: dep.actor ?? "bot:astraura",
+    // La gramática de UI solo admite `agente:<id>`: con `bot:<id>` rechazaba TODOS los ajustes.
+    actor: `agente:${(dep.actor ?? "bot:astraura").replace(/^bot:/, "").replace(/[^A-Za-z0-9_.-]/g, "-")}`,
   });
   if (!accionUi) return f("Ese campo no es un ajuste de apariencia que pueda proponer.");
   const { siguiente, entrada } = aplicarAccion(dep.apariencia.actual, accionUi);
   dep.apariencia.aplicar(siguiente, entrada);
-  return { ok: true, previo: { valor: entrada.inverso as object }, motivo: `Ajuste aplicado y anotado en la bitácora: ${entrada.resumen}.` };
+  return { ok: true, previo: { valor: { valor: entrada.inverso } }, motivo: `Ajuste aplicado y anotado en la bitácora: ${entrada.resumen}.` };
 }
 
-/** Tareas que traerán cada ejecutor que aquí se honesta como «próximamente: …». */
-const PROXIMAMENTE: Partial<Record<TipoAccion, string>> = {
-   "pagina.editar": "próximamente: editar páginas llega con BOT1011J1.",
-   "tarea.crear": "próximamente: crear tareas llega con BOT1011W.",
-   "mensaje.enviar": "próximamente: se conectará con la mensajería existente tras tu confirmación.",
-   "widget.mover": "próximamente: mover widgets llega con el cableado del tablero.",
-   "widget.quitar": "próximamente: quitar widgets llega con el cableado del tablero.",
-};
+/** La interfaz que propone un bot se enseña como capa: es un DATO validado, se ve entera y se quita a un toque. */
+function proponerUi(args: AccionBot["args"], dep: DepsEjecutor): ResultadoEjecucion {
+  const motivo = typeof args.motivo === "string" ? args.motivo.slice(0, 280) : undefined;
+  return capaPantalla({ forma: "widget", uiSpec: args.uiSpec, ...(motivo ? { texto: motivo } : {}) }, dep);
+}
 
 /** Traduce una acción YA autorizada por el bucle al ejecutor real del OS. Nunca lanza. */
 export async function ejecutarAccion(accion: AccionBot, dep: DepsEjecutor): Promise<ResultadoEjecucion> {
@@ -195,11 +199,35 @@ export async function ejecutarAccion(accion: AccionBot, dep: DepsEjecutor): Prom
             return viaAurora("navegar", accion.args, dep, rutaPrevia ? { ruta: rutaPrevia } : {});
          }
          case "abrir-app":
-            return viaAurora("ir_app", { sistema: accion.args.app }, dep);
-         case "widget.añadir": {
-            const r = await viaAurora("agregar_widget", accion.args, dep);
-            return r;
-         }
+            return viaAurora("ir_app", { sistema: accion.args.app }, dep,
+               enCliente() ? { idEnviado: `ruta:${window.location.pathname}${window.location.search}` } : {});
+         case "widget.añadir":
+            return (await import("./acciones-tablero")).anadirWidget(accion.args);
+         case "widget.mover":
+            return (await import("./acciones-tablero")).moverWidget(accion.args);
+         case "widget.quitar":
+            return (await import("./acciones-tablero")).quitarWidget(accion.args);
+         case "dashboard.editar":
+            return (await import("./acciones-tablero")).editarTablero(accion.args);
+         case "escritorio.organizar":
+            return (await import("./acciones-tablero")).organizarEscritorio(accion.args);
+         case "pizarra.operar":
+            return await (await import("./acciones-contenido")).operarPizarra(accion.args);
+         case "tarea.crear":
+            return await (await import("./acciones-contenido")).crearTareaBot(accion.args, dep);
+         case "memoria.recordar":
+            return await (await import("./acciones-contenido")).recordarEnBoveda(accion.args, dep);
+         case "mensaje.enviar":
+            return await (await import("./acciones-contenido")).enviarMensaje(accion.args);
+         case "imagen.generar":
+            return await (await import("./acciones-contenido")).generarImagenBot(accion.args);
+         case "pagina.editar":
+            return await (await import("./acciones-contenido")).editarPagina(accion.args);
+         case "ui.proponer":
+            return proponerUi(accion.args, dep);
+         case "robot.caminar": case "robot.girar": case "robot.emocion":
+         case "robot.bailar": case "robot.negacion": case "robot.alto":
+            return f("No hay ningún robot vinculado a tu cuenta: no se movió nada.");
          case "capa-pantalla":
             return capaPantalla(accion.args, dep);
          case "ajuste.proponer":
@@ -235,7 +263,7 @@ export async function ejecutarAccion(accion: AccionBot, dep: DepsEjecutor): Prom
             return { ok: r.ok, previo: {}, motivo: r.ok ? "Notificación mostrada." : `No se pudo notificar (${r.reason ?? "error"}).` };
          }
          default:
-            return f(PROXIMAMENTE[accion.tipo] ?? `próximamente: «${accion.tipo}» aún no tiene ejecutor.`);
+            return f(`«${String(accion.tipo)}» no tiene ejecutor: no hice nada.`);
       }
    } catch {
       return f(`No pude ejecutar «${accion.tipo}»: ocurrió un error inesperado.`);

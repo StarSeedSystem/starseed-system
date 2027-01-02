@@ -28,7 +28,7 @@ export function leerRegistroLocal(botId: string): EntradaRegistro[] {
     return [];
   }
 }
-function guardarRegistroLocal(botId: string, registro: readonly EntradaRegistro[]): void {
+export function guardarRegistroLocal(botId: string, registro: readonly EntradaRegistro[]): void {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(claveRegistro(botId), JSON.stringify(registro.slice(-MAX_PERSISTIDO)));
@@ -89,8 +89,10 @@ export function useBucleBot(bot: Bot, ctx: ContextoBucle, deps?: DepsEjecutor) {
     const agente = actual.agente ?? crearAgenteMundoRef({
       origen: "bot", idOrigen: b.id, nombre: b.nombre, dueno: { tipo: b.dueno.tipo, id: b.dueno.id },
     });
-    return ejecutarAccion(accion, { ...actual, agente });
+    return ejecutarAccion(accion, { ...actual, agente, bot: b });
   }, []);
+  const retirar = useCallback(async (id: string) =>
+    (await import("./retirar")).retirarDelOs(id, depsRef.current), []);
   const percibir = useCallback(async (sentido: Sentido, alEvento: (ev: EventoBucle) => void) => {
     sink.current = alEvento;
     try {
@@ -119,9 +121,9 @@ export function useBucleBot(bot: Bot, ctx: ContextoBucle, deps?: DepsEjecutor) {
   const firma = [bot.id, bot.nombre, bot.activo, bot.origen, bot.gobierno, bot.dueno.tipo,
     bot.dueno.id, bot.dueno.cuentaId, bot.sentidosHabilitados.join("|")].join("|");
   const control = useMemo(() => crearControlBucle({
-    bot, ejecutar, percibir, guardar, alCambiar: setEstado,
+    bot, ejecutar, retirar, percibir, guardar, alCambiar: setEstado,
     registroInicial: leerRegistroLocal(bot.id),
-  }), [firma, ejecutar, percibir, guardar]);
+  }), [firma, ejecutar, retirar, percibir, guardar]);
   useEffect(() => { setEstado(control.estado()); }, [control]);
   return { estado, control };
 }

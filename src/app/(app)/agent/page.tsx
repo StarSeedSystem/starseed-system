@@ -135,6 +135,7 @@ import { ChatVoiceButtons } from "@/components/aurora/chat-voice-buttons";
 import { ConfigChangeNotice, isConfigChangeMessage } from "@/components/aurora/config-change-notice";
 import type { AuroraMessageMeta } from "@/lib/aurora/engine";
 import { parseDirectives } from "@/lib/aurora/actions";
+import { llevaDirectivaBot } from "@/lib/astraura-bots/directiva-bot";
 import { loadConfigs, getActiveProviderId, setActiveProviderId } from "@/ai/client/providerStore";
 import { PROVIDERS, type ProviderId } from "@/ai/providers";
 import type { ProviderConfig, ChatMessage } from "@/ai/providers/types";
@@ -1215,7 +1216,7 @@ function AgentPageInner() {
 
       // Procesar directivas agénticas al finalizar
       const directives = parseDirectives(acc);
-      if (directives.length > 0 && aurora) {
+      if ((directives.length > 0 || llevaDirectivaBot(acc)) && aurora) {
         await aurora.runDirectives(acc);
       }
       // 4) La respuesta completa se persiste en la conversación unificada.

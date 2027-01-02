@@ -49,6 +49,7 @@ import {
   parseDirectives,
   stripDirectives,
 } from "@/lib/aurora/actions";
+import { llevaDirectivaBot } from "@/lib/astraura-bots/directiva-bot";
 import { buildSystemKnowledge } from "@/lib/aurora/system-knowledge";
 import {
   resolvePersonalityForContext,
@@ -340,6 +341,13 @@ export async function composeAuroraSystem(opts: {
   // 1) Acciones del OS (control real). Determinista y barato.
   try { pieces.push(actionsSystemPromptSection()); } catch { /* */ }
 
+  // 1b) Acciones del bot (`[[BOT: …]]`), con los ids reales de lo que puede tocar.
+  try {
+    const { guiaDelBot } = await import("@/lib/astraura-bots/adaptadores/guia-bot");
+    const guia = await guiaDelBot(opts.pedido);
+    if (guia) pieces.push(guia);
+  } catch { /* sin bot: prompt idéntico */ }
+
   // 2) Herramientas del cerebro activo (selección automática si el toggle está on).
   const autoToolsOn = opts.autoTools ?? (getIntelligenceSettings().autoTools !== false);
   if (autoToolsOn) {
@@ -397,14 +405,20 @@ export function speakAuroraReply(
 
 // ── Ejecución de directivas vía el puente ───────────────────────────────────
 
-async function runDirectivesViaBridge(rawReply: string): Promise<{ name: string; ok: boolean }[]> {
+async function runDirectivesViaBridge(rawReply: string): Promise<{ name: string; ok: boolean; message?: string }[]> {
   const directives = parseDirectives(rawReply);
-  if (!directives.length) return [];
+  const deBot = llevaDirectivaBot(rawReply);
+  if (!directives.length && !deBot) return [];
   const b = bridge();
   if (!b?.runDirectives) return directives.map((d) => ({ name: d.name, ok: false }));
   try {
-    await b.runDirectives(rawReply);
-    return directives.map((d) => ({ name: d.name, ok: true }));
+    const r = await b.runDirectives(rawReply);
+    // Las de bot llegan detrás de las del OS, con su resultado real (hecho, pendiente de confirmar o rechazado).
+    const bots = Array.isArray(r) ? (r as { ok?: boolean; message?: string }[]).slice(directives.length) : [];
+    return [
+      ...directives.map((d) => ({ name: d.name, ok: true })),
+      ...bots.map((x) => ({ name: "bot", ok: x.ok === true, message: x.message })),
+    ];
   } catch {
     return directives.map((d) => ({ name: d.name, ok: false }));
   }
@@ -545,7 +559,8 @@ export async function sendAuroraTurn(opts: SendAuroraTurnOptions): Promise<Auror
 
   // 6) Directivas [[ACCION:…]] — control real del OS, vía el puente.
   const actions = await runDirectivesViaBridge(rawReply);
-  const finalText = stripDirectives(rawReply).trim() || "Hecho.";
+  const dichoPorBot = actions.map((a) => a.message).filter(Boolean).join(" ");
+  const finalText = stripDirectives(rawReply).trim() || dichoPorBot || "Hecho.";
 
   // 7) Metadatos de proceso.
   // (Adenda 154) Si respondió el SISTEMA PRIMARIO 1.58, adjunta sus trazas
@@ -557,7 +572,7 @@ export async function sendAuroraTurn(opts: SendAuroraTurnOptions): Promise<Auror
     if (isAstraura158Source(res?.route?.sourceId)) astraura158 = astraura158MetaFromRaw(res?.raw) ?? undefined;
   } catch { astraura158 = undefined; }
   const tools = [
-    ...actions.map((a) => ({ name: a.name, ok: a.ok, summary: "" })),
+    ...actions.map((a) => ({ name: a.name, ok: a.ok, summary: (a.message ?? "").slice(0, 200) })),
     ...astraura158ToolMetas(astraura158),
   ];
   const meta: AuroraMessageMeta = {

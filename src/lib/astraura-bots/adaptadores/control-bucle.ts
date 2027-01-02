@@ -19,6 +19,8 @@ export const MAX_PERSISTIDO = 200;
 export interface DepsControlBucle {
   bot: Bot;
   ejecutar: (accion: AccionBot) => Promise<ResultadoEjecucion>;
+  /** Retira de su sitio lo que el bot dejó puesto (`retirar.ts`). Sin él, el deshacer lo dice. */
+  retirar?: (id: string) => Promise<{ ok: boolean; motivo: string }>;
   percibir?: (sentido: Sentido, alEvento: (ev: EventoBucle) => void) => Promise<ResultadoPercibir>;
   guardar?: (botId: string, registro: readonly EntradaRegistro[]) => void;
   ahora?: () => number;
@@ -87,7 +89,12 @@ export function crearControlBucle(dep: DepsControlBucle): ControlBucle {
       if (!ultima) return { estado, motivo: "No hay ninguna acción aplicada que deshacer." };
       const d = ultima.deshacer;
       if ("irreversible" in d) return { estado, motivo: d.irreversible };
-      if ("retirar" in d) return { estado, motivo: `próximamente: retirar «${d.retirar}» desde su canal.` };
+      if ("nada" in d) return { estado, motivo: "No dejó nada que deshacer." };
+      if ("retirar" in d) {
+        if (!dep.retirar) return { estado, motivo: "Desde aquí no puedo retirarlo." };
+        const r = await dep.retirar(d.retirar);
+        if (!r.ok) return { estado, motivo: `No pude deshacer: ${r.motivo}` };
+      }
       if ("accion" in d) {
         const r = await dep.ejecutar(d.accion);
         if (!r.ok) return { estado, motivo: `No pude deshacer: ${r.motivo}` };

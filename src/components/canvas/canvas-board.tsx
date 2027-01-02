@@ -153,6 +153,7 @@ import { getBoardEngine, setBoardEngine, type BoardEngine } from "@/lib/canvas/b
 // Protomolécula como ventana (PM1010F2I): panel + franja de dependencias.
 import { BloquePizarraProtomolecula, herramientaDeMolecula } from "@/components/protomolecula/bloque-pizarra";
 import { enlacesDeVentana } from "@/lib/canvas/canvas";
+import { EVENTO_PIZARRA_BOT, type DetallePizarraBot } from "@/lib/astraura-bots/adaptadores/acciones-contenido";
 
 // Motor "tldraw (profesional)" (Adenda tldraw): dynamic ssr:false porque el
 // SDK toca `window`/canvas al importarse — ver tldraw-board.tsx. El motor
@@ -579,6 +580,20 @@ export default function CanvasBoard({
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scheduleSave, boardSpaceId, boardSpace.soloLectura]);
+
+  // BOT0102: si el bot cambia ESTA pizarra mientras está abierta, lo aplica ella (si no, su autoguardado lo pisaría).
+  const canvasIdAbierto = canvas?.id;
+  useEffect(() => {
+    if (!canvasIdAbierto || boardSpaceId) return;
+    const alCambiar = (e: Event) => {
+      const d = (e as CustomEvent<DetallePizarraBot>).detail;
+      if (d?.id !== canvasIdAbierto) return;
+      e.preventDefault();
+      mutate((c) => ({ ...c, blocks: d.aplicar(c.blocks) }));
+    };
+    window.addEventListener(EVENTO_PIZARRA_BOT, alCambiar);
+    return () => window.removeEventListener(EVENTO_PIZARRA_BOT, alCambiar);
+  }, [canvasIdAbierto, boardSpaceId, mutate]);
 
   useEffect(() => {
     return () => {
