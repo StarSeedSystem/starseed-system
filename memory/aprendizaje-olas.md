@@ -17687,3 +17687,10 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `REP2-POCKET-TTS` — otra cosa: prestada al carril en la nube (sonnet)
 - `REP2-AUTO-EDITOR` — otra cosa: prestada al carril en la nube (sonnet)
 - `REP2-BUMBLEBEE` — otra cosa: prestada al carril en la nube (sonnet)
+
+## 2027-01-02 10:52 · mg-oracle-0102-0151
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `IMG-profunda-avisa-si-falla-resolverrefbibli-b16725` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/IMG-profunda-avisa-si-falla-resolverrefbibl
