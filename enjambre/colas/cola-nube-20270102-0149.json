@@ -1,0 +1,47 @@
+{
+ "ola": "nube-20270102",
+ "tareas": [
+  {
+   "id": "IMG-profunda-pausar-el-sondeo-del-orquestado-0caf3e",
+   "ola": "Imaginación · autodesarrollo 2027-01-02",
+   "titulo": "Pausar el sondeo del orquestador de autorizaciones en segundo plano",
+   "area": "imaginacion",
+   "archivos": [
+    "src/components/astraura/imaginacion/imaginacion-view.tsx"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Pausar el sondeo del orquestador de autorizaciones en segundo plano. Pausar el sondeo del orquestador de autorizaciones en segundo plano Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-profunda-honrar-nivelpreferido-en-hablar-b092b5",
+   "ola": "Imaginación · autodesarrollo 2027-01-02",
+   "titulo": "Honrar nivelPreferido en hablarStarSeed",
+   "area": "imaginacion",
+   "archivos": [
+    "src/lib/aurora/voz-starseed/motor.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Honrar nivelPreferido en hablarStarSeed. Honrar nivelPreferido en hablarStarSeed Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-referencias-diseno-agentes-refer-07db20",
+   "ola": "Imaginación · autodesarrollo 2027-01-02",
+   "titulo": "Unificar tokens Trinity en FAB y asas de borde (quitar hex sueltos y fijar horizonte)",
+   "area": "imaginacion",
+   "archivos": [
+    "src/components/layout/trinity-fab.tsx",
+    "src/components/layout/trinity-fab.module.css",
+    "src/components/layout/trinity-edge-access.tsx"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Unificar tokens Trinity en FAB y asas de borde (quitar hex sueltos y fijar horizonte). 1. **Título**: Unificar los controles de acceso Trinity (FAB + asas de borde) sobre tokens de color y un solo verde horizonte.\n2. **Problema**: los accesos Trinity hardcodean colores y mezclan dos verdes para el mismo rol. `trinity-fab.tsx` define nodos con `#007FFF/#FFBF00/#DC143C/#39FF14` (líneas 93-97) y `trinity-fab.module.css` repite esos hex en gradientes/sombras (líneas 39-63, 105-112). `trinity-edge-access.tsx` hace lo mismo (líneas 58-63). Pero el ADN fija horizonte en `#10B981` (\"verde esmeralda\", cobertura 25%) y `globals.css` ya expone ambos: `--trinity-emerald` (`#10B981`, líneas 150-151/259-260) y `--trinity-lime` (`#39FF14`, líneas 148-149). Resultado: el mismo rol \"Horizon\" se pinta con dos verdes distintos y hay hex sueltos, lo que rompe la regla ADN \"hex sueltos\" / \"un papel por color\".\n3. **Evidencia**: `src/components/layout/trinity-fab.tsx:93-97`; `src/components/layout/trinity-fab.module.css:39-63, 100-112, 150-173`; `src/components/layout/trinity-edge-access.tsx:58-63`; `src/app/globals.css:146-166, 255-275`; ADN `paleta[rol=horizonte]=#10B981`.\n4. **Archivos**: `src/components/layout/trinity-fab.tsx`; `src/components/layout/trinity-fab.module.css`; `src/components/layout/trinity-edge-access.tsx`; `src/components/layout/trinity-edge-access.module.css`; `src/app/globals.css` (solo si se añade un alias de token de borde, p. ej. `--trinity-horizon`).\n5. **Criterio de aceptación**: (a) Horizon usa un único token resuelto al valor ADN (`#10B981`) en FAB y asas; (b) los 4 colores cardinales se leen desde variables CSS (`--trinity-*`) y no quedan hex literales de rol en los componentes; (c) contraste del icono/blanco sobre cada gema ≥ 3:1 para componente gráfico y el foco visible se mantiene; (d) `prefers-reduced-motion` sigue desactivando transiciones (ya existe en ambos módulos CSS, líneas 190-199 y 70-75).\n6. **Coste**: 4-5 archivos, ≤ 60 líneas por archivo (sustitución mecánica de valores por `var(--trinity-*)` y ajuste del degradado cónico). Partir si se toca también la doc de settings.\n7. **Riesgo**: medio-bajo visual (cambia el verde de Horizon). Mitigación: elegir el verde por rol según ADN (esmeralda `#10B981` para interfaz) y reservar lima `#39FF14` solo como acento de brillo/neón donde el material ya lo pida; validar en claro/oscuro porque el FAB vive sobre fondos mixtos.\n\n**Patrón de referencia (estudiado, no copiado)**: de Awesome DESIGN.md se toma el patrón \"paleta con función\" (cada color tiene un rol y un uso, no un hex decorativo). De Taste Skill se toma la regla de inventario (con palabras propias): antes de añadir un color, confirmar que el rol ya existe en el sistema; si existe, reutilizar el token. Nada de copiar estilos de marcas ajenas.\n\n**Cómo encaja en el ADN**: aplica literalmente \"un papel por color, nunca mezclados en un elemento\" y \"hex sueltos\" prohibidos; mantiene la firma de geometría cardinal (pétalos N/E/S/O) y las dianas existentes (núcleo 56px, pétalos 46px, ambos ≥ 44px).\n\n**Variaciones**:\n- *S Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-0102-002522.json": [
+   "IMG-profunda-honrar-nivelpreferido-en-hablar-b092b5",
+   "IMG-profunda-pausar-el-sondeo-del-orquestado-0caf3e",
+   "IMG-agentes-referencias-diseno-agentes-refer-07db20"
+  ]
+ }
+}
