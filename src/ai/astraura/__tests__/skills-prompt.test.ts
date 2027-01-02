@@ -82,8 +82,9 @@ describe("skillsSystemPrompt · capa completa y filtro por chat", () => {
     // y «slides»/«design-md» (Ola 1025R · DSN1025A)
     // y «educacion-informatica» (Ola 1025R · INF1025F)
     // y «contenido-vivo» (CVV1028) y «tutor» (RPO1104R)
-    // y «traductor-universal» (TRA1116A). El bloque se vacía al apagarlas.
-    desactivar(["av-gen", "diagram-design", "habilidades-ingenieria", "slides", "design-md", "educacion-informatica", "contenido-vivo", "tutor", "traductor-universal"]);
+    // y «traductor-universal» (TRA1116A) y «humanizar-texto» (REP-blader-humanizer).
+    // El bloque se vacía al apagarlas.
+    desactivar(["av-gen", "diagram-design", "habilidades-ingenieria", "slides", "design-md", "educacion-informatica", "contenido-vivo", "tutor", "traductor-universal", "humanizar-texto"]);
     expect(skillsSystemPrompt()).toBe("");
   });
 });

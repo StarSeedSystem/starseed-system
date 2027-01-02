@@ -165,10 +165,32 @@ export const HERRAMIENTA_TRADUCTOR: SkillCapability = {
     "Usa la herramienta «Traductor universal» cuando el mensaje recibido esté en un idioma distinto al de la conversación, cuando la persona pida traducir algo o responder en otro idioma, y cuando atiendas a varias personas que hablan idiomas distintos: traduce y contesta a cada una en la suya. No traduzcas lo que ya está en el idioma destino, ni nombres propios, ni código. Si la herramienta falla o no hay motor disponible, dilo con claridad y no inventes la traducción: nunca fingas un resultado que no te devolvió la herramienta.",
 };
 
+/**
+ * «Humanizar texto» (REP-blader-humanizer): quita el tono de IA de un texto.
+ * Idea de https://github.com/blader/humanizer (MIT); las instrucciones son
+ * propias, no se copia ni se descarga nada. Como es solo una habilidad del
+ * prompt, funciona en cualquier aparato con la fuente que elija el enrutador
+ * (local, otra neurona o nube gratuita), y si no hay ninguna lo explica él.
+ * Sin `packageIds` a propósito: la ficha de la Biblioteca viene preinstalada y
+ * volvería a encender la habilidad a quien la haya apagado.
+ */
+export const HERRAMIENTA_HUMANIZAR: SkillCapability = {
+  id: "humanizar-texto",
+  label: "Humanizar texto",
+  defaultOn: true,
+  systemPrompt:
+    "Cuando la persona pida humanizar, pulir o quitar el tono de IA de un texto, reescríbelo en su mismo idioma. " +
+    "Corrige: elogios y énfasis vacíos, frases de relleno, «no solo… sino también», tríos forzados, sinónimos rebuscados, fuentes vagas («los expertos dicen»), conclusiones genéricas, exceso de negritas, rayas, listas y emojis, y saludos o cierres de asistente. Prefiere verbos simples, datos concretos y frases de longitud variada. " +
+    "Si da una muestra de su escritura, imita su ritmo, vocabulario y puntuación. Si pide solo revisar, señala cada patrón con su cita y una propuesta, sin reescribir. " +
+    "Conserva intactos el código, los enlaces, las citas, los nombres y las cifras. No añadas hechos, opiniones ni anécdotas que no estén en el original: si falta un dato, pregúntalo. " +
+    "Entrega primero el texto final y después, en una o dos líneas, qué cambiaste. No prometas que pasará un detector de IA.",
+};
+
 /** Catálogo listo para sumar al picker junto a `SKILL_CAPABILITIES`. */
 export const HERRAMIENTAS_ASTRAURA_VIVO: readonly SkillCapability[] = [
   HERRAMIENTA_CONTENIDO_VIVO,
   HERRAMIENTA_TRADUCTOR,
+  HERRAMIENTA_HUMANIZAR,
 ];
 
 /** Acción de agente que añade el átomo a la molécula activa de la Protomolécula. */

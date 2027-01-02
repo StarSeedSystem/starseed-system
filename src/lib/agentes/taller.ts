@@ -291,6 +291,21 @@ export const RECURSOS_ORDENADOR: RecursoAgente[] = [
   },
 ];
 
+/* ── Escritura: la habilidad vive en el chat de Astraura; aquí se declara para
+   que cualquier agente la encuentre con su regla de privacidad a la vista. ── */
+export const RECURSOS_ESCRITURA: RecursoAgente[] = [
+  {
+    id: "os:humanizar-texto", tipo: "habilidad", origen: "os", maquina: "cualquiera",
+    nombre: "Humanizar texto",
+    descripcion: "Reescribe un borrador para quitarle el tono de IA, imita el estilo de una muestra o solo señala los patrones sin reescribir. Conserva código, enlaces, citas y cifras, y no añade hechos: conviene comprobar los datos antes de publicar.",
+    etiquetas: ["escritura", "redacción", "estilo", "humanizar", "borrador"],
+    requiere: [],
+    privacidad: "El texto va a la misma fuente de inteligencia que usa el chat. Si es privado, elige una fuente local o de otra neurona tuya antes de pegarlo.",
+    ruta: "src/lib/astraura/chat-herramientas.ts",
+    docs: "https://github.com/blader/humanizer",
+  },
+];
+
 function sinTildes(s: string): string {
   return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
@@ -403,5 +418,6 @@ export function catalogoDeclarado(): RecursoAgente[] {
   return [
     ...RECURSOS_NAVEGADOR, ...RECURSOS_ASTRAURA, ...RECURSOS_MCP, ...RECURSOS_ARTCRAFT,
     ...RECURSOS_MEMORIA, ...PROMPTS_BASE, ...RECURSOS_TRADUCCION_PDF, ...RECURSOS_ORDENADOR,
+    ...RECURSOS_ESCRITURA,
   ];
 }
