@@ -692,13 +692,14 @@ export function FinderView({ entityRef, accent = "#7FB8FF", aclContext, compact 
 
         const isZip = /\.zip($|\?)/i.test(item.url ?? "") || item.mime === "application/zip";
         if (isZip && item.url) {
+            const zipUrl = item.url;
             actions.push({
                 label: "Ver contenido del zip",
                 icon: ArchiveIcon,
                 onClick: () => {
                     void (async () => {
                         try {
-                            const buf = await fetchArrayBufferConTope(item.url);
+                            const buf = await fetchArrayBufferConTope(zipUrl);
                             const entries = listZipEntries(buf);
                             if (entries.length === 0) {
                                 toast.message("No se pudo leer el contenido (¿CORS o zip vacío?).");
