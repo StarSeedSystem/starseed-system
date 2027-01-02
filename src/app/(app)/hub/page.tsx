@@ -39,6 +39,10 @@ import { HubDiscoverSection } from "./discover-section";
 import { UserDirectoryResults, GroupDirectoryResults, UserRecommendationsStrip } from "@/components/hub/user-directory-results";
 import { puntuacionAportacion } from "@/lib/hub/relevancia";
 import { useAportaciones } from "@/lib/hub/use-aportaciones";
+import { useRedHub } from "@/lib/hub/use-red-hub";
+import { confirmadasPara, mezclarSolicitudes } from "@/lib/hub/red-ayudas";
+import { activeProfileId, getDefaultProfile, getProfile } from "@/lib/profiles/profiles";
+import { AyudasSolicitud } from "@/components/hub/ayudas-solicitud";
 import {
     avanzar, completadas, completar, enCurso, guardarSolicitud, historialImpacto, idParticipacion,
     INSIGNIA_POR_DEFECTO, participar, pausar, reanudar, totales, type Participacion,
@@ -141,21 +145,51 @@ export default function HubPage() {
     // Adenda 66 §8 · SOLO datos reales. (HUB0102) Solicitudes, participaciones y premios viven
     // en la cuenta (src/lib/hub/aportaciones.ts): los contadores se calculan de lo completado.
     const { datos: aportaciones, cambiar: cambiarAportaciones } = useAportaciones();
-    const ganado = useMemo(() => totales(aportaciones), [aportaciones]);
-    const historial = useMemo(() => historialImpacto(aportaciones), [aportaciones]);
+    // (HUB0102B) Peticiones visibles entre personas; las Semillas cuentan al confirmarlas quien publicó.
+    const redHub = useRedHub();
+    const confirmadas = useMemo(() => confirmadasPara(redHub.red), [redHub.red]);
+    const ganado = useMemo(() => totales(aportaciones, confirmadas), [aportaciones, confirmadas]);
+    const historial = useMemo(() => historialImpacto(aportaciones, confirmadas), [aportaciones, confirmadas]);
+    const ayudasSinConfirmar = (redHub.red?.solicitudes ?? []).filter((s) => s.miAyuda === "terminada").length;
     const participations = useMemo(() => enCurso(aportaciones), [aportaciones]);
     const userKarma = 1.0;
 
     // ── CONTRIBUTIONS & PARTICIPATIONS STATES ──
+    const solicitudes = useMemo(
+        () => new Map(mezclarSolicitudes(aportaciones, redHub.red).map((s) => [s.id, s])),
+        [aportaciones, redHub.red],
+    );
     const recommendations = useMemo(
-        () => Object.values(aportaciones.solicitudes)
+        () => [...solicitudes.values()]
             .map((s) => s.datos as unknown as ContributionRecommendation)
             .sort((a, b) => b.id.localeCompare(a.id)),
-        [aportaciones],
+        [solicitudes],
     );
+    /** Pide algo a la red y dice el resultado; un fallo nunca se calla. */
+    const enLaRed = async (pedir: () => Promise<unknown>, bien: string) => {
+        try { await pedir(); setToastMessage(bien); }
+        catch (e) { setToastMessage(e instanceof Error ? e.message : "No se pudo hablar con la red."); }
+    };
+    /** El nombre del perfil que se está usando: lo único de la cuenta que ven los demás. */
+    const firmaPropia = async () => {
+        const id = activeProfileId();
+        const perfil = (id ? await getProfile(id) : null) ?? await getDefaultProfile();
+        return perfil?.name.trim().slice(0, 60) || "Alguien de la red";
+    };
+    const publicarEnRed = (rec: ContributionRecommendation) =>
+        enLaRed(async () => redHub.publicar(rec.id, await firmaPropia(), rec as unknown as Record<string, unknown>), "Tu solicitud ya es visible para los demás.");
+    /** Avisa a quien publicó. Si no es una petición de la red de otra persona, no hay a quién avisar. */
+    const avisarAyuda = async (id: string, terminada: boolean, firma?: string, papel?: string) => {
+        const s = solicitudes.get(id);
+        if (!s?.enRed || s.mia) return;
+        await redHub.ayudar(id, firma?.trim().slice(0, 60) || await firmaPropia(), papel ?? "", terminada);
+    };
     /** Guarda cambios de una solicitud en la cuenta. */
     const guardarCambios = (id: string, campos: Partial<ContributionRecommendation>) =>
-        cambiarAportaciones((a) => a.solicitudes[id] ? guardarSolicitud(a, id, { ...a.solicitudes[id].datos, ...campos }) : a);
+        cambiarAportaciones((a) => {
+            const datos = a.solicitudes[id]?.datos ?? solicitudes.get(id)?.datos;
+            return datos ? guardarSolicitud(a, id, { ...datos, ...campos }) : a;
+        });
     const [sortBy, setSortBy] = useState<'urgency' | 'relevance' | 'date'>('urgency');
     const [showPublishForm, setShowPublishForm] = useState(false);
     // ── Aditivo · Agente Aurora (ego.md) para esta solicitud/contexto ──
@@ -247,7 +281,10 @@ export default function HubPage() {
         const hecho = cambiarAportaciones((a) => completar(a, item.id)).participaciones[item.id];
         if (hecho?.estado !== "completada" || !hecho.premio) return;
         setExpandedParticipation(null);
-        setToastMessage(`¡Felicidades! Completaste "${item.titulo}": insignia "${hecho.premio.insignia}", +${hecho.premio.reputacion} de reputación y ${hecho.premio.semillas} Semillas por acreditar.`);
+        const premio = `¡Felicidades! Completaste "${item.titulo}": insignia "${hecho.premio.insignia}" y +${hecho.premio.reputacion} de reputación.`;
+        setToastMessage(premio);
+        const s = solicitudes.get(item.solicitudId);
+        if (s?.enRed && !s.mia) void enLaRed(() => avisarAyuda(item.solicitudId, true), `${premio} Las Semillas llegan cuando «${s.enRed.firma}» confirme tu ayuda.`);
     };
 
     // Handle publishing a new request
@@ -256,7 +293,7 @@ export default function HubPage() {
         if (!formTitle || !formDescription) return;
 
         const newRec: ContributionRecommendation = {
-            id: `rec-${Date.now()}`,
+            id: `rec-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`,
             title: formTitle,
             source: formTarget === 'democratica' ? 'Publicación Democrática' : formTarget === 'pagina' ? 'Página de la Red' : 'Perfil del Usuario',
             urgency: formUrgency,
@@ -275,7 +312,8 @@ export default function HubPage() {
 
         cambiarAportaciones((a) => guardarSolicitud(a, newRec.id, newRec as unknown as Record<string, unknown>));
         setShowPublishForm(false);
-        setToastMessage(`¡Nueva solicitud publicada con éxito en ${newRec.source}!`);
+        if (redHub.red) void publicarEnRed(newRec);
+        else setToastMessage("Solicitud guardada en tu cuenta. Por ahora solo la ves tú.");
 
         // Aditivo: crear un Agente Aurora (ego.md) para esta solicitud/contexto.
         if (egoForContext) {
@@ -360,6 +398,7 @@ export default function HubPage() {
         ));
 
         setToastMessage(`¡Te has registrado como voluntario con éxito!${calendarAddedText}`);
+        void avisarAyuda(id, false, joinName, joinRole).catch((e: Error) => setToastMessage(`Guardado en tu cuenta, pero quien la publicó no lo sabe todavía. ${e.message}`));
         setJoiningId(null);
     };
 
@@ -387,6 +426,7 @@ export default function HubPage() {
             },
         ));
 
+        void avisarAyuda(rec.id, false).catch((e: Error) => setToastMessage(`Agendado en tu cuenta, pero quien la publicó no lo sabe todavía. ${e.message}`));
         setToastMessage(`¡Agendado manualmente! Compartible en la red (${manualVisibility}).`);
         setAddingManualId(null);
     };
@@ -491,7 +531,10 @@ export default function HubPage() {
             },
         ), parte, 100), parte)).participaciones[parte];
 
-        setToastMessage(`¡Felicidades! Objetivo cumplido. Insignia: "${hecho?.premio?.insignia ?? targetRec.potentialBadge}"`);
+        const logro = `¡Felicidades! Objetivo cumplido. Insignia: "${hecho?.premio?.insignia ?? targetRec.potentialBadge}".`;
+        setToastMessage(logro);
+        const s = solicitudes.get(id);
+        if (s?.enRed && !s.mia) void enLaRed(() => avisarAyuda(id, true), `${logro} Las Semillas llegan cuando «${s.enRed.firma}» confirme tu ayuda.`);
     };
 
     // Filter recommendations by goal tag if active
@@ -603,7 +646,7 @@ export default function HubPage() {
                         {[
                             { id: "reputation", label: "Reputación de Ayuda", value: ganado.reputation.toLocaleString(), icon: <Star className="w-6 h-6 text-amber-500" />, trend: "Por aportaciones completadas", bg: "bg-amber-500/10" },
                             { id: "contributions", label: "Aportaciones Realizadas", value: ganado.contributions.toLocaleString(), icon: <Activity className="w-6 h-6 text-emerald-500" />, trend: "Aportaciones completadas", bg: "bg-emerald-500/10" },
-                            { id: "seeds", label: "Seeds de Recompensas", value: ganado.seeds.toLocaleString(), icon: <Zap className="w-6 h-6 text-cyan-500" />, trend: "Ganadas, por acreditar", bg: "bg-cyan-500/10" },
+                            { id: "seeds", label: "Seeds de Recompensas", value: ganado.seeds.toLocaleString(), icon: <Zap className="w-6 h-6 text-cyan-500" />, trend: ayudasSinConfirmar ? `${ayudasSinConfirmar} ${ayudasSinConfirmar === 1 ? "ayuda" : "ayudas"} por confirmar` : "De ayudas confirmadas", bg: "bg-cyan-500/10" },
                             { id: "karma", label: "Karma Acumulado", value: `×${userKarma.toFixed(1)}`, icon: <Flame className="w-6 h-6 text-orange-500" />, trend: "Multiplicador de Gobernanza", bg: "bg-orange-500/10" },
                         ].map((stat) => (
                             <button
@@ -649,7 +692,7 @@ export default function HubPage() {
                                 const meta = {
                                     reputation: { icon: <Star className="w-6 h-6 animate-pulse" />, ring: "bg-amber-500/10 border-amber-500/20 text-amber-500", title: "Desglose de Reputación de Ayuda", desc: "Suma de tus aportaciones completadas. Es un reconocimiento personal: no da peso de voto." },
                                     contributions: { icon: <Activity className="w-6 h-6 animate-pulse" />, ring: "bg-emerald-500/10 border-emerald-500/20 text-emerald-500", title: "Aportaciones por Especialidad", desc: "Tareas completadas en el SOSD, categorizadas por tu especialidad técnica." },
-                                    seeds: { icon: <Zap className="w-6 h-6 animate-pulse" />, ring: "bg-cyan-500/10 border-cyan-500/20 text-cyan-500", title: "Bóveda de Recursos de la Red", desc: "Semillas ganadas con tus aportaciones. Quedan anotadas en tu cuenta, por acreditar, hasta que se active la cartera de Semillas." },
+                                    seeds: { icon: <Zap className="w-6 h-6 animate-pulse" />, ring: "bg-cyan-500/10 border-cyan-500/20 text-cyan-500", title: "Bóveda de Recursos de la Red", desc: "Semillas de las ayudas que ya confirmó quien publicó cada petición. Pasan a tu cartera cuando se activen las Semillas." },
                                     karma: { icon: <Flame className="w-6 h-6 animate-pulse" />, ring: "bg-orange-500/10 border-orange-500/20 text-orange-500", title: "Multiplicador de Karma", desc: "Pondera tu opinión y tus Seeds. Base ×1.0; sube con actividad sostenida." },
                                 }[selectedStat];
                                 return (
@@ -1259,6 +1302,18 @@ export default function HubPage() {
                                     </div>
                                 )}
                             </div>
+
+                            <AyudasSolicitud
+                                estadoRed={redHub.estado.estado}
+                                enRed={solicitudes.get(rec.id)?.enRed ?? null}
+                                mia={solicitudes.get(rec.id)?.mia ?? true}
+                                terminada={aportaciones.participaciones[idParticipacion(rec.id)]?.estado === "completada"}
+                                semillas={redHub.red?.semillasPorAyuda ?? 0}
+                                onPublicar={() => publicarEnRed(rec)}
+                                onCerrar={() => enLaRed(() => redHub.cerrar(rec.id), "Petición cerrada. Quien ya ayudaba la sigue viendo.")}
+                                onAvisar={() => enLaRed(() => avisarAyuda(rec.id, true), "Aviso enviado. Falta que confirmen tu ayuda.")}
+                                onConfirmar={(ayuda, si) => enLaRed(() => redHub.confirmar(ayuda, si), si ? "Ayuda confirmada. ¡Gracias!" : "Anotado. Podrá avisarte otra vez cuando termine.")}
+                            />
 
                             {/* Acciones e Interconexiones en Grilla Balanceada y Centrada */}
                             <div className="grid grid-cols-2 md:grid-cols-5 gap-2 w-full pt-3 border-t border-white/5">

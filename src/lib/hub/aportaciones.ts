@@ -9,8 +9,9 @@
  *  · Una participación por solicitud (`part-<id de la solicitud>`): apuntarse y agendarla es una sola,
  *    y completarla dos veces, o en dos aparatos, da un solo premio.
  *  · «Completada» es definitivo: ningún cambio más nuevo de otro aparato la deshace.
- *  · Las Semillas quedan `por-acreditar`: aquí no se mueve ninguna cartera (las Semillas reales están
- *    apagadas hasta que se aprueben). Ni la reputación ni las Semillas dan votos.
+ *  · Las Semillas solo cuentan cuando quien publicó la petición confirma la ayuda (decisión de
+ *    Maggasukha, 02-01-2027; ver `red-ayudas.ts`). Aquí no se mueve ninguna cartera: las Semillas reales
+ *    están apagadas hasta que se aprueben. Ni la reputación ni las Semillas dan votos.
  *
  * Datos puros: ni React ni `node:*`.
  */
@@ -263,10 +264,11 @@ export interface PasoHistorial {
     total: { reputation: number; contributions: number; seeds: number };
 }
 
-export function historialImpacto(a: Aportaciones): PasoHistorial[] {
+/** `confirmadas`: peticiones cuya ayuda ya confirmó quien las publicó. Sin confirmar, 0 Semillas. */
+export function historialImpacto(a: Aportaciones, confirmadas: ReadonlySet<string> = new Set()): PasoHistorial[] {
     let acumulado = { reputation: 0, contributions: 0, seeds: 0 };
     return completadas(a).map((p) => {
-        const gana = { reputation: p.premio?.reputacion ?? 0, contributions: 1, seeds: p.premio?.semillas ?? 0 };
+        const gana = { reputation: p.premio?.reputacion ?? 0, contributions: 1, seeds: confirmadas.has(p.solicitudId) ? p.premio?.semillas ?? 0 : 0 };
         acumulado = {
             reputation: acumulado.reputation + gana.reputation,
             contributions: acumulado.contributions + 1,
@@ -276,8 +278,8 @@ export function historialImpacto(a: Aportaciones): PasoHistorial[] {
     });
 }
 
-export function totales(a: Aportaciones): PasoHistorial["total"] {
-    return historialImpacto(a).at(-1)?.total ?? { reputation: 0, contributions: 0, seeds: 0 };
+export function totales(a: Aportaciones, confirmadas?: ReadonlySet<string>): PasoHistorial["total"] {
+    return historialImpacto(a, confirmadas).at(-1)?.total ?? { reputation: 0, contributions: 0, seeds: 0 };
 }
 
 /* ── Almacén ───────────────────────────────────────────────────────────────── */
