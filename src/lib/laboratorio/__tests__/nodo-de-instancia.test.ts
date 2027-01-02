@@ -6,7 +6,7 @@ describe("obtenerNodoPorInstanceId", () => {
     { id: "1", nombre: "Nodo 1" },
     { id: "2", nombre: "Nodo 2" },
     { id: "3", nombre: "Nodo 3" },
-  ] as const;
+  ] as { id: string; nombre: string }[];
 
   it("debe retornar el nodo cuando el instanceId es válido", () => {
     const resultado = obtenerNodoPorInstanceId(1, nodos);
@@ -19,7 +19,7 @@ describe("obtenerNodoPorInstanceId", () => {
   });
 
   it("debe retornar null cuando instanceId es null", () => {
-    const resultado = obtenerNodoPorInstanceId(null, nodos);
+    const resultado = obtenerNodoPorInstanceId(null as any, nodos);
     expect(resultado).toBeNull();
   });
 
