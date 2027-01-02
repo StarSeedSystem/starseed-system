@@ -199,6 +199,25 @@ async function fetch158(target: Astraura158Target, endpoint: string, path: strin
   throw ultimo ?? new Error("sin camino a la neurona");
 }
 
+/** Códigos crudos que emite el proxy `/api/ai/astraura-158` → texto para la persona. */
+const CODIGOS_PROXY_158 = new Map<string, string>([
+  ["local-no-disponible", "desde esta web no se llega a tu Astraura local: ábrela en el equipo donde corre o usa la nube"],
+  ["astraura-nube-no-disponible", "la nube de Astraura 1.58-bit no está disponible ahora: usa una fuente libre o tu Astraura local"],
+]);
+
+/**
+ * Motivo legible de una respuesta fallida (cuerpo JSON ya leído, o `null`).
+ * Los códigos del proxy se traducen; lo demás se conserva con su estado HTTP.
+ */
+export function motivoFallo158(status: number, cuerpo: unknown): string {
+  const j = (cuerpo && typeof cuerpo === "object" ? cuerpo : {}) as { error?: unknown; detail?: unknown; ocupado?: unknown };
+  const detail = String(j.error ?? j.detail ?? "");
+  const traducido = CODIGOS_PROXY_158.get(detail);
+  if (traducido) return traducido;
+  if (j.ocupado === true) return "Astraura está ocupada ahora: inténtalo de nuevo en unos segundos";
+  return `HTTP ${status}${detail ? `: ${detail.slice(0, 140)}` : ""}`;
+}
+
 async function call<T>(target: Astraura158Target, path: string, init?: { method?: "GET" | "POST" | "DELETE"; body?: unknown; timeoutMs?: number }): Promise<Astraura158Response<T>> {
   const endpoint = astraura158Endpoint(target);
   if (typeof window === "undefined") return { ok: false, error: "SSR", target, endpoint };
@@ -211,9 +230,8 @@ async function call<T>(target: Astraura158Target, path: string, init?: { method?
       body: init?.body !== undefined ? JSON.stringify(init.body) : undefined,
     }, timeoutMs);
     if (!res.ok) {
-      let detail = "";
-      try { const j = await res.json(); detail = String(j?.error ?? j?.detail ?? ""); } catch { /* */ }
-      return { ok: false, error: `HTTP ${res.status}${detail ? `: ${detail.slice(0, 140)}` : ""}`, target, endpoint };
+      const cuerpo: unknown = await res.json().catch(() => null);
+      return { ok: false, error: motivoFallo158(res.status, cuerpo), target, endpoint };
     }
     const data = (await res.json()) as T;
     return { ok: true, data, target, endpoint };
@@ -246,7 +264,7 @@ async function callText(target: Astraura158Target, path: string, timeoutMs?: num
   if (typeof window === "undefined") return { ok: false, error: "SSR", target, endpoint };
   try {
     const res = await fetch158(target, endpoint, path, {}, timeoutMs ?? (target === "nube" ? 12_000 : 8_000));
-    if (!res.ok) return { ok: false, error: `HTTP ${res.status}`, target, endpoint };
+    if (!res.ok) return { ok: false, error: motivoFallo158(res.status, await res.json().catch(() => null)), target, endpoint };
     return { ok: true, data: await res.text(), target, endpoint };
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
