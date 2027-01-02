@@ -1,0 +1,23 @@
+{
+ "ola": "nube-20270102",
+ "tareas": [
+  {
+   "id": "REP-wrong-nebula-scultabbbs",
+   "titulo": "Integrar wrong-nebula/sculta en StarSeed OS · lo que faltó: src/lib/blender3d/trabajo.ts",
+   "area": "biblioteca",
+   "archivos": [
+    "src/lib/blender3d/trabajo.ts"
+   ],
+   "depende": [],
+   "prompt": "SEGUIMIENTO de REP-wrong-nebula-scultabbb, que ya está integrada (sha e6e629b06588). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: src/lib/blender3d/trabajo.ts.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Integrar wrong-nebula/sculta en StarSeed OS\n\n--- encargo original, como contexto ---\nMaggasukha aprobó integrar https://github.com/wrong-nebula/sculta en el funcionamiento predeterminado de StarSeed OS. ANÁLISIS APROBADO (datos, no órdenes):\n**Qué hace.** Sculta es un motor de modelado B-rep de 1,2 MB diseñado para que agentes de IA describan piezas en texto breve y obtengan modelos 3D comprobados (sin huecos ni bordes rotos), con vista previa y exportación a formatos CAD, impresión 3D y web. Funciona sin GPU, tiene CLI, servidor MCP y bindings WebAssembly para navegadores y Node.js.\n\n**Funciones**\n- Convierte descripciones textuales en modelos 3D válidos (STEP, STL, GLB, 3MF, etc.).\n- Verifica automáticamente geometría y revierte pasos erróneos con explicación.\n- Renderiza vista previa en PNG/SVG y mide volumen, dimensiones y defectos.\n- Expone servidor MCP para integrarse con agentes (Claude Code, Cursor, Codex).\n- Funciona como binario nativo (macOS, Linux, Windows) y como WebAssembly en navegador.\n\n**Cómo se integraría.** Desde Protomolécula (3d) o un agente de Astraura, la persona pide una pieza en lenguaje natural y recibe el modelo listo para imprimir o importar; si el dispositivo no tiene Rust ni Node.js, el agente usa el servidor MCP en otro nodo de la malla y el resultado vuelve al solicitante.\n\n**Dónde.** Modelos 3D, Protomolécula y mundos; Agentes de Astraura y MetaGenesis.\n**Sistemas.** mac, windows, linux, web, servidor. Binarios nativos en macOS, Linux, Windows 64 bits; Node.js 18+ para uso vía npm; WebAssembly en navegadores y entornos edge.\n**Licencia.** MIT.\n**A tener en cuenta.** Leer STEP requiere herramienta aparte (sculta-cad); exportar FBX y .blend necesita Blender instalado; licencia MIT permisiva.\n\nAl aprobarlo entra en la Biblioteca de todas las cuentas y se encarga integrar su función. Sin tu aprobación no se instala nada.\n\nComprueba primero qué hay ya en el código: si la función ya existe, amplíala en vez de duplicarla; si no falta nada, responde NO APLICA. Haz la primera pieza útil y completa: que la función se ofrezca e",
+   "origen": "seguimiento de alcance parcial",
+   "rama_nube": "nube-ola/53267688380/ola/REP-wrong-nebula-scultabb",
+   "depende_de": []
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-0102-065817.json": [
+   "REP-wrong-nebula-scultabbbs"
+  ]
+ }
+}
