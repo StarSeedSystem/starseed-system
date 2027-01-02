@@ -189,7 +189,7 @@ def test_recibir_fallo_en_procesado_no_pierde_mensaje(tmp_path, monkeypatch):
     # Verificar: UNA tarjeta ⚠️ sin contradicciones (nunca «lo reintento» + «lo retiro»)
     avisos = [t.texto for t in tarjetas if "⚠️" in t.texto]
     assert len(avisos) == 1, f"Tarjetas: {[t.texto for t in tarjetas]}"
-    assert "reintento en 5 min" in avisos[0] and "retiro" not in avisos[0].lower()
+    assert "otra vez en 5 minutos" in avisos[0] and "retiro" not in avisos[0].lower()
 
 
 def test_recibir_registra_texto_en_archivo_privado_600(tmp_path, monkeypatch):

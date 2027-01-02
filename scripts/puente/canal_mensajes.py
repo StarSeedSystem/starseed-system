@@ -15,6 +15,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Optional
 
+import canal_estilo
+
 CASA = os.path.expanduser("~")
 DIR = os.path.join(CASA, ".starseed", "peticiones")
 CANAL_DIR = os.path.join(DIR, "canal")
@@ -140,7 +142,7 @@ class Tarjeta:
     reply_to_message_id: Optional[int] = None
     inline_keyboard: Optional[list[list[dict[str, str]]]] = None
     disable_web_page_preview: bool = True
-    destino: Optional[str] = None  # «tecnico» → Mando, nunca el chat de diseño
+    destino: Optional[str] = None  # «tecnico» → General; «diseno» → este chat aunque hable de sistemas
 
 
 @dataclass
@@ -207,17 +209,11 @@ def _limpiar_antiguos(estado: EstadoCanal) -> None:
 
 
 def _para_html(texto: str) -> str:
-    t = html.escape(texto)
-    t = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", t)
-    t = re.sub(r"(?m)^\s{0,3}#{1,6}\s+(?!\d)", "", t)
-    t = re.sub(r"(?m)^(\s*)[*-]\s+", r"\1• ", t)
-    return t
+    return canal_estilo.a_html(texto)
 
 
 def _cortar(texto: str, limite: int) -> str:
-    if len(texto) <= limite:
-        return texto
-    return texto[: limite - 1].rstrip() + "…"
+    return canal_estilo.cortar_html(texto, limite)
 
 
 def caso_nuevo(numero: int, nombre: str, que_es: str, fase: str, siguiente: str) -> Tarjeta:
@@ -285,22 +281,23 @@ def peticion_resultado(titulo: str, resultado: str, enlaces: list[tuple[str, str
             elif tipo == "audio":
                 botones.append({"text": "🎧 Audio", "url": url})
             elif tipo == "video":
-                botones.append({"text": "🖼 Imagen", "url": url})
+                botones.append({"text": "🎬 Vídeo", "url": url})
         keyboard = [botones] if botones else None
     else:
         keyboard = None
     return Tarjeta(texto=_cortar("\n".join(lineas), LIMITE_TEXTO), inline_keyboard=keyboard)
 
 
-def no_pude(que_no_salio: str, por_que: str, que_hago_ahora: str) -> Tarjeta:
+def no_pude(que_no_salio: str, por_que: str, que_hago_ahora: str, peticion: Optional[int] = None) -> Tarjeta:
+    """Con `peticion`, los botones saben cuál reintentar o dejar; sin ella no hay botones que no harían nada."""
     texto = (
         f"⚠️ <b>{_para_html(que_no_salio)}</b>\n"
         f"{_para_html(por_que)} · {_para_html(que_hago_ahora)}"
     )
     keyboard = [[
-        {"text": "🔁 Reintentar ya", "callback_data": "reintentar"},
-        {"text": "⏸ Dejarlo", "callback_data": "pausar"},
-    ]]
+        {"text": "🔁 Reintentar ya", "callback_data": f"reintentar:{peticion}"},
+        {"text": "⏸ Dejarlo", "callback_data": f"pausar:{peticion}"},
+    ]] if peticion is not None else None
     return Tarjeta(texto=_cortar(texto, LIMITE_TEXTO), inline_keyboard=keyboard)
 
 
@@ -321,7 +318,7 @@ def resumen_dia(fecha: str, avanzo: str, te_toca: str, ideas_nuevas: list[str]) 
 
 
 def respuesta(pregunta: str, respuesta_texto: str) -> Tarjeta:
-    texto = f"💬 {_para_html(pregunta)}\n{_para_html(respuesta_texto)}"
+    texto = "💬 " + "\n".join(_para_html(x) for x in (pregunta, respuesta_texto) if str(x or "").strip())
     return Tarjeta(texto=_cortar(texto, LIMITE_TEXTO))
 
 
@@ -329,9 +326,10 @@ def enviar(tarjeta: Tarjeta, chat_id: Optional[str] = None) -> Optional[dict[str
     _limpiar_antiguos(_leer_estado())
     estado = _leer_estado()
     h = _hash_texto(tarjeta.texto)
-    if h in estado.hash_enviados:
+    contesta = getattr(tarjeta, "destino", None) == "diseno"  # una respuesta sale siempre: ni tope del día ni «ya lo dije»
+    if h in estado.hash_enviados and not contesta:
         return None
-    if _es_no_solicitado(tarjeta):
+    if _es_no_solicitado(tarjeta) and not contesta:
         if estado.no_solicitados_hoy >= MAX_NO_SOLICITADOS_DIA:
             _registrar_tecnico(f"Techo de {MAX_NO_SOLICITADOS_DIA} mensajes no solicitados: {tarjeta.texto[:100]}")
             return None
@@ -342,7 +340,7 @@ def enviar(tarjeta: Tarjeta, chat_id: Optional[str] = None) -> Optional[dict[str
     destino = chat_id or CHAT
     if getattr(tarjeta, "destino", None) == "tecnico":
         destino = chat_tecnico()
-    elif _es_tecnico(tarjeta.texto):
+    elif getattr(tarjeta, "destino", None) != "diseno" and _es_tecnico(tarjeta.texto):
         destino = chat_mando()
 
     payload: dict[str, Any] = {
@@ -357,6 +355,8 @@ def enviar(tarjeta: Tarjeta, chat_id: Optional[str] = None) -> Optional[dict[str
         payload["reply_markup"] = json.dumps({"inline_keyboard": tarjeta.inline_keyboard})
 
     r = tg("sendMessage", payload)
+    if not r.get("ok") and "parse" in str(r.get("description") or "").lower():  # mejor sin negritas que perdido
+        r = tg("sendMessage", {**{k: v for k, v in payload.items() if k != "parse_mode"}, "text": canal_estilo.texto_plano(tarjeta.texto)})
     if r.get("ok"):
         if getattr(tarjeta, "destino", None) != "tecnico":
             msg_id = r.get("result", {}).get("message_id")

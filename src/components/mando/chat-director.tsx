@@ -40,6 +40,7 @@ import {
     fuenteEspejoParaLectura,
 } from "@/lib/mando/canal-por-espejo";
 import { crearClienteChatsGenesis, TEXTOS_SIN_RED, type ClienteChatsGenesis } from "@/lib/chats-genesis/puerta-chats";
+import { idConOpcionesAbiertas } from "@/lib/mando/texto-canal";
 import { MensajeDelDirector } from "@/components/mando/chat-director-mensaje";
 import { CompositorDirector, migrarAPresidente, type ModeloOpcion } from "@/components/mando/chat-director-compositor";
 import { BarraEstadoPresidente } from "@/components/mando/barra-estado-presidente";
@@ -403,6 +404,7 @@ export function ChatDirector({ onAbrirAjustes }: ChatDirectorProps = {}) {
         if (canalActivo !== "principal" || espejoMensajes.length === 0) return mensajes;
         return fusionarFeed(mensajes, espejoMensajes).slice(-MAX_VISTOS_CANAL);
     }, [canalActivo, mensajes, espejoMensajes]);
+    const conOpciones = useMemo(() => idConOpcionesAbiertas(todosLosMensajes), [todosLosMensajes]);
     const dePestana = useMemo(() => filtrarFeed(todosLosMensajes, filtro), [todosLosMensajes, filtro]);
     const chipActivo = chips[filtro] ?? FILTRO_TODOS;
     // La hora se toma con cada cambio del feed (cada 10 s como mucho): basta para «Última hora» y «Hoy».
@@ -670,6 +672,12 @@ export function ChatDirector({ onAbrirAjustes }: ChatDirectorProps = {}) {
                                             modeloPorDefecto={modeloPreferido}
                                             onResponder={(id, modelo) => void publicar({ accion: "responder", respondeA: id, modelo })}
                                             onReenviar={(id, canales) => void publicar({ accion: "reenviar", reenviar: id, canales })}
+                                            ocupado={enviando}
+                                            onElegir={m.id === conOpciones ? (texto) => void enviarMensaje({
+                                                texto,
+                                                modelo: MODELO_DIRECTOR_DEFECTO,
+                                                canales: ["director-presidente"],
+                                            }) : undefined}
                                         />
                                     ))
                                 )}

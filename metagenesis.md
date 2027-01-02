@@ -1107,6 +1107,12 @@ y `mando/director/contactos.jsonl`. **Claude, Codex, Hermes y Antigravity leen y
 «ChatGPT, …» o con `@nombre` elige quién contesta; si ese no puede, contesta otro y dice por qué. Estado real de cada medio:
 `python3 scripts/puente/sincronizador_direccion.py medios`.
 
+**Cómo se escribe en los canales (CAN0102A):** una sola puerta, `scripts/puente/canal_estilo.py` (`para_telegram`, `trozos`,
+`teclado_opciones`, `COMO_RESPONDER`). El mensaje llega entero y con formato, en lenguaje corriente; nada se borra ni se sustituye por «supera
+los 600 caracteres». Las opciones se escriben «A) … B) …» y salen como botones en Telegram (Principal, Diseño, Contactos) y en MetaGenesis;
+en General las lee Hermes y se contesta con la letra. Pulsar es un encargo, nunca un permiso. Todo botón contesta algo. Lo interno
+(revisiones por horas, avisos sin novedad) no se publica en un canal.
+
 Nodos y neuronas que lo sostienen: la Mac (cartero, sincronizador, espejo), el A1 de Oracle (nube; escritura de
 Peticiones pendiente), la Maggabox (nodo Linux) y las neuronas MaggaBook, Maggaboard y Maggaphone. Cada chat de
 MetaGenesis y de Astraura debe mostrar qué medios, neuronas y nodos sostienen su canal, sus capacidades y por qué

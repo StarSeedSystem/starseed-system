@@ -762,6 +762,32 @@ def etapas_del_plan(plan, n):
     return lista + ([SIGUIENTES] if plan.get("siguientes") else [])
 
 
+def nombre_aviso(n, etapa, plan=None, proyecto=""):
+    """CAN0102A · Cómo se llama una entrega para la persona: su proyecto, o las primeras palabras de lo que pidió
+    (antes decía «Pedido · Pedido» y no se sabía cuál era)."""
+    if n:
+        return "#%d%s · %s" % (n, " · " + proyecto if proyecto else "", etapa)
+    texto = " ".join(str((plan or {}).get("texto") or "").split()).strip("«»\"' ")
+    if len(texto) > 60:
+        texto = texto[:60].rsplit(" ", 1)[0].rstrip(",;:. ") + "…"
+    return "Tu pedido: «%s»" % texto if texto else "Un pedido tuyo"
+
+
+def tarjeta_avisos(avisos):
+    """Lo entregado desde el último aviso, con su nombre y un botón que abre cada documento."""
+    import html as H
+    def nombre(a):
+        return a.get("nombre") or nombre_aviso(a.get("n"), a.get("etapa") or "")
+    lineas = ["• %s%s%s" % (H.escape(nombre(a)), " (%s)" % H.escape(a["etiqueta"]) if a.get("etiqueta") else "",
+                            " — <b>listo para que decidas</b>" if a.get("estado") == "decides" else "") for a in avisos[:10]]
+    if len(avisos) > 10:
+        lineas.append("• y %d más en tu Biblioteca" % (len(avisos) - 10))
+    pie = ("\n\nRespóndeme con el número y lo que decidas, por ejemplo «#4 sí» o «#4 cambios: más corto»."
+           if any(a.get("n") for a in avisos[:10]) else "\n\nSi quieres cambiar algo, dímelo aquí con tus palabras.")
+    html = "<b>Entregas nuevas de diseño</b>\n\n%s%s" % ("\n".join(lineas), pie)
+    return html, [["📄 " + nombre(a)[:44], a["enlace"]] for a in avisos[-3:] if a.get("enlace")]
+
+
 def clave_etapa(etapa):
     return {"Pedido": "pe", SIGUIENTES: "ps"}.get(etapa, etapa[:2])
 
@@ -2062,21 +2088,22 @@ def pasada():
                 }
                 if plan.get("avisar", True):
                     etiqueta_txt = " (%s)" % plan["etiqueta"] if plan.get("etiqueta") else ""
-                    cabecera = ("#%d · %s" % (n, nombre)) if n else "Pedido"
+                    cabecera = nombre_aviso(n, etapa, plan, nombre)
                     texto_mg = (
-                        "🔄 %s — %s%s\n"
-                        "Desarrollo multiagente entregado en la Biblioteca de tu cuenta (Maggabox) con su archivo adjunto aquí mismo.\n"
-                        "📂 Biblioteca (Maggabox): %s\n"
-                        "📄 Archivo directo: %s\n"
-                        "☁️ Copia en Google Drive: %s"
-                        % (cabecera, etapa, etiqueta_txt, url_bib_carpeta, url_bib_archivo, r["enlace"])
+                        "**Ya está: %s%s**\n"
+                        "Lo tienes en tu Biblioteca, con el archivo adjunto aquí mismo.\n"
+                        "[Abrir la carpeta](%s)\n"
+                        "[Abrir el archivo](%s)\n"
+                        "[Copia en Google Drive](%s)"
+                        % (cabecera, etiqueta_txt, url_bib_carpeta, url_bib_archivo, r["enlace"])
                     )
                     try:
                         publicar_entrega_en_metagenesis(texto_mg, [adjunto])
                     except Exception as e_mg:  # noqa: BLE001
                         log("metagenesis canal:", str(e_mg)[:160])
                     st["avisos"].append({"n": n, "etapa": etapa, "enlace": r["enlace"], "biblioteca": url_bib_carpeta,
-                                         "estado": r.get("estado"), "plan": plan["id"], "etiqueta": plan.get("etiqueta") or ""})
+                                         "estado": r.get("estado"), "plan": plan["id"], "etiqueta": plan.get("etiqueta") or "",
+                                         "nombre": nombre_aviso(n, etapa, plan)})
                 log("publicada", clave, url_bib_carpeta, r["enlace"], "maggabox", ok_mb)
 
                 # Preparar datos de FIN2 para VER y bocetos
@@ -2282,14 +2309,7 @@ def pasada():
     # 4. Una tarjeta en el chat, como mucho cada 2 h (o al terminar un caso)
     termina = any(a.get("estado") == "decides" for a in st["avisos"])
     if st["avisos"] and (time.time() - st["ultimo_aviso"] >= INTERVALO_AVISO_S or termina):
-        lineas = ["• %s · %s%s%s" % ("#%d" % a["n"] if a["n"] else "Pedido", a["etapa"],
-                                     " (%s)" % a["etiqueta"] if a.get("etiqueta") else "",
-                                     " — <b>00–03 completo</b>" if a.get("estado") == "decides" else "") for a in st["avisos"][:10]]
-        html = ("<b>🔄 MetaGenesis · dirección audiovisual</b>\n\nPublicado en el canal principal de MetaGenesis y en la Biblioteca (Maggabox), con copia en Drive:\n%s\n\n"
-                "Avance: <b>%d de %d pasos</b> (investigación, versiones, crítica y versión final por etapa).\n"
-                "Responde en MetaGenesis o aquí con el número: «#4 sí» · «#4 cambios: …»" % ("\n".join(lineas), hechos, total))
-        botones = [["📄 %s · %s" % ("#%d" % a["n"] if a["n"] else "Pedido", a["etapa"][3:] or a["etapa"]), a["enlace"]]
-                   for a in st["avisos"][-3:]]
+        html, botones = tarjeta_avisos(st["avisos"])
         if usar_a1_local():
             r = avisar_a1(html, botones)
         else:

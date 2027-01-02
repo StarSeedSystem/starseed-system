@@ -15,7 +15,7 @@ class Partes1205(unittest.TestCase):
     def test_texto_lleva_todo_lo_pedido(self):
         t = PA.texto_parte(P)
         for trozo in ("#03", "04 Bocetos", "Qué es: q", "Contexto: c", "Para qué se usa: p", "Datos técnicos:", "• Blender 5.2",
-                      "Dónde está:", "/library?tab=personal&ruta=x", "Opciones:", "• A) uno", "Notas de dirección:", "responde aquí"):
+                      "Dónde está:", "(https://starseed-os.vercel.app/library?tab=personal&ruta=x)", "Opciones:", "\nA) uno", "Notas de dirección:", "responde aquí"):
             self.assertIn(trozo, t)
 
     def test_publica_un_solo_mensaje_y_anota(self):

@@ -14,6 +14,7 @@ import {
 } from "@/lib/mando/chat-director-tipos";
 import { rolDeDirector } from "@/lib/mando/chat-director-feed";
 import { SelectorCanales } from "./selector-canales";
+import { OpcionesCanal, TextoCanal } from "./texto-canal";
 
 export interface MensajeDelDirectorProps {
   mensaje: MensajeDirector;
@@ -25,6 +26,9 @@ export interface MensajeDelDirectorProps {
   modeloPorDefecto?: string;
   onResponder: (id: string, modelo: string) => void;
   onReenviar: (id: string, canales: CanalId[]) => void;
+  /** (CAN0102A) Solo en el mensaje que espera una elección: manda la opción elegida. */
+  onElegir?: (texto: string) => void;
+  ocupado?: boolean;
 }
 
 function horaCorta(t: string): string {
@@ -83,7 +87,7 @@ function frasesEsperaEnCola(
 }
 
 /** Tarjeta de un mensaje del Chat Director con sus acciones y entregas. */
-export function MensajeDelDirector({ mensaje, entregas, detalles, modelos, modeloPorDefecto, onResponder, onReenviar }: MensajeDelDirectorProps) {
+export function MensajeDelDirector({ mensaje, entregas, detalles, modelos, modeloPorDefecto, onResponder, onReenviar, onElegir, ocupado }: MensajeDelDirectorProps) {
   const inicial = modeloPorDefecto && modeloPorDefecto.trim() !== "" ? modeloPorDefecto : MODELO_DIRECTOR_DEFECTO;
   const [modelo, setModelo] = useState(inicial);
   // Mientras Alex no haya tocado el selector, el valor sigue al `modeloPorDefecto`
@@ -167,7 +171,8 @@ export function MensajeDelDirector({ mensaje, entregas, detalles, modelos, model
         {!esSistema && uso && <span className={esAlex ? "text-cyan-600" : (esDirectorPresidente ? "text-amber-300/70" : "text-zinc-500")}>{uso}</span>}
       </header>
 
-      <p className={["mt-2 whitespace-pre-line break-words [overflow-wrap:anywhere]", esSistema ? "text-amber-100" : (esAlex ? "text-cyan-50" : (esDirectorPresidente ? "text-amber-50" : "text-zinc-100"))].filter(Boolean).join(" ")}>{mensaje.texto}</p>
+      <TextoCanal texto={mensaje.texto} className={["mt-2", esSistema ? "text-amber-100" : (esAlex ? "text-cyan-50" : (esDirectorPresidente ? "text-amber-50" : "text-zinc-100"))].filter(Boolean).join(" ")} />
+      {onElegir && <OpcionesCanal texto={mensaje.texto} ocupado={ocupado} onElegir={onElegir} />}
 
       {eleccion && (
         <p data-testid="eleccion-presidente" className="mt-2 text-[10px] leading-relaxed text-amber-200/80">

@@ -17,6 +17,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+import canal_estilo
 import director_chat
 import sincronizador_direccion as SD
 
@@ -53,7 +54,10 @@ def _api(metodo: str, datos: dict, token: str) -> dict:
         with urllib.request.urlopen(peticion, timeout=12) as r:
             return json.loads(r.read().decode("utf-8", "replace") or "{}")
     except urllib.error.HTTPError as e:
-        return {"ok": False, "description": f"HTTP {e.code}"}
+        try:
+            return json.loads(e.read().decode("utf-8", "replace"))
+        except (OSError, ValueError):
+            return {"ok": False, "description": f"HTTP {e.code}"}
     except (OSError, ValueError) as e:
         return {"ok": False, "description": type(e).__name__}
 
@@ -84,12 +88,19 @@ def publicar(texto: str, botones=None, *, raiz=None, api=_api, cred=None) -> dic
     token, chat = cred if cred is not None else credenciales()
     medios = {"hilo": bool(r.get("ok")), "hermes": bool(r.get("hermes_ok")), "telegram": False}
     if token and chat:
-        trozos = SD._cortar_trozos(director_chat.tachar(texto))
+        limpio = director_chat.tachar(texto)
+        # Un borrador por aprobar se enseña tal cual se enviaría; lo demás lleva formato y, si ofrece opciones, botones.
+        trozos = SD._cortar_trozos(limpio) if botones else canal_estilo.trozos(limpio)
+        teclado = {"inline_keyboard": botones} if botones else canal_estilo.teclado_opciones(limpio)
         for i, trozo in enumerate(trozos):
-            datos = {"chat_id": chat, "text": trozo, "disable_web_page_preview": True}
-            if botones and i == len(trozos) - 1:
-                datos["reply_markup"] = {"inline_keyboard": botones}
-            medios["telegram"] = bool(api("sendMessage", datos, token).get("ok"))
+            datos = {"chat_id": chat, "text": trozo, "disable_web_page_preview": True, **({} if botones else {"parse_mode": "HTML"})}
+            if teclado and i == len(trozos) - 1:
+                datos["reply_markup"] = teclado
+            r_tg = api("sendMessage", datos, token)
+            if not r_tg.get("ok") and not botones and "parse" in str(r_tg.get("description") or "").lower():
+                datos.pop("parse_mode")
+                r_tg = api("sendMessage", {**datos, "text": canal_estilo.texto_plano(trozo)}, token)
+            medios["telegram"] = bool(r_tg.get("ok"))
             if not medios["telegram"]:
                 break
     return {"ok": medios["hilo"], "id": r.get("id"), "medios": medios}
@@ -132,7 +143,12 @@ def recoger_telegram(casa: str = CASA, *, raiz=None, api=_api, cred=None) -> int
     n = 0
     for u in r.get("result") or []:
         desde = max(desde, int(u["update_id"]) + 1)
-        reg = registro_de(u, chat)
+        if canal_estilo.es_opcion(u):
+            if registro_de(u, chat):  # solo si se ha pulsado en este chat
+                u = canal_estilo.opcion_como_mensaje(u, lambda metodo, datos: api(metodo, datos, token)) or {}
+            else:
+                u = {}
+        reg = registro_de(u, chat) if u else None
         if u.get("callback_query"):
             api("answerCallbackQuery", {"callback_query_id": u["callback_query"]["id"]}, token)
         if reg:

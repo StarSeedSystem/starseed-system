@@ -45,6 +45,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import canal_estilo
 import director_chat
 import enrutador_directores
 import hermes_job
@@ -204,6 +205,12 @@ IDENTIDAD_PERSONA = (
 )
 
 
+def es_respuesta_en_prosa(texto):
+    """PURA. Una respuesta escrita para una persona (no un JSON roto ni dos palabras sueltas)."""
+    t = str(texto or "").strip()
+    return len(t) >= 80 and not t.startswith(("{", "[", "```")) and '":' not in t
+
+
 def prompt_presidente(pregunta, hilo, contexto="", rol_texto=None):
     """PURA. El prompt del presidente: reglas, contexto del proyecto y el hilo de dirección."""
     partes = [
@@ -214,6 +221,7 @@ def prompt_presidente(pregunta, hilo, contexto="", rol_texto=None):
         "verificas puertas y decides rumbo. Si no sabes algo, dilo.",
         IDENTIDAD_PERSONA,
         PUEDES_ACTUAR,
+        "Cómo se escribe en el canal:\n" + "\n".join("- " + r for r in canal_estilo.COMO_RESPONDER),
     ]
     if contexto:
         partes.append("Contexto del proyecto:\n" + contexto[:TOPE_CONTEXTO_PRESIDENTE])
@@ -1161,6 +1169,8 @@ def atender(mensaje, estado, raiz=None, correr=None, existe=None, limites=None,
                 eleccion["plan"] = plan_mejorado
                 n_frentes = len(plan_mejorado.get("frentes", []))
                 texto = f"Plan mejorado para {datos_encargo['encargo_id']}: {n_frentes} frentes actualizados"
+            elif es_respuesta_en_prosa(texto):
+                eleccion["plan_mejorado"] = False  # contestó a la persona en vez de dar el plan: esa es la respuesta
             else:
                 enfriados[p] = {"hasta": ahora + ENFRIAMIENTO_S, "motivo": "respuesta no es JSON válido"}
                 descartes.append((p, "respuesta no es JSON válido"))
@@ -1204,7 +1214,7 @@ def atender(mensaje, estado, raiz=None, correr=None, existe=None, limites=None,
             if plan_f:
                 txt_f = "Plan mejorado para %s: %d frentes actualizados" % (
                     datos_encargo["encargo_id"], len(plan_f.get("frentes", [])))
-            else:
+            elif not es_respuesta_en_prosa(txt_f):
                 txt_f, mot_f = None, "respuesta no es JSON válido"
         if txt_f:
             prov_f = str((uso_f or {}).get("provider") or "flota")
@@ -1213,7 +1223,7 @@ def atender(mensaje, estado, raiz=None, correr=None, existe=None, limites=None,
             uso_f = dict(uso_f or {})
             uso_f.setdefault("segundos", round(time.time() - inicio_f, 1))
             eleccion = {"proveedor": "flota-gratis", "modelo": modelo_pub}
-            if es_encargo and datos_encargo:
+            if es_encargo and datos_encargo and plan_f:
                 eleccion["plan_mejorado"] = True
                 eleccion["plan"] = plan_f
             if descartes:
