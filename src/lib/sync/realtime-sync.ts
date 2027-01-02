@@ -214,6 +214,7 @@ const EVENT_BY_KEY: Record<string, string[]> = {
     "starseed.salvapantallas.v1": ["starseed:salvapantallas-config"],
     "starseed.cursorfx.v1": ["starseed:cursorfx"],
     "starseed.temas.v1": ["starseed:temas"],
+    "starseed.hub.aportaciones.v1": ["starseed:hub-aportaciones"],
     "starseed.cursor.ajustes.v1": ["starseed:cursor-ajustes"],
     "starseed.cursores.propios.v1": ["starseed:cursores-propios"],
     "starseed.cursor.orillas.v1": ["starseed:cursor-orillas"],
