@@ -33,16 +33,11 @@ function neuronasDelRegistro(): Promise<readonly NeuronaTaller[] | null> {
 }
 
 /** Intenta conectar con el taller local 127.0.0.1:8797; si responde, se usa primero.
- * Si no responde en pocos segundos, se cae de regreso al Space remoto y se avisa. */
+ * Si no responde en pocos segundos, se sigue como hoy con el Space remoto y se informa cuál se usa. */
 function dependenciasDelOs(): Dependencias3D {
-  let usandoLocal = false;
-
-  // Verificamos rápidamente si el taller local responde (2 s de timeout).
-  // Como dependenciaDelOs es síncrona, iniciamos el fetch y la bandera se
-  // evaluará en la primera llamada a `taller` (el microtask habrá acabado
-  // antes de que el usuario pulse "Generar" en condiciones normales).
-  try {
-    (async () => {
+  const taller: NonNullable<Dependencias3D["taller"]> = async (img, plan, progreso) => {
+    // Intentar conectar con el taller local primero (2 s de timeout).
+    try {
       const controller = new AbortController();
       const id = setTimeout(() => controller.abort(), 2000);
       try {
@@ -52,36 +47,27 @@ function dependenciasDelOs(): Dependencias3D {
           signal: controller.signal,
         });
         clearTimeout(id);
-        if (r.ok) usandoLocal = true;
+        if (r.ok) {
+          // Taller local disponible: conectar con taller-cliente.ts por medio de
+          // tallerComoDependencia, que gestiona capacidades, planificación y ejecución.
+          const c: ConexionTaller = {
+            token: "local-connection",
+            url: "http://127.0.0.1:8797",
+            buscar: fetch,
+          };
+          const ctx: ContextoTaller = { region: null, comercial: false, esqueleto: "ninguno" };
+          const resultado = await tallerComoDependencia(c, ctx)(img, plan, progreso);
+          return resultado;
+        }
       } catch {
-        usandoLocal = false;
+        // taller local no responde en el timeout, usar Space remoto abajo
       }
-    })();
-  } catch {
-    // ignored
-  }
-
-  const taller: NonNullable<Dependencias3D["taller"]> = async (img, plan, progreso) => {
-    if (!usandoLocal) {
-      // Taller local no disponible: comportamiento actual = Space remoto.
-      // Se avisa en la UI para que el usuario sepa por qué sale del aparato.
-      return { ok: false, fallo: "otro", motivo: "Taller local no disponible - usando Space remoto" };
-    }
-    // Taller local disponible: conectar con taller-cliente.ts por medio de
-    // tallerComoDependencia, que gestiona capacidades, planificación y ejecución.
-    try {
-      const c: ConexionTaller = {
-        token: "local-connection",
-        url: "http://127.0.0.1:8797",
-        buscar: fetch,
-      };
-      const ctx: ContextoTaller = { region: null, comercial: false, esqueleto: "ninguno" };
-      const resultado = await tallerComoDependencia(c, ctx)(img, plan, progreso);
-      return resultado;
     } catch {
-      usandoLocal = false;
-      return { ok: false, fallo: "otro", motivo: "Taller local no respondiendo - usando Space remoto" };
+      // ignored
     }
+
+    // Taller local no disponible: Space remoto. Se avisa para que el usuario sepa por qué sale del aparato.
+    return { ok: false, fallo: "otro", motivo: "Usando Space remoto - taller local no disponible en este momento" };
   };
 
   return {
