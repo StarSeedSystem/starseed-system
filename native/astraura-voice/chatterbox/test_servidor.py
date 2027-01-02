@@ -224,6 +224,22 @@ def test_generar_normaliza_idioma_y_usa_valores_por_defecto():
     assert motor.llamadas[0] == {"texto": "Hello world", "idioma": "en", "exageracion": 0.5, "cfg_weight": 0.5}
 
 
+def test_motor_simulado_limita_el_historial_de_llamadas_fifo():
+    motor = S.MotorSimulado(max_llamadas=3)
+    for i in range(5):
+        motor.generar(f"frase {i}", "es", 0.5, 0.5)
+    assert [x["texto"] for x in motor.llamadas] == ["frase 2", "frase 3", "frase 4"]
+
+    por_defecto = S.MotorSimulado()
+    for i in range(51):
+        por_defecto.generar(str(i), "es", 0.5, 0.5)
+    assert len(por_defecto.llamadas) == 50 and por_defecto.llamadas[0]["texto"] == "1"
+
+    sin_historial = S.MotorSimulado(max_llamadas=0)
+    sin_historial.generar("Hola", "es", 0.5, 0.5)
+    assert sin_historial.llamadas == []
+
+
 def test_factor_tiempo_real_es_proceso_entre_audio():
     tic = {"t": 100.0}
 
