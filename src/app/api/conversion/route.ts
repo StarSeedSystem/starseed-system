@@ -6,10 +6,13 @@
  *      `X-Conversion-Nombre`, `X-Conversion-Salidas` y `X-Conversion-Motor`; si falla, JSON {ok:false, motivo}.
  * Puerta: el guardián de Genesis (sin sesión solo la propia máquina; fuera de local, sesión de
  * MetaGenesis; 404 en un despliegue sin neurona). La conversión gasta la CPU de la neurona.
+ * Los destinos «mejorar-…» (más resolución de una imagen) los hace Upscayl si está instalado.
  * Contrato: `architecture/conversion-archivos.md`. La lógica vive en `src/lib/conversion/`.
  */
 
 import { guardianMando } from "@/lib/mando/guardian";
+import { conMejoras, esMejora } from "@/lib/conversion/formatos";
+import { estadoUpscayl, mejorarConUpscayl } from "@/lib/conversion/upscayl-servidor";
 import { convertirConFilee, destinosFilee, estadoFilee, MAX_BYTES_CONVERSION } from "@/lib/conversion/filee-servidor";
 
 export const runtime = "nodejs";
@@ -28,7 +31,7 @@ export async function GET(request: Request): Promise<Response> {
     const filee = { instalado: est.instalado, version: est.version, donde: est.donde };
     const de = url.searchParams.get("de");
     if (!de) return Response.json({ filee }, { headers: SIN_CACHE });
-    const destinos = est.instalado ? await destinosFilee(de) : null;
+    const destinos = conMejoras(est.instalado ? await destinosFilee(de) : null, de, Boolean(await estadoUpscayl()));
     return Response.json({ filee, destinos }, { headers: SIN_CACHE });
 }
 
@@ -52,16 +55,15 @@ export async function POST(request: Request): Promise<Response> {
         return Response.json({ ok: false, motivo: "Falta el archivo." }, { status: 400, headers: SIN_CACHE });
     }
     const nombre = String(form.get("nombre") ?? (archivo as File).name ?? "archivo");
-    const r = await convertirConFilee({
-        bytes: new Uint8Array(await archivo.arrayBuffer()),
-        nombre,
-        a,
-        calidad: calidad === null ? null : Number(calidad),
-    });
+    const bytes = new Uint8Array(await archivo.arrayBuffer());
+    const mejora = esMejora(a);
+    const r = mejora
+        ? await mejorarConUpscayl({ bytes, nombre, a })
+        : await convertirConFilee({ bytes, nombre, a, calidad: calidad === null ? null : Number(calidad) });
     if (!r.ok || !r.bytes) {
         return Response.json({ ok: false, motivo: r.motivo ?? "No se pudo convertir." }, { status: r.status ?? 500, headers: SIN_CACHE });
     }
-    const est = await estadoFilee();
+    const motor = mejora ? "upscayl" : `filee ${(await estadoFilee()).version ?? ""}`.trim();
     const nombreSalida = r.nombre ?? "convertido";
     // Blob en vez del Uint8Array: BodyInit no acepta un Uint8Array sobre ArrayBufferLike.
     return new Response(new Blob([r.bytes as Uint8Array<ArrayBuffer>]), {
@@ -72,7 +74,7 @@ export async function POST(request: Request): Promise<Response> {
             "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(nombreSalida)}`,
             "X-Conversion-Nombre": encodeURIComponent(nombreSalida),
             "X-Conversion-Salidas": String(r.salidas ?? 1),
-            "X-Conversion-Motor": `filee ${est.version ?? ""}`.trim(),
+            "X-Conversion-Motor": motor,
             "X-Conversion-Ms": String(r.ms ?? 0),
         },
     });
