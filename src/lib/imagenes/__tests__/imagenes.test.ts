@@ -258,6 +258,32 @@ describe("Z-Image como motor predeterminado", () => {
   });
 });
 
+describe("Ming-Image para diseño con texto y fondo transparente", () => {
+  const servidor = n({ id: "servidor", capa: "neurona", gpu: "nvidia", vramGB: 16, ramLibreGB: 32, motores: ["ming-image"], instalados: ["ming-image"] });
+  const disena = (neuronas: NeuronaImg[], o: Partial<PeticionImagen> = {}) => planImagen(pet({ necesita: ["texto-legible", "transparencia"], opciones: 1, ...o }), neuronas, 1);
+  it("desde un aparato sin GPU se usa el servidor propio que lo tiene listo, también para uso comercial", () => {
+    expect(disena([n({}), servidor], { comercial: true }).opciones[0]).toMatchObject({ neuronaId: "servidor", motor: "ming-image", modelo: { id: "ming-image", uso: "libre" } });
+  });
+  it("entra en la galería normal del chat sin pedir nada especial", () => {
+    expect(planImagen(pet(), [servidor], 1).opciones[0].modelo?.id).toBe("ming-image");
+  });
+  it("solo corre en NVIDIA y con memoria suficiente, y dice por qué no", () => {
+    for (const gpu of ["amd", "apple", "ninguna"] as const) {
+      expect(cabe(M("ming-image"), { ...servidor, gpu })).toMatchObject({ ok: false, motivo: expect.stringMatching(/NVIDIA/) });
+    }
+    expect(cabe(M("ming-image"), { ...servidor, vramGB: 8 }).ok).toBe(false);
+  });
+  it("si ningún aparato lo tiene, explica qué hace falta; calla si ya está o si no se pidió diseño", () => {
+    expect(disena([n({})]).descartes.join(" ")).toMatch(/Ming-Image: ningún aparato.*NVIDIA.*16 GB.*Nada se descarga solo/);
+    expect(disena([servidor]).descartes.join(" ")).not.toMatch(/Ming-Image/);
+    expect(planImagen(pet(), [n({})], 1).descartes.join(" ")).not.toMatch(/Ming-Image/);
+  });
+  it("el instalador no lo sugiere ni sale en el catálogo general: el OS aún no sabe instalarlo", () => {
+    expect(MODELOS_IMAGEN.some((m) => m.id === "ming-image")).toBe(false);
+    expect(paqueteBase(PC24, { comercial: false }).instalar.some((x) => x.modelo.id === "ming-image")).toBe(false);
+  });
+});
+
 describe("núcleo puro", () => {
   const DIR = path.join(__dirname, "..");
   const archivos = readdirSync(DIR).filter((f) => f.endsWith(".ts"));

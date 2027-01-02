@@ -10,6 +10,7 @@
  */
 import type { UsoLicencia } from "@/lib/avatares/adn/adn";
 import { MODELO_IMAGEN_PREDETERMINADO, MODELOS_IMAGEN, memoriaNecesaria, type CapacidadImg, type ModeloImagen, type MotorImg } from "./modelos";
+import { MODELOS_DISENO } from "./modelos-diseno";
 import { preferenciasEfectivas, type CapasPrefs, type Contexto } from "../modelos/preferencias-capas";
 import { esEspacioActivo, infoEspacio } from "./adaptadores/espacios-imagen";
 
@@ -52,6 +53,8 @@ export interface PlanImagen { opciones: OpcionImagen[]; descartes: string[] }
 const ORDEN_CAPA: Record<CapaImg, number> = { dispositivo: 0, navegador: 1, neurona: 2, malla: 3, espacio: 4, "web-gratis": 5, externo: 6 };
 const ORDEN_USO: Record<UsoLicencia, number> = { libre: 0, atribucion: 1, condicionado: 2, "restringido-region": 3, "no-comercial": 4 };
 const ORDEN_GAMA = { alta: 0, media: 1, entrada: 2, navegador: 3 } as const;
+/** Motores que solo funcionan con CUDA. */
+const SOLO_CUDA: ReadonlySet<MotorImg> = new Set<MotorImg>(["ming-image"]);
 
 /** ¿Correría en la GPU (dedicada o de Mac) y no en CPU, donde tarda minutos? */
 export function enGpu(m: ModeloImagen, n: NeuronaImg): boolean {
@@ -70,8 +73,16 @@ function avisoPredeterminado(modelos: readonly ModeloImagen[], neuronas: readonl
     : `${m.nombre}: ningún aparato tuyo con el servicio de imágenes encendido puede con él (pide una GPU de ~${m.vramGB} GB, o menos si va cuantizado). Enciende ese servicio en un equipo o servidor propio con GPU y se usará desde aquí.`;
 }
 
+/** Se pidió un diseño (texto legible o transparencia) y nadie tiene el modelo de diseño: qué hace falta para usarlo. */
+function avisosDiseno(p: PeticionImagen, modelos: readonly ModeloImagen[], neuronas: readonly NeuronaImg[]): string[] {
+  if (!p.necesita.includes("texto-legible") && !p.necesita.includes("transparencia")) return [];
+  return modelos.filter((m) => m.motores.every((x) => SOLO_CUDA.has(x)) && !neuronas.some((n) => n.instalados.includes(m.id)))
+    .map((m) => `${m.nombre}: ningún aparato tuyo lo tiene en marcha. Pide un equipo o servidor propio con GPU NVIDIA de ~${m.vramGB} GB; desde ahí se usa en todos tus aparatos. Nada se descarga solo. Más información: ${m.codigo}`);
+}
+
 /** ¿Cabe este modelo en esta neurona, con qué motor y qué cuantización? GPU dedicada primero; si no, CPU/memoria unificada. */
 export function cabe(m: ModeloImagen, n: NeuronaImg): { ok: boolean; motor?: MotorImg; cuantizacion?: Cuantizacion; motivo: string } {
+  if (n.gpu !== "nvidia" && m.motores.every((x) => SOLO_CUDA.has(x))) return { ok: false, motivo: `${m.nombre}: solo corre en una GPU NVIDIA (CUDA) y ${n.id} no la tiene.` };
   const motores = m.motores.filter((x) => n.motores.includes(x));
   if (!motores.length) return { ok: false, motivo: `${m.nombre}: esta neurona no tiene ${m.motores.join(" ni ")}.` };
   const sdcpp = motores.includes("sdcpp");
@@ -109,7 +120,7 @@ function permitted(m: ModeloImagen, p: PeticionImagen): string | null {
 }
 
 /** El plan: hasta `opciones` resultados, de capas cercanas primero, con variedad de modelos. */
-export function planImagen(p: PeticionImagen, neuronas: readonly NeuronaImg[], semillaBase: number, catalogo: readonly ModeloImagen[] = MODELOS_IMAGEN): PlanImagen {
+export function planImagen(p: PeticionImagen, neuronas: readonly NeuronaImg[], semillaBase: number, catalogo: readonly ModeloImagen[] = [...MODELOS_IMAGEN, ...MODELOS_DISENO]): PlanImagen {
   const descartes: string[] = [];
   const candidatas: Omit<OpcionImagen, "semilla">[] = [];
   const preferidas = new Set<Omit<OpcionImagen, "semilla">>();
@@ -131,6 +142,7 @@ export function planImagen(p: PeticionImagen, neuronas: readonly NeuronaImg[], s
   }
   const aviso = avisoPredeterminado(modelos, neuronas);
   if (aviso) descartes.push(aviso);
+  descartes.push(...avisosDiseno(p, modelos, neuronas));
   const puedeSalir = !p.conReferencia || p.permisoRemoto;
   // Spaces públicos (GPU gratis con cuota de cada persona): el texto, o la referencia con permiso, sale a Hugging Face.
   for (const m of modelos) {

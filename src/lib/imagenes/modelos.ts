@@ -8,11 +8,12 @@
  * nuevos; nada no comercial se ofrece para un uso comercial. PURO.
  */
 import type { UsoLicencia } from "@/lib/avatares/adn/adn";
+import { MODELOS_DISENO } from "./modelos-diseno";
 
 /** Versión del catálogo: al cambiarla, la tarjeta vuelve a sugerir. 2027-01-02: solo cambió la familia Z-Image. */
 export const FECHA_VERIFICACION_IMAGENES = "2027-01-02";
 
-export const MOTORES_IMG = ["sdcpp", "comfyui", "diffusers", "onnx-web", "a1111-forge"] as const;
+export const MOTORES_IMG = ["sdcpp", "comfyui", "diffusers", "onnx-web", "a1111-forge", "ming-image"] as const;
 export type MotorImg = (typeof MOTORES_IMG)[number];
 export const CAPACIDADES_IMG = ["texto-a-imagen", "edicion", "texto-legible", "transparencia", "multi-referencia", "rapido"] as const;
 export type CapacidadImg = (typeof CAPACIDADES_IMG)[number];
@@ -41,6 +42,7 @@ export const MOTORES: Record<MotorImg, InfoMotorImg> = {
     fuente: "https://github.com/lllyasviel/stable-diffusion-webui-forge",
     nota: "Su tabla de estado se actualizó por última vez en 2024: solo compatibilidad con quien ya lo tenga (el OS ya habla su API).",
   },
+  "ming-image": { nombre: "Ming-Image (su propio programa)", licencia: "MIT", corre: "PyTorch con CUDA: solo NVIDIA", fuente: "https://github.com/inclusionAI/Ming-Image" },
 };
 
 export interface ModeloImagen {
@@ -189,24 +191,9 @@ export const FICHAS_SIN_MOTOR: readonly FichaSinMotor[] = [
 /** Motor predeterminado de imágenes del OS (aprobado por Maggasukha): el plan lo prefiere donde corre en GPU. */
 export const MODELO_IMAGEN_PREDETERMINADO = "z-image-turbo";
 
-/**
- * AMPLIAR una imagen que ya existe (más resolución), con el motor de Upscayl instalado en la neurona (AGPL-3.0: se
- * usa como programa aparte, sin copiar su código). En orden de preferencia: los de Upscayl 2.15 y, detrás, los
- * nombres de versiones anteriores. Sus modelos de uso no comercial (remacri, ultrasharp…) no se eligen nunca solos.
- */
-export type TipoAmpliar = "foto" | "dibujo";
-const MODELOS_AMPLIAR: Record<TipoAmpliar, readonly string[]> = {
-  foto: ["upscayl-standard-4x", "high-fidelity-4x", "upscayl-lite-4x", "realesrgan-x4plus"],
-  dibujo: ["digital-art-4x", "realesrgan-x4plus-anime"],
-};
+export { elegirModeloAmpliar, type TipoAmpliar } from "./modelos-diseno";
 
-/** El mejor modelo instalado para ese tipo; un dibujo sin su modelo usa el de fotos. Null si no hay ninguno apto. */
-export function elegirModeloAmpliar(instalados: readonly string[], tipo: TipoAmpliar): string | null {
-  const orden = tipo === "dibujo" ? [...MODELOS_AMPLIAR.dibujo, ...MODELOS_AMPLIAR.foto] : MODELOS_AMPLIAR.foto;
-  return orden.find((m) => instalados.includes(m)) ?? null;
-}
-
-export const modeloPorId = (id: string): ModeloImagen | undefined => MODELOS_IMAGEN.find((m) => m.id === id);
+export const modeloPorId = (id: string): ModeloImagen | undefined => [...MODELOS_IMAGEN, ...MODELOS_DISENO].find((m) => m.id === id);
 
 /** Memoria que de verdad necesita en esta neurona: la medida del instalador si existe; si no, la orientativa. */
 export function memoriaNecesaria(m: ModeloImagen, donde: "gpu" | "cpu", medidaGB?: number): number {

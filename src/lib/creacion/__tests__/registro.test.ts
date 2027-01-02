@@ -36,6 +36,13 @@ describe("registro de herramientas de creación", () => {
         expect(res.length).toBeGreaterThan(0);
     });
 
+    it("ofrece crear imágenes de diseño al buscar lo que la persona quiere hacer", () => {
+        for (const q of ["imagen", "cartel", "portada", "infografía"]) {
+            expect(buscar(q).map((h) => h.id), q).toContain("imagen-ia");
+        }
+        expect(rutaDe("imagen-ia")).toBe("/agent/chat");
+    });
+
     it("permite registrar una nueva herramienta", () => {
         const antes = herramientas().length;
         registrar({
