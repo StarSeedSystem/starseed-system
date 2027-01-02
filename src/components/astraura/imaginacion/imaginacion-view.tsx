@@ -25,7 +25,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Brain, CheckCheck, Clock, Cpu, Crown, Flame, FileText, GitBranch, Loader2, Moon, Pencil,
-  Play, Recycle, Shield, Sliders, Sparkles, Trash2, Users, Wand2, X,
+  Play, Recycle, Sliders, Sparkles, Trash2, Users, Wand2, X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -325,13 +325,6 @@ export function ImaginacionView() {
               <button type="button" className={BTN} aria-label="Calibrar ubicación" onClick={handleCalibrateLocation}>{locationLabel}</button>
 
               <span className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/[0.04] px-2 py-1 text-[11px] text-white/75"><Flame className="h-3.5 w-3.5 text-orange-300" aria-hidden="true" /> Entropía: {entropy}</span>
-
-              <button
-                type="button" className={BTN} aria-label="Acceso Universal al Dispositivo"
-                onClick={() => toast.message("Módulo de Acceso Universal al Dispositivo no incluido en esta reconstrucción")}
-              >
-                <Shield className="h-3.5 w-3.5 text-cyan-300" aria-hidden="true" /> 🛡️ Acceso Universal al Dispositivo
-              </button>
             </div>
           </div>
 
