@@ -609,6 +609,22 @@ function candidatosDelCatalogo(timbre: Timbre): CandidatoMotorVoz[] {
 }
 
 /**
+ * Nivel con el que arranca el turno: manda el forzado (`nivel`), luego el que
+ * la persona eligió y, con "auto", el automático. El tope del uso vale para
+ * todos («estudio» solo para lo largo). Pura.
+ */
+export function nivelDelTurno(p: {
+    explicito?: NivelVoz;
+    preferencia: PreferenciaNivel;
+    automatico: NivelVoz;
+    uso: UsoVoz;
+}): NivelVoz {
+    const pedido = p.explicito ?? (p.preferencia === "auto" ? p.automatico : p.preferencia);
+    const tope = nivelTopeSegunUso(p.uso);
+    return tope ? acotarNivel(pedido, tope) : pedido;
+}
+
+/**
  * HABLA — entrada única del OS.
  *
  * Resuelve el nivel, delega en la vía del OS para ese backend y, si esa vía
@@ -657,8 +673,10 @@ export async function hablarStarSeed(texto: string, opciones: OpcionesHablar): P
         });
         if (eleccion) nivel = eleccion.nivel;
     }
-    const tope = nivelTopeSegunUso(uso);
-    if (tope) nivel = acotarNivel(nivel, tope);
+    // Lo que pidió la persona (o el turno) gana a la recomendación automática.
+    nivel = nivelDelTurno({
+        explicito: opciones.nivel, preferencia: nivelPreferido(), automatico: nivel, uso,
+    });
 
     // ── (Ola 232 · M5) GESTO EN EL MISMO INSTANTE ───────────────────────────
     // Al empezar a hablar se deriva el gesto del texto y se emite `starseed:gesto`
