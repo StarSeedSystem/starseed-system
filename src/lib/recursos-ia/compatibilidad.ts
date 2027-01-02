@@ -221,6 +221,60 @@ export function mediosDeProcesador(p: Procesador): MedioApp[] {
     return ["nativo", "servidor"];
 }
 
+/** Windows no ejecuta archivos de 4 GB o más: ahí el motor va suelto y los pesos aparte. */
+export const TOPE_EXE_WINDOWS_GB = 4;
+
+/** Cómo funciona un llamafile en un aparato. */
+export type ModoLlamafile =
+    | "archivo-unico" // modelo y motor en el mismo ejecutable
+    | "motor-y-pesos" // programa suelto que lee los pesos de otro archivo
+    | "otro-aparato"; // aquí no corre: se usa desde una neurona o un servidor propio
+
+/** Elige solo el modo según el aparato y el tamaño; `null` si el modelo no es de llamafile. PURA. */
+export function modoLlamafile(modelo: RequisitosModelo, p: Procesador, confirmadoGb?: number): ModoLlamafile | null {
+    if (modelo.runtime !== "llamafile") return null;
+    const so = p.so ? familiaSo(p.so) : "";
+    const movilOWeb = p.tipo === "webgpu" || p.tipo === "npu" || ["android", "ios", "navegador"].includes(so);
+    if (movilOWeb || (so === "windows" && p.arquitectura === "arm64")) return "otro-aparato";
+    const gb = tamanoModeloGb(modelo, confirmadoGb);
+    const noCabeEnExe = so === "windows" && (gb === null || gb >= TOPE_EXE_WINDOWS_GB);
+    return modelo.formato !== "llamafile" || noCabeEnExe ? "motor-y-pesos" : "archivo-unico";
+}
+
+/** Motivo que explica el modo elegido, con lo que ocupa: nada se descarga hasta que la persona lo usa. */
+function motivoLlamafile(modo: ModoLlamafile, m: RequisitosModelo, p: Procesador, gb: number | null): Motivo {
+    const peso = gb === null ? "un tamaño por confirmar" : tamanoEs(gb);
+    if (modo === "otro-aparato") {
+        return {
+            clave: "runtime",
+            texto: `${m.nombre} es un programa para Mac, Windows (Intel o AMD) y Linux: ${p.nombre} no lo puede ejecutar.`,
+            bloquea: true,
+            arreglo: "Úsalo desde otra neurona tuya o un servidor propio que lo tenga en marcha; si no tienes ninguno, elige un modelo para navegador.",
+        };
+    }
+    if (modo === "archivo-unico") {
+        // En los Mac con chip de Apple el ejecutable compila su cargador en el primer arranque: pide `cc`.
+        const macApple = p.arquitectura === "arm64" && !!p.so && familiaSo(p.so) === "macos";
+        return {
+            clave: "modo",
+            texto: `En ${p.nombre} funciona con un solo archivo de ${peso}${macApple ? "" : ", sin instalar nada más"}. Se descarga cuando decidas usarlo, no antes.`,
+            bloquea: false,
+            ...(macApple ? { arreglo: "La primera vez necesita las herramientas de Xcode: si no las tienes, `xcode-select --install` en la Terminal." } : {}),
+        };
+    }
+    const porWindows = m.formato === "llamafile";
+    return {
+        clave: "modo",
+        texto: porWindows
+            ? `Windows no abre programas de ${TOPE_EXE_WINDOWS_GB} GB o más: en ${p.nombre} el motor llamafile va suelto y lee el modelo (${peso}) de otro archivo.`
+            : `En ${p.nombre} son dos archivos: el programa y los pesos del modelo (${peso}). Se descargan cuando decidas usarlo, no antes.`,
+        bloquea: false,
+        arreglo: porWindows
+            ? "Descarga el programa llamafile de su página de versiones y ábrelo con `-m` y el modelo en GGUF, o elige un llamafile más pequeño."
+            : "Descarga el programa de la página de versiones de llamafile y ábrelo con `-m` y el archivo de pesos.",
+    };
+}
+
 /** ¿Se puede instalar este runtime aquí? Nada de adivinar: solo reglas de plataforma conocidas. */
 function runtimePosible(runtime: string, p: Procesador): { ok: boolean; porque?: string } {
     const r = runtime.toLowerCase();
@@ -611,8 +665,12 @@ export function verificar(
         });
     }
 
-    // 5. Runtime: instalado o instalable aquí.
-    if (!p.runtimes.includes(m.runtime)) {
+    // 5. Runtime: instalado o instalable aquí. Un llamafile lleva el motor dentro: se dice cómo funcionará.
+    const modo = modoLlamafile(m, p, ctx.tamanoConfirmadoGb);
+    if (modo) {
+        runtimePorInstalar = modo === "motor-y-pesos" && !p.runtimes.includes(m.runtime);
+        motivos.push(motivoLlamafile(modo, m, p, tamanoModeloGb(m, ctx.tamanoConfirmadoGb)));
+    } else if (!p.runtimes.includes(m.runtime)) {
         const posible = runtimePosible(m.runtime, p);
         if (posible.ok) {
             runtimePorInstalar = true;

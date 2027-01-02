@@ -291,6 +291,33 @@ export const RECURSOS_ORDENADOR: RecursoAgente[] = [
   },
 ];
 
+/* ── llamafile: IA sin conexión en un solo archivo ─────────────────────────
+   Los modelos, su tamaño y el modo de cada aparato viven en «Recursos de IA»
+   (`catalogo.ts` y `compatibilidad.ts`); aquí se declara para que un agente sepa
+   que puede pedirle texto o transcripción a uno que YA esté en marcha. */
+export const RECURSOS_LLAMAFILE: RecursoAgente[] = [
+  {
+    id: "os:llamafile", tipo: "herramienta", origen: "os", maquina: "cualquiera",
+    nombre: "llamafile: conversar sin conexión",
+    descripcion: "Modelo de lenguaje en un solo archivo para Mac, Windows y Linux. En marcha responde con una API compatible con OpenAI en http://127.0.0.1:8796/v1. Qué archivo conviene a cada aparato y cuánto ocupa se ve en «Recursos de IA».",
+    etiquetas: ["modelo", "local", "sin conexión", "texto", "llamafile", "privacidad"],
+    requiere: ["LLAMAFILE_EN_MARCHA"],
+    privacidad: "Lo que se le escribe no sale del equipo que lo ejecuta. El agente no lo descarga ni lo arranca por su cuenta: lo decide la persona, sabiendo cuánto ocupa.",
+    ruta: "src/lib/recursos-ia/catalogo.ts",
+    docs: "https://docs.mozilla.ai/llamafile",
+  },
+  {
+    id: "os:whisperfile", tipo: "herramienta", origen: "os", maquina: "cualquiera",
+    nombre: "whisperfile: audio a texto sin conexión",
+    descripcion: "Transcribe grabaciones WAV, MP3, FLAC y Ogg en el propio equipo y traduce la voz solo al inglés. En marcha recibe el audio en POST http://127.0.0.1:8799/inference.",
+    etiquetas: ["audio", "transcripción", "voz", "dictado", "sin conexión", "privacidad"],
+    requiere: ["WHISPERFILE_EN_MARCHA"],
+    privacidad: "El audio no sale del equipo que lo transcribe. El agente no lo descarga ni lo arranca por su cuenta: lo decide la persona, sabiendo cuánto ocupa.",
+    ruta: "src/lib/recursos-ia/catalogo.ts",
+    docs: "https://docs.mozilla.ai/llamafile/whisperfile",
+  },
+];
+
 function sinTildes(s: string): string {
   return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
@@ -403,5 +430,6 @@ export function catalogoDeclarado(): RecursoAgente[] {
   return [
     ...RECURSOS_NAVEGADOR, ...RECURSOS_ASTRAURA, ...RECURSOS_MCP, ...RECURSOS_ARTCRAFT,
     ...RECURSOS_MEMORIA, ...PROMPTS_BASE, ...RECURSOS_TRADUCCION_PDF, ...RECURSOS_ORDENADOR,
+    ...RECURSOS_LLAMAFILE,
   ];
 }
