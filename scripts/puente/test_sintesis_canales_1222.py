@@ -5,7 +5,8 @@ import os
 import re
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
@@ -307,9 +308,97 @@ def test_reunir_dice_que_falto_y_no_se_cae(base):
             return b"<rss><channel><item><title>T</title><link>https://n.org/1</link></item></channel></rss>"
         raise OSError("caído")
     ctx = F.reunir("contactos", AHORA, base, abrir, drive=lambda d: "Red Uno\n\tProyecto\n\ty\n")
-    assert ctx["lista_de_drive"] == ["Red Uno"] and ctx["revisados_hoy"] == ["Red Uno"]
+    assert ctx["lista_de_drive"] == ["Red Uno"] and len(set(ctx["revisados_hoy"])) == 5
+    assert set(ctx["revisados_hoy"]) <= {"Red Uno", *FIJAS}
     assert any("proyectos_nuevos" in f for f in ctx["faltan"]) and any("Mac" in f for f in ctx["faltan"])
     assert "https://n.org/1" in F.enlaces(ctx)
+
+
+# ── Organizaciones públicas fijas (CON0101A) ──
+
+FIJAS = ["Sunseed", "Damanhur", "The Venus Project", "Buckminster Fuller Institute", "Doughnut Economics Action Lab"]
+SIN_NOTICIAS = b"<rss><channel></channel></rss>"
+
+
+def nombres(lista):
+    return [x["nombre"] for x in lista]
+
+
+def consultas_de(pedidas):
+    """Lo que se le pidió a Google Noticias, ya descodificado."""
+    return [parse_qs(urlsplit(u).query)["q"][0] for u in pedidas if "news.google" in u]
+
+
+def test_las_organizaciones_fijas_traen_consulta_y_ninguna_direccion():
+    assert nombres(F.ORGANIZACIONES_PUBLICAS) == FIJAS
+    assert all(o["tipo"] == "organización" and o["consulta"] for o in F.ORGANIZACIONES_PUBLICAS)
+    consultas = {o["nombre"]: o["consulta"] for o in F.ORGANIZACIONES_PUBLICAS}
+    assert "Sunseed Desert Technology" in consultas["Sunseed"]
+    assert '"Damanhur"' in consultas["Damanhur"] and "ecoaldea" in consultas["Damanhur"] and "community" in consultas["Damanhur"]
+    assert "http" not in json.dumps(F.ORGANIZACIONES_PUBLICAS)
+
+
+def test_unir_listas_sin_repetidos_y_con_la_consulta_propia():
+    drive = [{"nombre": n, "tipo": t} for n, t in (
+        ("Sunseed Tecnologies", "comunidad"), ("Red Uno", "proyecto"), ("RED UNO", "canal"), ("Red Uno Dos", "proyecto"),
+        ("Venus Project", "proyecto"), ("Buckminster Fuller", "persona"))]
+    unida = F.unir_listas(drive)
+    assert nombres(unida) == ["Sunseed Tecnologies", "Red Uno", "Red Uno Dos", "Venus Project", "Buckminster Fuller",
+                              "Damanhur", "Buckminster Fuller Institute", "Doughnut Economics Action Lab"]
+    assert "Sunseed Desert Technology" in unida[0]["consulta"]
+    assert "consulta" not in unida[1] and "consulta" not in unida[4]
+    assert "consulta" not in drive[0]  # no cambia lo que recibe
+    assert nombres(F.unir_listas(drive[:1] + [{"nombre": "Sunseed", "tipo": "comunidad"}])).count("Sunseed") == 0
+    assert nombres(F.unir_listas([])) == FIJAS
+
+
+def test_unir_listas_respeta_a_quien_no_se_investiga():
+    drive = [{"nombre": "Sunseed Tecnologies", "tipo": "comunidad"}, {"nombre": "Ana Pérez", "tipo": "persona"}]
+    assert nombres(F.unir_listas(drive, ["SUNSEED", "Venus Project", "Ana"])) == [
+        "Ana Pérez", "Damanhur", "Buckminster Fuller Institute", "Doughnut Economics Action Lab"]
+    assert "Ana Pérez" not in nombres(F.unir_listas(drive, ["ana perez"]))
+
+
+def test_drive_caido_sigue_con_las_fijas_y_lo_dice(base):
+    SC.escribir_json(SC._ruta("no-investigar.json", base), ["damanhur"])
+
+    def rota(doc):
+        raise OSError("caído")
+    for drive in (rota, lambda doc: ""):  # el lector real devuelve vacío cuando Drive falla
+        ctx = F.reunir("contactos", AHORA, base, lambda url: SIN_NOTICIAS, drive=drive)
+        assert set(ctx["revisados_hoy"]) == set(FIJAS) - {"Damanhur"} and "lista_de_drive" not in ctx
+        assert any("lista_de_drive" in f for f in ctx["faltan"])
+
+
+def test_la_rotacion_recorre_toda_la_lista_en_una_vuelta(base):
+    texto = "".join("Red %s\n\tProyecto\n\ty\n" % n for n in ("Uno", "Dos", "Tres", "Cuatro", "Cinco", "Seis", "Siete"))
+    vistos = []
+    for dia in range(3):  # 7 de Drive + 5 fijas = 12: tres días de 5
+        ctx = F.reunir("contactos", AHORA + timedelta(days=dia), base, lambda url: SIN_NOTICIAS, drive=lambda d: texto)
+        assert len(ctx["revisados_hoy"]) == 5
+        vistos += ctx["revisados_hoy"]
+    assert set(vistos) == set(FIJAS) | set(ctx["lista_de_drive"]) and len(set(vistos)) == 12
+
+
+def test_novedades_con_consulta_propia_y_aviso_de_las_que_no_tienen(base):
+    pedidas = []
+
+    def abrir(url):
+        pedidas.append(url)
+        if "Venus" in url:
+            raise OSError("caído")
+        if "Sunseed" in url:
+            return b"<rss><channel><item><title>T</title><link>https://n.org/1</link></item></channel></rss>"
+        return SIN_NOTICIAS
+    SC.escribir_json(SC._ruta("no-investigar.json", base), FIJAS[3:])
+    ctx = F.reunir("contactos", AHORA, base, abrir, drive=lambda d: "Red Uno\n\tProyecto\n\ty\nAna Pérez\n\tPersona\n\ty\nEmi\n\tPersona\n\ty\n")
+    consultas = consultas_de(pedidas)
+    assert any("Sunseed Desert Technology" in c for c in consultas) and '"Red Uno" when:30d' in consultas
+    assert "Emi" not in ctx["revisados_hoy"] and not any("Emi" in c for c in consultas)
+    assert ctx["novedades · Sunseed"][0]["enlace"] == "https://n.org/1"
+    # Una consulta que falla no es «no hay novedades»: va a «faltan».
+    assert set(ctx["sin_novedades"]) == {"Red Uno", "Damanhur"}
+    assert any("The Venus Project" in f for f in ctx["faltan"])
 
 
 def test_integrado_sin_contabilidad():
