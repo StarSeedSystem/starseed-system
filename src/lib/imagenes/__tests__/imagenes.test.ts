@@ -194,6 +194,51 @@ describe("Z-Image-Turbo y el paquete personal", () => {
   });
 });
 
+describe("Z-Image como motor predeterminado", () => {
+  const gpu16 = n({ id: "pc", gpu: "nvidia", vramGB: 16, ramLibreGB: 16, motores: ["sdcpp", "comfyui"], instalados: ["flux1-schnell", "qwen-image", "z-image-turbo"] });
+  const ids = (neuronas: NeuronaImg[], o: Partial<PeticionImagen> = {}) => planImagen(pet(o), neuronas, 1).opciones.map((x) => x.modelo?.id);
+  it("instalado en una GPU donde cabe va primero, pidas calidad o rapidez", () => {
+    expect(ids([gpu16])[0]).toBe("z-image-turbo");
+    expect(ids([gpu16], { prioridad: "rapidez" })[0]).toBe("z-image-turbo");
+  });
+  it("solo se adelanta dentro de su capa: lo de tu aparato sigue antes que lo de otra neurona", () => {
+    expect(ids([{ ...gpu16, capa: "neurona" }, n({ instalados: ["sd15"] })]).slice(0, 2)).toEqual(["sd15", "z-image-turbo"]);
+  });
+  it("en CPU no se adelanta: si la GPU no llega, compite como los demás", () => {
+    for (const lenta of [{ ...gpu16, gpu: "ninguna" as const, vramGB: null }, { ...gpu16, vramGB: 2 }]) {
+      const r = ids([lenta], { prioridad: "rapidez" });
+      expect(r[0]).toBe("flux1-schnell");
+      expect(r).toContain("z-image-turbo");
+    }
+  });
+  it("con 8 GB de VRAM va cuantizado; en la Mac de 8 GB no cabe", () => {
+    expect(cabe(M("z-image-turbo"), { ...gpu16, vramGB: 8, ramLibreGB: 4 })).toMatchObject({ ok: true, motor: "sdcpp", cuantizacion: "q4" });
+    expect(cabe(M("z-image-turbo"), n({})).ok).toBe(false);
+  });
+  it("si no está listo explica qué hacer, y calla si ya está o si no sirve para lo pedido", () => {
+    const dice = (neuronas: NeuronaImg[], o: Partial<PeticionImagen> = {}) => planImagen(pet(o), neuronas, 1).descartes.join(" ");
+    expect(dice([{ ...gpu16, instalados: [] }])).toMatch(/Z-Image Turbo: cabe en pc pero no está instalado.*Habilidades/);
+    expect(dice([gpu16])).not.toMatch(/Z-Image Turbo/);
+    // Un equipo de otra persona de la malla no es sitio donde instalarlo.
+    expect(dice([{ ...gpu16, capa: "malla", instalados: [] }])).toMatch(/Z-Image Turbo: ningún aparato tuyo/);
+    expect(dice([n({})], { necesita: ["edicion"] })).not.toMatch(/Z-Image Turbo: (cabe|ningún)/);
+  });
+  it("no afirma que un aparato sin medir no puede: habla solo de los que tienen el servicio de imágenes", () => {
+    for (const neuronas of [[], [n({})]]) {
+      expect(planImagen(pet(), neuronas, 1).descartes.join(" ")).toMatch(/Z-Image Turbo: ningún aparato tuyo con el servicio de imágenes encendido puede/);
+    }
+  });
+  it("la base queda para afinar y las versiones sin publicar no se ofrecen", () => {
+    expect(M("z-image")).toMatchObject({ uso: "libre", hf: "Tongyi-MAI/Z-Image" });
+    expect(MODELOS_IMAGEN.some((m) => /z-image-(edit|omni)/i.test(m.hf))).toBe(false);
+  });
+  it("se sugiere en una GPU de 16 GB, y cuantizado en una Mac con memoria de sobra", () => {
+    const rapido = (h: HierroImg) => paqueteBase(h, { comercial: true }).instalar.find((x) => x.papel === "rapido");
+    expect(rapido({ ...PC24, vramGB: 16 })).toMatchObject({ modelo: { id: "z-image-turbo" }, cuantizacion: "nativa" });
+    expect(rapido({ ...MAC8, ramGB: 12 })).toMatchObject({ modelo: { id: "z-image-turbo" }, motor: "sdcpp", cuantizacion: "q4" });
+  });
+});
+
 describe("núcleo puro", () => {
   const DIR = path.join(__dirname, "..");
   const archivos = readdirSync(DIR).filter((f) => f.endsWith(".ts"));
