@@ -259,7 +259,9 @@ def validar(crudo):
     """PURA. El análisis con sus límites, o ValueError si no dice lo mínimo. Lo que no está en los vocabularios, fuera."""
     a = {k: _frase(crudo.get(k), n) for k, n in (("titulo", 90), ("que_hace", 600), ("integracion", 900), ("requisitos", 300),
                                                  ("cuidado", 400), ("ya_cubierto", 120), ("exclusion", 30))}
-    a["funciones"] = [_frase(f, 160) for f in crudo.get("funciones") or [] if isinstance(f, str) and f.strip()][:6]
+    fs = crudo.get("funciones") or []
+    fs = re.split(r"\n+|;\s+|(?<=[.!?])\s+", fs) if isinstance(fs, str) else fs  # algunos modelos mandan un texto corrido en vez de una lista
+    a["funciones"] = [_frase(re.sub(r"^\s*(?:[-*•]|\d+[.)])\s+", "", f), 160) for f in fs if isinstance(f, str) and len(f.strip()) > 2][:6]
     a["partes"] = [p for p in crudo.get("partes") or [] if p in PARTES][:2] or ["biblioteca"]
     a["sistemas"] = [s for s in SISTEMAS if s in [str(x).lower() for x in crudo.get("sistemas") or []]]
     a["grupo"] = crudo.get("grupo") if crudo.get("grupo") in GRUPOS else "investigacion"
@@ -565,7 +567,7 @@ def seccion(r):
     """PURA. El apartado de la síntesis: lo nuevo explicado y el resto recordado. «» si no hay nada que decir."""
     if not isinstance(r, dict) or not (r.get("pendientes") or r.get("por_analizar") or r.get("apartados_hoy")):
         return ""
-    enlace = lambda x: "[%s](https://github.com/%s)" % (x["repo"], x["repo"])  # noqa: E731
+    enlace = lambda x: "[Ver en GitHub](https://github.com/%s)" % x["repo"]  # noqa: E731 — al final: no es una opción
     ps = r.get("pendientes") or []
     ultimo = max((x["desde"] or "" for x in ps), default="")
     nuevos = [x for x in ps if x["desde"] == ultimo][:6]
@@ -575,12 +577,12 @@ def seccion(r):
         lineas.append("Esperan tu decisión %d. Se aprueban o descartan uno a uno con el botón «Repositorios» del mensaje, con /repos o en MetaGenesis, "
                       "en el medidor «Imaginación». Hasta entonces no se instala nada." % len(ps))
     for x in nuevos:
-        lineas.append("- **%s. %s.** %s %s%s" % (enlace(x), x["titulo"].rstrip("."), x["que_hace"], x["integracion"],
-                                               " *A tener en cuenta: %s*" % x["cuidado"] if x["cuidado"] else ""))
+        lineas.append("- **%s (%s).** %s %s%s %s" % (x["titulo"].rstrip("."), x["repo"], x["que_hace"], x["integracion"],
+                                                 " *A tener en cuenta: %s*" % x["cuidado"] if x["cuidado"] else "", enlace(x)))
     if resto:
-        lineas += ["", "**Siguen esperando**", ""] + ["- %s: %s" % (enlace(x), x["titulo"]) for x in resto]
+        lineas += ["", "**Siguen esperando**", ""] + ["- %s (%s). %s" % (x["titulo"].rstrip("."), x["repo"], enlace(x)) for x in resto]
     if r.get("apartados_hoy"):
-        lineas += ["", "**No los propongo**", ""] + ["- %s: %s." % (enlace(x), str(x["motivo"]).rstrip(".")) for x in r["apartados_hoy"]]
+        lineas += ["", "**No los propongo**", ""] + ["- %s: %s. %s" % (x["repo"], str(x["motivo"]).rstrip("."), enlace(x)) for x in r["apartados_hoy"]]
     if r.get("por_analizar"):
         lineas += ["", "Quedan %d de la lista por analizar." % r["por_analizar"]]
     return "\n".join(lineas)
@@ -616,11 +618,11 @@ def pagina(n=0, raiz=None, cabecera="", deshacer=None):
     lineas.append("<b>📦 Repositorios por decidir: %d</b>" % len(ps) if ps else "<b>📦 No queda ningún repositorio por decidir.</b>")
     for i, (x, _) in enumerate(ps[n * POR_PAGINA:(n + 1) * POR_PAGINA], n * POR_PAGINA + 1):
         a, k = x["analisis"], clave_corta(x["repo"])
-        lineas += ["", '<b>%d. <a href="https://github.com/%s">%s</a></b> · %s' % (i, x["repo"], e(x["repo"]), e(a["titulo"])), e(_frase(a["integracion"], 320))]
+        lineas += ["", "<b>%d. %s</b>" % (i, e(a["titulo"])), "<i>%s</i>" % e(x["repo"]), e(_frase(a["integracion"], 320))]
         if a["cuidado"]:
             lineas.append("⚠️ " + e(_frase(a["cuidado"], 200)))
-        filas.append([{"text": "✅ %d" % i, "callback_data": "rep:a:%s:%d" % (k, n)}, {"text": "❌ %d" % i, "callback_data": "rep:d:%s:%d" % (k, n)},
-                      {"text": "🔎 %d" % i, "callback_data": "rep:v:%s:%d" % (k, n)}])
+        filas.append([{"text": "✅ Aprobar %d" % i, "callback_data": "rep:a:%s:%d" % (k, n)}, {"text": "❌ Descartar %d" % i, "callback_data": "rep:d:%s:%d" % (k, n)},
+                      {"text": "🔎 Ver %d" % i, "callback_data": "rep:v:%s:%d" % (k, n)}])
     if deshacer:
         filas.insert(0, [{"text": "↩️ Deshacer", "callback_data": "rep:u:%s:%d" % (deshacer, n)}])
     mover = [{"text": "◀️", "callback_data": "rep:p:%d" % (n - 1)}] if n else []
@@ -640,7 +642,8 @@ def detalle(k, n, raiz=None):
     filas = [[{"text": "◀️ Volver", "callback_data": "rep:p:%d" % n}]]
     if p.get("estado") in PENDIENTES:
         filas.insert(0, [{"text": "✅ Aprobar", "callback_data": "rep:a:%s:%d" % (k, n)}, {"text": "❌ Descartar", "callback_data": "rep:d:%s:%d" % (k, n)}])
-    return '<b><a href="https://github.com/%s">%s</a></b>\n\n%s' % (x["repo"], html.escape(x["repo"]), cuerpo), {"inline_keyboard": filas}
+    return '<b>%s</b>\n<i>%s</i>\n\n%s\n\n<a href="https://github.com/%s">Ver en GitHub</a>' % (
+        html.escape(x["analisis"]["titulo"], quote=False), html.escape(x["repo"]), cuerpo, x["repo"]), {"inline_keyboard": filas}
 
 
 def _cortar(texto, n):

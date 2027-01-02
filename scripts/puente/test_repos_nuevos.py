@@ -90,6 +90,24 @@ def test_validar_limpia_y_exige():
         RN.validar({"titulo": "x"})
 
 
+def test_funciones_en_texto_corrido_no_se_parten_en_letras():
+    f = RN.validar({**analisis("a/b"), "funciones": "Lee documentos de Office. Convierte los PDF en texto\n- Exporta a Markdown"})["funciones"]
+    assert f == ["Lee documentos de Office.", "Convierte los PDF en texto", "Exporta a Markdown"]
+    with pytest.raises(ValueError):
+        RN.validar({**analisis("a/b"), "funciones": list("Leedif")})
+
+
+def test_el_titulo_dice_para_que_sirve_y_github_va_al_final(m):
+    m.revisar()
+    m.ciclo()
+    texto, teclado = RN.pagina(0, m.raiz)
+    assert "github.com" not in texto and "href" not in texto
+    assert [b["text"] for b in teclado["inline_keyboard"][0]] == ["✅ Aprobar 1", "❌ Descartar 1", "🔎 Ver 1"]
+    ficha = RN.detalle(RN.clave_corta("Acme/Uno"), 0, m.raiz)[0]
+    assert ficha.count("href") == 1 and ficha.endswith('<a href="https://github.com/Acme/Uno">Ver en GitHub</a>')
+    assert "**[" not in RN.seccion(RN.resumen(m.raiz, AHORA))
+
+
 def test_usos_en_una_sola_busqueda():
     u = RN.usos(["Acme/No-Existe-" + "x1", "abhigyanpatwari/gitnexus"], RN.RAIZ)
     assert set(u) <= {"abhigyanpatwari/gitnexus"} and all(1 <= len(v) <= 5 for v in u.values())
