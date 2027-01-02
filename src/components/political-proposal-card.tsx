@@ -10,6 +10,7 @@
 // el motor existente al 100% — sólo añade capas (params.political / helpers de
 // src/lib/governance/political.ts), sin tocar el esquema ni otras superficies.
 
+import { AsambleasDePropuesta } from "@/components/democracia/asambleas";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
@@ -420,6 +421,8 @@ export function PoliticalProposalCard({ proposal, onChange }: { proposal: Propos
           )}
         </div>
       )}
+
+      <AsambleasDePropuesta propuesta={proposal.id} titulo={proposal.title} autor={proposal.author} ambito={proposal.scope} abierta={!isClosed} />
 
       {/* Opciones dinámicas (alternativas propuestas + promoción) */}
       <DynamicOptionsPanel

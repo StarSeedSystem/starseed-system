@@ -4855,3 +4855,14 @@ Al colgar la Mac, los dos Android seguían en la llamada de prueba entre ellos. 
 ## 2027-01-02 — PRB0102A · probar de verdad el Centro de Creación, el Calendario, las reseñas, los temas y el cifrado
 **Sesión por:** Claude (hilo «Probar lo construido en StarSeed OS», pedido de Maggasukha)
 **Resumen ejecutivo:** varias partes integradas el 18-12 no funcionaban en el navegador (repeticiones y avisos del calendario, proyectos compartidos, desplegables detrás de los diálogos, ventanas dobles, temas sin pantalla para gestionarlos) y quedan arregladas. Solo web, sin migración. Detalle y reglas: `architecture/centro-creacion-biblioteca-calendarios-1218.md` §6.
+
+## 2027-01-02 — Democracia en todo (DEM0102)
+**Sesión por:** Claude, hilo «Integrar democracia en todo StarSeed».
+**Resumen ejecutivo:** un solo sistema de votaciones por niveles, con asambleas, avisos a personas afectadas y recursos, usado en propuestas, publicaciones, chats, grupos, páginas, eventos, calendario y panel. Contrato: `architecture/democracia-en-todo.md`.
+
+### Decisiones tomadas
+- Una cuenta, un voto, comprobado en el servidor. La delegación sigue solo en las propuestas.
+- `commons-resources.tsx` se sustituye por `RecursosPanel`, que conserva lo que hacía y añade reservas, asignaciones, voluntariado y notas.
+
+### Pendiente / Próximos pasos
+- Aplicar `20270102180000_democracia_en_todo.sql` en producción, con la palabra de Maggasukha. Hasta entonces las pantallas dicen que no están activadas.

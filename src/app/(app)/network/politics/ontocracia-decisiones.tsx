@@ -129,7 +129,7 @@ export function OntocraciaDecisionesCard() {
                             return (
                                 <Link
                                     key={p.id}
-                                    href="/decisiones"
+                                    href={`/decisiones?p=${p.id}`}
                                     className="group flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2.5 transition-all hover:border-primary/40 hover:bg-white/[0.05]"
                                 >
                                     <div className="min-w-0">

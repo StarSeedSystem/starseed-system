@@ -2,6 +2,7 @@ export type WidgetType =
     | 'EXPLORE_NETWORK'
     | 'MY_PAGES'
     | 'POLITICAL_SUMMARY'
+    | 'MIS_VOTACIONES'
     | 'LEARNING_PATH'
     | 'SOCIAL_RADAR'
     | 'WELLNESS'

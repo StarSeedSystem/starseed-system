@@ -11,6 +11,7 @@
 
 import { useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { toast } from "sonner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -56,6 +57,8 @@ import type { Recibo, EstadoRecibo } from '@/lib/malla/cristal/recibos';
 // Por dónde viajó cada mensaje (MSJ1107A).
 import { PastillaVia, type PendienteVia } from "@/components/messages/medios/pastilla-via";
 import type { ViaMensaje } from "@/lib/mensajeria/medios/tipos";
+
+const TarjetaVotacion = dynamic(() => import("@/components/democracia/tarjeta-votacion").then((m) => m.TarjetaVotacion), { ssr: false });
 
 /** Tipo de la Biblioteca para mensajes (contrato C8). */
 const TIPO_MENSAJE_BIBLIOTECA: SaveItemInput["type"] = "message";
@@ -208,6 +211,10 @@ export function AttachmentView({
 }: { attachment: DmAttachment; mio?: boolean; cargarMultimedia?: boolean; onAbrir?: () => void }) {
     if (attachment.kind === "vivo") return <TarjetaVivo adjunto={attachment} mio={mio} />;
     if (attachment.kind === "llamada") return <TarjetaLlamada adjunto={attachment} mio={mio} />;
+
+    if (attachment.kind === "votacion" && attachment.refId) {
+        return <div className="w-[min(420px,calc(76vw-2.5rem))] max-w-full"><TarjetaVotacion id={attachment.refId} /></div>;
+    }
 
     if (isInviteLike(attachment) || isNetworkRefLike(attachment)) {
         return <UniversalAttachmentView attachment={attachment} />;

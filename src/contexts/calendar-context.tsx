@@ -49,7 +49,7 @@ import {
   updateEvent as updateRemoteEvent,
 } from '@/lib/events/events-store';
 import { listOsEventsForCalendar } from '@/lib/events/os-events-calendar';
-import { listVotingDeadlines } from '@/lib/events/governance-calendar';
+import { listAgendaDemocratica, listVotingDeadlines } from '@/lib/events/governance-calendar';
 import { onTableChange } from '@/lib/realtime/realtime';
 import {
   EVENTO_AGENDAR,
@@ -465,12 +465,14 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
 
   const reloadRemoteEvents = useCallback(async () => {
     try {
-      // Tres fuentes REMOTAS: `events` (Sincrómetro), `os_events` (sociales) y
-      // `proposals` (cierres de votación, solo lectura). Ninguna lanza.
-      const [events, osEvents, deadlines] = await Promise.all([
+      // Cuatro fuentes REMOTAS: `events` (Sincrómetro), `os_events` (sociales) y
+      // `proposals` (cierres de votación, solo lectura),
+      // más la agenda democrática (votaciones y asambleas). Ninguna lanza.
+      const [events, osEvents, deadlines, democracia] = await Promise.all([
         leerEventos(),
         listOsEventsForCalendar(),
         listVotingDeadlines(),
+        listAgendaDemocratica(),
       ]);
       uidRef.current = events.uid;
       setUid(events.uid);
@@ -482,7 +484,7 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
           uid: events.uid,
           events: events.items,
           osEvents,
-          proposals: deadlines,
+          proposals: [...deadlines, ...democracia],
           borrados,
           enVuelo: new Set(colaRef.current.keys()),
         })
@@ -628,7 +630,7 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const alAgendar = (e: Event) => {
       const { item } = (e as CustomEvent<AgendarEventDetail>).detail;
-      const previo = item.sourceRef ? itemsRef.current.find((it) => it.sourceRef === item.sourceRef) : undefined;
+      const previo = item.sourceRef ? itemsRef.current.find((it) => it.sourceRef === item.sourceRef && !it.id.startsWith('dem-')) : undefined;
       if (previo) {
         const { id: _id, createdAt: _createdAt, ...cambios } = item;
         updateItem(previo.id, cambios);

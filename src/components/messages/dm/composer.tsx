@@ -14,6 +14,7 @@ import {
     type CSSProperties, type ErrorInfo, type ReactNode,
 } from "react";
 import dynamic from "next/dynamic";
+import { BotonVotacionRapida } from "@/components/democracia/boton-votacion-rapida";
 import { toast } from "sonner";
 import {
     FileIcon, Loader2, Mail, Music, Paperclip, Plus, Reply, Send, Sparkles, Type, Video as VideoIcon, Wand2, X,
@@ -447,6 +448,7 @@ export const ComposerHilo = forwardRef<ComposerHandle, ComposerHiloProps>(functi
                             </button>
                             <div role="none">
                                 <Aislado>
+                                    <BotonVotacionRapida hiloId={p.hiloId} onEnviar={enviarVivo} modo="item-menu" />
                                     <BotonCompartirVivo hiloId={p.hiloId} onEnviar={enviarVivo} modo="item-menu" />
                                 </Aislado>
                             </div>
@@ -468,6 +470,7 @@ export const ComposerHilo = forwardRef<ComposerHandle, ComposerHiloProps>(functi
                         </Aislado>
                         {botonCrear}
                         <Aislado>
+                            <BotonVotacionRapida hiloId={p.hiloId} onEnviar={enviarVivo} modo="boton" />
                             <BotonCompartirVivo hiloId={p.hiloId} onEnviar={enviarVivo} modo="boton" />
                         </Aislado>
                     </>

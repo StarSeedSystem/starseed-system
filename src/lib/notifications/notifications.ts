@@ -95,6 +95,9 @@ function safeStr(v: unknown): string {
 function proposalTitleFromKind(kind: string | null, message: string | null): string {
   const k = (kind || "").toLowerCase();
   const map: Record<string, string> = {
+    vote_request: "Te toca votar",
+    affected: "Una propuesta te afecta",
+    info: "Ha cambiado una propuesta",
     new_proposal: "Nueva propuesta",
     proposal_created: "Nueva propuesta",
     created: "Nueva propuesta",
@@ -142,7 +145,7 @@ function normalizeProposal(row: any): UnifiedNotification | null {
   const rawId = safeStr(row.id);
   const proposalId = row.proposal_id != null ? safeStr(row.proposal_id) : null;
   // Enlace a /decisiones (con el id de propuesta si lo conocemos).
-  const link = proposalId ? `/decisiones?id=${encodeURIComponent(proposalId)}` : "/decisiones";
+  const link = proposalId ? `/decisiones?p=${encodeURIComponent(proposalId)}` : "/decisiones";
   return {
     id: `proposal:${rawId}`,
     rawId,

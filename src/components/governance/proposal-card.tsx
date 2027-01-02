@@ -24,6 +24,7 @@ import {
   Network,
   Waypoints,
 } from "lucide-react";
+import { AsambleasDePropuesta } from "@/components/democracia/asambleas";
 import {
   castVote,
   listVotes,
@@ -420,6 +421,8 @@ export function ProposalCard({
           )}
         </div>
       )}
+
+      <AsambleasDePropuesta propuesta={proposal.id} titulo={proposal.title} autor={proposal.author} ambito={proposal.scope} abierta={!isClosed} />
 
       {/* Estado / acción de resolución */}
       <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">

@@ -217,11 +217,10 @@ function mvSlug(s: string): string {
 
 // ── MiniVote: votación INTERACTIVA con persistencia REAL (Supabase os_gov_votes) ──
 // Si se pasa `ballotKey`, el voto se guarda y se agregan los recuentos reales de
-// toda la red; sin sesión, el voto es optimista local + invitación a iniciar sesión.
+// toda la red; sin sesión, se invita a iniciarla.
 export function MiniVote({
     question,
     options = ["A favor", "En contra", "Abstención"],
-    baseCounts,
     accent,
     onVote,
     ballotKey,
@@ -229,14 +228,13 @@ export function MiniVote({
 }: {
     question: string;
     options?: string[];
-    baseCounts?: number[];
     accent?: string;
     onVote?: (option: string) => void;
     ballotKey?: string;
     ballotType?: string;
 }) {
     const key = ballotKey ?? `mv:${mvSlug(question)}`;
-    const { tally, myChoice, total, needsAuth, vote } = useGovVote(key, { ballotType, options, baseCounts });
+    const { tally, myChoice, total, needsAuth, error, vote } = useGovVote(key, { ballotType, options });
     const choice = myChoice;
     const denom = total || 1;
 
@@ -251,9 +249,8 @@ export function MiniVote({
                             type="button"
                             variant="outline"
                             size="sm"
-                            onClick={() => {
-                                vote(o);
-                                onVote?.(o);
+                            onClick={async () => {
+                                if ((await vote(o)).ok) onVote?.(o);
                             }}
                             className="cursor-pointer gap-1.5"
                             style={{ borderColor: hex(accent, "55"), color: accent || GOLD }}
@@ -271,9 +268,8 @@ export function MiniVote({
                             <button
                                 key={o}
                                 type="button"
-                                onClick={() => {
-                                    vote(o);
-                                    onVote?.(o);
+                                onClick={async () => {
+                                    if ((await vote(o)).ok) onVote?.(o);
                                 }}
                                 className="block w-full cursor-pointer text-left"
                                 title="Cambiar voto"
@@ -289,18 +285,13 @@ export function MiniVote({
                             </button>
                         );
                     })}
-                    {needsAuth ? (
-                        <AvisoSesion
-                            compacto
-                            texto="Inicia sesión para registrar tu voto en la red"
-                        />
-                    ) : (
-                        <p className="pt-1 text-[11px] text-muted-foreground">
-                            Voto registrado · {total.toLocaleString("es-ES")} participaciones · soberanía directa
-                        </p>
-                    )}
+                    <p className="pt-1 text-xs text-muted-foreground">
+                        Voto guardado · {total === 1 ? "1 participación" : `${total.toLocaleString("es-ES")} participaciones`}
+                    </p>
                 </div>
             )}
+            {needsAuth && choice === null && <AvisoSesion compacto texto="Inicia sesión para votar" />}
+            {error && <p role="alert" className="text-xs text-red-300">{error}</p>}
         </div>
     );
 }

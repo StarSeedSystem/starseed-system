@@ -21,7 +21,7 @@ vi.mock("@/utils/supabase/client", () => {
   const consulta = (tabla: string): Record<string, unknown> => {
     const q: Record<string, unknown> = {};
     const devolver = () => q;
-    for (const m of ["select", "neq", "eq", "order", "in", "is", "or", "range", "gte", "lt"]) q[m] = devolver;
+    for (const m of ["select", "neq", "eq", "order", "in", "is", "or", "range", "gte", "lt", "limit", "abortSignal"]) q[m] = devolver;
     q.insert = (fila: Record<string, unknown>) => {
       estado.insertado.push({ tabla, fila });
       const creada = { id: "nuevo-1", created_at: "2026-10-26T10:00:00Z", ...fila };
@@ -31,7 +31,6 @@ vi.mock("@/utils/supabase/client", () => {
       r.maybeSingle = async () => ({ data: creada, error: null });
       return r;
     };
-    q.limit = async () => ({ data: estado.filas, error: null, status: 200 });
     q.then = (ok: (v: unknown) => unknown) => Promise.resolve({ data: estado.filas, error: null, status: 200 }).then(ok);
     return q;
   };

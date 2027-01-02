@@ -167,6 +167,7 @@ import LayoutBuilder, {
 import ImageEditorDialog from "@/components/publish/image-editor-dialog";
 import { AccionesHerramientasAbiertas } from "@/components/publish/acciones-herramientas-abiertas";
 // "Compartir como" mensaje/correo (tarjeta-referencia, sin duplicar el post).
+import { ConfigVotacion } from "@/components/publish/config-votacion";
 import SharePostActions from "@/components/publish/share-post-actions";
 // Botón global "Generar con Aurora" (texto del cuerpo, modo clásico).
 import AuroraGenerateButton from "@/components/publish/aurora-generate-button";
@@ -493,7 +494,8 @@ export default function PublicationComposer({ initial, onPublished }: Publicatio
     const [optionsByKind, setOptionsByKind] = useState<Record<string, DestinationOption[]>>({});
     const [loadingKinds, setLoadingKinds] = useState<Record<string, boolean>>({});
     const [selectedDestinations, setSelectedDestinations] = useState<SelectedDestination[]>(
-        initial?.destinations ?? [],
+        // Sin destinos previos, los del alcance que ya sale marcado: si no, «Siguiente» se quedaba bloqueado.
+        () => (initial?.destinations?.length ? initial.destinations : reachToDestinations(defaultReach(), {})),
     );
 
     // ── Alcance unificado (Reach) · "publicar a todo StarSeed o a comunidades" ──
@@ -767,11 +769,11 @@ export default function PublicationComposer({ initial, onPublished }: Publicatio
                 return hasText || hasTemplate || hasAttachments;
             }
             case 5:
-                return Boolean(visibility);
+                return Boolean(visibility) && (!voting.enabled || Boolean(voting.borrador));
             default:
                 return true;
         }
-    }, [step, areaId, subAreaId, hasSubAreas, typeId, selectedDestinations, content, visibility]);
+    }, [step, areaId, subAreaId, hasSubAreas, typeId, selectedDestinations, content, visibility, voting]);
 
     function goNext() {
         setStep((s) => nextStepFrom(s));
@@ -832,7 +834,7 @@ export default function PublicationComposer({ initial, onPublished }: Publicatio
                     await createEgosForDelivered(res.results, egoName, content);
                 }
             } else {
-                toast.error("No se pudo publicar en ningún destino.");
+                toast.error(res.results.find((r) => r.error)?.error || "No se pudo publicar en ningún destino.");
             }
         } catch (e: any) {
             toast.error(e?.message || "Error al publicar.");
@@ -940,10 +942,15 @@ export default function PublicationComposer({ initial, onPublished }: Publicatio
                         scope={scope}
                         onScope={setScope}
                         reach={reachText}
+                        destinos={selectedDestinations}
+                        titulo={content.title ?? ""}
+                        opciones={content.options ?? []}
+                        encuesta={typeId === "encuesta"}
                     />
                 )}
                 {step === 6 && preview && (
                     <StepPreview
+                        votacion={voting.enabled ? voting.borrador?.titulo : undefined}
                         preview={preview}
                         previewPost={previewPost}
                         area={area}
@@ -2396,7 +2403,15 @@ function StepConfigScope({
     scope,
     onScope,
     reach,
+    destinos,
+    titulo,
+    opciones,
+    encuesta,
 }: {
+    destinos: { kind: string; id: string }[];
+    titulo: string;
+    opciones: string[];
+    encuesta: boolean;
     visibility: string;
     onVisibility: (v: string) => void;
     voting: VotingConfig;
@@ -2445,72 +2460,7 @@ function StepConfigScope({
                 </p>
             </div>
 
-            {/* Votación (Módulo 5 · Votación Avanzada) */}
-            <div className="space-y-3 rounded-xl border border-white/10 bg-white/[0.02] p-4">
-                <button
-                    type="button"
-                    onClick={() => onVoting({ ...voting, enabled: !voting.enabled })}
-                    className="flex w-full items-center gap-3 text-left"
-                >
-                    <span
-                        className={cn(
-                            "flex h-5 w-9 items-center rounded-full p-0.5 transition-colors",
-                            voting.enabled ? "bg-amber-400/70" : "bg-white/15",
-                        )}
-                    >
-                        <span
-                            className={cn(
-                                "h-4 w-4 rounded-full bg-white transition-transform",
-                                voting.enabled && "translate-x-4",
-                            )}
-                        />
-                    </span>
-                    <span className="flex items-center gap-2 text-sm font-medium text-amber-50">
-                        <Vote className="h-4 w-4 text-amber-300" /> Habilitar votación
-                    </span>
-                </button>
-
-                {voting.enabled && (
-                    <div className="space-y-3 pl-1">
-                        <div className="flex flex-wrap gap-2">
-                            {(["simple", "ponderada", "cuadratica"] as const).map((m) => {
-                                const active = (voting.mode ?? "simple") === m;
-                                return (
-                                    <button
-                                        key={m}
-                                        type="button"
-                                        onClick={() => onVoting({ ...voting, mode: m })}
-                                        className={cn(
-                                            "rounded-full border px-3 py-1 text-xs capitalize transition-colors",
-                                            active
-                                                ? "border-amber-400/60 bg-amber-400/15 text-amber-100"
-                                                : "border-white/15 text-white/55 hover:border-white/30",
-                                        )}
-                                    >
-                                        {m}
-                                    </button>
-                                );
-                            })}
-                        </div>
-                        <div className="space-y-1">
-                            <label htmlFor="composer-vote-threshold" className="text-xs font-medium text-white/55">
-                                Umbral de aprobación: {voting.threshold ?? 50}%
-                            </label>
-                            <input
-                                id="composer-vote-threshold"
-                                type="range"
-                                min={1}
-                                max={100}
-                                value={voting.threshold ?? 50}
-                                onChange={(e) =>
-                                    onVoting({ ...voting, threshold: Number(e.target.value) })
-                                }
-                                className="w-full accent-amber-400"
-                            />
-                        </div>
-                    </div>
-                )}
-            </div>
+            <ConfigVotacion voting={voting} onVoting={onVoting} destinos={destinos} titulo={titulo} opciones={opciones} encuesta={encuesta} />
 
             {/* Ámbito / scope */}
             <div className="space-y-2">
@@ -2537,6 +2487,7 @@ function StepConfigScope({
 // ─────────────────────────────────────────────────────────────────────────────
 
 function StepPreview({
+    votacion,
     preview,
     previewPost,
     area,
@@ -2550,6 +2501,7 @@ function StepPreview({
     results,
     onOpenFull,
 }: {
+    votacion?: string;
     preview: PreviewModel;
     previewPost: FeedPost;
     area: Area | null;
@@ -2668,6 +2620,7 @@ function StepPreview({
             <div className="space-y-1.5">
                 <span className="text-xs font-medium text-white/55">Así se verá en el feed</span>
                 <RichPostCard post={previewPost} preview />
+                {votacion && <p className="text-xs text-white/70">Con la votación «{votacion}», que se abre al publicar.</p>}
             </div>
 
             {/* Llamada al Lienzo de Creación (editor híbrido) */}

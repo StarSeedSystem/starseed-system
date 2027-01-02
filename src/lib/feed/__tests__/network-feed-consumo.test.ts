@@ -22,7 +22,8 @@ vi.mock("@/utils/supabase/client", () => ({
         const cadena = {
           neq: () => cadena,
           order: () => cadena,
-          limit: async () => {
+          limit: () => cadena,
+          abortSignal: async () => {
             db.consultas.push(esTolerante ? "tolerante" : "preciso");
             return esTolerante ? db.tolerante : db.preciso;
           },

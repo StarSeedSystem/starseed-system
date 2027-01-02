@@ -40,6 +40,7 @@ import {
   ArrowRight,
   Gavel,
   ListChecks,
+  PenLine,
 } from "lucide-react";
 import type {
   Proposal,
@@ -70,6 +71,7 @@ const KIND_META: Record<
 > = {
   vote_request: { label: "Te toca votar", cls: "border-emerald-400/40 text-emerald-200 bg-emerald-500/10", icon: Vote },
   affected: { label: "Te afecta", cls: "border-amber-400/40 text-amber-200 bg-amber-500/10", icon: AlertTriangle },
+  info: { label: "Ha cambiado", cls: "border-sky-400/40 text-sky-200 bg-sky-500/10", icon: PenLine },
   result: { label: "Resultado", cls: "border-cyan-400/40 text-cyan-200 bg-cyan-500/10", icon: Trophy },
 };
 
@@ -465,7 +467,7 @@ export default function MyActivity() {
                     <p className="mt-1 break-words text-[11px] text-white/50">{reason}</p>
                   )}
                   <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-white/10 pt-2">
-                    <Link href="/decisiones">
+                    <Link href={`/decisiones?p=${p.id}`}>
                       <Button size="sm" variant="outline" className="h-7 gap-1 border-white/15 text-white/70">
                         <Gavel className="h-3.5 w-3.5" /> Ver en Decisiones
                       </Button>
@@ -558,7 +560,7 @@ export default function MyActivity() {
                       <span>· {new Date(v.created_at).toLocaleString()}</span>
                     </div>
                   </div>
-                  <Link href="/decisiones">
+                  <Link href={`/decisiones?p=${v.proposal_id}`}>
                     <Button size="sm" variant="ghost" className="h-7 gap-1 text-white/50 hover:text-cyan-200">
                       Ver <ArrowRight className="h-3.5 w-3.5" />
                     </Button>

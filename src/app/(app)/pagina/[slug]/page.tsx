@@ -1,6 +1,7 @@
 // src/app/(app)/pagina/[slug]/page.tsx
 "use client";
 
+import dynamic from "next/dynamic";
 import React, { useEffect, useMemo, useState } from "react";
 import { AjusteBotsIABoton } from "@/components/agentes-red/ajuste-bots-ia";
 import Link from "next/link";
@@ -76,6 +77,9 @@ import {
 } from "lucide-react";
 
 const GOLD = "#E9C46A";
+// Pesa y solo hace falta al abrir el inicio del espacio: se carga aparte.
+const DemocraciaDelEspacio = dynamic(() => import("@/components/democracia/democracia-del-espacio").then((m) => m.DemocraciaDelEspacio), { ssr: false });
+
 
 // SES1115Q · El EN VIVO por sesión lo alimenta la presencia (P1-C); hasta entonces sin marca.
 const EN_DIRECTO_ESPACIO: Record<string, { directo: boolean; personas: number }> = {};
@@ -371,6 +375,7 @@ function PaginaPageContent() {
                             </>
                         }
                     />
+                    {!usingFallback && <DemocraciaDelEspacio ambito="page" slug={page.slug} accent={accentForTabs} />}
                 </div>
             ),
         });
@@ -535,7 +540,7 @@ function PaginaPageContent() {
         }
         return list;
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [page, pageHasToolkit, pageKind, accentForTabs, events, layout.sections, layout.integrations, layout.gallery, isOwner, postCount, effectiveCoverForWelcome]);
+    }, [page, pageHasToolkit, pageKind, accentForTabs, events, layout.sections, layout.integrations, layout.gallery, isOwner, postCount, effectiveCoverForWelcome, usingFallback]);
 
     // SES1115Q · Pestañas del espacio (P1-B): leídas de la clave `espacio` y añadidas
     // al final; se referencian, no se duplican. Con error o cargando no se añade nada.

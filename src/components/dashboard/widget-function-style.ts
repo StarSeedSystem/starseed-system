@@ -72,7 +72,7 @@ const FN_STYLE: Record<WidgetFunctionKind, Omit<WidgetFunctionStyle, "kind">> = 
 // tipos no listados caen en 'utility' (acento neutro ámbar) — nunca falla.
 const WIDGET_FUNCTION: Partial<Record<WidgetType, WidgetFunctionKind>> = {
     // Gobernanza / ontocracia
-    AGORA_CAUSAL: "governance", LIQUID_DELEGATION: "governance", POLITICAL_SUMMARY: "governance",
+    AGORA_CAUSAL: "governance", LIQUID_DELEGATION: "governance", POLITICAL_SUMMARY: "governance", MIS_VOTACIONES: "governance",
     CIVIC_ALCHEMY: "governance", VITAL_FLOW_AUDIT: "governance", SOCIAL_RESONANCE: "governance",
     ELDER_COUNCIL: "governance", RESTORATIVE_COURT: "governance", RELEVANT_POSTS: "governance",
     // Economía

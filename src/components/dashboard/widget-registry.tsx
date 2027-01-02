@@ -166,6 +166,10 @@ import {
 // arriba: dynamic({ssr:false}) saca recharts del chunk inicial del dashboard
 // y solo lo descarga cuando el widget concreto se monta. Siguen renderizando
 // EXACTAMENTE igual (mismo componente, mismos props — aquí ninguno lleva).
+const MisVotacionesWidget = dynamic(
+    () => import("@/components/democracia/tablero-votaciones").then((mod) => mod.MisVotacionesWidget),
+    { ssr: false }
+);
 const PoliticalSummaryWidget = dynamic(
     () => import("@/components/dashboard/widgets/political-summary-widget").then((mod) => mod.PoliticalSummaryWidget),
     { ssr: false, loading: dashboardWidgetLoading }
@@ -404,6 +408,8 @@ function cuerpoClasico(
             return <ExploreNetworkWidget />;
         case 'MY_PAGES':
             return <MyPagesWidget />;
+        case 'MIS_VOTACIONES':
+            return <MisVotacionesWidget />;
         case 'POLITICAL_SUMMARY':
             return <PoliticalSummaryWidget />;
         case 'SYSTEM_STATUS':

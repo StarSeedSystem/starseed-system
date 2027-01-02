@@ -26,7 +26,7 @@ export function seGuardaAqui(it: CalendarItem): boolean {
 export function origenRemoto(it: CalendarItem): CalendarItem["remoto"] {
   if (it.remoto) return it.remoto;
   if (it.id.startsWith("os-ev-")) return "os_events";
-  if (it.id.startsWith("gov-deadline-")) return "proposals";
+  if (it.id.startsWith("gov-deadline-") || it.id.startsWith("dem-")) return "proposals";
   if (UUID.test(it.id) && it.sourceRef === it.id) return "events";
   return undefined;
 }
@@ -73,7 +73,9 @@ export function fundirRemotos(prev: CalendarItem[], r: LecturaRemota): CalendarI
     // En vuelo y sin estar en la lista: se está borrando.
     if (!puestos.has(id) && !r.enVuelo.has(id)) salida.push(conAvisos(it, undefined, r.uid));
   }
-  return salida;
+  // Una asamblea o votación que ya guardé en mi calendario no sale además como aviso de la agenda.
+  const guardadas = new Set(salida.filter((it) => !it.id.startsWith("dem-")).map((it) => it.sourceRef).filter(Boolean));
+  return salida.filter((it) => !(it.id.startsWith("dem-") && guardadas.has(it.sourceRef)));
 }
 
 /** Los avisos son de cada persona: los del dueño no suenan a los demás y los propios no se pierden. */

@@ -18,6 +18,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { createClient } from "@/utils/supabase/client";
+import { senalEsencial } from "@/lib/consumo/guardian";
 import { uidActual } from "@/lib/consumo/usuario";
 import { clasificarFallo, falloDe, type FalloConsulta } from "@/lib/network/bucle-fondo";
 import type { Post, User } from "@/services/network-simulation-service";
@@ -85,6 +86,8 @@ export interface FeedPost extends Post {
     mainRatio?: MainRatio;
     /** NUEVO · si se muestra la vista previa de adjuntos (true por defecto). */
     showPreview?: boolean;
+    /** Votación real de la publicación, si tiene. */
+    votacionId?: string | null;
     /** Área de publicación (Módulo 5): política / educación / cultura / general. */
     area?: string | null;
     /** true si la fila proviene de Supabase (siempre true aquí; se marca para claridad). */
@@ -276,6 +279,7 @@ function normalizeRow(row: PostRow): FeedPost {
         attachments: extractAttachments(content, refs),
         mainRatio: (content.mainRatio as MainRatio) || "auto",
         showPreview: content.showPreview !== false,
+        votacionId: typeof refs.voting?.votacionId === "string" ? refs.voting.votacionId : null,
         area: refs.area ?? null,
         isReal: true,
     };
@@ -366,7 +370,8 @@ export async function fetchNetworkFeedConEstado(
                 // transmisión, proyecto, servidor, historia…) — solo se excluyen los comentarios.
                 .neq("type", "comment")
                 .order("created_at", { ascending: false })
-                .limit(limit);
+                .limit(limit)
+                .abortSignal(senalEsencial());
             const fallo = falloDe(res as { error?: unknown; status?: number });
             if (!fallo && Array.isArray(res.data)) {
                 return { posts: res.data.map((row) => normalizeRow(row as PostRow)), fallo: null };
@@ -392,7 +397,8 @@ export async function fetchNetworkFeedConEstado(
             .from("posts")
             .select("*")
             .order("created_at", { ascending: false })
-            .limit(Math.min(limit * 2, 120));
+            .limit(Math.min(limit * 2, 120))
+            .abortSignal(senalEsencial());
         const fallo = falloDe(res as { error?: unknown; status?: number });
         if (fallo || !Array.isArray(res.data)) {
             if (clasificarFallo(fallo) === "permanente") {
@@ -429,7 +435,8 @@ export async function enrichAuthors(posts: FeedPost[]): Promise<FeedPost[]> {
         const { data } = await supabase
             .from("profiles")
             .select("id, handle, display_name, avatar_url")
-            .in("id", ids);
+            .in("id", ids)
+            .abortSignal(senalEsencial());
         type ProfRow = { id: string; handle?: string | null; display_name?: string | null; avatar_url?: string | null };
         const byId = new Map<string, ProfRow>(((data ?? []) as ProfRow[]).map((p) => [p.id, p]));
         return posts.map((p) => {
@@ -461,7 +468,8 @@ export async function enrichCommentCounts(posts: FeedPost[]): Promise<FeedPost[]
             .from("posts")
             .select("post_references")
             .eq("type", "comment")
-            .in("post_references->>parent", ids);
+            .in("post_references->>parent", ids)
+            .abortSignal(senalEsencial());
         const counts = new Map<string, number>();
         for (const row of (data ?? []) as { post_references?: Record<string, any> }[]) {
             const parent = row.post_references?.parent;

@@ -72,6 +72,13 @@ describe("unir lo del aparato con lo de la cuenta", () => {
     const mio = { ...remoto, title: "Nuevo", pendiente: { uid: "ana" } } as CalendarItem;
     expect(fundirRemotos([mio], lectura({ events: [remoto] }))[0].title).toBe("Nuevo");
   });
+  it("la agenda democrática sale una vez: si ya guardé la asamblea, manda la mía", () => {
+    const agenda = item({ id: "dem-asamblea-1", sourceRef: "asamblea:1" });
+    expect(fundirRemotos([], lectura({ proposals: [agenda] })).map((i) => i.id)).toEqual([agenda.id]);
+    const mia = { ...remoto, id: "b", sourceRef: "asamblea:1" } as CalendarItem;
+    expect(fundirRemotos([agenda], lectura({ events: [mia], proposals: [agenda] })).map((i) => i.id)).toEqual(["b"]);
+    expect(fundirRemotos([agenda], lectura())).toEqual([]);
+  });
   it("los avisos del dueño no suenan a los demás", () => {
     const ajeno = { ...remoto, ownerId: "beto", reminders: [aviso] };
     expect(fundirRemotos([], lectura({ events: [ajeno] }))[0].reminders).toBeUndefined();

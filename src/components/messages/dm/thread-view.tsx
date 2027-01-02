@@ -150,7 +150,7 @@ export function ThreadView({
         const faltan = unicos(ids).filter((id) => !perfilesRef.current[id] && !pedidos.current.has(id));
         if (!faltan.length) return;
         faltan.forEach((id) => pedidos.current.add(id));
-        void fetchProfilesByIds(faltan)
+        void fetchProfilesByIds(faltan, { esencial: true })
             .then((p) => {
                 if (p && Object.keys(p).length) setPerfilesLocales((prev) => ({ ...prev, ...p }));
             })

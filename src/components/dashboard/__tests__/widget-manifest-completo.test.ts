@@ -26,7 +26,7 @@ import type { WidgetType } from "../dashboard-types";
 // array se comprueba contra el catálogo completo de add-widget-dialog.
 const TODOS_LOS_TIPOS: WidgetType[] = [
     // ── Primera generación ──
-    "EXPLORE_NETWORK", "MY_PAGES", "POLITICAL_SUMMARY", "LEARNING_PATH",
+    "EXPLORE_NETWORK", "MY_PAGES", "POLITICAL_SUMMARY", "MIS_VOTACIONES", "LEARNING_PATH",
     "SOCIAL_RADAR", "WELLNESS", "THEME_SELECTOR", "COLLAB_PROJECTS",
     "LIVE_DATA", "SYSTEM_STATUS", "RECENT_ACTIVITY", "QUICK_ACCESS",
     "ACTIVITY_SUMMARY", "NEXUS_QUICK_ACCESS", "THEME_MANAGER",

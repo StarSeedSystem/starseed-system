@@ -176,7 +176,7 @@ function MessagesContent() {
         setThreads(rows);
         const allMemberIds = Array.from(new Set(rows.flatMap((t) => t.memberIds)));
         if (allMemberIds.length) {
-            const fetched = await fetchProfilesByIds(allMemberIds);
+            const fetched = await fetchProfilesByIds(allMemberIds, { esencial: true });
             setProfiles((prev) => ({ ...prev, ...fetched }));
         }
         setLoading(false);

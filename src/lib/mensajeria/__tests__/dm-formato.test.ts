@@ -26,6 +26,7 @@ function crearBuilder(
         eq: (...a: unknown[]) => typeof builder;
         order: (...a: unknown[]) => typeof builder;
         limit: (...a: unknown[]) => typeof builder;
+        abortSignal: (...a: unknown[]) => typeof builder;
         maybeSingle: () => Promise<FilaResultado>;
         single: () => Promise<FilaResultado>;
         then: (resolve: (v: FilaResultado) => void, reject?: (e: unknown) => void) => Promise<void>;
@@ -45,6 +46,7 @@ function crearBuilder(
         eq: () => builder,
         order: () => builder,
         limit: () => builder,
+        abortSignal: () => builder,
         maybeSingle: async () => resolver(),
         single: async () => resolver(),
         then: (resolve, reject) => Promise.resolve(resolver()).then(resolve, reject),
