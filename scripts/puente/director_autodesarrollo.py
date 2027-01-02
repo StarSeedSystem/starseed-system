@@ -20,6 +20,7 @@ from datetime import datetime, timedelta
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
+import hashlib
 from concurrent.futures import ThreadPoolExecutor
 import autodesarrollo_logica as AL, autodesarrollo_decidir as AD, autodesarrollo_fuentes as AF
 import repos_nuevos as RN
@@ -468,7 +469,11 @@ def id_de_tarea(pid, tope=40):
     `--request-id` (HTTP 400, «must match pattern /^[a-zA-Z0-9_-]{1,64}$/») y git no admite la rama."""
     s = unicodedata.normalize("NFKD", str(pid)).encode("ascii", "ignore").decode()
     s = re.sub(r"-{2,}", "-", re.sub(r"[^A-Za-z0-9_-]+", "-", s)).strip("-")
-    return ("IMG-" + s[:tope]).rstrip("-")
+    if len(s) <= tope:
+        return "IMG-" + s
+    # (REP0102) Recortado a secas, 89 ids los compartían 2.634 propuestas: la nueva heredaba el «sustituida» o el «informe»
+    # de otra y ningún agente la tomaba. La huella del id entero la hace única.
+    return "IMG-%s-%s" % (s[:tope].rstrip("-"), hashlib.sha1(str(pid).encode("utf-8")).hexdigest()[:6])
 
 
 def _canon(x):

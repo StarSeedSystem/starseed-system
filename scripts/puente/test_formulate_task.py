@@ -101,11 +101,19 @@ class TestFormulateNextIntelligentTask(unittest.TestCase):
 
         tarea = FT.formulate_next_intelligent_task(propuesta, self.mem, self.ahora, motor_real)
 
-        self.assertEqual(len(llamadas), 1)
-        self.assertIn("Comprueba si sigue haciendo falta", llamadas[0]["prompt"])
+        self.assertEqual(llamadas, [], "con los archivos ya dichos no se pregunta a ningún modelo")
+        self.assertIn("Comprueba si sigue haciendo falta", tarea["prompt"])
         self.assertEqual(tarea["id"], "IMG-diaria-test-1-v1")
-        self.assertEqual(tarea["tipo"], "analisis")
-        self.assertEqual(tarea["modo"], "libre")
+        self.assertNotIn("tipo", tarea, "lo aprobado como código lo escribe un agente: no es un análisis")
+        self.assertNotIn("modo", tarea)
+
+        sin_archivos = FT.formulate_next_intelligent_task({**propuesta, "archivos": []}, self.mem, self.ahora, motor_real)
+        self.assertEqual(len(llamadas), 1)
+        self.assertEqual(sin_archivos["archivos"], ["scripts/puente/suenos.py"])
+        self.assertNotIn("tipo", sin_archivos)
+
+        entregable = FT.formulate_next_intelligent_task({**propuesta, "via": "entregable"}, self.mem, self.ahora, motor_real)
+        self.assertEqual((entregable["tipo"], entregable["modo"]), ("analisis", "libre"))
 
     def test_formulate_sin_motor_usa_starseed_sub(self):
         """Si no hay motor real, usa starseed-sub como fallback."""
@@ -117,7 +125,7 @@ class TestFormulateNextIntelligentTask(unittest.TestCase):
             "utilidad": 0.7,
             "importancia": "baja",
             "estado": "autodesarrollo",
-            "fuente": "agentes",
+            "fuente": "agentes", "via": "entregable",
         }
         # Sin motor real, debe usar starseed-sub (simulado aquí)
         def motor_starseed_sub(prompt, rol="codigo"):

@@ -98,9 +98,13 @@ class DirectorTest(unittest.TestCase):
             return json.dumps({"propuesta": {"titulo": "Arreglar el lector (motor)", "cuerpo": "hecho por el motor",
                                              "tipo": "codigo", "referencias": [], "archivos": ["scripts/puente/suenos.py"]}})
 
-        r = self.correr(motor_formulacion=motor)
+        # (REP0102) Al motor solo se le pregunta lo que la propuesta no dice: los archivos.
+        ruta = self._aprobadas(["Arreglar el lector"])
+        sin = json.load(open(ruta)); sin[0]["archivos"] = []; json.dump(sin, open(ruta, "w"))
+        r = self.correr(motor_formulacion=motor, datos={"diaria": "", "profunda": {}, "astraura": {}, "directores": {}})
         cola = self.leer(self.raiz, "starseed_memory_root", "olas", r["cola"])
         self.assertEqual(len(vistos), 1)
+        self.assertNotIn("tipo", cola[0], "lo aprobado como código se escribe, no se analiza")
         self.assertEqual(cola[0]["titulo"], "Arreglar el lector (motor)")
         self.assertNotIn("propuesta", cola[0])
         self.assertLessEqual(len(cola[0]["archivos"]), 3)
@@ -821,10 +825,13 @@ def test_1103_ultima_profunda_de_la_semana(tmp_path):
 def test_id_de_tarea_sin_espacios_ni_acentos_1106i():
     import re as _re
     tid = D.id_de_tarea("diaria:endurecer el sandbox del iframe de código del lienzo")
-    assert tid == "IMG-diaria-endurecer-el-sandbox-del-iframe-d"
+    assert tid.startswith("IMG-diaria-endurecer-el-sandbox-del-iframe-d-")
     assert _re.fullmatch(r"[A-Za-z0-9_-]{1,64}", tid)
     assert D.id_de_tarea("agentes:reimaginada-profunda") == "IMG-agentes-reimaginada-profunda"
     assert D.id_de_tarea("x: ñandú — ¿sí?") == "IMG-x-nandu-si"
+    largo = "agentes:referencias-diseno--agentes-referencias-diseno-2026-12-31-1-"
+    assert D.id_de_tarea(largo + "1") != D.id_de_tarea(largo + "2"), "dos propuestas nunca comparten tarea"
+    assert D.id_de_tarea(largo + "1") == D.id_de_tarea(largo + "1") and len(D.id_de_tarea(largo + "1")) <= 64
 
 
 def test_fusion_con_disco_respeta_lo_decidido_durante_el_ciclo_1106():

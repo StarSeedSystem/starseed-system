@@ -120,7 +120,7 @@ def formulate_next_intelligent_task(
     titulo = str(propuesta.get("titulo", "")).strip()
     cuerpo = str(propuesta.get("cuerpo", "")).strip()
     archivos = propuesta.get("archivos") or []
-    prompt = PROMPT_BASE.format(titulo=titulo, cuerpo=cuerpo[:600])
+    prompt = PROMPT_BASE.format(titulo=titulo, cuerpo=cuerpo[:3000])
 
     # Añadir contexto medido si existe
     contexto_path = os.path.join(mem_root, "imaginacion", "contexto.json")
@@ -133,9 +133,10 @@ def formulate_next_intelligent_task(
         except (OSError, ValueError):
             pass
 
-    # Llamar al motor real
-    respuesta = motor_real(prompt, rol)
-    datos = _extraer_json(respuesta)
+    # Llamar al motor real. (REP0102) Del motor solo se usan el título y los archivos: si la propuesta ya dice qué
+    # archivos toca, preguntarle eran hasta 2 min por tarea para nada.
+    via = propuesta.get("via") if propuesta.get("via") in AD.VIAS else AD.via(propuesta, None)
+    datos = None if via == "codigo" and archivos else _extraer_json(motor_real(prompt, rol))
 
     if not datos or not isinstance(datos.get("propuesta"), dict):
         # Fallback: tarea mínima con lo que tenemos
@@ -152,9 +153,7 @@ def formulate_next_intelligent_task(
     tarea_id = f"IMG-{fuente_prefijo}-{id_sufijo}-v{version}"
 
     # Determinar tipo y modo según la vía
-    via = AD.via(propuesta, None) if hasattr(AD, "via") else "codigo"
-    fuente = propuesta.get("fuente", "")
-    if via == "entregable" or fuente == "agentes":
+    if via == "entregable":
         tipo_tarea = "analisis"
         modo = "libre"
         prefijo_ola = "Imaginación · ENTREGABLE"
@@ -163,8 +162,9 @@ def formulate_next_intelligent_task(
         modo = "reimaginar"
         prefijo_ola = "Imaginación · astraura"
     else:
-        tipo_tarea = "analisis"
-        modo = "libre"
+        # (REP0102) Lo que se aprueba como código lo ESCRIBE un agente. Como «analisis» (desde el 21-11) solo producía otro
+        # informe, que volvía a la lista como propuesta nueva: nada de lo aprobado llegaba al programa.
+        tipo_tarea = modo = None
         prefijo_ola = "Imaginación · autodesarrollo"
 
     archivos_finales = propuesta_motor.get("archivos") or archivos[:3]
@@ -188,6 +188,10 @@ def formulate_next_intelligent_task(
         },
         "prompt": prompt,
     }
+
+    if tipo_tarea is None:
+        del tarea["tipo"], tarea["modo"]
+        return tarea
 
     # Añadir rol y capacidad para diseño/investigación
     if rol in ("diseno", "investigacion", "contenido"):
