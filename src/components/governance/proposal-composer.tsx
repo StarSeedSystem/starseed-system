@@ -558,7 +558,7 @@ Devuelve EXCLUSIVAMENTE un JSON válido con esta forma:
             </option>
           ))}
         </select>
-        {cmdDef && <p className="text-[10px] text-white/40">{cmdDef.blurb}</p>}
+        {cmdDef && <p className="text-xs text-white/70">{cmdDef.blurb}</p>}
         {(cmdDef?.fields ?? []).map((f) => (
           <div key={f.key}>
             {f.type === "textarea" ? (
@@ -599,7 +599,7 @@ Devuelve EXCLUSIVAMENTE un JSON válido con esta forma:
       <div className="rounded-lg border border-white/10 bg-black/20 p-3 space-y-3">
         <div className="text-[11px] text-white/50">Parámetros de la decisión</div>
         <div>
-          <div className="mb-1 flex items-center gap-1 text-[10px] text-white/40">
+          <div className="mb-1 flex items-center gap-1 text-xs text-white/70">
             <Flag className="h-3 w-3" /> Urgencia (define el tiempo de votación por defecto)
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -620,7 +620,7 @@ Devuelve EXCLUSIVAMENTE un JSON válido con esta forma:
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <label className="flex flex-col gap-1">
-            <span className="flex items-center gap-1 text-[10px] text-white/40">
+            <span className="flex items-center gap-1 text-xs text-white/70">
               <Clock className="h-3 w-3" /> Tiempo (min)
             </span>
             <Input
@@ -631,7 +631,7 @@ Devuelve EXCLUSIVAMENTE un JSON válido con esta forma:
             />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="flex items-center gap-1 text-[10px] text-white/40">
+            <span className="flex items-center gap-1 text-xs text-white/70">
               <Users className="h-3 w-3" /> Mín. participantes
             </span>
             <Input
@@ -642,7 +642,7 @@ Devuelve EXCLUSIVAMENTE un JSON válido con esta forma:
             />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="flex items-center gap-1 text-[10px] text-white/40">
+            <span className="flex items-center gap-1 text-xs text-white/70">
               <Percent className="h-3 w-3" /> % mínimo
             </span>
             <Input
@@ -653,7 +653,7 @@ Devuelve EXCLUSIVAMENTE un JSON válido con esta forma:
             />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="flex items-center gap-1 text-[10px] text-white/40">
+            <span className="flex items-center gap-1 text-xs text-white/70">
               <Gavel className="h-3 w-3" /> Umbral %
             </span>
             <Input
@@ -762,7 +762,7 @@ Devuelve EXCLUSIVAMENTE un JSON válido con esta forma:
             </div>
             <div className="grid grid-cols-2 gap-2">
               <label className="flex flex-col gap-1">
-                <span className="text-[10px] text-white/40">Censo elegible</span>
+                <span className="text-xs text-white/70">Censo elegible</span>
                 <select
                   value={reachCensus}
                   onChange={(e) => setReachCensus(e.target.value as CensusMode)}
@@ -773,7 +773,7 @@ Devuelve EXCLUSIVAMENTE un JSON válido con esta forma:
                 </select>
               </label>
               <label className="flex flex-col gap-1">
-                <span className="text-[10px] text-white/40">Quórum</span>
+                <span className="text-xs text-white/70">Quórum</span>
                 <select
                   value={reachQuorum}
                   onChange={(e) => setReachQuorum(e.target.value as ReachQuorumMode)}
