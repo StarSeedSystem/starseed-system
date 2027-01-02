@@ -9,17 +9,50 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeftRight } from "lucide-react";
+import { ArrowLeftRight, ExternalLink } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { NOMBRE_ORILLA, ORILLAS, editarOrillas, orillasDe, type Orilla } from "@/lib/desktop/cursor-paso/orillas";
 import { useOrillas } from "@/lib/desktop/cursor-paso/orillas-gancho";
+import { TWINDESK_CODIGO, TWINDESK_MEDIDA, entornoSistema, esEquipo, planSistema, type EntornoSistema } from "@/lib/desktop/cursor-paso/sistema-entero";
+import { detectOS } from "@/lib/install/device-install";
 
-interface NeuronaLista { id: string; name: string; online?: boolean; isThisDevice?: boolean }
+interface NeuronaLista { id: string; name: string; kind?: string; online?: boolean; isThisDevice?: boolean }
 
 async function neuronasPorDefecto(): Promise<NeuronaLista[]> {
     const { listNeurons } = await import("@/lib/neurons/neurons");
     return listNeurons();
+}
+
+/** REP-inukaasith-twindesk · fuera de StarSeed hace falta un programa aparte: se explica aquí y nada se descarga sin pulsar. */
+function SistemaEntero({ equipos }: { equipos: string[] }) {
+    const [entorno, setEntorno] = useState<EntornoSistema | null>(null);
+    useEffect(() => { setEntorno(entornoSistema(detectOS().os, navigator.userAgent)); }, []);
+    if (!entorno) return null;
+    const plan = planSistema(entorno, equipos);
+    return (
+        <details className="rounded-xl border border-white/10 bg-black/20 p-2.5 text-[12px]">
+            <summary className="cursor-pointer font-bold">Usar el ratón y el teclado en todo el otro aparato</summary>
+            <div className="mt-2 space-y-2 leading-snug text-muted-foreground">
+                <p>
+                    Fuera de StarSeed lo hace TwinDesk, un programa libre y gratuito de otros autores (GPL-3.0), sin cuenta ni nube. También comparte
+                    portapapeles, archivos y pantalla. {plan.resumen}
+                </p>
+                <ol className="list-decimal space-y-1 pl-4">{plan.pasos.map((p) => <li key={p}>{p}</li>)}</ol>
+                {plan.descarga && <p>Descarga: {plan.descarga} (medido en la versión {TWINDESK_MEDIDA}). StarSeed no lo descarga ni lo instala por ti.</p>}
+                {plan.permisos && <p>{plan.permisos}</p>}
+                <p>Usa lados de la pantalla distintos en StarSeed y en TwinDesk para que no compitan por el cursor.</p>
+                <p className="flex flex-wrap gap-3">
+                    {plan.enlace && (
+                        <a href={plan.enlace.url} target="_blank" rel="noopener noreferrer" className="inline-flex cursor-pointer items-center gap-1 font-bold text-cyan-300 underline">
+                            <ExternalLink className="size-3.5" aria-hidden /> {plan.enlace.etiqueta}
+                        </a>
+                    )}
+                    <a href={TWINDESK_CODIGO} target="_blank" rel="noopener noreferrer" className="cursor-pointer underline">Ver su código</a>
+                </p>
+            </div>
+        </details>
+    );
 }
 
 export function CursorOrillasPanel({ aparato, cargar = neuronasPorDefecto }: { aparato: string | null; cargar?: () => Promise<NeuronaLista[]> }) {
@@ -67,6 +100,7 @@ export function CursorOrillasPanel({ aparato, cargar = neuronasPorDefecto }: { a
                     </label>
                 ))}
             </div>
+            <SistemaEntero equipos={neuronas.filter((n) => esEquipo(n.kind) && !n.isThisDevice).map((n) => n.name)} />
         </section>
     );
 }
