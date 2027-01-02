@@ -1545,17 +1545,18 @@ pub fn iniciar_vigia(app: &AppHandle) {
                 if !ya && ahora < prox_capas {
                     continue;
                 }
-                poner(&interno().ultima_busqueda, ahora);
-                let espera = if !canal_local && !hay_internet() {
+                // (CAP0101B) Sin internet no se pregunta nada: no cuenta como búsqueda y se repite pronto.
+                let mirada = if !canal_local && !hay_internet() {
                     con_publico(|p| {
                         if p.fase.as_deref() != Some("lista") {
                             p.fase = Some("sin-red".into());
                         }
                     });
-                    c::REINTENTO_MS
+                    c::Mirada::SinRed
                 } else {
+                    poner(&interno().ultima_busqueda, ahora);
                     match buscar() {
-                        Ok(()) => c::cada_ms(es_app_de_prueba()),
+                        Ok(()) => c::Mirada::Hecha,
                         Err(e) => {
                             registrar(&format!("no se pudo actualizar la capa: {e}"));
                             // (ACT1114H) Si la publicada no se puede aplicar, queda dicho una vez con su motivo.
@@ -1575,11 +1576,11 @@ pub fn iniciar_vigia(app: &AppHandle) {
                                     "No se pudo traer la capa nueva del servidor: {e}"
                                 ));
                             });
-                            c::REINTENTO_MS
+                            c::Mirada::Fallo
                         }
                     }
                 };
-                prox_capas = ahora_ms() + espera;
+                prox_capas = ahora_ms() + c::espera_tras(mirada, es_app_de_prueba());
                 refrescar_publico();
             }
         });

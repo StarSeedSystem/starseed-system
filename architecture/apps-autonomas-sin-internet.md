@@ -958,7 +958,8 @@ ni firma ni publicación (aviso). **Apagado por defecto:** hasta que Alex ponga 
 adjunta al release para revisarla.
 
 **Cómo se aplica (la app).** `servidor_capas.rs` (pegamento) + `servidor_capas_logica.rs` (puro):
-1. **Mirar.** A los 90 s del primer «listo» y luego cada 6 h (30 min tras un error), con internet, baja el puntero
+1. **Mirar.** A los 90 s del primer «listo» y luego cada 6 h (30 min tras un error; 2 min si en ese momento no había internet,
+   CAP0101B), con internet, baja el puntero
    (≤ 64 KiB) con el `curl` del sistema (solo https, también en las redirecciones). `decidir`: formato conocido,
    build con nombre seguro, ni la del instalador ni la activa ni la pendiente ni una mala, `app_minima` ≤ esta app,
    protocolo conocido y **más nueva** (`creado_ms`) que todo lo que ya hay: un puntero viejo o manipulado nunca hace
