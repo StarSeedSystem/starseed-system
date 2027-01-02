@@ -20,6 +20,7 @@ import fronteraJson from "../../../config/modelos-frontera.json";
 import { LOCAL_LLM_SPECS, LOCAL_VOICE_SPECS, type ModelSpec } from "@/ai/astraura/model-requirements";
 import { MODELOS_IMAGEN, type ModeloImagen } from "@/lib/imagenes/modelos";
 import type { Acelerador, Arquitectura, Bits, Capacidad, MedioApp, RequisitosModelo } from "./tipos";
+import { PROYECTOS_PINOKIO, type ProyectoPinokio } from "./gestor-pinokio";
 import { MODELOS_MAGNITUDE } from "./extras-magnitude";
 import { MODELOS_POWERINFER } from "./extras-powerinfer";
 
@@ -745,6 +746,53 @@ export function modelosDeImagen(lista: readonly ModeloImagen[]): RequisitosModel
     });
 }
 
+/** Capacidad de IA de cada programa Pinokio por su id. */
+function capacidadesDePinokio(id: string): Capacidad[] {
+    switch (id) {
+        case "kokoro": return ["voz-tts"];
+        case "whisper": return ["voz-asr"];
+        case "comfyui": return ["imagen"];
+        case "framepack": return ["video"];
+        case "trellis": return ["3d"];
+        default: return ["texto"];
+    }
+}
+
+/** Convierte un proyecto Pinokio en una entrada del catálogo de recursos de IA.
+ * No es una capa ni un modelo suelto: es un programa completo que Pinokio instala
+ * en su propia carpeta aislada. `origen: "biblioteca"` porque vive en
+ * config/repos-libreria-aprobadas.json. */
+function pinokioACatalogo(p: ProyectoPinokio): RequisitosModelo {
+    const reserva = `Reserva prudente: al menos ${p.reservaGb} GB libres.`;
+    const notasBase = p.descarga ? `${p.descarga}. ${reserva}` : `Sus autores no publican el tamaño exacto de descarga. ${reserva}`;
+    const notas = p.sinMacIntel ? `${notasBase} No instala en Mac con procesador Intel.` : notasBase;
+    return {
+        id: `pinokio-${p.id}`,
+        nombre: p.nombre,
+        familia: `pinokiofactory/${p.guion.split("/").pop() ?? p.id}`,
+        capacidades: capacidadesDePinokio(p.id),
+        bits: 4,
+        formato: "pinokio",
+        runtime: "pinokio",
+        parametrosB: 0,
+        disco: { gb: null, verificado: false },
+        ramMinGb: p.ramGb,
+        ...(p.nvidiaGb ? { vramMinGb: p.nvidiaGb, aceleradoresRequeridos: ["cuda"] as Acelerador[] } : {}),
+        so: p.so.map((f) => (f === "macos" ? "macOS" : f === "windows" ? "Windows" : "Linux")),
+        arquitecturas: ["arm64", "x86_64"],
+        almacenamiento: { modo: "carga-completa", soloLocal: true },
+        medios: ["nativo", "servidor"],
+        licencia: p.licencia,
+        upstream: p.guion,
+        notas,
+        estado: "en-pruebas",
+        origen: "biblioteca",
+    };
+}
+
+/** Programas instalables con Pinokio, como entradas del catálogo de recursos de IA. */
+export const MODELOS_PINOKIO: RequisitosModelo[] = PROYECTOS_PINOKIO.map(pinokioACatalogo);
+
 let memo: RequisitosModelo[] | null = null;
 
 /** Catálogo completo: capas + especificaciones locales + extras, sin duplicados, 1.58-bit primero. */
@@ -759,6 +807,7 @@ export function catalogoRecursos(): RequisitosModelo[] {
             ...MODELOS_POWERINFER,
             ...MODELOS_MAGNITUDE,
             ...MODELOS_GEMMA_JAX,
+            ...MODELOS_PINOKIO,
             ...modelosLocales([...LOCAL_LLM_SPECS, ...LOCAL_VOICE_SPECS]),
             SUPERTONIC_3,
             ...modelosDeImagen(MODELOS_IMAGEN),
