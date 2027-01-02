@@ -80,7 +80,9 @@ function Puesta({ e, mandar, ajustes, ocupado, error }: { e: EstadoVpnAparato; m
       <div className="flex items-center gap-3">
         <Icono className={cn("h-5 w-5 shrink-0", e.fase === "encendida" ? "text-emerald-300" : mal ? "text-amber-300" : "opacity-60")} aria-hidden />
         <div className="min-w-0 flex-1" role="status">
-          <p className="truncate text-sm font-medium">Todo el aparato por «{e.nombre ?? "tu VPN"}»</p>
+          {/* VPN0102A · El mismo nombre antes y después de ponerla: sin él, quien la busca no la encuentra. */}
+          <p className="opacity-60">VPN de todo el aparato</p>
+          <p className="truncate text-sm font-semibold">Por «{e.nombre ?? "tu VPN"}»</p>
           <p className="opacity-70">{{ "sin-poner": "", apagada: "Apagada", conectando: "Conectando…", encendida: "Encendida", error: "No está funcionando" }[e.fase]}</p>
         </div>
         <button type="button" role="switch" aria-checked={activa} aria-label="VPN de todo el aparato" disabled={ocupado} onClick={() => mandar(activa ? "apagar" : "encender")} className={cn("relative h-7 w-12 shrink-0 cursor-pointer rounded-full border transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-45", activa ? "border-emerald-300/60 bg-emerald-500/60" : "border-slate-400/40 bg-slate-500/30")}>
@@ -88,6 +90,7 @@ function Puesta({ e, mandar, ajustes, ocupado, error }: { e: EstadoVpnAparato; m
         </button>
       </div>
       {mal && <p role="alert" className="text-amber-300">{mal}</p>}
+      {e.vieja && <p className="text-amber-300">Falta ponerla al día: la app trae una versión más nueva de esta VPN. El sistema pide permiso de administrador una vez.</p>}
       {e.fase === "encendida" && e.recibidos !== null && (
         <p className="flex items-center gap-1.5 opacity-70"><ArrowDown className="h-3.5 w-3.5" aria-hidden /> {megas(e.recibidos)} <ArrowUp className="ml-1 h-3.5 w-3.5" aria-hidden /> {megas(e.enviados)}</p>
       )}

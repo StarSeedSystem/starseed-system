@@ -6,6 +6,7 @@
  * la app se queda con lo que tiene (el Rust lo deja escrito en servidor-local.log). Nunca lanza.
  */
 
+import { hayTrabajoEnMarcha } from "@/lib/actualizaciones/trabajo-en-marcha";
 import { puedeRecargarSuave } from "@/lib/pwa/aviso-version";
 import { consultarEstadoServidor, pedirActualizarServidor, confirmarPaginaArrancada } from "./estado-servidor-local";
 import { esAppNativa } from "./puente";
@@ -71,6 +72,7 @@ async function medir() {
     enLlamada,
     escribiendo: !puedeRecargarSuave(),
     pidiendoPermiso: permisoEnMarcha(),
+    trabajando: hayTrabajoEnMarcha(),
     enLinea: typeof navigator === "undefined" || navigator.onLine !== false,
     // REL1222A · en Android el relevo solo con la app en segundo plano (cerrarla a la vista parece un fallo).
     android: typeof navigator !== "undefined" && /android/i.test(navigator.userAgent || ""),
@@ -88,7 +90,7 @@ const CALENTAR_TOPE_MS = 120_000;
 export interface DepsAlDia {
   /** La build de este código: «<compilación>/<sha>». */
   propia: () => string;
-  medir: () => Promise<{ enLlamada: boolean; escribiendo: boolean; pidiendoPermiso?: boolean }>;
+  medir: () => Promise<{ enLlamada: boolean; escribiendo: boolean; pidiendoPermiso?: boolean; trabajando?: boolean }>;
   almacen: () => Pick<Storage, "getItem" | "setItem"> | null;
   /** Pide esta misma ruta al servidor local y espera a que conteste: la recarga ya no llega con el servidor frío. */
   calentar: () => Promise<boolean>;
@@ -175,7 +177,7 @@ export async function mirarPaginaAlDia(e: EstadoServidorLocal | null, deps: Deps
     if (!(await deps.calentar())) return "esperar"; // el servidor no contesta: se vuelve a mirar en la siguiente pasada
     // Se vuelve a medir: una llamada que sonó mientras se calentaba lo para.
     const ahora = await deps.medir();
-    if (ahora.enLlamada || ahora.escribiendo || ahora.pidiendoPermiso) return "esperar";
+    if (ahora.enLlamada || ahora.escribiendo || ahora.pidiendoPermiso || ahora.trabajando) return "esperar";
     guardarMarca(almacen, { clave: marca.clave, n: marca.n + 1, dicho: false });
     deps.anotar(`${quien} accion=recargar intento=${marca.n + 1}`);
     deps.recargar();

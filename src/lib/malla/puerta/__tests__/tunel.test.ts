@@ -293,6 +293,35 @@ describe("cuotas, auditoría y revocación en caliente", () => {
     expect(await tab.gestor.abrirTunel("example.com", 443)).toEqual({ error: "cuota" });
   });
 
+  // INT1222-AE · Un túnel abierto por el Wi-Fi no puede seguir gastando el saldo del teléfono sin permiso.
+  const alPasarADatos = async (aj: Partial<AjustesPuerta>, antes = estadoConInternet) => {
+    const red = crearRed();
+    const mac = listo(red.nodo("mac"));
+    const tel = listo(red.nodo("telefono", { tcp: true, est: antes, aj, pregunta: "permitir" }));
+    red.enlazar("mac", "telefono");
+    tel.gestor.anunciar();
+    await pausa(20);
+    const t = (await mac.gestor.abrirTunel("example.com", 443)) as Exclude<Awaited<ReturnType<GestorPuerta["abrirTunel"]>>, { error: string }>;
+    let cierre = "";
+    t.alCerrar((m) => (cierre = m));
+    await t.escribir(aleatorios(100));
+    await pausa(30);
+    expect(cierre).toBe("");
+    tel.est = { ...tel.est, medida: true };
+    await t.escribir(aleatorios(100));
+    await pausa(60);
+    return cierre;
+  };
+  it("si la puerta pasa a datos móviles, lo abierto para mis neuronas se corta, salvo que yo lo permitiera", async () => {
+    const con = (modo: "nunca" | "preguntar" | "si") => ({ datosMoviles: { modo, bytesDia: 1_000_000 } });
+    expect(await alPasarADatos({})).toBe("cuota");
+    expect(await alPasarADatos(con("preguntar"))).toBe("cuota");
+    expect(await alPasarADatos({ ...con("preguntar"), movilRecordadas: { mac: "permitir" } })).toBe("");
+    expect(await alPasarADatos(con("si"))).toBe("");
+    // Abierto ya con datos móviles, después de preguntar: sigue.
+    expect(await alPasarADatos(con("preguntar"), { ...estadoConInternet, medida: true })).toBe("");
+  });
+
   it("revocar corta los túneles abiertos y «Parar» cierra todos", async () => {
     const red = crearRed();
     const tab = listo(red.nodo("tablet"));

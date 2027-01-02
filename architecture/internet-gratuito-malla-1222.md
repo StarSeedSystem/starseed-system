@@ -68,12 +68,33 @@ misma idea que en el nodo que emite Wi-Fi (INT1222-T), ahora dentro de la app.
 - **Alguien necesita la conexión:** contesta 40 ms más tarde que de costumbre dos veces seguidas. Baja a la mitad, y otra
   vez si sigue. Nunca llega a cero.
 - **El aparato va justo:** los relojes de la página llegan medio segundo tarde. También baja.
+- **Una antena que lleva menos de 250 kb/s no llena una casa** (INT1222-AE): que internet conteste tarde no es por ella, así
+  que solo la baja el aparato. Medido el 2-1-2027: en una casa que contesta a destiempo (213 ms de mediana y uno de cada
+  diez por encima de 1,2 s), la regla de arriba hundió el Bluetooth de 60 a 3 kb/s mientras la radio daba 118.
 - **No vuelve a llenar la conexión:** tras una bajada se queda un 20 % por debajo de ese punto durante 10 minutos.
 - **«De costumbre»** es la respuesta más rápida de los últimos 10 minutos. Al cambiar de red se olvida todo.
 - **Sin internet propio** no hay retraso que mirar: sube si la antena llena el límite, y la ventana del túnel ya frena
   cuando la cola crece.
 - **Lo demás sigue mandando:** el mismo límite para lo propio y para la malla, el tope escrito a mano, la batería y los
   datos limitados.
+
+### Mis neuronas no son visitas (INT1222-AE)
+
+El límite por segundo es para el internet **público**. Lo que una persona se pasa entre sus propias neuronas va por «mías»:
+sin ese límite y con sus propios topes. Para eso hay que saber que son suyas, y hace falta una prueba (`vecinaMia`, en
+`puerta/politica.ts`):
+
+1. la malla de la cuenta está abierta con ella, o
+2. su saludo firmado por la red local o el Bluetooth traía la **prueba de mi cuenta**, comprobada aquí (`mismaCuenta` en el
+   enlace, cada dos minutos), o
+3. un vínculo que yo recordé siendo de mi cuenta.
+
+Lo que ella diga de sí misma no vale. Antes solo contaban la 1 y la 3: con la malla de la cuenta cerrada a ratos, las
+neuronas de una misma persona se trataban como ajenas y se frenaban entre sí.
+
+**Con datos móviles vale la misma regla para todas.** Un túnel abierto por el Wi-Fi se corta en cuanto el teléfono pasa a
+datos móviles, también si es para mis neuronas, salvo permiso escrito en «Compartir también por datos móviles». El cambio se
+mira antes que la sonda de internet, que justo entonces puede tardar segundos, y se avisa a las vecinas en ese momento.
 
 ### Que cada quien reciba lo justo (INT1222-D)
 
@@ -468,6 +489,7 @@ Por eso **el Wi-Fi abierto lo levantan nodos y routers**, y los teléfonos y ord
 | Datos móviles: se detectan solos, medidor por horas, límite y aviso (INT1222-AA y AB, §1) | Hecho, con pruebas; **sin ver en un teléfono**. Los MB de StarSeed OS y del teléfono piden app nueva |
 | Una conexión lenta o un aparato cargado ya no se toman por «sin internet» (INT1222-AC, `red-sin-dependencias.md` §5.3) | Hecho, con pruebas; **sin ver en un aparato**. Va en la capa del servidor local: no pide app nueva |
 | Detecta que el router corta al aparato al cambiarlo de banda y dice cómo arreglarlo (INT1222-AD, §2) | Hecho, con pruebas; la lectura del registro, probada en la Mac; **sin ver el aviso en un aparato**. Solo macOS. Va en la capa del servidor local y la web: no pide app nueva |
+| Mis neuronas se reconocen por la prueba de cuenta, el Bluetooth no se frena por la casa y los datos móviles cortan al instante (INT1222-AE, §2) | Hecho, con pruebas; **sin repetir la descarga en los aparatos**. Web y capa del servidor local: no pide app nueva |
 | Con la batería baja no se anuncia ni ofrece, y sigue usando la malla (INT1222-Y, §2) | Hecho, con pruebas; **sin ver en un aparato**. Solo web |
 | Tarjeta «Internet gratuito» en Conexiones › Internet | Hecha |
 | Portal y nodo Linux | Hecho; probado en red simulada con dos nodos y dos aparatos (`prueba-red-simulada.sh`) y, el 22-12, con la antena de la Maggabox y una tableta |
@@ -539,6 +561,8 @@ atendidas-a-la-vez=…` cada vez que algo cambia:
 17. Un teléfono con la app nueva pasa del Wi-Fi a datos móviles: la línea añade `moviles=en-uso`, sale `ofrece=limitada` y
     llega un aviso. Los MB de Red Mesh › Datos móviles se parecen a los que da Android en su uso de datos (±10 %).
 18. Con un límite de 5 MB escrito a mano, al llegar sale `ofrece=tope-dia` y quien descargaba por él se corta.
+19. Dos neuronas de la misma cuenta se pasan internet: `usadas-a-la-vez` y `atendidas-a-la-vez` no suben (no es público) y
+    `kbps=bluetooth:` no baja de 60 mientras dura. La que da internet pasa a datos móviles a media descarga: se corta.
 
 ### Sin la app (`scripts/malla/neurona-sin-app.ts`)
 

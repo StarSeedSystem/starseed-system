@@ -410,6 +410,20 @@ export function decidirServir(
 
 /* ───────────────────────── PTA1110B · ámbito del solicitante y de la puerta ───────────────────────── */
 
+/**
+ * INT1222-AE · ¿Esa vecina es de mi cuenta? Hace falta una prueba, nunca lo que ella diga: la malla de la cuenta, el saludo
+ * firmado de la red local o del Bluetooth con la prueba de MI cuenta, o un vínculo que yo recordé siendo de mi cuenta.
+ */
+export function vecinaMia(
+  vecino: string,
+  enlaces: readonly { tipo: string; alcanza: { syncDeviceId?: string }; mismaCuenta?: boolean }[],
+  vinculo: { recordado?: boolean; cuenta?: string } | undefined,
+  miCuenta: string | null,
+): boolean {
+  if (enlaces.some((e) => e.alcanza.syncDeviceId === vecino && (e.tipo === "cuenta" || e.mismaCuenta === true))) return true;
+  return !!vinculo?.recordado && !!miCuenta && vinculo.cuenta === miCuenta;
+}
+
 const PERMISIVIDAD: Record<ModoGrupo, number> = { automatico: 2, preguntar: 1, nunca: 0 };
 
 /**

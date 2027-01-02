@@ -696,6 +696,7 @@ export function crearRedNativa(deps: DepsRedNativa): RedNativa {
       webrtc: h.webrtc,
       at: deps.ahora(),
       ...(ac.porCuenta ? { porCuenta: true } : {}),
+      ...(cuentaProbada ? { mismaCuenta: true } : {}), // INT1222-AE
       ...(h.cif ? { cif: h.cif } : {}),
     });
     registrarHolaArchivo(h.de.neurona, h.ar, h.ep, { certificado: h.certificado, huella: v.huella });

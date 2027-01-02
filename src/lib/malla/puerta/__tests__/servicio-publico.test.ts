@@ -125,6 +125,31 @@ describe("INT1222-AC · cuándo se da por perdido el internet propio", () => {
   it("si es duda, hace falta uno más", async () => expect(await vueltas(true)).toEqual([true, true, false]));
 });
 
+describe("INT1222-AE · al pasar a datos móviles", () => {
+  it("se sabe antes que la sonda de internet, y desde ese momento no se comparte", async () => {
+    let movil = false;
+    let sondas = 0;
+    const post = (async (accion: string) => {
+      if (accion === "conexion") return Response.json({ medida: movil, moviles: { movil, encendidos: true, en: 1, arranque: 1, aparato: 0, tramos: null } });
+      return accion === "pendientes" ? new Promise<Response>(() => undefined) : Response.json({});
+    }) as unknown as PostLocal;
+    activarInternetGratuito(true);
+    parar = iniciarPuertaMalla({
+      transporte: solo, yo: "mi-neurona", esNativo: true, post, puenteProxy: null, publico: async () => null,
+      // La primera contesta; la de después del cambio se queda esperando, como pasa al saltar de red.
+      sonda: async () => (++sondas === 1 ? { conInternet: true, latenciaMs: 5 } : new Promise(() => undefined)),
+    });
+    await vi.waitFor(() => expect(estadoPuerta().gratuitoVivo?.oferta.motivo).toBe("libre"), ESPERA);
+    expect(estadoPuerta().moviles?.movil).toBe(false);
+    movil = true;
+    window.dispatchEvent(new Event("online")); // vuelta inmediata, sin esperar al reloj
+    await vi.waitFor(() => expect(sondas).toBe(2), ESPERA);
+    expect(estadoPuerta().moviles?.movil).toBe(true);
+    expect(estadoPuerta().conexionMedida).toBe(true);
+    expect(estadoPuerta().gratuitoVivo?.oferta.aporta).toBe(false);
+  });
+});
+
 describe("INT1222-C · el Wi-Fi gratuito visto desde la página", () => {
   const responde = (cuerpo: unknown, ok = true) => {
     const pedidos: string[] = [];

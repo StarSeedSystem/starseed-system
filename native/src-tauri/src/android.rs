@@ -247,6 +247,18 @@ mod pruebas {
         assert!(!velar.contains("acquire()"), "un bloqueo sin caducidad gastaría la batería si la página muere");
     }
 
+    /// PSP0102C: con la app detrás la página sigue viva, y todo lo que se fuerza se devuelve al parar el servicio o al volver.
+    #[test]
+    fn la_pagina_sigue_viva_con_la_app_detras() {
+        let k = include_str!("../android/ServicioAntenas.kt");
+        let puerta = &k[k.find("object PuertaSegundoPlano").unwrap()..k.find("object CompartirDespierto").unwrap()];
+        let mascara = puerta.find("$MASCARA(true)").expect("máscara");
+        assert!(mascara < puerta.find("dispatchWindowVisibilityChanged(View.VISIBLE)").expect("ventana visible"));
+        assert!(puerta.contains("if (activo && detras) w.dispatchWindowVisibilityChanged(View.VISIBLE)"));
+        assert!(puerta.contains("principal.post { if (!activo) soltar() }"), "«Detener» lo deja como lo pone Android");
+        assert!(puerta.contains("detras = false\n        if (activo) soltar()"), "al volver delante se quita");
+    }
+
     #[test]
     fn resumen_para_la_notificacion() {
         let e = EstadoAntenas::sin_guardian("x");

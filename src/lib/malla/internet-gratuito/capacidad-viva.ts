@@ -20,6 +20,11 @@ const COSTUMBRE_MS = 10 * 60_000;
 const LLENO = 0.8;
 const SUBE = 1.25;
 /**
+ * INT1222-AE · Con menos que esto una antena no llena la conexión de una casa: si internet contesta tarde, es por otra cosa
+ * y frenarla no le devuelve nada a nadie. Es el mismo mínimo que el Wi-Fi nunca deja de dar. Lo que sí la baja es el aparato.
+ */
+const PESA_KBPS = 250;
+/**
  * Tras llenar la conexión no se vuelve a acercar a ese punto durante este rato. Las bajadas que vienen detrás no lo
  * mueven: por debajo de ahí ya se sabía que cabía, así que quien llena es la casa.
  */
@@ -60,6 +65,7 @@ export function crearCapacidadViva(deps: {
   let pasado = new Map<Antena, Map<string, number>>();
   let muestras: { t: number; ms: number }[] = [];
   let seguidas = 0;
+  let justas = 0;
   let midiendo = false;
 
   const anotar = (ms: number | null): void => {
@@ -73,19 +79,25 @@ export function crearCapacidadViva(deps: {
     const cola = retraso !== null && muestras.length > 0 && retraso > muestras[0].ms + RETRASO_MS;
     anotar(retraso);
     seguidas = cola || justo ? seguidas + 1 : 0;
-    const baja = seguidas >= VECES;
-    if (baja) seguidas = 0;
+    justas = justo ? justas + 1 : 0;
+    const bajaTodo = seguidas >= VECES;
+    const bajaAparato = justas >= VECES;
+    if (bajaTodo) seguidas = 0;
+    if (bajaAparato) justas = 0;
     for (const [antena, sentidos] of pasado) {
       const tiene = sabida.get(antena) ?? CAPACIDAD_SIN_MEDIR[antena];
       const l = deps.limite(antena);
-      const lleno = (Math.max(...sentidos.values()) * 8) / ms >= l.propioKbps * LLENO;
+      const lleva = (Math.max(...sentidos.values()) * 8) / ms;
+      const pesa = lleva >= PESA_KBPS;
+      const baja = pesa ? bajaTodo : bajaAparato;
+      const lleno = lleva >= l.propioKbps * LLENO;
       const p = prudente.get(antena);
       const vale = p !== undefined && ido < p.hasta;
       if (baja) {
         if (lleno && !vale && !bajando.has(antena)) prudente.set(antena, { kbps: tiene * PRUDENCIA, hasta: ido + PRUDENCIA_MS });
         bajando.add(antena);
         sabida.set(antena, Math.max(CAPACIDAD_SIN_MEDIR[antena] * PARTE_MINIMA, tiene / 2));
-      } else if (lleno && !seguidas && l.motivo !== "manual") {
+      } else if (lleno && !(pesa ? seguidas : justas) && l.motivo !== "manual") {
         const techo = Math.min(TECHO[antena], vale ? p.kbps : Infinity);
         bajando.delete(antena);
         if (tiene < techo) sabida.set(antena, Math.min(techo, tiene * SUBE));
@@ -126,7 +138,7 @@ export function crearCapacidadViva(deps: {
       prudente.clear();
       bajando.clear();
       muestras = [];
-      seguidas = 0;
+      seguidas = justas = 0;
     },
   };
 }

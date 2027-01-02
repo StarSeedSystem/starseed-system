@@ -4800,3 +4800,14 @@ medios de prueba con la ventana oculta y no entrar si ya colgaron). La descarga 
 
 ### Decisiones tomadas
 - Nada se instala ni se encarga sin aprobar ese repositorio: la aprobación automática y Jev no los deciden.
+
+## 2027-01-02 — PSP0102A · una versión web nueva no corta archivos, descargas ni pruebas a medias
+**Sesión por:** Claude (hilo «Probar las neuronas sin usar la pantalla»)
+**Resumen ejecutivo:** el relevo de capa de la app espera mientras haya trabajo en marcha (una hora como mucho por trabajo); la prueba de descarga dice qué neuronas se veían cuando solo hay una salida. Solo web.
+
+## 2027-01-02 — PSP0102C · la página sigue viva con la app oculta en Android
+**Sesión por:** Claude (pruebas de las neuronas por dentro)
+**Resumen ejecutivo:** con StarSeed OS detrás, Android congelaba la página y la neurona no contestaba a pruebas, mensajes ni llamadas. `PuertaSegundoPlano` la mantiene viva sin que la web se crea a la vista.
+
+### Pendiente / Próximos pasos
+- Es nativo: entra con la próxima compilación de Android, que aprueba Maggasukha. Después, repetir la ronda oculta y medir la batería.
