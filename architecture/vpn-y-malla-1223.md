@@ -128,6 +128,8 @@ En la web y en una app anterior, la persona añade ese archivo a mano en el prog
 
 **En la pantalla van juntas (VPN0101A):** primero la de dentro, que dice «Solo dentro de StarSeed OS», y justo debajo «VPN de
 todo el aparato». Estaba al final del panel y, con la de dentro encendida, se daba por puesta la de todo el aparato (1-1-2027).
+Ya puesta conserva ese mismo nombre a la vista, y «Falta ponerla al día» cuando la app trae un servicio más nuevo (VPN0102A): antes se
+titulaba «Todo el aparato por …» y quien buscaba «VPN de todo el aparato» no la encontraba (2-1-2027).
 
 ### Integrada en cada sistema, sin apps externas (VPN1224B)
 
