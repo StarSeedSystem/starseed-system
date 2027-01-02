@@ -48,6 +48,8 @@ Medido: Markdown → DOCX o PDF en 2,7 s; PDF → PNG por página; md → odt si
 - **Clic derecho** sobre cualquier archivo de la Biblioteca (Explorador): «Convertir a…» con los
   8 destinos más útiles para ESE archivo (preguntados a Filee) y «Más formatos…». El resultado se
   sube a los archivos de la persona y se guarda **junto al original**, en la misma carpeta.
+- **Lienzo de Creación** (`/crear?area=lienzo`): cada bloque Imagen en PNG, JPG o WebP ofrece «Mejorar
+  resolución»; la imagen mejorada ocupa el sitio de la original.
 - **Página `/convertir`** (app «Convertir archivos» del lanzador): soltar o elegir, todos los
   formatos, calidad para imágenes, descargar o guardar en «Conversiones». Con `?url=&a=` convierte
   sola (la petición ya la hizo la persona).

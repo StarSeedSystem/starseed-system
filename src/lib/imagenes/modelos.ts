@@ -191,7 +191,7 @@ export const MODELO_IMAGEN_PREDETERMINADO = "z-image-turbo";
  * nombres de versiones anteriores. Sus modelos de uso no comercial (remacri, ultrasharp…) no se eligen nunca solos.
  */
 export type TipoAmpliar = "foto" | "dibujo";
-export const MODELOS_AMPLIAR: Record<TipoAmpliar, readonly string[]> = {
+const MODELOS_AMPLIAR: Record<TipoAmpliar, readonly string[]> = {
   foto: ["upscayl-standard-4x", "high-fidelity-4x", "upscayl-lite-4x", "realesrgan-x4plus"],
   dibujo: ["digital-art-4x", "realesrgan-x4plus-anime"],
 };
@@ -202,7 +202,7 @@ export function elegirModeloAmpliar(instalados: readonly string[], tipo: TipoAmp
   return orden.find((m) => instalados.includes(m)) ?? null;
 }
 
-export const modeloPorId =(id: string): ModeloImagen | undefined => MODELOS_IMAGEN.find((m) => m.id === id);
+export const modeloPorId = (id: string): ModeloImagen | undefined => MODELOS_IMAGEN.find((m) => m.id === id);
 
 /** Memoria que de verdad necesita en esta neurona: la medida del instalador si existe; si no, la orientativa. */
 export function memoriaNecesaria(m: ModeloImagen, donde: "gpu" | "cpu", medidaGB?: number): number {
