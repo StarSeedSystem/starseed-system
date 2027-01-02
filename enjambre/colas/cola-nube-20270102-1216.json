@@ -1,0 +1,79 @@
+{
+ "ola": "nube-20270102",
+ "tareas": [
+  {
+   "id": "IMG-agentes-analista-agentes-analista-img-di-7ed2a0",
+   "ola": "Imaginación · autodesarrollo 2027-01-02",
+   "titulo": "Punto de entrada index.ts y test básico",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Punto de entrada index.ts y test básico. ```typescript\n// src/imaginacion/watchdog/index.ts\nimport { startWatchdog, stopWatchdog, getNextProvider } from './watchdog';\n\n// Auto-inicio si se ejecuta directamente\nif (import.meta.url === `file://${process.argv[1]}`) {\n  startWatchdog();\n  console.log('[watchdog] Started');\n  process.on('SIGINT', () => { stopWatchdog(); process.exit(0); });\n}\n\nexport { startWatchdog, stopWatchdog, getNextProvider };\n```\n\n```typescript\n// src/imaginacion/watchdog/watchdog.test.ts\nimport { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';\nimport { getHealthyProviders } from './providers';\nimport { getNextProvider, refreshHealthy } from './watchdog';\n\nconst mockFetch = vi.fn();\nglobal.fetch = mockFetch;\n\nbeforeEach(() => {\n  vi.resetModules();\n  mockFetch.mockReset();\n  process.env.OPENROUTER_API_KEY = 'test';\n});\n\nafterEach(() => vi.clearAllMocks());\n\ndescribe('health-check', () => {\n  it('returns healthy providers on 200', async () => {\n    mockFetch.mockResolvedValue({ ok: true, status: 200 });\n    const healthy = await getHealthyProviders(100);\n    expect(healthy.length).toBeGreaterThan(0);\n  });\n  it('excludes 429/402', async () => {\n    mockFetch.mockResolvedValue({ ok: true, status: 429 });\n    const healthy = await getHealthyProviders(100);\n    expect(healthy.length).toBe(0);\n  });\n});\n\ndescribe('rotation', () => {\n  it('rotates through healthy list', async () => {\n    mockFetch.mockResolvedValue({ ok: true, status: 200 });\n    await refreshHealthy();\n    const p1 = getNextProvider();\n    const p2 = getNextProvider();\n    expect(p1).not.toBeNull();\n    expect(p2).not.toBeNull();\n    expect(p1?.id).not.toBe(p2?.id);\n  });\n});\n```\n\n**Líneas**: index.ts ~15, test.ts ~55. Total < 120 por archivo. Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-analista-agentes-analista-img-di-eea1e0",
+   "ola": "Imaginación · autodesarrollo 2027-01-02",
+   "titulo": "Watchdog multi-proveedor para Dream – arquitectura y puntos de entrada",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Watchdog multi-proveedor para Dream – arquitectura y puntos de entrada. ## Resumen\nImplementar un watchdog que rote automáticamente entre 8 proveedores (nemotron-ultra, nemotron-super, hy3, laguna-xs, nano-9b, glm-5.3, kimi-k3, deepseek-v4-flash) con health-check previo. Máximo 3 archivos, ≤120 líneas cada uno, TypeScript estricto y tests en verde.\n\n## Archivos propuestos\n1. `src/imaginacion/watchdog/providers.ts` – lista de proveedores, health-check y selección.\n2. `src/imaginacion/watchdog/watchdog.ts` – lógica de rotación, temporizador y API pública.\n3. `src/imaginacion/watchdog/index.ts` – punto de entrada, carga de variables de entorno (solo nombres) y exportación.\n\n## Detalles clave\n- **Health-check**: petición ligera a `/models` o endpoint de ping de cada proveedor (OpenRouter-compatible). Timeout 5 s, reintento 1 vez.\n- **Rotación**: round-robin sobre proveedores sanos; si todos fallan, espera 30 s y reintenta.\n- **Configuración**: variables de entorno `OPENROUTER_API_KEY`, `WATCHDOG_INTERVAL_MS` (default 60000), `HEALTH_TIMEOUT_MS` (default 5000).\n- **Tests**: `watchdog.test.ts` con mocks de `fetch`; cubrir salud, rotación y fallback.\n\n## Cumplimiento de reglas\n- ≤3 archivos, ≤120 líneas cada uno.\n- Sin claves en código: solo nombres de variables de entorno.\n- Uso de modelos `:free` en OpenRouter; manejo de 429/402 con relevo inmediato.\n- Jev como consejero: umbral de salud configurable por variable de entorno.\n\n## Referencias\n- OpenRouter API: https://openrouter.ai/docs\n- TypeScript strict mode: https://www.typescriptlang.org/tsconfig#strict Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-diaria-3-tareas-bloqueantes-en-ola-221-2-a5fd52",
+   "ola": "Imaginación · autodesarrollo 2027-01-02",
+   "titulo": "3 tareas bloqueantes en ola 221-226",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: 3 tareas bloqueantes en ola 221-226. : impiden integrar 10532 tareas procesadas (4343 commits) y cerrar Adenda 220. Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-analista-agentes-analista-img-di-ba3a2d",
+   "ola": "Imaginación · autodesarrollo 2027-01-02",
+   "titulo": "Implementación de providers.ts – health-check y selección",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Implementación de providers.ts – health-check y selección. ```typescript\n// src/imaginacion/watchdog/providers.ts\nexport type Provider = {\n  id: string;\n  name: string;\n  endpoint: string; // base URL para health-check\n};\n\nexport const PROVIDERS: Provider[] = [\n  { id: 'nvidia/nemotron-3-ultra:free', name: 'nemotron-ultra', endpoint: 'https://openrouter.ai/api/v1' },\n  { id: 'nvidia/nemotron-3-super:free', name: 'nemotron-super', endpoint: 'https://openrouter.ai/api/v1' },\n  { id: 'huggingfaceh4/zephyr-7b-beta:free', name: 'hy3', endpoint: 'https://openrouter.ai/api/v1' },\n  { id: 'laguna/luna-7b:free', name: 'laguna-xs', endpoint: 'https://openrouter.ai/api/v1' },\n  { id: 'nvidia/nano-9b:free', name: 'nano-9b', endpoint: 'https://openrouter.ai/api/v1' },\n  { id: 'zai/glm-5.3:free', name: 'glm-5.3', endpoint: 'https://openrouter.ai/api/v1' },\n  { id: 'moonshotai/kimi-k3:free', name: 'kimi-k3', endpoint: 'https://openrouter.ai/api/v1' },\n  { id: 'deepseek/deepseek-v4-flash:free', name: 'deepseek-v4-flash', endpoint: 'https://openrouter.ai/api/v1' },\n];\n\nexport async function checkHealth(provider: Provider, timeoutMs: number): Promise<boolean> {\n  const controller = new AbortController();\n  const id = setTimeout(() => controller.abort(), timeoutMs);\n  try {\n    const res = await fetch(`${provider.endpoint}/models`, {\n      headers: { Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}` },\n      signal: controller.signal,\n    });\n    clearTimeout(id);\n    return res.ok && (res.status !== 429 && res.status !== 402);\n  } catch {\n    clearTimeout(id);\n    return false;\n  }\n}\n\nexport async function getHealthyProviders(timeoutMs: number): Promise<Provider[]> {\n  const results = await Promise.all(PROVIDERS.map(p => checkHealth(p, timeoutMs).then(ok => ok ? p : null)));\n  return results.filter((p): p is Provider => p !== null);\n}\n```\n\n**Líneas**: ~60. Cumple límite. Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "ANT0102-BOTONES",
+   "ola": "ANT0102",
+   "titulo": "Botones más fáciles de tocar en el panel del servidor",
+   "area": "mando",
+   "archivos": [
+    "src/components/mando/panel-servidor.tsx"
+   ],
+   "depende": [],
+   "propuestas": [
+    "agentes:sintesis-produccion--agentes-sintesis-produccion-sintesis-2026-12-27-refer-c6618d"
+   ],
+   "prompt": "Maggasukha aprobó esta mejora en Imaginación y la volvió a confirmar el 2 de enero de 2027. En `panel-servidor.tsx` (hacia la línea 603 y otros) hay botones con altura mínima de 36 px. Súbelos a 44 px sin descuadrar la fila en móvil. Es un cambio solo de clases: aquí no hace falta prueba nueva.\n\nComprueba primero qué hay ya en el código: las líneas son orientativas y pueden haberse movido; si ya está resuelto, responde NO APLICA con la prueba. Cambia solo lo pedido, sin rediseñar lo demás. Textos en español sencillo. Sin dependencias nuevas, sin migraciones, sin claves y sin servicios de pago. Máximo 3 archivos y 120 líneas nuevas por archivo. Nunca reescribas un archivo entero. Añade o amplía una prueba que falle antes del cambio y pase después; tsc y pruebas en verde. REGLA DE MAGGASUKHA: nunca quites una función porque no funcione; arréglala y perfecciónala."
+  },
+  {
+   "id": "ANT0102-TELEFONO",
+   "ola": "ANT0102",
+   "titulo": "Que el nodo Linux no vincule un teléfono equivocado",
+   "area": "internet",
+   "archivos": [
+    "deploy/internet-gratuito/nodo-linux.sh"
+   ],
+   "depende": [],
+   "propuestas": [
+    "agentes:sintesis-produccion--agentes-sintesis-produccion-sintesis-2026-12-27-refer-866651"
+   ],
+   "prompt": "Maggasukha aprobó esta mejora en Imaginación y la volvió a confirmar el 2 de enero de 2027. En `nodo-linux.sh` (hacia las líneas 155 a 165), si hay varios teléfonos a la vista y no hay una terminal interactiva, el guion toma el primero sin avisar. Sin terminal y con más de uno, no debe elegir: escribe cuáles ve y pide indicar uno con la variable STARSEED_TELEFONO (nombre o dirección exacta); con esa variable, usa solo ese. Con un único teléfono o con terminal interactiva todo sigue igual. Comprueba con `bash -n`; si ya hay pruebas del guion en `scripts/puente`, amplíalas. No ejecutes el guion.\n\nComprueba primero qué hay ya en el código: las líneas son orientativas y pueden haberse movido; si ya está resuelto, responde NO APLICA con la prueba. Cambia solo lo pedido, sin rediseñar lo demás. Textos en español sencillo. Sin dependencias nuevas, sin migraciones, sin claves y sin servicios de pago. Máximo 3 archivos y 120 líneas nuevas por archivo. Nunca reescribas un archivo entero. Añade o amplía una prueba que falle antes del cambio y pase después; tsc y pruebas en verde. REGLA DE MAGGASUKHA: nunca quites una función porque no funcione; arréglala y perfecciónala."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-0102-065817.json": [
+   "IMG-agentes-analista-agentes-analista-img-di-7ed2a0",
+   "IMG-agentes-analista-agentes-analista-img-di-ba3a2d",
+   "IMG-agentes-analista-agentes-analista-img-di-eea1e0",
+   "IMG-diaria-3-tareas-bloqueantes-en-ola-221-2-a5fd52",
+   "ANT0102-BOTONES",
+   "ANT0102-TELEFONO"
+  ]
+ }
+}
