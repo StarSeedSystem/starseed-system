@@ -40,7 +40,7 @@ async function loadLegislativeProposals(): Promise<Proposal[]> {
         const supabase = createClient();
         const { data, error } = await supabase
             .from("proposals")
-            .select("*")
+            .select("id, scope, kind, status, created_at, title, description, scope_ref, author")
             .in("scope", POLITICAL_SCOPES)
             .order("created_at", { ascending: false })
             .limit(50);
