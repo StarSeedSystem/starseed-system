@@ -4811,3 +4811,7 @@ medios de prueba con la ventana oculta y no entrar si ya colgaron). La descarga 
 
 ### Pendiente / Próximos pasos
 - Es nativo: entra con la próxima compilación de Android, que aprueba Maggasukha. Después, repetir la ronda oculta y medir la batería.
+
+## 2027-01-02 — PSP0102D · la prueba de llamada dice por qué no sale la imagen
+**Sesión por:** Claude (pruebas de las neuronas por dentro)
+**Resumen ejecutivo:** si a una neurona no le llega la imagen, la línea añade `envio=<aquí>/<allí>` con el camino y el motivo de cada lado. Solo web.

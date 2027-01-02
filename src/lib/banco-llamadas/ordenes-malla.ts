@@ -152,8 +152,8 @@ export interface ResultadoMalla {
 
 /** PSP1224A · sonido e imagen que llegaron a esta neurona y a la otra durante la llamada (`null`: sin medir). */
 export interface RecepcionLlamada {
-    aqui: { audio: boolean | null; video: boolean | null };
-    alli: { audio: boolean | null; video: boolean | null };
+    aqui: { audio: boolean | null; video: boolean | null; envio?: string };
+    alli: { audio: boolean | null; video: boolean | null; envio?: string };
 }
 
 /** GRP1222A · máximo de neuronas en una orden de grupo además de quien llama (la malla sin servidor admite 6 aparatos). */
@@ -688,6 +688,8 @@ export function lineaFinMalla(o: OrdenMalla, r: ResultadoMalla): string {
         if (r.recepcion) {
             const lado = (l: RecepcionLlamada["aqui"]) => `${medido(l.audio)},${medido(l.video)}`;
             datos.push(`aqui=${lado(r.recepcion.aqui)}`, `alli=${lado(r.recepcion.alli)}`);
+            // PSP0102D · si a alguno no le llegó la imagen, qué dice cada uno de la que manda (el 2-1 solo se supo «no»).
+            if (r.video !== true && (r.recepcion.aqui.envio || r.recepcion.alli.envio)) datos.push(`envio=${r.recepcion.aqui.envio ?? HUELLA_SIN_MEDIR}/${r.recepcion.alli.envio ?? HUELLA_SIN_MEDIR}`);
         }
         if (typeof r.reanudacionMs === "number") datos.push(`reanudacion_ms=${r.reanudacionMs}`);
         if (o.grupo) {

@@ -3095,7 +3095,7 @@ export class MotorLlamada {
     }
 
     /** (PSP1224A) Paquetes de voz y cuadros de vídeo recibidos de cada uno hasta ahora, por WebRTC y por el enlace de datos. */
-    async mediosRecibidos(): Promise<Array<{ voz: number; video: number }>> {
+    async mediosRecibidos(): Promise<Array<{ voz: number; video: number; envio?: string }>> {
         return Promise.all(
             this.presentes.map(async ({ id }) => {
                 const web = { voz: 0, video: 0 };
@@ -3108,9 +3108,19 @@ export class MotorLlamada {
                 } catch {
                     /* sin estadísticas: cuenta lo del enlace de datos */
                 }
-                return { voz: web.voz + (this.vozDatos.get(id)?.estado().paquetesRx ?? 0), video: web.video + (this.videoDatos.get(id)?.estado().fotogramasRx ?? 0) };
+                return { voz: web.voz + (this.vozDatos.get(id)?.estado().paquetesRx ?? 0), video: web.video + (this.videoDatos.get(id)?.estado().fotogramasRx ?? 0), envio: this.envioImagen(id) };
             }),
         );
+    }
+
+    /** (PSP0102D) Por dónde mando mi imagen a ese par y por qué no sale: «webrtc», «ble:pausa-suelo», «ninguno:sin-camara»… */
+    private envioImagen(id: string): string {
+        const par = this.pares.get(id);
+        const s = this.videoDatos.get(id);
+        const via = s ? (this.vozDatos.get(id)?.estado().medio.tipo ?? "datos") : par?.conexion === "conectado" ? "webrtc" : "ninguno";
+        if (!this.camaraOn) return `${via}:sin-camara`;
+        if (s) return `${via}:${par?.conexion === "conectado" && !this.pistaFuenteVideo.has(id) ? "por-webrtc" : s.motivoEnvio()}`;
+        return via === "webrtc" ? via : `${via}:sin-carril`;
     }
 
     private arrancarTemporizadores() {

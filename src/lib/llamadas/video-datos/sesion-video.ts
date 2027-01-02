@@ -313,6 +313,15 @@ export class SesionVideoDatos {
     };
   }
 
+  /** PSP0102D · por qué sale o no mi imagen por este enlace, en una palabra (para la prueba por dentro): «pausa-suelo», «sin-codec»… */
+  motivoEnvio(): string {
+    if (!this.fuente) return "sin-camara";
+    if (!this.decodificablesOtro) return "sin-saludo";
+    if (!this.codecTx) return "sin-codec";
+    if (this.reparto?.estado === "pausa") return `pausa-${this.reparto.motivo}`;
+    return this.enviadosTx > 0 ? "sale" : "sin-salir";
+  }
+
   /** Abre la escucha y saluda. Idempotente. */
   iniciar(): void {
     if (this.activa) return;
