@@ -183,7 +183,7 @@ export const RECURSOS_MCP: RecursoAgente[] = [
 ];
 
 /* ── Piezas 3D: Sculta por MCP en un equipo o servidor con Node.js ── */
-export const RECURSOS_PIEZAS_3D: RecursoAgente[] = [
+const RECURSOS_PIEZAS_3D: RecursoAgente[] = [
   {
     id: "os:sculta-mcp", tipo: "mcp", origen: "os", maquina: "cualquiera",
     nombre: "Piezas 3D con Sculta",
