@@ -171,4 +171,5 @@ Probado en Chromium con una base local y cuentas inventadas. Lo que no cumplía 
 - **Lecturas que una persona espera.** El freno de consumo (`lib/consumo/guardian.ts`) pone en cola las lecturas pasadas las
   30 primeras, y abrir un proyecto esperaba de 12 a 23 s detrás de lecturas de fondo. Lo que se abre con un clic se marca
   con `senalEsencial(20_000)` o `{ esencial: true }`; los sondeos de fondo, nunca.
+  Además, lo pedido hasta 4 s después de un toque o una tecla no hace cola (12 por minuto como mucho, y gasta ficha igual).
 - `POST/GET /api/creacion/proyectos` usa el cliente del navegador en el servidor y ninguna pantalla la llama: no sirve aún.

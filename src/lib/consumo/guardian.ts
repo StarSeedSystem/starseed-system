@@ -16,6 +16,9 @@
  *     dispositivo (8.000): por encima solo pasan escrituras y autenticación.
  *  3. Cubo de fichas por pestaña: 60/min con ráfaga de 30. Las lecturas que sobran esperan en
  *     cola; si el exceso dura 60 s, «freno local» de 2 min.
+ *     Lo que se pide justo después de un toque o una tecla (`GESTO_MS`) no espera esa cola, hasta
+ *     `URGENTES_MAX` por minuto: gasta ficha igual, así que lo de fondo cede y el total no sube. Sin
+ *     esto, abrir algo recién cargada la página tardaba de 10 a 24 s (medido el 2-1-2027).
  *  4. Deduplicación: dos lecturas idénticas en vuelo comparten UNA petición de red (cada llamador
  *     recibe su propia copia de la respuesta).
  *
@@ -67,6 +70,10 @@ export const FICHAS_POR_MIN = 60;
 export const RAFAGA = 30;
 export const EXCESO_MAX_MS = 60_000;
 export const FRENO_LOCAL_MS = 2 * 60_000;
+/** Lo que se pide hasta este tiempo después de un toque o una tecla es lo que la persona está esperando. */
+export const GESTO_MS = 4_000;
+/** Lecturas por gesto que no hacen cola: cupo propio de 12, que se rellena en un minuto. */
+export const URGENTES_MAX = 12;
 /** Más lecturas esperando que esto = exceso claro: freno local inmediato. */
 export const COLA_MAX = 120;
 
@@ -138,6 +145,8 @@ export interface OpcionesGuardian {
     crearCanal?: ((nombre: string) => CanalConsumo | null) | null;
     avisar?: (mensaje: string) => void;
     presupuestoDia?: number;
+    /** Momento del último toque o tecla de la persona (0 = ninguno). */
+    ultimoGesto?: () => number;
 }
 
 export interface Guardian {
@@ -365,6 +374,8 @@ export function crearGuardian(op: OpcionesGuardian): Guardian {
     // Cubo de fichas
     let fichas = RAFAGA;
     let ultimaRecarga = ahora();
+    let urgentes = URGENTES_MAX;
+    let recargaUrgentes = ahora();
     const cola: Vuelo[] = [];
     let excesoDesde: number | null = null;
     let frenoLocalHasta = 0;
@@ -679,6 +690,17 @@ export function crearGuardian(op: OpcionesGuardian): Guardian {
         fichas = Math.max(-RAFAGA, fichas - 1);
     }
 
+    /** ¿La espera una persona? Gasta del cupo de gestos; sin cupo, hace cola como las demás. */
+    function tomarUrgente(): boolean {
+        const t = ahora();
+        if (!op.ultimoGesto || t - op.ultimoGesto() > GESTO_MS) return false;
+        urgentes = Math.min(URGENTES_MAX, urgentes + ((t - recargaUrgentes) * URGENTES_MAX) / 60_000);
+        recargaUrgentes = t;
+        if (urgentes < 1) return false;
+        urgentes -= 1;
+        return true;
+    }
+
     function programarCola(): void {
         if (temporizadorCola || cola.length === 0) return;
         recargar();
@@ -950,7 +972,16 @@ export function crearGuardian(op: OpcionesGuardian): Guardian {
         const existente = enVuelo.get(pet.clave);
         // Una esencial solo se une a una petición YA en la red: si la otra espera en cola, iría detrás.
         if (existente && existente.estado !== "hecho" && !pet.sonda && (!pet.esencial || existente.estado === "red")) {
-            return unirse(existente, pet.signal);
+            const p = unirse(existente, pet.signal);
+            const i = cola.indexOf(existente);
+            if (i >= 0 && tomarUrgente()) {
+                // Ya esperaba en la cola y ahora la pide una persona: sale ya.
+                cola.splice(i, 1);
+                if (!cola.length) excesoDesde = null;
+                gastarFicha();
+                arrancar(existente);
+            }
+            return p;
         }
 
         const v = nuevoVuelo(pet, input, init);
@@ -960,6 +991,9 @@ export function crearGuardian(op: OpcionesGuardian): Guardian {
             gastarFicha();
             arrancar(v);
         } else if (cola.length === 0 && tomarFicha()) {
+            arrancar(v);
+        } else if (tomarUrgente()) {
+            gastarFicha();
             arrancar(v);
         } else {
             encolar(v);
@@ -1064,7 +1098,12 @@ function almacenLocal(): AlmacenConsumo | null {
 export function guardianActual(): Guardian | null {
     if (guardianPestana) return guardianPestana;
     if (typeof window === "undefined" || typeof fetch !== "function") return null;
+    let gesto = 0;
+    // `isTrusted`: solo los gestos de verdad, no los que dispare un programa.
+    const anotar = (e: Event) => { if (e.isTrusted) gesto = Date.now(); };
+    for (const tipo of ["pointerdown", "click", "keydown"] as const) window.addEventListener(tipo, anotar, { capture: true, passive: true });
     guardianPestana = crearGuardian({
+        ultimoGesto: () => gesto,
         red: (input, init) => fetch(input, init),
         almacen: almacenLocal(),
         crearCanal: (nombre) => (typeof BroadcastChannel === "function" ? (new BroadcastChannel(nombre) as unknown as CanalConsumo) : null),
