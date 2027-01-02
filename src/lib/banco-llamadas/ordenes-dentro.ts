@@ -73,6 +73,8 @@ export interface MedidaVpn {
     enviados: number | null;
     /** ¿Contestó internet con la VPN encendida? null: no se probó. */
     internet: boolean | null;
+    /** PSP0102B · Lo que tardó en contestar desde que quedó encendida. */
+    msInternet?: number | null;
     /** ¿Quedó como estaba? null: no se tocó. */
     restaurada: boolean | null;
 }
@@ -177,6 +179,7 @@ export async function ejecutarDentro(o: OrdenDentro, m: MundoDentro): Promise<Re
             `restaurada=${r.restaurada === null ? "sin-tocar" : siNo(r.restaurada)}`,
             `ms_encender=${numero(r.msEncender)}`,
             `internet=${siNo(r.internet)}`,
+            ...(r.msInternet != null ? [`ms_internet=${numero(r.msInternet)}`] : []),
             `recibidos=${numero(r.recibidos)}`,
             `enviados=${numero(r.enviados)}`,
         ],
