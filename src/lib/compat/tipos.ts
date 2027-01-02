@@ -16,6 +16,8 @@ export type ClasePrograma =
   | "app-android"
   | "app-mac"
   | "app-ios"
+  /** La ficha (xtool.yml) de un proyecto para crear una app de iPhone. */
+  | "proyecto-ios"
   /** Un sistema entero: instalador, disco o máquina exportada (.iso, .img, .qcow2, .vdi, .vhd, .ova, .ovf). */
   | "imagen-sistema";
 
@@ -34,6 +36,7 @@ export type IdMotor =
   | "termux"
   | "ish"
   | "darling"
+  | "xtool"
   | "otra-neurona"
   | "ninguno";
 
