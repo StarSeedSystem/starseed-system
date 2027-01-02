@@ -1,6 +1,6 @@
 # Genesis · contexto compartido de los cuatro entornos
 
-> Generado por `scripts/puente/sincronizar-ides.py` el 2027-01-02 00:23:10 desde Genesis vivo.
+> Generado por `scripts/puente/sincronizar-ides.py` el 2027-01-02 02:15:06 desde Genesis vivo.
 > **No lo edites a mano: se regenera.** Lo permanente va en `metagenesis.md` y en `AGENTS.md`.
 
 Este archivo es el primer mensaje del chat principal en **Claude (Cowork)**, **Codex**,
@@ -16,16 +16,39 @@ mismo canal, así que ninguno necesita que otro le resuma nada.
 | Agentes escribiendo | **0** |
 | En esta ola | integradas 1 · en curso 0 · esperando aprobación 0 · pendientes 0 |
 | Últimas 4 olas | en curso 0 · pendientes 0 · integradas 3 |
-| HEAD | `323e9bbcc2 chore(memoria): aprendizaje de la ola auto-0102-000236` |
-| Sin publicar | 30 commits |
-| Árbol | 1 archivos sin commitear |
+| HEAD | `55cce02383 chore(memoria): aprendizaje de la ola auto-0102-002522` |
+| Sin publicar | 20 commits |
+| Árbol | limpio |
 
-## Quién escribe ahora (latido de `cola-auto-0102-000236.json`, hace 10s)
+## Quién escribe ahora (latido de `cola-auto-0102-002522.json`, hace 15s)
 
 | tarea | fase | modelo | lleva | quieto | bytes |
 |---|---|---|---|---|---|
-| `REP2-LIQUID-GLASS` | hecho | claude/sonnet | 1 min | 58 s | 15809 |
-| `REP2-LANGUAGETOOL` | hecho | claude/sonnet | 8 min | 473 s | 37030 |
+| `REP-google-deepmind-gemmab` | hecho | claude/sonnet | 2 min | 124 s | 18126 |
+| `IMG-agentes-referencias-diseno-agentes-refer-62fd89s` | hecho | claude/sonnet | 20 min | 1174 s | 1583 |
+| `IMG-agentes-referencias-diseno-agentes-refer-62fd89` | hecho | claude/sonnet | 21 min | 1273 s | 29814 |
+| `IMG-profunda-avisa-si-falla-resolverrefbibli` | hecho | openrouter/nvidia/nemotron-3-ultra | 33 min | 1971 s | 482 |
+| `IMG-profunda-retira-el-boton-de-acceso-unive-acde21` | hecho | claude/sonnet | 38 min | 2276 s | 4820 |
+| `IMG-profunda-traduce-los-codigos-crudos-del` | hecho | groq/openai/gpt-oss-120b | 42 min | 2508 s | 456 |
+| `IMG-profunda-retira-el-boton-de-acceso-unive` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 42 min | 2520 s | 470 |
+| `IMG-profunda-reflejar-si-el-permiso-de-micro` | hecho | groq/openai/gpt-oss-20b | 42 min | 2543 s | 456 |
+| `IMG-profunda-pausar-el-sondeo-del-orquestado` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 43 min | 2551 s | 470 |
+| `IMG-profunda-pausa-kimodo-ante-clip-invalido` | hecho | groq/qwen/qwen3.8-27b | 43 min | 2568 s | 454 |
+| `IMG-profunda-nombrar-cada-permiso-para-tecno` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 43 min | 2575 s | 586 |
+| `IMG-profunda-anade-nombre-accesible-al-borra-a56f45` | hecho | claude/sonnet | 46 min | 2766 s | 23754 |
+| `IMG-profunda-incluir-todos-los-parametros-de` | hecho | groq/openai/gpt-oss-120b | 49 min | 2915 s | 671 |
+| `IMG-profunda-anade-nombre-accesible-al-borra` | hecho |  | 49 min | 2919 s | 429 |
+| `REP-context-dot-dev-blood-browser` | hecho | claude/opus | 49 min | 2960 s | 13086 |
+| `REP-blader-humanizer` | hecho | claude/opus | 55 min | 3292 s | 28002 |
+| `IMG-diaria-8-commits-sin-publicar` | hecho |  | 59 min | 3522 s | 418 |
+| `IMG-diaria-3-tareas-bloqueantes-en-ola-221-2` | hecho |  | 69 min | 4125 s | 429 |
+| `IMG-agentes-reimaginada-profunda-medir-la-la` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 79 min | 4728 s | 555 |
+| `REP-openbmb-minicpm` | hecho | claude/sonnet | 80 min | 4789 s | 1717 |
+| `REP2-PIC-SMALLER` | hecho | claude/sonnet | 81 min | 4864 s | 15435 |
+| `REP2-MARKITDOWN` | hecho | claude/sonnet | 82 min | 4923 s | 28011 |
+| `IMG-agentes-reimaginada-profunda-documentar` | hecho | groq/qwen/qwen3.8-27b | 84 min | 5032 s | 1276 |
+| `ENT-agentes-referencias-diseno-agentes-re-4783fa-v1` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 84 min | 5038 s | 788 |
+| `ENT-agentes-referencias-diseno-agentes-re-63779b-v1` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 85 min | 5077 s | 1508 |
 
 **Estar quieta no es estar colgada:** un escritor gratuito puede pensar 5-15 min sin escribir un byte.
 El orquestador ya corta él solo la que se cuelga y pasa al siguiente escritor: no la sueltes a mano.
