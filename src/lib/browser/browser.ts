@@ -693,6 +693,8 @@ export function hasProxyConfigured(): boolean {
 // Se conecta vía su servidor MCP (JSON-RPC). El OS no lo descarga ni lo arranca;
 // la persona decide instalarlo en su aparato o servidor. Aquí solo definimos los
 // tipos y helpers para que la UI y los agentes sepan cómo hablar con él.
+// También se integra en el sistema tri-fuente del dominio "browser" como opción
+// local de render/proxy cuando el servidor MCP está disponible.
 
 const BLOOD_BROWSER_PUERTO = 3940;
 /** Servidor MCP de blood-browser en este mismo aparato (valor por defecto). */
@@ -770,6 +772,51 @@ export async function bloodBrowserDisponible(servidor?: string): Promise<boolean
     } catch {
         return false;
     }
+}
+
+/**
+ * Renderiza una URL vía blood-browser (MCP) y devuelve el HTML renderizado.
+ * Útil como fallback local cuando los iframes fallan y no hay proxy tri-fuente configurado.
+ * Devuelve null si blood-browser no está disponible o falla la renderización.
+ */
+export async function renderConBloodBrowser(url: string): Promise<string | null> {
+    if (!/^https?:\/\//i.test(url)) return null;
+    const disp = await bloodBrowserDisponible();
+    if (!disp) return null;
+    const llamada = (id: number, name: string, args: Record<string, unknown>) => ({
+        jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args },
+    });
+    const cuerpo = JSON.stringify([
+        llamada(1, "browser_navigate", { url }),
+        llamada(2, "browser_html", { max_chars: 50000 }),
+    ]);
+    try {
+        const res = await fetch(BLOOD_BROWSER_LOCAL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: cuerpo,
+        });
+        if (!res.ok) return null;
+        const datos = (await res.json()) as unknown;
+        if (!Array.isArray(datos)) return null;
+        const [abrir, leer] = [1, 2].map((id) => (datos as BloodBrowserMcpResponse[]).find((r) => r?.id === id));
+        const textoDe = (r?: BloodBrowserMcpResponse) => r?.result?.content?.find((c) => c.type === "text")?.text?.trim() ?? "";
+        const mal = [abrir, leer].find((r) => !r?.result || r.result.isError);
+        if (mal || !leer) return null;
+        return textoDe(leer) || null;
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * Comprueba si blood-browser está disponible como opción de render local.
+ * Se usa en el sistema tri-fuente del dominio "browser" para ofrecer renderizado
+ * sin Chromium cuando el servidor MCP corre en el aparato.
+ */
+export async function bloodBrowserComoProxyLocal(): Promise<{ endpoint: string; disponible: boolean }> {
+    const disp = await bloodBrowserDisponible();
+    return { endpoint: BLOOD_BROWSER_LOCAL, disponible: disp };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

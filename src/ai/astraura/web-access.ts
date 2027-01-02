@@ -532,6 +532,29 @@ export function guiaBloodBrowser(os: string, origen: string): string | null {
   return `mkdir -p ~/blood-browser && cd ~/blood-browser && curl -fL ${base}/blood-browser-$(uname -m | sed s/arm64/aarch64/)-${os}.tar.gz | tar xz && BLOOD_BROWSER_MCP_ALLOWED_ORIGINS="${origen}" ./blood-browser ${servir}`;
 }
 
+/**
+ * Lee una URL usando el mejor proveedor de acceso web DISPONIBLE (gratis/local/OSS primero).
+ * Auto-selecciona según `taskHint` y llama a la función de lectura correspondiente.
+ * Devuelve null si no hay ningún proveedor configurado (honesto: Aurora pide la URL/el contenido).
+ */
+export async function leerConWebAccess(
+  url: string,
+  taskHint?: string,
+): Promise<LecturaObscura | LecturaBloodBrowser | { ok: false; motivo: "sin-proveedor"; error: string }> {
+  const chosen = selectWebAccessProvider(taskHint);
+  if (!chosen) {
+    return { ok: false, motivo: "sin-proveedor", error: "No hay proveedor de acceso web configurado." };
+  }
+  switch (chosen.id) {
+    case "obscura":
+      return leerConObscura(url);
+    case "blood-browser":
+      return leerConBloodBrowser(url);
+    default:
+      return { ok: false, motivo: "pagina", error: `Proveedor "${chosen.id}" no tiene lector implementado.` };
+  }
+}
+
 /** Orden para descargar y arrancar Obscura, o null si el aparato no puede con él. */
 export function guiaObscura(os: string, origen: string): string | null {
   const base = "https://github.com/h4ckf0r0day/obscura/releases/latest/download";
