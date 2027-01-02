@@ -363,6 +363,44 @@ export const MODELOS_EXTRA: RequisitosModelo[] = [
     },
 ];
 
+/* ───────────────────────────── 2 ter. Gemma con JAX ───────────────────────────── */
+
+/**
+ * `google-deepmind/gemma` (Apache-2.0): la biblioteca oficial en JAX para usar y afinar Gemma. No
+ * se copia su código ni trae servidor: la persona la instala (`pip install gemma`) al usarla. Los
+ * tamaños no están medidos (`gb: null` → se pregunta) y la RAM mínima es una estimación prudente.
+ */
+function gemmaJax(id: string, nombre: string, familia: string, parametrosB: number, ramMinGb: number, punto: string, vision = false): RequisitosModelo {
+    return {
+        id,
+        nombre: `${nombre} · JAX`,
+        familia,
+        capacidades: vision ? ["texto", "razon", "vision"] : ["texto", "razon"],
+        bits: 16,
+        formato: "orbax",
+        runtime: "gemma-jax",
+        parametrosB,
+        disco: { gb: null, verificado: false },
+        ramMinGb,
+        almacenamiento: { modo: "carga-completa", soloLocal: false },
+        medios: ["nativo", "servidor"],
+        licencia: "Apache-2.0 (biblioteca) · los pesos tienen la licencia propia de su versión de Gemma",
+        upstream: "https://github.com/google-deepmind/gemma",
+        notas:
+            `Se usa desde Python (ChatSampler) y permite ajuste fino y LoRA; todavía no queda conectado solo al chat de Astraura. ` +
+            `Punto de control «${punto}»: se descarga aparte, solo cuando lo pides. RAM mínima estimada, sin medir. No es un producto oficial de Google.`,
+        estado: "experimental",
+        origen: "biblioteca",
+    };
+}
+
+export const MODELOS_GEMMA_JAX: RequisitosModelo[] = [
+    gemmaJax("gemma-jax-3-1b", "Gemma 3 1B", "google/gemma-3", 1, 8, "GEMMA3_1B_IT"),
+    // 8 GB de vídeo para el 2B: lo recomienda el README. En CPU no se exige (ver compatibilidad).
+    { ...gemmaJax("gemma-jax-2-2b", "Gemma 2 2B", "google/gemma-2", 2, 16, "GEMMA2_2B_IT"), vramMinGb: 8 },
+    gemmaJax("gemma-jax-4-e4b", "Gemma 4 E4B", "google/gemma-4", 4, 16, "GEMMA4_E4B_IT", true),
+];
+
 /* ───────────────────────────── 2 bis. Frontera (servidor) ───────────────────────────── */
 
 /**
@@ -720,6 +758,7 @@ export function catalogoRecursos(): RequisitosModelo[] {
             ...MODELOS_FRONTERA,
             ...MODELOS_POWERINFER,
             ...MODELOS_MAGNITUDE,
+            ...MODELOS_GEMMA_JAX,
             ...modelosLocales([...LOCAL_LLM_SPECS, ...LOCAL_VOICE_SPECS]),
             SUPERTONIC_3,
             ...modelosDeImagen(MODELOS_IMAGEN),
