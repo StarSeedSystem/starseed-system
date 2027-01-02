@@ -1,84 +1,103 @@
 # Design System Master File
 
-> **⚠️ Documento heredado (2026-02-16).** La paleta negra y oro `#CA8A04` ya no es la de StarSeed.
-> Manda el ADN `memory/diseno/adn/starseed-os/dna.json` (Trinity: zenith `#007FFF`, horizonte `#10B981`, lógica `#FFBF00`, anchor `#DC143C` sobre noche `#0A0F1D`) y el artefacto Design System «StarSeed OS» de Claude (v11, 2026-11-05).
-> Este archivo se conserva como historia.
+## Vigente (ADN Trinity v2026-10-06)
 
-> **LOGIC:** When building a specific page, first check `design-system/pages/[page-name].md`.
-> If that file exists, its rules **override** this Master file.
-> If not, strictly follow the rules below.
+**Proyecto:** StarSeed System  
+**Categoría:** Luxury/Premium Brand  
+**Referencia ADN:** `memory/diseno/adn/starseed-os/dna.json`
 
 ---
 
-**Project:** StarSeed System
-**Generated:** 2026-02-16 00:02:16
-**Category:** Luxury/Premium Brand
+### Paleta Trinity por Rol y Cobertura
+
+| Rol | Nombre | Hex | CSS Variable | Cobertura |
+|-----|--------|-----|--------------|-----------|
+| zenith | azul eléctrico | `#007FFF` | `--color-zenith` | 25% |
+| horizonte | verde esmeralda | `#10B981` | `--color-horizonte` | 25% |
+| logica | ambar solar | `#FFBF00` | `--color-logica` | 20% |
+| anchor | carmesí sistema | `#DC143C` | `--color-anchor` | 10% |
+| neutro | nieve | `#F8F9FA` | `--color-neutro` | 20% |
+| fondo-os | noche profunda | `#0A0F1D` | `--color-bg` | - |
+
+**Notas de uso:**
+- **Zenith (azul eléctrico):** primero, acciones principales, foco. Uso dominante en botones primarios y enlaces.
+- **Horizonte (verde esmeralda):** segundo, estados positivos, confirmaciones, highlights.
+- **Logica (ambar solar):** tercero, información contextual, warnings, acentos interactivos.
+- **Anchor (carmesí sistema):** alertas, errores, elementos críticos.
+- **Neutro (nieve):** fondos claros, contraste alto.
+- **Fondo-OS:** base oscura del sistema, fondo de pantallas principales.
 
 ---
 
-## Global Rules
+### Tipografía Trinity
 
-### Color Palette
+| Rol | Familia | Fallback | Uso |
+|-----|---------|----------|-----|
+| cuerpo | Inter | system-ui, sans-serif | Texto corriente, UI |
+| titular | Rajdhani | Inter | Títulos, cifras, técnico |
+| cuerpo-editorial | Satoshi | Rajdhani, Inter | Premium, notas, UI especial |
+| orgánico | Quicksand | Inter | Contextos naturales |
+| codigo | JetBrains Mono | monospace | Código, hashes, IDs |
 
-| Role | Hex | CSS Variable |
-|------|-----|--------------|
-| Primary | `#1C1917` | `--color-primary` |
-| Secondary | `#44403C` | `--color-secondary` |
-| CTA/Accent | `#CA8A04` | `--color-cta` |
-| Background | `#FAFAF9` | `--color-background` |
-| Text | `#0C0A09` | `--color-text` |
+**Escala tipográfica base:** 16px = 1rem. Usar φ (1.618) para jerarquía o 1.25 para móvil.
 
-**Color Notes:** Premium black + gold accent
+---
 
-### Typography
+### Espaciado Fibonacci
 
-- **Heading Font:** Satoshi
-- **Body Font:** General Sans
-- **Mood:** premium, modern, clean, sophisticated, versatile, balanced
-- **Google Fonts:** [Satoshi + General Sans](https://fonts.google.com/share?selection.family=DM+Sans:wght@400;500;700)
+| Token conceptual | px | rem | Uso principal |
+|-----------------|----|-----|---------------|
+| fib-2 | 2 | 0.125 | Separación óptica |
+| fib-3 | 3 | 0.1875 | Microajuste interno |
+| fib-5 | 5 | 0.3125 | Icono–texto compacto |
+| fib-8 | 8 | 0.5 | Gap corto |
+| fib-13 | 13 | 0.8125 | Padding compacto |
+| fib-21 | 21 | 1.3125 | Padding de tarjeta |
+| fib-34 | 34 | 2.125 | Separación entre bloques |
+| fib-55 | 55 | 3.4375 | Respiración de sección |
 
-**CSS Import:**
+---
+
+### Radios Armónicos
+
+| Token | px | rem | Uso |
+|-------|-----|-----|-----|
+| `--radius-sm` | 14 | 0.875 | Elementos pequeños |
+| `--radius` | 20 | 1.25 | Componentes estándar (píldora) |
+| `--radius-lg` | 24 | 1.5 | Tarjetas, contenedores |
+| `--radius-xl` | 30 | 1.875 | Hero, secciones destacadas |
+
+**Píldora:** radio ≥ 20px (`--radius`) para acciones tipo píldora, según ADN.
+
+---
+
+### Sombras (Elevación)
+
+| Nivel | Valor | Uso |
+|-------|-------|-----|
+| shadow-sm | `0 1px 2px rgba(0,0,0,0.05)` | Levitación sutil |
+| shadow-md | `0 4px 6px rgba(0,0,0,0.1)` | Cards, inputs, paneles |
+| shadow-lg | `0 10px 15px rgba(0,0,0,0.1)` | Modales, drawers, chats |
+
+**Regla ADN:** sombra simple (`shadow-md` o `shadow-lg`) en interfaz de uso. Brillo multicapa solo en protagonista (ver `dna.json:25-26`).
+
+---
+
+### Botones Trinity
+
 ```css
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap');
-```
-
-### Spacing Variables
-
-| Token | Value | Usage |
-|-------|-------|-------|
-| `--space-xs` | `4px` / `0.25rem` | Tight gaps |
-| `--space-sm` | `8px` / `0.5rem` | Icon gaps, inline spacing |
-| `--space-md` | `16px` / `1rem` | Standard padding |
-| `--space-lg` | `24px` / `1.5rem` | Section padding |
-| `--space-xl` | `32px` / `2rem` | Large gaps |
-| `--space-2xl` | `48px` / `3rem` | Section margins |
-| `--space-3xl` | `64px` / `4rem` | Hero padding |
-
-### Shadow Depths
-
-| Level | Value | Usage |
-|-------|-------|-------|
-| `--shadow-sm` | `0 1px 2px rgba(0,0,0,0.05)` | Subtle lift |
-| `--shadow-md` | `0 4px 6px rgba(0,0,0,0.1)` | Cards, buttons |
-| `--shadow-lg` | `0 10px 15px rgba(0,0,0,0.1)` | Modals, dropdowns |
-| `--shadow-xl` | `0 20px 25px rgba(0,0,0,0.15)` | Hero images, featured cards |
-
----
-
-## Component Specs
-
-### Buttons
-
-```css
-/* Primary Button */
+/* Botón Primario (Zenith) */
 .btn-primary {
-  background: #CA8A04;
-  color: white;
+  background: var(--color-zenith);
+  color: var(--color-neutro);
   padding: 12px 24px;
-  border-radius: 8px;
+  border-radius: var(--radius);
   font-weight: 600;
+  font-family: var(--font-body);
   transition: all 200ms ease;
   cursor: pointer;
+  min-height: 44px;
+  border: none;
 }
 
 .btn-primary:hover {
@@ -86,125 +105,113 @@
   transform: translateY(-1px);
 }
 
-/* Secondary Button */
+.btn-primary:focus {
+  outline: 2px solid var(--color-horizonte);
+  outline-offset: 2px;
+}
+
+.btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Botón Secundario (Horizonte) */
 .btn-secondary {
   background: transparent;
-  color: #1C1917;
-  border: 2px solid #1C1917;
+  color: var(--color-horizonte);
+  border: 2px solid var(--color-horizonte);
   padding: 12px 24px;
-  border-radius: 8px;
+  border-radius: var(--radius);
   font-weight: 600;
+  font-family: var(--font-body);
   transition: all 200ms ease;
   cursor: pointer;
+  min-height: 44px;
 }
-```
 
-### Cards
+.btn-secondary:hover {
+  background: var(--color-horizonte);
+  color: var(--color-neutro);
+}
 
-```css
-.card {
-  background: #FAFAF9;
-  border-radius: 12px;
-  padding: 24px;
-  box-shadow: var(--shadow-md);
-  transition: all 200ms ease;
+.btn-secondary:focus {
+  outline: 2px solid var(--color-horizonte);
+  outline-offset: 2px;
+}
+
+.btn-secondary:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+/* Botón de texto (Logica) */
+.btn-text {
+  background: transparent;
+  color: var(--color-logica);
+  padding: 8px 16px;
+  border-radius: var(--radius-sm);
+  font-weight: 500;
+  font-family: var(--font-body);
+  transition: opacity 150ms ease;
   cursor: pointer;
+  min-height: 44px;
 }
 
-.card:hover {
-  box-shadow: var(--shadow-lg);
-  transform: translateY(-2px);
-}
-```
-
-### Inputs
-
-```css
-.input {
-  padding: 12px 16px;
-  border: 1px solid #E2E8F0;
-  border-radius: 8px;
-  font-size: 16px;
-  transition: border-color 200ms ease;
+.btn-text:hover {
+  opacity: 0.8;
 }
 
-.input:focus {
-  border-color: #1C1917;
-  outline: none;
-  box-shadow: 0 0 0 3px #1C191720;
-}
-```
-
-### Modals
-
-```css
-.modal-overlay {
-  background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(4px);
+.btn-text:focus {
+  outline: 1px solid var(--color-logica);
+  outline-offset: 1px;
 }
 
-.modal {
-  background: white;
-  border-radius: 16px;
-  padding: 32px;
-  box-shadow: var(--shadow-xl);
-  max-width: 500px;
-  width: 90%;
+.btn-text:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
 }
 ```
 
 ---
 
-## Style Guidelines
+## Hacer / No Hacer
 
-**Style:** Liquid Glass
+### ✔️ Hacer
 
-**Keywords:** Flowing glass, morphing, smooth transitions, fluid effects, translucent, animated blur, iridescent, chromatic aberration
+- **Paleta:** usar exclusivamente tokens CSS (`--color-zenith`, `--color-horizonte`, etc.). Hex sueltos como fuente de verdad.
+- **Botones:** radio ≥ 20px para píldora, diana ≥ 44px, estados hover/focus visibles, contraste ≥ 4.5:1.
+- **Tipografía:** jerarquía clara con escala φ; cuerpo 16px base; Satoshi solo para contenido premium.
+- **Sombras:** una sola en interfaz de uso; brillo multicapa solo en protagonista.
+- **Accesibilidad:** `prefers-reduced-motion` respetado, foco visible, contraste mínimo 4.5:1.
+- **Espaciado:** tokens Fibonacci; no inventar valores intermedios sin justificación.
 
-**Best For:** Premium SaaS, high-end e-commerce, creative platforms, branding experiences, luxury portfolios
+### ❌ No Hacer
 
-**Key Effects:** Morphing elements (SVG/CSS), fluid animations (400-600ms curves), dynamic blur (backdrop-filter), color transitions
-
-### Page Pattern
-
-**Pattern Name:** Horizontal Scroll Journey
-
-- **Conversion Strategy:** Immersive product discovery. High engagement. Keep navigation visible.
-28,Bento Grid Showcase,bento,  grid,  features,  modular,  apple-style,  showcase", 1. Hero, 2. Bento Grid (Key Features), 3. Detail Cards, 4. Tech Specs, 5. CTA, Floating Action Button or Bottom of Grid, Card backgrounds: #F5F5F7 or Glass. Icons: Vibrant brand colors. Text: Dark., Hover card scale (1.02), video inside cards, tilt effect, staggered reveal, Scannable value props. High information density without clutter. Mobile stack.
-29,Interactive 3D Configurator,3d,  configurator,  customizer,  interactive,  product", 1. Hero (Configurator), 2. Feature Highlight (synced), 3. Price/Specs, 4. Purchase, Inside Configurator UI + Sticky Bottom Bar, Neutral studio background. Product: Realistic materials. UI: Minimal overlay., Real-time rendering, material swap animation, camera rotate/zoom, light reflection, Increases ownership feeling. 360 view reduces return rates. Direct add-to-cart.
-30,AI-Driven Dynamic Landing,ai,  dynamic,  personalized,  adaptive,  generative", 1. Prompt/Input Hero, 2. Generated Result Preview, 3. How it Works, 4. Value Prop, Input Field (Hero) + 'Try it' Buttons, Adaptive to user input. Dark mode for compute feel. Neon accents., Typing text effects, shimmering generation loaders, morphing layouts, Immediate value demonstration. 'Show, don't tell'. Low friction start.
-- **CTA Placement:** Floating Sticky CTA or End of Horizontal Track
-- **Section Order:** 1. Intro (Vertical), 2. The Journey (Horizontal Track), 3. Detail Reveal, 4. Vertical Footer
+- **Hex sueltos:** prohibido salvo en swatches ilustrativos.
+- **Animar dimensiones:** transform y opacity sí, width/height no.
+- **Ruido decorativo:** sombras innecesarias, bordes redundantes, efectos que no comunican información.
+- **Controles en el centro:** zona sagrada del Trinity. Acceder desde perímetro.
+- **Contraste bajo:** siempre verificar 4.5:1; usar velo adaptativo si es necesario.
+- **Botones pequeños:** diana activa ≥ 44px (WCAG 2.5.5).
 
 ---
 
-## Anti-Patterns (Do NOT Use)
+## Histórico (No usar)
 
-- ❌ Cheap visuals
-- ❌ Fast animations
-
-### Additional Forbidden Patterns
-
-- ❌ **Emojis as icons** — Use SVG icons (Heroicons, Lucide, Simple Icons)
-- ❌ **Missing cursor:pointer** — All clickable elements must have cursor:pointer
-- ❌ **Layout-shifting hovers** — Avoid scale transforms that shift layout
-- ❌ **Low contrast text** — Maintain 4.5:1 minimum contrast ratio
-- ❌ **Instant state changes** — Always use transitions (150-300ms)
-- ❌ **Invisible focus states** — Focus states must be visible for a11y
+El contenido anterior define una identidad obsoleta (`color-primary: #1C1917`, `color-cta: #CA8A04`, `color-background: #FAFAF9`, tipografía Satoshi/General Sans, radio 8px). Esa paleta negra y oro fue reemplazada por Trinity (2026-10-06). Los botones con `border-radius: 8px` y sombras "Liquid Glass" están deprecados.
 
 ---
 
 ## Pre-Delivery Checklist
 
-Before delivering any UI code, verify:
+Antes de integrar código UI:
 
-- [ ] No emojis used as icons (use SVG instead)
-- [ ] All icons from consistent icon set (Heroicons/Lucide)
-- [ ] `cursor-pointer` on all clickable elements
-- [ ] Hover states with smooth transitions (150-300ms)
-- [ ] Light mode: text contrast 4.5:1 minimum
-- [ ] Focus states visible for keyboard navigation
-- [ ] `prefers-reduced-motion` respected
-- [ ] Responsive: 375px, 768px, 1024px, 1440px
-- [ ] No content hidden behind fixed navbars
-- [ ] No horizontal scroll on mobile
+- [ ] No emojis como iconos (usar Lucide/SVG)
+- [ ] `cursor-pointer` en todos los elementos clicables
+- [ ] Contraste ≥ 4.5:1 en modo claro
+- [ ] Dianas ≥ 44px
+- [ ] Estados hover/focus visibles
+- [ ] `prefers-reduced-motion` respetado
+- [ ] Responsivo: 375px, 768px, 1024px, 1440px
+- [ ] Sin overflow horizontal en móvil
+- [ ] Sin contenido oculto detrás de navbar fijo

@@ -1,50 +1,67 @@
 # Buttons Page Overrides
 
-> **PROJECT:** StarSeed System
-> **Generated:** 2026-02-16 00:02:16
-> **Page Type:** General
+## Vigente (ADN Trinity v2026-10-06)
 
-> ⚠️ **IMPORTANT:** Rules in this file **override** the Master file (`design-system/MASTER.md`).
-> Only deviations from the Master are documented here. For all other rules, refer to the Master.
+**Proyecto:** StarSeed System  
+**Referencia ADN:** `memory/diseno/adn/starseed-os/dna.json`
 
 ---
 
-## Page-Specific Rules
+## 1. Reglas de Componentes (Botones)
 
-### Layout Overrides
+Los botones en StarSeed siguen la firma de **píldora** y están atados a los tokens Trinity.
 
-- **Max Width:** 1200px (standard)
-- **Layout:** Full-width sections, centered content
-- **Sections:** 1. Intro (Vertical), 2. The Journey (Horizontal Track), 3. Detail Reveal, 4. Vertical Footer
+### Anatomía
 
-### Spacing Overrides
+- **Radio:** `--radius` (20px) o superior (píldora si radio > 16px según ADN).
+- **Altura (Diana):** mínimo 44px (WCAG 2.5.5).
+- **Estados:** hover, focus, disabled.
+- **Transición:** `200ms` (o `150ms` si `prefers-reduced-motion`).
+- **Interaction:** desactivado con estado de carga; no permitir clics duplicados.
 
-- No overrides — use Master spacing
+### Variantes Trinity
 
-### Typography Overrides
-
-- No overrides — use Master typography
-
-### Color Overrides
-
-- **Strategy:** Continuous palette transition. Chapter colors. Progress bar #000000.
-
-### Component Overrides
-
-- Avoid: Allow multiple clicks during processing
-- Avoid: Tiny clickable areas
+1. **Primario (`.btn-primary`):** Zenith (`#007FFF`) sobre Neutro (`#F8F9FA`).
+2. **Secundario (`.btn-secondary`):** Horizonte (`#10B981`) outline o fondo.
+3. **Texto (`.btn-text`):** Logica (`#FFBF00`) para acciones sutiles.
 
 ---
 
-## Page-Specific Components
+### Efectos de interacción
 
-- No unique components for this page
+- **Press deformation:** usar transformación sutil (`scale(0.98)` + pequeña traslación Y).
+- **Feedback:** haptic-like (visual), primavera `cubic-bezier`.
+- **Loading:** desactivar botón, mostrar indicador de carga (spinner).
 
 ---
 
-## Recommendations
+## Hacer / No Hacer
 
-- Effects: Press deformation (scale + squish), bounce-back (cubic-bezier), material response, haptic-like feedback, spring physics
-- Interaction: Disable button and show loading state
-- Touch: Minimum 44x44px touch targets
-- CTA Placement: Floating Sticky CTA or End of Horizontal Track
+### ✔️ Hacer
+
+- **Diana:** 44px x 44px mínimo.
+- **Radio:** píldora radio ≥ 20px.
+- **Contraste:** botones con contraste mínimo 4.5:1.
+- **Focus:** estados claros, no solo `outline: none`.
+
+### ❌ No Hacer
+
+- **Tiny clickable areas:** nunca menos de 44px de altura/anchura táctil.
+- **Multi-click:** permitir procesamiento paralelo.
+- **Hardcode hex:** usar los tokens `var(--color-*)`.
+
+---
+
+## Histórico (No usar)
+
+Los patrones anteriores definían "Press deformation" (scale + squish) sin tokens específicos y sugerían radios de 8px (anticuado). Esos patrones no deben usarse; atenerse a la configuración Trinity vigente definida arriba.
+
+---
+
+## Verificación de Integración
+
+- [ ] ¿Es radio ≥ 20px?
+- [ ] ¿Es diana ≥ 44px?
+- [ ] ¿Usa `var(--color-zenith)` (Primario) o `var(--color-horizonte)` (Secundario)?
+- [ ] ¿Tiene estado hover/focus visible?
+- [ ] ¿Respeta `prefers-reduced-motion` (máx. 150ms si reduce)?
