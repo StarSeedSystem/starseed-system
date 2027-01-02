@@ -21,6 +21,7 @@
 
 import { getInstalledFunctionIds, getInstalledPackageIds } from "@/lib/library/packages";
 import { HERRAMIENTAS_ASTRAURA_VIVO } from "@/lib/astraura/chat-herramientas";
+import { CAPACIDAD_ESCENAS } from "@/lib/creacion/escenas-guiadas";
 import { PRODUCTIVITY_SKILLS } from "./habilidades/productividad";
 import {
   ATRIBUCION_DIAGRAMAS, HABILIDAD_DIAGRAMAS, comoCapacidad,
@@ -768,6 +769,7 @@ export const SKILL_CAPABILITIES: SkillCapability[] = [
    * lo que NO hacen hoy: sin instancia ni herramienta de Aurora que las consulte. Contrato:
    * architecture/repos-libreria-1026.md; datos en src/ai/astraura/habilidades/repos-1026.ts. */
   ...CAPACIDADES_REPOS_1026,
+  CAPACIDAD_ESCENAS,
   /* ═══ INGENIERÍA · Habilidades de ingeniería de Matt Pocock ═══════════════
    * Mismas cinco habilidades de `habilidades/ingenieria-a.ts` (MIT), visibles
    * en el registro junto a las de productividad: Ajustes, los agentes y el

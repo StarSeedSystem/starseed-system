@@ -10,7 +10,8 @@ import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { EyeOff, ExternalLink, MoreVertical, Pencil, Plus, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { buscar } from "@/lib/creacion/registro";
+import { buscar, porArea } from "@/lib/creacion/registro";
+import { escenaGuiada } from "@/lib/creacion/escenas-guiadas";
 import { abrirHerramientaCreacion } from "@/lib/creacion/ventanas";
 import { PestanaDisenos } from "./pestana-disenos";
 import {
@@ -111,6 +112,7 @@ export function CreationCenter() {
 
     const activa = pestanaActiva(pestanas, sp.get("area"), sp.get("createEntity"));
     const ocultas = pestanas.filter((p) => !p.visible);
+    const guiadas = activa ? porArea(activa.area).filter((h) => escenaGuiada(h.id)) : [];
 
     const guardar = useCallback((lista: PestanaCreacion[]) => {
         const r = guardarPestanas(lista);
@@ -220,6 +222,16 @@ export function CreationCenter() {
                         <h2 className="text-lg font-semibold">{activa.nombre}</h2>
                         <p className="text-sm text-white/45">Esta herramienta vive en su propia página.</p>
                         <button type="button" className={cn(BOTON, "border border-emerald-400/40 text-emerald-200")} onClick={() => router.push(activa.ruta)}>Abrir {activa.nombre}</button>
+                        {guiadas.length > 0 && (
+                            <div className="space-y-2 pt-2">
+                                <h3 className="text-sm font-semibold text-white/80">O empieza con una guía de Astraura</h3>
+                                <ul className="flex flex-wrap gap-2">
+                                    {guiadas.map((h) => (
+                                        <li key={h.id}><button type="button" className={cn(BOTON, "border border-white/10 py-1.5")} onClick={() => router.push(h.ruta)}>{h.nombre}</button></li>
+                                    ))}
+                                </ul>
+                            </div>
+                        )}
                     </div>
                 )}
             </section>
