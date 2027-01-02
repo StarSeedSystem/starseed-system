@@ -155,12 +155,37 @@ vincular() {
       m="$(telefonos Paired | head -n1)"; [ -z "$m" ] || break
       if [ -z "$visto" ]; then
         lista="$(telefonos)"; [ -n "$lista" ] || continue
-        visto="$(head -n1 <<<"$lista")"
-        if [ "$(wc -l <<<"$lista")" -gt 1 ] && [ -t 0 ]; then
-          decir "Veo varios teléfonos. ¿Cuál es el tuyo?"
-          fin=0; while read -r visto; do fin=$((fin + 1)); decir "  $fin. $(dato "$visto" Name)"; done <<<"$lista"
-          read -r -p "  Número: " fin; [[ "$fin" =~ ^[0-9]+$ ]] || fin=1
-          visto="$(sed -n "${fin}p" <<<"$lista")"
+        num_tel=$(wc -l <<<"$lista")
+        if [ "$num_tel" -gt 1 ] && ! [ -t 0 ]; then
+          # Sin terminal interactiva y varios teléfonos: requerir STARSEED_TELEFONO
+          if [ -n "${STARSEED_TELEFONO:-}" ]; then
+            # Buscar por MAC exacta o por nombre
+            elegido=""
+            while read -r mac; do
+              nombre=$(dato "$mac" Name)
+              if [ "$mac" = "$STARSEED_TELEFONO" ] || [ "$nombre" = "$STARSEED_TELEFONO" ]; then
+                elegido="$mac"
+                break
+              fi
+            done <<<"$lista"
+            [ -n "$elegido" ] || morir "STARSEED_TELEFONO='$STARSEED_TELEFONO' no coincide con ningún teléfono visible: $(while read -r mac; do echo -n "$(dato "$mac" Name) ($mac) "; done <<<"$lista")"
+            visto="$elegido"
+          else
+            # Mostrar la lista y pedir que se indique uno
+            decir "Veo varios teléfonos y no hay terminal interactiva para elegir:"
+            while read -r mac; do
+              decir "  $(dato "$mac" Name) ($mac)"
+            done <<<"$lista"
+            morir "Indica cuál vincular con la variable STARSEED_TELEFONO (nombre o dirección MAC exacta)."
+          fi
+        else
+          visto="$(head -n1 <<<"$lista")"
+          if [ "$num_tel" -gt 1 ] && [ -t 0 ]; then
+            decir "Veo varios teléfonos. ¿Cuál es el tuyo?"
+            fin=0; while read -r mac; do fin=$((fin + 1)); decir "  $fin. $(dato "$mac" Name)"; done <<<"$lista"
+            read -r -p "  Número: " fin; [[ "$fin" =~ ^[0-9]+$ ]] || fin=1
+            visto="$(sed -n "${fin}p" <<<"$lista")"
+          fi
         fi
         decir "Veo «$(dato "$visto" Name)». Acepta «Vincular» en el teléfono cuando te pregunte."
         echo "scan off" >&9; desde=$((i + 5)); continue # unos segundos por si ya lo está pidiendo el teléfono
