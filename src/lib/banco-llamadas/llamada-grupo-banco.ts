@@ -41,6 +41,8 @@ export const ESPERA_GRUPO_MS = 60_000;
 export const PASO_GRUPO_MS = 1_000;
 /** El timbre tarda en llegar: «sin-timbre» se reintenta cada 2 s durante este rato. */
 export const ESPERA_ORDEN_CONTESTAR_MS = 20_000;
+/** PSP0102I · motivos que se pasan solos: aún no suena, o el enlace con esa neurona todavía se está abriendo. */
+const CONTESTAR_PASAJEROS: ReadonlySet<string> = new Set(["sin-timbre", "sin-enlace", "sin-respuesta", "orden-sin-respuesta"]);
 
 /** Un motivo corto y sin espacios, apto para la línea del registro. */
 export function limpiarMotivoGrupo(m: unknown): string {
@@ -65,7 +67,7 @@ export async function contestarConReintento(io: Pick<IoGrupoBanco, "pedirContest
         } catch (e) {
             ultimo = { ok: false, motivo: e instanceof Error ? e.message : String(e) };
         }
-        if (ultimo.ok || limpiarMotivoGrupo(ultimo.motivo) !== "sin-timbre") return ultimo;
+        if (ultimo.ok || !CONTESTAR_PASAJEROS.has(limpiarMotivoGrupo(ultimo.motivo))) return ultimo;
         await io.dormir(2_000);
     }
     return ultimo;

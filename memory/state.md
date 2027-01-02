@@ -4836,3 +4836,7 @@ medios de prueba con la ventana oculta y no entrar si ya colgaron). La descarga 
 ## 2027-01-02 — PSP0102G · el token del tiempo real no se queda viejo con la app oculta
 
 `src/lib/sync/token-canal.ts` (nuevo), `realtime-sync.ts` y `utils/supabase/client.ts`. Con la app oculta, el token fijado por supabase-js caducaba y el servidor cerraba el canal de la cuenta una y otra vez. Se renueva con el latido y antes de cada canal nuevo; el registro dice si el token había caducado. Causa deducida de la librería y coherente con las horas de los cierres; por medir en aparatos.
+
+## 2027-01-02 — PSP0102I · una orden a otra neurona abre el canal de la cuenta si no hay enlace
+
+`control-remoto/medio-estado.ts` y `banco-llamadas/llamada-grupo-banco.ts`. Recién recargadas, dos neuronas sin enlace entre sí no podían mandarse órdenes («sin-enlace») aunque la cuenta las uniera. Ahora se abre ese canal y se manda una vez más. Solo web. Falta medirlo en los dos Android.
