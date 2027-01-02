@@ -55,6 +55,7 @@
 import { createClient } from "@/utils/supabase/client";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { deviceId } from "@/lib/sync/entity-state";
+import { crearVueltaCanal } from "@/lib/sync/canal-que-vuelve";
 import {
     SYNCED_KEYS,
     SYNCED_PREFIXES,
@@ -1160,16 +1161,28 @@ function applyRemoteChanges(
 
 // ── Canal broadcast `acct:<uid>` ─────────────────────────────────────────────
 let broadcastChannel: RealtimeChannel | null = null;
+// PSP0102E · el servidor puede cerrar estos canales; sin esto quedaban mudos hasta recargar la página.
+const vueltaBroadcast = crearVueltaCanal();
+const vueltaPostgres = crearVueltaCanal();
+
+/** Una línea en el registro de enlaces por cada cierre del canal de la cuenta (sin ids). */
+function anotarCanalCuenta(texto: string): void {
+    void import("@/lib/llamadas/voz-datos/diagnostico").then((d) => d.anotarLlamada("web-version", null, `canal-cuenta ${texto}`)).catch(() => undefined);
+}
 let broadcastUserId: string | null = null;
 const ultimosBroadcast = new Map<string, string>();
-let colaBroadcast: Array<{ event: string; payload: unknown }> = [];
+let colaBroadcast: Array<{ event: string; payload: unknown; t: number }> = [];
+/** Lo que espera a que el canal se una: pocos mensajes y recientes (un aviso viejo ya no lo espera nadie). */
+const COLA_BROADCAST_MAX = 20;
+const COLA_BROADCAST_VALE_MS = 15_000;
 let cambiosPendientes: BroadcastPayload | null = null;
 let temporizadorBroadcast: ReturnType<typeof setTimeout> | null = null;
 
-/** Envía por el websocket ya unido; si no lo está, se une y luego envía. */
+/** Envía por el websocket ya unido; si aún no lo está, espera en la cola a que se una (sin él, realtime-js iría por REST). */
 async function emitirPorSocket(channel: RealtimeChannel, event: string, payload: unknown): Promise<void> {
-    if (channel.state !== "joined") {
-        await channel.subscribe();
+    if (channel.state === "joining" || channel.state === "errored" || channel.state === "closed") {
+        colaBroadcast = [...colaBroadcast, { event, payload, t: Date.now() }].slice(-COLA_BROADCAST_MAX);
+        return;
     }
     void channel.send({ type: "broadcast", event, payload }).catch(() => { /* best-effort */ });
   }
@@ -1178,6 +1191,7 @@ async function vaciarColaBroadcast(channel: RealtimeChannel): Promise<void> {
     const pendientes = colaBroadcast;
     colaBroadcast = [];
     for (const e of pendientes) {
+        if (Date.now() - e.t > COLA_BROADCAST_VALE_MS) continue;
         await emitirPorSocket(channel, e.event, e.payload);
     }
   }
@@ -1219,7 +1233,18 @@ function getOrCreateBroadcastChannel(userId: string): RealtimeChannel | null {
             ensureAccountEventWiring(broadcastChannel, event);
         }
         const canal = broadcastChannel;
-        canal.subscribe((estado) => { if (estado === "SUBSCRIBED") { void vaciarColaBroadcast(canal); } });
+        canal.subscribe((estado) => {
+            if (broadcastChannel !== canal) return; // lo quitamos nosotros
+            if (estado === "SUBSCRIBED") {
+                vueltaBroadcast.unido();
+                void vaciarColaBroadcast(canal);
+            } else if (estado === "CLOSED") {
+                // Soltarlo ya: el siguiente envío crea uno nuevo en vez de hablar por uno que no oye.
+                broadcastChannel = null;
+                const ms = vueltaBroadcast.cerrado(() => { if (broadcastUserId === userId) getOrCreateBroadcastChannel(userId); });
+                anotarCanalCuenta(`difusion cerrado vuelve-en=${ms}`);
+            }
+        });
         return canal;
     } catch {
         return null;
@@ -1299,7 +1324,7 @@ let postgresChannel: RealtimeChannel | null = null;
 function subscribePostgresChanges(userId: string): void {
     try {
         const supabase = createClient();
-        postgresChannel = supabase
+        const canal = supabase
             .channel(`us:${userId}`)
             .on(
                 "postgres_changes",
@@ -1324,11 +1349,21 @@ function subscribePostgresChanges(userId: string): void {
                     }
                     applyRemoteChanges(changes, null, remoteMeta);
                 },
-            )
-            .subscribe((subState: string) => {
-                if (subState === "SUBSCRIBED") setStatus({ state: "connected" });
-                else if (subState === "CHANNEL_ERROR" || subState === "TIMED_OUT") setStatus({ state: "error" });
-            });
+            );
+        postgresChannel = canal;
+        canal.subscribe((subState: string) => {
+            if (postgresChannel !== canal) return; // lo quitamos nosotros
+            if (subState === "SUBSCRIBED") {
+                vueltaPostgres.unido();
+                setStatus({ state: "connected" });
+            } else if (subState === "CHANNEL_ERROR" || subState === "TIMED_OUT") setStatus({ state: "error" });
+            else if (subState === "CLOSED") {
+                postgresChannel = null;
+                setStatus({ state: "connecting" });
+                const ms = vueltaPostgres.cerrado(() => { if (currentUserId === userId && !postgresChannel) subscribePostgresChanges(userId); });
+                anotarCanalCuenta(`ajustes cerrado vuelve-en=${ms}`);
+            }
+        });
     } catch {
         setStatus({ state: "error" });
     }
@@ -1483,6 +1518,8 @@ async function connectForUser(userId: string): Promise<void> {
 }
 
 function teardownChannels(): void {
+    vueltaBroadcast.parar();
+    vueltaPostgres.parar();
     try {
         const supabase = createClient();
         if (postgresChannel) supabase.removeChannel(postgresChannel);

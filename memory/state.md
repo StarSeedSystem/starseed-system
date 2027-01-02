@@ -4825,3 +4825,6 @@ medios de prueba con la ventana oculta y no entrar si ya colgaron). La descarga 
 
 ### Pendiente / Próximos pasos
 - Registro en la cuenta (unificar las dos migraciones de `astraura_bots_registro`), memoria y tareas de grupo, «bot.configurar» en grupos, computadora del A1, robot y XR.
+## 2027-01-02 — PSP0102E · el canal de la cuenta vuelve si el servidor lo cierra
+**Sesión por:** Claude (pruebas de las neuronas por dentro)
+**Resumen ejecutivo:** un canal de la cuenta cerrado por Supabase quedaba mudo hasta recargar; ahora se crea otro con esperas crecientes y lo enviado mientras se une no se pierde. Solo web. Falta confirmarlo en la Maggaphone con la app detrás (`architecture/automejora-pruebas-malla.md` §18).
