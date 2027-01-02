@@ -150,7 +150,13 @@ export const MODELOS_IMAGEN: readonly ModeloImagen[] = [
     id: "z-image-turbo", nombre: "Z-Image Turbo", gama: "alta", vramGB: 16, ramGB: 24, motores: ["diffusers"],
     licencia: "Apache-2.0", uso: "libre", gated: true, repoGB: 12, pasos: 4, resolucion: 1024,
     capacidades: ["texto-a-imagen", "rapido"], hf: "Tongyi-MAI/Z-Image-Turbo",
-    nota: "2025-11-25: modelo rápido de pocos pasos. Apache-2.0 (uso: “libre”). Comprobado en su ficha los pasos y la resolución. No se encontró GGUF publicado. Datos no verificables dejados fuera y se dice en nota.",
+    nota: '2025-11-25: modelo rápido de pocos pasos. Apache-2.0 (uso: "libre"). Comprobado en su ficha los pasos y la resolución. No se encontró GGUF publicado. Datos no verificables dejados fuera y se dice en nota.',
+  },
+  {
+    id: "lodestones/Kromoss", nombre: "Kromoss (Lodestones)", gama: "alta", vramGB: 16, ramGB: 24, motores: ["diffusers"],
+    licencia: "Apache-2.0", uso: "libre", gated: true, repoGB: 12, pasos: 4, resolucion: 1024,
+    capacidades: ["texto-a-imagen", "rapido"], hf: "lodestones/Kromoss",
+    nota: "Modelo rápido de pocos pasos. Apache-2.0 (uso: libre).",
   },
 ];
 
