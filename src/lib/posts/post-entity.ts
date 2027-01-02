@@ -255,11 +255,14 @@ async function currentUserId(): Promise<string | null> {
 
 // ----------------------------- Carga ----------------------------------------
 
+/** Columnas necesarias para cargar la entidad atómica `posts` */
+const POST_COLUMNS = "id,author_id,type,content,meta,post_references,interactions,created_at,updated_at,author_name";
+
 /** Carga UNA publicación (la entidad atómica) + su autor (best-effort). */
 export async function loadPost(id: string): Promise<PostEntity | null> {
     if (!id) return null;
     const supabase = createClient();
-    const { data, error } = await supabase.from("posts").select("*").eq("id", id).maybeSingle();
+    const { data, error } = await supabase.from("posts").select(POST_COLUMNS).eq("id", id).maybeSingle();
     if (error || !data) return null;
 
     const post = normalize(data);
@@ -542,7 +545,7 @@ export async function listComments(postId: string): Promise<CommentNode[]> {
     const supabase = createClient();
     const { data, error } = await supabase
         .from("posts")
-        .select("*")
+        .select(POST_COLUMNS)
         .eq("type", "comment")
         .eq("post_references->>parent", postId)
         .order("created_at", { ascending: true });
@@ -647,7 +650,7 @@ export async function addComment(
             },
             interactions: {},
         })
-        .select("*")
+        .select(POST_COLUMNS)
         .maybeSingle();
     if (error || !data) return null;
     return normalize(data);
@@ -695,7 +698,7 @@ export async function editComment(
         .from("posts")
         .update({ content: nextContent, updated_at: new Date().toISOString() })
         .eq("id", commentId)
-        .select("*")
+        .select(POST_COLUMNS)
         .maybeSingle();
     if (error || !data) return null;
     return normalize(data);
