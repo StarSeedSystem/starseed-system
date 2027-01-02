@@ -45,6 +45,8 @@ import {
     Server,
     Globe,
     Lock,
+    BookOpen,
+    Copy,
 } from "lucide-react";
 import {
     renderUrl,
@@ -57,6 +59,16 @@ import {
     type ExternalBrowser,
     type NetMode,
 } from "@/lib/browser/browser";
+import { Input } from "@/components/ui/input";
+import { detectOS } from "@/lib/install/device-install";
+import {
+    direccionObscura,
+    guiaObscura,
+    leerConObscura,
+    readWebAccessConfig,
+    saveWebAccessConfig,
+    type LecturaObscura,
+} from "@/ai/astraura/web-access";
 
 /** sandbox amplio pero seguro; allow para medios/funciones comunes incrustadas. */
 export const FRAME_SANDBOX =
@@ -178,6 +190,102 @@ export function OpenWithDialog({
     );
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Leer la página con Obscura cuando el sitio no deja incrustarse
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Al abrirse lee la página; si no hay Obscura a mano, explica cómo tenerlo. */
+function LecturaObscuraDialog({ url, onClose }: { url: string; onClose: () => void }) {
+    const [res, setRes] = useState<LecturaObscura | null>(null);
+    const [intento, setIntento] = useState(0);
+    const [servidor, setServidor] = useState(() => readWebAccessConfig().obscura?.endpoint ?? "");
+    const [clave, setClave] = useState("");
+    const orden = useMemo(() => guiaObscura(detectOS().os, window.location.origin), []);
+
+    useEffect(() => {
+        let vivo = true;
+        setRes(null);
+        void leerConObscura(url).then((r) => {
+            if (vivo) setRes(r);
+        });
+        return () => {
+            vivo = false;
+        };
+    }, [url, intento]);
+
+    function reintentar() {
+        const valor = servidor.trim();
+        if (valor && !direccionObscura(valor)) {
+            toast.error("Escribe la dirección completa del servidor, con http o https.");
+            return;
+        }
+        const anterior = readWebAccessConfig().obscura?.endpoint ?? "";
+        // Una clave nunca se queda puesta para un servidor distinto del suyo.
+        if (clave.trim() || valor !== anterior) {
+            saveWebAccessConfig("obscura", { endpoint: valor, key: clave });
+        }
+        setIntento((n) => n + 1);
+    }
+
+    async function copiar() {
+        try {
+            await navigator.clipboard.writeText(orden ?? "");
+            toast.success("Orden copiada");
+        } catch {
+            toast.error("No se pudo copiar. Selecciona el texto y cópialo a mano.");
+        }
+    }
+
+    return (
+        <Dialog open onOpenChange={(v) => !v && onClose()}>
+            <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto">
+                <DialogHeader>
+                    <DialogTitle className="flex items-center gap-2">
+                        <BookOpen className="h-5 w-5 text-cyan-300" /> Leer la página
+                    </DialogTitle>
+                    <DialogDescription className="break-all">{url}</DialogDescription>
+                </DialogHeader>
+                {!res && (
+                    <p role="status" className="flex items-center gap-2 text-sm text-white/70">
+                        <Loader2 className="h-4 w-4 animate-spin" /> Abriendo la página con Obscura…
+                    </p>
+                )}
+                {res?.ok && (
+                    <div className="whitespace-pre-wrap break-words text-sm leading-relaxed text-white/80">{res.texto}</div>
+                )}
+                {res && !res.ok && (
+                    <div className="space-y-3 text-sm text-white/70">
+                        <p role="alert" className="break-words">{res.error}</p>
+                        {res.motivo !== "pagina" && (
+                            <>
+                                <p>
+                                    Obscura es un navegador libre y sin ventana que abre la página y te trae su texto.
+                                    {orden
+                                        ? " Descarga unos 70 MB y ocupa 160 MB. Pega esta orden en la terminal (en Windows, PowerShell), déjala abierta y pulsa «Reintentar»."
+                                        : " En este aparato no cabe: ponlo en marcha en un ordenador o servidor tuyo y escribe aquí su dirección."}
+                                </p>
+                                {orden && (
+                                    <div className="flex items-start gap-2">
+                                        <code className="min-w-0 flex-1 break-all rounded-lg bg-black/30 p-2 text-[11px]">{orden}</code>
+                                        <Button size="sm" variant="outline" onClick={() => void copiar()} aria-label="Copiar la orden">
+                                            <Copy className="h-4 w-4" />
+                                        </Button>
+                                    </div>
+                                )}
+                                <Input value={servidor} onChange={(e) => setServidor(e.target.value)} aria-label="Dirección de Obscura en otro aparato" placeholder="Dirección en otro aparato (opcional)" />
+                                <Input value={clave} onChange={(e) => setClave(e.target.value)} type="password" autoComplete="off" aria-label="Clave de ese servidor" placeholder="Clave de ese servidor, si la pide" />
+                            </>
+                        )}
+                        <Button size="sm" variant="secondary" onClick={reintentar}>
+                            <RefreshCw className="h-4 w-4" /> Reintentar
+                        </Button>
+                    </div>
+                )}
+            </DialogContent>
+        </Dialog>
+    );
+}
+
 /** Por qué no se ve la página. Si la corta la VPN propia, se dice eso y no que el sitio se niega a incrustarse. */
 function MotivoBloqueo({ url }: { url: string }) {
     const vpn = avisoDeVpn(useVpnPropia(), url);
@@ -217,6 +325,7 @@ export function WebFrame({
     const [loaded, setLoaded] = useState(false);
     const [nonce, setNonce] = useState(0);
     const [askOpen, setAskOpen] = useState(false);
+    const [leyendo, setLeyendo] = useState(false);
     const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     useEffect(() => {
@@ -269,6 +378,9 @@ export function WebFrame({
                     <Button size="sm" variant="secondary" onClick={() => setAskOpen(true)}>
                         <ExternalLink className="h-4 w-4" /> Abrir con…
                     </Button>
+                    <Button size="sm" variant="secondary" onClick={() => setLeyendo(true)}>
+                        <BookOpen className="h-4 w-4" /> Leer aquí
+                    </Button>
                     <Button
                         size="sm"
                         variant="ghost"
@@ -280,6 +392,7 @@ export function WebFrame({
                         <RefreshCw className="h-4 w-4" /> Reintentar
                     </Button>
                 </div>
+                {leyendo && <LecturaObscuraDialog url={url} onClose={() => setLeyendo(false)} />}
                 <OpenWithDialog open={askOpen} onOpenChange={setAskOpen} url={url} />
             </div>
         );

@@ -102,6 +102,26 @@ export const RECURSOS_NAVEGADOR: RecursoNavegador[] = [
   },
 ];
 
+/** Obscura (Apache-2.0): navegador headless en Rust que se conecta por su propio
+    servidor MCP. Va aparte de las tres vías de arriba porque no viene puesto:
+    solo cuenta cuando alguien lo ha arrancado y ha contestado. */
+export const RECURSO_OBSCURA: RecursoNavegador = {
+  id: "os:obscura", tipo: "mcp", origen: "os", maquina: "cualquiera",
+  nombre: "Obscura (navegador ligero)",
+  descripcion: "Navegador sin ventana que ejecuta el JavaScript de la página y la devuelve en Markdown, sin Chromium. Se conecta con «obscura mcp» o, para Puppeteer y Playwright, con «obscura serve». Ocupa unos 70 MB de descarga y 160 MB en disco.",
+  etiquetas: ["navegador", "mcp", "web", "javascript", "markdown", "captura"],
+  requiere: ["OBSCURA_MCP_CONECTADO"],
+  capacidades: ["Abrir una URL y leerla en Markdown", "Pulsar y rellenar elementos", "Capturar la vista y exportar PDF"],
+  limites: ["Mac, Windows y Linux; un teléfono usa el de otro aparato", "No hereda las sesiones de ningún navegador", "No abre direcciones de la red privada salvo que se le permita al arrancar", "WebGL y parte del CSS pueden verse distinto que en Chromium"],
+  comprobacion: {
+    accion: "Enviar tools/list al servidor MCP de Obscura sin abrir ninguna página.",
+    disponibleSi: "La respuesta incluye browser_navigate y browser_markdown.",
+  },
+  privacidad: "Las páginas se abren desde el aparato donde corre Obscura, sin pasar por un servicio ajeno. Fuera de ese aparato el servidor exige una clave.",
+  ruta: "src/ai/astraura/web-access.ts",
+  docs: "https://github.com/h4ckf0r0day/obscura",
+};
+
 /** Herramientas reales del backend 1.58 (viven en el repo `astraura`). */
 export const RECURSOS_ASTRAURA: RecursoAgente[] = [
   { id: "astraura:terminal", tipo: "herramienta", origen: "astraura", nombre: "Terminal 1.58",
@@ -372,7 +392,7 @@ export interface ConsultaNavegador {
 export function consultarViasNavegador(
   estado: EstadoActualNavegador,
 ): ConsultaNavegador {
-  const vias = RECURSOS_NAVEGADOR.map((recurso): DiagnosticoViaNavegador => {
+  const vias = [...RECURSOS_NAVEGADOR, RECURSO_OBSCURA].map((recurso): DiagnosticoViaNavegador => {
     const maquinaCompatible = disponibleEn(recurso, estado.maquina);
     const requisitosFaltantes = faltanRequisitos(
       recurso,
@@ -401,7 +421,7 @@ export function consultarViasNavegador(
 /** Todo lo declarado en este módulo, en un solo catálogo. */
 export function catalogoDeclarado(): RecursoAgente[] {
   return [
-    ...RECURSOS_NAVEGADOR, ...RECURSOS_ASTRAURA, ...RECURSOS_MCP, ...RECURSOS_ARTCRAFT,
+    ...RECURSOS_NAVEGADOR, RECURSO_OBSCURA, ...RECURSOS_ASTRAURA, ...RECURSOS_MCP, ...RECURSOS_ARTCRAFT,
     ...RECURSOS_MEMORIA, ...PROMPTS_BASE, ...RECURSOS_TRADUCCION_PDF, ...RECURSOS_ORDENADOR,
   ];
 }
