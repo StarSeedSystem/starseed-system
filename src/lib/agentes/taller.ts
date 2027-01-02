@@ -329,6 +329,7 @@ export const RECURSOS_ORDENADOR: RecursoAgente[] = [
   },
 ];
 
+<<<<<<< HEAD
 /* ── Escritura: la habilidad vive en el chat de Astraura; aquí se declara para
    que cualquier agente la encuentre con su regla de privacidad a la vista. ── */
 export const RECURSOS_ESCRITURA: RecursoAgente[] = [
@@ -479,6 +480,32 @@ const RECURSOS_LOCALDIVE: RecursoAgente[] = [
     privacidad: "Con los modelos locales, pantalla y voz se quedan en el ordenador. Un agente conectado por MCP recibe las capturas y transcripciones: si ese agente vive en la nube, salen de él. Nunca se usa --yolo ni --allow-risky, que quitan la confirmación de las acciones delicadas.",
     ruta: "src/lib/astraura/chat-herramientas.ts",
     docs: "https://github.com/EschatiaLabs/localdive",
+=======
+/* ── llamafile: IA sin conexión en un solo archivo ─────────────────────────
+   Los modelos, su tamaño y el modo de cada aparato viven en «Recursos de IA»
+   (`catalogo.ts` y `compatibilidad.ts`); aquí se declara para que un agente sepa
+   que puede pedirle texto o transcripción a uno que YA esté en marcha. */
+export const RECURSOS_LLAMAFILE: RecursoAgente[] = [
+  {
+    id: "os:llamafile", tipo: "herramienta", origen: "os", maquina: "cualquiera",
+    nombre: "llamafile: conversar sin conexión",
+    descripcion: "Modelo de lenguaje en un solo archivo para Mac, Windows y Linux, sin instalar nada. En marcha responde con una API compatible con OpenAI en http://127.0.0.1:8796/v1. Qué archivo conviene a cada aparato y cuánto ocupa se ve en «Recursos de IA».",
+    etiquetas: ["modelo", "local", "sin conexión", "texto", "llamafile", "privacidad"],
+    requiere: ["LLAMAFILE_EN_MARCHA"],
+    privacidad: "Lo que se le escribe no sale del equipo que lo ejecuta. El agente no lo descarga ni lo arranca por su cuenta: lo decide la persona, sabiendo cuánto ocupa.",
+    ruta: "src/lib/recursos-ia/catalogo.ts",
+    docs: "https://docs.mozilla.ai/llamafile",
+  },
+  {
+    id: "os:whisperfile", tipo: "herramienta", origen: "os", maquina: "cualquiera",
+    nombre: "whisperfile: audio a texto sin conexión",
+    descripcion: "Transcribe grabaciones WAV, MP3, FLAC y Ogg en el propio equipo y traduce la voz solo al inglés. En marcha recibe el audio en POST http://127.0.0.1:8797/inference.",
+    etiquetas: ["audio", "transcripción", "voz", "dictado", "sin conexión", "privacidad"],
+    requiere: ["WHISPERFILE_EN_MARCHA"],
+    privacidad: "El audio no sale del equipo que lo transcribe. El agente no lo descarga ni lo arranca por su cuenta: lo decide la persona, sabiendo cuánto ocupa.",
+    ruta: "src/lib/recursos-ia/catalogo.ts",
+    docs: "https://docs.mozilla.ai/llamafile/whisperfile",
+>>>>>>> d19fdbafc4 (Ola 1022C · Carril de alta capacidad en la nube · REP-mozilla-ai-llamafile: Integrar mozilla-ai/llamafile en StarSeed OS)
   },
 ];
 
@@ -594,6 +621,10 @@ export function catalogoDeclarado(): RecursoAgente[] {
   return [
     ...RECURSOS_NAVEGADOR, RECURSO_OBSCURA, ...RECURSOS_ASTRAURA, ...RECURSOS_MCP, ...RECURSOS_ARTCRAFT,
     ...RECURSOS_MEMORIA, ...PROMPTS_BASE, ...RECURSOS_TRADUCCION_PDF, ...RECURSOS_ORDENADOR,
+<<<<<<< HEAD
     ...RECURSOS_ESCRITURA, ...RECURSOS_REVISION_CODIGO, ...RECURSOS_LOCALDIVE,
+=======
+    ...RECURSOS_LLAMAFILE,
+>>>>>>> d19fdbafc4 (Ola 1022C · Carril de alta capacidad en la nube · REP-mozilla-ai-llamafile: Integrar mozilla-ai/llamafile en StarSeed OS)
   ];
 }
