@@ -4848,3 +4848,7 @@ Al colgar la Mac, los dos Android seguían en la llamada de prueba entre ellos. 
 ## 2027-01-02 — PSP0102H · la descarga de prueba quita la neurona que menos lleva
 
 `src/lib/banco-llamadas/descarga-banco.ts`. Quitar la rápida dejaba todo a un Bluetooth de 26 kb/s y la prueba no acababa. Con PSP0102F, la descarga real por dos neuronas salió bien: 8,6 MB en 128 s, misma huella.
+
+## 2027-01-02 — PSP0102K · la batería de una neurona se lee por dentro
+
+`leer-bateria` (control remoto, solo lectura) y `dentro lectura --que bateria`, para medir el gasto con la app detrás. Solo web y guion.

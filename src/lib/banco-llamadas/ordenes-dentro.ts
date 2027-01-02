@@ -6,7 +6,7 @@
  * Puro, como `ordenes-malla.ts`: la E/S llega por `MundoMalla`.
  */
 
-export const QUE_LECTURA = ["permisos", "vpn", "medios"] as const;
+export const QUE_LECTURA = ["permisos", "vpn", "medios", "bateria"] as const;
 export type QueLectura = (typeof QUE_LECTURA)[number];
 export type TipoOrdenDentro = "prueba-lectura" | "prueba-descarga" | "prueba-vpn" | "prueba-colgar";
 
