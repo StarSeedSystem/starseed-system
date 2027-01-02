@@ -4811,3 +4811,14 @@ medios de prueba con la ventana oculta y no entrar si ya colgaron). La descarga 
 
 ### Pendiente / Próximos pasos
 - Es nativo: entra con la próxima compilación de Android, que aprueba Maggasukha. Después, repetir la ronda oculta y medir la batería.
+
+## 2027-01-02 — BOT0102 · los bots de Astraura hacen de verdad lo que decía «próximamente»
+**Sesión por:** Claude (hilo «Completar acciones de los bots de Astraura»)
+**Resumen ejecutivo:** los bots añaden, mueven y quitan widgets, ordenan tableros y escritorios, cambian pizarras y páginas, crean tareas y recuerdos, envían mensajes y enseñan interfaces, con confirmación y «Deshacer». Solo web.
+
+### Hecho
+- Un solo despacho para la voz y todos los chats (`despacho-bot.ts`), guía con ids reales para el modelo (`guia-bot.ts`), tarjeta «Confirmar / Rechazar / Deshacer» y renderizador de `UiSpec`. Contrato: `architecture/astraura-bots.md` §5.3, §6 y §14.
+- Corregido: el modelo nunca supo que podía pedir acciones de bot, el bot guardado (pausa y nivel) no se usaba, y `ajuste.proponer` se rechazaba siempre por el formato del actor.
+
+### Pendiente / Próximos pasos
+- Registro en la cuenta (unificar las dos migraciones de `astraura_bots_registro`), memoria y tareas de grupo, «bot.configurar» en grupos, computadora del A1, robot y XR.

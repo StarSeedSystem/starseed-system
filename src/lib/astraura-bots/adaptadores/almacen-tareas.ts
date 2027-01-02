@@ -79,11 +79,25 @@ export function guardar(tarea: Tarea, verif?: EstadoVerificacion): void {
   const lista = previas.some((g) => g.tarea.id === tarea.id)
     ? previas.map((g) => (g.tarea.id === tarea.id ? entrada : g))
     : [...previas, entrada];
-  const envoltorio: Envoltorio = { version: 1, porBot: { ...actual.porBot, [botId]: lista } };
+  escribir({ version: 1, porBot: { ...actual.porBot, [botId]: lista } });
+}
+
+/** Retira una tarea del bot. `false` si ya no estaba o no se pudo guardar. */
+export function quitar(botId: string, tareaId: string): boolean {
+  if (typeof window === "undefined") return false;
+  const actual = leer();
+  const previas = actual.porBot[botId] ?? [];
+  const lista = previas.filter((g) => g.tarea.id !== tareaId);
+  if (lista.length === previas.length) return false;
+  return escribir({ version: 1, porBot: { ...actual.porBot, [botId]: lista } });
+}
+
+/** Guarda en el aparato, avisa y espeja a la cuenta (el espejo nunca bloquea). */
+function escribir(envoltorio: Envoltorio): boolean {
   try {
     window.localStorage.setItem(CLAVE_TAREAS, JSON.stringify(envoltorio));
   } catch {
-    return;
+    return false;
   }
   try {
     window.dispatchEvent(new CustomEvent(EVENTO_TAREAS));
@@ -91,6 +105,7 @@ export function guardar(tarea: Tarea, verif?: EstadoVerificacion): void {
     /* sin observadores no pasa nada */
   }
   void mergeUserPrefs({ [CLAVE_TAREAS]: envoltorio }).catch(() => undefined);
+  return true;
 }
 
 /** Cambios del almacén en esta pestaña. Devuelve la desuscripción. */

@@ -24,6 +24,7 @@ import { createClient } from "@/utils/supabase/client";
 import { getApp } from "@/components/dashboard/apps/app-catalog";
 import { newCanvas, saveCanvas } from "@/lib/canvas/canvas";
 import type { AuroraUndoInfo } from "@/lib/aurora/undo";
+import { llevaDirectivaBot, quitarDirectivasBot } from "@/lib/astraura-bots/directiva-bot";
 import type { PersonalityProfile } from "@/lib/aurora/personalities";
 
 /**
@@ -318,7 +319,7 @@ const WIDGET_ALIASES: Record<string, string> = {
   "astraura": "ASTRAURA_CORTEX",
 };
 
-function resolveWidgetType(tipoRaw: string): string | null {
+export function resolveWidgetType(tipoRaw: string): string | null {
   const raw = String(tipoRaw ?? "").trim();
   if (!raw) return null;
   // Si ya es un TIPO en mayúsculas válido, úsalo.
@@ -1286,7 +1287,9 @@ export function parseDirectives(text: string): AuroraDirective[] {
 /** Quita todas las directivas del texto (lo que se lee en voz alta). */
 export function stripDirectives(text: string): string {
   if (!text) return "";
-  return text.replace(DIRECTIVE_RE, "").replace(/\n{3,}/g, "\n\n").trim();
+  // Las de bot (`[[BOT: …]]`) tampoco se leen ni se enseñan: se ejecutan aparte, tras validarse.
+  const sinBot = llevaDirectivaBot(text) ? quitarDirectivasBot(text) : text;
+  return sinBot.replace(DIRECTIVE_RE, "").replace(/\n{3,}/g, "\n\n").trim();
 }
 
 function looseArgs(s: string): Record<string, unknown> {

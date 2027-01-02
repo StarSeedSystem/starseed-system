@@ -53,6 +53,8 @@ import {
 // Orbes hermanas de los demás bots abiertos (BOT1011C2): perezosas y sin SSR; esta orbe es la del predeterminado.
 const OrbesBots = dynamic(() => import("@/components/astraura-bots/orbes-bots").then((m) => m.OrbesBots), { ssr: false });
 // Capas que los bots ponen sobre la pantalla (BOT1011V): mismas condiciones que las orbes.
+// Lo que los bots proponen (Confirmar o Rechazar) y lo que acaban de hacer (Deshacer) · BOT0102.
+const PropuestasBot = dynamic(() => import("@/components/astraura-bots/propuestas-bot").then((m) => m.PropuestasBot), { ssr: false });
 const CapaPantallaBot = dynamic(() => import("@/components/astraura-bots/capa-pantalla-bot").then((m) => m.CapaPantallaBot), { ssr: false });
 
 /**
@@ -1367,7 +1369,10 @@ export function AuroraWidget() {
       ══════════════════════════════════════════════════════════════════ */}
       {!esRutaConsola(ruta) && !esRutaMinima(ruta) && <OrbesBots principal={displayPos} />}
       {!esRutaConsola(ruta) && !esRutaMinima(ruta) && (
-        <CapaPantallaBot capas={capasDeBots} alQuitar={retirarCapaPanel} />
+        <>
+          <CapaPantallaBot capas={capasDeBots} alQuitar={retirarCapaPanel} />
+          <PropuestasBot />
+        </>
       )}
       <div className="fixed z-50 select-none" style={orbStyle}>
         <div className="relative flex items-center justify-center" style={{ width: orbSize, height: orbSize }}>

@@ -46,6 +46,27 @@ function cierreJson(texto: string, desde: number): number {
   return -1;
 }
 
+/** ¿El texto lleva alguna directiva de bot? (Para decidir si hay algo que ejecutar.) */
+export const llevaDirectivaBot = (texto: string): boolean => texto.includes(MARCA);
+
+/** Quita las directivas de bot SIN tocar el resto del formato (sangrías, tablas, bloques de código). */
+export function quitarDirectivasBot(texto: string): string {
+  let salida = texto;
+  for (let ini = salida.indexOf(MARCA); ini >= 0; ini = salida.indexOf(MARCA, ini)) {
+    const desde = ini + MARCA.length;
+    const fin = cierreJson(salida, desde);
+    const otra = salida.indexOf(MARCA, desde);
+    const rota = fin < 0 || (otra >= 0 && fin > otra);
+    const cierre = salida.indexOf(CIERRE, rota ? desde : fin + 1);
+    // Rota y sin cierre (a mitad de escribirse, o mal formada): se oculta hasta la siguiente marca o el final.
+    const hasta = rota
+      ? (cierre >= 0 && (otra < 0 || cierre < otra) ? cierre + CIERRE.length : otra >= 0 ? otra : salida.length)
+      : (cierre === fin + 1 ? cierre + CIERRE.length : fin + 1);
+    salida = salida.slice(0, ini) + salida.slice(hasta);
+  }
+  return salida;
+}
+
 /** Lee un texto hablado y separa voz limpia, acciones válidas y problemas. Nunca lanza. */
 export function extraerDirectivas(texto: string): DirectivasExtraidas {
   const acciones: AccionBot[] = [];

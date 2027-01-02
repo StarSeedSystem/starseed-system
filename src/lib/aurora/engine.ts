@@ -44,10 +44,7 @@ import {
   type AuroraActionResult,
   type AuroraDirective,
 } from "@/lib/aurora/actions";
-import { extraerDirectivas } from "@/lib/astraura-bots/directiva-bot";
-import { ejecutarAccion } from "@/lib/astraura-bots/adaptadores/ejecutor-acciones";
-import { decidirAccion, NIVEL_POR_DEFECTO } from "@/lib/astraura-bots/permisos";
-import { avanzar, bucleInicial } from "@/lib/astraura-bots/bucle";
+import { llevaDirectivaBot } from "@/lib/astraura-bots/directiva-bot";
 import { botPredeterminado } from "@/lib/astraura-bots/predeterminado";
 // BOT1011S · Tono del bot en el chat: personalidad adaptable + preferencias + situación.
 import { bloqueTono, situacionDeTexto } from "@/lib/astraura-bots/adaptadores/tono-chat";
@@ -1644,11 +1641,19 @@ export function useAuroraEngine(): AuroraEngine {
     brainId: brainIdRef.current,
   }), [router, setStatus]);
 
+  // Directivas [[BOT: …]]: un solo despacho para la voz y para todos los chats (BOT0102).
+  const despacharBot = useCallback(async (texto: string) => {
+    if (!llevaDirectivaBot(texto)) return [];
+    const { despacharDirectivas } = await import("@/lib/astraura-bots/adaptadores/despacho-bot");
+    return despacharDirectivas(texto, { router: buildActionCtx().router, onStatus: (s) => { if (s) setStatus(s); } });
+  }, [buildActionCtx, setStatus]);
+
   // Ejecuta todas las directivas [[ACCION:...]] de un texto (devuelve resultados).
   const runDirectives = useCallback(async (text: string): Promise<AuroraActionResult[]> => {
     const { results } = await runDirectivesFromText(text, buildActionCtx());
+    for (const r of await despacharBot(text)) results.push({ ok: r.ok, message: r.mensaje });
     return results;
-  }, [buildActionCtx]);
+  }, [buildActionCtx, despacharBot]);
 
   // Ejecuta una acción por nombre + args (puente directo para la extensión).
   const runAction = useCallback(async (
@@ -1873,14 +1878,24 @@ export function useAuroraEngine(): AuroraEngine {
       // BOT1011S · TONO DEL BOT (la orbe es el bot, contr. astraura-bots §4): personalidad
       // del bot + la del agente activa (rasgosDesdePersonalidad, D1), preferencias de la
       // persona y situación detectada en el turno. Aditivo: si sale vacío, prompt intacto.
+      let guiaBot = "";
+      let botOrbe = botPredeterminado("perfil", "local");
+      try {
+        const [{ guiaDelBot }, { botActivo }] = await Promise.all([
+          import("@/lib/astraura-bots/adaptadores/guia-bot"), import("@/lib/astraura-bots/adaptadores/despacho-bot"),
+        ]);
+        guiaBot = await guiaDelBot(text);
+        botOrbe = await botActivo();
+      } catch { /* sin bot guardado: el de fábrica */ }
       const tonoBot = bloqueTono(
-        botPredeterminado("perfil", "local"),
+        botOrbe,
         { params: activeRef.current.params, emotions: activeRef.current.emotions, tags: [] },
         { sesion: "privada", situacion: situacionDeTexto(text) },
       );
       const system =
         buildSystemPrompt(activeRef.current) + "\n\n" +
         actionsSystemPromptSection() +
+        (guiaBot ? "\n\n" + guiaBot : "") +
         (toolsSection ? "\n\n" + toolsSection : "") +
         (knowledge ? "\n\n" + knowledge : "") + "\n\n" +
         contextNote +
@@ -2011,6 +2026,7 @@ export function useAuroraEngine(): AuroraEngine {
       // 1) Directivas de ACCIÓN [[ACCION: nombre {json}]] — el control real del OS.
       //    Las extraemos, las quitamos del discurso, y las ejecutamos. Cada una
       //    se recoge también en `toolMetas` (metadato del mensaje: §17.3).
+      const textoCrudo = reply;
       const directives = parseDirectives(reply);
       reply = stripDirectives(reply);
       const ctx = buildActionCtx();
@@ -2024,26 +2040,14 @@ export function useAuroraEngine(): AuroraEngine {
       }
 
       // 1b) Directivas [[BOT: {json}]] — la orbe ES el bot (architecture/astraura-bots.md):
-      //     se apartan de la voz ya validadas (`validarAccion` en `extraerDirectivas`) y cada
-      //     una pasa por `decidirAccion` + el bucle (`avanzar`) ANTES del ejecutor; lo que
-      //     pida confirmación NO se ejecuta aquí: se dice y espera a una persona.
-      const dirBot = extraerDirectivas(reply);
-      if (dirBot.acciones.length || dirBot.problemas.length) {
-        reply = dirBot.limpio;
-        const bot = botPredeterminado("perfil", "local");
-        for (const p of dirBot.problemas) { pushAction({ name: "bot", ok: false, message: p, at: Date.now() }); actionMsgs.push(p); }
-        for (const a of dirBot.acciones) {
-          const decision = decidirAccion({ bot, accion: a, rol: "dueno", nivel: NIVEL_POR_DEFECTO });
-          let estado = avanzar(bucleInicial(bot.id), { tipo: "proponer", accion: a, decision, at: Date.now() });
-          let ok = false; let msg = decision.motivo;
-          if (estado.fase === "actuando") {
-            const r = await ejecutarAccion(a, { router: buildActionCtx().router, onStatus: (s) => { if (s) setStatus(s); }, actor: `bot:${bot.id}` });
-            ok = r.ok; msg = r.motivo;
-            estado = avanzar(estado, r.ok ? { tipo: "aplicada", previo: r.previo, at: Date.now() } : { tipo: "fallo", motivo: r.motivo, at: Date.now() });
-          } else if (estado.fase === "esperando") msg = `${msg} (próximamente: la confirmación en el chat llega con BOT1011H2).`;
-          pushAction({ name: a.tipo, ok, message: msg, at: Date.now() });
-          if (msg) actionMsgs.push(msg);
-          toolMetas.push({ name: a.tipo, ok, summary: msg.slice(0, 200) });
+      //     `despacho-bot.ts` valida, decide con el nivel que eligió la persona y aplica lo permitido;
+      //     lo que pida confirmación espera en la tarjeta (`PropuestasBot`). Se leen del texto crudo:
+      //     `stripDirectives` ya las quitó de la voz.
+      if (llevaDirectivaBot(textoCrudo)) {
+        for (const r of await despacharBot(textoCrudo)) {
+          pushAction({ name: r.tipo, ok: r.ok, message: r.mensaje, at: Date.now() });
+          actionMsgs.push(r.mensaje);
+          toolMetas.push({ name: r.tipo, ok: r.ok, summary: r.mensaje.slice(0, 200) });
         }
       }
 

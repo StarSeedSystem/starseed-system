@@ -6,11 +6,12 @@
  * (cristal oscuro, borde ámbar Logic, z-index 300). Ese módulo no exporta su contenedor: este lleva el suyo,
  * con `pointer-events` solo en «Quitar» y en la columna de sueltas (para desplazarla si no caben), marcado
  * `data-aurora-exclude` para que el escáner no lo enumere. CONTROLADO: quien lleva el bucle guarda la lista;
- * aquí no se valida ni ejecuta nada. El widget es un DATO `UiSpec` y en el OS aún no hay renderizador de UiSpec
- * (buscado `RenderUiSpec` y `UiSpecRenderer`): se dice «próximamente» con lo que trae, sin pintarlo de mentira.
+ * aquí no se valida ni ejecuta nada. El widget es un DATO `UiSpec` validado
+ * y lo pinta `RenderUiSpec` (texto de React, sin HTML ni código).
  */
 import { useEffect, useState } from "react";
 import { ArrowDownRight, Highlighter, LayoutTemplate, MapPinOff, StickyNote, X, type LucideIcon } from "lucide-react";
+import { RenderUiSpec } from "@/components/astraura-bots/render-uispec";
 import type { CapaActiva, FormaCapa } from "@/lib/astraura-bots/capa-pantalla";
 
 export interface Caja { top: number; left: number; width: number; height: number }
@@ -52,19 +53,13 @@ function usarRecolocacion(activo: boolean): void {
 
 function Ficha({ capa, alQuitar, aviso }: { capa: CapaActiva; alQuitar: (id: string) => void; aviso?: string }) {
   const Icono = ICONO[capa.forma];
-  const bloques = capa.uiSpec?.bloques.length ?? 0;
   return (
-    <div className="flex w-64 max-w-[80vw] items-start gap-2 rounded-xl border border-[#FFBF00]/70 bg-[rgba(10,14,24,0.78)] px-3 py-2 text-xs text-[#FFE9B8] shadow-[0_0_10px_rgba(255,191,0,0.35),0_2px_8px_rgba(0,0,0,0.5)] backdrop-blur-md transition-opacity duration-200">
+    <div className={`flex ${capa.uiSpec ? "w-80" : "w-64"} max-w-[80vw] items-start gap-2 rounded-xl border border-[#FFBF00]/70 bg-[rgba(10,14,24,0.78)] px-3 py-2 text-xs text-[#FFE9B8] shadow-[0_0_10px_rgba(255,191,0,0.35),0_2px_8px_rgba(0,0,0,0.5)] backdrop-blur-md transition-opacity duration-200`}>
       <Icono className="mt-0.5 h-3.5 w-3.5 shrink-0" style={{ color: AMBAR }} aria-hidden />
       <div className="min-w-0 flex-1 space-y-0.5">
         <p className="text-[10px] uppercase tracking-wide text-[#FFBF00]/80">Puesta por {capa.nombreBot}</p>
         {capa.texto ? <p className="break-words">{capa.texto}</p> : null}
-        {capa.forma === "widget" ? (
-          <p className="text-[#FFE9B8]/75">
-            {capa.uiSpec?.titulo ?? "Widget"} · {bloques} {bloques === 1 ? "bloque validado" : "bloques validados"}.
-            <span className="block italic">próximamente: renderizador de UiSpec</span>
-          </p>
-        ) : null}
+        {capa.uiSpec ? <div className="pointer-events-auto max-h-[50vh] overflow-y-auto overscroll-contain pt-1"><RenderUiSpec spec={capa.uiSpec} /></div> : null}
         {aviso ? <p className="flex items-center gap-1 text-[#FFE9B8]/70"><MapPinOff className="h-3 w-3" aria-hidden />{aviso}</p> : null}
       </div>
       <button type="button" onClick={() => alQuitar(capa.id)} aria-label={`Quitar la capa de ${capa.nombreBot}`}

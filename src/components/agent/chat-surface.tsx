@@ -85,6 +85,7 @@ import { patchChatConfig } from "@/lib/aurora/config-change";
 import { buildAttachmentsContext, summarizeAttachments, type UniversalAttachment } from "@/lib/aurora/attachments";
 import type { AuroraMessageMeta } from "@/lib/aurora/engine";
 import { parseDirectives } from "@/lib/aurora/actions";
+import { llevaDirectivaBot } from "@/lib/astraura-bots/directiva-bot";
 import { formatAssistantText } from "@/lib/aurora/chat-format";
 import { loadConfigs, getActiveProviderId } from "@/ai/client/providerStore";
 import { PROVIDERS } from "@/ai/providers";
@@ -626,7 +627,7 @@ export function ChatSurface({ variant = "embedded", className, initialConvId }: 
       // de sanear nada — el saneado de abajo es solo para lo que se MUESTRA y
       // se GUARDA, nunca debe afectar a qué se ejecuta.
       const directives = parseDirectives(acc);
-      if (directives.length > 0 && aurora) {
+      if ((directives.length > 0 || llevaDirectivaBot(acc)) && aurora) {
         await aurora.runDirectives(acc);
       }
       // Texto saneado para GUARDAR: sin directivas (ya ejecutadas arriba),

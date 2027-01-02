@@ -56,13 +56,10 @@ describe("ejecutorAccion", () => {
     expect(resultado).toEqual({ ok: false, previo: {}, motivo: "Computadora no disponible" });
   });
 
-  it("debe devolver «próximamente» para una acción desconocida", async () => {
-    const accion = valida({ tipo: "pagina.editar", args: { pagina: "pagina-1", cambios: {} } });
-    const deps = makeDeps();
-
-    const resultado = await ejecutarAccion(accion, deps);
-
-    expect(resultado).toEqual({ ok: false, previo: {}, motivo: "próximamente: editar páginas llega con BOT1011J1." });
+  it("un robot que no está vinculado se dice: no se finge que se movió", async () => {
+    const r = await ejecutarAccion({ tipo: "robot.caminar", args: {} } as unknown as AccionBot, makeDeps());
+    expect(r.ok).toBe(false);
+    expect(r.motivo).toContain("No hay ningún robot vinculado");
   });
 
   it("sin actor usa «bot:astraura» como identidad de la computadora", async () => {
@@ -83,13 +80,13 @@ describe("ejecutorAccion", () => {
     expect(resultado).toEqual({ ok: false, previo: {}, motivo: "No pude ejecutar «computadora.ejecutar»: ocurrió un error inesperado." });
   });
 
-  it("una acción sin ejecutor cableado dice «próximamente» con su tarea", async () => {
-    const accion = valida({ tipo: "tarea.crear", args: { titulo: "Revisar", criterios: ["hecho"] } });
+  it("sin saber qué bot la pide no crea la tarea", async () => {
+    const r = await ejecutarAccion(valida({ tipo: "tarea.crear", args: { titulo: "Revisar", criterios: ["hecho"] } }), makeDeps());
+    expect(r).toEqual({ ok: false, previo: {}, motivo: "No sé qué bot dirige la tarea: no la creé." });
+  });
 
-    const resultado = await ejecutarAccion(accion, makeDeps());
-
-    expect(resultado.ok).toBe(false);
-    expect(resultado.previo).toEqual({});
-    expect(resultado.motivo).toBe("próximamente: crear tareas llega con BOT1011W.");
+  it("ninguna acción del vocabulario responde ya «próximamente»", async () => {
+    const { readFileSync } = await import("node:fs");
+    expect(readFileSync("src/lib/astraura-bots/adaptadores/ejecutor-acciones.ts", "utf8")).not.toMatch(/motivo:.*próximamente|PROXIMAMENTE/);
   });
 });
