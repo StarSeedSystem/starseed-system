@@ -47,6 +47,7 @@ import { esIdPublico } from "@/lib/malla/internet-gratuito/identidad-efimera";
 import { componerTransporte, type TransporteConPublico } from "@/lib/malla/internet-gratuito/transporte-publico";
 import type { NecesidadVinculo, VinculoVivo } from "@/lib/malla/internet-gratuito/vinculo-publico-real";
 import { esAppNativa } from "@/lib/nativa/puente";
+import { estadoRelojFondo, type EstadoRelojFondo } from "@/lib/nativa/reloj-fondo"; // INT1222-AF
 import type { LimiteAntena, OfertaInternet } from "@/lib/malla/internet-gratuito/limites-antena";
 import { tocaSondarWeb } from "@/lib/malla/puerta/sonda-economica"; // DIR1129G
 import { activarModoLocal, atenderEntradas, crearAbrirTcpLocal, leerIaLocal, leerSubredesLocales, postLocalPorDefecto, puertaLocalDisponible, respaldoFetchLocal, leerConexionSistema, sondaPropiaNode, wifiGratuito, type EstadoWifiGratuito, type HandleAtencion, type PostLocal } from "@/lib/malla/puerta/puente-local";
@@ -340,11 +341,11 @@ function registrarPuerta(texto: string): void {
 }
 
 /** INT1222 · Cómo va el internet gratuito aquí, sin nombres ni direcciones: las rondas de pruebas lo leen en la Mac. */
-export function lineaInternetGratuito(e: EstadoServicioPuerta): string {
+export function lineaInternetGratuito(e: EstadoServicioPuerta, fondo: EstadoRelojFondo | null = null): string {
   const siNo = (v: boolean | null): string => (v === null ? "no-se-sabe" : v ? "si" : "no");
   const v = e.gratuitoVivo;
   const limites = (v?.limites ?? []).filter((l) => l.motivo !== "solo-senal").map((l) => `${l.antena}:${Math.round(l.mallaKbps)}`).join(",");
-  return `internet-gratuito activo=${siNo(!!e.gratuito && gratuitoActivo(e.gratuito))} con-limite=${siNo(e.conexionMedida)}${e.moviles ? ` moviles=${e.moviles.movil ? "en-uso" : e.moviles.encendidos ? "encendidos" : "no"}` : ""} wifi=${e.wifiGratuito ?? "no-se-sabe"} ofrece=${v ? v.oferta.motivo : "midiendo"} otras-cuentas=${v?.vecinos ?? 0} usadas-a-la-vez=${v?.usadas ?? 0} atendidas-a-la-vez=${v?.atendidas ?? 0}${e.pantallaApagada ? ` pantalla-apagada=${e.pantallaApagada}` : ""} kbps=${limites || "-"}`;
+  return `internet-gratuito activo=${siNo(!!e.gratuito && gratuitoActivo(e.gratuito))} con-limite=${siNo(e.conexionMedida)}${e.moviles ? ` moviles=${e.moviles.movil ? "en-uso" : e.moviles.encendidos ? "encendidos" : "no"}` : ""} wifi=${e.wifiGratuito ?? "no-se-sabe"} ofrece=${v ? v.oferta.motivo : "midiendo"} otras-cuentas=${v?.vecinos ?? 0} usadas-a-la-vez=${v?.usadas ?? 0} atendidas-a-la-vez=${v?.atendidas ?? 0}${e.pantallaApagada ? ` pantalla-apagada=${e.pantallaApagada}` : ""}${fondo ? ` oculta=${siNo(fondo.oculta)} retraso=${fondo.retrasoMaxMs}` : ""} kbps=${limites || "-"}`;
 }
 
 /** PSP1224A · cuántas neuronas pueden bajar a la vez de ese sitio ahora mismo. */
@@ -720,10 +721,11 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
         }
         if (nativo) cuidarDatos();
         refrescarVista();
-        // Va por el registro de llamadas porque es el que se copia a la Mac. Solo cuando cambia algo que no sea la velocidad.
-        const linea = lineaInternetGratuito(estado);
-        if (nativo && estado.gratuitoVivo && linea.split(" kbps=")[0] !== ultimaLinea) {
-          ultimaLinea = linea.split(" kbps=")[0];
+        // Va por el registro de llamadas porque es el que se copia a la Mac. Solo cuando cambia algo que no sea la velocidad o el retraso.
+        const linea = lineaInternetGratuito(estado, estadoRelojFondo());
+        const loDemas = linea.replace(/ (retraso|kbps)=\S+/g, "");
+        if (nativo && estado.gratuitoVivo && loDemas !== ultimaLinea) {
+          ultimaLinea = loDemas;
           void import("@/lib/llamadas/voz-datos/diagnostico").then((m) => m.anotarLlamada("web-version", null, linea)).catch(() => undefined);
         }
         if (nativo) {

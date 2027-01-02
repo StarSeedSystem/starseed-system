@@ -96,6 +96,25 @@ neuronas de una misma persona se trataban como ajenas y se frenaban entre sí.
 datos móviles, también si es para mis neuronas, salvo permiso escrito en «Compartir también por datos móviles». El cambio se
 mira antes que la sonda de internet, que justo entonces puede tardar segundos, y se avisa a las vecinas en ese momento.
 
+### Con la ventana oculta la malla sigue despierta (INT1222-AF)
+
+La malla de la app vive en su página, y macOS frena las páginas que nadie mira. Medido en la Mac el 2-1-2027 con una página
+de prueba (`WKWebView` sin enseñar, cinco minutos) y con la app tapada por otra ventana:
+
+- **Junta los relojes de la página:** primero cada segundo, luego cada 2, 4… hasta cada 32 s. Los anuncios salen cada 10 s y
+  caducan a los 35, así que las vecinas iban y venían y las descargas por ellas se quedaban esperando.
+- **La para entera** a los 4 s de lo último que le dijo la parte nativa. Ni un Worker ni una respuesta del servidor local la
+  despiertan; solo que la app le vuelva a hablar.
+
+`nativa/reloj-fondo.ts` arregla las dos cosas sin app nueva: un Worker avisa a la página cuando le toca algo, y en la Mac la
+página pide cada segundo que la app le conteste (un evento de Tauri a sí misma). Con la ventana a la vista no hace nada. Lo que
+se repite va como mucho una vez por segundo, y lo de 15 s o más (latidos, sondeos a la nube) sigue al paso del sistema, para no
+gastar más peticiones. En la misma prueba, con el arreglo, un reloj de 2 s no se retrasó más de 0,5 s. Solo se pone en la app
+de la Mac; en Android está sin medir.
+
+La línea `internet-gratuito` del registro dice `oculta=` y `retraso=`: los milisegundos que más se ha retrasado una espera
+desde la última vez que se ocultó.
+
 ### Que cada quien reciba lo justo (INT1222-D)
 
 - **Mismo trozo para cada neurona**, no para cada conexión: abrir veinte conexiones no da más que abrir una. Lo que nadie
@@ -490,6 +509,7 @@ Por eso **el Wi-Fi abierto lo levantan nodos y routers**, y los teléfonos y ord
 | Una conexión lenta o un aparato cargado ya no se toman por «sin internet» (INT1222-AC, `red-sin-dependencias.md` §5.3) | Hecho, con pruebas; **sin ver en un aparato**. Va en la capa del servidor local: no pide app nueva |
 | Detecta que el router corta al aparato al cambiarlo de banda y dice cómo arreglarlo (INT1222-AD, §2) | Hecho, con pruebas; la lectura del registro, probada en la Mac; **sin ver el aviso en un aparato**. Solo macOS. Va en la capa del servidor local y la web: no pide app nueva |
 | Mis neuronas se reconocen por la prueba de cuenta, el Bluetooth no se frena por la casa y los datos móviles cortan al instante (INT1222-AE, §2) | Hecho, con pruebas; **sin repetir la descarga en los aparatos**. Web y capa del servidor local: no pide app nueva |
+| La malla sigue despierta con la ventana de la app oculta (INT1222-AF, §2) | Hecho, con pruebas, y medido en la Mac con una página de prueba; **sin ver en la app**. Solo web |
 | Con la batería baja no se anuncia ni ofrece, y sigue usando la malla (INT1222-Y, §2) | Hecho, con pruebas; **sin ver en un aparato**. Solo web |
 | Tarjeta «Internet gratuito» en Conexiones › Internet | Hecha |
 | Portal y nodo Linux | Hecho; probado en red simulada con dos nodos y dos aparatos (`prueba-red-simulada.sh`) y, el 22-12, con la antena de la Maggabox y una tableta |
@@ -563,6 +583,8 @@ atendidas-a-la-vez=…` cada vez que algo cambia:
 18. Con un límite de 5 MB escrito a mano, al llegar sale `ofrece=tope-dia` y quien descargaba por él se corta.
 19. Dos neuronas de la misma cuenta se pasan internet: `usadas-a-la-vez` y `atendidas-a-la-vez` no suben (no es público) y
     `kbps=bluetooth:` no baja de 60 mientras dura. La que da internet pasa a datos móviles a media descarga: se corta.
+20. La app de la Mac tapada del todo por otra ventana durante 10 minutos: la línea dice `oculta=si`, `retraso=` no
+    pasa de 3000 y las vecinas de la casa no salen como `anuncio-caducado`.
 
 ### Sin la app (`scripts/malla/neurona-sin-app.ts`)
 

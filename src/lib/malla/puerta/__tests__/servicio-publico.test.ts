@@ -190,5 +190,7 @@ describe("INT1222 · la línea del registro para las rondas de pruebas", () => {
       gratuitoVivo: { vecinos: 2, usadas: 2, atendidas: 1, oferta: { aporta: true, motivo: "libre" } as never, limites: [{ antena: "wifi", propioKbps: 900, mallaKbps: 900, motivo: "ok" }, { antena: "lora", propioKbps: 0, mallaKbps: 0, motivo: "solo-senal" }] },
     });
     expect(viva).toContain("con-limite=no moviles=encendidos wifi=dentro ofrece=libre otras-cuentas=2 usadas-a-la-vez=2 atendidas-a-la-vez=1 kbps=wifi:900");
+    const oculta = lineaInternetGratuito({ ...base, gratuito: null, gratuitoVivo: null }, { oculta: true, retrasoMaxMs: 140 });
+    expect(oculta).toContain("atendidas-a-la-vez=0 oculta=si retraso=140 kbps=-");
   });
 });
