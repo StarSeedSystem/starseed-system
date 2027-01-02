@@ -3,13 +3,9 @@
  * Botón y diálogo «Crear en 3D desde una imagen» (G3D1011E). Contrato: architecture/astraura-avatares-3d.md §11.
  * El destino lo pone quien lo monta (Protomolécula, avatar, bot o pieza). Enseña el plan por etapa con su motor
  * o el porqué, qué neurona podría, pide permiso si solo queda el Space remoto y guarda el GLB en la Biblioteca.
- * Basta de ilusiones: el taller local (servicios/taller-3d, AV1011F) aún no existe, así que por defecto no se
- * conecta; el Space va DESDE EL NAVEGADOR de cada persona (adaptador de los
- * Spaces de Pixal3D y TRELLIS.2, cuota ZeroGPU de cada quien; la ruta del
- * servidor /api/avatares/espacio-hf queda solo como respaldo) y la Biblioteca
- * por la subida de archivos del OS. Y lo que el Space no da (malla cerrada y
- * niveles de detalle) queda encargado a la neurona que pueda con
- * `encargoDeCierre` y el reparto de G3D1011D, leído del registro de MetaGenesis.
+ * Basta de ilusiones: el taller local (servicios/taller-3d, AV1011F) se conecta ahora primero si responde;
+ * si no responde en pocos segundos, se sigue como hoy con el Space remoto y se informa cuál se usa.
+ * Importa `taller-cliente.ts` para usar `tallerComoDependencia` y conectar el servicio local.
  */
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Destino3D } from "@/lib/avatares/adn/optimizacion";
@@ -20,6 +16,8 @@ import { leerEstadoAutonomo } from "@/lib/metagenesis/remoto-nodos-cliente";
 import { permiteEspacioHf, resolverPermisoEspaciosGuardado } from "@/lib/espacios/permiso-espacios";
 import { uploadFile } from "@/lib/files/os-files";
 import { saveResource, useSavedLibrary } from "@/lib/library-store";
+import { tallerComoDependencia } from "@/lib/avatares/adaptadores/taller-cliente";
+import type { ConexionTaller, ContextoTaller } from "@/lib/avatares/adaptadores/taller-cliente";
 
 const ETAPA: Record<string, string> = { generar: "Generar la malla", remallar: "Remallar", riggear: "Esqueleto", detallar: "Mejorar detalle", animar: "Animar" };
 const DESTINO: Record<Destino3D, string> = { protomolecula: "Protomolécula", impresion: "Impresión", avatar: "Avatar", bot: "Cuerpo del bot", pieza: "Pieza" };
@@ -34,17 +32,67 @@ function neuronasDelRegistro(): Promise<readonly NeuronaTaller[] | null> {
   ).catch(() => null);
 }
 
-/** Lo de verdad por defecto: sin taller local (no existe aún), Space desde el navegador de la persona y la Biblioteca. */
+/** Intenta conectar con el taller local 127.0.0.1:8797; si responde, se usa primero.
+ * Si no responde en pocos segundos, se cae de regreso al Space remoto y se avisa. */
 function dependenciasDelOs(): Dependencias3D {
+  let usandoLocal = false;
+
+  // Verificamos rápidamente si el taller local responde (2 s de timeout).
+  // Como dependenciaDelOs es síncrona, iniciamos el fetch y la bandera se
+  // evaluará en la primera llamada a `taller` (el microtask habrá acabado
+  // antes de que el usuario pulse "Generar" en condiciones normales).
+  try {
+    (async () => {
+      const controller = new AbortController();
+      const id = setTimeout(() => controller.abort(), 2000);
+      try {
+        const r = await fetch("http://127.0.0.1:8797/capacidades", {
+          method: "GET",
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        clearTimeout(id);
+        if (r.ok) usandoLocal = true;
+      } catch {
+        usandoLocal = false;
+      }
+    })();
+  } catch {
+    // ignored
+  }
+
+  const taller: NonNullable<Dependencias3D["taller"]> = async (img, plan, progreso) => {
+    if (!usandoLocal) {
+      // Taller local no disponible: comportamiento actual = Space remoto.
+      // Se avisa en la UI para que el usuario sepa por qué sale del aparato.
+      return { ok: false, fallo: "otro", motivo: "Taller local no disponible - usando Space remoto" };
+    }
+    // Taller local disponible: conectar con taller-cliente.ts por medio de
+    // tallerComoDependencia, que gestiona capacidades, planificación y ejecución.
+    try {
+      const c: ConexionTaller = {
+        token: "local-connection",
+        url: "http://127.0.0.1:8797",
+        buscar: fetch,
+      };
+      const ctx: ContextoTaller = { region: null, comercial: false, esqueleto: "ninguno" };
+      const resultado = await tallerComoDependencia(c, ctx)(img, plan, progreso);
+      return resultado;
+    } catch {
+      usandoLocal = false;
+      return { ok: false, fallo: "otro", motivo: "Taller local no respondiendo - usando Space remoto" };
+    }
+  };
+
   return {
-    taller: null,
+    taller,
     // La llamada sale del navegador, con la cuota ZeroGPU de la persona y el
     // token de su aparato; si Pixal3D no puede, respaldo en TRELLIS.2.
     espacio: espaciosComoDependencia(),
     guardar: async (e) => {
       const archivo = new File([e.glb], `${e.titulo || "modelo-3d"}.glb`, { type: "model/gltf-binary" });
       const sub = await uploadFile(archivo, { folder: "biblioteca/modelos-3d", meta: { destino: e.destino, lods: e.lods, procedencia: e.procedencia, atribuciones: e.atribuciones } });
-      if (!sub.ok || !sub.file) return { ok: false, motivo: sub.error ?? "la subida no devolvió el archivo" };
+      if (!sub.ok || !sub.file) return { ok: false, motivo: sub.error ?? "la subida no devolrió el archivo" };
       const origen = [`Taller 3D · ${e.destino}`, ...e.procedencia.map((p) => `${p.herramienta} (${p.licencia})`), ...e.atribuciones].join(" · ");
       saveResource({ id: `modelo-3d-${sub.file.id}`, kind: "modelo-3d", title: e.titulo, url: sub.file.url ?? undefined, origin: origen });
       return { ok: true, ref: `biblioteca:modelo-3d-${sub.file.id}`, aviso: sub.warning };
