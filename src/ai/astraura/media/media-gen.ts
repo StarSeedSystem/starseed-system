@@ -32,9 +32,9 @@
 //     `model=openai-audio`; es SÍNTESIS DE VOZ del propio prompt (TTS), no
 //     generación musical. Es el único motor de audio "siempre disponible".
 //   • VÍDEO: ningún proveedor gratis/web de este catálogo genera vídeo de forma
-//     fiable todavía. Sin un endpoint propio (ComfyUI / servicio propio)
-//     conectado, `generateVideo` devuelve `ok:false` con un mensaje honesto —
-//     nunca finge un resultado.
+//     fiable todavía. Se hace con Wan2.2 en un ComfyUI propio (este aparato u
+//     otro de tus servidores). Si ninguno puede, `generateVideo` devuelve
+//     `ok:false` con el motivo — nunca finge un resultado.
 //
 // Persistencia: preferencias en localStorage `starseed.media.prefs.v1`
 // (`MEDIA_PREFS_KEY`), evento `starseed:media-prefs` (`MEDIA_PREFS_EVENT`) al
@@ -64,6 +64,8 @@ import {
   type PlanificadorComfyUI,
   type PeticionFlujo,
 } from "@/lib/imagenes/flujos-comfyui";
+import type { ArchivoModelo } from "@/lib/imagenes/modelos-video";
+import type { DireccionVideo } from "@/lib/imagenes/adaptadores/video-wan";
 import type { GaleriaImagenes, OpcionGaleria } from "./proveedor-neuronas";
 import type { CapaImg } from "@/lib/imagenes/plan";
 import type { UsoLicencia } from "@/lib/avatares/adn/adn";
@@ -161,7 +163,7 @@ export const MEDIA_PROVIDERS: MediaProvider[] = [
     access: "local-endpoint",
     needsKey: false,
     note:
-      "Tu propio servidor ComfyUI. Un ComfyUI REAL pide el GRAFO del flujo en formato API, y esto el OS ya lo construye: usa las plantillas puras de nodos del núcleo (flujos-comfyui) y manda {prompt: grafo} a /prompt. Para flujos de vídeo especiales (AnimateDiff/SVD) sigue valiendo un proxy delante.",
+      "Tu propio servidor ComfyUI. Un ComfyUI REAL pide el GRAFO del flujo en formato API, y esto el OS ya lo construye: usa las plantillas puras de nodos del núcleo (flujos-comfyui) y manda {prompt: grafo} a /prompt. El vídeo se hace con Wan2.2 (5B): pide una tarjeta NVIDIA con 8 GB o más y 16,9 GB de modelos.",
   },
   {
     id: "muapi",
@@ -686,6 +688,10 @@ export interface MediaGenResult {
   error?: string;
   /** Galería completa cuando se pidieron varias opciones (`opciones > 1` o el proveedor "neuronas"). */
   galeria?: GaleriaImagenes;
+  /** Archivos del modelo que faltan en el aparato elegido (vídeo): la persona decide si los descarga. */
+  descargar?: readonly ArchivoModelo[];
+  /** Dónde se hizo (vídeo). */
+  aparato?: string;
 }
 
 const POLLINATIONS_IMAGE_BASE = "https://image.pollinations.ai/prompt";
@@ -701,7 +707,7 @@ const LOCAL_TIMEOUT_MS = 120000;
 
 /** Mensaje honesto: por qué `generateVideo` puede devolver `ok:false`. Exportado para la UI. */
 export const VIDEO_LIMIT_MESSAGE =
-  "La generación de vídeo no tiene todavía un servicio GRATIS/web integrado (Pollinations no genera vídeo de forma fiable). Conecta tu propio servicio de vídeo (ComfyUI o un endpoint propio) en la configuración de esta habilidad.";
+  "La generación de vídeo no tiene todavía un servicio GRATIS/web integrado (Pollinations no genera vídeo de forma fiable). Se hace con Wan2.2 en un ComfyUI tuyo, en este aparato o en otro de tus servidores, o con un endpoint propio.";
 
 // ────────────────────────────────────────────────────────────────────────────
 // IMAGEN — generateImage()
@@ -1326,7 +1332,7 @@ export async function generateAudio(opts: GenerateAudioOptions): Promise<MediaGe
 }
 
 // ────────────────────────────────────────────────────────────────────────────
-// VÍDEO — generateVideo()   (límite honesto: sin servicio propio, no hay vídeo)
+// VÍDEO — generateVideo()   (Wan2.2 en un ComfyUI propio; sin él, no hay vídeo)
 // ────────────────────────────────────────────────────────────────────────────
 
 export interface GenerateVideoOptions {
@@ -1336,6 +1342,26 @@ export interface GenerateVideoOptions {
   provider?: MediaProviderId;
   neuronId?: string;
   model?: string;
+  /** Imagen que se anima (imagen a vídeo). Solo se envía a tu propio ComfyUI. */
+  imagen?: Blob;
+  vertical?: boolean;
+}
+
+/** ComfyUI propios donde buscar, de más cerca a más lejos: este aparato, el endpoint configurado y tus servidores. */
+async function direccionesComfyui(prefs: MediaPrefs): Promise<DireccionVideo[]> {
+  const lista: DireccionVideo[] = [{ url: "http://127.0.0.1:8188", nombre: "Este aparato" }];
+  const propio = resolveEndpoint("comfyui", prefs);
+  if (propio) lista.push({ url: propio, nombre: "Tu ComfyUI" });
+  try {
+    const { listServers } = await import("@/lib/brains/servers");
+    for (const s of await listServers()) {
+      const url = trimSlash(s.endpoint ?? "");
+      if (/^https?:\/\//i.test(url) && (s.config.connector === "comfyui" || /:8188$/.test(url))) lista.push({ url, nombre: s.name });
+    }
+  } catch {
+    /* sin registro de servidores: seguimos con lo de este aparato */
+  }
+  return lista;
 }
 
 /**
@@ -1368,9 +1394,18 @@ export async function generateVideo(opts: GenerateVideoOptions): Promise<MediaGe
   }
 
   if (chosen === "comfyui") {
-    const endpoint = resolveEndpoint("comfyui", prefs);
-    if (!endpoint) return { ok: false, provider: "comfyui", error: VIDEO_LIMIT_MESSAGE };
-    return postForMedia(joinUrl(endpoint, "/prompt"), "comfyui", "video", { prompt, seconds: opts.seconds }, LOCAL_TIMEOUT_MS, true);
+    try {
+      const { generarVideoWan } = await import("@/lib/imagenes/adaptadores/video-wan");
+      const r = await generarVideoWan(
+        { prompt, segundos: opts.seconds, vertical: opts.vertical, imagen: opts.imagen },
+        await direccionesComfyui(prefs),
+      );
+      return r.ok
+        ? { ok: true, provider: "comfyui", url: r.url, aparato: r.aparato }
+        : { ok: false, provider: "comfyui", error: r.motivo, descargar: r.descargar };
+    } catch (e) {
+      return { ok: false, provider: "comfyui", error: safeErrMsg(e) };
+    }
   }
 
   if (chosen === "muapi") {

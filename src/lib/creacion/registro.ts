@@ -39,6 +39,7 @@ const DEFAULT_HERRAMIENTAS: readonly HerramientaCreacion[] = [
     // La habilidad «Humanizar texto» vive en el chat de Astraura (`chat-herramientas.ts`): se abre allí.
     { id: "humanizar-texto", nombre: "Humanizar texto con Astraura", icono: "Sparkles", area: "documento", ruta: "/agent/chat", ventana: true, origen: "os", visibilidad: "publica" },
     { id: "publicar-rapido", nombre: "Publicación Rápida", icono: "Send", area: "publicar", ruta: "/publicar", ventana: true, origen: "os", visibilidad: "publica" },
+    { id: "video-ia", nombre: "Vídeo con IA (Wan2.2)", icono: "Video", area: "video", ruta: "/habilidades#generar-video", ventana: true, origen: "os", visibilidad: "publica" },
     { id: "publish", nombre: "Publicación Externa", icono: "Share2", area: "publicar", ruta: "/publish", ventana: true, origen: "os", visibilidad: "publica" },
 ];
 
