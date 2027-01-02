@@ -9,7 +9,7 @@
  * referencia de tu aparato sin permiso. PURO: las semillas las da quien llama.
  */
 import type { UsoLicencia } from "@/lib/avatares/adn/adn";
-import { MODELOS_IMAGEN, memoriaNecesaria, type CapacidadImg, type ModeloImagen, type MotorImg } from "./modelos";
+import { MODELO_IMAGEN_PREDETERMINADO, MODELOS_IMAGEN, memoriaNecesaria, type CapacidadImg, type ModeloImagen, type MotorImg } from "./modelos";
 import { preferenciasEfectivas, type CapasPrefs, type Contexto } from "../modelos/preferencias-capas";
 import { esEspacioActivo, infoEspacio } from "./adaptadores/espacios-imagen";
 
@@ -53,6 +53,21 @@ const ORDEN_CAPA: Record<CapaImg, number> = { dispositivo: 0, navegador: 1, neur
 const ORDEN_USO: Record<UsoLicencia, number> = { libre: 0, atribucion: 1, condicionado: 2, "restringido-region": 3, "no-comercial": 4 };
 const ORDEN_GAMA = { alta: 0, media: 1, entrada: 2, navegador: 3 } as const;
 
+/** ¿Correría en la GPU (dedicada o de Mac) y no en CPU, donde tarda minutos? */
+function enGpu(m: ModeloImagen, n: NeuronaImg): boolean {
+  return n.gpu !== "ninguna" && cabe(m, n.gpu === "apple" ? n : { ...n, ramLibreGB: 0 }).ok;
+}
+
+/** Por qué el motor predeterminado no está en el plan y qué hacer. null si ya participa o si no sirve para esta petición. */
+function avisoPredeterminado(modelos: readonly ModeloImagen[], neuronas: readonly NeuronaImg[]): string | null {
+  const m = modelos.find((x) => x.id === MODELO_IMAGEN_PREDETERMINADO);
+  if (!m || neuronas.some((n) => n.instalados.includes(m.id))) return null;
+  const apta = neuronas.find((n) => enGpu(m, n));
+  return apta
+    ? `${m.nombre}: cabe en ${apta.id} pero no está instalado. Instálalo desde las sugerencias de imágenes; antes de descargar se dice cuánto ocupa.`
+    : `${m.nombre}: ninguno de tus aparatos conectados puede con él (pide una GPU de ~${m.vramGB} GB, o menos si va cuantizado). Conecta un equipo o servidor propio con GPU y se usará desde aquí.`;
+}
+
 /** ¿Cabe este modelo en esta neurona, con qué motor y qué cuantización? GPU dedicada primero; si no, CPU/memoria unificada. */
 export function cabe(m: ModeloImagen, n: NeuronaImg): { ok: boolean; motor?: MotorImg; cuantizacion?: Cuantizacion; motivo: string } {
   const motores = m.motores.filter((x) => n.motores.includes(x));
@@ -95,6 +110,7 @@ function permitted(m: ModeloImagen, p: PeticionImagen): string | null {
 export function planImagen(p: PeticionImagen, neuronas: readonly NeuronaImg[], semillaBase: number, catalogo: readonly ModeloImagen[] = MODELOS_IMAGEN): PlanImagen {
   const descartes: string[] = [];
   const candidatas: Omit<OpcionImagen, "semilla">[] = [];
+  const preferidas = new Set<Omit<OpcionImagen, "semilla">>();
    const modelos = catalogo.filter((m) => {
      const d = permitted(m, p);
      if (d) descartes.push(d);
@@ -106,9 +122,13 @@ export function planImagen(p: PeticionImagen, neuronas: readonly NeuronaImg[], s
       if (!n.instalados.includes(m.id)) continue;
       const c = cabe(m, n);
       if (!c.ok) { descartes.push(c.motivo); continue; }
-      candidatas.push({ capa: n.capa, neuronaId: n.id, modelo: m, motor: c.motor!, cuantizacion: c.cuantizacion!, motivo: c.motivo });
+      const opcion = { capa: n.capa, neuronaId: n.id, modelo: m, motor: c.motor!, cuantizacion: c.cuantizacion!, motivo: c.motivo };
+      candidatas.push(opcion);
+      if (m.id === MODELO_IMAGEN_PREDETERMINADO && enGpu(m, n)) preferidas.add(opcion);
     }
   }
+  const aviso = avisoPredeterminado(modelos, neuronas);
+  if (aviso) descartes.push(aviso);
   const puedeSalir = !p.conReferencia || p.permisoRemoto;
   // Spaces públicos (GPU gratis con cuota de cada persona): el texto, o la referencia con permiso, sale a Hugging Face.
   for (const m of modelos) {
@@ -126,7 +146,8 @@ export function planImagen(p: PeticionImagen, neuronas: readonly NeuronaImg[], s
   const valor = (o: Omit<OpcionImagen, "semilla">) => {
     const m = o.modelo;
     const calidad = m ? (p.prioridad === "calidad" ? ORDEN_GAMA[m.gama] : m.pasos / 10) : 9;
-    return [ORDEN_CAPA[o.capa], m ? ORDEN_USO[m.uso] : 0, calidad, o.cuantizacion === "nativa" ? 0 : o.cuantizacion === "q8" ? 1 : 2];
+    // En la misma capa manda el predeterminado si corre en GPU; en CPU compite como los demás.
+    return [ORDEN_CAPA[o.capa], preferidas.has(o) ? 0 : 1, m ? ORDEN_USO[m.uso] : 0, calidad, o.cuantizacion === "nativa" ? 0 : o.cuantizacion === "q8" ? 1 : 2];
   };
   candidatas.sort((a, b) => {
     const va = valor(a), vb = valor(b);
