@@ -15,15 +15,11 @@ import os from "node:os";
 import path from "node:path";
 
 import { guardianMando } from "@/lib/mando/guardian";
-<<<<<<< HEAD
-import { convertirDocumentoAMarkdown, type ResultadoDocumento } from "@/lib/conocimiento/documento-a-texto";
-import { convertirConFilee, destinosFilee, estadoFilee, MAX_BYTES_CONVERSION, nombreSeguro } from "@/lib/conversion/filee-servidor";
-import { formatoDe, nombreDeSalida } from "@/lib/conversion/formatos";
-=======
 import { conMejoras, esMejora } from "@/lib/conversion/formatos";
 import { estadoUpscayl, mejorarConUpscayl } from "@/lib/conversion/upscayl-servidor";
-import { convertirConFilee, destinosFilee, estadoFilee, MAX_BYTES_CONVERSION } from "@/lib/conversion/filee-servidor";
->>>>>>> 4b388a850e (Ola 1022C · Carril de alta capacidad en la nube · REP-upscayl-upscaylb: Integrar upscayl/upscayl en StarSeed OS)
+import { convertirConFilee, destinosFilee, estadoFilee, MAX_BYTES_CONVERSION, nombreSeguro } from "@/lib/conversion/filee-servidor";
+import { convertirDocumentoAMarkdown, type ResultadoDocumento } from "@/lib/conocimiento/documento-a-texto";
+import { formatoDe, nombreDeSalida } from "@/lib/conversion/formatos";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -79,9 +75,9 @@ export async function POST(request: Request): Promise<Response> {
     }
     const nombre = String(form.get("nombre") ?? (archivo as File).name ?? "archivo");
     const bytes = new Uint8Array(await archivo.arrayBuffer());
-<<<<<<< HEAD
+    const mejora = esMejora(a);
     const doc = formatoDe(a) === "md" && CON_MARKITDOWN.has(formatoDe(nombre)) ? await conMarkitdown(bytes, nombre) : null;
-    if (doc?.ok) {
+    if (doc?.ok && !mejora) {
         const salida = encodeURIComponent(nombreDeSalida(nombre, "md"));
         return new Response(doc.markdown, {
             headers: {
@@ -94,17 +90,11 @@ export async function POST(request: Request): Promise<Response> {
             },
         });
     }
-    // Si markitdown no pudo (o no es un documento), Filee sigue como siempre.
-    const r = await convertirConFilee({ bytes, nombre, a, calidad: calidad === null ? null : Number(calidad) });
-=======
-    const mejora = esMejora(a);
     const r = mejora
         ? await mejorarConUpscayl({ bytes, nombre, a })
         : await convertirConFilee({ bytes, nombre, a, calidad: calidad === null ? null : Number(calidad) });
->>>>>>> 4b388a850e (Ola 1022C · Carril de alta capacidad en la nube · REP-upscayl-upscaylb: Integrar upscayl/upscayl en StarSeed OS)
     if (!r.ok || !r.bytes) {
-        // Sin Filee, el motivo útil es el de markitdown (qué falta o qué le pasa al documento).
-        const motivo = (r.status === 503 ? doc?.motivo : null) ?? r.motivo ?? "No se pudo convertir.";
+        const motivo = (r.status === 503 && doc?.ok === false ? doc.motivo : null) ?? r.motivo ?? "No se pudo convertir.";
         return Response.json({ ok: false, motivo }, { status: r.status ?? 500, headers: SIN_CACHE });
     }
     const motor = mejora ? "upscayl" : `filee ${(await estadoFilee()).version ?? ""}`.trim();
