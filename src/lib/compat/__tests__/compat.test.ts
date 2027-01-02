@@ -63,10 +63,38 @@ describe("formas de abrir", () => {
     expect(resumen("a.apk", "linux", ["waydroid"])).toEqual(["waydroid:listo"]);
   });
 
-  it("ofrece otra neurona encendida con el sistema del programa, menos para un .ipa suelto", () => {
+  it("ofrece otra neurona encendida con el sistema del programa", () => {
     const capacidades = { neuronas: [{ nombre: "Portátil", sistema: "windows" as const }, { nombre: "Teléfono", sistema: "ios" as const }] };
     expect(planificarFormas({ nombre: "a.exe", sistema: "ios", capacidades })[0]).toMatchObject({ motor: "otra-neurona", titulo: "En Portátil" });
-    expect(planificarFormas({ nombre: "a.ipa", sistema: "macos", capacidades }).map((f) => f.motor)).toEqual(["ninguno"]);
+    expect(planificarFormas({ nombre: "a.ipa", sistema: "macos", capacidades }).map((f) => f.motor)).toEqual(["xtool"]);
+  });
+
+  it("una app de iPhone (.ipa): xtool en un ordenador; en lo demás, el ordenador propio encendido o una explicación", () => {
+    for (const s of ["macos", "windows", "linux"] as const) {
+      expect(resumen("a.ipa", s)).toEqual(["xtool:instalable"]);
+      // La app aún no sabe lanzarlo: aunque lo encontrara, no se promete «listo».
+      expect(resumen("a.ipa", s, ["xtool"])).toEqual(["xtool:instalable"]);
+      expect(planificarFormas({ nombre: "a.ipa", sistema: s })[0].orden).toBeTruthy();
+    }
+    const neuronas = [{ nombre: "Tableta", sistema: "android" as const }, { nombre: "Taller", sistema: "linux" as const }];
+    for (const s of ["android", "ios", "web"] as const) {
+      expect(resumen("a.ipa", s)).toEqual(["ninguno:no-posible"]);
+      const conOrdenador = planificarFormas({ nombre: "a.ipa", sistema: s, capacidades: { neuronas } });
+      expect(conOrdenador).toHaveLength(1);
+      expect(conOrdenador[0]).toMatchObject({ motor: "otra-neurona", titulo: "En Taller", estado: "en-otra-neurona" });
+      expect(planificarFormas({ nombre: "a.ipa", sistema: s, capacidades: { neuronas: neuronas.slice(0, 1) } })[0].motor).toBe("ninguno");
+    }
+  });
+
+  it("un proyecto de iPhone (xtool.yml) se crea en un ordenador; su ficha suelta nunca se envía a otro aparato", () => {
+    expect(clasePrograma("Hola/XTOOL.yml")).toBe("proyecto-ios");
+    expect(clasePrograma("otro.yml")).toBeNull();
+    const [enLinux] = planificarFormas({ nombre: "xtool.yml", sistema: "linux" });
+    expect(enLinux).toMatchObject({ motor: "xtool", estado: "instalable" });
+    expect(enLinux.motivo).toContain("xtool dev build --ipa");
+    const [enIphone] = planificarFormas({ nombre: "xtool.yml", sistema: "ios", capacidades: { neuronas: [{ nombre: "Taller", sistema: "linux" }] } });
+    expect(enIphone).toMatchObject({ motor: "ninguno", estado: "no-posible" });
+    expect(enIphone.motivo).toContain("Taller");
   });
 
   it("toda forma explica su motivo, y toda instalable enlaza a su página oficial", () => {
