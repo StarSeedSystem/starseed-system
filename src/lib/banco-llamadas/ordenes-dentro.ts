@@ -8,7 +8,7 @@
 
 export const QUE_LECTURA = ["permisos", "vpn", "medios"] as const;
 export type QueLectura = (typeof QUE_LECTURA)[number];
-export type TipoOrdenDentro = "prueba-lectura" | "prueba-descarga" | "prueba-vpn";
+export type TipoOrdenDentro = "prueba-lectura" | "prueba-descarga" | "prueba-vpn" | "prueba-colgar";
 
 interface BaseDentro {
     v: 1;
@@ -39,7 +39,15 @@ export interface OrdenVpn extends BaseDentro {
     desde: string;
     duracion_ms: number;
 }
-export type OrdenDentro = OrdenLectura | OrdenDescarga | OrdenVpn;
+/**
+ * PSP0102J · saca a `destino` de una llamada DE PRUEBA en la que se quedó. Nunca cuelga la de una persona: la llamada
+ * debe decir que es del banco o, si su web aún no lo dice, haber empezado hacia `inicio_ms`.
+ */
+export interface OrdenColgar extends BaseDentro {
+    tipo: "prueba-colgar";
+    inicio_ms?: number;
+}
+export type OrdenDentro = OrdenLectura | OrdenDescarga | OrdenVpn | OrdenColgar;
 
 export const DURACION_VPN_MS = 20_000;
 export const TOPE_DESCARGA_MS = 8 * 60_000;
@@ -79,10 +87,30 @@ export interface MedidaVpn {
     restaurada: boolean | null;
 }
 
+/** El hilo de la llamada de grupo del banco: va dentro de su sala, así que cada neurona sabe que es una prueba. */
+export const HILO_GRUPO_BANCO = "cerebro-banco-grupo";
+
+/** Cuándo pudo empezar la llamada de prueba (ms, reloj de quien la pidió). */
+export interface VentanaInicio {
+    de: number;
+    a: number;
+}
+/** Margen alrededor de `inicio_ms`. */
+export const MARGEN_INICIO_MS = 120_000;
+
+/** La llamada que cuenta «leer-estado», ¿es del banco? Una web anterior no trae `prueba`: entonces decide la hora. Pura. */
+export function esLlamadaDePrueba(llamada: unknown, ventana: VentanaInicio | null): boolean {
+    if (!llamada || typeof llamada !== "object") return false;
+    const l = llamada as { prueba?: unknown; inicio?: unknown };
+    if (typeof l.prueba === "boolean") return l.prueba;
+    return !!ventana && typeof l.inicio === "number" && l.inicio >= ventana.de && l.inicio <= ventana.a;
+}
+
 export interface MundoDentro {
     leerNeurona?(neurona: string, que: QueLectura): Promise<{ ok: boolean; motivo?: string; datos?: Record<string, unknown> }>;
     descargar?(): Promise<MedidaDescarga>;
     probarVpn?(duracionMs: number): Promise<MedidaVpn>;
+    soltarPrueba?(neurona: string, ventana: VentanaInicio | null): Promise<{ ok: boolean; motivo: string }>;
 }
 
 export interface ResultadoDentro {
@@ -94,10 +122,10 @@ export interface ResultadoDentro {
 
 const RE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const RE_NOMBRE = /^[^\s/]{1,64}$/;
-const CAMPOS = new Set(["v", "tipo", "id", "origen", "destino", "caduca_ms", "desde", "que", "duracion_ms"]);
+const CAMPOS = new Set(["v", "tipo", "id", "origen", "destino", "caduca_ms", "desde", "que", "duracion_ms", "inicio_ms"]);
 
 export function esTipoDentro(t: unknown): t is TipoOrdenDentro {
-    return t === "prueba-lectura" || t === "prueba-descarga" || t === "prueba-vpn";
+    return t === "prueba-lectura" || t === "prueba-descarga" || t === "prueba-vpn" || t === "prueba-colgar";
 }
 
 export function leerOrdenDentro(o: Record<string, unknown>): OrdenDentro | null {
@@ -110,6 +138,11 @@ export function leerOrdenDentro(o: Record<string, unknown>): OrdenDentro | null 
     const desde = typeof o.desde === "string" ? o.desde.toLowerCase() : undefined;
     const base = { v: 1 as const, id: o.id, origen: o.origen, destino, caduca_ms: o.caduca_ms };
     if ((o.que !== undefined) !== (o.tipo === "prueba-lectura") || (o.duracion_ms !== undefined && o.tipo !== "prueba-vpn")) return null;
+    if (o.tipo === "prueba-colgar") {
+        if (desde || (o.inicio_ms !== undefined && (typeof o.inicio_ms !== "number" || !Number.isFinite(o.inicio_ms)))) return null;
+        return { ...base, tipo: "prueba-colgar", ...(o.inicio_ms !== undefined ? { inicio_ms: o.inicio_ms as number } : {}) };
+    }
+    if (o.inicio_ms !== undefined) return null;
     if (o.tipo === "prueba-lectura") {
         if (!(QUE_LECTURA as readonly unknown[]).includes(o.que)) return null;
         return { ...base, tipo: "prueba-lectura", que: o.que as QueLectura, ...(desde ? { desde } : {}) };
@@ -138,7 +171,7 @@ export function datosDeLectura(d: Record<string, unknown>): string[] {
 
 /** Lo máximo que puede tardar en la neurona que la ejecuta. */
 export function topeDentroMs(o: OrdenDentro): number {
-    if (o.tipo === "prueba-lectura") return TOPE_LECTURA_MS;
+    if (o.tipo === "prueba-lectura" || o.tipo === "prueba-colgar") return TOPE_LECTURA_MS;
     return o.tipo === "prueba-descarga" ? TOPE_DESCARGA_MS + 30_000 : o.duracion_ms + TOPE_VPN_EXTRA_MS;
 }
 
@@ -148,6 +181,11 @@ export async function ejecutarDentro(o: OrdenDentro, m: MundoDentro): Promise<Re
         if (!m.leerNeurona) return no("lectura-sin-soporte");
         const r = await m.leerNeurona(o.destino, o.que);
         return { ok: r.ok, motivo: r.ok ? "ok" : limpio(r.motivo ?? "fallo"), durS: 0, datos: [`que=${o.que}`, ...datosDeLectura(r.datos ?? {})] };
+    }
+    if (o.tipo === "prueba-colgar") {
+        if (!m.soltarPrueba) return no("colgar-sin-soporte");
+        const r = await m.soltarPrueba(o.destino, o.inicio_ms === undefined ? null : { de: o.inicio_ms - MARGEN_INICIO_MS, a: o.inicio_ms + MARGEN_INICIO_MS });
+        return { ok: r.ok, motivo: limpio(r.motivo), durS: 0, datos: [] };
     }
     if (o.tipo === "prueba-descarga") {
         if (!m.descargar) return no("descarga-sin-soporte");

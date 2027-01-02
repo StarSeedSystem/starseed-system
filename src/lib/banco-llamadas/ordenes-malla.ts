@@ -274,7 +274,7 @@ const RE_NOMBRE = /^[^\s/]{1,64}$/;
 const RE_HUELLA = /^[0-9a-f]{64}$/;
 const RE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const RE_PREFIJO = /^[0-9a-f]{8}$/i;
-const TIPOS: readonly TipoOrdenMalla[] = ["prueba-mensaje", "prueba-archivo", "prueba-llamada", "prueba-internet", "prueba-estacion", "prueba-lectura", "prueba-descarga", "prueba-vpn"];
+const TIPOS: readonly TipoOrdenMalla[] = ["prueba-mensaje", "prueba-archivo", "prueba-llamada", "prueba-internet", "prueba-estacion", "prueba-lectura", "prueba-descarga", "prueba-vpn", "prueba-colgar"];
 /** LAB1220D · Carriles de un túnel de puerta: el relé del servidor y la cuenta no llevan túneles. */
 const VIAS_INTERNET: readonly ViaMalla[] = ["auto", "lan-tcp", "ble-gatt", "ble-l2cap", "wifi-direct", "wifi-aware"];
 const esNeurona = (x: unknown): x is string => typeof x === "string" && (RE_HUELLA.test(x) || RE_UUID.test(x));
@@ -450,9 +450,12 @@ export function conTope<T, U>(p: Promise<T>, ms: number, siTarda: U): Promise<T 
 /** BAN1220C: margen sobre la duración pedida para marcar, esperar timbre (20 s) y colgar. */
 export const TOPE_LLAMADA_EXTRA_MS = 60_000;
 
+/** `esTipoDentro` sobre la orden entera, para que el tipo quede acotado. */
+const esOrdenDentro = (o: OrdenMalla): o is OrdenDentro => esTipoDentro(o.tipo);
+
 /** PSP1224A · lo máximo que puede tardar la orden en la neurona que la ejecuta (para dejar de preguntarle). */
 export function topeOrdenMs(o: OrdenMalla): number {
-    if (o.tipo === "prueba-lectura" || o.tipo === "prueba-descarga" || o.tipo === "prueba-vpn") return topeDentroMs(o);
+    if (esOrdenDentro(o)) return topeDentroMs(o);
     if (o.tipo === "prueba-llamada" || o.tipo === "prueba-estacion") return (o.duracion_ms ?? 60_000) + TOPE_LLAMADA_EXTRA_MS + 30_000;
     if (o.tipo === "prueba-archivo") return Math.min(90_000 + Math.ceil((o.bytes ?? BYTES_DEFECTO) / 2), 20 * 60_000) + 30_000;
     return TOPE_INTERNET_MS + 30_000;
@@ -566,7 +569,7 @@ async function ejecutarCarga(o: OrdenMalla, m: MundoMalla, opc: { topeLlamadaExt
         const propias = await Promise.all([esMia(o.destino), ...relevos.map((r) => esMia(r)), ...grupo.map((g) => esMia(g))]);
         if (!propias.every(Boolean)) return { ok: false, motivo: "otra-cuenta", durS: 0, via: plan.via };
     }
-    if (o.tipo === "prueba-lectura" || o.tipo === "prueba-descarga" || o.tipo === "prueba-vpn") {
+    if (esOrdenDentro(o)) {
         const r = await conTope(ejecutarDentro(o, m), topeDentroMs(o), null);
         return r ?? { ok: false, motivo: "tiempo-agotado", durS: topeDentroMs(o) / 1000 };
     }
