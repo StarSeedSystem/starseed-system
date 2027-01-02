@@ -1,0 +1,80 @@
+{
+ "ola": "nube-20270102",
+ "tareas": [
+  {
+   "id": "IMG-agentes-analista-agentes-analista-img-di-ef90e2",
+   "ola": "Imaginación · autodesarrollo 2027-01-02",
+   "titulo": "Implementación de watchdog.ts – rotación y temporizador",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Implementación de watchdog.ts – rotación y temporizador. ```typescript\n// src/imaginacion/watchdog/watchdog.ts\nimport { Provider, getHealthyProviders } from './providers';\n\nlet currentIndex = 0;\nlet healthy: Provider[] = [];\nlet timer: NodeJS.Timeout | null = null;\n\nconst INTERVAL_MS = Number(process.env.WATCHDOG_INTERVAL_MS) || 60_000;\nconst HEALTH_TIMEOUT_MS = Number(process.env.HEALTH_TIMEOUT_MS) || 5_000;\n\nexport async function refreshHealthy(): Promise<void> {\n  healthy = await getHealthyProviders(HEALTH_TIMEOUT_MS);\n  if (healthy.length === 0) {\n    console.warn('[watchdog] No healthy providers, retrying in 30s');\n    setTimeout(refreshHealthy, 30_000);\n  } else {\n    currentIndex = 0;\n  }\n}\n\nexport function getNextProvider(): Provider | null {\n  if (healthy.length === 0) return null;\n  const provider = healthy[currentIndex];\n  currentIndex = (currentIndex + 1) % healthy.length;\n  return provider;\n}\n\nexport function startWatchdog(): void {\n  refreshHealthy();\n  timer = setInterval(refreshHealthy, INTERVAL_MS);\n}\n\nexport function stopWatchdog(): void {\n  if (timer) clearInterval(timer);\n}\n```\n\n**Líneas**: ~50. Cumple límite. Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-profunda-traduce-los-codigos-crudos-del-c414ac",
+   "ola": "Imaginación · autodesarrollo 2027-01-02",
+   "titulo": "Traduce los códigos crudos del proxy 158 en la UI",
+   "area": "imaginacion",
+   "archivos": [
+    "src/lib/astraura/astraura-158-client.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Traduce los códigos crudos del proxy 158 en la UI. Traduce los códigos crudos del proxy 158 en la UI Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-profunda-incluir-todos-los-parametros-de-e73427",
+   "ola": "Imaginación · autodesarrollo 2027-01-02",
+   "titulo": "Incluir todos los parámetros del timbre en la clave de caché",
+   "area": "imaginacion",
+   "archivos": [
+    "src/lib/aurora/motor-local.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Incluir todos los parámetros del timbre en la clave de caché. Incluir todos los parámetros del timbre en la clave de caché Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-profunda-reflejar-si-el-permiso-de-micro-dd5030",
+   "ola": "Imaginación · autodesarrollo 2027-01-02",
+   "titulo": "Reflejar si el permiso de micrófono fue concedido",
+   "area": "imaginacion",
+   "archivos": [
+    "src/components/welcome/welcome-window.tsx"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Reflejar si el permiso de micrófono fue concedido. Reflejar si el permiso de micrófono fue concedido Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-profunda-nombrar-cada-permiso-para-tecno-cc030a",
+   "ola": "Imaginación · autodesarrollo 2027-01-02",
+   "titulo": "Nombrar cada permiso para tecnologías asistivas",
+   "area": "imaginacion",
+   "archivos": [
+    "src/components/welcome/welcome-window.tsx"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Nombrar cada permiso para tecnologías asistivas. Nombrar cada permiso para tecnologías asistivas Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-referencias-diseno-agentes-refer-8b5f57",
+   "ola": "Imaginación · autodesarrollo 2027-01-02",
+   "titulo": "Reconciliar MASTER.md y buttons.md con el ADN Trinity vigente",
+   "area": "imaginacion",
+   "archivos": [
+    "design-system/starseed-system/MASTER.md",
+    "design-system/starseed-system/pages/buttons.md"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Reconciliar MASTER.md y buttons.md con el ADN Trinity vigente. 1. **Título**: Reconciliar el sistema de diseño maestro (MASTER + buttons) con el ADN Trinity y dejar el heredado solo como nota histórica.\n2. **Problema**: `design-system/starseed-system/MASTER.md` declara en la cabecera que manda el ADN Trinity (líneas 3-6), pero su cuerpo sigue definiendo otra identidad: primario `#1C1917`, acento `#CA8A04`, fondo `#FAFAF9`, tipografía Satoshi/General Sans y botones de 8px (líneas 23-101). `design-system/starseed-system/pages/buttons.md` hereda esa misma línea (líneas 6-8, 47-50) y propone \"Press deformation\" sin atarlo a tokens Trinity. Esto contradice el ADN `memory/diseno/adn/starseed-os/dna.json` (zenith `#007FFF`, horizonte `#10B981`, lógica `#FFBF00`, anchor `#DC143C`, píldora radio>16px, sombra simple en interfaz / brillo multicapa solo protagonista).\n3. **Evidencia**: `design-system/starseed-system/MASTER.md:23-101, 160-194`; `design-system/starseed-system/pages/buttons.md:6-8, 33-50`; ADN: `paleta` (coberturas 25/25/20/10/20), `firmas` (\"acciones tipo pildora\", \"radio>16px\"), `sombras`, `prohibiciones` (\"hex sueltos\").\n4. **Archivos**: `design-system/starseed-system/MASTER.md`; `design-system/starseed-system/pages/buttons.md`.\n5. **Criterio de aceptación**: lectura manual confirma (a) paleta por rol/cobertura Trinity y tokens CSS nombrados por rol (no hex sueltos como fuente de verdad), (b) botones con radio ≥ 20px/píldora, estados hover/focus/disabled y diana ≥ 44px, (c) sección \"Hacer / No hacer\" alineada al ADN (sin ruido decorativo, sin animar dimensiones, contraste ≥ 4.5:1, `prefers-reduced-motion`), (d) la nota \"heredado\" queda como apéndice histórico separado del bloque normativo.\n6. **Coste**: 2 archivos, ≤ 120 líneas netas de cambio por archivo (reescritura acotada por secciones; si crece, partir en \"MASTER tokens\" y \"MASTER componentes\").\n7. **Riesgo**: bajo; es documentación normativa. Riesgo real: que quede ambigüedad entre \"heredado\" y \"vigente\". Mitigación: un único bloque \"Vigente (ADN vX)\" arriba y el contenido antiguo bajo \"Histórico (no usar)\".\n\n**Patrón de referencia (estudiado, no copiado)**: de Awesome DESIGN.md (VoltAgent) se toma solo la estructura útil para agentes — cada sistema con paleta + función del color, tipografía, componentes, elevación y un bloque explícito \"hacer / no hacer\" — pero reescrita con vocabulario y tokens StarSeed. De \"Don't Make Me Think\" se toma el principio (con palabras propias): cada control debe explicar su función por sí mismo; el botón primario dice la acción, no \"Aceptar\". No se importa ningún DESIGN.md ajeno ni se copia texto/capturas.\n\n**Cómo encaja en el ADN**: refuerza \"un papel por color\" (Trinity), la firma de píldora y la regla de sombras (simple en interfaz, multicapa solo protagonista). La \"jugada rara\" (línea de horizonte 1:2 que cruza Trinity sin tocar el centro) se documenta como recurso de composición, no como adorno de componente.\n\n**Variaciones**:\n- *Sobria*: MASTER solo con tokens, escala φ/Fibonacci y checklist de accesibilidad; s Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-0102-002522.json": [
+   "IMG-agentes-analista-agentes-analista-img-di-ef90e2",
+   "IMG-profunda-incluir-todos-los-parametros-de-e73427",
+   "IMG-profunda-nombrar-cada-permiso-para-tecno-cc030a",
+   "IMG-profunda-reflejar-si-el-permiso-de-micro-dd5030",
+   "IMG-profunda-traduce-los-codigos-crudos-del-c414ac",
+   "IMG-agentes-referencias-diseno-agentes-refer-8b5f57"
+  ]
+ }
+}
