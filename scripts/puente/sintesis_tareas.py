@@ -5,6 +5,9 @@ SDP1111T (§3.4 youtube: video_contexto.py). Devuelve tareas de análisis libre 
 privado según rama, salida en starseed_memory_root/imaginacion/agentes/sintesis-<fecha>-<rama>.json)
 para: contactos, noticias, referencias, actividad, ideas, guiones, youtube.
 Cada prompt: contexto de su rama, secciones del protocolo, regla «todo dato con fuente y fecha; nada inventado; no se investiga a particulares».
+CON0101C: la regla aclara que las organizaciones, comunidades y proyectos públicos (Sunseed, Damanhur…) sí se investigan, solo con
+fuentes públicas y sin recoger correos, teléfonos ni datos privados de sus miembros. Solo la rama «contactos» lleva además el bloque
+PEDIDO_CONTACTOS: actividad reciente, afinidad, críticas públicas y decir «no encontré actividad reciente» si no hay fuente.
 Ids: SIN + MMDD + n. Rama actividad: privado=true. Redacción/revisión → SDP1111D.
 """
 import json
@@ -12,7 +15,18 @@ from datetime import datetime
 from typing import Any, Dict, List, Optional
 
 RAMAS = ("contactos", "noticias", "referencias", "actividad", "ideas", "guiones", "youtube")
-REGLA = "todo dato con fuente y fecha; nada inventado; no se investiga a particulares"
+REGLA = (
+    "todo dato con fuente y fecha; nada inventado; no se investiga a particulares; "
+    "las organizaciones, comunidades y proyectos públicos sí se investigan, solo con fuentes públicas; "
+    "no se recogen correos, teléfonos ni datos privados de sus miembros"
+)
+PEDIDO_CONTACTOS = [
+    "Para cada contacto de la rotación:",
+    "- actividad pública reciente, con enlace y fecha",
+    "- afinidad con StarSeed y su porqué",
+    "- críticas públicas relevantes, si las hay, con enlace y fecha",
+    "- si no hay fuente de actividad reciente, escribe «no encontré actividad reciente»; no la supongas",
+]
 COMUNES = ["3.2 (ciclo en tres pasadas)", "3.4 (herramientas: Jev, Laya, LEANN, fuentes públicas)"]
 ESPECIFICAS = {
     "contactos": ["3.2.1 (contactos y creadores: 2–3 de la rotación)"],
@@ -68,6 +82,8 @@ def _secciones(rama: str) -> List[str]:
 def _prompt(ctx_r: Dict[str, Any], rama: str, secs: List[str]) -> str:
     lines = [f"Rama: {rama}", f"Fecha: {ctx_r['fecha']}", f"Regla: {ctx_r['regla']}", "", "Secciones:"]
     lines += [f"- {s}" for s in secs]
+    if rama == "contactos":
+        lines += ["", *PEDIDO_CONTACTOS]
     lines += ["", "Contexto:", json.dumps(ctx_r, ensure_ascii=False, indent=2), "",
               "Entrega análisis en JSON. Cada hallazgo: fuente, fecha, por qué importa."]
     return "\n".join(lines)

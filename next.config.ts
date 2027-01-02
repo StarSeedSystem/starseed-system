@@ -75,6 +75,10 @@ const nextConfig: NextConfig = {
     // cambio de un build algo más lento; en Vercel no cambian nada que importe.
     webpackMemoryOptimizations: true,
     cpus: 1,
+    // BLD0102A (2-1-2027): servidor, borde y navegador se compilan cada uno en su proceso, que suelta la memoria al
+    // acabar. Next lo apaga solo cuando hay un `webpack:` propio, como aquí. Medido con VERCEL=1: antes, un solo proceso
+    // de 6,1 GB; así pasa entero con un montón de 4 GB (4,5 GB de pico) y tarda lo mismo.
+    webpackBuildWorker: true,
     ...(APP_NATIVA ? { isrFlushToDisk: false } : {}),
   },
   // Chequeo de tipos REACTIVADO (Adenda 130): `tsc --noEmit` pasa limpio hoy, así que

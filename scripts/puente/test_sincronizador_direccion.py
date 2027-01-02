@@ -63,6 +63,12 @@ class TestSincronizadorHermesYTelegram(unittest.TestCase):
                     "INSERT INTO messages (session_id, role, content) VALUES ('local-1daf85ca', 'user', 'Eres el Director presidente de Genesis...')"
                 )
                 con.execute(
+                    "INSERT INTO messages (session_id, role, content) VALUES ('local-1daf85ca', 'assistant', '- lanzar ola X · `orden interna`')"
+                )
+                con.execute(
+                    "INSERT INTO messages (session_id, role, content) VALUES ('local-1daf85ca', 'user', '¿Cómo va todo?')"
+                )
+                con.execute(
                     "INSERT INTO messages (session_id, role, content) VALUES ('local-1daf85ca', 'assistant', 'Estado de MetaGenesis listo en Hermes.')"
                 )
                 con.execute(
@@ -74,16 +80,17 @@ class TestSincronizadorHermesYTelegram(unittest.TestCase):
                     estado, "local-1daf85ca", cfg, db_path=str(db_path),
                     chat_id_telegram="8670436815", raiz=raiz,
                 )
-                self.assertEqual(n1, 2)
+                self.assertEqual(n1, 3)
                 leidos = director_chat.leer(limite=20, raiz=raiz)
                 textos = [r.get("texto") for r in leidos if r.get("tipo") != "entrega"]
                 self.assertEqual(
                     textos,
-                    ["Estado de MetaGenesis listo en Hermes.", "Revisa las colas desde Telegram"],
+                    ["¿Cómo va todo?", "Estado de MetaGenesis listo en Hermes.", "Revisa las colas desde Telegram"],
                 )
-                self.assertEqual(leidos[0]["canal"], "hermes")
-                self.assertEqual(leidos[1]["canal"], "telegram")
-                self.assertIn("antigravity", leidos[1]["canales"])
+                por_texto = {r.get("texto"): r for r in leidos}
+                self.assertEqual(por_texto["Estado de MetaGenesis listo en Hermes."]["canal"], "hermes")
+                self.assertEqual(por_texto["Revisa las colas desde Telegram"]["canal"], "telegram")
+                self.assertIn("antigravity", por_texto["Revisa las colas desde Telegram"]["canales"])
             finally:
                 os.environ.pop("STARSEED_CHAT_EN_PRUEBAS", None)
                 con.close()

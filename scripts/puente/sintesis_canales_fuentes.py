@@ -49,6 +49,15 @@ TEMAS_CONTACTOS = (
     ("solarpunk, arte y cultura libre", "solarpunk"),
     ("inteligencia artificial abierta y local", "open source local ai"),
 )
+#: Organizaciones públicas que siempre entran en la rotación, estén o no en la lista de Drive.
+#: La consulta propia evita confundirlas con otras que se llaman igual (una marca, una ciudad egipcia).
+ORGANIZACIONES_PUBLICAS = tuple({"nombre": nombre, "tipo": "organización", "consulta": consulta} for nombre, consulta in (
+    ("Sunseed", '"Sunseed Desert Technology"'),
+    ("Damanhur", '"Damanhur" (ecoaldea OR ecovillage OR "spiritual community" OR "intentional community")'),
+    ("The Venus Project", '"The Venus Project"'),
+    ("Buckminster Fuller Institute", '"Buckminster Fuller Institute"'),
+    ("Doughnut Economics Action Lab", '"Doughnut Economics Action Lab"'),
+))
 
 
 def _abrir(url):
@@ -212,6 +221,33 @@ def nombres_de_lista(texto, excluidos=()):
     return salida
 
 
+def _misma_organizacion(a, b):
+    """PURA. Uno de los nombres empieza por el otro: «Sunseed» y «Sunseed Tecnologies», «Venus Project» y «The Venus Project»."""
+    def palabras(nombre):
+        p = re.findall(r"\w+", SC._plano(nombre))
+        return p[1:] if p[:1] == ["the"] else p
+    corto, largo = sorted((palabras(a), palabras(b)), key=len)
+    return bool(corto) and largo[:len(corto)] == corto
+
+
+def unir_listas(de_drive, excluidos=(), fijas=ORGANIZACIONES_PUBLICAS):
+    """PURA. La lista de Drive y después las organizaciones fijas que falten, sin repetidos ni excluidos.
+
+    Las variantes de nombre solo se buscan contra las fijas: entre dos nombres de Drive, «Red Uno» y «Red Uno Dos» son distintos.
+    """
+    fuera = {SC._plano(x).strip() for x in excluidos}
+    salida, vistas = [], set()
+    for x in [*de_drive, *fijas]:
+        persona = x["tipo"].startswith("persona")
+        fija = None if persona else next((o for o in fijas if _misma_organizacion(x["nombre"], o["nombre"])), None)
+        clave = SC._plano((fija or x)["nombre"])
+        if clave in vistas or SC._plano(x["nombre"]) in fuera or (fija and any(_misma_organizacion(e, fija["nombre"]) for e in fuera)):
+            continue
+        vistas.add(clave)
+        salida.append({**x, "consulta": fija["consulta"]} if fija else dict(x))
+    return salida
+
+
 def _drive_texto(doc):
     from peticiones_notebooklm import _exportar_texto_drive
     return _exportar_texto_drive(doc) or ""
@@ -252,19 +288,29 @@ def reunir(canal, ahora, base=None, abrir=None, drive=None, raiz=RAIZ, correr=No
         ctx["tema_de_busqueda"] = tema
         import alcance_lista as AL
         leer = drive or _drive_texto
-        lista = []
+        excluidos = SC.leer_json(os.path.join(SC.base_dir(base), "no-investigar.json"), [])
+        de_drive = []
 
         def cargar():
-            excluidos = SC.leer_json(os.path.join(SC.base_dir(base), "no-investigar.json"), [])
-            lista.extend(nombres_de_lista(leer(AL.RESONANCIA_DOC_ID), excluidos))
-            return [n["nombre"] for n in lista]
+            texto = leer(AL.RESONANCIA_DOC_ID)
+            if not str(texto or "").strip():  # el lector de Drive devuelve vacío cuando falla
+                raise OSError("la lista de Drive llegó vacía")
+            de_drive.extend(nombres_de_lista(texto, excluidos))
+            return [n["nombre"] for n in de_drive]
         traer("lista_de_drive", cargar)
         traer("lista_original", lambda: _texto(leer(AL.MAGGASUKHA_DOC_ID), 3000))
+        lista = unir_listas(de_drive, excluidos)
         n = len(lista)
         turno = [lista[(hoy.toordinal() * 5 + i) % n] for i in range(min(5, n))]
         ctx["revisados_hoy"] = [x["nombre"] for x in turno]
+
+        def novedades(x):
+            halladas = noticias(x.get("consulta") or '"%s"' % x["nombre"], abrir, dias=30, tope=3)
+            if not halladas and not x["tipo"].startswith("persona"):
+                ctx.setdefault("sin_novedades", []).append(x["nombre"])
+            return halladas
         for x in turno:
-            traer("novedades · " + x["nombre"], lambda x=x: noticias('"%s"' % x["nombre"], abrir, dias=30, tope=3))
+            traer("novedades · " + x["nombre"], lambda x=x: novedades(x))
         traer("proyectos_nuevos", lambda: repositorios(consulta, desde, abrir))
         traer("cuentas_publicas", lambda: redes(consulta, abrir))
         traer("noticias_del_tema", lambda: noticias(tema, abrir) + noticias(consulta, abrir, "en-US"))

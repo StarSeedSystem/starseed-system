@@ -7,6 +7,8 @@ import shutil
 from datetime import datetime, timedelta
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__)))
+import pytest
+import contexto_sintesis as cs
 import sintesis_fuentes as sf
 
 
@@ -182,6 +184,54 @@ def test_rotacion_no_repite_categorias_usadas():
     rot = sf.rotacion(mananas, categorias=["Diseño", "Código", "IA"])
     assert "Diseño" not in rot["categorias"]
     assert rot["categorias"] == ["Código"]
+
+
+def _usos(*dias):
+    """«Mañana» de la más nueva a la más vieja, solo con contactos."""
+    return [{"videos": [], "contactos": list(d), "categorias": []} for d in dias]
+
+
+AMBAS = pytest.mark.parametrize("rotar", [sf.rotacion, cs._rotacion], ids=["fuentes", "contexto"])
+
+
+def test_contactos_defecto_ampliada_y_compartida():
+    """La lista completa vive en un solo sitio y los dos módulos usan la misma."""
+    assert sf.CONTACTOS_DEFECTO == ("Cole Hastings", "Sunseed", "Damanhur", "The Venus Project",
+                                    "Buckminster Fuller Institute", "Doughnut Economics Action Lab")
+    assert cs.CONTACTOS_DEFECTO is sf.CONTACTOS_DEFECTO
+
+
+@AMBAS
+def test_contactos_todos_usados_completa_con_los_mas_antiguos(rotar):
+    """Con todos usados no queda vacía: vuelven los 2 de uso más antiguo (A reapareció ayer)."""
+    assert rotar(_usos(["A"], ["D"], ["C"], ["A", "B"]), contactos=["A", "B", "C", "D"])["contactos"] == ["B", "C"]
+
+
+@AMBAS
+def test_contactos_no_usados_van_primero(rotar):
+    """Con un solo no usado, va delante y se completa hasta 2; con dos, no entra ningún usado."""
+    assert rotar(_usos(["A"], ["B"]), contactos=["A", "B", "C"])["contactos"] == ["C", "B"]
+    assert rotar(_usos(["A"], ["B"]), contactos=["A", "B", "C", "D"])["contactos"] == ["C", "D"]
+
+
+@AMBAS
+def test_contactos_maximo_tres_sin_repetir(rotar):
+    """Nunca más de 3 ni nombres repetidos; con menos de 2 en la entrada, los que haya."""
+    assert rotar([])["contactos"] == list(sf.CONTACTOS_DEFECTO[:3])
+    assert rotar([], contactos=["A", "A", "B", "C", "D"])["contactos"] == ["A", "B", "C"]
+    assert rotar(_usos(["A", "A"]), contactos=["A", "A"])["contactos"] == ["A"]
+
+
+@AMBAS
+def test_contactos_recorre_la_lista_completa(rotar):
+    """Día tras día, con las 3 últimas «Mañana», salen todos los contactos y siempre 2 o 3."""
+    historial, vistos = [], set()
+    for _ in range(6):
+        hoy = rotar(historial[:3])["contactos"]
+        assert 2 <= len(hoy) <= 3
+        vistos.update(hoy)
+        historial = _usos(hoy) + historial
+    assert vistos == set(sf.CONTACTOS_DEFECTO)
 
 
 def test_salidas_imagenacion_ultimas_24h():

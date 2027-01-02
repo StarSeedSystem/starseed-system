@@ -224,13 +224,40 @@ def _pedir_cambios(caso: dict[str, Any], cb: dict[str, Any]) -> None:
 
 def _decir_por_defecto(texto: str) -> None:
     from canal_mensajes import respuesta, enviar
-    enviar(respuesta("", texto))
+    tarjeta = respuesta("", texto)
+    tarjeta.destino = "diseno"
+    enviar(tarjeta)
+
+
+def ficha_caso(caso: dict[str, Any]) -> str:
+    """PURA. Lo que enseña «Ver»: qué es, por dónde va, qué falta y lo último que pasó."""
+    lineas = ["**#%d · %s**" % (_numero(caso), caso.get("nombre") or "Sin nombre"), str(caso.get("que_es") or caso.get("tipo") or ""),
+              "**Fase:** " + fase_nombre(caso), "**Falta:** " + str(caso.get("falta") or caso.get("siguiente") or "nada de tu parte por ahora")]
+    ultimos = [h for h in caso.get("historial") or [] if h.get("que") and h["que"] != "Vio la tarjeta"][-4:]
+    if ultimos:
+        lineas += ["", "**Lo último:**"] + ["- %s%s" % (str(h.get("t") or h.get("fecha") or "")[:10] + " " if h.get("t") or h.get("fecha") else "", h["que"])
+                                            for h in ultimos]
+    return "\n".join(l for i, l in enumerate(lineas) if l or i > 3)
+
+
+def texto_ideas(ruta: Optional[str] = None, n: int = 8) -> str:
+    """PURA salvo la lectura. Las ideas guardadas, para el botón «Ver ideas»."""
+    ideas = [i for i in leer_banco(ruta) if i.get("nombre") or i.get("titulo") or i.get("idea") or i.get("texto")]
+    if not ideas:
+        return "Todavía no hay ideas guardadas. Escríbeme una y la apunto."
+    lineas = ["**Ideas guardadas** (%d, las últimas %d)" % (len(ideas), min(n, len(ideas)))]
+    for i in ideas[-n:][::-1]:
+        nombre = str(i.get("nombre") or i.get("titulo") or i.get("idea") or i.get("texto"))
+        que = str(i.get("que_es") or i.get("descripcion") or "")
+        lineas.append("- " + nombre[:160] + (": " + que[:200] if que and que != nombre else ""))
+    return "\n".join(lineas + ["", "Dime cuál quieres desarrollar y abro su caso."])
 
 
 def atender_callback(update: dict[str, Any], *, ruta: Optional[str] = None,
                      responder_fn: Optional[Callable[[Any, str], Any]] = None,
                      editar_fn: Optional[Callable[[Any, Any], Any]] = None,
-                     pedir_fn: Optional[Callable[[dict[str, Any], dict[str, Any]], Any]] = None) -> bool:
+                     pedir_fn: Optional[Callable[[dict[str, Any], dict[str, Any]], Any]] = None,
+                     decir: Optional[Callable[[str], Any]] = None) -> bool:
     """Atiende `callback_query` `caso:{n}:{accion}`: responde, anota historial y edita la tarjeta."""
     cb = update.get("callback_query") or {}
     m = _CALLBACK.match(str(cb.get("data") or ""))
@@ -248,7 +275,10 @@ def atender_callback(update: dict[str, Any], *, ruta: Optional[str] = None,
         (pedir_fn or _pedir_cambios)(caso, cb)
     aplicar(caso, accion)
     guardar(casos, ruta)
-    responder(cb.get("id"), "Anotado en el #%d." % numero)
+    responder(cb.get("id"), "Te lo enseño." if accion == "ver" else "Anotado en el #%d." % numero)
+    if accion == "ver":
+        (decir or _decir_por_defecto)(ficha_caso(caso))
+        return True
     msg_id = (cb.get("message") or {}).get("message_id")
     if msg_id:
         (editar_fn or _editar_tarjeta)(msg_id, tarjeta_caso(caso))

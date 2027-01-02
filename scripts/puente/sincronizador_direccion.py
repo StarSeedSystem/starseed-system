@@ -92,6 +92,8 @@ _ENV_TELEGRAM_POR_CANAL: Dict[str, Tuple[Tuple[str, str], ...]] = {
 
 _PREFIJOS_ECO_INTERNO = (
     "eres el director presidente de genesis",
+    "te está sirviendo ahora:",  # CAN0102A: el mismo encargo interno, con la marca del motor delante
+    "eres el director de starseed os (",  # la revisión periódica de dirección
     "permisos de la dirección",  # DIR1201D: turno que el presidente manda al chat de Antigravity del canal
     "nota: esta es una sesión nueva de hermes",
     "nota: esta es una sesion nueva de hermes",
@@ -620,31 +622,9 @@ _ICONOS_PLANTILLA = ("🎬", "🔄", "❓", "📝", "✅", "⚠", "☀", "💬",
 _CASO_AL_INICIO = re.compile(r"^\W{0,6}#\s*(\d{1,3})\b")
 
 
-def _voz_diseno(texto: str, quitar_jerga: bool = False) -> str:
-    """PURA. Nombre correcto y, si se pide, sin jerga interna. Conserva los saltos de línea."""
-    t = canal_estilo.filtrar_nombre(texto)
-    if quitar_jerga:
-        # Mismos límites de palabra que `_es_tecnico` (solo letras): lo que él ve, aquí se quita.
-        for palabra in sorted(canal_mensajes.PALABRAS_PROHIBIDAS, key=len, reverse=True):
-            borde = r"a-záéíóúñ" + (r"0-9" if any(c.isdigit() for c in palabra) else "")
-            t = re.sub(rf"(?<![{borde}]){re.escape(palabra)}(?![{borde}])", "", t, flags=re.IGNORECASE)
-        t = re.sub(r"[ \t]{2,}", " ", t)
-        t = re.sub(r"[ \t]+([,.;:!?])", r"\1", t)
-    return t.strip()
-
-
-def _html_con_tope(texto: str, tope: int) -> str:
-    """PURA. HTML escapado de `tope` caracteres como mucho; recorta el texto, nunca una etiqueta."""
-    corte = len(texto)
-    base = texto
-    while True:
-        salida = canal_mensajes._para_html(base).replace("**", "")
-        if len(salida) <= tope or corte <= 0:
-            return salida
-        corte = max(0, min(corte, len(base)) - (len(salida) - tope) - 1)
-        # Por palabras enteras: «colaboración» partida en «cola» pasaría por jerga técnica.
-        trozo = texto[:corte]
-        base = (trozo.rsplit(None, 1)[0] if len(trozo.split()) > 1 else trozo).rstrip() + "…"
+def _voz_diseno(texto: str) -> str:
+    """PURA. Nombre correcto y jerga traducida, sin perder una palabra ni un salto de línea."""
+    return canal_estilo.en_llano(texto)
 
 
 def _hilo_del_caso(texto: str) -> Optional[int]:
@@ -660,15 +640,18 @@ def _hilo_del_caso(texto: str) -> Optional[int]:
         return None
 
 
-def tarjeta_diseno(texto: str, prefijo: str = "", quitar_jerga: bool = False) -> canal_mensajes.Tarjeta:
-    """Tarjeta del canal de diseño: cabecera con el nombre del canal y cuerpo dentro del límite."""
-    cuerpo = _voz_diseno(texto, quitar_jerga)
+def tarjetas_diseno(texto: str, prefijo: str = "", es_respuesta: bool = False) -> List[canal_mensajes.Tarjeta]:
+    """El mensaje entero en una o varias tarjetas. La última lleva los botones de las opciones, si las hay."""
+    cuerpo = _voz_diseno(texto)
     nombre = html.escape(prefijo or nombre_de_canal("audiovisual"))
     cabecera = f"<b>{nombre}</b>\n" if cuerpo.startswith(_ICONOS_PLANTILLA) else f"💬 {nombre}\n"
-    return canal_mensajes.Tarjeta(
-        texto=cabecera + _html_con_tope(cuerpo, canal_mensajes.LIMITE_TEXTO - len(cabecera)),
-        reply_to_message_id=_hilo_del_caso(cuerpo),
-    )
+    hilo, trozos = _hilo_del_caso(cuerpo), canal_estilo.trozos(cuerpo)
+    tarjetas = [canal_mensajes.Tarjeta(texto=(cabecera if i == 0 else "") + t, reply_to_message_id=hilo,
+                                       destino="diseno" if es_respuesta else None) for i, t in enumerate(trozos)]
+    teclado = canal_estilo.teclado_opciones(cuerpo)
+    if tarjetas and teclado and len(canal_estilo.opciones(tarjetas[-1].texto)) == len(teclado["inline_keyboard"]):
+        tarjetas[-1].inline_keyboard = teclado["inline_keyboard"]
+    return tarjetas
 
 
 def _es_tarjeta_propia(texto: str) -> bool:
@@ -721,18 +704,43 @@ def _enviar_diseno(
         if not ok and enviar_fn is None and not director_chat.en_pruebas():
             canal_mensajes._registrar_tecnico(texto)
         return ok, detalle
-    if not _voz_diseno(texto, es_respuesta):
+    tarjetas = tarjetas_diseno(texto, prefijo, es_respuesta)
+    if not tarjetas:
         return False, "mensaje vacío"
-    tarjeta = tarjeta_diseno(texto, prefijo, quitar_jerga=es_respuesta)
     if enviar_fn is not None:
-        return enviar_fn(token or "test-token-audiovisual", chat_id or "test-chat-audiovisual", tarjeta.texto)
+        for tarjeta in tarjetas:
+            ok, detalle = enviar_fn(token or "test-token-audiovisual", chat_id or "test-chat-audiovisual", tarjeta.texto)
+            if not ok:
+                break
+        return ok, detalle
     if director_chat.en_pruebas():
         return False, "bloqueado en pruebas sin inyección"
     tok_cfg, cid_cfg = leer_telegram_canal("audiovisual", archivos=archivos)
     tok, cid = (token or tok_cfg).strip(), str(chat_id or cid_cfg).strip()
     if not tok or not cid:
         return False, "faltan credenciales Telegram para canal 'audiovisual'"
-    return _entregar_por_mensajero(tarjeta, tok, cid)
+    for tarjeta in tarjetas:
+        ok, detalle = _entregar_por_mensajero(tarjeta, tok, cid)
+        if not ok:
+            break
+    return ok, detalle
+
+
+def _telegram_api(token: str, metodo: str, datos: Dict[str, Any], timeout: int = 15) -> Dict[str, Any]:
+    """Una llamada a Telegram. El error nunca lleva la dirección, que contiene la ficha del bot."""
+    req = urllib.request.Request(
+        f"https://api.telegram.org/bot{token}/{metodo}", data=json.dumps(datos).encode("utf-8"),
+        headers={"Content-Type": "application/json", "User-Agent": "starseed-director/1.0"}, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8", "replace") or "{}")
+    except urllib.error.HTTPError as err:
+        try:
+            return json.loads(err.read().decode("utf-8", "replace"))
+        except ValueError:
+            return {"ok": False, "description": f"HTTP {err.code}"}
+    except Exception as err:  # noqa: BLE001
+        return {"ok": False, "description": type(err).__name__}
 
 
 def enviar_telegram_canal(
@@ -751,10 +759,8 @@ def enviar_telegram_canal(
     `es_respuesta` marca lo que contesta a una orden suya, que no se desvía a Genesis.
     «mando» es Genesis: texto técnico íntegro, sin filtro de jerga.
 
-    Aplica los filtros del canal de diseño (CAN1130E §8):
-    1. Corrección de nombre (Alex → Maggasukha)
-    2. Filtrado de jerga prohibida
-    3. Conversión markdown→HTML y límite de 600 caracteres
+    Todo pasa por `canal_estilo` (CAN0102A): nombre correcto, jerga traducida, Markdown como HTML de Telegram y el
+    texto entero, en varios mensajes si es largo. En Principal las opciones «A) … B) …» llevan botones.
     """
     limpio = director_chat.tachar(str(texto or "").strip())
     if not limpio:
@@ -763,12 +769,15 @@ def enviar_telegram_canal(
         return _enviar_diseno(limpio, prefijo, token, chat_id, enviar_fn, archivos, es_respuesta)
     if canal_clave == "mando":
         prefijo = html.escape(prefijo.strip("[]"))
-        limpio = html.escape(limpio, quote=False)
+        trozos = _cortar_trozos((f"[{prefijo}] " if prefijo else "") + html.escape(limpio, quote=False))
     else:
-        # Filtros de voz del canal de diseño (CAN1130E §8)
-        limpio = canal_estilo.para_telegram(limpio)
-        limpio = canal_estilo.largo_o_resumir(limpio)
-    encabezado = f"[{prefijo}] " if prefijo else ""
+        trozos = canal_estilo.trozos(limpio)
+        if prefijo and trozos:
+            trozos[0] = "<b>%s</b>\n%s" % (html.escape(canal_estilo.en_llano(prefijo.strip("[]")), quote=False), trozos[0])
+    # El bot de General lo lee Hermes, que no conoce estos botones: allí se responde con la letra.
+    teclado = canal_estilo.teclado_opciones(limpio) if canal_clave == "principal" else None
+    if teclado and trozos and len(canal_estilo.opciones(trozos[-1])) != len(teclado["inline_keyboard"]):
+        teclado = None
     if enviar_fn is None:
         if director_chat.en_pruebas():
             return False, "bloqueado en pruebas sin inyección"
@@ -778,32 +787,24 @@ def enviar_telegram_canal(
         if not tok or not cid:
             return False, f"faltan credenciales Telegram para canal '{canal_clave}'"
 
-        def _http_send(t: str, c: str, cuerpo_txt: str) -> Tuple[bool, str]:
-            payload = json.dumps({"chat_id": str(c), "text": cuerpo_txt, "parse_mode": "HTML"}).encode("utf-8")
-            req = urllib.request.Request(
-                f"https://api.telegram.org/bot{t}/sendMessage",
-                data=payload,
-                headers={"Content-Type": "application/json", "User-Agent": "starseed-director/1.0"},
-                method="POST",
-            )
-            try:
-                with urllib.request.urlopen(req, timeout=15) as resp:
-                    d = json.loads(resp.read().decode("utf-8", "replace") or "{}")
-                if d.get("ok"):
-                    return True, "ok"
-                return False, str(d.get("description") or "error telegram")[:160]
-            except urllib.error.HTTPError as err:
-                return False, f"HTTP {err.code}"
-            except Exception as err:  # noqa: BLE001
-                return False, type(err).__name__
+        def _http_send(t: str, c: str, cuerpo_txt: str, botones: Any = None) -> Tuple[bool, str]:
+            datos = {"chat_id": str(c), "text": cuerpo_txt, "parse_mode": "HTML", "disable_web_page_preview": True}
+            if botones:
+                datos["reply_markup"] = botones
+            r = _telegram_api(t, "sendMessage", datos)
+            if not r.get("ok") and "parse" in str(r.get("description") or "").lower():  # mejor sin negritas que perdido
+                datos.pop("parse_mode")
+                r = _telegram_api(t, "sendMessage", {**datos, "text": canal_estilo.texto_plano(cuerpo_txt)})
+            return bool(r.get("ok")), "ok" if r.get("ok") else str(r.get("description") or "error telegram")[:160]
 
         enviar_fn = _http_send
     else:
         tok = token or f"test-token-{canal_clave}"
         cid = chat_id or f"test-chat-{canal_clave}"
 
-    for i, trozo in enumerate(_cortar_trozos(encabezado + limpio)):
-        ok, detalle = enviar_fn(tok, cid, trozo)
+    for i, trozo in enumerate(trozos):
+        con_botones = teclado and i == len(trozos) - 1
+        ok, detalle = enviar_fn(tok, cid, trozo, teclado) if con_botones else enviar_fn(tok, cid, trozo)
         if not ok:
             return False, f"trozo {i + 1}: {detalle}"
     return True, "ok"
@@ -839,6 +840,7 @@ def recoger_maggacortex_telegram(
     responder_fn: Optional[Callable[[str], Any]] = None,
     aviso_sintesis_fn: Optional[Callable[[str, Dict[str, Any]], Any]] = None,
     atender_repos_fn: Optional[Callable[[Dict[str, Any]], Any]] = None,
+    api_fn: Optional[Callable[[str, Dict[str, Any]], Any]] = None,
 ) -> int:
     """Recoge mensajes entrantes del bot del canal `principal` (`@starseed_neurocortex_bot`).
 
@@ -884,6 +886,7 @@ def recoger_maggacortex_telegram(
             return []
 
         get_updates_fn = _http_updates
+        api_fn = api_fn or (lambda metodo, datos: _telegram_api(tok, metodo, datos, timeout=8))
 
     inicial = "maggacortex_tg_offset" not in estado
     offset_actual = int(estado.get("maggacortex_tg_offset") or 0)
@@ -931,6 +934,14 @@ def recoger_maggacortex_telegram(
             if cid_aut and str((origen_sin.get("chat") or {}).get("id") or "") == cid_aut:
                 (aviso_sintesis_fn or sintesis_canales_enlace.dejar_aviso)("principal", upd)
             continue
+        pulsado = upd.get("callback_query")
+        if pulsado:  # CAN0102A: una opción equivale a escribirla; ningún otro botón se queda sin respuesta
+            if cid_aut and str((((pulsado.get("message") or {}).get("chat")) or {}).get("id") or "") != cid_aut:
+                continue
+            if canal_estilo.es_opcion(upd):
+                upd = canal_estilo.opcion_como_mensaje(upd, api_fn) or {}
+            elif api_fn:
+                api_fn("answerCallbackQuery", {"callback_query_id": pulsado.get("id"), "text": canal_estilo.BOTON_VIEJO, "show_alert": True})
         msg = upd.get("message") or upd.get("edited_message")
         if not isinstance(msg, dict):
             continue
@@ -1125,15 +1136,20 @@ def sincronizar_desde_hermes(
     }
     pub = publicar_fn or director_chat.publicar
     importados = 0
+    tras_eco = set(estado.get("hermes_tras_eco") or [])
     for f in filas:
         estado["hermes_sync_ultimo_id"] = max(int(estado.get("hermes_sync_ultimo_id") or 0), int(f["id"]))
         contenido = str(f["content"] or "").strip()
         pmid = f["platform_message_id"] if "platform_message_id" in f.keys() else ""
+        # CAN0102A: la respuesta a un encargo interno tampoco es una respuesta del canal (salía «- lanzar ola… · `orden`»).
+        es_user = f["role"] == "user"
+        if es_user and contenido:
+            (tras_eco.add if es_eco_interno(contenido) else tras_eco.discard)(str(f["session_id"]))
+            estado["hermes_tras_eco"] = sorted(tras_eco)[-60:]
         if _es_fila_espejada_hermes(pmid, contenido):
             continue
-        if not contenido or es_eco_interno(contenido):
+        if not contenido or es_eco_interno(contenido) or (not es_user and str(f["session_id"]) in tras_eco):
             continue
-        es_user = f["role"] == "user"
         rol = "alex" if es_user else "director"
         if (rol, _norm_dedupe(contenido)) in huellas_recientes:
             continue
@@ -1245,15 +1261,20 @@ def sincronizar_canal_secundario_hermes(
         for r in recientes
     }
     importados = 0
+    tras_eco = set(estado.get("hermes_tras_eco") or [])
     for f in filas:
         estado[cursor_key] = max(int(estado.get(cursor_key) or 0), int(f["id"]))
         contenido = traducir_aviso_hermes(director_chat.tachar(str(f["content"] or "").strip()))
         pmid = f["platform_message_id"] if "platform_message_id" in f.keys() else ""
+        # CAN0102A: la respuesta a un encargo interno tampoco es una respuesta del canal (salía «- lanzar ola… · `orden`»).
+        es_user = f["role"] == "user"
+        if es_user and contenido:
+            (tras_eco.add if es_eco_interno(contenido) else tras_eco.discard)(str(f["session_id"]))
+            estado["hermes_tras_eco"] = sorted(tras_eco)[-60:]
         if _es_fila_espejada_hermes(pmid, contenido):
             continue
-        if not contenido or es_eco_interno(contenido):
+        if not contenido or es_eco_interno(contenido) or (not es_user and str(f["session_id"]) in tras_eco):
             continue
-        es_user = f["role"] == "user"
         rol = "alex" if es_user else "director"
         if (rol, _norm_dedupe(contenido)) in huellas:
             continue

@@ -67,6 +67,7 @@ import peticiones_llm as PLLM
 import higgsfield_aprobado as hfa
 import salud_directores as SD
 import canal_direccion as CD  # CAN1201G: los pedidos de trabajo van a la dirección de MetaGenesis
+import canal_estilo
 import canal_casos as CC  # CAN1130B: casos con número, botones, hilos y banco de ideas
 import peticiones_sintesis_respaldo as PSR
 
@@ -523,44 +524,17 @@ def tg(metodo: str, datos: dict[str, Any] | None = None, timeout: int = 70) -> d
     return _respuesta_http(lambda: urllib.request.urlopen(url, cuerpo, timeout=timeout))
 
 
-# Palabras prohibidas en el chat de diseño (CAN1130E §6):
-# ola, frente, encargo, cola, A1, Mac, puerta, commit, SHA, orquestador, enjambre,
-# NotebookLM (si no importa), «Canal 3» y los identificadores internos.
-PROHIBIDAS = [
-    "ola", "frente", "encargo", "cola", "A1", "Mac", "puerta", "commit",
-    "orquestador", "enjambre", "NotebookLM", "Canal 3",
-]
-
 def _filtro_nombre(texto: str) -> str:
     """PET1130: sustituye «Alex» por «Maggasukha» y deja constancia del caso."""
     t = str(texto or "")
     if re.search(r"\bAlex\b", t):
-        veces = len(re.findall(r"\bAlex\b", t))
-        log("PET1130: nombre «Alex» sustituido por «Maggasukha» (%d vez/veces)" % veces)
-        t = re.sub(r"\bAlex\b", "Maggasukha", t)
-    return t
-
-
-def _quita_prohibidas(texto: str) -> str:
-    """Quita la jerga prohibida del texto (CAN1130E §6.6) y normaliza espacios."""
-    t = str(texto or "")
-    for p in PROHIBIDAS:
-        t = re.sub(r"\b" + re.escape(p) + r"\b", "", t, flags=re.IGNORECASE)
-    # Normaliza espacios múltiples y al principio/final
-    t = " ".join(t.split())
-    return t
+        log("PET1130: nombre «Alex» sustituido por «Maggasukha» (%d vez/veces)" % len(re.findall(r"\bAlex\b", t)))
+    return canal_estilo.filtrar_nombre(t)
 
 
 def _para_telegram(texto: str) -> str:
-    """DIS1126A / CAN1130E: nombre correcto (Maggasukha, nunca «Alex») y sin markdown crudo (### , **, * ).
-    También quita la jerga prohibida y corta a la plantilla (≤600 chars, ≤1024 en pie de imagen)."""
-    t = _filtro_nombre(texto)
-    t = re.sub(r"(?m)^\s{0,3}#{1,6}\s*", "", t)
-    t = re.sub(r"#", "", t)  # quita cualquier # restante
-    t = re.sub(r"\*\*(.+?)\*\*", r"\1", t)
-    t = re.sub(r"(?m)^(\s*)[*-]\s+", r"\1• ", t)
-    t = _quita_prohibidas(t)
-    return t
+    """CAN0102A: nombre correcto, palabras corrientes y Markdown como formato de Telegram. No quita nada del mensaje."""
+    return canal_estilo.para_telegram(_filtro_nombre(texto))
 
 
 def _reflejar_en_mac(direccion: str, texto: str) -> None:
@@ -596,24 +570,24 @@ def _es_tecnico_antes(texto: str) -> bool:
     return _es_tecnico(quitado)
 
 
-def decir(texto: str, modelo: str = "", destino: str = "auto") -> None:
-    """Envía un mensaje simple usando el nuevo mensajero del canal (plantilla respuesta).
-    Divide mensajes largos en múltiples envíos (límite 600 chars por mensaje).
+#: Mientras se atiende algo que ha escrito o pulsado Maggasukha, todo lo que se diga es su respuesta y va a este chat.
+_ATENDIENDO = threading.local()
 
-    `destino="tecnico"` fuerza el Mando; `destino="diseno"` fuerza este chat
-    (respuestas a comandos de Maggasukha); `auto` clasifica con el texto
-    ORIGINAL, antes de quitar la jerga (si no, lo técnico se lava y entra).
+
+def decir(texto: str, modelo: str = "", destino: str = "auto") -> None:
+    """Envía un mensaje entero (en varias partes si es largo), con formato y con botones si ofrece opciones.
+
+    `destino="tecnico"` fuerza General; `destino="diseno"`, este chat. En `auto`, lo que contesta a Maggasukha se queda
+    aquí aunque hable de sistemas, y un aviso suelto se clasifica con el texto original. `modelo` solo queda en la cola.
     """
-    tecnico = destino == "tecnico" or (destino == "auto" and _es_tecnico_antes(texto))
-    texto = _para_telegram(texto)
-    if modelo and "— Audiovisual y diseño" not in texto and not tecnico:
-        texto = "%s\n\n— Audiovisual y diseño · %s" % (texto, modelo)
-    LIMITE = 600
-    for i in range(0, max(len(texto), 1), LIMITE):
-        chunk = texto[i:i + LIMITE]
-        tarjeta = respuesta("", chunk)
-        if tecnico:
-            tarjeta.destino = "tecnico"
+    contesta = destino == "diseno" or (destino == "auto" and (bool(modelo) or getattr(_ATENDIENDO, "si", False)))
+    tecnico = destino == "tecnico" or (not contesta and _es_tecnico_antes(texto))
+    partes = canal_estilo.trozos(_filtro_nombre(texto))
+    teclado = None if tecnico else canal_estilo.teclado_opciones(texto)
+    for i, parte in enumerate(partes):
+        tarjeta = Tarjeta(texto=("💬 " if i == 0 else "") + parte, destino="tecnico" if tecnico else "diseno" if contesta else None)
+        if teclado and i == len(partes) - 1 and len(canal_estilo.opciones(parte)) == len(teclado["inline_keyboard"]):
+            tarjeta.inline_keyboard = teclado["inline_keyboard"]
         enviar(tarjeta)
 
 
@@ -1273,7 +1247,8 @@ def responder(p: dict[str, Any]) -> None:
         "3. Diseño profesional: Stitch MCP, DESIGN.md, awesome-design-md (84 productos), react:components y shadcn-ui.\n"
         "4. Promoción y contactos (ALC1113): investigación de canales YouTube y borradores de contacto con `/alcance`, "
         "`/ver <id>`, `/approve <id>`, `/reject <id>` (nada sale al exterior sin aprobación explícita de Maggasukha y huella SHA-256).\n"
-        "Responde en español, con memoria de los mensajes anteriores de la conversación, claro, directo y en menos de 1.500 caracteres."
+        "Responde en español, con memoria de los mensajes anteriores de la conversación.\n"
+        + "\n".join("- " + r for r in canal_estilo.COMO_RESPONDER)
     )
     sistema = sistema + "\n" + _preferencias_para_sistema()
     # CAN1201G: las respuestas hablan con la identidad y el sistema de diseño de StarSeed (lo deja el director audiovisual).
@@ -1777,25 +1752,29 @@ _NO = {"no", "nop", "cancela", "cancelar", "olvídalo", "olvidalo", "déjalo", "
 def _recordar_pregunta_abierta(respuesta: str, texto_usuario: str) -> None:
     """Guarda la propuesta abierta del bot (con su acción concreta) si la respuesta acaba en pregunta."""
     cuerpo = str(respuesta or "").strip()
-    if not cuerpo.endswith("?"):
+    con_letra = dict(canal_estilo.opciones(cuerpo))
+    if not cuerpo.endswith("?") and not con_letra:
         escribir_json(CONVERSACION, {})
         return
     opciones = re.findall(r"(?m)^\s*(\d{1,2})[.)]\s+(.+)$", cuerpo)
     escribir_json(CONVERSACION, {
         "t": time.time(), "pregunta": cuerpo.splitlines()[-1][:400], "contexto": cuerpo[-1500:],
-        "origen": str(texto_usuario or "")[:400], "opciones": {n: o[:300] for n, o in opciones},
+        "origen": str(texto_usuario or "")[:400], "opciones": {**{n: o[:300] for n, o in opciones}, **{n: o[:300] for n, o in con_letra.items()}},
         "accion": "responder"})
 
 
 def _respuesta_corta(texto: str) -> str:
-    """'si' · 'no' · 'opcion:<n>' · '' si no es una respuesta corta."""
+    """'si' · 'no' · 'opcion:<n>' · '' si no es una respuesta corta. «Elijo la opción A: …» es lo que deja un botón."""
+    pulsada = re.match(r"\s*elijo la opci[oó]n ([A-F]|\d):", texto, re.I)
+    if pulsada:
+        return "opcion:" + pulsada.group(1).upper()
     t = re.sub(r"[¡!.,;¿?\s]+", " ", texto.lower()).strip()
     if t in _SI:
         return "si"
     if t in _NO:
         return "no"
-    m = re.fullmatch(r"(?:opci[oó]n |la )?(\d{1,2})", t)
-    return "opcion:" + m.group(1) if m else ""
+    m = re.fullmatch(r"(?:(?:elijo |quiero )?(?:la )?(?:opci[oó]n )?)(\d{1,2}|[b-f])|(?:elijo |quiero )?(?:la )?opci[oó]n (a)|(?:la )?(a)", t)
+    return "opcion:" + next(g for g in m.groups() if g).upper() if m else ""
 
 
 def _atender_respuesta_corta(texto: str, update_id: int) -> bool:
@@ -1804,6 +1783,8 @@ def _atender_respuesta_corta(texto: str, update_id: int) -> bool:
     if not clase:
         return False
     abierta = leer_json(CONVERSACION, {})
+    if ":" in texto and clase.startswith("opcion:") and clase[7:] not in ((abierta or {}).get("opciones") or {}):
+        return False  # botón de otro mensaje: lleva escrito qué se elige, se atiende como cualquier petición
     if not isinstance(abierta, dict) or time.time() - float(abierta.get("t") or 0) > VIDA_PREGUNTA_S:
         decir("Maggasukha, ¿sí a qué? Dime el número del caso. (No tenía una pregunta abierta para «%s».)" % texto[:60])
         return True
@@ -1891,10 +1872,9 @@ def _enviar_caso(i: int, casos: list[dict[str, Any]]) -> None:
     sistema = sistema + "\n" + _preferencias_para_sistema()
     pedido = "Caso %s · proyecto %s · pieza %s · modelo %s · %s" % (
         c.get("id"), c.get("proyecto"), c.get("pieza"), c.get("modelo"), c.get("motivo", ""))
-    cuerpo, modelo = llm([{"role": "system", "content": sistema}, {"role": "user", "content": pedido}], 900)
-    # La firma va en el propio texto: `decir` no la repite si ya está.
-    decir("Caso %d de %d\n%s\n\n¿Cómo lo ves, Maggasukha? Respóndeme y paso al siguiente.\n\n"
-          "— Audiovisual y diseño · %s" % (i + 1, len(casos), cuerpo or pedido, modelo or "—"))
+    cuerpo, _ = llm([{"role": "system", "content": sistema}, {"role": "user", "content": pedido}], 900)
+    decir("Caso %d de %d\n%s\n\n¿Cómo lo ves, Maggasukha? Respóndeme y paso al siguiente."
+          % (i + 1, len(casos), cuerpo or pedido))
     try:
         _acciones().registrar_estado("higgsfield-%s" % c.get("id"), "lista_para_aprobar", por="director de diseño",
                                      canal="telegram", titulo=_titulo_caso(c), difundir=decir)
@@ -2120,7 +2100,7 @@ def _enviar_tarjeta_entendido(texto: str, update_id: int) -> None:
     cola para que el worker la edite a ✅ con el resultado (nunca mensajes sueltos)."""
     import canal_enrutador as CE
     m_caso = re.search(r"#(\d+)", texto)
-    tarjeta = peticion_recibida(texto, "lo atiendo y te aviso aquí con el resultado",
+    tarjeta = peticion_recibida(texto if len(texto) <= 300 else texto[:299].rsplit(" ", 1)[0] + "…", "lo atiendo y te aviso aquí con el resultado",
                                 int(m_caso.group(1)) if m_caso else CE.numero_caso(texto))
     try:
         msg_id = _extraer_msg_id(enviar(tarjeta))
@@ -2140,7 +2120,45 @@ def _atender_sintesis(upd: dict[str, Any]) -> bool:
     return SC.atender("audiovisual", upd, tg, datetime.datetime.now(datetime.timezone.utc))
 
 
+def _boton_diseno(upd: dict[str, Any]) -> Optional[dict[str, Any]]:
+    """Los botones que no son de la síntesis ni de un caso. Devuelve un mensaje si el botón equivale a escribir algo."""
+    cb = upd["callback_query"]
+    dato = str(cb.get("data") or "")
+    if canal_estilo.es_opcion(upd):
+        return canal_estilo.opcion_como_mensaje(upd, tg)
+    pedidos = {"sintesis:ver": "Enséñame aquí la última síntesis completa",
+               "multiformato:ver": "Mándame el audio, el vídeo y la infografía de la última síntesis"}
+    if dato in pedidos:
+        _caso_responder(cb.get("id"), "Te lo preparo.")
+        return {"update_id": upd.get("update_id"), "message": {
+            "message_id": (cb.get("message") or {}).get("message_id"), "chat": (cb.get("message") or {}).get("chat"),
+            "from": cb.get("from") or {}, "date": int(time.time()), "text": pedidos[dato]}}
+    if dato == "ideas:ver":
+        _caso_responder(cb.get("id"), "Te las enseño.")
+        decir(CC.texto_ideas())
+        return None
+    m = re.fullmatch(r"(reintentar|pausar):(\d+)", dato)
+    if m and any(p.get("id") == int(m.group(2)) for p in leer_json(COLA, [])):
+        otra_vez = m.group(1) == "reintentar"
+        actualizar(int(m.group(2)), estado="reintentar" if otra_vez else "pausada")
+        _caso_responder(cb.get("id"), "Lo intento otra vez ahora." if otra_vez else "Lo dejo. Escríbemelo si quieres retomarlo.")
+        if otra_vez:
+            hay_trabajo.set()
+        return None
+    tg("answerCallbackQuery", {"callback_query_id": cb.get("id"), "text": canal_estilo.BOTON_VIEJO, "show_alert": "true"})
+    return None
+
+
 def recibir(upd: dict[str, Any]) -> None:
+    """Atiende lo que llega. Todo lo que se diga mientras tanto es una respuesta y se queda en este chat."""
+    _ATENDIENDO.si = True
+    try:
+        _recibir(upd)
+    finally:
+        _ATENDIENDO.si = False
+
+
+def _recibir(upd: dict[str, Any]) -> None:
     cb = upd.get("callback_query")
     if cb:
         chat_cb = str(((cb.get("message") or {}).get("chat") or {}).get("id") or "")
@@ -2149,9 +2167,12 @@ def recibir(upd: dict[str, Any]) -> None:
             return
         if chat_cb and _atender_sintesis(upd):
             return
-        CC.atender_callback(upd, responder_fn=_caso_responder, pedir_fn=_caso_pedir_cambios,
-                            editar_fn=lambda mid, tarjeta: editar(mid, tarjeta))
-        return
+        if CC.atender_callback(upd, responder_fn=_caso_responder, pedir_fn=_caso_pedir_cambios,
+                               editar_fn=lambda mid, tarjeta: editar(mid, tarjeta), decir=decir):
+            return
+        upd = _boton_diseno(upd) or {}
+        if not upd:
+            return
     m = upd.get("message") or {}
     if str((m.get("chat") or {}).get("id")) != CHAT:
         log("ignoro un mensaje de otro chat")
@@ -2332,7 +2353,7 @@ def recibir(upd: dict[str, Any]) -> None:
         # contradicciones (CAN1130C §4/§10.6: nunca «lo reintento» y «lo retiro» a la vez).
         log("recibir procesado falló:", traceback.format_exc()[-800:])
         actualizar(update_id, estado="reintentar")
-        enviar(no_pude("procesar tu mensaje", str(e)[:200], "reintento en 5 min"))
+        enviar(no_pude("No pude terminar de atender tu mensaje", "Me falló un paso por dentro", "lo intento otra vez en 5 minutos", update_id))
 
 
 def escuchar() -> None:

@@ -161,7 +161,11 @@ class TestPieResumenDia(unittest.TestCase):
         self.assertNotIn("<script>", pie)
         self.assertIn("&lt;script&gt;", pie)
         self.assertIn("&quot;comillas&quot;", pie)
-        self.assertIn("&lt;b&gt;negrita&lt;/b&gt;", pie)
+        # La negrita es formato permitido (canal_estilo.a_html); lo demás sale escapado y nada queda abierto.
+        self.assertIn("<b>Ideas nuevas:</b> <b>negrita</b>", pie)
+        roto = S._pie_resumen_dia("9 dic", "x", "y", ["<b>sin cerrar", "<a href=\"javascript:alert(1)\">z</a>"])
+        self.assertEqual(roto.count("<b>"), roto.count("</b>"))
+        self.assertNotIn("<a ", roto)
 
 
 class TestBotonFicha(unittest.TestCase):
