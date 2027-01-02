@@ -20,6 +20,7 @@
  *
  * Herramientas (URLs reales verificadas):
  *   · Crawl4AI       — https://github.com/unclecode/crawl4ai   (Python, LOCAL, OSS)
+ *   · Obscura        — https://github.com/h4ckf0r0day/obscura (navegador headless en Rust, LOCAL, Apache-2.0)
  *   · DeepCrawl      — https://github.com/lumpinif/deepcrawl   (edge OSS: markdown + árbol de enlaces)
  *   · WebHarvest     — scraper OSS self-host (formatos agent-friendly, sortea anti-bot)
  *   · Universal Scraper — Python ligero (Cloudscraper + Selenium), export JSON/CSV (LOCAL, OSS)
@@ -69,6 +70,15 @@ export const WEB_ACCESS_PROVIDERS: WebAccessProvider[] = [
     repo: "https://github.com/unclecode/crawl4ai",
     free: true,
     strengths: ["markdown", "llm", "scraping", "articulo", "general", "local"],
+  },
+  {
+    // El único que este archivo sabe usar de verdad: ver `leerConObscura`.
+    id: "obscura",
+    label: "Obscura (navegador ligero local)",
+    kind: "local",
+    repo: "https://github.com/h4ckf0r0day/obscura",
+    free: true,
+    strengths: ["javascript", "spa", "navegador", "ligero"],
   },
   {
     id: "deepcrawl",
@@ -311,4 +321,111 @@ export async function resolveWebFetchProvider(
   }
   const classic = selectWebAccessProvider(taskHint);
   return classic ? { ...classic, origin: "default", healthy: true } : null;
+}
+
+/* ───────────────────────── Obscura: lectura real de una página ───────────────────────── */
+// Habla con `obscura mcp --http` (JSON-RPC). Ese servidor solo acepta páginas
+// cuyo origen se haya permitido al arrancarlo, y fuera del propio aparato exige
+// una clave. Aquí nunca se instala ni se arranca nada: solo se le pregunta.
+
+const OBSCURA_PUERTO = 3939;
+/** Servidor de Obscura en este mismo aparato, tal como lo deja `guiaObscura`. */
+export const OBSCURA_LOCAL = `http://127.0.0.1:${OBSCURA_PUERTO}/mcp`;
+const OBSCURA_MAX_LETRAS = 20_000;
+const OBSCURA_ESPERA_MS = 45_000;
+
+export type LecturaObscura =
+  | { ok: true; texto: string; servidor: string }
+  | { ok: false; motivo: "sin-servidor" | "clave" | "pagina"; error: string };
+
+/** Dirección completa del servidor, o null si no es una dirección web válida. */
+export function direccionObscura(valor: string): string | null {
+  try {
+    const u = new URL(valor.trim());
+    if (u.protocol !== "http:" && u.protocol !== "https:") return null;
+    if (u.pathname === "/") u.pathname = "/mcp";
+    return u.toString();
+  } catch {
+    return null;
+  }
+}
+
+interface RespuestaMcp {
+  id?: number;
+  result?: { isError?: boolean; content?: { type?: string; text?: string }[] };
+  error?: { message?: string };
+}
+
+/**
+ * Abre la página (ejecutando su JavaScript) y devuelve su texto en Markdown.
+ * Prueba el servidor que la persona guardó y después el de este aparato. Abrir
+ * y leer viajan en UNA petición: la pestaña del servidor es compartida y otra
+ * lectura no debe colarse en medio. Nunca lanza.
+ */
+export async function leerConObscura(url: string): Promise<LecturaObscura> {
+  if (!/^https?:\/\//i.test(url)) {
+    return { ok: false, motivo: "pagina", error: "Obscura solo abre direcciones que empiezan por http o https." };
+  }
+  const propio = readWebAccessConfig().obscura;
+  const guardado = propio?.endpoint ? direccionObscura(propio.endpoint) : null;
+  const llamada = (id: number, name: string, args: object) => ({
+    jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args },
+  });
+  const cuerpo = JSON.stringify([
+    llamada(1, "browser_navigate", { url }),
+    llamada(2, "browser_markdown", { max_chars: OBSCURA_MAX_LETRAS }),
+  ]);
+  let fallo: LecturaObscura = {
+    ok: false, motivo: "sin-servidor", error: "Obscura no está en marcha en este aparato ni en otro que hayas indicado.",
+  };
+  for (const servidor of new Set([guardado, OBSCURA_LOCAL])) {
+    if (!servidor) continue;
+    // La clave solo viaja al servidor para el que se guardó.
+    const clave = servidor === guardado ? propio?.key : undefined;
+    const corte = new AbortController();
+    const reloj = setTimeout(() => corte.abort(), OBSCURA_ESPERA_MS);
+    try {
+      const res = await fetch(servidor, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(clave ? { Authorization: `Bearer ${clave}` } : {}) },
+        body: cuerpo,
+        signal: corte.signal,
+      });
+      if (res.status === 401) {
+        fallo = { ok: false, motivo: "clave", error: "El servidor de Obscura pide una clave o la guardada no es la suya." };
+        continue;
+      }
+      const datos = (await res.json()) as unknown;
+      if (!res.ok || !Array.isArray(datos)) continue;
+      const [abrir, leer] = [1, 2].map((id) => (datos as RespuestaMcp[]).find((r) => r?.id === id));
+      const textoDe = (r?: RespuestaMcp) => r?.result?.content?.find((c) => c.type === "text")?.text?.trim() ?? "";
+      const mal = [abrir, leer].find((r) => !r?.result || r.result.isError);
+      if (mal || !abrir || !leer) {
+        return { ok: false, motivo: "pagina", error: mal?.error?.message || textoDe(mal) || "Obscura no pudo abrir esta página." };
+      }
+      const texto = textoDe(leer);
+      return texto
+        ? { ok: true, texto, servidor }
+        : { ok: false, motivo: "pagina", error: "Obscura abrió la página, pero no tiene texto que leer." };
+    } catch {
+      if (corte.signal.aborted) {
+        return { ok: false, motivo: "pagina", error: "La página tardó demasiado en abrirse con Obscura." };
+      }
+      /* no contesta: se prueba el siguiente servidor */
+    } finally {
+      clearTimeout(reloj);
+    }
+  }
+  return fallo;
+}
+
+/** Orden para descargar y arrancar Obscura, o null si el aparato no puede con él. */
+export function guiaObscura(os: string, origen: string): string | null {
+  const base = "https://github.com/h4ckf0r0day/obscura/releases/latest/download";
+  const servir = `mcp --http --port ${OBSCURA_PUERTO}`;
+  if (os === "windows") {
+    return `mkdir -Force "$HOME\\obscura" | Out-Null; cd "$HOME\\obscura"; curl.exe -LO ${base}/obscura-x86_64-windows.zip; tar -xf obscura-x86_64-windows.zip; $env:OBSCURA_MCP_ALLOWED_ORIGINS="${origen}"; .\\obscura.exe ${servir}`;
+  }
+  if (os !== "macos" && os !== "linux") return null;
+  return `mkdir -p ~/obscura && cd ~/obscura && curl -fL ${base}/obscura-$(uname -m | sed s/arm64/aarch64/)-${os}.tar.gz | tar xz && OBSCURA_MCP_ALLOWED_ORIGINS="${origen}" ./obscura ${servir}`;
 }
