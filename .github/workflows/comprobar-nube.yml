@@ -102,7 +102,9 @@ jobs:
 
       - name: pruebas TS
         if: steps.cambia.outputs.codigo != ''
-        timeout-minutes: 20
+        # (2027-01-02) Un cambio en un catálogo común arrastra casi toda la suite: 1061 archivos en verde en 1206 s,
+        # y el tope de 20 min lo daba por rojo. 30 min = lo que espera el orquestador (`_esperar_pruebas_github`).
+        timeout-minutes: 30
         env:
           CODIGO: ${{ steps.cambia.outputs.codigo }}
         run: npx vitest related --run --maxWorkers=2 --minWorkers=1 --passWithNoTests $CODIGO

@@ -123,7 +123,14 @@ class ComprobarNube(unittest.TestCase):
     def setUp(self):
         import yaml
         with open(self.RUTA, encoding="utf-8") as f:
-            self.pasos = {p.get("name"): p for p in yaml.safe_load(f)["jobs"]["puertas"]["steps"] if p.get("name")}
+            self.job = yaml.safe_load(f)["jobs"]["puertas"]
+        self.pasos = {p.get("name"): p for p in self.job["steps"] if p.get("name")}
+
+    def test_la_suite_casi_entera_cabe_en_su_tope(self):
+        """(2027-01-02) 1061 archivos en verde tardaron 1206 s y el tope de 20 min los dio por rojos."""
+        import comprobar_en_github as G
+        self.assertGreaterEqual(self.pasos["pruebas TS"]["timeout-minutes"] * 60, 1206 * 1.25)
+        self.assertLess(self.job["timeout-minutes"] * 60, G.CADUCA_S)
 
     def test_pasos_nuevos(self):
         self.assertIn("lectoras_de_texto", self.pasos["Qué cambia"]["run"])
