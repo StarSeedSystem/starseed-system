@@ -298,6 +298,9 @@ Dos pruebas a la vez van en fila (`concurrency: native-canal-pruebas`).
     hay una oficial más nueva, ofrece esa. Protege también a las apps ya instaladas y a los manifiestos ya publicados;
   - la app (Rust) trata «no hay paquete para este sistema» y «el paquete es de otra versión» como «nada nuevo en ese
     canal», no como un fallo: ni baja el paquete viejo cada 6 h ni enseña el error en inglés.
+  - (ACT0101A · 01-01) Las apps anteriores a ese cambio de Rust siguen buscando solas al abrirse y cada 6 h, sin pasar por
+    la web: la Mac en la .92 seguía enseñando el error. Mientras no reciban su versión, la web no abre aviso por «sin
+    paquete para este sistema» si la persona no lo pidió, y traduce el resto de motivos (`actualizacion-nativa-logica.ts`).
 - Canal oficial: sin esas ventanas (cada etiqueta `v*` tiene su propio Release en borrador con su `latest.json`
   y sus archivos; nada se publica hasta que Alex lo publica). Sí comparte el job: los topes y el apt acotado le valen.
 
@@ -310,6 +313,14 @@ gh workflow run native-build.yml -R StarSeedSystem/starseed-system --ref main \
 
 (`etiqueta` no hace falta: el canal de pruebas siempre usa `canal-pruebas`. `systems` no cambia nada en
 este flujo: la matriz del canal de pruebas ya es solo `os`.)
+
+- **(ACT0101B · 01-01) El servidor local de Android va siempre en pruebas.** La .94 se lanzó a mano sin
+  `servidor_local_android=true` y su APK salió con 74 MB en vez de 175, sin servidor local: los aparatos que ya lo usan
+  pasarían a la web publicada (otro origen: sin internet no abre y la sesión se pide otra vez). Ahora `canal=pruebas` lo
+  enciende solo, y una APK sin `assets/servidor-local/` no se publica: los aparatos siguen en la prueba anterior.
+- **Solo Android:** `-f plataformas=android`. `latest-prueba.json` no cambia, el número siguiente sale del mayor de los dos
+  manifiestos y la limpieza conserva lo de la versión de escritorio (la .95 borró el `.dmg` de la .94, que solo sirve para
+  instalar de cero en una Mac; el paquete con el que se actualiza sola sigue ahí).
 
 ### 9.5 Dentro de la app
 

@@ -32,7 +32,7 @@ use std::collections::{HashMap, HashSet};
 use std::fs::{self, File, OpenOptions};
 use std::io::{BufReader, Write};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::AppHandle;
@@ -260,6 +260,9 @@ fn cargar_relevo_desde() {}
 
 /// (AND1114L) «Buscar ahora» (el botón de Ajustes): el vigía mira la web publicada y el canal en su próximo paso (≤ 1 s).
 static BUSCAR_YA: AtomicBool = AtomicBool::new(false);
+/// (CAP0101A) Hasta cuándo (ms) no se vuelve a probar la pendiente que tardó demasiado; 0 = no hay ninguna aplazada.
+/// Solo en memoria: al abrir la app de nuevo se prueba otra vez.
+static APLAZADA_HASTA: AtomicU64 = AtomicU64::new(0);
 
 pub fn pedir_busqueda() {
     BUSCAR_YA.store(true, Ordering::SeqCst);
@@ -823,14 +826,16 @@ pub fn elegir(instalador: &l::RutasPaquete) -> (c::Eleccion, l::RutasPaquete) {
             .entry(b.clone())
             .or_insert_with(|| leer_capa(&dir, b, &clave).map(|m| c::ResumenCapa::from(&m)));
     }
-    let eleccion = c::elegir(&estado, |b| cache.get(b).cloned().flatten(), &ctx);
+    let aplazada_hasta = APLAZADA_HASTA.load(Ordering::SeqCst);
+    let visto = c::sin_aplazada(&estado, aplazada_hasta, ahora_ms()); // CAP0101A
+    let eleccion = c::elegir(&visto, |b| cache.get(b).cloned().flatten(), &ctx);
     let nuevo = c::al_intentar(&estado, &eleccion);
     if nuevo != estado {
         escribir_estado(&dir, &nuevo);
     }
     poner(&interno().en_uso, eleccion.build().map(str::to_string));
     // La pendiente que se va a probar ya no es «nueva»: es la que arranca.
-    let pendiente_valida = nuevo
+    let pendiente_valida = visto
         .pendiente
         .as_ref()
         .filter(|p| Some(p.as_str()) != eleccion.build() && nuevo.intentos < c::MAX_INTENTOS)
@@ -918,8 +923,8 @@ pub fn tras_lista(el: &c::Eleccion) {
 }
 
 /// (BAP1127G) Prueba de humo de una capa PENDIENTE ya «lista»: el `sha` que sirve el Node local frente al
-/// de su `public/version.json`, y `GET /` con 200. `Some(motivo)` = mala (el llamador la para y vuelve atrás).
-pub fn humo(el: &c::Eleccion, puerto: u16) -> Option<String> {
+/// de su `public/version.json`, y `GET /` con 200. `Some(…)` = no se queda (el llamador la para y vuelve atrás).
+pub fn humo(el: &c::Eleccion, puerto: u16) -> Option<c::Tropiezo> {
     let build = el.build()?;
     let dir = leer(&interno().dir)?;
     let sha_capa = web_de_dir(&dir.join(build)).sha;
@@ -944,9 +949,70 @@ pub fn humo(el: &c::Eleccion, puerto: u16) -> Option<String> {
         }
         c::Humo::Mal(m) => {
             registrar(&format!("humo fallo motivo={m}"));
-            Some(format!("humo: {m}"))
+            Some(c::Tropiezo::Mala(format!("humo: {m}")))
+        }
+        c::Humo::SinRespuesta(m) => {
+            registrar(&format!("humo sin respuesta motivo={m}"));
+            Some(c::Tropiezo::Lenta(m))
         }
     }
+}
+
+/// (CAP0101A) La capa a prueba se para: mala (nunca más) o lenta (se aplaza y se prueba más tarde).
+pub fn tras_tropiezo(el: &c::Eleccion, t: &c::Tropiezo) {
+    match t {
+        c::Tropiezo::Mala(motivo) => tras_fallo(el, motivo),
+        c::Tropiezo::Lenta(motivo) => tras_espera(el, motivo),
+    }
+}
+
+/// (CAP0101A) La capa a prueba no contestó a tiempo: sigue en el disco como pendiente, se sirve la de antes y el
+/// vigía la vuelve a ofrecer pasado `APLAZAR_MS`.
+fn tras_espera(el: &c::Eleccion, motivo: &str) {
+    if !el.a_prueba() {
+        return tras_fallo(el, motivo);
+    }
+    APLAZADA_HASTA.store(ahora_ms() + c::APLAZAR_MS, Ordering::SeqCst);
+    let Some(e) = cambiar_estado(|e| c::tras_espera(e, el, motivo)) else { return };
+    registrar(e.aviso.as_deref().unwrap_or("capa aplazada"));
+    let antes = interno().relevo_desde.lock().ok().and_then(|mut g| g.take());
+    if let Some(antes) = antes {
+        let destino = leer(&interno().webs).corre.etiqueta();
+        registrar(&r::linea_relevo_fallido(&antes, &destino, motivo));
+    }
+    poner(&interno().en_uso, None);
+    con_publico(|p| {
+        p.aviso = e.aviso.clone();
+        if p.nueva.as_deref() == el.build() {
+            p.nueva = None;
+            p.nueva_version = None;
+        }
+    });
+}
+
+/// (CAP0101A) Pasado el aplazamiento, la pendiente vuelve a estar lista: la página pedirá el relevo en cuanto sea
+/// un buen momento (nunca en una llamada ni escribiendo), como con cualquier capa recién bajada.
+fn reofrecer_aplazada() {
+    let hasta = APLAZADA_HASTA.load(Ordering::SeqCst);
+    if hasta == 0 || ahora_ms() < hasta {
+        return;
+    }
+    APLAZADA_HASTA.store(0, Ordering::SeqCst);
+    let (Some(dir), Some(clave)) = (leer(&interno().dir), leer(&interno().clave)) else { return };
+    let e = leer_estado(&dir);
+    let Some(b) = e.pendiente.filter(|_| e.intentos < c::MAX_INTENTOS) else { return };
+    let Some(m) = leer_capa(&dir, &b, &clave) else { return };
+    registrar(&format!("capa {b}: se vuelve a ofrecer (intento {} de {})", e.intentos + 1, c::MAX_INTENTOS));
+    con_publico(|p| {
+        p.fase = Some("lista".into());
+        p.nueva = Some(b.clone());
+        p.nueva_version = Some(version_corta(&c::ResumenCapa::from(&m)));
+    });
+    let web = web_de_dir(&dir.join(&b));
+    if let Ok(mut w) = interno().webs.lock() {
+        w.nueva = web.conocida().then_some(web);
+    }
+    refrescar_publico();
 }
 
 /// La capa elegida no pasó la salud: mala y vuelta atrás. Su Node ya terminó (no arrancó, o se
@@ -1418,6 +1484,7 @@ fn buscar() -> Result<(), String> {
     };
     let _ = fs::remove_file(&parcial);
     cambiar_estado(|e| c::al_verificar(e, &b));
+    APLAZADA_HASTA.store(0, Ordering::SeqCst); // (CAP0101A) el aplazamiento era de la pendiente anterior
     registrar(&format!(
         "capa {b} lista ({} archivos, {enlazados} reutilizados de la anterior)",
         m.total_archivos
@@ -1457,6 +1524,7 @@ pub fn iniciar_vigia(app: &AppHandle) {
                 if !dormir(1000) {
                     return;
                 }
+                reofrecer_aplazada(); // CAP0101A
                 let ahora = ahora_ms();
                 // (En depuración, con un canal propio en 127.0.0.1, no hace falta internet.)
                 let canal_local = permitir_local() && url_canal().starts_with("http://127.0.0.1:");
@@ -1477,17 +1545,18 @@ pub fn iniciar_vigia(app: &AppHandle) {
                 if !ya && ahora < prox_capas {
                     continue;
                 }
-                poner(&interno().ultima_busqueda, ahora);
-                let espera = if !canal_local && !hay_internet() {
+                // (CAP0101B) Sin internet no se pregunta nada: no cuenta como búsqueda y se repite pronto.
+                let mirada = if !canal_local && !hay_internet() {
                     con_publico(|p| {
                         if p.fase.as_deref() != Some("lista") {
                             p.fase = Some("sin-red".into());
                         }
                     });
-                    c::REINTENTO_MS
+                    c::Mirada::SinRed
                 } else {
+                    poner(&interno().ultima_busqueda, ahora);
                     match buscar() {
-                        Ok(()) => c::cada_ms(es_app_de_prueba()),
+                        Ok(()) => c::Mirada::Hecha,
                         Err(e) => {
                             registrar(&format!("no se pudo actualizar la capa: {e}"));
                             // (ACT1114H) Si la publicada no se puede aplicar, queda dicho una vez con su motivo.
@@ -1507,11 +1576,11 @@ pub fn iniciar_vigia(app: &AppHandle) {
                                     "No se pudo traer la capa nueva del servidor: {e}"
                                 ));
                             });
-                            c::REINTENTO_MS
+                            c::Mirada::Fallo
                         }
                     }
                 };
-                prox_capas = ahora_ms() + espera;
+                prox_capas = ahora_ms() + c::espera_tras(mirada, es_app_de_prueba());
                 refrescar_publico();
             }
         });

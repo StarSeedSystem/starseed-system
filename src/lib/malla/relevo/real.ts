@@ -19,6 +19,7 @@
  */
 
 import { crearMotorRelevo, type CarrilRelevo, type MotorRelevo, type RutaForzada } from "./motor";
+import { RegistroEstabilidad, type AlmacenTexto } from "./estabilidad";
 import { CARRILES_RELEVO } from "./tabla";
 import type { CriptoRelevo, FirmaRelevo } from "./sobre";
 import type { DestinoTransporte, EnlaceDisponible, ResultadoRelevoEnvio, SobreMensaje, TipoEnlace } from "@/lib/malla/transporte-universal";
@@ -35,6 +36,8 @@ let propias = new Set<string>();
 let huellas = new Map<string, string>();
 let reloj: ReturnType<typeof setInterval> | null = null;
 let usos = 0;
+/** PUE0101A · cortes medidos de cada vecina: decide qué puente se prefiere. */
+let estabilidad: RegistroEstabilidad | null = null;
 
 function registrar(texto: string): void {
   try {
@@ -85,6 +88,8 @@ async function refrescarCache(): Promise<void> {
     } catch {
       /* sin malla de la cuenta */
     }
+    const vecinas = new Set(carriles().filter((c) => c.mismaCuenta).map((c) => c.vecina));
+    for (const n of estabilidad?.observar(vecinas, Date.now()) ?? []) registrar(`corte ${motor?.nombreDe(n) ?? n.slice(0, 8)} estabilidad=x${estabilidad!.peso(n, Date.now()).toFixed(2)}`);
     const firma = carriles()
       .map((c) => `${c.id}:${c.vecina}:${c.mismaCuenta ? 1 : 0}`)
       .sort()
@@ -161,6 +166,7 @@ function crear(): MotorRelevo {
         return { ok: false, motivo: "sin ajustes" };
       }
     },
+    estabilidad: (n) => estabilidad?.peso(n, Date.now()) ?? 1,
     sumarRelevado: (bytes) => sumarHoy(bytes),
     entregar: (m) => {
       tu?.entregarDesdeRelevo({
@@ -201,7 +207,16 @@ let sumarHoy: (bytes: number) => void = () => undefined;
 
 const K_RELEVO_DIA = "starseed.malla.relevo.dia.v1";
 
+function almacenLocal(): AlmacenTexto | null {
+  try {
+    return localStorage;
+  } catch {
+    return null;
+  }
+}
+
 async function prepararIdentidad(): Promise<void> {
+  estabilidad ??= new RegistroEstabilidad(almacenLocal());
   const [{ identidadDispositivo }, sinc, av] = await Promise.all([
     import("@/lib/network/identidad-dispositivo"),
     import("@/lib/malla/sincronizacion-neuronas-motor"),

@@ -9,6 +9,7 @@ import {
   accionEn,
   catalogoDe,
   colaDe,
+  conConcedidos,
   debeAbrirseSolo,
   guardadoTras,
   leerGuardadoPermisos,
@@ -211,6 +212,26 @@ describe("lo negado o la omisión no se vuelven a preguntar solos", () => {
     const g = guardadoTras(GUARDADO_VACIO, e);
     expect(g.vistos).toEqual(["bluetooth"]);
     expect(ids(permisosPendientes("macos", g))[0]).toBe("red-local");
+  });
+});
+
+describe("PIN0101A · un permiso que la actualización retira", () => {
+  const visto = () => guardadoTras(GUARDADO_VACIO, aplicar(abrirAsistente("android", GUARDADO_VACIO), { t: "empezar" }, { t: "omitir-todo" }));
+  it("si estaba concedido y el sistema lo quita, se ofrece solo ese", () => {
+    const g = conConcedidos(visto(), { llamadas: "concedido" });
+    expect(debeAbrirseSolo("android", g, { llamadas: "concedido" })).toBe(false);
+    expect(ids(permisosPendientes("android", g, { llamadas: "no-concedido" }))).toEqual(["llamadas"]);
+  });
+  it("si entonces se omite, no insiste", () => {
+    const g = conConcedidos(visto(), { llamadas: "concedido" });
+    const e = aplicar(abrirAsistente("android", g, false, { llamadas: "no-concedido" }), { t: "empezar" }, { t: "omitir-todo" });
+    expect(debeAbrirseSolo("android", guardadoTras(g, e), { llamadas: "no-concedido" })).toBe(false);
+  });
+  it("sin lectura, o si nunca estuvo concedido, no se abre; y sin cambios devuelve lo mismo", () => {
+    const g = visto();
+    expect(debeAbrirseSolo("android", g, { llamadas: "no-concedido" })).toBe(false);
+    expect(debeAbrirseSolo("android", conConcedidos(g, { llamadas: "concedido" }), {})).toBe(false);
+    expect(conConcedidos(g, { camara: "concedido" })).toBe(g);
   });
 });
 

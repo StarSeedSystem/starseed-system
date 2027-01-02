@@ -37,6 +37,7 @@ import {
   abrirAsistente,
   accionEn,
   catalogoDe,
+  conConcedidos,
   debeAbrirseSolo,
   esperaSinRespuesta,
   guardadoTras,
@@ -163,7 +164,10 @@ export function AsistentePermisos() {
       });
       const { plat, sesion, estados } = await leer();
       if (!vivo) return;
-      const g = leerGuardadoPermisos(leerAlmacen(CLAVE_PERMISOS_INICIO));
+      const previo = leerGuardadoPermisos(leerAlmacen(CLAVE_PERMISOS_INICIO));
+      // (PIN0101A) Lo concedido se recuerda: si una actualización lo retira, la lista lo vuelve a ofrecer.
+      const g = conConcedidos(previo, estados);
+      if (g !== previo) escribirAlmacen(CLAVE_PERMISOS_INICIO, serializarGuardadoPermisos(g));
       const sistema = sistemaDeAsistente(plat, sesion);
       if (sistema) diagnostico = setTimeout(() => anotarPermisos(lineasLista(catalogoDe(sistema).map((d) => d.id), estados)), DIAGNOSTICO_TRAS_ABRIR_MS);
       if (!debeAbrirseSolo(plat, g, estados, sesion)) return;

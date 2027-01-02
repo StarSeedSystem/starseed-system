@@ -174,8 +174,8 @@ describe("Bluetooth directo · motor (BLE1108A)", () => {
     expect(lados.mac.red.enlaces()).toEqual([]);
     await ligar(lados);
     const [e] = lados.mac.red.enlaces();
-    expect(e).toMatchObject({ id: "ble:b1", tipo: "ble", sinInternet: true, rttMs: 80, capacidadKbps: 160, alcanza: { neuronDeviceId: "n-tab" } });
-    expect(lados.tab.red.enlaces()[0]).toMatchObject({ id: "ble:b7", alcanza: { neuronDeviceId: "n-mac" } });
+    expect(e).toMatchObject({ id: "ble:b1", tipo: "ble", sinInternet: true, rttMs: 80, capacidadKbps: 160, alcanza: { neuronDeviceId: "n-tab" }, mismaCuenta: true });
+    expect(lados.tab.red.enlaces()[0]).toMatchObject({ id: "ble:b7", alcanza: { neuronDeviceId: "n-mac" }, mismaCuenta: true });
     expect(lados.mac.red.enlaceHacia("n-tab")).toBe("b1");
     const r = await lados.mac.red.enviarTexto("b1", '{"t":"tu.msg","v":1,"id":"m1","c":"chat","b":"hola sin router"}');
     expect(r).toEqual({ ok: true, ms: 40 });

@@ -85,6 +85,25 @@ test("un «no se sabe» se vuelve a preguntar pronto; una respuesta clara se gua
   assert.equal(veces, 2);
 });
 
+// INT1222-AE · Con el teléfono, esperar 15 s a enterarse de que pasó a datos móviles es gastar el saldo de la persona.
+test("en Android el cambio de red se nota enseguida", async (t) => {
+  const real = Object.getOwnPropertyDescriptor(process, "platform");
+  Object.defineProperty(process, "platform", { ...real, value: "android" });
+  t.after(() => Object.defineProperty(process, "platform", real));
+  t.mock.timers.enable({ apis: ["Date"] });
+  const respuestas = [false, true];
+  let veces = 0;
+  const p = crearPuertaLocal({ conexionMedida: async () => respuestas[veces++], datosMoviles: () => null });
+  const preguntar = async () => {
+    let cuerpo = "";
+    await p.manejar({ method: "POST", url: "/__starseed/puerta/conexion", on() {} }, { headersSent: false, writeHead() {}, end: (b) => (cuerpo = String(b)) });
+    return JSON.parse(cuerpo).medida;
+  };
+  assert.equal(await preguntar(), false);
+  t.mock.timers.tick(2_000);
+  assert.equal(await preguntar(), true);
+});
+
 // INT1222-AA · Los datos móviles los mide la app Android; aquí solo se leen, y lo raro no llega a la página.
 test("datos móviles: lo que midió la app, y nada fuera de Android", () => {
   const { datosMoviles } = require("../puerta.cjs");

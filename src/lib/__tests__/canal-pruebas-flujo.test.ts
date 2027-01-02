@@ -29,6 +29,7 @@ import {
   sellarCargo,
   sellarConf,
   sobrantes,
+  ultimaPublicada,
   versionDeNombre,
   versionDePrueba,
   versionWix,
@@ -349,6 +350,41 @@ describe("native-build.yml · canal de pruebas", () => {
     for (const j of ["servidor-capa", "canales-updater", "build-ios"]) {
       expect(flujo.jobs[j].if, j).toContain("inputs.canal != 'pruebas'");
     }
+  });
+
+  it("(ACT0101B) Android en pruebas lleva siempre el servidor local, y sin él no se publica", () => {
+    for (const cond of [paso("build-android", "Servidor local Android · interruptor")!.if, flujo.jobs["servidor-local-next"].if]) {
+      expect(cond).toContain("inputs.canal == 'pruebas'");
+    }
+    const nombres = flujo.jobs["build-android"].steps.map((s) => s.name ?? s.uses ?? "");
+    const guardia = paso("build-android", "Canal de pruebas · la APK lleva su servidor local")!;
+    expect(guardia.if).toBe("inputs.canal == 'pruebas'");
+    expect(guardia.run).toContain("^assets/servidor-local/");
+    expect(guardia.run).toContain("exit 1");
+    expect(nombres.indexOf(guardia.name!)).toBeLessThan(nombres.indexOf("Canal de pruebas · subir el APK y latest-prueba-android.json"));
+  });
+
+  it("(ACT0101B) tras una prueba solo de Android, la siguiente no repite su número", () => {
+    expect(ultimaPublicada("0.6.1-prueba.94,0.6.1-prueba.95")).toBe("0.6.1-prueba.95");
+    expect(ultimaPublicada("0.6.1-prueba.94,")).toBe("0.6.1-prueba.94");
+    expect(ultimaPublicada(",")).toBeNull();
+    expect(ultimaPublicada(undefined)).toBeNull();
+    expect(plan("0.6.0", 97, undefined, ultimaPublicada("0.6.1-prueba.94,0.6.1-prueba.95")).version).toBe("0.6.1-prueba.96");
+    expect(paso("canal-pruebas-plan", /versionCode/)!.run).toContain("for M in latest-prueba.json latest-prueba-android.json");
+  });
+
+  it("(ACT0101B) una prueba solo de Android no borra el .dmg de la versión de escritorio", () => {
+    const url = (n: string) => ({ url: `https://x/canal-pruebas/${n}` });
+    const escritorio = { version: "0.6.1-prueba.94", platforms: { "darwin-aarch64": url("StarSeed.OS_0.6.1-prueba.94_universal.app.tar.gz") } };
+    const android = { version: "0.6.1-prueba.95", apk: "https://x/canal-pruebas/StarSeed-os-0.6.1-prueba.95.apk" };
+    const nombres = [
+      "StarSeed.OS_0.6.1-prueba.94_universal.app.tar.gz",
+      "StarSeed.OS_0.6.1-prueba.94_universal.dmg",
+      "StarSeed.OS_0.6.1-prueba.93_x64-setup.exe",
+      "StarSeed-os-0.6.1-prueba.94.apk",
+      "StarSeed-os-0.6.1-prueba.95.apk",
+    ];
+    expect(sobrantes(nombres, { escritorio, android, version: "0.6.1-prueba.95" })).toEqual(["StarSeed.OS_0.6.1-prueba.93_x64-setup.exe", "StarSeed-os-0.6.1-prueba.94.apk"]);
   });
 
   it("Android: versionCode en los dos canales, mismo keystore, APK + manifiesto en la prerelease", () => {

@@ -448,3 +448,11 @@ Formato: `prueba-control fin id=<id> ok=<true|false> motivo=<motivo>`
 - **PSP0101B (2027-01-01) · el archivo de prueba no espera un toque.** Por Bluetooth y por la red local nativa todo archivo entra como
   «pregunta», también entre neuronas propias: la primera prueba tardó 53 s en aceptarse y la segunda no se aceptó. `esPruebaPropia`
   (`archivos-malla.ts`) acepta solo `prueba-malla.bin` de una neurona cuya firma ya consta como de la cuenta. Lo demás sigue preguntando.
+- **PSP0101C (2027-01-01) · contestar a tiempo con la ventana oculta.** De la Maggaboard a la Mac la llamada salió `desde-a-mano`: la
+  orden `contestar` pedía la cámara de verdad, WebKit no la abre con la ventana oculta y tardó 70 s. La Maggaboard ya había colgado, el
+  vigía tomó la respuesta tardía por una persona y la Mac se quedó en una llamada vacía con la cámara encendida. Ahora la orden lleva la
+  marca del banco y quien contesta usa medios de prueba si su ventana está oculta; el vigía espera a que la orden termine; y nadie
+  (tampoco una persona) entra en una llamada 1 a 1 que colgaron mientras se abría la cámara: `unirseALlamada` la suelta y lo dice.
+
+- **PSP0102A (2027-01-02) · una versión web nueva no corta lo que está a medias.** El 1-1 a las 21:28 la app de la Mac cambió de capa en mitad de una descarga de prueba y se perdió el resultado; antes, la Maggaphone había cortado igual un archivo. El relevo de capa (`relevo-capa.ts`) espera ahora mientras haya un archivo entre neuronas, una descarga por la malla o una orden de prueba en marcha (`src/lib/actualizaciones/trabajo-en-marcha.ts`). No frena las versiones para siempre: la marca caduca si nadie la renueva y cada trabajo cuenta una hora como mucho. Además, `una-sola-puerta` dice qué neuronas se veían: `vistas=<id>:<enlace>:<saltos>:<libre|con-limite>`.
+- **PSP0102B (2027-01-02) · la prueba de la VPN insiste 30 s.** En la Mac dio `vpn-sin-internet` con la VPN funcionando (4,7 MB recibidos y salida por el A1): hacía una sola petición justo cuando el sistema cambiaba de red. Ahora repite cada 2 s y anota `ms_internet`, lo que tarda en contestar.

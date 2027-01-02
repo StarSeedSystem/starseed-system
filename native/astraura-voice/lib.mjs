@@ -467,3 +467,35 @@ export function langBaseOf(lang, fallback = "es") {
 export function sha256(str) {
   return crypto.createHash("sha256").update(String(str)).digest("hex");
 }
+
+/**
+ * (MAC0101A, 01-01-2027) ¿Cuándo se carga la voz (tts-server, ~900 MB residentes) antes de que nadie la pida?
+ * En la Mac de 8 GB cargarla al encender, junto con BitNet y unos 40 servicios, contribuía a que se quedara sin
+ * memoria y se reiniciara sola (tres veces entre el 31-12 y el 01-01). Pero cargarla solo a demanda hace que la
+ * primera frase tarde ~30 s más. Así que:
+ *   · "ya": al arrancar el daemon (máquinas de más de 8,5 GB, como antes);
+ *   · "tras-arranque": cuando la máquina lleva 10 min encendida y la carga ha bajado (Mac de 8 GB);
+ *   · "no": solo a demanda, con la primera frase.
+ * `STARSEED_VOZ_PRECALENTAR=1` fuerza "ya" y `=0` fuerza "no".
+ * @param {Record<string, string | undefined>} [env]
+ * @param {number} [memoriaTotal]
+ */
+export function modoPrecalentarVoz(env = process.env, memoriaTotal = os.totalmem()) {
+  const v = String(env?.STARSEED_VOZ_PRECALENTAR ?? "").trim().toLowerCase();
+  if (["1", "si", "sí", "true"].includes(v)) return "ya";
+  if (["0", "no", "false"].includes(v)) return "no";
+  const gb = Number(memoriaTotal) / 1024 ** 3;
+  if (!Number.isFinite(gb)) return "tras-arranque";
+  return gb > 8.5 ? "ya" : "tras-arranque";
+}
+
+/** Segundos mínimos encendida y carga máxima por núcleo para precalentar "tras-arranque". */
+export const PRECALENTAR_TRAS_S = 600;
+export const PRECALENTAR_CARGA_POR_NUCLEO = 4;
+
+/** PURA: ¿toca ya precalentar en modo "tras-arranque"? */
+export function tocaPrecalentarTrasArranque(encendidaS, carga1m, nucleos) {
+  if (!Number.isFinite(encendidaS) || encendidaS < PRECALENTAR_TRAS_S) return false;
+  if (!Number.isFinite(carga1m)) return true;
+  return carga1m <= PRECALENTAR_CARGA_POR_NUCLEO * Math.max(1, Number(nucleos) || 1);
+}

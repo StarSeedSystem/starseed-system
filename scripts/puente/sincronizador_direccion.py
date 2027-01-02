@@ -50,6 +50,7 @@ if AQUI not in sys.path:
 import director_chat
 import director_presidente
 import sintesis_canales
+import repos_nuevos
 import sintesis_canales_enlace
 try:
     import canal_direccion
@@ -837,6 +838,7 @@ def recoger_maggacortex_telegram(
     orden_fn: Optional[Callable[..., Optional[str]]] = None,
     responder_fn: Optional[Callable[[str], Any]] = None,
     aviso_sintesis_fn: Optional[Callable[[str, Dict[str, Any]], Any]] = None,
+    atender_repos_fn: Optional[Callable[[Dict[str, Any]], Any]] = None,
 ) -> int:
     """Recoge mensajes entrantes del bot del canal `principal` (`@starseed_neurocortex_bot`).
 
@@ -916,6 +918,14 @@ def recoger_maggacortex_telegram(
     for upd in sorted(updates, key=lambda u: int(u.get("update_id") or 0)):
         uid = int(upd.get("update_id") or 0)
         estado["maggacortex_tg_offset"] = max(int(estado.get("maggacortex_tg_offset") or 0), uid + 1)
+        if repos_nuevos.es_propio(upd):  # REP0101: aprobar o descartar repositorios nuevos, uno a uno
+            origen_rep = (upd.get("callback_query") or {}).get("message") or upd.get("message") or {}
+            if cid_aut and str((origen_rep.get("chat") or {}).get("id") or "") == cid_aut:
+                try:
+                    (atender_repos_fn or repos_nuevos.atender)(upd)
+                except Exception as e:  # noqa: BLE001 — un botón roto no para el canal
+                    print("[repositorios] botón: %s" % type(e).__name__, flush=True)
+            continue
         if sintesis_canales.es_propio(upd):  # SIN1222: botones y órdenes de la síntesis, los atiende su motor
             origen_sin = (upd.get("callback_query") or {}).get("message") or upd.get("message") or {}
             if cid_aut and str((origen_sin.get("chat") or {}).get("id") or "") == cid_aut:

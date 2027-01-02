@@ -109,6 +109,7 @@ import { FICHAS_REPOS_1222B } from "./repos-1222b";
 import { FICHAS_REPOS_1223 } from "./repos-1223";
 import { FICHAS_REPOS_1224 } from "./repos-1224";
 import { FICHAS_REPOS_1224B } from "./repos-1224b";
+import { FICHAS_REPOS_APROBADAS } from "./repos-aprobadas";
   // Tanda del 2026-12-13 (Ola LIB1213): 354 repos de la colección «programación» de Instagram.
   // Contrato en architecture. Carga perezosa: NO entra estático aquí
   // (el JSON pesa ~500 KB y no cuelga del layout raíz). Se cablea en LIB1213B:
@@ -1167,6 +1168,8 @@ const LABS_PACKAGES: LibraryPackage[] = [
     ...FICHAS_REPOS_1224,
     /* ── VPN1224B · las piezas de la VPN de todo el aparato ── */
     ...FICHAS_REPOS_1224B,
+    /* ── REP0101 · los que Maggasukha aprueba uno a uno ── */
+    ...FICHAS_REPOS_APROBADAS,
     /* ── Tanda del 2026-12-13 (Ola LIB1213): 354 repos de la colección «programación» de Instagram ── */
     /* Carga perezosa en LIB1213B: no entra estático en packages.ts (JSON ~500 KB).
        La ruta de actualizaciones y la Librería la piden con await import() dinámico. */

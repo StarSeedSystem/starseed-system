@@ -89,6 +89,8 @@ import {
   resolveLang,
   langBaseOf,
   sha256,
+  modoPrecalentarVoz,
+  tocaPrecalentarTrasArranque,
 } from "./lib.mjs";
 
 // ── Vocabulario e instruct por personalidad (Adenda 89) ──────────────────────
@@ -756,6 +758,7 @@ async function pedirTurnoBitnet() {
  * `cesionesAlCalentar` para no recalentar dos veces por la misma cesión.
  */
 function recalentarVozTrasOido() {
+  if (modoPrecalentarVoz() === "no") return; // (MAC0101A) solo a demanda: la próxima frase la carga
   if (cesiones <= cesionesAlCalentar) return; // ninguna cesión nueva desde el último calentamiento
   if (memDisponible() < ASR_RECALENTAR_MB * 1024 * 1024) return; // aún sin aire suficiente
   const estado = readiness();
@@ -3292,7 +3295,24 @@ server.listen(DAEMON_PORT, DAEMON_HOST, () => {
 // arranque+carga. Nunca bloquea el arranque del daemon ni lanza: si el
 // binario tts-server falta o no queda listo a tiempo, el primer /tts cae al
 // CLI de respaldo con normalidad (ver handleTts).
-if (state0.ready) {
+// (MAC0101A) En la Mac de 8 GB la voz no se carga al encender: espera a que la máquina lleve 10 min encendida y la
+// carga baje (ver modoPrecalentarVoz en lib.mjs). Si se pide antes, la primera frase la carga igual.
+const MODO_PRECALENTAR = modoPrecalentarVoz();
+if (state0.ready && MODO_PRECALENTAR === "no") {
+  log("daemon", "voz a demanda: el tts-server se carga con la primera frase (STARSEED_VOZ_PRECALENTAR=0)");
+} else if (state0.ready && MODO_PRECALENTAR === "tras-arranque") {
+  const limite = Date.now() + 30 * 60 * 1000;
+  const intentar = () => {
+    if (isWarm()) return; // alguien ya la pidió
+    if (tocaPrecalentarTrasArranque(os.uptime(), os.loadavg()[0], os.cpus().length) || Date.now() > limite) {
+      log("daemon", `precalentado tras el arranque (encendida ${Math.round(os.uptime() / 60)} min, carga ${os.loadavg()[0].toFixed(1)})`);
+      getReadyServer(PRIMARY_LANG, readiness().paths).catch(() => {});
+      return;
+    }
+    setTimeout(intentar, 60 * 1000).unref?.();
+  };
+  setTimeout(intentar, 5 * 1000).unref?.();
+} else if (state0.ready) {
   getReadyServer(PRIMARY_LANG, state0.paths).catch(() => {
     /* sin urgencia: el primer /tts real reintentará o caerá al CLI */
   });

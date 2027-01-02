@@ -126,6 +126,11 @@ IP y no se enteran. Lo que StarSeed OS haga por internet (llamadas lejanas, sinc
 
 En la web y en una app anterior, la persona añade ese archivo a mano en el programa que use. Con la app nueva no hace falta: VPN1224B.
 
+**En la pantalla van juntas (VPN0101A):** primero la de dentro, que dice «Solo dentro de StarSeed OS», y justo debajo «VPN de
+todo el aparato». Estaba al final del panel y, con la de dentro encendida, se daba por puesta la de todo el aparato (1-1-2027).
+Ya puesta conserva ese mismo nombre a la vista, y «Falta ponerla al día» cuando la app trae un servicio más nuevo (VPN0102A): antes se
+titulaba «Todo el aparato por …» y quien buscaba «VPN de todo el aparato» no la encontraba (2-1-2027).
+
 ### Integrada en cada sistema, sin apps externas (VPN1224B)
 
 Maggasukha (24-12): «no debería ser necesario instalar apps externas». La VPN de todo el aparato viene **preinstalada** en StarSeed OS y se
@@ -162,6 +167,10 @@ esa orden es un archivo en `orden/`: el servicio solo mira si existe. En Windows
   por fuera. Una vez dentro, si el servidor calla, se corta en todos en vez de escaparse, y la pantalla lo dice.
 - Se queda apagada al reiniciar salvo que se elija «Encenderla sola». En Android es «VPN siempre activada», del sistema.
 - Cambiar de red (de Wi-Fi a cable) la sigue sin tocar nada en Mac; en los demás lo hace el sistema.
+- En Mac, antes de mandarlo todo por el túnel se pone un camino propio hasta el servidor por la puerta de enlace de la red de verdad, se
+  rehace al cambiar de red y se quita al apagarla (VPN0101B, 01-01-2027). Sin él, la versión .94 saludaba y no pasaba nada: lo cifrado sale
+  atado a la interfaz física (`IP_BOUND_IF`) y las rutas de la VPN le quitaban la suya («Network is unreachable»). Como en cualquier VPN,
+  lo que otro programa mande a la dirección del servidor va por fuera. Si el equipo se queda sin camino, la pantalla lo dice a los 4 s.
 - La malla: red local, Bluetooth y LoRa quedan fuera, como arriba. En Android, StarSeed OS entera si se elige.
 
 **Límites**
@@ -175,6 +184,8 @@ esa orden es un archivo en `orden/`: el servicio solo mira si existe. En Windows
 
 **Pruebas.** `cargo test` en `native/vpn-sistema` abre un túnel de verdad en Linux. `.github/workflows/vpn-sistema.yml` lo hace en Mac,
 Windows, Linux y un Android emulado: pone, enciende, comprueba que el tráfico pasa por el túnel, apaga y quita. No compila la app ni usa secretos.
+Su servidor está en la misma máquina, así que no ve si se llega a uno de fuera: en Mac lo mira aparte
+`con_todo_por_la_vpn_se_llega_al_servidor_de_fuera`, que pregunta a un servidor de internet con todas las rutas puestas.
 
 ### Límites
 

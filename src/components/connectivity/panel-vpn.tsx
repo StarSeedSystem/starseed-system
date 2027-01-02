@@ -356,6 +356,7 @@ export function PanelVpn({ vpn = vpnPropia, className }: { vpn?: VpnPropia; clas
         <div className="flex items-center gap-3">
           <Icono className={cn("h-7 w-7 shrink-0", caida ? "text-rose-300" : e.encendida ? "text-emerald-300" : "opacity-60")} aria-hidden />
           <div className="min-w-0 flex-1" role="status">
+            <p className="text-xs opacity-60">Solo dentro de StarSeed OS</p>
             <p className="truncate text-sm font-semibold">{titulo}</p>
             <p className="text-xs opacity-70">
               {caida ? (a.corte ? "Lo que iba por ella está cortado. La malla y StarSeed siguen." : "Mientras tanto sales directo, con tu IP a la vista.") : `${e.pausaHasta ? `En pausa hasta las ${hora(e.pausaHasta)}` : e.motivo}${enUso?.latenciaMs ? ` · ${enUso.latenciaMs} ms` : ""}`}
@@ -381,6 +382,9 @@ export function PanelVpn({ vpn = vpnPropia, className }: { vpn?: VpnPropia; clas
         </p>
       )}
 
+      {/* VPN0101A · Las dos VPN, juntas: abajo del todo, la de dentro encendida se tomaba por la de todo el aparato. */}
+      <VpnSistema />
+
       {hay && (
         <div className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr))]">
           {PREPARADOS.map((p) => {
@@ -398,7 +402,6 @@ export function PanelVpn({ vpn = vpnPropia, className }: { vpn?: VpnPropia; clas
       {e.perfiles.length > 0 && <ul className="space-y-2" aria-label="Servidores">{e.perfiles.map((p, i) => <Perfil key={p.id} p={p} i={i} e={e} mandar={mandar} />)}</ul>}
       <VpnInvitaciones mias={e.perfiles.map((p) => p.publica)} importar={(texto, nombre) => mandar("importar", { texto, nombre })} />
       <Anadir mandar={mandar} abierto={!e.perfiles.length} />
-      <VpnSistema />
       {!e.perfiles.length && <SugerenciaServidor caso="vpn" />}
 
       {e.perfiles.length > 0 && (

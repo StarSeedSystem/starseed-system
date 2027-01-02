@@ -103,6 +103,12 @@ describe("vetoDecision y reimaginacionesLibres", () => {
     expect(vetoDecision(prop({ utilidad: 0.5 }), "integrar", "automatica", encendida)).toContain("umbral");
     expect(vetoDecision(prop({ utilidad: 0.9 }), "integrar", "automatica", AJUSTES_POR_DEFECTO)).toContain("apagada");
   });
+  it("la automática no toca un repositorio nuevo; la persona sí lo decide (REP0101)", () => {
+    const repo = prop({ id: "agentes:repos-nuevos--a-b", estado: "esperando-aprobacion", importancia: "baja", utilidad: 1 });
+    expect(vetoDecision(repo, "integrar", "automatica", encendida)).toContain("espera tu decisión");
+    expect(vetoDecision(repo, "reimaginar", "automatica", encendida)).toContain("espera tu decisión");
+    expect(vetoDecision(repo, "integrar", "alex", encendida)).toBeNull();
+  });
   it("la automática reimagina solo con reimaginaciones libres y nunca rechaza ni pospone", () => {
     expect(reimaginacionesLibres(prop({}), encendida)).toBe(2);
     expect(reimaginacionesLibres(prop({ version: 3 }), encendida)).toBe(0);

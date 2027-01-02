@@ -49,6 +49,7 @@ import {
     ponerActiva,
     quitarActiva,
     quitarTimbre,
+    sesionColgada,
     type LlamadaActiva,
     type TimbreEntrante,
 } from "@/lib/llamadas/store";
@@ -765,6 +766,12 @@ export async function unirseALlamada(o: {
     } else {
         const r = await motor.prepararMedios({ audio: true, video: conVideo, microActivo: o.microActivo });
         if (!r.audio && r.error) motor.avisar(`${r.error} Entras sin micrófono: puedes escuchar y activarlo luego.`);
+    }
+    // PSP0101C · abrir la cámara puede tardar: si quien llamaba colgó mientras tanto, no se entra a una llamada vacía con
+    // la cámara encendida (pasó en la Mac el 01-01). `colgar` suelta micro y cámara.
+    if (o.unoAUno && sesionColgada(o.sesionId)) {
+        motor.colgar("Quien llamaba ya ha colgado.");
+        return "Quien llamaba ya ha colgado.";
     }
     activar({
         sesionId: o.sesionId,

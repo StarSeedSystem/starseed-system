@@ -29,6 +29,7 @@ USB de 32 GB; esa memoria se conserva intacta.
 - Lo que lleva claves va cifrado además dentro (`6-Boveda-cifrada`, GPG AES-256), con la misma contraseña.
 - `StarSeedKit` no va cifrado, para que se abra en cualquier equipo: ahí solo van instaladores, modelos y código.
 - Avisa en el canal Principal, como mucho una vez al día por causa: archivo dañado, cuatro fallos seguidos o siete días sin conectar.
+  Con menos de 10 GB libres en `StarSeed-Viva` (`avisar_libre_gb`) avisa una vez por semana.
 
 | Trabajo | Qué trae |
 |---|---|
@@ -40,6 +41,32 @@ USB de 32 GB; esa memoria se conserva intacta.
 | `drive` | Las carpetas de los proyectos en Google Drive. Lo que ya es un archivo frío allí no se duplica |
 | `modelos` | llama.cpp y modelos ligeros, con su huella |
 | `guias`, `verificar` | Los LEEME y la comprobación |
+| `revision` | Una vez al mes, la lista de lo que sobra. No borra nada |
+
+## Revisión mensual: qué sobra y quién decide (USV0101A)
+
+Aprobada por Maggasukha el 01-01-2027. Código: `scripts/puente/usb_sobras.py`. **Solo se borra lo que Maggasukha aprueba.**
+
+Cada trabajo ya limpia sus propias copias antiguas (versiones, copias por día, ajustes). Lo que se acumula es lo que su origen ya no tiene:
+
+| Qué se mira | Cuándo sobra |
+|---|---|
+| Google Drive | No está en el último listado completo de Drive: se borró, se movió o cambió de nombre |
+| Carpetas de la Mac y la Maggabox | La carpeta de origen existe y ese archivo ya no está en ella |
+| Modelos | Ya no está en la lista de `config/usb-viva.json` |
+
+- **Si un origen no se lee entero, no se propone nada suyo.** Tampoco si la carpeta de origen ya no existe o está vacía: esa copia se
+  conserva a propósito.
+- Nunca se proponen los repositorios, la bóveda propia, las claves, `herramientas-en-uso`, `8-Archivo-de-la-Mac/desde-mac` ni
+  `9-Archivo-del-A1`.
+- Cada grupo dice cuánto ocupa, por qué sobra y si queda **otra copia idéntica en la USB** (comparada por huella).
+- Se decide en **/almacenes/usb › Lo que podría sobrar**: borrar (con confirmación), conservar (no se vuelve a preguntar) o nada. Lo
+  puede hacer un dueño de MetaGenesis o la página abierta en la propia Mac.
+- Lo aprobado se borra en la próxima pasada y hasta entonces se puede deshacer. Antes de borrar se comprueba otra vez cada archivo: si
+  cambió, si volvió a su origen o si la otra copia ya no es igual, se queda. Lo borrado queda anotado en `sobras-borrados.jsonl`.
+- El identificador de un grupo sale de sus archivos exactos: una aprobación no vale para otra lista.
+- Con menos de 10 GB libres no espera al mes, pero como mucho una revisión por semana.
+- Ningún agente decide por su cuenta: `usb_viva.py sobras borrar <id>` solo con la palabra de Maggasukha.
 
 ## Es un cerebro de la cuenta
 
@@ -61,7 +88,7 @@ el medidor «Almacenamiento» de MetaGenesis. Código: `src/lib/usb-viva/` y `/a
   el mismo túnel que MetaGenesis. El cifrado protege la memoria si alguien se la lleva; no hace falta su contraseña para entrar así.
 - **Cómo se abre:** cada archivo va a la ventana «Abrir con StarSeed OS», con su visor, sus formas de abrir, guardar en un cerebro,
   compartir y su ficha (ruta, tamaño, fecha, en qué otros medios está).
-- **Solo lectura.** Las claves, la bóveda y el interior de los repositorios se ven, pero no salen por la red.
+- **Los archivos, solo lectura** (borrar va por la revisión mensual). Las claves, la bóveda y el interior de los repositorios se ven, pero no salen por la red.
 - `~/.starseed/usb-viva/indice.json` es la lista de nombres, tamaños y fechas para buscar y para mirar sin la memoria. La rehace cada
   pasada, vive solo en la Mac y nunca va a Supabase. `usb_viva.py lista` la rehace sola.
 

@@ -119,3 +119,28 @@ export const ENLACE_MEDIO: Record<string, string> = {
     "Google Drive": "https://drive.google.com/drive/my-drive",
     Maggabox: "/library",
 };
+
+/** Un conjunto de archivos que sobran juntos (USV0101A). `id` cambia si cambia cualquiera de ellos. */
+export interface GrupoSobras {
+    id: string;
+    carpeta: string;
+    motivo: string;
+    /** Otra copia idéntica sigue en la USB: se movió o cambió de nombre. */
+    otraCopia: boolean;
+    bytes: number;
+    n: number;
+    /** Los mayores; puede haber más (`n`). */
+    archivos: { ruta: string; bytes: number }[];
+    decision: "borrar" | "conservar" | null;
+}
+
+export interface SobrasUsb {
+    /** Cuándo se revisó, o null si todavía no se ha hecho. */
+    revisadaMs: number | null;
+    grupos: GrupoSobras[];
+    /** Orígenes que no se pudieron leer: de ellos no se propone nada. */
+    sinMirar: string[];
+    borrado: { t: number; n: number; bytes: number; quedan: number } | null;
+}
+
+export type DecisionSobras = "borrar" | "conservar" | "nada";

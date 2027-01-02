@@ -69,7 +69,9 @@ export async function descargaReal(topeMs: number): Promise<MedidaDescarga> {
     const nada = (motivo: string): MedidaDescarga => ({ ok: false, motivo, ms: 0, bytes: 0, huellaIgual: null, puertas: [], quitada: null });
     const e = puerta.estadoPuerta();
     if (!e.activo || !e.nativo) return nada("puerta-sin-tunel");
-    if (puerta.caminosDescarga(pi.HOST_PRUEBA, 443) < 2) return nada("una-sola-puerta");
+    if (puerta.caminosDescarga(pi.HOST_PRUEBA, 443) < 2) {
+        return { ...nada("una-sola-puerta"), vistas: e.puertas.slice(0, 6).map((p) => ({ id: p.id.slice(0, 8), enlace: p.enlace, saltos: p.saltos, limitada: p.medida })) };
+    }
     const s = pi.abrirSesionDescarga(Date.now() + topeMs);
     const ctl = new AbortController();
     const corte = setTimeout(() => ctl.abort(), topeMs);

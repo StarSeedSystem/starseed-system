@@ -57,6 +57,8 @@ export interface MedidaDescarga {
     puertas: Array<{ id: string; bytes: number }>;
     /** La que se quitó a mitad (8 hex) y con cuántos bytes recibidos en total. */
     quitada: { id: string; en: number } | null;
+    /** PSP0102A · Si no llegó a empezar: las neuronas que se veían (8 hex), por qué enlace, a cuántos saltos y si van con límite de datos. */
+    vistas?: Array<{ id: string; enlace: string; saltos: number; limitada: boolean }>;
 }
 
 export interface MedidaVpn {
@@ -71,6 +73,8 @@ export interface MedidaVpn {
     enviados: number | null;
     /** ¿Contestó internet con la VPN encendida? null: no se probó. */
     internet: boolean | null;
+    /** PSP0102B · Lo que tardó en contestar desde que quedó encendida. */
+    msInternet?: number | null;
     /** ¿Quedó como estaba? null: no se tocó. */
     restaurada: boolean | null;
 }
@@ -159,6 +163,7 @@ export async function ejecutarDentro(o: OrdenDentro, m: MundoDentro): Promise<Re
                 `huella-igual=${siNo(r.huellaIgual)}`,
                 `puertas=${r.puertas.map((p) => `${limpio(p.id)}:${p.bytes}`).join(",") || "ninguna"}`,
                 `quitada=${r.quitada ? `${limpio(r.quitada.id)}:${r.quitada.en}` : "ninguna"}`,
+                ...(r.vistas ? [`vistas=${r.vistas.map((v) => `${limpio(v.id)}:${limpio(v.enlace)}:${v.saltos}:${v.limitada ? "con-limite" : "libre"}`).join(",") || "ninguna"}`] : []),
             ],
         };
     }
@@ -174,6 +179,7 @@ export async function ejecutarDentro(o: OrdenDentro, m: MundoDentro): Promise<Re
             `restaurada=${r.restaurada === null ? "sin-tocar" : siNo(r.restaurada)}`,
             `ms_encender=${numero(r.msEncender)}`,
             `internet=${siNo(r.internet)}`,
+            ...(r.msInternet != null ? [`ms_internet=${numero(r.msInternet)}`] : []),
             `recibidos=${numero(r.recibidos)}`,
             `enviados=${numero(r.enviados)}`,
         ],

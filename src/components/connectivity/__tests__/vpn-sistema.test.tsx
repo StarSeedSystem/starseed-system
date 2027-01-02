@@ -121,6 +121,17 @@ describe("la pantalla", () => {
     expect(container.querySelector("[data-vpn-aparato]")).toBeNull();
   });
 
+  it("(VPN0102A) ya puesta conserva su nombre a la vista y, si falta ponerla al día, lo dice y se hace con un toque", async () => {
+    const vpn = app({ plataforma: "macos", fase: "apagada", nombre: "Nodo", vieja: true }, { actualizar: () => ({ vieja: false }) });
+    await montar(null, vpn);
+    const caja = screen.getByRole("region", { name: "VPN de todo el aparato" });
+    expect(caja.textContent).toMatch(/^VPN de todo el aparatoPor «Nodo»Apagada/);
+    expect(caja.textContent).toContain("Falta ponerla al día");
+    await tocar("button", "Ponerla al día");
+    expect(vpn.orden.mock.calls.map((c) => c[0])).toEqual(["actualizar"]);
+    expect(caja.textContent).not.toContain("al día");
+  });
+
   it("si la persona dice que no al aviso del sistema, el acceso del nodo no queda gastado", async () => {
     const vpn = app({}, { guardar: () => { throw new Error("No la añadiste. No ha cambiado nada."); } });
     const { orden } = await montar({ nodo: "Nodo", dueno: true, accesos: [] }, vpn);

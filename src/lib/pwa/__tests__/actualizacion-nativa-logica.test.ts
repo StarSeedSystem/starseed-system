@@ -66,6 +66,34 @@ describe("textoEstadoActualizacion / debeMostrarToast", () => {
     expect(debeMostrarToast({ fase: "al-dia" })).toBe(false);
     expect(debeMostrarToast({ fase: "" })).toBe(false);
   });
+
+  // (ACT0101A) Lo que vio la Mac el 01-01: la .92 busca sola, el canal anunciaba la .93 con el paquete de la .92.
+  describe("la app instalada busca sola y el canal no tiene paquete para este sistema", () => {
+    const DE_OTRA =
+      "Falló la descarga de la actualización: No se pudo comprobar actualizaciones: The update was signed for version 0.6.1-prueba.92 but the update endpoint announced version 0.6.1-prueba.93. The endpoint response may have been tampered with to force installing a different release.";
+    const SIN_PAQUETE =
+      'No se pudo comprobar actualizaciones: None of the fallback platforms `["darwin-aarch64-app", "darwin-aarch64"]` were found in the response `platforms` object';
+
+    it("no abre ningún aviso", () => {
+      expect(debeMostrarToast({ fase: "error", mensaje: DE_OTRA })).toBe(false);
+      expect(debeMostrarToast({ fase: "error", mensaje: SIN_PAQUETE })).toBe(false);
+    });
+
+    it("si se enseña el texto (Esta neurona, la ventana), va en español y sin lo del updater", () => {
+      for (const mensaje of [DE_OTRA, SIN_PAQUETE]) {
+        expect(textoEstadoActualizacion({ fase: "error", mensaje })).not.toMatch(/update|endpoint|platforms/i);
+      }
+      expect(textoEstadoActualizacion({ fase: "error", mensaje: DE_OTRA })).toContain("0.6.1-prueba.92");
+    });
+
+    it("los demás fallos sí se avisan", () => {
+      expect(debeMostrarToast({ fase: "error", mensaje: "Falló la instalación de la actualización: disco lleno" })).toBe(true);
+      expect(debeMostrarToast({ fase: "error", mensaje: null })).toBe(true);
+      expect(textoEstadoActualizacion({ fase: "error", mensaje: "Falló la instalación de la actualización: disco lleno" })).toBe(
+        "Falló la instalación de la actualización: disco lleno",
+      );
+    });
+  });
 });
 
 const releaseConApk = (version: string): GithubReleaseMin => ({

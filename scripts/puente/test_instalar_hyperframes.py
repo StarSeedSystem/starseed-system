@@ -92,8 +92,12 @@ class Arranque(unittest.TestCase):
         self.assertEqual(p["StandardOutPath"], "/tmp/starseed-hyperframes.log")
         self.assertEqual(p["StandardErrorPath"], p["StandardOutPath"])
         self.assertEqual(p["ProgramArguments"][0], PY3)
-        self.assertTrue(p["ProgramArguments"][1].endswith("lanzador-tcc.py"))
-        self.assertTrue(p["ProgramArguments"][4].endswith("servidor.mjs"))
+        # (MAC0101A) Va tras el arranque escalonado: «python3 arranque_escalonado.py <ranura> --» delante.
+        self.assertTrue(p["ProgramArguments"][1].endswith("arranque_escalonado.py"))
+        args = p["ProgramArguments"][p["ProgramArguments"].index("--") + 1:]
+        self.assertEqual(args[0], PY3)
+        self.assertTrue(args[1].endswith("lanzador-tcc.py"))
+        self.assertTrue(args[4].endswith("servidor.mjs"))
 
     def test_omite_sin_node_22_sin_ffmpeg_o_sin_navegador(self):
         casos = [({"_salida_node": lambda: "v20.19.0"}, "Node 22"),

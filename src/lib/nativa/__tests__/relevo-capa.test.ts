@@ -36,6 +36,10 @@ describe("ACT1114H · relevo de capa en la misma sesión", () => {
     expect(decidirRelevoNativo(estado(), ctx({ escribiendo: true })).decision).toBe("esperar-escritura");
     expect(decidirRelevoNativo(estado(), ctx({ enLinea: false })).decision).toBe("esperar-red");
   });
+  it("PSP0102A · con un archivo, una descarga o una prueba a medias: espera y luego aplica", () => {
+    expect(decidirRelevoNativo(estado(), ctx({ trabajando: true }))).toMatchObject({ accion: "esperar", motivo: "trabajo-en-marcha" });
+    expect(decidirRelevoNativo(estado(), ctx({ trabajando: false })).accion).toBe("aplicar");
+  });
   it("sin capa lista (o incompleta: la nativa no la anuncia): nada", () => {
     expect(decidirRelevoNativo(estado({ capa_nueva: null, web_nueva: null }), ctx()).accion).toBe("nada");
   });

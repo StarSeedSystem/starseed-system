@@ -479,6 +479,8 @@ export interface Ligadura {
   at: number;
   /** (MLL1107A) Ligada por la prueba de cuenta (sin vínculo con esa huella). */
   porCuenta?: boolean;
+  /** (INT1222-AE) Su último saludo traía la prueba de MI cuenta, comprobada aquí (también si además hay vínculo). */
+  mismaCuenta?: boolean;
   /** (CIF1108A) Versión de cifrado que anunció en su saludo firmado (ausente: app anterior, sin cifrar). */
   cif?: number;
 }
@@ -644,6 +646,7 @@ export function enlacesNativos(p: {
       capacidadKbps: null,
       admite: { mensaje: true, archivo: true, flujo: false },
       consentido: true,
+      ...(l.mismaCuenta ? { mismaCuenta: true as const } : {}),
       ...(p.cifrado?.[l.ip] ? { cifrado: p.cifrado[l.ip] } : {}),
     }));
 }

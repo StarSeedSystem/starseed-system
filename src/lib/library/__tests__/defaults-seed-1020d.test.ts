@@ -1,3 +1,4 @@
+import { IDS_SIEMBRA_APROBADAS } from "../repos-aprobadas";
 import { describe, it, expect } from "vitest";
 import {
   RECOMMENDED_PACKAGE_IDS,
@@ -36,7 +37,7 @@ function catalogo(ids: readonly string[]): SeedCatalogEntry[] {
 
 describe("defaults-seed · 4.ª tanda (Ola 1020U, solo sus «siempre» que crea el cargador)", () => {
   it("la versión está en 30, sin bajar de la 23 que trajo la 4.ª tanda", () => {
-    expect(SEED_VERSION).toBe(31); // v31: Magnitude (REP1222A)
+    expect(SEED_VERSION).toBe(31 + IDS_SIEMBRA_APROBADAS.length); // v31: Magnitude (REP1222A)
     expect(SEED_VERSION).toBeGreaterThanOrEqual(23);
   });
 

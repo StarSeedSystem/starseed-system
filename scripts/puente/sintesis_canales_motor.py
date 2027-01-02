@@ -32,6 +32,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 if AQUI not in sys.path:
     sys.path.insert(0, AQUI)
 
+import repos_nuevos as RN
 import sintesis_canales as SC
 import sintesis_canales_fuentes as F
 
@@ -318,14 +319,18 @@ def _tablero(fecha):
         return None
 
 
-def entregar(canal, fecha, pieza, api, chat, aj, enlace, tablero=None, ajuste=None):
+def entregar(canal, fecha, pieza, api, chat, aj, enlace, tablero=None, ajuste=None, repos=None):
     """Un solo mensaje: resumen, opciones y ajustes. Devuelve el id del mensaje; RuntimeError si Telegram no lo admite."""
     p = SC.PERFILES[canal]
     lineas = [html.escape(x, quote=False) for x in pieza["resumen"].splitlines()]
     texto = "☀️ <b>%s · %s</b>\n\n%s" % (p["titulo"], SC.fecha_humana(fecha), "\n".join("• " + x for x in lineas))
     if pieza["opciones"]:
         texto += "\n\n<b>¿Qué hacemos ahora?</b> Toca una y la encargo."
-    teclado = json.dumps(SC.teclado_entrega(canal, fecha, pieza["opciones"], (), enlace, bool(enlace), ajuste), ensure_ascii=False)
+    teclado = SC.teclado_entrega(canal, fecha, pieza["opciones"], (), enlace, bool(enlace), ajuste)
+    if RN.boton_lista(repos):  # REP0101: se recuerda en cada síntesis hasta que se decide
+        texto += "\n\n" + RN.aviso_corto(repos)
+        teclado["inline_keyboard"].insert(-1, RN.boton_lista(repos))
+    teclado = json.dumps(teclado, ensure_ascii=False)
     if tablero and len(texto) < 1000:
         r = api("sendPhoto", {"chat_id": chat, "caption": texto, "parse_mode": "HTML", "reply_markup": teclado}, ("photo", tablero))
         if r.get("ok"):
@@ -355,6 +360,12 @@ def preparar(canal, ahora, base=None, seco=False, api=None, chat=None, reunir=F.
             pieza["cuerpo"] += "\n\n---\n\n*Hoy no pude consultar: %s.*" % ", ".join(ctx["faltan"])
         if not seco:
             SC.escribir_json(ruta, pieza)
+    repos = F.paquete(canal, base, ahora).get("repos_nuevos") if canal == "principal" else None
+    if RN.seccion(repos) and not pieza.get("con_repos"):  # lo escribe el programa, no el modelo: nunca falta ni se inventa
+        pieza["cuerpo"] += "\n\n" + RN.seccion(repos)
+        pieza["con_repos"] = True
+        if not seco:
+            SC.escribir_json(ruta, pieza)
     if seco:
         return pieza
     if api is None:
@@ -367,7 +378,7 @@ def preparar(canal, ahora, base=None, seco=False, api=None, chat=None, reunir=F.
             log(canal, "· el documento no subió:", type(e).__name__, str(e)[:120])
     enlace = "https://docs.google.com/document/d/%s/edit" % pieza["doc"] if pieza.get("doc") else None
     ajuste = SC.ajuste_sugerido(canal, aj, historia)
-    mensaje = entregar(canal, fecha, pieza, api, chat, aj, enlace, tablero(fecha) if canal == "audiovisual" else None, ajuste)
+    mensaje = entregar(canal, fecha, pieza, api, chat, aj, enlace, tablero(fecha) if canal == "audiovisual" else None, ajuste, repos)
     pieza["entregada"] = True
     SC.escribir_json(ruta, pieza)
     entregas[fecha] = {"opciones": pieza["opciones"], "elegidas": [], "enlace": enlace, "mensaje": mensaje, "audio_ofrecido": bool(enlace),

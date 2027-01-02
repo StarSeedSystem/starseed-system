@@ -20,6 +20,9 @@ class TestEntradaPruebas(unittest.TestCase):
             with open(os.path.join(ag, "com.starseed.pruebas.plist"), "rb") as f:
                 p = plistlib.load(f)
             args = p["ProgramArguments"]
+            # (MAC0101A) Va tras el arranque escalonado: «python3 arranque_escalonado.py <ranura> --» delante.
+            self.assertTrue(args[1].endswith("scripts/puente/arranque_escalonado.py"))
+            args = args[args.index("--") + 1:]
             self.assertTrue(args[1].endswith("scripts/puente/director_pruebas.py"))
             self.assertEqual(args[2], "--bucle")
             self.assertTrue(p["KeepAlive"] is True or isinstance(p["KeepAlive"], dict))

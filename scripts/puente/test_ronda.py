@@ -341,18 +341,24 @@ class LaPuertaDeAdmision(Base):
         datos, _, _ = R.iniciar(R.archivo_vacio(), "alex", "llamadas", 30, time.time())
         w.escribir_json(R.ARCHIVO, datos)
         salida = os.path.join(self.tmp, "salida.txt")
+
+        def leer_salida():
+            with open(salida) as f:
+                return f.read()
+
         with open(salida, "w") as sal:
             p = subprocess.Popen(["bash", guion], cwd=repo, env=env, stdout=sal, stderr=sal, start_new_session=True)
             try:
-                p.wait(timeout=4)
-                self.fail("tsc-turno.sh no esperó a la ronda")
-            except subprocess.TimeoutExpired:
-                pass
+                # Con la Mac cargada tarda más de 4 s en decir que espera: se aguarda a que lo diga, no un tiempo fijo.
+                tope = time.monotonic() + 60
+                while time.monotonic() < tope and p.poll() is None and "ronda de aparatos" not in leer_salida():
+                    time.sleep(0.2)
+                with self.assertRaises(subprocess.TimeoutExpired, msg="tsc-turno.sh no esperó a la ronda"):
+                    p.wait(timeout=2)
             finally:
                 os.killpg(p.pid, 9)
                 p.wait()
-        with open(salida) as f:
-            self.assertIn("ronda de aparatos", f.read())
+        self.assertIn("ronda de aparatos", leer_salida())
         self.assertFalse(os.path.exists(marca))
         datos, _, _ = R.terminar(datos, "alex", time.time())
         w.escribir_json(R.ARCHIVO, datos)

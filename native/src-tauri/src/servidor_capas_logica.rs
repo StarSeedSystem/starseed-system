@@ -13,8 +13,9 @@
 //   · La app mira el canal (al arrancar y cada 6 h, con internet), descarga, verifica firma y SHA y la
 //     deja en `<app_data>/servidor-capas/<build>/` como PENDIENTE; en el siguiente arranque (o con
 //     «Actualizar ahora», que reinicia solo el Node) la prueba. Si da «listo» pasa a ACTIVA y la de
-//     antes queda como ANTERIOR (para volver atrás); si no lo da en 60 s, o se cae en sus primeros
-//     30 s, se marca MALA y se vuelve a la anterior. La del instalador nunca se toca.
+//     antes queda como ANTERIOR (para volver atrás); si contesta mal, o se cae en sus primeros
+//     30 s, se marca MALA y se vuelve a la anterior; si solo tarda demasiado, se aplaza y se prueba
+//     más tarde (CAP0101A). La del instalador nunca se toca.
 //
 // Este archivo no toca ni Tauri, ni la red, ni el disco (salvo leer de un `Read` y escribir en un
 // `Write` que le dan): versiones y compatibilidad, qué capa usar, transiciones del estado, qué
@@ -65,11 +66,20 @@ pub const ESPERA_CONFIRMACION_MS: u64 = 45_000;
 /// Arranques de una pendiente que no llegan a ninguna conclusión (la app se cerró a medias) antes
 /// de darla por mala.
 pub const MAX_INTENTOS: u32 = 3;
+/// (CAP0101A) Paciencia con la PRIMERA página de una capa a prueba: en frío tarda unos 9 s en un equipo
+/// libre y mucho más en uno cargado. Con 10 s, un Mac ocupado descartó para siempre una versión buena.
+pub const ESPERA_HUMO_MS: u64 = 60_000;
+/// (CAP0101A) Una capa que tardó demasiado no es mala: se sigue con la de antes y se vuelve a probar
+/// pasado este tiempo (o en el siguiente arranque), hasta `MAX_INTENTOS`.
+pub const APLAZAR_MS: u64 = 10 * 60 * 1000;
 /// Primera mirada al canal tras el primer «listo» del arranque (no compite con el arranque).
 pub const PRIMERA_MIRADA_MS: u64 = 90_000;
 /// Después, cada 6 h; tras un error de red o de descarga, a los 30 min.
 pub const CADA_MS: u64 = 6 * 60 * 60 * 1000;
 pub const REINTENTO_MS: u64 = 30 * 60 * 1000;
+/// (CAP0101B) Sin internet en ese momento no se ha preguntado nada al canal: se vuelve a mirar a los 2 min.
+/// Probar si hay conexión no cuesta datos, y un corte de un instante no puede dejar la app media hora sin mirar.
+pub const SIN_RED_MS: u64 = 2 * 60 * 1000;
 
 /// Topes (bytes) de lo que se baja: puntero, manifiesto, .tar.gz y lo que ocupa extraída.
 pub const TOPE_CANAL: u64 = 64 * 1024;
@@ -396,6 +406,36 @@ pub fn tras_fallo(e: &EstadoCapas, el: &Eleccion, motivo: &str) -> EstadoCapas {
         None => "el paquete del instalador".to_string(),
     };
     n.aviso = Some(format!("La capa {} no pasó la salud ({motivo}): se volvió a {destino}.", corto(build)));
+    n
+}
+
+/// (CAP0101A) La capa a prueba no llegó a contestar a tiempo: no se sabe si es mala (lo normal es que el
+/// equipo vaya cargado). Sigue PENDIENTE, con su intento ya contado, y se sirve la de antes.
+pub fn tras_espera(e: &EstadoCapas, el: &Eleccion, motivo: &str) -> EstadoCapas {
+    let mut n = e.clone();
+    let Eleccion::Capa { build, a_prueba: true } = el else { return n };
+    if n.pendiente.as_deref() != Some(build) {
+        return n;
+    }
+    let sigue = match n.activa.as_deref() {
+        Some(a) => format!("la capa {}", corto(a)),
+        None => "el paquete del instalador".to_string(),
+    };
+    let despues = if n.intentos < MAX_INTENTOS {
+        "se volverá a probar en unos minutos"
+    } else {
+        "se esperará a la siguiente"
+    };
+    n.aviso = Some(format!("La capa {} tardó demasiado ({motivo}): sigue {sigue} y {despues}.", corto(build)));
+    n
+}
+
+/// (CAP0101A) El estado tal como debe verlo `elegir`: con la pendiente aplazada, como si no estuviera.
+pub fn sin_aplazada(e: &EstadoCapas, aplazada_hasta: u64, ahora: u64) -> EstadoCapas {
+    let mut n = e.clone();
+    if ahora < aplazada_hasta {
+        n.pendiente = None;
+    }
     n
 }
 
@@ -768,6 +808,26 @@ pub fn cada_ms(es_prueba: bool) -> u64 {
     }
 }
 
+/// (CAP0101B) Cómo acabó una mirada al canal.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Mirada {
+    /// No había internet: no se llegó a preguntar.
+    SinRed,
+    /// Se preguntó y se atendió (al día o capa lista).
+    Hecha,
+    /// Se preguntó y falló la descarga o la comprobación.
+    Fallo,
+}
+
+/// (CAP0101B) Cuánto se espera hasta la siguiente mirada.
+pub fn espera_tras(m: Mirada, es_prueba: bool) -> u64 {
+    match m {
+        Mirada::SinRed => SIN_RED_MS,
+        Mirada::Hecha => cada_ms(es_prueba),
+        Mirada::Fallo => REINTENTO_MS,
+    }
+}
+
 /// De los dos punteros (global y de prueba) elige el de `creado_ms` mayor, el mismo campo que compara
 /// `decidir`. Empate: gana el global. Devuelve el puntero y su etiqueta («global» | «prueba»).
 pub fn elegir_puntero(global: Option<Canal>, prueba: Option<Canal>) -> Option<(Canal, &'static str)> {
@@ -788,15 +848,25 @@ pub enum Humo {
     Ok(String),
     /// Falta el `sha` en el servido o en la capa: se registra, pero la capa NO se marca mala.
     SinDato(String),
-    /// La página no responde bien o sirve otra build: la capa es mala.
+    /// (CAP0101A) Nadie contestó en `ESPERA_HUMO_MS`: la capa se aplaza, no se marca mala.
+    SinRespuesta(String),
+    /// La página responde mal o sirve otra build: la capa es mala.
     Mal(String),
 }
 
+/// (CAP0101A) Por qué una capa a prueba no se queda: mala (nunca más) o lenta (se probará más tarde).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Tropiezo {
+    Mala(String),
+    Lenta(String),
+}
+
 /// Compara lo que sirve el Node local (`sha` de su `/version.json`, estado de `GET /`) con el `sha` del
-/// `public/version.json` empaquetado en la capa. La página manda: sin 200 es mala aunque falte algún `sha`.
+/// `public/version.json` empaquetado en la capa. La página manda: si contesta otra cosa que 200 es mala
+/// aunque falte algún `sha`. Que no conteste no dice nada de la capa (CAP0101A).
 pub fn evaluar_humo(sha_servido: Option<&str>, sha_capa: Option<&str>, estado_pagina: Option<u16>) -> Humo {
     match estado_pagina {
-        None => return Humo::Mal("la página no respondió".into()),
+        None => return Humo::SinRespuesta(format!("la primera página no respondió en {} s", ESPERA_HUMO_MS / 1000)),
         Some(200) => {}
         Some(e) => return Humo::Mal(format!("la página dio {e}")),
     }
@@ -882,7 +952,9 @@ mod humo_prueba {
     #[test]
     fn pagina_mal_es_mala_aunque_falte_sha() {
         assert!(matches!(evaluar_humo(Some("aaaaaaa"), Some("aaaaaaa"), Some(500)), Humo::Mal(_)));
-        assert!(matches!(evaluar_humo(None, None, None), Humo::Mal(_)));
+        // (CAP0101A) Sin respuesta no es mala: el equipo puede ir cargado.
+        assert!(matches!(evaluar_humo(None, None, None), Humo::SinRespuesta(_)));
+        assert!(matches!(evaluar_humo(Some("aaaaaaa"), Some("aaaaaaa"), None), Humo::SinRespuesta(_)));
         assert!(matches!(evaluar_humo(None, None, Some(302)), Humo::Mal(_)));
     }
 
@@ -1087,6 +1159,33 @@ mod pruebas {
         }
         assert_eq!(e.malas.len(), MAX_MALAS);
         assert_eq!(e.malas[0], "M5");
+    }
+
+    /// CAP0101A · El 1-01-2027 un Mac con carga 55 descartó para siempre la versión recién publicada: su primera
+    /// página tardó más de 10 s. Lenta ≠ mala.
+    #[test]
+    fn una_capa_lenta_se_aplaza_y_no_se_descarta() {
+        let c = ctx();
+        let info = |b: &str| ["A", "P"].contains(&b).then(|| ResumenCapa::from(&manifiesto(b)));
+        let probar = Eleccion::Capa { build: "P".into(), a_prueba: true };
+        let servir_a = Eleccion::Capa { build: "A".into(), a_prueba: false };
+        let mut e = al_verificar(&EstadoCapas { activa: Some("A".into()), ..Default::default() }, "P");
+        for intento in 1..=MAX_INTENTOS {
+            assert_eq!(elegir(&e, info, &c), probar, "intento {intento}");
+            e = tras_espera(&al_intentar(&e, &probar), &probar, "la primera página no respondió en 60 s");
+            assert_eq!((e.pendiente.as_deref(), e.activa.as_deref(), e.intentos), (Some("P"), Some("A"), intento));
+            assert!(e.malas.is_empty());
+            // Aplazada: se sirve la de antes hasta que pase el rato.
+            assert_eq!(elegir(&sin_aplazada(&e, 1_000, 999), info, &c), servir_a);
+            let aviso = e.aviso.clone().unwrap();
+            assert!(aviso.contains(if intento < MAX_INTENTOS { "se volverá a probar" } else { "a la siguiente" }), "{aviso}");
+        }
+        // Tope: no da vueltas sin fin, y la siguiente versión empieza de cero.
+        assert_eq!(elegir(&sin_aplazada(&e, 1_000, 1_000), info, &c), servir_a);
+        assert_eq!(al_verificar(&e, "Q").intentos, 0);
+        // Ya promovida, o sin estar a prueba: no cambia nada.
+        assert_eq!(tras_espera(&e, &servir_a, "x"), e);
+        assert_eq!(tras_espera(&e, &Eleccion::Instalador, "x"), e);
     }
 
     #[test]
@@ -1366,6 +1465,20 @@ mod anillo_prueba {
         assert_eq!(cada_ms(true), CADA_MS_PRUEBA);
         assert_eq!(cada_ms(false), CADA_MS);
         assert!(CANAL_PRUEBA.ends_with("latest-servidor-prueba.json"));
+    }
+
+    /// (CAP0101B · 1-1-2027) La Mac miró el canal justo en un corte de un instante: la web nueva salió 5 min
+    /// después y la app no volvió a mirar hasta los 30 min.
+    #[test]
+    fn un_corte_de_un_instante_no_deja_media_hora_sin_mirar() {
+        for prueba in [true, false] {
+            assert_eq!(espera_tras(Mirada::SinRed, prueba), SIN_RED_MS);
+            assert!(espera_tras(Mirada::SinRed, prueba) < espera_tras(Mirada::Fallo, prueba));
+            assert_eq!(espera_tras(Mirada::Hecha, prueba), cada_ms(prueba));
+            // Un fallo de descarga sigue esperando: ahí sí se gastaron datos.
+            assert_eq!(espera_tras(Mirada::Fallo, prueba), REINTENTO_MS);
+        }
+        assert!(SIN_RED_MS <= 2 * 60 * 1000);
     }
 }
 

@@ -398,7 +398,29 @@ def _cargar(etiqueta, ruta):
     )
 
 
+# (MAC0101A, 01-01-2027) Arranque escalonado: tras encender, la Mac de 8 GB arrancaba de golpe ~40 servicios y se
+# ahogaba (carga > 300, tres reinicios solos). Los que no hacen falta en el primer minuto esperan su ranura
+# (60 s + 20 s × ranura desde el encendido) con `arranque_escalonado.py`, que luego hace exec del programa.
+# Sin ranura arrancan ya: la guardia de memoria, Genesis (mando), el vigilante y el túnel de MetaGenesis.
+# `STARSEED_ESCALON=0` en el entorno del servicio, o quitar la etiqueta de aquí, lo desactiva.
+ESCALON = {
+    "com.starseed.telegram": 0, "com.starseed.tokens": 1, "com.starseed.eco": 1, "com.starseed.director": 2,
+    "com.starseed.cartero": 3, "com.starseed.freellmapi": 3, "com.starseed.revisor": 4, "com.starseed.vigia": 5,
+    "com.starseed.flujos": 6, "com.starseed.astraura.tunnel": 6, "com.starseed.pantalla": 7,
+    "com.starseed.laya": 8, "com.starseed.voz-rt": 9, "com.starseed.diseno": 10, "com.starseed.pruebas": 11,
+    "com.starseed.produccion": 12, "com.starseed.reconstruir": 13, "com.starseed.hyperframes": 14,
+}
+
+
+def con_escalon(etiqueta, orden):
+    """La orden con el envoltorio de arranque escalonado delante, si la etiqueta tiene ranura."""
+    if etiqueta not in ESCALON:
+        return list(orden)
+    return [PY3, P("arranque_escalonado.py"), str(ESCALON[etiqueta]), "--"] + list(orden)
+
+
 def instalar(etiqueta, orden, log, siempre):
+    orden = con_escalon(etiqueta, orden)
     ruta = os.path.join(AG, etiqueta + ".plist")
     texto = PLANTILLA % {
         "etiqueta": etiqueta,

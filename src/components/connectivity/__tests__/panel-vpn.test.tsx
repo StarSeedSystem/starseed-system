@@ -35,6 +35,15 @@ describe("panel de la VPN propia", () => {
     expect((screen.getByLabelText("Archivo de WireGuard") as HTMLTextAreaElement).value).toBe(""); // la clave no se queda a la vista
   });
 
+  it("(VPN0101A) la de dentro dice que es solo de StarSeed OS y la de todo el aparato va justo debajo, antes que los servidores", () => {
+    montar(estado({ encendida: true, activo: "a", perfiles: [perfil({})] }));
+    const dentro = screen.getByText("Solo dentro de StarSeed OS");
+    const aparato = screen.getByText("VPN de todo el aparato");
+    const servidores = screen.getByRole("list", { name: "Servidores" });
+    expect(dentro.compareDocumentPosition(aparato) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(aparato.compareDocumentPosition(servidores) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("encender a mano estando en automático pasa a manual", async () => {
     const { orden } = montar(estado({ perfiles: [perfil({})], ajustes: { ...ajustes, modo: "auto" } }));
     await tocar(screen.getByRole("switch"));
