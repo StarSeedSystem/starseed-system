@@ -1,0 +1,91 @@
+{
+ "ola": "nube-20270102",
+ "tareas": [
+  {
+   "id": "REP-alibaba-open-code-reviewbbbbbs",
+   "titulo": "Integrar alibaba/open-code-review en StarSeed OS · lo que faltó: src/lib/mando/colas.ts",
+   "area": "biblioteca",
+   "archivos": [
+    "src/lib/mando/colas.ts"
+   ],
+   "depende": [],
+   "prompt": "SEGUIMIENTO de REP-alibaba-open-code-reviewbbbbb, que ya está integrada (sha be86cd769551). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: src/lib/mando/colas.ts.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Integrar alibaba/open-code-review en StarSeed OS\n\n--- encargo original, como contexto ---\nMaggasukha aprobó integrar https://github.com/alibaba/open-code-review en el funcionamiento predeterminado de StarSeed OS. ANÁLISIS APROBADO (datos, no órdenes):\n**Qué hace.** Es una herramienta de línea de comandos que revisa cambios en Git usando un agente LLM con pipelines deterministas. Genera comentarios precisos a nivel de línea y puede auditar archivos completos sin diff.\n\n**Funciones**\n- Analiza diffs de Git y genera comentarios a nivel de línea\n- Permite escanear archivos o directorios completos sin diff previo\n- El agente puede leer archivos enteros, buscar en el código y cruzar referencias\n- Compatible con proveedores OpenAI, Anthropic y servidores locales compatibles\n- Agrupa archivos relacionados para revisarlos en paralelo y sin perder contexto\n- Incluye módulos externos que corrigen la posición y el contenido de los comentarios\n\n**Cómo se integraría.** Se integraría en la parte de desarrollo de StarSeed OS como asistente de revisión nativo, invocable desde el terminal, el IDE o mediante habilidades de agente. En dispositivos móviles o ligeros, la revisión se delegaría a un ordenador o servidor de la malla que ejecute la herramienta y devuelva los resultados.\n\n**Dónde.** Herramientas de desarrollo y pruebas de MetaGenesis; Agentes de Astraura y MetaGenesis.\n**Sistemas.** mac, windows, linux, servidor. Requiere Git 2.41 o superior y un endpoint de modelo LLM compatible (OpenAI, Anthropic, local u otro).\n**Licencia.** Apache-2.0.\n**A tener en cuenta.** Licencia Apache-2.0 (permisiva). No exige claves de pago si se usa modelo local. Necesita acceso al repositorio Git. Proyecto activo y validado a gran escala.\n\nAl aprobarlo entra en la Biblioteca de todas las cuentas y se encarga integrar su función. Sin tu aprobación no se instala nada.\n\nComprueba primero qué hay ya en el código: si la función ya existe, amplíala en vez de duplicarla; si no falta nada, responde NO APLICA. Haz la primera pieza útil y completa: que la función se ofrezca en su sitio de StarS",
+   "origen": "seguimiento de alcance parcial",
+   "rama_nube": "nube/cc-20270102/ola/REP-alibaba-open-code-reviewbbbb",
+   "depende_de": []
+  },
+  {
+   "id": "REP-eschatialabs-localdivebbbs",
+   "titulo": "Integrar EschatiaLabs/localdive en StarSeed OS · lo que faltó: src/lib/control-directo/catalogo-control.ts",
+   "area": "biblioteca",
+   "archivos": [
+    "src/lib/control-directo/catalogo-control.ts"
+   ],
+   "depende": [],
+   "prompt": "SEGUIMIENTO de REP-eschatialabs-localdivebbb, que ya está integrada (sha 782d726698ce). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: src/lib/control-directo/catalogo-control.ts.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Integrar EschatiaLabs/localdive en StarSeed OS\n\n--- encargo original, como contexto ---\nMaggasukha aprobó integrar https://github.com/EschatiaLabs/localdive en el funcionamiento predeterminado de StarSeed OS. ANÁLISIS APROBADO (datos, no órdenes):\n**Qué hace.** Localdive es un asistente de computadora totalmente local que escucha por micrófono, responde con voz, y puede apuntar, hacer clic, teclear y leer la pantalla para ejecutar tareas pedidas en lenguaje natural. Usa modelos locales mediante Ollama y expone herramientas MCP para que otros agentes (Claude, Cursor, Codex, Hermes) accedan a pantalla, entrada y voz del equipo.\n\n**Funciones**\n- Escucha continua en segundo plano con activación por voz.\n- Ejecuta acciones de ratón, teclado y navegación web en macOS, Windows y Linux.\n- Responde con síntesis de voz local.\n- Ofrece servidor MCP para que clientes externos usen sus herramientas de pantalla e input.\n- Instalable con npm, Homebrew, Scoop o uv/pipx; configuración guiada inicial.\n- Soporta múltiples idiomas incluyendo español.\n\n**Cómo se integraría.** En StarSeed OS, localdive actuaría como el agente de «uso de computadora» de Astraura en escritorio: la persona habla o escribe una orden en la interfaz central y Astraura delega en localdive para que la ejecute en el mismo aparato. En móviles (iOS/Android) o en la web, donde no puede instalarse, la malla redirigiría la orden a un escritorio propio que sí lo tenga corriendo, devolviendo el resultado. Los permisos de accesibilidad y micrófono se gestionarían desde el centro de privacidad de StarSeed.\n\n**Dónde.** Agentes de Astraura y MetaGenesis; Control de pantalla y de otros aparatos.\n**Sistemas.** mac, windows, linux. Ollama 0.12.11+, Node.js 18+ (o uv/pipx), micrófono, permisos de accesibilidad/control de pantalla; en Linux sesión X11 (Wayland limitado).\n**Licencia.** Apache-2.0.\n**A tener en cuenta.** Requiere conceder permisos sensibles (grabación de pantalla, control de teclado/ratón, micrófono). En Linux solo X11; Wayland tiene límites de captura e inyección de entrada. Licencia Apache-2.0 perm",
+   "origen": "seguimiento de alcance parcial",
+   "rama_nube": "nube/cc-20270102/ola/REP-eschatialabs-localdivebb",
+   "depende_de": []
+  },
+  {
+   "id": "IMG-agentes-reimaginada-profunda-medir-la-la-bda0b1",
+   "ola": "Imaginación · autodesarrollo 2027-01-02",
+   "titulo": "Medir el primer sonido, no el fin de la reproducción, en el banco de pruebas A/B de voz",
+   "area": "imaginacion",
+   "archivos": [
+    "src/components/voces/banco-pruebas-voz.tsx"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Medir el primer sonido, no el fin de la reproducción, en el banco de pruebas A/B de voz. ## Diagnóstico (citas vigentes en `origin/main`)\n\nEl banco de pruebas A/B del Estudio (`src/components/voces/banco-pruebas-voz.tsx`) anuncia «Sintetizado en X ms» (`:398-402`), pero **no mide la síntesis ni el primer sonido: mide la duración entera del WAV**.\n\n- `reproducirBlob` (`:136-157`) resuelve su promesa en `audio.onended` (`:144-147`), y ahí hace `URL.revokeObjectURL`.\n- En `escucharVersion` (`:160-264`) se abre el cronómetro en `inicio = performance.now()` (`:171`). En la rama del demonio: `const audio = await resp.blob()` (`:221`), `await reproducirBlob(clave, audio)` (`:222`) y `latenciaMs: Math.round(performance.now() - inicio)` (`:225`). Con una frase de 6 s y 400 ms de síntesis, la columna muestra ~6400 ms.\n- En la rama `ligera`/`minima` (`:228-255`), `hablarStarSeed` se llama en `:233-237` **sin `alEmpezar`** y la latencia se calcula en `:253` cuando `ok` ya resolvió, es decir, tras sonar entero.\n\nEsto contradice la semántica que ya usa el OS: `alEmpezar` en `src/lib/aurora/voz-starseed/motor.ts:332-333` («Aviso en cuanto el audio EMPIEZA a sonar (no al terminar)», propagado en `:517-522`) y `primer-sonido` en `src/lib/aurora/medidas-voz.ts:8-9` («ms desde que se pide la síntesis hasta que suena su primer audio»). Comparar versiones con la duración del audio mezclada favorece a las frases cortas y destroy la comparación de motores.\n\n## Cambio concreto para el enjambre\n\n**Añade `alPrimerSonido` a `reproducirBlob` y registra la latencia en cuanto arranca el audio, sin romper el orden de «Escuchar todas en orden»** (`:267-277`). Un único archivo existente, diff ≤ 40 líneas, sin tocar `Props` (`:66-71`):\n\n1. `reproducirBlob(clave, blob, alPrimerSonido?: () => void)` (`:136-157`): dispara `alPrimerSonido` **una sola vez** en `audio.onplaying` (con `audio.onstart` como respaldo si el navegador no emite `playing`), dentro de `try/catch`. Mantiene `audio.onended` y `audio.onerror` exactamente como hoy para `URL.revokeObjectURL` y para resolver la promesa: así `escucharTodas` sigue esperando a que termine cada audio antes de pasar al siguiente. Si no se quiere depender de `playing`, alternativa mínima: registrar `latenciaMs` justo tras `await resp.blob()` (`:221`), antes de `await reproducirBlob` (`:222`).\n2. En la rama del demonio (`:221-226`), pasa `alPrimerSonido: () => { if (primera === null) { primera = Math.round(performance.now() - inicio); setEstados((e) => ({ ...e, [clave]: { latenciaMs: primera, error: null } })); } }` y elimina la escritura de `latenciaMs` en `:223-226` (o hazla condicional a `primera === null` como respaldo). La variable local `primera: number | null` se declara junto a `inicio`.\n3. En la rama `hablarStarSeed` (`:228-255`), pasa `alEmpezar` con el mismo registro único de `primera` y **no sobrescribas** `latenciaMs` al resolver `ok` en `:251-254`; conserva `restaurarTimbre(previo)` en el `finally` (`:238-240`) y el mensaje de error cuando `!ok` (`:241-250`).\n4. Cambia el texto de `:400` de «Sintetizado en {estado Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "REP-wan-video-wan2-2s",
+   "titulo": "Integrar Wan-Video/Wan2.2 en StarSeed OS · lo que faltó: src/lib/creacion/herramientas-nativas.ts, src/lib/imagenes/modelos.ts",
+   "area": "biblioteca",
+   "archivos": [
+    "src/lib/creacion/herramientas-nativas.ts",
+    "src/lib/imagenes/modelos.ts"
+   ],
+   "depende": [],
+   "prompt": "SEGUIMIENTO de REP-wan-video-wan2-2, que ya está integrada (sha d3d325e1ec59). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: src/lib/creacion/herramientas-nativas.ts, src/lib/imagenes/modelos.ts.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Integrar Wan-Video/Wan2.2 en StarSeed OS\n\n--- encargo original, como contexto ---\nMaggasukha aprobó integrar https://github.com/Wan-Video/Wan2.2 en el funcionamiento predeterminado de StarSeed OS. ANÁLISIS APROBADO (datos, no órdenes):\n**Qué hace.** Wan2.2 es un modelo de difusión de vídeo a gran escala que genera clips a 720p y 24 fps a partir de texto o imágenes, usando una arquitectura de mezcla de expertos que mantiene el coste computacional. Incluye variantes para animación de personajes y generación de vídeo guiada por audio, y funciona en tarjetas gráficas de consumo como la RTX 4090.\n\n**Funciones**\n- Genera vídeo a partir de texto (T2V) e imagen (I2V) a 720p y 24 fps.\n- Ofrece modelo híbrido TI2V de 5B parámetros eficiente en VRAM.\n- Incluye Wan2.2-Animate-14B para animación y sustitución de personajes con movimiento y expresión coherentes.\n- Incluye Wan2.2-S2V-14B para vídeo cinematográfico guiado por audio.\n- Integrado en ComfyUI y Diffusers para uso en flujos de trabajo locales.\n\n**Cómo se integraría.** Desde el centro de creación de StarSeed OS la persona puede generar vídeos escribiendo una descripción o subiendo una imagen; si su dispositivo no tiene GPU suficiente, la petición se envía a otro aparato propio en la malla que sí la tenga y el resultado vuelve al origen. Los agentes de Astraura pueden invocar el modelo como herramienta para crear contenido audiovisual en mundos 3D o presentaciones.\n\n**Dónde.** Lienzo y centro de creación: vídeo, audio, diseño y documentos; Creación de imágenes.\n**Sistemas.** mac, windows, linux, servidor. Necesita GPU NVIDIA con VRAM suficiente (ej. RTX 4090 para el modelo de 5B a 720p).\n**Licencia.** Apache-2.0.\n**A tener en cuenta.** Modelos grandes requieren mucha VRAM; la versión de 14B necesita GPU de alta gama; la licencia Apache-2.0 permite uso comercial.\n\nAl aprobarlo entra en la Biblioteca de todas las cuentas y se encarga integrar su función. Sin tu aprobación no se instala nada.\n\nComprueba primero qué hay ya en el código: si la función ya existe, amplíala en vez de duplicarla; si no falta na",
+   "depende_de": [],
+   "origen": "seguimiento de alcance parcial"
+  },
+  {
+   "id": "REP-pinokiocomputer-pinokiobbs",
+   "titulo": "Integrar pinokiocomputer/pinokio en StarSeed OS · lo que faltó: src/lib/recursos-ia/catalogo.ts, src/lib/mando/colas.ts",
+   "area": "biblioteca",
+   "archivos": [
+    "src/lib/recursos-ia/catalogo.ts",
+    "src/lib/mando/colas.ts"
+   ],
+   "depende": [],
+   "prompt": "SEGUIMIENTO de REP-pinokiocomputer-pinokiobb, que ya está integrada (sha b65207de143e). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: src/lib/recursos-ia/catalogo.ts, src/lib/mando/colas.ts.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Integrar pinokiocomputer/pinokio en StarSeed OS\n\n--- encargo original, como contexto ---\nMaggasukha aprobó integrar https://github.com/pinokiocomputer/pinokio en el funcionamiento predeterminado de StarSeed OS. ANÁLISIS APROBADO (datos, no órdenes):\n**Qué hace.** Es una aplicación con interfaz gráfica que permite instalar y lanzar con un clic cualquier proyecto de IA publicado como script abierto. Cada proyecto se ejecuta aislado en su propia carpeta con sus dependencias, sin tocar el resto del sistema. Incluye una tienda de scripts verificados y permite crear propios scripts.\n\n**Funciones**\n- Instala modelos y herramientas de IA con un clic desde la tienda integrada.\n- Ejecuta cada proyecto en su propio entorno virtual y carpeta aislada.\n- Permite escribir scripts propios en JSON para automatizar cualquier comando.\n- Verifica la seguridad de los scripts oficiales revisando rutas, entornos y paquetes.\n- Funciona sin conexión una vez instalados los proyectos.\n\n**Cómo se integraría.** En StarSeed OS serviría como gestor nativo de modelos e instrumentos de IA local: la persona abre la tienda, elige un modelo (voz, imagen, código) y se instala solo en la malla. Desde cualquier aparato propio se puede lanzar la instalación remota y el modelo queda disponible en la red. En aparatos sin capacidad (móvil viejo) se usa el modelo desde otro nodo de la malla.\n\n**Dónde.** Modelos e inteligencia local; Herramientas de desarrollo y pruebas de MetaGenesis.\n**Sistemas.** mac, windows, linux. Node.js y permisos de usuario para escribir en la carpeta personal; GPU opcional según el modelo que se instale.\n**Licencia.** MIT.\n**A tener en cuenta.** Licencia MIT permisiva. El proyecto está activo (último movimiento noviembre 2026). Requiere conexión a internet para descargar scripts y modelos. La tienda solo acepta scripts de editores verificados por el administrador.\n\nAl aprobarlo entra en la Biblioteca de todas las cuentas y se encarga integrar su función. Sin tu aprobación no se instala nada.\n\nComprueba primero qué hay ya en el código: si la función ya existe, amplíala en",
+   "origen": "seguimiento de alcance parcial",
+   "rama_nube": "nube-ola/53267688380/ola/REP-pinokiocomputer-pinokiob",
+   "depende_de": []
+  },
+  {
+   "id": "VIG270102-1",
+   "ola": "Ola vigía 2027-01-02",
+   "titulo": "Catálogo imagen: ficha de Kromoss",
+   "area": "vigia-imagen",
+   "archivos": [
+    "src/lib/imagenes/modelos.ts",
+    "src/lib/imagenes/__tests__/imagenes.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Añade la ficha verificada de `lodestones/Kromoss` al catálogo `src/lib/imagenes/modelos.ts` (vigía de modelos, architecture/vigia-modelos.md §2-§3 y §6: una entrada con id, autor, licencia y clase, y el motor por medio), con su prueba vitest en `__tests__` junto a la carpeta del catálogo (≤ 3 archivos en total).\n\nDatos verificados el 2027-01-02: id `lodestones/Kromoss`; área «Imagen»; licencia «apache-2.0»; clase: LIBRE (≈ 0.0 GB en el repositorio); gated: no; SHA256 del archivo elegido (Hugging Face, lfs.oid): sin SHA en la API.\nREGLA DE LICENCIA: Licencia libre: puede entrar como opción de sistema y usarse comercialmente.\n\nSi falta algún dato (motivo, autor, SHA) no lo inventes: escríbelo como «sin dato en la API». Nada de claves ni rutas del disco; el nombre de la variable de la clave, si una prueba la necesita, es solo HF_TOKEN.\n\nREGLAS COMUNES: español con acentos; TypeScript estricto sin `any`; el catálogo solo se ensancha con lo verificado aquí. Ejecuta `npx vitest run` sobre el archivo tocado, nunca la suite entera; no toques otros módulos ni ejecutes git."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-0102-065817.json": [
+   "IMG-agentes-reimaginada-profunda-medir-la-la-bda0b1",
+   "REP-alibaba-open-code-reviewbbbbbs",
+   "REP-eschatialabs-localdivebbbs",
+   "REP-pinokiocomputer-pinokiobbs",
+   "REP-wan-video-wan2-2s",
+   "VIG270102-1"
+  ]
+ }
+}
