@@ -42,6 +42,28 @@ class DirectorTest(unittest.TestCase):
     def leer(self, *ruta):
         return json.load(open(os.path.join(*ruta), encoding="utf-8"))
 
+    def _aprobadas(self, titulos):
+        ruta = os.path.join(self.raiz, "starseed_memory_root", "imaginacion", "propuestas.json"); os.makedirs(os.path.dirname(ruta))
+        json.dump([{"id": "profunda:p%02d" % i, "titulo": x, "cuerpo": "Cambiar src/a%02d.ts" % i, "tipo": "codigo", "fuente": "profunda",
+                    "archivos": ["src/a%02d.ts" % i], "estado": "aprobada", "via": "codigo", "decidida": "2026-01-01T00:00:00Z"}
+                   for i, x in enumerate(titulos)], open(ruta, "w"))
+        return ruta
+
+    def test_lo_aprobado_de_golpe_se_encarga_por_tandas_y_en_orden(self):
+        ruta = self._aprobadas(["Arreglar el panel %02d" % i for i in range(30)])
+        r = self.correr(datos={"diaria": "", "profunda": {}, "astraura": {}, "directores": {}})
+        self.assertEqual(r["autodesarrolladas"], D.FORMULAR_POR_CICLO)
+        estados = {p["id"]: p for p in json.load(open(ruta))}
+        cola = self.leer(self.raiz, "starseed_memory_root", "olas", r["cola"])
+        self.assertEqual([t["id"] for t in cola], [D.id_de_tarea("profunda:p%02d" % i) for i in range(D.FORMULAR_POR_CICLO)])
+        self.assertEqual(sum(p["estado"] == "encargada" for p in estados.values()), D.FORMULAR_POR_CICLO)
+        self.assertEqual(sum(p["estado"] == "aprobada" for p in estados.values()), 30 - D.FORMULAR_POR_CICLO)
+
+    def test_publicar_main_queda_descartada_en_el_disco(self):
+        ruta = self._aprobadas(["Publicar los commits acumulados en main"])
+        self.correr(datos={"diaria": "", "profunda": {}, "astraura": {}, "directores": {}})
+        self.assertEqual(json.load(open(ruta))[0]["estado"], "descartada")
+
     def test_seco_no_lanza_ni_escribe(self):
         r = self.correr(seco=True)
         self.assertTrue(r["toca_ejecutar"]); self.assertEqual(self.llamadas, [])

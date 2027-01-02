@@ -20,6 +20,7 @@ from datetime import datetime, timedelta
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
+from concurrent.futures import ThreadPoolExecutor
 import autodesarrollo_logica as AL, autodesarrollo_decidir as AD, autodesarrollo_fuentes as AF
 import repos_nuevos as RN
 import autodesarrollo_reimaginar as AR, autodesarrollo_entregables as AE
@@ -505,6 +506,11 @@ def fusionar_con_disco(inicial, propuestas, disco_crudo):
     return salida
 
 
+#: Cuántas tareas se formulan a la vez (cada una abre un agente de código: dos, y no más, caben en la Mac de 8 GB) y
+#: cuántas por ciclo: nada se encarga hasta acabar de formular, y con 40 de golpe eran casi una hora sin encargar ninguna.
+FORMULAR_A_LA_VEZ, FORMULAR_POR_CICLO = 2, 12
+
+
 def _tarea_formulada(p, mem, ahora, motor=None, formular=True):
     """Tarea de cola formulada por el motor real (`formulate_task`), no por una plantilla fija.
 
@@ -674,8 +680,8 @@ def ciclo(seco=False, ahora=None, capacidad=-1, home=None, raiz=None, lanzador_d
             if _siempre_persona(p):
                 auto_sin_publicar_main.append(p)
             elif AD.es_publicacion_de_main(p):
-                p = dict(p)
-                p.update(estado="descartada", motivo_destino="publicar main es de la autopublicación (o del botón 'Publicar' de Genesis), no de los agentes")
+                # (REP0102) en la propuesta de verdad: sobre una copia no llegaba al disco y seguía «aprobada» semanas.
+                p.update(estado="descartada", t=iso, motivo_destino="publicar main es de la autopublicación (o del botón 'Publicar' de Genesis), no de los agentes")
                 descartadas.append(p)
             else:
                 auto_sin_publicar_main.append(p)
@@ -683,7 +689,12 @@ def ciclo(seco=False, ahora=None, capacidad=-1, home=None, raiz=None, lanzador_d
         fr = [x for x in aj["horario"]["franjas"] if x["desde"] > ahora.strftime("%H:%M")] if aj["horario"]["modo"] == "franjas" else []
         if cola and aj["horario"]["repartir"] and fr: cola = cola[:AL.lotes(len(cola), len(fr) + 1)[0]]
         nombre = f"cola-imaginacion-{ahora.strftime('%Y%m%d-%H%M')}"
-        tareas = [(RN.tarea(p, raiz) if RN.es_de_repos(p) else None) or _tarea_formulada(p, mem, ahora, motor_formulacion, not seco) for p in cola]
+        # (REP0102) Los repositorios ya traen su tarea escrita; de las demás, un tope por ciclo y el resto sigue en el próximo.
+        cola = [p for p in cola if RN.es_de_repos(p)] + [p for p in cola if not RN.es_de_repos(p)][:FORMULAR_POR_CICLO]
+        def _una(p):
+            return (RN.tarea(p, raiz) if RN.es_de_repos(p) else None) or _tarea_formulada(p, mem, ahora, motor_formulacion, not seco)
+        with ThreadPoolExecutor(max_workers=FORMULAR_A_LA_VEZ) as hilos:
+            tareas = list(hilos.map(_una, cola))
         try:
             recomendaciones = IR.recomendar_siguientes(mem, ahora, existe) if not seco else []
         except Exception:
