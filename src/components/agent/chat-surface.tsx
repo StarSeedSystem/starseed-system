@@ -43,6 +43,8 @@ import { MessageProcessModal } from "@/components/aurora/message-process-modal";
 import { VoiceNoteBar } from "@/components/aurora/voice-note-bar";
 import { registerActiveAuroraChat, listPersonalityProfiles, getPersonalityProfile } from "@/lib/aurora/personalities";
 import { initVoiceNotesCapture } from "@/lib/aurora/voice-notes";
+import { readCodeRuntimePrefs } from "@/lib/aurora/code-runtime";
+import { leerAparato, peticionDesdeUrl } from "@/lib/creacion/escenas-guiadas";
 import { useAurora } from "@/components/aurora/aurora-provider";
 import { ChatHeaderOptions } from "@/components/aurora/chat-header-options";
 import { ChatAttachButton, PendingAttachmentChips, MessageAttachmentChips } from "@/components/aurora/chat-attach-button";
@@ -419,6 +421,15 @@ export function ChatSurface({ variant = "embedded", className, initialConvId }: 
     if (initialConvId && initialConvId !== conv.activeId) conv.setActive(initialConvId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialConvId]);
+
+  // `/agent/chat?escena=…` (Centro de Creación): deja escrita la petición de esa técnica, ajustada a este aparato.
+  useEffect(() => {
+    if (!fullscreen) return;
+    const texto = peticionDesdeUrl(window.location.search, () => leerAparato(readCodeRuntimePrefs().allowCdn));
+    if (!texto) return;
+    setInputValue((previo) => (previo.trim() ? previo : texto));
+    requestAnimationFrame(() => ajustarAlturaComposer(composerRef.current));
+  }, [fullscreen]);
 
   // Sincroniza el flag 'Registro' por chat (el grabador respeta el toggle).
   useEffect(() => {
