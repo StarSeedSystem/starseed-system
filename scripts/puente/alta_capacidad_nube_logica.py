@@ -351,6 +351,10 @@ def faltan_en_github(depende, progreso, sin_publicar, en_main):
     return faltan
 
 
+#: (NUB0102A) Colas que solo lanza una persona: la nube no las toma por su cuenta.
+PREFIJO_PROPUESTA_SUENOS = "cola-suenos-propuesta-"
+
+
 def candidatas(colas, progreso, registro, historial=None, ahora=None):
     """Tareas que el carril puede tomar, en su orden: [(tarea, nombre de la cola)].
 
@@ -380,6 +384,12 @@ def candidatas(colas, progreso, registro, historial=None, ahora=None):
             if (estado_entrada or "pendiente") != "pendiente" and not capaz:
                 continue
             if t.get("privada") or tid in en_registro:
+                continue
+            # (NUB0102A, 02-01-2027) La propuesta de los sueños (`cola-suenos-propuesta-*`, tareas con
+            # `aprobacion: true`) espera a que una persona la abra en el Diseñador de olas: el vigilante de la Mac
+            # nunca la toma (`es_cola_de_codigo`), así que lo que la nube hiciera de ella no se integraba nunca.
+            # El 01-01 se gastaron 23 sesiones de Claude en SP12311–SP123123 que quedaron «traída · pendiente».
+            if t.get("aprobacion") is True or str(nombre).startswith(PREFIJO_PROPUESTA_SUENOS):
                 continue
             # (1103 · Z) Los sueños (`tipo: analisis`) son para los modelos gratuitos: nunca una sesión de Claude.
             if str(t.get("tipo") or "").strip().lower() == "analisis":

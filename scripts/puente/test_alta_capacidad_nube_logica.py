@@ -185,6 +185,16 @@ class CandidatasYAuto(unittest.TestCase):
         ids = [t["id"] for t, _ in L.candidatas(colas, progreso, _registro("REG"))]
         self.assertEqual(ids, ["ALTA", "GRANDE", "FALLO", "VIEJA"])
 
+    def test_no_toma_la_propuesta_de_los_suenos_0102(self):
+        """NUB0102A: la propuesta espera a una persona; la Mac nunca la integraría."""
+        colas = [("cola-suenos-propuesta-2026-12-31.json", [{"id": "SP1", "archivos": ["a"], "aprobacion": True},
+                                                            {"id": "SP2", "archivos": ["a"]}]),
+                 ("cola-imaginacion-1.json", [{"id": "IMG", "archivos": ["a"]},
+                                              {"id": "APR", "archivos": ["a"], "aprobacion": True}]),
+                 ("cola-suenos-reimaginar-2027-01-01.json", [{"id": "RIM", "archivos": ["a"]}])]
+        ids = [t["id"] for t, _ in L.candidatas(colas, {}, _registro())]
+        self.assertEqual(ids, ["IMG", "RIM"])
+
     def test_elegir_auto_respeta_huecos_y_presupuesto(self):
         cands = [({"id": "A", "alta_capacidad": True}, "c"), ({"id": "B"}, "c"), ({"id": "C"}, "c")]
         elegidas = L.elegir_auto(cands, vivas=1, max_vivas=4, presupuesto_hoy=4.5, gastado=0)
