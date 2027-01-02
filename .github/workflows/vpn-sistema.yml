@@ -46,6 +46,11 @@ jobs:
           workspaces: native/vpn-sistema
       - name: Pruebas del motor
         run: cargo test --locked --manifest-path native/vpn-sistema/Cargo.toml
+      - name: Con todo por la VPN se sigue llegando a un servidor de fuera
+        if: matrix.nombre == 'Mac'
+        env:
+          CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER: sudo
+        run: cargo test --locked --manifest-path native/vpn-sistema/Cargo.toml -- --ignored --nocapture
       - name: Compilar como en el instalador
         shell: bash
         run: node native/vpn-sistema/preparar.mjs --plataforma ${{ matrix.plataforma }} --salida native/vpn-sistema/salida
@@ -68,7 +73,7 @@ jobs:
       - name: Pruebas del motor (como administrador abre un túnel de verdad)
         env:
           CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER: sudo
-        run: cargo test --locked --manifest-path native/vpn-sistema/Cargo.toml
+        run: cargo test --locked --manifest-path native/vpn-sistema/Cargo.toml -- --include-ignored
       - name: Sistema
         run: sudo apt-get update -qq && sudo apt-get install -y -qq network-manager nsis
       - name: El gancho del desinstalador de Windows compila
