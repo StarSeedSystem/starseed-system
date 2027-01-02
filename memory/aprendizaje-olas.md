@@ -16510,3 +16510,19 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
 - `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
 - `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
+
+## 2027-01-01 20:43 · auto-0101-202442
+
+**Lo que se pidió.** aplicado
+
+**Resultado.** 0 de 5 integradas. 5 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 4 tareas se fueron por lo mismo — otra cosa (IMG-agentes-reimaginada-profunda-manejar-el, RIM-diaria-arreglar-el-lector-637b19-v2, RIM-profunda-documentar-el-contrato-trunc-5b5df7-v2, RIM-agentes-reimaginada-profunda-limitar-c069c4-v3). Es 80 % de la ola.
+
+**Lo que quedó fuera, una por una:**
+- `IMG-agentes-reimaginada-profunda-manejar-el` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/img-agentes-reimaginada-profunda-manejar-el.json
+- `AACF9FD40` — la revisión lo rechazó: rechazada automáticamente por desatascador (sin revisión humana); rama ola/AACF9FD40 conservada
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+- `RIM-profunda-documentar-el-contrato-trunc-5b5df7-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-profunda-documentar-el-contrato-truncado-del-puente-d-5b5df7-v1.json
+- `RIM-agentes-reimaginada-profunda-limitar-c069c4-v3` — otra cosa: reasignada · cloudroom-suenos (starseed-maggabox)
