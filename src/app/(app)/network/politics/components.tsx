@@ -51,7 +51,7 @@ async function loadMandates(): Promise<Proposal[]> {
     const supabase = createClient();
     const { data, error } = await supabase
       .from("proposals")
-      .select("*")
+      .select("id, scope, status, created_at, title, description")
       .in("scope", POLITICAL_SCOPES)
       .in("status", MANDATE_STATUSES)
       .order("created_at", { ascending: false })
@@ -69,7 +69,7 @@ async function loadJudicialProposals(): Promise<Proposal[]> {
     const supabase = createClient();
     const { data, error } = await supabase
       .from("proposals")
-      .select("*")
+      .select("id, scope, kind, created_at")
       .in("scope", POLITICAL_SCOPES)
       .in("kind", JUDICIAL_KINDS)
       .order("created_at", { ascending: false })

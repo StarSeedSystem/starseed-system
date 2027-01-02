@@ -51,7 +51,7 @@ async function loadRecentProposals(): Promise<Proposal[]> {
         const supabase = createClient();
         const { data, error } = await supabase
             .from('proposals')
-            .select('*')
+            .select('id, scope, created_at, title, description, status')
             .in('scope', POLITICAL_SCOPES)
             .order('created_at', { ascending: false })
             .limit(6);
