@@ -90,8 +90,8 @@ export interface RespuestaCorta {
     motivo?: string;
     resultado?: unknown;
 }
-/** Motivos que se pasan solos: el enlace se recupera o la persona deja de tocar el aparato. */
-const PASAJEROS = new Set(["sin-enlace", "sin-respuesta", "pausa-local", "medio-no-disponible", "fallo"]);
+/** Motivos que se pasan solos: el enlace se recupera (y con él la clave que trae su saludo) o la persona deja de tocar el aparato. */
+const PASAJEROS = new Set(["sin-enlace", "sin-clave-cifrado", "sin-respuesta", "pausa-local", "medio-no-disponible", "fallo"]);
 export const CADA_LECTURA_MS = 5_000;
 const INSISTIR_MS = 60_000;
 const MARGEN_MS = 30_000;

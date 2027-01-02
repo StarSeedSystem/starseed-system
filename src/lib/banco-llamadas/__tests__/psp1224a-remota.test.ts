@@ -89,6 +89,7 @@ describe("delegarPrueba", () => {
             { ok: true, resultado: { estado: "en-marcha" } },
             { ok: true, resultado: { estado: "en-marcha" } },
             { ok: false, motivo: "sin-enlace" },
+            { ok: false, motivo: "sin-clave-cifrado" },
             { ok: true, resultado: { estado: "terminada", ok: true, motivo: "ok", linea: "L" } },
         ]);
         expect(await delegarPrueba(o, x)).toEqual({ ok: true, motivo: "ok", linea: "L" });

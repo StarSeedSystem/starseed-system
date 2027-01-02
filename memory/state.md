@@ -4828,3 +4828,7 @@ medios de prueba con la ventana oculta y no entrar si ya colgaron). La descarga 
 ## 2027-01-02 — PSP0102E · el canal de la cuenta vuelve si el servidor lo cierra
 **Sesión por:** Claude (pruebas de las neuronas por dentro)
 **Resumen ejecutivo:** un canal de la cuenta cerrado por Supabase quedaba mudo hasta recargar; ahora se crea otro con esperas crecientes y lo enviado mientras se une no se pierde. Solo web. Falta confirmarlo en la Maggaphone con la app detrás (`architecture/automejora-pruebas-malla.md` §18).
+## 2027-01-02 — PSP0102F · una prueba entre neuronas no se da por perdida por un momento sin clave
+**Sesión por:** Claude (pruebas de las neuronas por dentro)
+**Resumen ejecutivo:** con las dos apps de Android detrás, mensajes y archivos van bien en los dos sentidos. La Mac ya no da por fallida una prueba si pierde un momento la clave de la neurona a la que pregunta. Solo web.
+- También: en una descarga repartida, una neurona muy lenta suelta la parte que le queda y ya no frena a las rápidas.

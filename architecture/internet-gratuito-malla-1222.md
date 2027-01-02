@@ -229,6 +229,8 @@ Salió al probar con dos procesos de verdad en vez de con el simulador (§9, «s
   privados. Con un 4 % de pérdidas, 4 MB pasan de 1.700 a 4.000 kb/s (el tope puesto) y sin envíos fallidos. Con una app
   anterior se sigue con una por trama. Pide una versión nueva de la app.
 
+- **PSP0102F (02-01):** si una neurona va a menos de la mitad que la más rápida y tardaría más de 20 s en acabar su parte, suelta lo que le queda y lo baja la que esté libre. Mientras quede archivo por repartir solo se mira la parte que toca leer; al final, cualquiera.
+
 ## 3. Una sola red Wi-Fi
 
 El mismo nombre de red en todos los nodos, el mismo rango y la **misma dirección de entrada en todos** (`10.83.0.1`),

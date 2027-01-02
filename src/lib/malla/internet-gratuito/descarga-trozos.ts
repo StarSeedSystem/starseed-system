@@ -20,6 +20,12 @@ const TROZO_FINAL = 0.75 * MB;
 /** Lo que debería durar un trozo: abrir cada conexión cuesta entre medio segundo y uno. */
 const TROZO_SEGUNDOS = 10;
 const MAX_A_LA_VEZ = 4;
+/** PSP0102F · a quien tardaría más que esto en acabar su parte se le quita lo de detrás si otra neurona baja el doble de rápido. */
+const LENTA_MS = 20_000;
+/** Antes de medir tanto no se sabe si es lenta o si acaba de conectar. */
+const MEDIR_MS = 8_000;
+/** Por menos de esto no compensa abrir otra conexión. */
+const QUITAR_MIN = 128 * 1024;
 /** Bajado y sin recoger por quien lee. */
 const MAX_ADELANTO = 24 * MB;
 /** Sin avanzar tanto tiempo desde el primer fallo, se da por cortada. */
@@ -44,6 +50,9 @@ interface Tramo {
   piezas: Uint8Array[];
   /** El sitio ya contestó con esta parte. */
   firme: boolean;
+  /** Cuándo se encargó, y si alguien la está bajando. */
+  t0: number;
+  viva: boolean;
 }
 
 /** `bytes 10-19/200` → `{ desde: 10, total: 200 }`. */
@@ -103,6 +112,8 @@ function bajar(x: { url: string; pedido: Headers; primera: Response; total: numb
   let conectadas = 0;
   let fallaDesde: number | null = null;
   let noSePuede = false;
+  /** Lo más rápido que ha ido una conexión, en bytes por ms. */
+  let mejor = 0;
   let fin: { error?: unknown } | null = null;
   let avisos: Array<() => void> = [];
 
@@ -123,15 +134,36 @@ function bajar(x: { url: string; pedido: Headers; primera: Response; total: numb
   corte.signal.addEventListener("abort", () => acabar(corte.signal.reason ?? new DOMException("Cancelada", "AbortError")), { once: true });
 
   const anotar = (desde: number, hasta: number, firme: boolean): Tramo => {
-    const t: Tramo = { desde, hasta, pos: desde, piezas: [], firme };
+    const t: Tramo = { desde, hasta, pos: desde, piezas: [], firme, t0: ahora(), viva: true };
     const i = tramos.findIndex((o) => o.desde > desde);
     tramos.splice(i < 0 ? tramos.length : i, 0, t);
     return t;
   };
-  /** La siguiente parte sin dueño. `null`: no queda ninguna. */
+  /**
+   * PSP0102F · una parte en manos de una neurona mucho más lenta que otra. Mientras quede archivo por repartir solo
+   * importa la que toca leer: frena todo lo que ya llegó detrás. Al final importa cualquiera.
+   */
+  const lenta = (): { t: Tramo; corte: number } | null => {
+    for (const t of siguiente < total ? tramos.slice(0, 1) : tramos) {
+      const ms = ahora() - t.t0;
+      if (!t.viva || ms < MEDIR_MS) continue;
+      const ritmo = (t.pos - t.desde) / ms;
+      if (ritmo * 2 >= mejor || t.hasta - t.pos <= ritmo * LENTA_MS) continue;
+      const corte = t.pos + Math.floor(ritmo * MEDIR_MS); // se queda con lo que ya tiene de camino
+      if (t.hasta - corte >= QUITAR_MIN) return { t, corte };
+    }
+    return null;
+  };
+  /** La siguiente parte sin dueño. `null`: no queda ninguna. Quien ya baja seguido (`firme`) no le quita nada a nadie. */
   const tomar = (tam: number, firme = false): Tramo | null => {
     const s = sueltos.shift();
     if (s) return anotar(s.desde, s.hasta, firme);
+    const l = firme ? null : lenta();
+    if (l) {
+      const hasta = l.t.hasta;
+      l.t.hasta = l.corte;
+      return anotar(l.corte, hasta, false);
+    }
     if (siguiente >= total) return null;
     const desde = siguiente;
     const resta = total - desde;
@@ -147,7 +179,9 @@ function bajar(x: { url: string; pedido: Headers; primera: Response; total: numb
     }
     // Lo que sí llegó se queda: solo falta el resto.
     t.hasta = t.pos;
-    if (t.pos === t.desde) tramos.splice(tramos.indexOf(t), 1);
+    t.viva = false;
+    const i = tramos.indexOf(t);
+    if (t.pos === t.desde && i >= 0) tramos.splice(i, 1);
     cambio();
   };
   /** Quien va muy por delante espera a que se recoja lo suyo; la parte que toca leer no espera nunca. */
@@ -189,6 +223,8 @@ function bajar(x: { url: string; pedido: Headers; primera: Response; total: numb
       contar();
       cambio();
     }
+    t.viva = false;
+    mejor = Math.max(mejor, (t.pos - t.desde) / Math.max(ahora() - t.t0, 1));
   }
 
   /** La primera conexión trae el archivo entero: sigue mientras nadie se haya quedado con lo que viene justo detrás. */
@@ -279,7 +315,7 @@ function bajar(x: { url: string; pedido: Headers; primera: Response; total: numb
   function repartir(): void {
     if (fin) return;
     const p = permiso();
-    while (p === "si" && !noSePuede && !agotada() && trabajando < cuantas() && quedan()) lanzar(ayudante);
+    while (p === "si" && !noSePuede && !agotada() && trabajando < cuantas() && (quedan() || lenta())) lanzar(ayudante);
     if (!trabajando && quedan() && p !== "espera") acabar(new TypeError("Se cortó la descarga"));
   }
 
