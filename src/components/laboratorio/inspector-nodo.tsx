@@ -137,10 +137,16 @@ function DeslizadorParametro({ clave, valor, defecto, onAplicar }: DeslizadorPar
 
   const soltar = React.useCallback(
     (v: number[]) => {
-      void onAplicar(clave, v[0]).then((aplicado) => {
-        // Cancelado: el valor externo no cambia y el efecto no lo repone; se devuelve el deslizador a él.
-        if (!aplicado) setPrevia(valorRef.current);
-      });
+      // Cancelado o fallido: el valor externo no cambia y el efecto no lo repone; se devuelve el deslizador a él.
+      const restaurar = () => setPrevia(valorRef.current);
+      void onAplicar(clave, v[0])
+        .then((aplicado) => {
+          if (!aplicado) restaurar();
+        })
+        .catch((error: unknown) => {
+          console.error(`No se pudo aplicar el parámetro «${clave}»:`, error);
+          restaurar();
+        });
     },
     [clave, onAplicar],
   );

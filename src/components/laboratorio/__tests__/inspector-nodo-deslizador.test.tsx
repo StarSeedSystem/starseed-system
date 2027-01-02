@@ -128,4 +128,29 @@ describe("InspectorNodo · deslizador de parámetros numéricos", () => {
     rerender(<InspectorNodo genoma={externo} nodoId={NODO_LIBRE} onCambiar={vi.fn()} />);
     expect(valorMostrado("valor")).toBe("1.2");
   });
+
+  // Las dos vías por las que la promesa de aplicar puede rechazarse.
+  it.each([
+    ["la confirmación falla", NODO_FUNDAMENTAL, "flopsMaximos"],
+    ["onCambiar lanza", NODO_LIBRE, "valor"],
+  ])("si %s, registra el error y el deslizador vuelve al valor confirmado", async (_caso, nodoId, clave) => {
+    const error = new Error("fallo al aplicar");
+    const registro = vi.spyOn(console, "error").mockImplementation(() => {});
+    confirmar.mockRejectedValue(error);
+    const onCambiar = vi.fn(() => {
+      throw error;
+    });
+    const { usuario } = await abrirParametros(genomaBase(), nodoId, onCambiar);
+    const original = valorMostrado(clave);
+
+    await usuario.click(boton(clave, "arrastrar a 0.4"));
+    expect(valorMostrado(clave)).toBe("0.4");
+    await usuario.click(boton(clave, "soltar en 0.4"));
+
+    await waitFor(() => expect(valorMostrado(clave)).toBe(original));
+    expect(registro).toHaveBeenCalledWith(expect.stringContaining(clave), error);
+    // Si falla la confirmación no llega a tocarse el genoma; si no hace falta, se intenta una vez.
+    expect(onCambiar).toHaveBeenCalledTimes(nodoId === NODO_LIBRE ? 1 : 0);
+    registro.mockRestore();
+  });
 });
