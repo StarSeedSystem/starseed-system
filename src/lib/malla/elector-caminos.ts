@@ -14,7 +14,7 @@
  * Contrato: architecture/autoenrutamiento-directo-primero.md
  */
 
-import type { EnlaceDisponible, DestinoTransporte } from "./eleccion-enlace";
+import { EnlaceDisponible, DestinoTransporte } from "./eleccion-enlace";
 import type { Lana } from "./matriz-enlaces";
 import { lanaDeEnlace } from "./matriz-enlaces";
 import { alcanzaDestino, crearSelectorPonderado, pesosPorCapacidad } from "./eleccion-enlace";
@@ -25,9 +25,34 @@ export function lanaReal(id: string, tipo: string, esWifiDirecto: (id: string) =
   return esWifiDirecto(id) ? "wifi-direct" : lanaDeEnlace(id, tipo);
 }
 
-/** Directo = sin router. La red local (`lan-tcp`) y los canales de cuenta o vínculo no lo son. */
-export function esSinRouter(lana: Lana | null): boolean {
+/** Directo = sin router. La red local (`lan-tcp`) y los canales de cuenta o vínculo no lo son.
+ * También se considera directo a las conexiones NectarLink (red local P2P sin router). */
+export function esSinRouter(lana: Lana | null, idEnlace?: string): boolean {
+  if (idEnlace !== undefined) {
+    const enlace: EnlaceDisponible = {
+      id: idEnlace,
+      tipo: "local",
+      etiqueta: idEnlace,
+      alcanza: { syncDeviceId: "B" },
+      abierto: true,
+      sinInternet: false,
+      admite: { mensaje: true, archivo: true, flujo: false },
+    };
+    if (esNectarLink(enlace)) return true;
+  }
   return lana !== null && lana !== "lan-tcp";
+}
+
+/** Identifica si un enlace es una conexión NectarLink (directa P2P por red local). */
+export function esNectarLink(enlace: EnlaceDisponible): boolean {
+  const idLower = (enlace.id || "").toLowerCase();
+  const tipoLower = (enlace.tipo || "").toLowerCase();
+  return (
+    idLower.startsWith("nectarlink:") ||
+    idLower.startsWith("phone:") ||
+    tipoLower === "nectarlink" ||
+    (idLower.includes("local") && /^\d+\.\d+\.\d+\.\d+$/.test(idLower.split(":")[1] ?? ""))
+  );
 }
 
 /**
