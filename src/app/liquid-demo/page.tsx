@@ -10,6 +10,7 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
+import { CristalRefraccion } from "@/components/ui/cristal-refraccion";
 import { Check, ChevronDown, Twitter } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -50,7 +51,7 @@ export default function LiquidGlassDemo() {
     const [selectedBackground, setSelectedBackground] = useState(backgrounds[0]);
 
     const [animationActive, setAnimationActive] = useState(true);
-
+    const [refraccion, setRefraccion] = useState(false);
     const backgroundStyle = {
         backgroundImage: `url(${selectedBackground.url})`,
         backgroundSize: "500px",
@@ -98,6 +99,9 @@ export default function LiquidGlassDemo() {
                         </DropdownMenuContent>
                     </DropdownMenu>
                 </div>
+                <CristalRefraccion activo={refraccion} className="glass-card mx-auto max-w-sm p-4">
+                    <label className="flex cursor-pointer items-center justify-center gap-2 text-sm"><input type="checkbox" className="cursor-pointer" checked={refraccion} onChange={(e) => setRefraccion(e.target.checked)} />Refracción en los bordes (no descarga nada)</label>
+                </CristalRefraccion>
             </div>
             <style jsx global>{`
         @keyframes moveBackground {
