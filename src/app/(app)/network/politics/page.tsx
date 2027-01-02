@@ -40,6 +40,7 @@ async function loadLegislativeProposals(): Promise<Proposal[]> {
         const supabase = createClient();
         const { data, error } = await supabase
             .from("proposals")
+            // Fila entera: la tarjeta usa opciones, condiciones, autor y ejecución; sin alguna columna se queda sin votar o sin datos.
             .select("*")
             .in("scope", POLITICAL_SCOPES)
             .order("created_at", { ascending: false })
