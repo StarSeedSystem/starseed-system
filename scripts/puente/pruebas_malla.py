@@ -2157,7 +2157,7 @@ def construir_parser() -> argparse.ArgumentParser:
     p_dentro.add_argument("tipo", choices=sorted(TOPES_DENTRO_S))
     p_dentro.add_argument("--en", required=True, help="Neurona que la ejecuta: nombre corto (mac, maggabox…) o id")
     p_dentro.add_argument("--con", help="La otra neurona (mensaje, archivo, llamada, internet; en lectura, la que se lee)")
-    p_dentro.add_argument("--que", default="permisos", choices=["permisos", "vpn", "medios"], help="Qué leer")
+    p_dentro.add_argument("--que", default="permisos", choices=["permisos", "vpn", "medios", "bateria"], help="Qué leer")
     p_dentro.add_argument("--duracion", type=int, help="Segundos (llamada y vpn)")
     p_dentro.add_argument("--bytes", type=int, help="Tamaño del archivo de prueba")
     p_dentro.add_argument("--inicio", help="colgar: cuándo empezó la llamada de prueba (UTC, 2027-01-02T15:06:00Z), si la web de esa neurona aún no dice que es de prueba")

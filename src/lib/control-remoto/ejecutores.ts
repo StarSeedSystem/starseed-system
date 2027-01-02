@@ -310,6 +310,7 @@ export async function ejecutarEnApp(
         }
         case "leer-permisos":
         case "leer-vpn":
+        case "leer-bateria":
         case "leer-medios": {
             const { LECTURAS } = await import("./lecturas-pruebas");
             return LECTURAS[nombre.slice("leer-".length) as keyof typeof LECTURAS]();

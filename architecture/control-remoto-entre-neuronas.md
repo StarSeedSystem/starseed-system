@@ -701,6 +701,7 @@ Cinco órdenes nuevas en el vocabulario cerrado (`niveles.ts`). Ninguna concede 
 |---|---|---|
 | `leer-permisos` | estado de cada permiso (`concedido`, `falta`… o `sin-dato`) | no la abre: es una lectura |
 | `leer-vpn` | fase, plataforma y contadores de la VPN del aparato; nunca el perfil ni claves | no la abre |
+| `leer-bateria` | porcentaje, si está cargando y si la app está a la vista | no la abre |
 | `leer-medios` | contadores de sonido e imagen RECIBIDOS en la llamada en curso | la de siempre |
 | `prueba-malla` | ejecuta aquí una prueba del banco; contesta «en marcha» en el acto | la de siempre |
 | `leer-prueba` | cómo va o cómo acabó esa prueba, con su línea final | la de siempre |
