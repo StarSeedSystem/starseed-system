@@ -460,7 +460,7 @@ export function planLocaldive(sistema: SistemaRevision, ramGb?: number): PlanLoc
       : `Este ordenador tiene menos de ${MODELOS_LOCALDIVE.ramMinimaGb} GB de memoria y localdive no cabe.`;
     return {
       modo: "otro-aparato", instalar: todas,
-      texto: `${motivo} Se usa en otro ordenador propio con macOS, Windows o Linux y al menos ${MODELOS_LOCALDIVE.ramMinimaGb} GB. Si no hay ninguno, no se puede usar: dilo así. Ese ordenador necesita ${requisitos}.`,
+      texto: `${motivo} Se usa en otro ordenador propio con macOS, Windows o Linux y al menos ${MODELOS_LOCALDIVE.ramMinimaGb} GB. Si no hay ninguno, no se puede usar. Ese ordenador necesita ${requisitos}.`,
     };
   }
   return {
@@ -469,7 +469,7 @@ export function planLocaldive(sistema: SistemaRevision, ramGb?: number): PlanLoc
   };
 }
 
-export const RECURSOS_LOCALDIVE: RecursoAgente[] = [
+const RECURSOS_LOCALDIVE: RecursoAgente[] = [
   {
     id: "os:localdive", tipo: "mcp", origen: "os", maquina: "cualquiera",
     nombre: "Localdive (manejar el ordenador con la voz)",

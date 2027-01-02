@@ -3,7 +3,10 @@
  * Localdive: que se ofrezca en el Taller y en el chat, que la encienda su ficha de la
  * Biblioteca y que cada aparato reciba lo que de verdad puede hacer.
  */
+import { createElement } from "react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { ControlDirectoSection } from "@/components/astraura/control-directo-section";
 import {
   ORDENES_LOCALDIVE, PAQUETE_LOCALDIVE, catalogoDeclarado, planLocaldive, recomendarPara,
 } from "@/lib/agentes/taller";
@@ -64,6 +67,32 @@ describe("en el Taller", () => {
     expect(catalogoDeclarado().filter((r) => r.id === "os:localdive")).toHaveLength(1);
     const ids = recomendarPara(catalogoDeclarado(), "manejar pantalla, ratón y teclado con la voz", 3).map((r) => r.id);
     expect(ids).toContain("os:localdive");
+  });
+});
+
+describe("en Ajustes → Control directo", () => {
+  /** La tarjeta de localdive tal como sale en un aparato con ese userAgent. */
+  function tarjetaEn(userAgent: string): HTMLElement {
+    vi.spyOn(window.navigator, "userAgent", "get").mockReturnValue(userAgent);
+    render(createElement(ControlDirectoSection, { invocarNativo: null }));
+    return screen.getByTestId("localdive-aqui");
+  }
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  it("en un ordenador da solo su instalación, lo que ocupa y cómo pedirle algo", () => {
+    const t = tarjetaEn(UA.windows);
+    expect(t.dataset.modo).toBe("aqui");
+    for (const s of ["3.4 GB", ORDENES_LOCALDIVE.instalar.windows, ORDENES_LOCALDIVE.pedir]) expect(t.textContent).toContain(s);
+    expect(t.textContent).not.toContain(ORDENES_LOCALDIVE.instalar.macos);
+  });
+
+  it("en el teléfono explica que se usa en otro ordenador propio", () => {
+    const t = tarjetaEn(UA.android);
+    expect(t.dataset.modo).toBe("otro-aparato");
+    expect(t.textContent).toContain("Si no hay ninguno, no se puede usar.");
   });
 });
 

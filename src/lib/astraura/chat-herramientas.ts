@@ -25,7 +25,7 @@
 import type { SkillCapability } from "@/ai/astraura/skills";
 import {
   ORDENES_REVISION_CODIGO as OCR, PAQUETE_REVISION_CODIGO, planRevisionCodigo, type SistemaRevision,
-  ORDENES_LOCALDIVE as LD, PAQUETE_LOCALDIVE, planLocaldive,
+  ORDENES_LOCALDIVE as LD, PAQUETE_LOCALDIVE, planLocaldive, type PlanLocaldive,
 } from "@/lib/agentes/taller";
 import { dispositivoDesdeUA } from "@/lib/apps-oficiales/apps-oficiales";
 
@@ -236,12 +236,19 @@ export const HERRAMIENTA_REVISAR_CODIGO: SkillCapability = {
 
 // ── Herramienta «Manejar el ordenador con la voz» (localdive) ───────────────
 
+/** El plan de localdive para el aparato que tiene abierto StarSeed OS: lo usan el chat y Ajustes → Control directo. */
+export function planLocaldiveAqui(): PlanLocaldive {
+  if (typeof navigator === "undefined") return planLocaldive("otro");
+  // Un Chromebook se presenta como Linux, pero no puede manejar su propia pantalla desde ahí.
+  const sistema = /\bCrOS\b/.test(navigator.userAgent || "") ? "otro" : sistemaDeEsteAparato();
+  return planLocaldive(sistema, (navigator as Navigator & { deviceMemory?: number }).deviceMemory);
+}
+
 /** Lo que lee Astraura para ofrecer localdive, según el aparato desde el que se escribe. */
-export function promptLocaldive(sistema: SistemaRevision, ramGb?: number): string {
-  const plan = planLocaldive(sistema, ramGb);
+function promptLocaldive(plan: PlanLocaldive): string {
   // Sin nombre, la acción elige el único aparato que haya, pregunta si hay varios y avisa si no hay ninguno.
   const destino = plan.modo === "otro-aparato"
-    ? ' Ábrelo con [[ACCION: controlar_neurona {"nombre":""}]] (pon el nombre si la persona lo dijo) y que escriba allí la orden; confirma antes que es un ordenador y no una tableta.'
+    ? ' Si no tiene ninguno, díselo así. Ábrelo con [[ACCION: controlar_neurona {"nombre":""}]] (pon el nombre si la persona lo dijo) y que escriba allí la orden; confirma antes que es un ordenador y no una tableta.'
     : plan.modo === "comprobar" ? " Pregunta primero en qué aparato está." : "";
   return (
     // El OS ya tiene control propio: localdive lo completa, no lo sustituye.
@@ -259,10 +266,7 @@ export const HERRAMIENTA_LOCALDIVE: SkillCapability = {
   label: "Manejar el ordenador con la voz (localdive)",
   packageIds: [PAQUETE_LOCALDIVE],
   get systemPrompt() {
-    if (typeof navigator === "undefined") return promptLocaldive("otro");
-    // Un Chromebook se presenta como Linux, pero no puede manejar su propia pantalla desde ahí.
-    const sistema = /\bCrOS\b/.test(navigator.userAgent || "") ? "otro" : sistemaDeEsteAparato();
-    return promptLocaldive(sistema, (navigator as Navigator & { deviceMemory?: number }).deviceMemory);
+    return promptLocaldive(planLocaldiveAqui());
   },
   routing: {},
 };

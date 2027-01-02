@@ -14,6 +14,7 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { createPortal } from "react-dom";
 import { Download, Lock, MousePointer2, ShieldCheck, Upload, Terminal, RefreshCw, BookOpen } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -73,6 +74,8 @@ import { PanelDiagnostico } from "@/components/aurora/control-directo/panel-diag
 import { GuiaIntroControlDirecto } from "@/components/aurora/control-directo/guia-control-directo";
 import type { EstadoGuiaControl } from "@/lib/control-directo/guia-estado";
 import type { Invocar } from "@/lib/control-directo/puerta-propia";
+import { ORDENES_LOCALDIVE, type PlanLocaldive } from "@/lib/agentes/taller";
+import { planLocaldiveAqui } from "@/lib/astraura/chat-herramientas";
 import { PuertaNativaPropia } from "./puerta-nativa-propia";
 
 /** La práctica trae el motor del control: se carga solo al llegar a su paso. */
@@ -171,6 +174,37 @@ function FilaServidor({ servidor, base, ajustes, alGuardar }: { servidor: Servid
         <button type="button" className={cn(CONTROL, "cursor-pointer px-3")} aria-label={`Probar ${nombre}`} onClick={() => void probar()}>Probar</button>
       </div>
       {aviso && <p id={`${id}-aviso`} role="status" className={cn("break-words text-xs", aviso.tono === "bien" ? "text-emerald-300" : aviso.tono === "mal" ? "text-amber-300" : "opacity-75")}>{aviso.texto}</p>}
+    </div>
+  );
+}
+
+/** Localdive en este aparato: dice si cabe y da sus órdenes. No instala ni ejecuta nada. */
+function LocaldiveAqui() {
+  const [plan, setPlan] = useState<PlanLocaldive | null>(null);
+  // El aparato solo se conoce en el navegador: se calcula al montar para no descuadrar la hidratación.
+  useEffect(() => setPlan(planLocaldiveAqui()), []);
+  if (!plan) return null;
+  const pasos = [
+    { que: plan.modo === "aqui" ? "Instalar" : "Instalar en el ordenador, según su sistema", ordenes: plan.instalar },
+    { que: "Ver qué falta", ordenes: [ORDENES_LOCALDIVE.comprobar] },
+    { que: "Descargar los modelos", ordenes: [ORDENES_LOCALDIVE.descargar] },
+    { que: "Pedirle algo", ordenes: [ORDENES_LOCALDIVE.pedir] },
+  ];
+  return (
+    <div data-testid="localdive-aqui" data-modo={plan.modo} className="space-y-2 text-xs">
+      <p>{plan.texto}</p>
+      <details>
+        <summary className="flex min-h-11 cursor-pointer items-center">Ver las órdenes para la terminal</summary>
+        <dl className="space-y-2">
+          {pasos.map((p) => (
+            <div key={p.que}>
+              <dt className="opacity-75">{p.que}</dt>
+              {p.ordenes.map((o) => <dd key={o}><code className="select-all break-words">{o}</code></dd>)}
+            </div>
+          ))}
+        </dl>
+      </details>
+      <Link href="/library?q=localdive" className={cn(CONTROL, "inline-flex cursor-pointer items-center px-3")}>Ver su ficha en la Biblioteca</Link>
     </div>
   );
 }
@@ -620,6 +654,10 @@ export function ControlDirectoSection({ compact, ahora, alExportar, alHablar, in
 
         <Seccion titulo="Este aparato" nota="Actuar fuera de StarSeed OS, en este aparato. Es un ajuste local: no viaja con tu cuenta ni con los perfiles.">
           <PuertaNativaPropia invocar={invocarNativo} />
+        </Seccion>
+
+        <Seccion titulo="Manejar el ordenador con la voz (localdive)" nota="Un programa aparte, para hablarle al ordenador sin abrir StarSeed OS. Nada se instala ni se descarga desde aquí.">
+          <LocaldiveAqui />
         </Seccion>
 
         <Seccion titulo="Compañero en pantalla">
