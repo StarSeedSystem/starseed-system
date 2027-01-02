@@ -35,6 +35,16 @@ describe("medios de la llamada", () => {
     });
 });
 
+describe("PSP0102D · por qué no sale la imagen", () => {
+    it("viaja con la lectura, limpio, y queda el último", () => {
+        const a = sumarMedios([{ voz: 1, video: 0, envio: "ble:sin-codec" }]);
+        const b = leerLecturaMedios({ ...a, voz: 2, envio: "ble:pausa-suelo x=<1>" });
+        expect(a.envio).toBe("ble:sin-codec");
+        expect(recepcionEntre(a, b)).toEqual({ audio: true, video: false, envio: "ble:pausa-suelo-x-1-" });
+        expect(leerLecturaMedios({ ...L(1, 2), envio: 7 })).toEqual(L(1, 2));
+    });
+});
+
 describe("descarga por varias neuronas", () => {
     const datos = new Uint8Array(1000).map((_, i) => i % 251);
     const huella = async (b: Uint8Array) => createHash("sha256").update(b).digest("hex");

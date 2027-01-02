@@ -152,8 +152,8 @@ export interface ResultadoMalla {
 
 /** PSP1224A · sonido e imagen que llegaron a esta neurona y a la otra durante la llamada (`null`: sin medir). */
 export interface RecepcionLlamada {
-    aqui: { audio: boolean | null; video: boolean | null };
-    alli: { audio: boolean | null; video: boolean | null };
+    aqui: { audio: boolean | null; video: boolean | null; envio?: string };
+    alli: { audio: boolean | null; video: boolean | null; envio?: string };
 }
 
 /** GRP1222A · máximo de neuronas en una orden de grupo además de quien llama (la malla sin servidor admite 6 aparatos). */
@@ -644,7 +644,9 @@ async function ejecutarCarga(o: OrdenMalla, m: MundoMalla, opc: { topeLlamadaExt
     }
     const r = await conTope(m.hacerLlamada(o.destino, durMs), durMs + (opc.topeLlamadaExtraMs ?? TOPE_LLAMADA_EXTRA_MS), null);
     if (r === null) return { ok: false, motivo: "tiempo-agotado", durS: durMs / 1000, audio: false, video: false, reanudacionMs: 0 };
-    return { ok: r.ok, motivo: r.ok ? "ok" : r.motivo ?? "fallo", durS: durMs / 1000, medio: r.medio, audio: r.audio, video: r.video, reanudacionMs: r.reanudacionMs, ...(r.recepcion ? { recepcion: r.recepcion } : {}) };
+    // PSP0102D · contestada pero con el sonido MEDIDO y sin llegar no es una llamada buena (antes salía «ok» con audio=no).
+    const muda = r.ok && !!r.recepcion && r.audio === false;
+    return { ok: r.ok && !muda, motivo: muda ? "sin-sonido" : r.ok ? "ok" : r.motivo ?? "fallo", durS: durMs / 1000, medio: r.medio, audio: r.audio, video: r.video, reanudacionMs: r.reanudacionMs, ...(r.recepcion ? { recepcion: r.recepcion } : {}) };
 }
 
 /** Línea final del registro de enlaces, con los datos propios de cada orden. */
@@ -688,6 +690,8 @@ export function lineaFinMalla(o: OrdenMalla, r: ResultadoMalla): string {
         if (r.recepcion) {
             const lado = (l: RecepcionLlamada["aqui"]) => `${medido(l.audio)},${medido(l.video)}`;
             datos.push(`aqui=${lado(r.recepcion.aqui)}`, `alli=${lado(r.recepcion.alli)}`);
+            // PSP0102D · si a alguno no le llegó la imagen, qué dice cada uno de la que manda (el 2-1 solo se supo «no»).
+            if (r.video !== true && (r.recepcion.aqui.envio || r.recepcion.alli.envio)) datos.push(`envio=${r.recepcion.aqui.envio ?? HUELLA_SIN_MEDIR}/${r.recepcion.alli.envio ?? HUELLA_SIN_MEDIR}`);
         }
         if (typeof r.reanudacionMs === "number") datos.push(`reanudacion_ms=${r.reanudacionMs}`);
         if (o.grupo) {
