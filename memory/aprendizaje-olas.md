@@ -17669,3 +17669,21 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
 - `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
 - `REP2-LIQUID-GLASS` — otra cosa: intento 1
+
+## 2027-01-02 00:23 · auto-0102-000236
+
+**Lo que se pidió.** reducir movimiento
+
+**Resultado.** 2 de 7 integradas. 5 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 5 tareas se fueron por lo mismo — otra cosa (REP2-MARKITDOWN, REP2-PIC-SMALLER, REP2-POCKET-TTS, REP2-AUTO-EDITOR, REP2-BUMBLEBEE). Es 71 % de la ola.
+- sin modelo anotado no integró ninguna de sus 5 tareas.
+- claude/sonnet integró 2 tareas sin fallar una.
+
+**Lo que quedó fuera, una por una:**
+- `REP2-MARKITDOWN` — otra cosa: prestada al carril en la nube (sonnet)
+- `REP2-PIC-SMALLER` — otra cosa: prestada al carril en la nube (sonnet)
+- `REP2-POCKET-TTS` — otra cosa: prestada al carril en la nube (sonnet)
+- `REP2-AUTO-EDITOR` — otra cosa: prestada al carril en la nube (sonnet)
+- `REP2-BUMBLEBEE` — otra cosa: prestada al carril en la nube (sonnet)
