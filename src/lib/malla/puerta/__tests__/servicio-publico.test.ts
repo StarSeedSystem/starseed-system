@@ -125,6 +125,31 @@ describe("INT1222-AC · cuándo se da por perdido el internet propio", () => {
   it("si es duda, hace falta uno más", async () => expect(await vueltas(true)).toEqual([true, true, false]));
 });
 
+describe("INT1222-AE · al pasar a datos móviles", () => {
+  it("se sabe antes que la sonda de internet, y desde ese momento no se comparte", async () => {
+    let movil = false;
+    let sondas = 0;
+    const post = (async (accion: string) => {
+      if (accion === "conexion") return Response.json({ medida: movil, moviles: { movil, encendidos: true, en: 1, arranque: 1, aparato: 0, tramos: null } });
+      return accion === "pendientes" ? new Promise<Response>(() => undefined) : Response.json({});
+    }) as unknown as PostLocal;
+    activarInternetGratuito(true);
+    parar = iniciarPuertaMalla({
+      transporte: solo, yo: "mi-neurona", esNativo: true, post, puenteProxy: null, publico: async () => null,
+      // La primera contesta; la de después del cambio se queda esperando, como pasa al saltar de red.
+      sonda: async () => (++sondas === 1 ? { conInternet: true, latenciaMs: 5 } : new Promise(() => undefined)),
+    });
+    await vi.waitFor(() => expect(estadoPuerta().gratuitoVivo?.oferta.motivo).toBe("libre"), ESPERA);
+    expect(estadoPuerta().moviles?.movil).toBe(false);
+    movil = true;
+    window.dispatchEvent(new Event("online")); // vuelta inmediata, sin esperar al reloj
+    await vi.waitFor(() => expect(sondas).toBe(2), ESPERA);
+    expect(estadoPuerta().moviles?.movil).toBe(true);
+    expect(estadoPuerta().conexionMedida).toBe(true);
+    expect(estadoPuerta().gratuitoVivo?.oferta.aporta).toBe(false);
+  });
+});
+
 describe("INT1222-C · el Wi-Fi gratuito visto desde la página", () => {
   const responde = (cuerpo: unknown, ok = true) => {
     const pedidos: string[] = [];
@@ -165,5 +190,7 @@ describe("INT1222 · la línea del registro para las rondas de pruebas", () => {
       gratuitoVivo: { vecinos: 2, usadas: 2, atendidas: 1, oferta: { aporta: true, motivo: "libre" } as never, limites: [{ antena: "wifi", propioKbps: 900, mallaKbps: 900, motivo: "ok" }, { antena: "lora", propioKbps: 0, mallaKbps: 0, motivo: "solo-senal" }] },
     });
     expect(viva).toContain("con-limite=no moviles=encendidos wifi=dentro ofrece=libre otras-cuentas=2 usadas-a-la-vez=2 atendidas-a-la-vez=1 kbps=wifi:900");
+    const oculta = lineaInternetGratuito({ ...base, gratuito: null, gratuitoVivo: null }, { oculta: true, retrasoMaxMs: 140 });
+    expect(oculta).toContain("atendidas-a-la-vez=0 oculta=si retraso=140 kbps=-");
   });
 });

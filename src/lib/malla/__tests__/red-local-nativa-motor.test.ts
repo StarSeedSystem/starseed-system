@@ -175,6 +175,7 @@ describe("saludo y ligadura — solo entre neuronas vinculadas", () => {
       expect.objectContaining({ id: "nativo:192.168.1.20", tipo: "nativo", abierto: true, alcanza: { neuronDeviceId: "N-B" }, admite: { mensaje: true, archivo: true, flujo: false } }),
     ]);
     expect(b.red.enlaces().map((e) => e.id)).toEqual(["nativo:192.168.1.10"]);
+    expect(a.red.enlaces()[0].mismaCuenta).toBeUndefined(); // INT1222-AE: un vínculo solo no dice de qué cuenta es
   });
 
   it("sin vínculo no hay ligadura (y se dice por qué), y lo que llegue de esa IP se ignora", async () => {
@@ -355,6 +356,18 @@ describe("(MLL1107A) tus neuronas se ligan sin «Sincronizar ahora»: prueba de 
     return { m, a, b };
   }
 
+  it("INT1222-AE · también se sabe que es mía si además ya estábamos vinculadas", async () => {
+    const m: Mundo = { ahora: 1_000_000, redes: {}, envios: [], falla: new Set() };
+    const comun = { clave: "clave-de-la-cuenta", webrtc: false };
+    const a = app(m, { ...comun, ip: IP_A, neurona: "N-A", huella: "fp-a", nombre: "MaggaBook", vinculos: [{ neurona: "N-B", nombre: "Maggaboard", huella: "fp-b" }], vecinos: [{ ip: IP_B, neurona: "N-B" }] });
+    const b = app(m, { ...comun, ip: IP_B, neurona: "N-B", huella: "fp-b", nombre: "Maggaboard", vinculos: [{ neurona: "N-A", nombre: "MaggaBook", huella: "fp-a" }], vecinos: [] });
+    await b.red.refrescar();
+    await a.red.refrescar();
+    await calma();
+    expect(a.red.instantanea().ligaduras.map((l) => [l.porCuenta, l.mismaCuenta])).toEqual([[undefined, true]]);
+    expect(b.red.enlaces()[0].mismaCuenta).toBe(true);
+  });
+
   it("la Mac saluda con la prueba, las dos se ligan «por cuenta» y el mensaje va por la red local", async () => {
     const { m, a, b } = dosDeLaCuenta();
     await b.red.refrescar();
@@ -364,7 +377,7 @@ describe("(MLL1107A) tus neuronas se ligan sin «Sincronizar ahora»: prueba de 
     expect(hola.s?.body?.cta).toMatch(/^[0-9a-f]{32}$/);
     expect(b.red.instantanea().ligaduras.map((l) => [l.ip, l.neurona, l.porCuenta])).toEqual([[IP_A, "N-A", true]]);
     expect(a.red.instantanea().ligaduras.map((l) => [l.ip, l.neurona, l.porCuenta])).toEqual([[IP_B, "N-B", true]]);
-    expect(a.red.enlaces()).toEqual([expect.objectContaining({ id: "nativo:192.168.1.20", abierto: true, alcanza: { neuronDeviceId: "N-B" } })]);
+    expect(a.red.enlaces()).toEqual([expect.objectContaining({ id: "nativo:192.168.1.20", abierto: true, alcanza: { neuronDeviceId: "N-B" }, mismaCuenta: true })]);
     const r = await a.red.enviarTexto(IP_B, '{"t":"tu.msg","v":1,"id":"m1","c":"neurona","b":{"txt":"Prueba de malla"}}');
     expect(r.ok).toBe(true);
     await calma();
