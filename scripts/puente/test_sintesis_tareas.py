@@ -164,6 +164,44 @@ def test_ids_unicos_con_prefijo_sin_mmdd_n():
         assert len(set(ids)) == len(ids)
 
 
+def _prompts_por_rama():
+    tareas = st.generar_tareas_analisis(_contexto_ejemplo(), raiz="/tmp/sin-uso", ahora="2026-11-11T10:00:00")
+    return {t["rama"]: t["prompt"] for t in tareas}
+
+
+def test_regla_conserva_el_texto_original():
+    original = "todo dato con fuente y fecha; nada inventado; no se investiga a particulares"
+    assert st.REGLA.startswith(original)
+    for rama, prompt in _prompts_por_rama().items():
+        assert original in prompt, rama
+
+
+def test_regla_permite_organizaciones_publicas_en_todas_las_ramas():
+    prompts = _prompts_por_rama()
+    assert set(prompts) == set(st.RAMAS)
+    for rama, prompt in prompts.items():
+        linea = next(x for x in prompt.splitlines() if x.startswith("Regla: "))
+        assert "las organizaciones, comunidades y proyectos públicos sí se investigan" in linea, rama
+        assert "solo con fuentes públicas" in linea, rama
+        assert "no se recogen correos, teléfonos ni datos privados de sus miembros" in linea, rama
+
+
+def test_bloque_de_contactos_pide_lo_necesario():
+    prompt = _prompts_por_rama()["contactos"]
+    bloque = prompt.split("Para cada contacto de la rotación:", 1)[1].split("Contexto:", 1)[0]
+    assert "actividad pública reciente, con enlace y fecha" in bloque
+    assert "afinidad con StarSeed y su porqué" in bloque
+    assert "críticas públicas relevantes, si las hay" in bloque
+    assert "«no encontré actividad reciente»" in bloque
+
+
+def test_bloque_de_contactos_solo_en_su_rama():
+    for rama, prompt in _prompts_por_rama().items():
+        esperado = rama == "contactos"
+        assert ("Para cada contacto de la rotación:" in prompt) is esperado, rama
+        assert ("no encontré actividad reciente" in prompt) is esperado, rama
+
+
 if __name__ == "__main__":
     import pytest
     pytest.main([__file__, "-v"])
