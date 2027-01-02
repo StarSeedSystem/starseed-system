@@ -90,10 +90,10 @@ const NODES: Array<{
     Icon: React.ComponentType<{ className?: string }>;
     petalClass: "petalN" | "petalE" | "petalS" | "petalW";
 }> = [
-        { edge: "zenith", label: "Zenith · Guía IA y explorador", color: "#007FFF", Icon: Sparkles, petalClass: "petalN" },
-        { edge: "logic", label: "Logic · Centro de control", color: "#FFBF00", Icon: Settings2, petalClass: "petalE" },
-        { edge: "anchor", label: "Anchor · Dock del Menú StarSeed", color: "#DC143C", Icon: LayoutGrid, petalClass: "petalS" },
-        { edge: "horizon", label: "Horizon · Lienzo de creación", color: "#39FF14", Icon: Layout, petalClass: "petalW" },
+        { edge: "zenith", label: "Zenith · Guía IA y explorador", color: "var(--trinity-azure)", Icon: Sparkles, petalClass: "petalN" },
+        { edge: "logic", label: "Logic · Centro de control", color: "var(--trinity-amber)", Icon: Settings2, petalClass: "petalE" },
+        { edge: "anchor", label: "Anchor · Dock del Menú StarSeed", color: "var(--trinity-crimson)", Icon: LayoutGrid, petalClass: "petalS" },
+        { edge: "horizon", label: "Horizon · Lienzo de creación", color: "var(--trinity-emerald)", Icon: Layout, petalClass: "petalW" },
     ];
 
 /** Según el ángulo del dedo respecto al centro del orbe, devuelve el pétalo
