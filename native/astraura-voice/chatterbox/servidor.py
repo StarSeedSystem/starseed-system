@@ -321,9 +321,10 @@ class MotorSimulado:
     marca_agua = False
     necesita_memoria = False
 
-    def __init__(self, frecuencia_hz: int = 16000) -> None:
+    def __init__(self, frecuencia_hz: int = 16000, max_llamadas: int = 50) -> None:
         self._cargado = False
         self._frecuencia = frecuencia_hz
+        self.max_llamadas = max_llamadas  # historial FIFO: solo las más recientes
         self.idiomas = IDIOMAS_MTL
         self.llamadas: List[Dict[str, Any]] = []
 
@@ -341,6 +342,7 @@ class MotorSimulado:
 
     def generar(self, texto: str, idioma: str, exageracion: float, cfg_weight: float) -> Tuple[Any, int]:
         self.llamadas.append({"texto": texto, "idioma": idioma, "exageracion": exageracion, "cfg_weight": cfg_weight})
+        del self.llamadas[: max(0, len(self.llamadas) - self.max_llamadas)]
         segundos = max(0.2, min(5.0, len(texto) * 0.03))
         n = int(segundos * self._frecuencia)
         tono = [0.2 * math.sin(2 * math.pi * 440.0 * i / self._frecuencia) for i in range(n)]
