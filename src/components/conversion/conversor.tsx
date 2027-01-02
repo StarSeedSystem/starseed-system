@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 import { uploadFile, humanFileSize } from "@/lib/files/os-files";
 import { consultarDestinos, convertirBlob, descargarBlob, type ConsultaDestinos, type Convertido } from "@/lib/conversion/cliente";
 import { etiquetaFormato, formatoDe, ordenarDestinos } from "@/lib/conversion/formatos";
+import { LoteImagenes } from "@/components/conversion/lote-imagenes";
 
 const CON_CALIDAD = new Set(["jpg", "webp", "avif", "heic", "jxl", "jp2"]);
 
@@ -302,6 +303,8 @@ export function Conversor() {
                     </div>
                 </section>
             )}
+
+            <LoteImagenes />
 
             <footer className="text-[11px] leading-relaxed text-white/40">
                 También con clic derecho sobre cualquier archivo de tu Biblioteca («Convertir a…»), pidiéndoselo a Astraura («convierte este PDF a Word») o desde la Protomolécula.
