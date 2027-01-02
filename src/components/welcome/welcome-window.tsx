@@ -42,6 +42,7 @@ import {
 } from "@/lib/senses/senses";
 import { InstallButton } from "@/components/welcome/install-button";
 import { abrirGuia } from "@/lib/onboarding/guia-acceso";
+import { nombrarBotonPermiso } from "@/lib/onboarding/nombre-permiso";
 import {
   Sparkles,
   ShieldCheck,
@@ -340,13 +341,15 @@ export function WelcomeWindow({ onContinue, className }: WelcomeWindowProps) {
                       </span>
                       <div style={{ minWidth: 0, flex: 1 }}>
                         <div style={{ fontSize: 12.5, fontWeight: 600, color: "rgba(255,255,255,.9)" }}>{s.label}</div>
-                        <div style={{ fontSize: 10.5, color: meta.color, fontWeight: 600 }}>{meta.text}</div>
+                        <div id={`ss-wel-permiso-${s.id}`} style={{ fontSize: 10.5, color: meta.color, fontWeight: 600 }}>{meta.text}</div>
                       </div>
                       <button
                         type="button"
                         className="ss-wel-soft"
                         onClick={() => askPermission(s.id)}
                         disabled={isTesting}
+                        aria-label={nombrarBotonPermiso(s.label, state === "granted")}
+                        aria-describedby={`ss-wel-permiso-${s.id}`}
                         style={{ flexShrink: 0, border: "1px solid rgba(255,255,255,.16)", borderRadius: 10, padding: "6px 12px", color: "rgba(255,255,255,.9)", fontWeight: 600, fontSize: 12, cursor: isTesting ? "default" : "pointer", background: "rgba(255,255,255,.04)", display: "inline-flex", alignItems: "center", gap: 6 }}
                       >
                         {isTesting ? (
