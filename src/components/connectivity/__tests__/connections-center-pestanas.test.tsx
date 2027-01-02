@@ -57,6 +57,9 @@ vi.mock("@/components/connectivity/panel-malla-universal", () => ({
 vi.mock("@/components/network/vincular-sin-internet", () => ({
   VincularSinInternet: () => <div data-testid="contenido-vincular">Vincular sin internet</div>,
 }));
+vi.mock("@/components/connectivity/tarjeta-telefono-computador", () => ({
+  TarjetaTelefonoComputador: () => <div data-testid="contenido-telefono">Tu teléfono en el computador</div>,
+}));
 vi.mock("@/components/dashboard/widgets/internet-radar-widget", () => ({
   InternetRadarWidget: () => <div data-testid="radar-internet" />,
 }));
@@ -80,6 +83,7 @@ describe("ConnectionsCenter · cada pestaña enseña lo suyo", () => {
     render(<ConnectionsCenter />);
 
     expect(await screen.findByTestId("contenido-conexiones")).toBeTruthy();
+    expect(await screen.findByTestId("contenido-telefono")).toBeTruthy();
     expect(screen.queryByTestId("contenido-senales")).toBeNull();
     expect(screen.queryByTestId("contenido-internet")).toBeNull();
 
