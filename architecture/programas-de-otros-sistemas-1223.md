@@ -27,7 +27,8 @@ Código: `src/lib/compat/` (puerta única `formasDeAbrir` y `abrirConForma`), `s
 | Windows (.exe, .msi) | Wine | Ya es suyo | Wine | App Winlator, aparte | No | No |
 | Android (.apk) | No | No | Waydroid | Ya es suyo | No | No |
 | Mac (.dmg, .pkg) | Ya es suyo | No | App Darling, aparte (solo terminal) | No | No | No |
-| iPhone (.ipa) | No | No | No | No | Solo su tienda | No |
+| iPhone (.ipa): instalarla en el iPhone por cable | xtool, aparte | xtool dentro de WSL, aparte | xtool, aparte | Desde un ordenador propio | Desde un ordenador propio | Desde un ordenador propio |
+| Proyecto de app de iPhone (xtool.yml): crear la app | xtool, aparte | xtool dentro de WSL, aparte | xtool, aparte | No | No | No |
 | Probar un sistema sin guardar (.iso, .img, .qcow2) | QEMU, o UTM aparte | QEMU | QEMU | No | App UTM SE, aparte | No |
 | Disco de VirtualBox o Hyper-V (.vdi, .vhd), sin guardar | QEMU | QEMU | QEMU | No | No | No |
 | Instalar un sistema y conservarlo (.iso) | BoxCraft | BoxCraft | BoxCraft | No | No | No |
@@ -37,6 +38,8 @@ Donde dice «No», queda una salida: si otra neurona de la cuenta tiene el siste
 
 Por qué no:
 - **iPhone y iPad:** Apple no deja que una app ejecute programas nativos ajenos; sí deja emular, y eso hace el integrado.
+- **Apps de iPhone:** [xtool](https://github.com/xtool-org/xtool) (MIT) las firma, instala y crea, pero no las ejecuta en el ordenador.
+  StarSeed OS no lo lanza: da la orden y los pasos. Pide la cuenta de Apple de la persona, que StarSeed OS nunca ve.
 - **macOS fuera de aparatos de Apple:** lo prohíbe su licencia. Darling no usa macOS, por eso sí se recomienda.
 - **Android en Windows:** Microsoft retiró su subsistema; WSA-Next depende de piezas sin mantenimiento.
 - **Android en Mac:** el simulador de Google (`apksim`) es experimental. Revisar cuando sea estable.
