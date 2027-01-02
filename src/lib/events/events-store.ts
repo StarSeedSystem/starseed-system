@@ -23,6 +23,8 @@
 // -----------------------------------------------------------------------------
 
 import { createClient } from "@/utils/supabase/client";
+import { senalEsencial } from "@/lib/consumo/guardian";
+import { instanteLocal } from "@/lib/calendario/recurrencia";
 import type {
     CalendarItem,
     CalendarLayer,
@@ -53,6 +55,8 @@ export interface EventRow {
 
 /** Datos para crear un evento (la propiedad `owner` se rellena automáticamente). */
 export interface CreateEventInput {
+    /** Id elegido por el cliente (uuid): así el ítem no cambia de identidad al guardarse. */
+    id?: string;
     title: string;
     description?: string;
     /** ISO (timestamptz) o `Date`. */
@@ -88,9 +92,25 @@ export async function currentUserId(): Promise<string | null> {
     try {
         const supabase = createClient();
         const { data } = await supabase.auth.getUser();
-        return data?.user?.id ?? null;
+        if (data?.user?.id) return data.user.id;
+        // Sin red `getUser` no responde, pero la sesión guardada sigue diciendo quién es.
+        const { data: local } = await supabase.auth.getSession();
+        return local?.session?.user?.id ?? null;
     } catch {
         return null;
+    }
+}
+
+/** Avisa al entrar, salir o cambiar de cuenta. Devuelve cómo dejar de escuchar. */
+export function alCambiarCuenta(cb: () => void): () => void {
+    if (typeof window === "undefined") return () => undefined;
+    try {
+        const { data } = createClient().auth.onAuthStateChange((evento) => {
+            if (evento === "SIGNED_IN" || evento === "SIGNED_OUT") setTimeout(cb, 0);
+        });
+        return () => data.subscription.unsubscribe();
+    } catch {
+        return () => undefined;
     }
 }
 
@@ -191,6 +211,59 @@ function durationMinutes(startIso: string, endIso: string | null | undefined): n
     return Math.round((b - a) / 60000);
 }
 
+/** Campos del ítem que la tabla no tiene como columna y viajan en `meta` (ida y vuelta exactas). */
+const CAPAS_META = ["attendees", "capacity", "urgent", "color", "tags", "durationMin", "aiHighlight", "priority", "allDay", "recurrence", "reminders", "endDate"] as const;
+
+const REPETICIONES = ["none", "daily", "weekly", "monthly", "yearly"];
+
+/** Avisos guardados en `meta`, descartando lo que no tenga forma de aviso. */
+function avisosDeMeta(v: unknown): CalendarItem["reminders"] {
+    if (!Array.isArray(v)) return undefined;
+    return v
+        .filter((r) => r && typeof r === "object" && typeof r.id === "string" && typeof r.leadMinutes === "number")
+        .map((r) => ({
+            id: r.id,
+            leadMinutes: r.leadMinutes,
+            type: r.type === "alarma" ? ("alarma" as const) : ("recordatorio" as const),
+            ...(typeof r.label === "string" && r.label ? { label: r.label } : {}),
+        }));
+}
+
+/** Convierte un ítem del calendario en lo que se guarda en `events`. Inverso de `toCalendarEvent`. */
+export function itemAEvento(item: CalendarItem): CreateEventInput & { meta: Record<string, any> } {
+    const inicio = instanteLocal(item.date, item.time, item.allDay);
+    const fines = [
+        item.durationMin && item.durationMin > 0 && !item.allDay ? inicio + item.durationMin * 60_000 : 0,
+        item.endDate && item.endDate > item.date ? instanteLocal(item.endDate, item.time, item.allDay) : 0,
+    ];
+    const fin = Math.max(...fines);
+    const meta: Record<string, any> = { ...(item.meta ?? {}) };
+    for (const k of CAPAS_META) {
+        if (item[k] === undefined) delete meta[k];
+        else meta[k] = item[k];
+    }
+    // `date` y `time` salen de `starts_at`, pero lo de todo el día no debe cambiar de día con la zona horaria.
+    if (item.allDay) meta.fecha = item.date;
+    else delete meta.fecha;
+    // Un evento público lo lee cualquiera: las notas de los avisos propios no viajan con él.
+    if (item.visibility !== "privado" && meta.reminders) {
+        meta.reminders = item.reminders!.map(({ label: _nota, ...resto }) => resto);
+    }
+    if (item.sourceRef && item.sourceRef !== item.id) meta.sourceRef = item.sourceRef;
+    meta.visibilityHint = item.visibility;
+    return {
+        id: item.id,
+        title: item.title,
+        description: item.description,
+        startsAt: new Date(inicio),
+        endsAt: fin > inicio ? new Date(fin) : null,
+        location: item.location,
+        kind: item.layer,
+        visibility: item.visibility === "privado" ? "private" : "public",
+        meta,
+    };
+}
+
 /**
  * Mapea una fila cruda de `events` a la forma `CalendarItem` del Sincrómetro.
  * Es el inverso conceptual de cómo `calendar-context` siembra `communityEvents`.
@@ -198,9 +271,17 @@ function durationMinutes(startIso: string, endIso: string | null | undefined): n
 export function toCalendarEvent(row: EventRow): CalendarItem {
     const meta = row.meta ?? {};
     const startsAt = row.starts_at ?? "";
-    const date = startsAt ? isoToLocalDate(startsAt) : new Date().toISOString().slice(0, 10);
-    const time = startsAt ? isoToLocalTime(startsAt) : undefined;
-    const endDate = row.ends_at ? isoToLocalDate(row.ends_at) : undefined;
+    const allDay = meta.allDay === true ? true : undefined;
+    const date =
+        allDay && typeof meta.fecha === "string" && /^\d{4}-\d{2}-\d{2}$/.test(meta.fecha)
+            ? meta.fecha
+            : startsAt ? isoToLocalDate(startsAt) : isoToLocalDate(new Date().toISOString());
+    const time = startsAt && !allDay ? isoToLocalTime(startsAt) : undefined;
+    const endDate =
+        typeof meta.endDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(meta.endDate)
+            ? meta.endDate
+            : row.ends_at ? isoToLocalDate(row.ends_at) : undefined;
+    const visibilidad = mapVisibility(row.visibility);
 
     const durationMin =
         typeof meta.durationMin === "number"
@@ -217,15 +298,22 @@ export function toCalendarEvent(row: EventRow): CalendarItem {
         time,
         durationMin,
         layer: kindToLayer(row.kind),
-        visibility: mapVisibility(row.visibility),
+        // La BD solo distingue público y privado; «en la Red» se recuerda en `meta`.
+        visibility: visibilidad === "publico" && meta.visibilityHint === "red" ? "red" : visibilidad,
+        allDay,
         location: row.location ?? undefined,
         attendees: typeof meta.attendees === "number" ? meta.attendees : undefined,
         capacity: typeof meta.capacity === "number" ? meta.capacity : undefined,
         urgent: typeof meta.urgent === "boolean" ? meta.urgent : undefined,
         color: typeof meta.color === "string" ? meta.color : undefined,
         tags: Array.isArray(meta.tags) ? meta.tags.filter((t: any) => typeof t === "string") : undefined,
-        recurrence: "none",
-        sourceRef: row.id,
+        priority: ["baja", "normal", "alta"].includes(meta.priority) ? meta.priority : undefined,
+        recurrence: REPETICIONES.includes(meta.recurrence) ? meta.recurrence : "none",
+        reminders: avisosDeMeta(meta.reminders),
+        sourceRef: typeof meta.sourceRef === "string" && meta.sourceRef ? meta.sourceRef : row.id,
+        remoto: "events",
+        ownerId: row.owner ?? undefined,
+        meta,
         createdAt: row.created_at ?? undefined,
         aiHighlight: typeof meta.aiHighlight === "boolean" ? meta.aiHighlight : undefined,
     };
@@ -234,33 +322,39 @@ export function toCalendarEvent(row: EventRow): CalendarItem {
 
 // ----------------------------- Lectura --------------------------------------
 
+export interface LecturaEventos {
+    /** false = no se pudo leer (sin red, error…): una lista vacía NO significa que no haya eventos. */
+    ok: boolean;
+    uid: string | null;
+    items: CalendarItem[];
+}
+
+/** Como `listEvents`, pero distingue «no hay eventos» de «no se pudo leer». */
+export async function leerEventos(): Promise<LecturaEventos> {
+    if (typeof window === "undefined") return { ok: false, uid: null, items: [] };
+    let uid: string | null = null;
+    try {
+        const supabase = createClient();
+        uid = await currentUserId();
+        const base = supabase.from(TABLE).select("*");
+        const filtrada = uid ? base.or(`owner.eq.${uid},visibility.eq.public`) : base.eq("visibility", "public");
+        const { data, error } = await filtrada.order("starts_at", { ascending: true })
+            // Lo está mirando la persona: no espera detrás de las lecturas de fondo.
+            .abortSignal(senalEsencial(20_000));
+        if (error || !Array.isArray(data)) return { ok: false, uid, items: [] };
+        return { ok: true, uid, items: data.map((row) => toCalendarEvent(row as EventRow)) };
+    } catch {
+        return { ok: false, uid, items: [] };
+    }
+}
+
 /**
  * Lista los eventos visibles para el usuario: los suyos (owner) + los públicos.
  * RLS ya restringe esto en servidor; el filtro `.or(...)` es una optimización
  * explícita coherente con la política. Devuelve [] ante cualquier fallo.
  */
 export async function listEvents(): Promise<CalendarItem[]> {
-    if (typeof window === "undefined") return [];
-    try {
-        const supabase = createClient();
-        const uid = await currentUserId();
-
-        let query = supabase.from(TABLE).select("*");
-
-        // owner OR visibility='public'. Si no hay sesión, sólo públicos.
-        if (uid) {
-            query = query.or(`owner.eq.${uid},visibility.eq.public`);
-        } else {
-            query = query.eq("visibility", "public");
-        }
-
-        const { data, error } = await query.order("starts_at", { ascending: true });
-        if (error || !Array.isArray(data)) return [];
-
-        return data.map((row) => toCalendarEvent(row as EventRow));
-    } catch {
-        return [];
-    }
+    return (await leerEventos()).items;
 }
 
 // ----------------------------- Escritura ------------------------------------
@@ -280,6 +374,7 @@ export async function createEvent(input: CreateEventInput): Promise<CalendarItem
         if (!startsAt) return null;
 
         const payload = {
+            ...(input.id ? { id: input.id } : {}),
             owner,
             title: input.title,
             description: input.description ?? null,
@@ -291,9 +386,9 @@ export async function createEvent(input: CreateEventInput): Promise<CalendarItem
             meta: input.meta ?? {},
         };
 
-        const { data, error } = await supabase
-            .from(TABLE)
-            .insert(payload)
+        // Con id propio, `upsert`: reintentar un guardado cuya respuesta se perdió no lo duplica.
+        const tabla = supabase.from(TABLE);
+        const { data, error } = await (input.id ? tabla.upsert(payload) : tabla.insert(payload))
             .select("*")
             .maybeSingle();
 

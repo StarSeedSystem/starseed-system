@@ -44,7 +44,7 @@ export function ActiveAlertModal() {
 
   return (
     <Dialog open onOpenChange={(o) => !o && dismiss()}>
-      <DialogContent data-aviso-urgente className="max-w-md liquid-glass-panel border-red-500/30 animate-in zoom-in-95 fade-in-50 duration-300">
+      <DialogContent data-aviso-urgente className="max-w-md !bg-background liquid-glass-panel border-red-500/30 animate-in zoom-in-95 fade-in-50 duration-300">
         <DialogHeader className="space-y-3">
           <div className="flex items-center justify-center">
             <div className="relative">
@@ -55,13 +55,13 @@ export function ActiveAlertModal() {
             </div>
           </div>
           <DialogTitle className="text-center font-headline text-2xl">
-            ⏰ {item.title}
+            {item.title}
           </DialogTitle>
           <DialogDescription className="text-center space-y-1">
             <span className={cn('inline-block text-xs uppercase tracking-wider font-semibold px-2 py-0.5 rounded-full border', meta.bg, meta.tone, meta.border)}>
               {meta.label}
             </span>
-            <div className="text-sm text-foreground/80 capitalize">{formatLongDate(item.date)}</div>
+            <div className="text-sm text-foreground/80 capitalize">{formatLongDate(activeAlert.fecha ?? item.date)}</div>
             {item.time && !item.allDay && (
               <div className="text-sm text-foreground/80">a las {item.time}</div>
             )}

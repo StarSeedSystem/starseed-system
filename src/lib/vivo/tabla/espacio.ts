@@ -16,6 +16,7 @@
  * Así no hace falta migración: funciona con el esquema ya desplegado.
  */
 import { createClient } from "@/utils/supabase/client";
+import { senalEsencial } from "@/lib/consumo/guardian";
 import { syncManager } from "@/lib/sync/sync-manager";
 import { deviceId } from "@/lib/sync/entity-state";
 import { acceptSpaceInvite, createSpace } from "@/lib/spaces/spaces";
@@ -61,7 +62,7 @@ export async function miUid(): Promise<string | null> {
 export async function leerEspacio(id: string): Promise<ResultadoLeer> {
     if (!esUuid(id)) return { ok: false, motivo: "no-encontrado" };
     try {
-        const { data, error } = await createClient().from("os_spaces").select("*").eq("id", id).maybeSingle();
+        const { data, error } = await createClient().from("os_spaces").select("*").eq("id", id).abortSignal(senalEsencial(20_000)).maybeSingle();
         if (error) return { ok: false, motivo: "red" };
         if (!data) return { ok: false, motivo: (await miUid()) ? "no-encontrado" : "sin-sesion" };
         return { ok: true, espacio: mapearEspacio(data as Record<string, unknown>) };
@@ -122,7 +123,7 @@ export async function puedoEditarEspacio(e: EspacioLeido): Promise<boolean> {
         /* best-effort */
     }
     try {
-        const { data } = await createClient().from("os_space_editors").select("role,status").eq("space_id", e.id).eq("account", uid).maybeSingle();
+        const { data } = await createClient().from("os_space_editors").select("role,status").eq("space_id", e.id).eq("account", uid).abortSignal(senalEsencial(20_000)).maybeSingle();
         if (data) return data.status === "member" && data.role === "editor";
     } catch {
         /* cae a la regla por acceso */

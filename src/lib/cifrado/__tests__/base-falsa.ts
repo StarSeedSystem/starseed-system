@@ -2,7 +2,7 @@
 type Fila = Record<string, unknown>;
 
 export const tablas: Record<string, Fila[]> = {};
-export const red = { caida: false };
+export const red: { caida: boolean; fallaLeer?: string } = { caida: false };
 /** Se llama justo antes de cada UPDATE: sirve para simular otra neurona escribiendo a la vez. */
 export const antesDeActualizar: { fn: null | ((tabla: string, cambios: Fila) => void) } = { fn: null };
 let reloj = 0;
@@ -13,6 +13,7 @@ export function reiniciarBase(): void {
   tablas.brains = [];
   tablas.brain_memory_files = [];
   red.caida = false;
+  red.fallaLeer = undefined;
   antesDeActualizar.fn = null;
 }
 
@@ -39,12 +40,14 @@ class Consulta {
   delete() { this.accion = "borrar"; return this; }
   upsert(d: Fila | Fila[]) { this.accion = "poner"; this.datos = Array.isArray(d) ? d : [d]; return this; }
   insert(d: Fila | Fila[]) { return this.upsert(d); }
+  abortSignal() { return this; }
   single() { this.unaSola = true; return this; }
   maybeSingle() { this.unaSola = true; return this; }
   then<R>(ok: (r: { data: unknown; error: unknown }) => R) { return Promise.resolve(this.ejecutar()).then(ok); }
 
   private ejecutar() {
     if (red.caida) return { data: null, error: { message: "sin red" } };
+    if (this.accion === "leer" && red.fallaLeer === this.tabla) return { data: null, error: { message: "sin red" } };
     const t = (tablas[this.tabla] ??= []);
     if (this.accion === "cambiar") antesDeActualizar.fn?.(this.tabla, this.datos[0]);
     let salen = t.filter((f) => this.filtros.every((p) => p(f)));

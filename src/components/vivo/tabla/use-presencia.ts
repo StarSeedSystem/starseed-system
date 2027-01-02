@@ -26,7 +26,7 @@ export function usePresencia(canal: string): { presentes: readonly Presente[]; a
             if (!vivo || !uid) return;
             let nombre = "Alguien";
             try {
-                const perfil = await fetchMyProfile();
+                const perfil = await fetchMyProfile({ esencial: true });
                 if (perfil?.displayName) nombre = perfil.displayName;
             } catch {
                 /* sin perfil: se anuncia como «Alguien» */

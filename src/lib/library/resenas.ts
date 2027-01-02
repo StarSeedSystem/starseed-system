@@ -7,7 +7,7 @@
  * Reseñas locales por versión de paquete: {paqueteId, version, estrellas 1–5,
  * texto, autor, fecha}. Media por versión y total. Compatible con ratings.ts
  * (la estrella local pasa a ser tu reseña de la versión instalada). Lo público
- * viaja por el mismo canal de comentarios de entidad (item-comments.ts).
+ * vive en `resenas-nube.ts`; esto queda para las reseñas antiguas de este navegador.
  *
  * Persistencia (localStorage, soberana; SSR-safe y defensiva):
  *   · `starseed.library.resenas.v1` → { [paqueteId]: { [version]: Resena[] } }
