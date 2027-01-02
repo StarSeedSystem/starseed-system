@@ -9,11 +9,11 @@
  */
 import type { UsoLicencia } from "@/lib/avatares/adn/adn";
 
-export const FECHA_VERIFICACION_IMAGENES = "2026-10-16";
+export const FECHA_VERIFICACION_IMAGENES = "2027-01-02";
 
 export const MOTORES_IMG = ["sdcpp", "comfyui", "diffusers", "onnx-web", "a1111-forge"] as const;
 export type MotorImg = (typeof MOTORES_IMG)[number];
-export const CAPACIDADES_IMG = ["texto-a-imagen", "edicion", "texto-legible", "transparencia", "multi-referencia", "rapido"] as const;
+export const CAPACIDADES_IMG = ["texto-a-imagen", "edicion", "texto-legible", "transparencia", "multi-referencia", "rapido", "diseno"] as const;
 export type CapacidadImg = (typeof CAPACIDADES_IMG)[number];
 export type Gama = "navegador" | "entrada" | "media" | "alta";
 
@@ -64,11 +64,15 @@ export interface ModeloImagen {
   codigo?: string;
   /** Space público de Hugging Face verificado en marcha (GPU gratis con cuota por persona). */
   espacio?: string;
+  /** Lo que se descarga como mínimo para usarlo (GB), si se sabe: se dice antes de instalar. */
+  descargaGB?: number;
   nota?: string;
 }
 
 const TODO: readonly MotorImg[] = ["sdcpp", "comfyui", "diffusers", "a1111-forge"];
 
+// Sin comentarios dentro de la lista: scripts/imagenes/explorador_modelos.py la lee como JSON. A igualdad de gama
+// gana el que va antes: los modelos de diseño van al final para no quitar el papel general a Qwen-Image.
 export const MODELOS_IMAGEN: readonly ModeloImagen[] = [
   {
     id: "sd-turbo", nombre: "SD-Turbo", gama: "navegador", vramGB: 4, ramGB: 4, motores: ["onnx-web", "sdcpp"],
@@ -151,6 +155,13 @@ export const MODELOS_IMAGEN: readonly ModeloImagen[] = [
     licencia: "Apache-2.0", uso: "libre", gated: true, repoGB: 12, pasos: 4, resolucion: 1024,
     capacidades: ["texto-a-imagen", "rapido"], hf: "Tongyi-MAI/Z-Image-Turbo",
     nota: "2025-11-25: modelo rápido de pocos pasos. Apache-2.0 (uso: “libre”). Comprobado en su ficha los pasos y la resolución. No se encontró GGUF publicado. Datos no verificables dejados fuera y se dice en nota.",
+  },
+  {
+    id: "ming-image-design", nombre: "Ming-Image 0.2 Design", gama: "alta", vramGB: 24, ramGB: 0, motores: ["comfyui"],
+    licencia: "MIT", uso: "libre", gated: false, repoGB: 52.9, descargaGB: 19, pasos: 12, resolucion: 2048,
+    capacidades: ["texto-a-imagen", "texto-legible", "transparencia", "diseno"], hf: "inclusionAI/Ming-Image-0.2-Design",
+    codigo: "https://github.com/inclusionAI/Ming-Image",
+    nota: "Carteles, portadas, infografías e interfaces con texto legible, y fondo transparente. Los autores lo validaron en una GPU de 80 GB a precisión completa; los 24 GB son orientativos y cuentan con las versiones cuantizadas para ComfyUI (Comfy-Org/Ming-Image, desde unos 19 GB de descarga). Separar un diseño en capas es de otro modelo (inclusionAI/Ming-Image-0.2-Design-Layer), que aún no se usa desde aquí.",
   },
 ];
 
