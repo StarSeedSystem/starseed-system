@@ -17317,3 +17317,15 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `FDE1221D` — otra cosa: continúa como FDE1221Db desde la rama nube-ola/50806780272/ola/FDE1221D (traer_nube)
 - `BLQ1220Q` — otra cosa: sustituida por BLQ1220Qb (en main, 39d3498928); ola 1220-reparar-bloqueadas
 - `FGU1221A` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/FGU1221A conservada
+
+## 2027-01-01 23:03 · auto-0101-225606
+
+**Lo que se pidió.** contactos
+
+**Resultado.** 2 de 3 integradas. 1 tarea se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- claude/opus integró 2 tareas sin fallar una.
+
+**Lo que quedó fuera, una por una:**
+- `CON0101B` — otra cosa: prestada al carril en la nube (claude-opus-5-6)
