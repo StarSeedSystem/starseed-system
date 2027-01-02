@@ -5,10 +5,18 @@
  * compartieron. Cada escena se abre en `/escena/<id>`.
  */
 
+import { RigAutomatico } from "@/components/avatares/rig-automatico";
 import { LanzadorEscenas } from "@/components/vivo/espacial/lanzador-escenas";
 
 export const dynamic = "force-dynamic";
 
 export default function PaginaEscenas() {
-    return <LanzadorEscenas destino="escena" />;
+    return (
+        <>
+            <LanzadorEscenas destino="escena" />
+            <div className="mx-auto w-full max-w-2xl px-4 pb-6">
+                <RigAutomatico />
+            </div>
+        </>
+    );
 }
