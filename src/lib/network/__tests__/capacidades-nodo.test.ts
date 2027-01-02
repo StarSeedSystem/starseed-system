@@ -3,6 +3,7 @@ import {
   anunciar,
   crearFichaNodo,
   elegirDeliberador,
+  elegirViaRadio,
   elegirReflejo,
   fichaCompacta,
   FICHA_COMPACTA_MAX_BYTES,
@@ -224,5 +225,25 @@ describe("ALC1125Fb · oferta de almacenamiento como señal de capa", () => {
     const sinOferta = crearFichaNodo({ nodoId: "n-s", medio: "nube" });
     const resumen = resumenRed([vigente, caducada, sinOferta], AHORA_OFERTA);
     expect(resumen.conAlmacen).toBe(1);
+  });
+});
+
+describe("elegirViaRadio", () => {
+  const p = (os: string, mobile: boolean, webSerial: boolean, webBluetooth: boolean) => elegirViaRadio({ os, mobile, webSerial, webBluetooth });
+
+  it("móvil con Bluetooth → ble; escritorio con serie → USB; sin nada → daemon", () => {
+    expect(p("android", true, true, true).via).toBe("ble");
+    expect(p("windows", false, true, true).via).toBe("serial");
+    expect(p("linux", false, true, true).texto).toMatch(/meshtasticd/);
+    expect(p("ios", true, false, false).via).toBe("daemon");
+    expect(p("linux", false, false, false).texto).toMatch(/instala meshtasticd.*servidor web/);
+    expect(p("linux", false, true, true).texto).toMatch(/servidor web/);
+  });
+
+  it("la guía de meshtasticd solo se enseña donde sirve", () => {
+    expect(p("linux", false, true, true).guia).toBe(true);
+    expect(p("ios", true, false, false).guia).toBe(true);
+    expect(p("windows", false, true, true).guia).toBe(false);
+    expect(p("android", true, true, true).guia).toBe(false);
   });
 });

@@ -305,6 +305,8 @@ export const DOCK_PRESETS: DockItemConfig[] = [
   // Ola 237: Laboratorio de Astraura — el genoma de nueve capas fásicas, del
   // núcleo ternario 1,58 bits al contexto. Nada escribe en el OS sin confirmación.
   { id: 'laboratorio',   label: 'Laboratorio de Astraura', iconKey: 'FlaskConical', path: '/laboratorio',          color: 'purple',  enabled: true,  origin: 'preset' },
+  // TwinDesk (REP-inukaasith-twindeskbbbbbb): control unificado multiplataforma.
+  { id: 'twindesk',      label: 'TwinDesk',              iconKey: 'MousePointer',    path: '/twindesk',             color: 'cyan',    enabled: true,  origin: 'preset' },
 ];
 
 /**

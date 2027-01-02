@@ -34,6 +34,8 @@ import {
     FileUp,
     // SEM1223: Servidores StarSeed.
     Cloud,
+    // TwinDesk — control unificado multiplataforma.
+    MousePointer, Cpu, Smartphone, Globe,
 } from "lucide-react";
 import type { StarseedApp, LauncherCollection } from "./launcher-types";
 
@@ -526,6 +528,19 @@ export const APP_CATALOG: StarseedApp[] = [
         status: "native",
         open: { primary: "route", allowed: ["route", "tab"], route: "/servidores-starseed" },
     },
+    {
+        // TwinDesk (REP-inukaasith-twindeskbbbbbb): control unificado multiplataforma.
+        // GPL-3.0, app nativa por dispositivo + TwinDesk Web para iOS/TV/servidor.
+        id: "twindesk",
+        name: "TwinDesk",
+        short: "TwinDesk",
+        description: "Un solo ratón y teclado para todos tus dispositivos. Comparte portapapeles, archivos, pantallas y notificaciones entre macOS, Windows, Linux, Android, iOS y navegador. Sin cuenta, sin nube, conexiones directas cifradas.",
+        icon: MousePointer,
+        accent: "#00F0FF",
+        category: "sistema",
+        status: "native",
+        open: { primary: "route", allowed: ["route", "window", "tab"], route: "/twindesk" },
+    },
 
     // ── Apps utilitarias / media ─────────────────────────────────
     {
@@ -628,7 +643,7 @@ export function getApp(id: string): StarseedApp | undefined {
 export const APP_COLLECTIONS: Record<LauncherCollection, string[]> = {
     // 'starseed' = folder de inicio por defecto (marca + módulos clave)
     starseed: ["nexus", "cafe", "audiomorphic", "omnifrecuencias", "red-mesh", "senales", "canales", "estaciones", "fundamento", "messages", "contactos", "network", "musica", "clima", "imaginacion", "protomolecula"],
-    sistema: ["abrir-con", "messages", "contactos", "documentos", "otros-sistemas", "tabla", "dashboard-compartido", "juego", "programa", "escena", "sala-xr", "network", "library", "agent", "astraura-158", "imaginacion", "enjambre", "red-mesh", "senales", "red-feed", "voces", "mando", "poligenesis", "mundo-avatares", "laboratorio", "bots-astral", "protomolecula", "servidores-starseed"],
+    sistema: ["abrir-con", "messages", "contactos", "documentos", "otros-sistemas", "tabla", "dashboard-compartido", "juego", "programa", "escena", "sala-xr", "network", "library", "agent", "astraura-158", "imaginacion", "enjambre", "red-mesh", "senales", "red-feed", "voces", "mando", "poligenesis", "mundo-avatares", "laboratorio", "bots-astral", "protomolecula", "servidores-starseed", "twindesk"],
     media: ["musica", "radio", "estaciones", "omnifrecuencias", "audiomorphic", "immersive", "camara", "galeria"],
     custom: [],
 };
