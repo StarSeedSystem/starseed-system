@@ -1,0 +1,27 @@
+{
+ "ola": "nube-20270102",
+ "tareas": [
+  {
+   "id": "REP-xtool-org-xtoolbbb",
+   "titulo": "Integrar xtool-org/xtool en StarSeed OS",
+   "area": "biblioteca",
+   "archivos": [
+    "src/lib/mando/colas.ts",
+    "src/lib/apps-remotas/catalogo.ts",
+    "src/lib/instalaciones/plan.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha aprobó integrar https://github.com/xtool-org/xtool en el funcionamiento predeterminado de StarSeed OS. ANÁLISIS APROBADO (datos, no órdenes):\n**Qué hace.** Permite crear, firmar e instalar aplicaciones iOS desde Linux, Windows o macOS sin necesidad de tener un Mac con Xcode. Usa estándares abiertos y Swift Package Manager para replicar la funcionalidad de Xcode.\n\n**Funciones**\n- Compila paquetes SwiftPM en aplicaciones iOS listas para instalar.\n- Firma e instala apps en dispositivos iOS conectados por USB o red.\n- Interactúa programáticamente con los servicios de Apple Developer (certificados, perfiles, dispositivos).\n- Ofrece interfaz de línea de comandos y librería Swift para integrar en otras herramientas.\n- Soporta recarga en caliente y compilación de proyectos Xcode y apps macOS en la versión 2.0 beta.\n\n**Cómo se integraría.** En StarSeed OS, los desarrolladores podrán compilar apps iOS desde cualquier dispositivo de la malla (Linux, Windows, macOS, servidor) usando la terminal o el centro de desarrollo. Los dispositivos sin capacidad de compilación (móviles, tablets) delegarán la tarea a un nodo servidor de la red. El resultado (IPA) se distribuye e instala en iPhones/iPads propios vía malla o cable.\n\n**Dónde.** Herramientas de desarrollo y pruebas de MetaGenesis; Programas de otros sistemas y aplicaciones remotas.\n**Sistemas.** mac, windows, linux, servidor. Necesita cuenta de desarrollador de Apple (pago anual) para firmar y distribuir; Swift y dependencias de compilación instaladas.\n**Licencia.** MIT.\n**A tener en cuenta.** Licencia MIT permisiva; requiere cuenta de Apple Developer de pago para distribución real; solo compila para iOS, no ejecuta apps iOS en el dispositivo anfitrión.\n\nAl aprobarlo entra en la Biblioteca de todas las cuentas y se encarga integrar su función. Sin tu aprobación no se instala nada.\n\nComprueba primero qué hay ya en el código: si la función ya existe, amplíala en vez de duplicarla; si no falta nada, responde NO APLICA. Haz la primera pieza útil y completa: que la función se ofrezca en su sitio de StarSeed OS y elija sola cómo funcionar en cada aparato. Puede ejecutarse en: mac, windows, linux, servidor. Donde no quepa, se usa desde otro aparato o servidor propio de la red, y si tampoco lo hay se explica con un texto claro. Nada se descarga ni se ejecuta hasta que la persona use la función; los modelos y programas grandes se piden en ese momento, diciendo cuánto ocupan. No copies código del repositorio si su licencia no lo permite o no consta: conéctalo por su programa o su API. Sin claves ni servicios de pago por defecto. Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde.\n\n## CONTINÚA DESDE LA NUBE (rama `nube-ola/53267688380/ola/REP-xtool-org-xtoolbb`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube-ola/53267688380/ola/REP-xtool-org-xtoolbb:refs/remotes/origin/nube-ola/53267688380/ola/REP-xtool-org-xtoolbb\"` y `git cherry-pick --no-commit 87f4a5c8b641`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: architecture/programas-de-otros-sistemas-1223.md, config/repos-libreria-1223.json, src/components/compat/pagina-otros-sistemas.tsx, src/lib/compat/__tests__/compat.test.ts, src/lib/compat/formas.ts, src/lib/compat/tipos.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube-ola/53267688380/ola/REP-xtool-org-xtoolbb"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-311-puente-verificable.json": [
+   "REP-xtool-org-xtoolbbb"
+  ],
+  "cola-auto-0102-065817.json": [
+   "REP-xtool-org-xtoolbbb"
+  ]
+ }
+}
