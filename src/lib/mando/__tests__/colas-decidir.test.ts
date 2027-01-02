@@ -9,8 +9,10 @@ import {
     reasignarTarea,
     reintentarTarea,
     decidirTarea,
+    tareaInstalarPinokio,
 } from "@/lib/mando/colas";
 import { raizDelProyecto } from "@/lib/mando/raiz";
+import { PROYECTOS_PINOKIO } from "@/lib/recursos-ia/gestor-pinokio";
 
 /**
  * Genesis tiene que poder administrar los ids que el ENJAMBRE escribe.
@@ -314,6 +316,34 @@ describe("PATRON_NOMBRE y resolución de colas", () => {
             await unlink(colaPath).catch(() => {});
             await unlink(latidoPath).catch(() => {});
         }
+    });
+});
+
+describe("tareaInstalarPinokio", () => {
+    it("crea una tarea de cola para cada proyecto Pinokio", () => {
+        for (const p of PROYECTOS_PINOKIO) {
+            const t = tareaInstalarPinokio(p, "neurona-test-123");
+            expect(t.id).toBe(p.id);
+            expect(t.titulo).toBe(`Instalar ${p.nombre} con Pinokio`);
+            expect(t.ola).toBe(`Pinokio · ${p.nombre}`);
+            expect(t.archivos).toEqual([]);
+            expect(t.depende).toEqual([]);
+            expect(t.prompt).toContain(p.nombre);
+            expect(t.prompt).toContain(p.hace);
+            expect(t.prompt).toContain("neurona-test-123");
+            expect(t.prompt).toContain(p.guion);
+        }
+    });
+
+    it("la tarea no tiene modelo ni campos opcionales de código", () => {
+        const p = PROYECTOS_PINOKIO[0];
+        const t = tareaInstalarPinokio(p, "neurona-xyz");
+        expect(t.modelo).toBeUndefined();
+        expect(t.tipo).toBeUndefined();
+        expect(t.area).toBeUndefined();
+        expect(t.lente).toBeUndefined();
+        expect(t.aprobacion).toBeUndefined();
+        expect(t.privado).toBeUndefined();
     });
 });
 

@@ -35,6 +35,7 @@ import {
     obtenerBaseId,
     type TareaAnalizar,
 } from "@/lib/mando/reintento-inteligente";
+import type { ProyectoPinokio } from "@/lib/recursos-ia/gestor-pinokio";
 
 export {
     clasificar,
@@ -160,6 +161,21 @@ export function extrasDeTarea(d: Record<string, unknown>): Pick<TareaCola, "tipo
     if (d.aprobacion === true) fuera.aprobacion = true;
     if (d.privado === true) fuera.privado = true;
     return fuera;
+}
+
+/** Crea una tarea de cola para instalar un proyecto Pinokio en una neurona.
+ * Es una tarea de anuncio: no lee archivos ni ejecuta código del enjambre.
+ * El panel de Recursos de IA la muestra y la persona abre el enlace pinokio://
+ * en el aparato elegido. */
+export function tareaInstalarPinokio(p: ProyectoPinokio, neuronaId: string): TareaCola {
+    return {
+        id: p.id,
+        ola: `Pinokio · ${p.nombre}`,
+        titulo: `Instalar ${p.nombre} con Pinokio`,
+        archivos: [],
+        prompt: `Instala «${p.nombre}` + `» (${p.hace}) en la neurona ${neuronaId} con Pinokio. Proyecto: ${p.guion}.`,
+        depende: [],
+    };
 }
 
 /** Una cola completa en disco (o reconstruida del bus si la lanzó la otra máquina). */

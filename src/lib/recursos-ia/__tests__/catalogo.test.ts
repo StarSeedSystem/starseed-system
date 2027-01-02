@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
     MODELOS_EXTRA,
+    MODELOS_PINOKIO,
     bitsDeModelo,
     catalogoRecursos,
     modeloPorId,
@@ -12,6 +13,7 @@ import {
 } from "../catalogo";
 import { LOCAL_LLM_SPECS, LOCAL_VOICE_SPECS } from "@/ai/astraura/model-requirements";
 import type { RequisitosModelo } from "../tipos";
+import { PROYECTOS_PINOKIO } from "../gestor-pinokio";
 
 const capasJson: unknown = JSON.parse(readFileSync(join(process.cwd(), "config/capas-astraura.json"), "utf8"));
 const idsCapas = ((capasJson as { capas: { id: string; estado: string }[] }).capas)
@@ -205,5 +207,70 @@ describe("modelos de imagen (integración)", () => {
         expect(img.find((m) => m.id === "img-z-image-turbo")).toMatchObject({
             parametrosB: 10, runtime: "sdcpp", medios: ["nativo", "servidor"], estado: "recomendado",
         });
+    });
+});
+
+describe("Pinokio · programas instalables", () => {
+    it("cada proyecto Pinokio genera una entrada del catálogo", () => {
+        expect(MODELOS_PINOKIO.length).toBe(PROYECTOS_PINOKIO.length);
+        for (const p of PROYECTOS_PINOKIO) {
+            const m = MODELOS_PINOKIO.find((x) => x.id === `pinokio-${p.id}`);
+            expect(m, p.id).toBeDefined();
+            expect(m!.nombre).toBe(p.nombre);
+            expect(m!.origen).toBe("biblioteca");
+            expect(m!.formato).toBe("pinokio");
+            expect(m!.runtime).toBe("pinokio");
+            expect(m!.bits).toBe(4);
+            expect(m!.medios).toEqual(["nativo", "servidor"]);
+            expect(m!.almacenamiento).toEqual({ modo: "carga-completa", soloLocal: true });
+            expect(m!.arquitecturas).toEqual(["arm64", "x86_64"]);
+        }
+    });
+
+    it("capacidades por id: kokoro=voz-tts, whisper=voz-asr, comfyui=imagen, framepack=video, trellis=3d", () => {
+        const porId = (id: string) => MODELOS_PINOKIO.find((x) => x.id === `pinokio-${id}`)!;
+        expect(porId("kokoro").capacidades).toEqual(["voz-tts"]);
+        expect(porId("whisper").capacidades).toEqual(["voz-asr"]);
+        expect(porId("comfyui").capacidades).toEqual(["imagen"]);
+        expect(porId("framepack").capacidades).toEqual(["video"]);
+        expect(porId("trellis").capacidades).toEqual(["3d"]);
+    });
+
+    it("requisitos de hardware: RAM, VRAM y SO declarados", () => {
+        const porId = (id: string) => MODELOS_PINOKIO.find((x) => x.id === `pinokio-${id}`)!;
+        // Kokoro: 8 GB RAM, todos los SO
+        expect(porId("kokoro").ramMinGb).toBe(8);
+        expect(porId("kokoro").so).toEqual(["macOS", "Windows", "Linux"]);
+        expect(porId("kokoro").vramMinGb).toBeUndefined();
+        // FramePack: 16 GB RAM, 6 GB VRAM, solo Windows/Linux, necesita CUDA
+        expect(porId("framepack").ramMinGb).toBe(16);
+        expect(porId("framepack").vramMinGb).toBe(6);
+        expect(porId("framepack").aceleradoresRequeridos).toEqual(["cuda"]);
+        expect(porId("framepack").so).toEqual(["Windows", "Linux"]);
+        // TRELLIS: 16 GB RAM, 16 GB VRAM, solo Windows/Linux, necesita CUDA
+        expect(porId("trellis").ramMinGb).toBe(16);
+        expect(porId("trellis").vramMinGb).toBe(16);
+        expect(porId("trellis").aceleradoresRequeridos).toEqual(["cuda"]);
+        // ComfyUI: 8 GB RAM, todos los SO, sin Mac Intel
+        expect(porId("comfyui").ramMinGb).toBe(8);
+        expect(porId("comfyui").so).toEqual(["macOS", "Windows", "Linux"]);
+        expect(porId("comfyui").notas).toMatch(/No instala en Mac con procesador Intel/);
+    });
+
+    it("entran en el catálogo completo con ids pinokio-*", () => {
+        const cat = catalogoRecursos();
+        for (const p of PROYECTOS_PINOKIO) {
+            const m = modeloPorId(`pinokio-${p.id}`, cat);
+            expect(m, `pinokio-${p.id}`).toBeDefined();
+            expect(m!.origen).toBe("biblioteca");
+        }
+    });
+
+    it("tamaño en disco por confirmar (gb: null) y estado en-pruebas", () => {
+        for (const m of MODELOS_PINOKIO) {
+            expect(m.disco.gb).toBeNull();
+            expect(m.disco.verificado).toBe(false);
+            expect(m.estado).toBe("en-pruebas");
+        }
     });
 });
