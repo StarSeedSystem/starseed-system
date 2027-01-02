@@ -227,6 +227,7 @@ function runtimePosible(runtime: string, p: Procesador): { ok: boolean; porque?:
     if (r.includes("webgpu") || r.includes("web-llm")) {
         return p.aceleradores.includes("webgpu") ? { ok: true } : { ok: false, porque: "necesita WebGPU" };
     }
+    if (r === "gemma-jax") return jaxPosible(p);
     // Los runtimes WebAssembly corren en el navegador y en cualquier sistema con Node.
     if (r.includes("wasm")) return { ok: true };
     if (p.tipo === "webgpu") return { ok: false, porque: "es un programa nativo y el navegador no lo puede ejecutar" };
@@ -244,6 +245,27 @@ function runtimePosible(runtime: string, p: Procesador): { ok: boolean; porque?:
         if (!mac || p.arquitectura === "x86_64") return { ok: false, porque: "solo existe para Mac con Apple Silicon" };
     }
     return { ok: true };
+}
+
+/**
+ * JAX (Gemma): CPU en Mac, Windows, Linux y servidor; GPU solo CUDA o ROCm en Linux (en Windows,
+ * dentro de WSL2). En la GPU de un Mac no hay soporte estable: ahí se usa su procesador.
+ */
+function jaxPosible(p: Procesador): { ok: boolean; porque?: string } {
+    const so = p.so ? familiaSo(p.so) : undefined;
+    if (so === "ios" || so === "android") return { ok: false, porque: "JAX no se instala en móviles ni tabletas" };
+    if (p.tipo !== "gpu") return { ok: true };
+    if (so === "macos") return { ok: false, porque: "JAX no usa de forma estable la GPU de un Mac: elige su procesador (CPU)" };
+    if (so === "windows") return { ok: false, porque: "en Windows nativo JAX solo usa la CPU (la GPU, dentro de WSL2)" };
+    const conGpu = p.aceleradores.includes("cuda") || p.aceleradores.includes("rocm");
+    return conGpu ? { ok: true } : { ok: false, porque: "JAX necesita CUDA o ROCm para usar esta GPU" };
+}
+
+/** Cómo se instala el motor cuando no lo pone la Biblioteca. */
+function instalacionDeRuntime(runtime: string, p: Procesador): string {
+    if (runtime !== "gemma-jax") return "Se instala desde la Biblioteca al confirmar la descarga.";
+    const jax = p.tipo !== "gpu" ? "jax" : p.aceleradores.includes("rocm") ? "jax[rocm]" : "jax[cuda12]";
+    return `Con Python 3.12 o superior, en la terminal de esa neurona: \`pip install "${jax}" gemma\`.`;
 }
 
 /* ───────────────────────────── tamaño y disco ───────────────────────────── */
@@ -620,7 +642,7 @@ export function verificar(
                 clave: "runtime",
                 texto: `Hay que instalar el motor «${m.runtime}» en ${p.nombre}.`,
                 bloquea: false,
-                arreglo: "Se instala desde la Biblioteca al confirmar la descarga.",
+                arreglo: instalacionDeRuntime(m.runtime, p),
             });
         } else {
             motivos.push({
@@ -700,6 +722,8 @@ export function verificar(
                     arreglo: "Usa una GPU con más memoria o una versión más pequeña del modelo.",
                 });
             }
+        } else if (p.tipo === "cpu" && m.runtime === "gemma-jax") {
+            // JAX también corre en CPU: la memoria de vídeo solo se exige cuando se usa una GPU.
         } else if (p.tipo === "cpu") {
             motivos.push({
                 clave: "vram",
