@@ -928,3 +928,68 @@ export function proxiedUrlOrNull(url: string): string | null {
     const t = renderUrl(url);
     return t.proxied ? t.rendered : null;
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Blood Browser (navegador ligero sin Chromium vía MCP/HTTP)
+// ─────────────────────────────────────────────────────────────────────────────
+
+export const BLOOD_BROWSER_KEY = "starseed.blood-browser.v1";
+
+export interface BloodBrowserConfig {
+    endpoint?: string;
+    key?: string;
+}
+
+function isClient(): boolean {
+    return typeof window !== "undefined" && typeof window.localStorage !== "undefined";
+}
+
+export function readBloodBrowserConfig(): BloodBrowserConfig {
+    if (!isClient()) return {};
+    try {
+        const raw = window.localStorage.getItem(BLOOD_BROWSER_KEY);
+        const obj = raw ? (JSON.parse(raw) as unknown) : null;
+        if (!obj || typeof obj !== "object" || Array.isArray(obj)) return {};
+        const cfg = obj as Record<string, string>;
+        return {
+            endpoint: typeof cfg.endpoint === "string" ? cfg.endpoint.trim() : undefined,
+            key: typeof cfg.key === "string" ? cfg.key.trim() : undefined,
+        };
+    } catch {
+        return {};
+    }
+}
+
+export function isBloodBrowserConfigured(): boolean {
+    const cfg = readBloodBrowserConfig();
+    return !!(cfg.endpoint && cfg.endpoint.length);
+}
+
+export function bloodBrowserEndpoint(): string | null {
+    const cfg = readBloodBrowserConfig();
+    return cfg.endpoint && cfg.endpoint.length ? cfg.endpoint : null;
+}
+
+export interface NormalizedBloodUrl {
+    url: string;
+    valid: boolean;
+}
+
+export function normalizeBloodBrowserUrl(input: string): NormalizedBloodUrl {
+    const raw = (input || "").trim();
+    if (!raw) return { url: "", valid: false };
+
+    if (/^https?:\/\//i.test(raw)) return { url: raw, valid: true };
+
+    if (/^mailto:/i.test(raw) || /^tel:/i.test(raw) || /^data:/i.test(raw)) {
+        return { url: raw, valid: false };
+    }
+
+    const looksLikeHost =
+        !raw.includes(" ") &&
+        (/^[^\s/]+\.[^\s/]{2,}/.test(raw) || /^localhost(?::\d+)?(?:\/|$)/i.test(raw));
+
+    if (looksLikeHost) return { url: `https://${raw}`, valid: true };
+
+    return { url: "", valid: false };
+}
