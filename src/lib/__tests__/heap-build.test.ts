@@ -30,6 +30,13 @@ describe("heapBuildMb", () => {
   });
 });
 
+describe("next.config.ts", () => {
+  it("compila cada parte en su proceso: sin esto, Vercel se queda sin memoria (BLD0102A)", () => {
+    const config = readFileSync(join(process.cwd(), "next.config.ts"), "utf-8");
+    expect(config).toMatch(/^\s*webpackBuildWorker: true,$/m);
+  });
+});
+
 describe("package.json build script", () => {
   it("usa $(node scripts/heap-build.mjs) y conserva prebuild y postbuild", () => {
     const pkgPath = join(process.cwd(), "package.json");
