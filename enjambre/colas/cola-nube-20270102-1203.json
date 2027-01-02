@@ -1,0 +1,25 @@
+{
+ "ola": "nube-20270102",
+ "tareas": [
+  {
+   "id": "ANT0102-COMPARADOR",
+   "ola": "ANT0102",
+   "titulo": "Que el comparador de versiones indique un sitio que existe",
+   "area": "laboratorio",
+   "archivos": [
+    "src/components/laboratorio/comparador-versiones.tsx",
+    "src/components/laboratorio/__tests__/comparador-versiones-vacio.test.tsx"
+   ],
+   "depende": [],
+   "propuestas": [
+    "agentes:sintesis-produccion--agentes-sintesis-produccion-sintesis-2026-12-20-ideas-2"
+   ],
+   "prompt": "Maggasukha aprobó esta mejora en Imaginación y la volvió a confirmar el 2 de enero de 2027. En `comparador-versiones.tsx` (hacia la línea 209) el estado vacío manda a la pestaña «Versiones» del laboratorio, que no existe con ese nombre. Mira las pestañas reales del laboratorio y dónde se crea de verdad una versión, y corrige el texto con el nombre exacto de esa pestaña o botón.\n\nComprueba primero qué hay ya en el código: las líneas son orientativas y pueden haberse movido; si ya está resuelto, responde NO APLICA con la prueba. Cambia solo lo pedido, sin rediseñar lo demás. Textos en español sencillo. Sin dependencias nuevas, sin migraciones, sin claves y sin servicios de pago. Máximo 3 archivos y 120 líneas nuevas por archivo. Nunca reescribas un archivo entero. Añade o amplía una prueba que falle antes del cambio y pase después; tsc y pruebas en verde. REGLA DE MAGGASUKHA: nunca quites una función porque no funcione; arréglala y perfecciónala."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-0102-065817.json": [
+   "ANT0102-COMPARADOR"
+  ]
+ }
+}
