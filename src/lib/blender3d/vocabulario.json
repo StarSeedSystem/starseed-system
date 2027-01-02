@@ -12,7 +12,8 @@
     "mundo": {"estado":"listo","params":{"color":{"t":"rgba","opc":true,"def":[0,0,0,1]},"fuerza":{"t":"num","min":0,"max":100,"opc":true,"def":1},"hdri":{"t":"ruta","ext":["hdr","exr"],"opc":true}}},
     "importar": {"estado":"listo","params":{"archivo":{"t":"ruta","ext":["glb","gltf","obj","stl","ply","fbx","svg"]},"nombre":{"t":"nombre"}}},
     "animar": {"estado":"listo","params":{"objeto":{"t":"ref"},"propiedad":{"t":"enum","v":["ubicacion","rotacion","escala"]},"claves":{"t":"lista","max":64,"de":{"t":"obj","campos":{"fotograma":{"t":"num","min":0,"max":1800,"ent":true},"valor":{"t":"vec","n":3,"min":-10000,"max":10000}}}},"interpolacion":{"t":"enum","v":["lineal","suave","bezier"],"opc":true,"def":"lineal"}}},
-    "remallar": {"estado":"proximamente","motivo":"hoy lo hace servicios/taller-3d; llega en una ola posterior","params":{}}
+    "remallar": {"estado":"proximamente","motivo":"hoy lo hace servicios/taller-3d; llega en una ola posterior","params":{}},
+    "sculta": {"estado":"listo","params":{"descripcion":{"t":"txt","max":512,"patron":"^[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ .,:;!?¡¿'()+-]*$"},"formato":{"t":"enum","v":["step","stl","glb","3mf","obj"],"opc":true,"def":"glb"}}}
   },
   "salidas": {
     "render_png": {"params":{"ancho":{"t":"num","min":16,"max":4096,"ent":true},"alto":{"t":"num","min":16,"max":4096,"ent":true},"muestras":{"t":"num","min":1,"max":1024,"ent":true},"motor":{"t":"enum","v":["workbench","cycles-cpu","cycles-gpu","eevee"]},"fondo_transparente":{"t":"bool","opc":true,"def":false}}},
