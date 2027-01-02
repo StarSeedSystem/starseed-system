@@ -50,7 +50,7 @@ describe("descarga por varias neuronas", () => {
     const huella = async (b: Uint8Array) => createHash("sha256").update(b).digest("hex");
     const archivo = { bytes: 1000, sha256: createHash("sha256").update(datos).digest("hex") };
     /** Dos neuronas que se turnan; al quitar una, solo sigue la otra. */
-    async function correr(x: { puertas?: string[]; bytes?: Uint8Array; corta?: boolean } = {}) {
+    async function correr(x: { puertas?: string[]; bytes?: Uint8Array; corta?: boolean; reparto?: string[] } = {}) {
         const s = abrirSesionDescarga(Date.now() + 1000);
         const cerradas: string[] = [];
         for (const p of x.puertas ?? ["aaaaaaaa-1", "bbbbbbbb-2"]) {
@@ -64,7 +64,8 @@ describe("descarga por varias neuronas", () => {
                 if (i >= todo.length) return c.close();
                 if (x.corta && i > 500) return c.error(new Error("red"));
                 const vivos = [...s.abiertos];
-                const p = vivos[(i / 100) % vivos.length | 0].puerta;
+                const toca = x.reparto?.[i / 100];
+                const p = (vivos.find((t) => t.puerta === toca) ?? vivos[(i / 100) % vivos.length | 0]).puerta;
                 s.usadas.set(p, (s.usadas.get(p) ?? 0) + 100);
                 c.enqueue(todo.slice(i, (i += 100)));
             },
@@ -80,6 +81,12 @@ describe("descarga por varias neuronas", () => {
         expect(cerradas).toHaveLength(1);
         expect([...s.excluir]).toEqual(cerradas);
         expect(r.puertas).toHaveLength(2);
+    });
+    it("PSP0102H · quita la lenta, no la que lleva casi todo", async () => {
+        const [rapida, lenta] = ["aaaaaaaa-1", "bbbbbbbb-2"];
+        const { r, cerradas } = await correr({ reparto: [rapida, lenta, ...Array<string>(8).fill(rapida)] });
+        expect(r).toMatchObject({ ok: true, quitada: { id: "bbbbbbbb" } });
+        expect(cerradas).toEqual([lenta]);
     });
     it("con una sola neurona no cuenta como buena, aunque llegue", async () => {
         expect((await correr({ puertas: ["aaaaaaaa-1"] })).r).toMatchObject({ ok: false, motivo: "una-sola-puerta", huellaIgual: true, quitada: null });

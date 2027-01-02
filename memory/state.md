@@ -4844,3 +4844,7 @@ medios de prueba con la ventana oculta y no entrar si ya colgaron). La descarga 
 ## 2027-01-02 — PSP0102J · la prueba de llamada de grupo ya no deja a las neuronas dentro
 
 Al colgar la Mac, los dos Android seguían en la llamada de prueba entre ellos. Ahora la prueba los saca al empezar y al acabar (solo de llamadas de prueba) y hay una orden para hacerlo a mano: `pruebas_malla.py dentro colgar --en <aparato>`. Solo web y guion.
+
+## 2027-01-02 — PSP0102H · la descarga de prueba quita la neurona que menos lleva
+
+`src/lib/banco-llamadas/descarga-banco.ts`. Quitar la rápida dejaba todo a un Bluetooth de 26 kb/s y la prueba no acababa. Con PSP0102F, la descarga real por dos neuronas salió bien: 8,6 MB en 128 s, misma huella.
