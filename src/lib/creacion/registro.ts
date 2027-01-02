@@ -3,6 +3,7 @@
 // Módulo puro: sin red, sin disco, sin node:*.
 
 import { entityCreationOptions } from "@/lib/entity-kinds";
+import { ESCENAS_GUIADAS, rutaEscena } from "./escenas-guiadas";
 
 export type OrigenCreacion = "os" | "biblioteca" | "cuenta" | "nodo-publico";
 export type VisibilidadCreacion = "privada" | "publica" | "malla";
@@ -43,6 +44,11 @@ const DEFAULT_HERRAMIENTAS: readonly HerramientaCreacion[] = [
     // Se pide en el chat de Astraura: reparte entre los motores de imagen que tengas listos (`imagenes/plan.ts`).
     { id: "imagen-ia", nombre: "Imagen con IA (cartel, portada, infografía)", icono: "Palette", area: "imagen", ruta: "/agent/chat", ventana: true, origen: "os", visibilidad: "publica" },
     { id: "publish", nombre: "Publicación Externa", icono: "Share2", area: "publicar", ruta: "/publish", ventana: true, origen: "os", visibilidad: "publica" },
+    // Cada técnica abre el chat de Astraura con su petición ya escrita (escenas-guiadas.ts).
+    ...ESCENAS_GUIADAS.map((e): HerramientaCreacion => ({
+        id: e.id, nombre: e.nombre, icono: "Sparkles", area: e.medio === "texto" ? "documento" : "escena",
+        ruta: rutaEscena(e.id), ventana: true, origen: "os", visibilidad: "publica",
+    })),
 ];
 
 export function herramientas(): HerramientaCreacion[] {
