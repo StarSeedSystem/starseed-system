@@ -954,6 +954,14 @@ const LABS_PACKAGES: LibraryPackage[] = [
     payload: { externalUrl: "https://github.com/OpenBMB/VoxCPM", githubRepo: "OpenBMB/VoxCPM", categoria: "voces", motorId: "voxcpm" },
   },
   {
+    id: "repo-minicpm", kind: "repo", name: "MiniCPM · OpenBMB",
+    description:
+      "Modelos LLM ligeros y eficientes de OpenBMB diseñados para ejecutarse autonomamente en dispositivos móviles y PCs. Optimizados para tareas de agentes, invocación de herramientas y razonamiento lógico-matemático sin conexión. Variantes de tamaño reducido para bajo consumo de memoria y alta velocidad.",
+    icon: "Sparkles", tags: ["llm", "modelo", "local", "movil", "ligero", "agente"], version: "2.5.0",
+    author: "OpenBMB", sourceRepoId: "starseed-labs", free: true,
+    payload: { externalUrl: "https://github.com/OpenBMB/MiniCPM", githubRepo: "OpenBMB/MiniCPM", categoria: "llm", motorId: "minicpm" },
+  },
+  {
     id: "voz-openvoice2", kind: "repo", name: "OpenVoice V2 · MyShell (nube gratuita)",
     description:
       "Clonación de voz (MIT) usada por Spaces públicos de Hugging Face: requiere internet y depende de que estén despiertos. Solo respaldo; nunca por defecto en descargas.",
