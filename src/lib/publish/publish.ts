@@ -21,6 +21,10 @@
 
 import type { MarcaBot } from "@/lib/agentes-red/marca-bot";
 import { createClient } from "@/utils/supabase/client";
+// El guardián de consumo pone en cola lo no esencial: sin la marca, «Cargando perfiles…» dura decenas de segundos.
+import { senalEsencial } from "@/lib/consumo/guardian";
+import type { NuevaVotacion } from "@/lib/democracia/datos";
+import type { Ambito } from "@/lib/democracia/votaciones";
 
 // ── IDs estables de tipos y destinos (en español, sin tildes para claves) ──
 
@@ -364,7 +368,8 @@ export async function listProfiles(): Promise<PublishProfile[]> {
         const { data, error } = await supabase
             .from("os_account_profiles")
             .select("id, account, kind, handle, name")
-            .eq("account", uid);
+            .eq("account", uid)
+            .abortSignal(senalEsencial(20_000));
         if (error) throw error;
         return ((data as ProfileRow[]) || []).map(normalizeProfile);
     } catch {
@@ -444,13 +449,13 @@ async function myEntitySlugs(
     const slugs = new Set<string>();
     try {
         const [ownedPages, ownedGroups, memberships] = await Promise.all([
-            supabase.from("os_pages").select("slug").eq("owner_id", uid),
-            supabase.from("os_groups").select("slug").eq("owner_id", uid),
+            supabase.from("os_pages").select("slug").eq("owner_id", uid).abortSignal(senalEsencial(20_000)),
+            supabase.from("os_groups").select("slug").eq("owner_id", uid).abortSignal(senalEsencial(20_000)),
             // Excluye solicitudes de ingreso sin resolver (role='pending' — adenda
             // "solicitud de ingreso + aprobación"): esto alimenta a QUÉ puede
             // PUBLICAR el usuario, así que una solicitud pendiente no debe dar
             // permiso de publicar en el grupo antes de ser aprobada.
-            supabase.from("os_memberships").select("group_slug").eq("user_id", uid).neq("role", "pending"),
+            supabase.from("os_memberships").select("group_slug").eq("user_id", uid).neq("role", "pending").abortSignal(senalEsencial(20_000)),
         ]);
         for (const r of (ownedPages.data as { slug?: string | null }[]) || []) {
             if (r.slug) slugs.add(r.slug);
@@ -538,7 +543,7 @@ export async function listDestinations(
                 // con os_memberships.group_slug y con las rutas /pagina/<slug>).
                 let query = supabase.from("os_pages").select("id, slug, name, kind");
                 if (kind === "comunidad") query = query.eq("kind", "comunidad");
-                const { data, error } = await query.limit(100);
+                const { data, error } = await query.limit(100).abortSignal(senalEsencial(20_000));
                 if (error) throw error;
                 let rows: DestinationOption[] = ((data as OsPageRow[]) || []).map((r) => ({
                     id: r.slug || r.id,
@@ -562,7 +567,8 @@ export async function listDestinations(
                 const { data, error } = await supabase
                     .from("os_groups")
                     .select("id, slug, name, kind")
-                    .limit(100);
+                    .limit(100)
+                    .abortSignal(senalEsencial(20_000));
                 if (error) throw error;
                 let rows: DestinationOption[] = ((data as OsPageRow[]) || []).map((r) => ({
                     id: r.slug || r.id,
@@ -581,7 +587,7 @@ export async function listDestinations(
             }
 
             case "evento": {
-                let query = supabase.from("os_events").select("id, slug, title, owner_id").limit(100);
+                let query = supabase.from("os_events").select("id, slug, title, owner_id").limit(100).abortSignal(senalEsencial(20_000));
                 if (opts?.onlyMine && uid) query = query.eq("owner_id", uid);
                 const { data, error } = await query;
                 if (error) throw error;
@@ -848,7 +854,8 @@ async function resolveAuthorNames(
             const { data } = await supabase
                 .from("os_account_profiles")
                 .select("id, name")
-                .in("id", profileIds);
+                .in("id", profileIds)
+                .abortSignal(senalEsencial());
             for (const r of (data as { id: string; name?: string | null }[]) || []) {
                 names.set(r.id, r.name || null);
             }
@@ -857,6 +864,7 @@ async function resolveAuthorNames(
             .from("os_profiles")
             .select("display_name")
             .eq("user_id", uid)
+            .abortSignal(senalEsencial())
             .maybeSingle();
         names.set(uid, (acct as { display_name?: string | null } | null)?.display_name ?? null);
     } catch {
@@ -963,6 +971,12 @@ export async function publish(input: PublishInput): Promise<PublishResult> {
         };
     }
 
+    // La votación se abre ahora y no antes: si la publicación no llega a salir, no queda una votación suelta.
+    const abierta = await abrirVotacionDe(input);
+    if (abierta.error) {
+        return { ok: false, results: input.destinations.map((d) => ({ kind: d.kind, id: d.id, label: d.label, ok: false, status: "failed" as const, error: abierta.error ?? undefined })) };
+    }
+
     const baseReferences = {
         destinations: input.destinations,
         type: input.type,
@@ -973,7 +987,7 @@ export async function publish(input: PublishInput): Promise<PublishResult> {
         area: input.area ?? null,
         subArea: input.subArea ?? null,
         postKind: input.postKind ?? "principal",
-        voting: input.voting ?? null,
+        voting: abierta.voting,
         scope: input.scope ?? null,
         ...(modResult ? { moderation: modResult } : {}),
         ...(input.bot ? { bot: input.bot } : {}),
@@ -1106,7 +1120,35 @@ export async function publish(input: PublishInput): Promise<PublishResult> {
     }
 
     const ok = results.some((r) => r.ok);
+    if (!ok && abierta.voting?.votacionId) {
+        const { cerrarVotacion } = await import("@/lib/democracia/datos");
+        await cerrarVotacion(abierta.voting.votacionId, true);
+    }
     return { ok, results };
+}
+
+/** Dónde se decide: el espacio de destino si solo hay uno; si no, toda la red. */
+export function ambitoDeDestinos(destinos: { kind: string; id: string }[]): { ambito: Ambito; ref: string | null } {
+    const espacio = ({ grupo: "group", pagina: "page", comunidad: "community", evento: "event" } as Record<string, Ambito>)[destinos[0]?.kind ?? ""];
+    return destinos.length === 1 && espacio ? { ambito: espacio, ref: destinos[0].id } : { ambito: "global", ref: null };
+}
+
+/** Abre la votación de la publicación. Una encuesta siempre lleva una, aunque no se haya configurado. */
+async function abrirVotacionDe(input: PublishInput): Promise<{ voting: VotingConfig | null; error: string | null }> {
+    const opciones = input.content.options ?? [];
+    const encuesta = input.type === "encuesta" && !!input.content.title && opciones.length >= 2;
+    const borrador: NuevaVotacion | undefined = input.voting?.enabled && input.voting.borrador ? input.voting.borrador
+        : encuesta ? { titulo: input.content.title!.slice(0, 200), tipo: "unica", nivel: "rapida", ambito: "global", opciones: opciones.map((texto) => ({ texto: texto.slice(0, 200) })) }
+        : undefined;
+    if (!borrador) return { voting: null, error: input.voting?.enabled ? "Elige cómo se vota antes de publicar, o desactiva la votación." : null };
+    const { ambito, ref } = ambitoDeDestinos(input.destinations);
+    const [{ crearVotacion, SIN_ACTIVAR }, { nivelesPara }] = await Promise.all([import("@/lib/democracia/datos"), import("@/lib/democracia/votaciones")]);
+    if (!nivelesPara(ambito, borrador.tipo).includes(borrador.nivel)) return { voting: null, error: "Ese nivel de votación no vale para el destino elegido. Revisa la votación." };
+    const r = await crearVotacion({ ...borrador, ambito, ambito_ref: ref });
+    if (r.dato) return { voting: { enabled: true, votacionId: r.dato }, error: null };
+    // Sin el sistema nuevo en el servidor, una encuesta se publica como siempre en vez de perderse.
+    if (r.error === SIN_ACTIVAR && !input.voting?.enabled) return { voting: null, error: null };
+    return { voting: null, error: r.error };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1475,6 +1517,10 @@ export interface VotingConfig {
     mode?: "simple" | "ponderada" | "cuadratica";
     /** Umbral de aprobación (0–100 %). */
     threshold?: number;
+    /** Lo que se abrirá al publicar (forma de votar, nivel, opciones). No se guarda en la publicación. */
+    borrador?: NuevaVotacion;
+    /** La votación real, con sus garantías en el servidor. */
+    votacionId?: string;
 }
 
 /** Configuración de votación por defecto (desactivada). */

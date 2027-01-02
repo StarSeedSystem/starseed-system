@@ -1,6 +1,7 @@
 // src/app/(app)/grupo/[slug]/page.tsx
 "use client";
 
+import dynamic from "next/dynamic";
 import React, { useEffect, useMemo, useState } from "react";
 import { AjusteBotsIABoton } from "@/components/agentes-red/ajuste-bots-ia";
 import Link from "next/link";
@@ -68,6 +69,9 @@ import {
 } from "lucide-react";
 
 const GOLD = "#E9C46A";
+// Pesa y solo hace falta al abrir el inicio del espacio: se carga aparte.
+const DemocraciaDelEspacio = dynamic(() => import("@/components/democracia/democracia-del-espacio").then((m) => m.DemocraciaDelEspacio), { ssr: false });
+
 
 // SES1115Q · El EN VIVO por sesión lo alimenta la presencia (P1-C); hasta entonces sin marca.
 const EN_DIRECTO_ESPACIO: Record<string, { directo: boolean; personas: number }> = {};
@@ -342,29 +346,32 @@ function GrupoPageContent() {
             id: "dashboard",
             label: "Inicio",
             node: (
-                <EntityWelcome
-                    kind="group"
-                    name={group.name}
-                    description={group.description}
-                    accent={accentForTabs}
-                    isOwner={isOwner}
-                    storageKey={`group:${group.slug}`}
-                    stats={[
-                        { label: "miembros", value: group.memberCount ?? null, icon: UsersRound },
-                        { label: "publicaciones", value: postCount, icon: FileText },
-                    ]}
-                    steps={welcomeSteps}
-                    actions={
-                        <>
-                            <Button size="sm" variant="outline" className="cursor-pointer gap-1.5" onClick={() => setActiveTab("feed")} style={{ borderColor: `${accentForTabs}55`, color: accentForTabs }}>
-                                <PenSquare className="h-3.5 w-3.5" /> Publicar en el grupo
-                            </Button>
-                            <Button size="sm" variant="outline" className="cursor-pointer gap-1.5" onClick={() => setActiveTab("members")}>
-                                <UsersRound className="h-3.5 w-3.5" /> Ver miembros
-                            </Button>
-                        </>
-                    }
-                />
+                <div className="space-y-8">
+                    <EntityWelcome
+                        kind="group"
+                        name={group.name}
+                        description={group.description}
+                        accent={accentForTabs}
+                        isOwner={isOwner}
+                        storageKey={`group:${group.slug}`}
+                        stats={[
+                            { label: "miembros", value: group.memberCount ?? null, icon: UsersRound },
+                            { label: "publicaciones", value: postCount, icon: FileText },
+                        ]}
+                        steps={welcomeSteps}
+                        actions={
+                            <>
+                                <Button size="sm" variant="outline" className="cursor-pointer gap-1.5" onClick={() => setActiveTab("feed")} style={{ borderColor: `${accentForTabs}55`, color: accentForTabs }}>
+                                    <PenSquare className="h-3.5 w-3.5" /> Publicar en el grupo
+                                </Button>
+                                <Button size="sm" variant="outline" className="cursor-pointer gap-1.5" onClick={() => setActiveTab("members")}>
+                                    <UsersRound className="h-3.5 w-3.5" /> Ver miembros
+                                </Button>
+                            </>
+                        }
+                    />
+                    {!usingFallback && <DemocraciaDelEspacio ambito="group" slug={group.slug} accent={accentForTabs} />}
+                </div>
             ),
         });
         if (groupHasToolkit) {
@@ -506,7 +513,7 @@ function GrupoPageContent() {
         }
         return list;
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [group, groupHasToolkit, groupKind, accentForTabs, layout.sections, layout.integrations, layout.gallery, isOwner, postCount, coverForWelcome]);
+    }, [group, groupHasToolkit, groupKind, accentForTabs, layout.sections, layout.integrations, layout.gallery, isOwner, postCount, coverForWelcome, usingFallback]);
 
     // SES1115Q · Pestañas del espacio (P1-B): mismo bloque que `pagina/[slug]`, leídas
     // de la clave `espacio` y añadidas al final; se referencian, no se duplican. Con

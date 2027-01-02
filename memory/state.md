@@ -4836,3 +4836,14 @@ medios de prueba con la ventana oculta y no entrar si ya colgaron). La descarga 
 ## 2027-01-02 — PSP0102G · el token del tiempo real no se queda viejo con la app oculta
 
 `src/lib/sync/token-canal.ts` (nuevo), `realtime-sync.ts` y `utils/supabase/client.ts`. Con la app oculta, el token fijado por supabase-js caducaba y el servidor cerraba el canal de la cuenta una y otra vez. Se renueva con el latido y antes de cada canal nuevo; el registro dice si el token había caducado. Causa deducida de la librería y coherente con las horas de los cierres; por medir en aparatos.
+
+## 2027-01-02 — Democracia en todo (DEM0102)
+**Sesión por:** Claude, hilo «Integrar democracia en todo StarSeed».
+**Resumen ejecutivo:** un solo sistema de votaciones por niveles, con asambleas, avisos a personas afectadas y recursos, usado en propuestas, publicaciones, chats, grupos, páginas, eventos, calendario y panel. Contrato: `architecture/democracia-en-todo.md`.
+
+### Decisiones tomadas
+- Una cuenta, un voto, comprobado en el servidor. La delegación sigue solo en las propuestas.
+- `commons-resources.tsx` se sustituye por `RecursosPanel`, que conserva lo que hacía y añade reservas, asignaciones, voluntariado y notas.
+
+### Pendiente / Próximos pasos
+- Aplicar `20270102180000_democracia_en_todo.sql` en producción, con la palabra de Maggasukha. Hasta entonces las pantallas dicen que no están activadas.

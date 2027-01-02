@@ -32,6 +32,7 @@
  */
 
 import { createClient } from "@/utils/supabase/client";
+import { senalEsencial } from "@/lib/consumo/guardian";
 import { uidActual } from "@/lib/consumo/usuario";
 import { onTableChange, type RealtimePayload } from "@/lib/realtime/realtime";
 import type { FormatoMensaje } from "@/lib/mensajeria/formato-tipos";
@@ -287,6 +288,11 @@ export async function markRead(threadId: string): Promise<void> {
     }
 }
 
+// El guardián de consumo pone en cola las lecturas no esenciales: en un aparato nuevo la lista de chats tardaba más
+// de 40 s. Se marcan como esenciales las que hacen falta para pintarla y para abrir un chat.
+const PLAZO_MS = 20_000;
+const HILOS_A_LA_VISTA = 10;
+
 /**
  * Lista los hilos del usuario actual (vía membresía `os_dm_members`), con el
  * último mensaje y un contador de no-leídos básico (mensajes posteriores a la
@@ -301,7 +307,8 @@ export async function listThreads(): Promise<DmThreadSummary[]> {
         const { data: memberRows, error: memberErr } = await supabase
             .from("os_dm_members")
             .select("thread_id")
-            .eq("user_id", uid);
+            .eq("user_id", uid)
+            .abortSignal(senalEsencial(PLAZO_MS));
         if (memberErr || !Array.isArray(memberRows) || memberRows.length === 0) return [];
         const threadIds = memberRows.map((r: { thread_id: string }) => r.thread_id);
 
@@ -310,8 +317,9 @@ export async function listThreads(): Promise<DmThreadSummary[]> {
                 .from("os_dm_threads")
                 .select("*")
                 .in("id", threadIds)
-                .order("last_msg_at", { ascending: false, nullsFirst: false }),
-            supabase.from("os_dm_members").select("thread_id, user_id").in("thread_id", threadIds),
+                .order("last_msg_at", { ascending: false, nullsFirst: false })
+                .abortSignal(senalEsencial(PLAZO_MS)),
+            supabase.from("os_dm_members").select("thread_id, user_id").in("thread_id", threadIds).abortSignal(senalEsencial(PLAZO_MS)),
         ]);
 
         const membersByThread = new Map<string, string[]>();
@@ -332,15 +340,16 @@ export async function listThreads(): Promise<DmThreadSummary[]> {
         // Último mensaje de cada hilo (una consulta por hilo, en paralelo, acotada
         // a los hilos del usuario — lista personal, tamaño razonable).
         const lastMessages = await Promise.all(
-            threads.map(async (t) => {
+            threads.map(async (t, i) => {
                 try {
-                    const { data } = await supabase
+                    let q = supabase
                         .from("os_dm_messages")
                         .select("*")
                         .eq("thread_id", t.id)
                         .order("created_at", { ascending: false })
-                        .limit(1)
-                        .maybeSingle();
+                        .limit(1);
+                    if (i < HILOS_A_LA_VISTA) q = q.abortSignal(senalEsencial(PLAZO_MS));
+                    const { data } = await q.maybeSingle();
                     return data ? normalizeMessage(data as MessageRow) : null;
                 } catch {
                     return null;
@@ -350,7 +359,7 @@ export async function listThreads(): Promise<DmThreadSummary[]> {
 
         // No-leídos: mensajes de otros posteriores a mi última marca de lectura.
         const unreadCounts = await Promise.all(
-            threads.map(async (t) => {
+            threads.map(async (t, i) => {
                 const since = lastReadAt(t.id);
                 try {
                     let q = supabase
@@ -360,6 +369,7 @@ export async function listThreads(): Promise<DmThreadSummary[]> {
                         .neq("sender", uid)
                         .eq("deleted", false);
                     if (since) q = q.gt("created_at", since);
+                    if (i < HILOS_A_LA_VISTA) q = q.abortSignal(senalEsencial(PLAZO_MS));
                     const { count } = await q;
                     return count ?? 0;
                 } catch {
@@ -515,7 +525,7 @@ export async function listMembers(threadId: string): Promise<DmMember[]> {
     if (!threadId) return [];
     try {
         const supabase = createClient();
-        const { data, error } = await supabase.from("os_dm_members").select("*").eq("thread_id", threadId);
+        const { data, error } = await supabase.from("os_dm_members").select("*").eq("thread_id", threadId).abortSignal(senalEsencial(PLAZO_MS));
         if (error || !Array.isArray(data)) return [];
         return (data as { thread_id: string; user_id: string; role: string; joined_at: string }[]).map((r) => ({
             threadId: r.thread_id,
@@ -583,7 +593,8 @@ export async function listMessages(threadId: string, limit = 200): Promise<DmMes
             .select(columnasMensaje())
             .eq("thread_id", threadId)
             .order("created_at", { ascending: true })
-            .limit(limit);
+            .limit(limit)
+            .abortSignal(senalEsencial(PLAZO_MS));
         if (error && formatoDisponible && esErrorFormato(error)) {
             formatoDisponible = false;
             ({ data, error } = await supabase
@@ -591,7 +602,8 @@ export async function listMessages(threadId: string, limit = 200): Promise<DmMes
                 .select(columnasMensaje())
                 .eq("thread_id", threadId)
                 .order("created_at", { ascending: true })
-                .limit(limit));
+                .limit(limit)
+                .abortSignal(senalEsencial(PLAZO_MS)));
         }
         if (error || !Array.isArray(data)) return [];
         return (data as unknown as MessageRow[]).map(normalizeMessage);

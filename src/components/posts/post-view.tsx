@@ -13,6 +13,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -146,6 +147,8 @@ function PostContent({ post }: { post: PostEntity }) {
     );
 }
 
+const TarjetaVotacion = dynamic(() => import("@/components/democracia/tarjeta-votacion").then((m) => m.TarjetaVotacion), { ssr: false });
+
 // ----------------------------- Votación -------------------------------------
 
 function VotingWidget({
@@ -177,9 +180,6 @@ function VotingWidget({
             </div>
 
             <div className="space-y-2">
-                {options.length === 0 && (
-                    <p className="text-xs text-white/50">No hay opciones configuradas.</p>
-                )}
                 {options.map((opt) => {
                     const count = tally[opt.id] ?? 0;
                     const pct = total > 0 ? Math.round((count / total) * 100) : 0;
@@ -505,8 +505,10 @@ export default function PostView({ postId }: { postId: string }) {
                     </div>
                 )}
 
-                {/* Votación avanzada */}
-                {voting && (
+                {/* Votación: la real si la tiene; las publicaciones antiguas conservan su recuento */}
+                {voting?.votacionId ? (
+                    <TarjetaVotacion id={voting.votacionId} className="mt-4" />
+                ) : voting?.options?.length ? (
                     <div className="mt-4">
                         <VotingWidget
                             voting={voting}
@@ -515,7 +517,7 @@ export default function PostView({ postId }: { postId: string }) {
                             busy={busy}
                         />
                     </div>
-                )}
+                ) : null}
 
                 {/* Reacciones */}
                 <div className="mt-4 flex flex-wrap items-center gap-2">

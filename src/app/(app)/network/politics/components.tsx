@@ -25,7 +25,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { Gavel, Loader2, Plus, Scale, UserCheck, Users } from "lucide-react";
+import { Gavel, Loader2, Plus, Scale, UserCheck } from "lucide-react";
 import ProposalComposer from "@/components/governance/proposal-composer";
 import PoliticalProposalCard from "@/components/political-proposal-card";
 import {
@@ -36,7 +36,7 @@ import {
   type ExecutionStatus,
 } from "@/lib/governance/political";
 import type { Proposal } from "@/lib/governance/types";
-import { CommonsResourcesPanel } from "./commons-resources";
+import { RecursosPanel } from "@/components/democracia/recursos-panel";
 import { MediationPanel } from "./mediation";
 import { ConstitutionalDocsPanel } from "./constitutional-docs";
 
@@ -243,13 +243,7 @@ export function ExecutiveProjectsBoard() {
         ))}
       </div>
 
-      <div>
-        <div className="mb-3 flex items-center gap-2">
-          <Users className="h-4 w-4 text-primary" />
-          <h3 className="font-headline text-lg font-semibold">Administración de recursos</h3>
-        </div>
-        <CommonsResourcesPanel />
-      </div>
+      <RecursosPanel ambito="global" ambitoRef={null} titulo="Administración de recursos" />
     </div>
   );
 }

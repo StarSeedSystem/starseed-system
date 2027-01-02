@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
 import { toast } from "sonner";
 import { TiltCard } from "@/components/ui/tilt-card";
 import {
@@ -35,6 +36,8 @@ import { CommentThread } from "./comment-thread";
 import { SaveToLibrary } from "@/components/library/save-to-library";
 import { EtiquetaBotIA } from "@/components/agentes-red/etiqueta-bot-ia";
 import { MenuBotIA } from "@/components/agentes-red/menu-bot-ia";
+
+const TarjetaVotacion = dynamic(() => import("@/components/democracia/tarjeta-votacion").then((m) => m.TarjetaVotacion), { ssr: false });
 
 interface RichPostCardProps {
     post: FeedPost;
@@ -309,6 +312,8 @@ export function RichPostCard({ post, preview = false }: RichPostCardProps) {
                             </>
                         )
                     )}
+
+                    {post.votacionId && !preview && <TarjetaVotacion id={post.votacionId} />}
 
                     {/* Tags / Metadata */}
                     {post.tags.length > 0 && (

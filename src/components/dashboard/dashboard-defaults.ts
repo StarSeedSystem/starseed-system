@@ -77,6 +77,7 @@ export const WIDGET_CATEGORY_MAP: WidgetCategoryMapping[] = [
     { type: 'ACTIVITY_SUMMARY', primaryCategory: 'productividad', secondaryCategories: ['social', 'sistema'], tags: ['actividad', 'resumen', 'metricas', 'pulso', 'estadisticas', 'agregados'], isPopular: true },
 
     // ── Political ──
+    { type: 'MIS_VOTACIONES', primaryCategory: 'politica', secondaryCategories: ['social'], tags: ['votar', 'democracia', 'música', 'reservas', 'asamblea'] },
     { type: 'POLITICAL_SUMMARY', primaryCategory: 'politica', secondaryCategories: ['parlamento'], tags: ['propuestas', 'legislación', 'gobernanza'], isPopular: true },
     { type: 'RELEVANT_POSTS', primaryCategory: 'politica', secondaryCategories: ['social', 'cultura'], tags: ['publicaciones', 'trending', 'destacado'] },
 

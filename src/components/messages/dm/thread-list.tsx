@@ -67,6 +67,7 @@ const ETIQUETA_ADJUNTO: Record<string, string> = {
     file: "Archivo",
     vivo: "App en vivo",
     llamada: "Llamada",
+    votacion: "Votación",
     invite: "Invitación",
     ref: "Contenido de la red",
 };

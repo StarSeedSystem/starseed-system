@@ -18,12 +18,14 @@ import {
   Trophy,
   ArrowRight,
   Clock,
+  PenLine,
 } from "lucide-react";
 import type { ProposalNotification } from "@/lib/governance/types";
 
 const KIND_META: Record<string, { label: string; cls: string; icon: typeof Bell }> = {
   vote_request: { label: "Te toca votar", cls: "border-emerald-400/40 text-emerald-200 bg-emerald-500/10", icon: Vote },
   affected: { label: "Te afecta", cls: "border-amber-400/40 text-amber-200 bg-amber-500/10", icon: AlertTriangle },
+  info: { label: "Ha cambiado", cls: "border-sky-400/40 text-sky-200 bg-sky-500/10", icon: PenLine },
   result: { label: "Resultado", cls: "border-cyan-400/40 text-cyan-200 bg-cyan-500/10", icon: Trophy },
   // Recordatorio inteligente (50% del tiempo / último día) — módulo Área Política.
   reminder: { label: "Recordatorio", cls: "border-amber-400/40 text-amber-200 bg-amber-500/10", icon: Clock },

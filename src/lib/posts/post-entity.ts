@@ -50,6 +50,8 @@ export interface PostInstance {
 /** Configuración de votación avanzada (vive en post_references.voting). */
 export interface VotingConfig {
     enabled?: boolean;
+    /** Votación real (tabla del servidor). Con ella no se usa el recuento de `interactions.votes`. */
+    votacionId?: string;
     question?: string;
     /** Opciones de la votación. */
     options?: { id: string; label: string }[];
@@ -95,6 +97,8 @@ export interface Interactions {
     reactions?: Record<string, number>;
     /** Recuentos de votos por id de opción, p.ej. { opt_a: 5, opt_b: 2 }. */
     votes?: Record<string, number>;
+    /** Qué eligió cada cuenta (una cuenta, un voto; se puede cambiar). */
+    voters?: Record<string, string>;
     /** Etiquetas aplicadas a la entidad. */
     tags?: string[];
     /** Sugerencias de cambio (gobernanza). */
@@ -419,10 +423,16 @@ export async function vote(postId: string, choice: string): Promise<Interactions
         if (!valid) throw new Error("Opción de voto no válida");
     }
 
+    const { data: sesion } = await supabase.auth.getSession();
+    const yo = sesion.session?.user?.id;
+    if (!yo) throw new Error("Inicia sesión para votar.");
+
     return patchInteractions(postId, (i) => {
         const votes = { ...(i.votes ?? {}) };
+        const antes = i.voters?.[yo];
+        if (antes) votes[antes] = Math.max(0, (votes[antes] ?? 0) - 1);
         votes[choice] = (votes[choice] ?? 0) + 1;
-        return { ...i, votes };
+        return { ...i, votes, voters: { ...(i.voters ?? {}), [yo]: choice } };
     });
 }
 

@@ -13,6 +13,7 @@
 // es el que fija el servidor.
 
 import { createClient } from "@/utils/supabase/client";
+import { notificarAfectados, SIN_ACTIVAR } from "@/lib/democracia/datos";
 import { executeCommand } from "./commands";
 import { type Delegation, computeEffectiveWeights } from "./delegations";
 import { membersFromMemberships } from "./membership";
@@ -45,6 +46,8 @@ export type CreateProposalInput = {
   // omite, la propuesta es de ámbito único como siempre. Se persiste en
   // params.reach para que el motor lo respete en censo/quórum.
   reach?: import("./reach").GovernanceReach | null;
+  /** Entidades a las que también afecta: su gente recibe «te afecta». */
+  affects?: import("./political").AffectedEntity[];
 };
 
 function computeParams(input?: Partial<DecisionParams>): DecisionParams {
@@ -122,7 +125,7 @@ async function resolveVoterIds(scope: string, scopeRef: string | null): Promise<
 // Crea una propuesta y notifica a los participantes (best-effort).
 export async function createProposal(
   input: CreateProposalInput,
-): Promise<{ ok: boolean; id?: string; error?: string }> {
+): Promise<{ ok: boolean; id?: string; error?: string; /** Personas avisadas. */ notified?: number; /** Por qué no salieron los avisos. */ notice?: string }> {
   const supabase = createClient();
   try {
     const { data: au } = await supabase.auth.getUser();
@@ -136,7 +139,13 @@ export async function createProposal(
       input.reach && Array.isArray(input.reach.targets) && input.reach.targets.length > 0
         ? input.reach
         : null;
-    const params = reach ? { ...baseParams, reach } : baseParams;
+    // A quién más afecta: viaja en el alta para que el aviso salga completo a la primera.
+    const affects = input.affects ?? [];
+    const params = {
+      ...baseParams,
+      ...(reach ? { reach } : {}),
+      ...(affects.length ? { political: { affects } } : {}),
+    };
     const options = (input.options ?? []).filter((o) => o.label?.trim());
 
     const { data, error } = await supabase
@@ -160,41 +169,49 @@ export async function createProposal(
     if (error) return { ok: false, error: error.message };
     const proposalId = data?.id as string;
 
-    // Notificaciones a participantes (best-effort, no bloquea el alta).
+    // Avisos. El servidor decide a quién le toca y por qué, sin repetir y respetando a quien los silenció.
+    let notified: number | undefined;
+    let notice: string | undefined;
     try {
-      const voterIds = await resolveVoterIds(input.scope, input.scopeRef ?? null);
-      const url =
-        typeof window !== "undefined"
-          ? `${window.location.origin}/decisiones?p=${proposalId}`
-          : `/decisiones?p=${proposalId}`;
+      const aviso = await notificarAfectados(proposalId);
+      if (aviso.error === null) notified = aviso.dato ?? 0;
+      else if (aviso.error !== SIN_ACTIVAR) notice = aviso.error;
 
-      if (voterIds.length > 0) {
-        const rows = voterIds.map((uidv) => ({
-          proposal_id: proposalId,
-          user_id: uidv,
-          kind: "vote_request",
-          message: `Nueva propuesta: ${input.title.trim()}`,
-          seen: false,
-        }));
-        await supabase.from("proposal_notifications").insert(rows);
+      const voterIds = await resolveVoterIds(input.scope, input.scopeRef ?? null);
+      // Servidor sin la migración de avisos: se avisa desde aquí, como siempre.
+      if (aviso.error === SIN_ACTIVAR) {
+        const ids = voterIds.filter((v) => v !== author);
+        if (ids.length > 0) {
+          const { error: eAviso } = await supabase.from("proposal_notifications").insert(
+            ids.map((uidv) => ({
+              proposal_id: proposalId,
+              user_id: uidv,
+              kind: "vote_request",
+              message: `Nueva propuesta: ${input.title.trim()}`,
+              seen: false,
+            })),
+          );
+          if (eAviso) notice = "No se pudo avisar a las personas afectadas.";
+          else notified = ids.length;
+        }
+        if (affects.length) {
+          const { sendAffectedNotifications } = await import("@/lib/governance/political");
+          notified = (notified ?? 0) + (await sendAffectedNotifications(proposalId, input.title.trim(), affects, [...voterIds, author]));
+        }
       }
 
       // Puente de notificación a Telegram (ignorar fallos).
+      const url = `${typeof window !== "undefined" ? window.location.origin : ""}/decisiones?p=${proposalId}`;
       fetch(BOT_NOTIFY, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          proposal_id: proposalId,
-          title: input.title.trim(),
-          url,
-          voters: voterIds,
-        }),
+        body: JSON.stringify({ proposal_id: proposalId, title: input.title.trim(), url, voters: voterIds }),
       }).catch(() => {});
     } catch {
-      /* notificación best-effort */
+      notice = "No se pudo avisar a las personas afectadas.";
     }
 
-    return { ok: true, id: proposalId };
+    return { ok: true, id: proposalId, notified, notice };
   } catch (e: any) {
     return { ok: false, error: e?.message ?? "No se pudo crear la propuesta." };
   }

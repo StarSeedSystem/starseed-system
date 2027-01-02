@@ -89,6 +89,7 @@ export const WIDGET_MANIFEST: Partial<Record<WidgetType, WidgetManifestEntry>> =
     CARTERA_STARSEED: { label: "Cartera StarSeed", category: "economia", w: 3, h: 5, minW: 2, minH: 4, relevance: 87 },
     EXPLORE_NETWORK: { label: "Explorar Red", category: "descubrimientos", w: 4, h: 4, minW: 3, minH: 3, relevance: 78 },
     POLITICAL_SUMMARY: { label: "Resumen Político", category: "ontocracia", w: 3, h: 4, minW: 2, minH: 3, relevance: 82 },
+    MIS_VOTACIONES: { label: "Mis votaciones", category: "ontocracia", w: 4, h: 6, minW: 3, minH: 4, relevance: 84 },
     LEARNING_PATH: { label: "Ruta de Aprendizaje", category: "educacion", w: 3, h: 4, minW: 2, minH: 3, relevance: 72 },
     SOCIAL_RADAR: { label: "Radar Social", category: "descubrimientos", w: 3, h: 4, minW: 2, minH: 3, relevance: 66 },
     CULTURAL_FEED: { label: "Feed Cultural", category: "cultura", w: 4, h: 5, minW: 2, minH: 3, data: ["common.feed"], relevance: 76 },

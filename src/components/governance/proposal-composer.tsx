@@ -46,7 +46,6 @@ import AffectedEntitiesPicker from "@/components/governance/affected-entities-pi
 import { AuroraCouncilButton } from "@/components/governance/aurora-council";
 import {
   attachPoliticalMeta,
-  sendAffectedNotifications,
   DURATION_PRESETS,
   MIN_POLITICAL_VOTING_MINUTES,
   type AffectedEntity,
@@ -313,21 +312,23 @@ Devuelve EXCLUSIVAMENTE un JSON válido con esta forma:
         command,
         params: { votingMinutes: effectiveVotingMinutes, minParticipants, minPercent, threshold, urgency },
         reach,
+        affects,
       });
 
       if (!res.ok) {
         toast.error(res.error ?? "No se pudo crear la propuesta.");
       } else {
-        toast.success("Propuesta publicada y notificada");
-        // Área Política (aditivo): adjunta afecta-a/umbral/duración y notifica a
-        // las entidades etiquetadas. Best-effort: nunca bloquea ni rompe el alta.
+        toast.success(
+          res.notified === undefined
+            ? "Propuesta publicada"
+            : res.notified === 1
+              ? "Propuesta publicada. Avisada 1 persona."
+              : `Propuesta publicada. Avisadas ${res.notified} personas.`,
+          res.notice ? { description: res.notice } : undefined,
+        );
+        // Área Política: umbral de opciones y duración elegida (las entidades afectadas ya viajaron en el alta).
         if (political && res.id) {
-          const createdTitle = title;
-          const createdAffects = affects;
-          void attachPoliticalMeta(res.id, { affects: createdAffects, promoteThreshold, durationPreset });
-          if (createdAffects.length > 0) {
-            void sendAffectedNotifications(res.id, createdTitle, createdAffects);
-          }
+          void attachPoliticalMeta(res.id, { affects, promoteThreshold, durationPreset });
         }
         // reset
         setTitle("");
@@ -666,8 +667,10 @@ Devuelve EXCLUSIVAMENTE un JSON válido con esta forma:
         </div>
       </div>
 
-      {/* Área Política (aditivo, sólo si `political`): duración mínima 1 día,
-          entidades afectadas y umbral de opciones dinámicas. */}
+      {/* A quién se avisa: en TODAS las propuestas, no solo en las políticas. */}
+      <AffectedEntitiesPicker scope={scope} scopeRef={scopeRef || null} value={affects} onChange={setAffects} />
+
+      {/* Área Política (aditivo, sólo si `political`): duración mínima 1 día y umbral de opciones dinámicas. */}
       {political && (
         <div className="rounded-lg border border-emerald-500/25 bg-emerald-950/10 p-3 space-y-3">
           <div className="flex items-center gap-1.5 text-[11px] text-emerald-200/80">
@@ -695,9 +698,6 @@ Devuelve EXCLUSIVAMENTE un JSON válido con esta forma:
               Las decisiones políticas exigen un mínimo de 1 día de votación — se ajustará automáticamente al publicar.
             </p>
           )}
-
-          <div className="text-[11px] text-emerald-200/80">¿Afecta a alguna entidad? (comunidades, E.F., partidos…)</div>
-          <AffectedEntitiesPicker value={affects} onChange={setAffects} />
 
           <label className="block text-[11px] text-white/50">
             Umbral de promoción de opciones dinámicas (nº de "promociones" para que una alternativa propuesta pase a

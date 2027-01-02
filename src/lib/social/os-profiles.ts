@@ -27,6 +27,7 @@
  */
 
 import { createClient } from "@/utils/supabase/client";
+import { senalEsencial } from "@/lib/consumo/guardian";
 
 /* ─────────────────────────────── Tipos ─────────────────────────────────── */
 
@@ -356,7 +357,7 @@ export async function fetchProfilesByIds(userIds: string[]): Promise<Record<stri
     if (!ids.length) return out;
     try {
         const supabase = createClient();
-        const { data } = await supabase.from("os_profiles").select("*").in("user_id", ids);
+        const { data } = await supabase.from("os_profiles").select("*").in("user_id", ids).abortSignal(senalEsencial());
         for (const row of (data as ProfileRow[]) || []) {
             out[row.user_id] = normalizeProfile(row);
         }

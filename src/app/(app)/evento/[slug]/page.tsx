@@ -1,6 +1,7 @@
 // src/app/(app)/evento/[slug]/page.tsx
 "use client";
 
+import dynamic from "next/dynamic";
 import React, { useState } from "react";
 import Link from "next/link";
 import { notFound, useParams } from "next/navigation";
@@ -50,6 +51,9 @@ import {
 } from "lucide-react";
 
 const GOLD = "#E9C46A";
+// Pesa y solo hace falta al abrir el inicio del espacio: se carga aparte.
+const DemocraciaDelEspacio = dynamic(() => import("@/components/democracia/democracia-del-espacio").then((m) => m.DemocraciaDelEspacio), { ssr: false });
+
 
 /** Secciones del evento (carril unificado `SectionTabs`). */
 const EVENT_TABS: SectionTabItem[] = [
@@ -307,6 +311,8 @@ export default function EventoPage() {
                             </Link>
                         </GlassCard>
                     )}
+
+                    {!usingFallback && <DemocraciaDelEspacio ambito="event" slug={event.slug} accent={accent} />}
                 </div>
 
                 {/* ── Panel lateral: detalles + acciones ── */}

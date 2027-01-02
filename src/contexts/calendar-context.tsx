@@ -44,7 +44,7 @@ import {
   listEvents as listRemoteEvents,
 } from '@/lib/events/events-store';
 import { listOsEventsForCalendar } from '@/lib/events/os-events-calendar';
-import { listVotingDeadlines } from '@/lib/events/governance-calendar';
+import { listAgendaDemocratica, listVotingDeadlines } from '@/lib/events/governance-calendar';
 import { onTableChange } from '@/lib/realtime/realtime';
 import {
   EVENTO_AGENDAR,
@@ -383,16 +383,17 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
       // Se combinan y de-duplican por id. Si TODAS fallan, la lista sigue siendo
       // la semilla local (el calendario nunca deja de funcionar). Sin datos
       // falsos: cada fuente devuelve [] cuando no hay nada real que mostrar.
-      const [events, osEvents, deadlines] = await Promise.all([
+      const [events, osEvents, deadlines, democracia] = await Promise.all([
         listRemoteEvents(),
         listOsEventsForCalendar(),
         listVotingDeadlines(),
+        listAgendaDemocratica(),
       ]);
 
       // Dedupe de las fuentes remotas entre sí (por id).
       const remoteMerged: CalendarItem[] = [];
       const remoteSeen = new Set<string>();
-      for (const it of [...events, ...osEvents, ...deadlines]) {
+      for (const it of [...events, ...osEvents, ...deadlines, ...democracia]) {
         if (remoteSeen.has(it.id)) continue;
         remoteSeen.add(it.id);
         remoteMerged.push(it);
@@ -402,12 +403,14 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
       remoteIdsRef.current = remoteIds;
       setItems((prev) => {
         // Conservamos todo lo que NO es remoto (semilla + creados en local)…
-        const localOnly = prev.filter((it) => !remoteIds.has(it.id));
+        const localOnly = prev.filter((it) => !remoteIds.has(it.id) && !it.id.startsWith('dem-'));
+        // Una asamblea que ya guardé en mi calendario no sale dos veces.
+        const guardadas = new Set(localOnly.map((it) => it.sourceRef).filter(Boolean));
         // …y añadimos los remotos frescos. Dedupe final por id por seguridad.
         const seen = new Set<string>();
         const merged: CalendarItem[] = [];
         for (const it of [...localOnly, ...remoteMerged]) {
-          if (seen.has(it.id)) continue;
+          if (seen.has(it.id) || (it.id.startsWith('dem-') && guardadas.has(it.sourceRef))) continue;
           seen.add(it.id);
           merged.push(it);
         }

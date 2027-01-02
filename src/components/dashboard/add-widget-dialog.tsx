@@ -151,6 +151,13 @@ export const AVAILABLE_WIDGETS: WidgetDefinition[] = [
     },
     // ── Political ──
     {
+        type: 'MIS_VOTACIONES', title: "Mis votaciones",
+        description: "Lo que se decide en tus grupos, páginas y eventos: vota sin salir del panel.",
+        icon: <Vote className="h-5 w-5 text-emerald-400" />,
+        primaryCategory: 'politica', secondaryCategories: ['social'],
+        tags: ['votar', 'democracia', 'música', 'reservas', 'asamblea'],
+    },
+    {
         type: 'POLITICAL_SUMMARY', title: "Resumen Político",
         description: "Propuestas urgentes y estado legislativo.",
         icon: <Rocket className="h-5 w-5 text-orange-500" />,
