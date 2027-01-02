@@ -4190,16 +4190,16 @@ export const CATALOGO_PROTOMOLECULA: readonly HerramientaProto[] = [
   },
   {
     id: "unirig", nombre: "UniRig (esqueleto y pesos automáticos)", categoria: "modelado-3d", tipo: "modelo", origen: "github",
-    descripcion: "Encaja esqueleto y pesos de deformación a una malla existente (obj/fbx/glb/vrm) para que se pueda animar; sale fbx/glb. Es la etapa «riggear» del taller 3D mientras no haya neurona con GPU NVIDIA dedicada.",
+    descripcion: "Encaja esqueleto y pesos de deformación a una malla existente (obj/fbx/glb/vrm) para que se pueda animar; sale fbx/glb. Es la etapa «riggear» del taller 3D y el botón «Rig automático» de Escenas 3D.",
     licencia: "MIT", licenciaPesos: "sin licencia declarada en la verificación",
     codigo: "https://github.com/VAST-AI-Research/UniRig", web: null,
     medios: { web: "no", android: false, ios: false, macos: false, windows: false, linux: true, servidor: true },
     integracion: "servicio-local",
     formatos: { entrada: ["obj", "fbx", "glb", "vrm"], salida: ["fbx", "glb"] },
-    control: { via: ["python", "http"], notas: "Pipeline aparte con PyTorch: el OS lo llama como servicio local en una neurona con GPU NVIDIA de 8 GB o más; sobre lo generado viene riggear antes de animar." },
+    control: { via: ["python", "http"], notas: "Pipeline aparte con PyTorch: el OS lo llama como servicio local (servicios/taller-3d) en una neurona con GPU NVIDIA de 8 GB o más, desde /escena#rig-automatico; los modelos se descargan la primera vez que se usa." },
     actualizacion: { fuente: "github-tags", ref: "VAST-AI-Research/UniRig", ultimaVersion: null, fechaVersion: null },
     ia: ["rigging"],
-    estado: "integrable", motivo: "MIT y vía de servicio local comprobadas: riggeará lo generado cuando haya una neurona con NVIDIA; la Mac de 8 GB y la A1 (sin GPU) no pueden, y las plantillas VRM ya traen su esqueleto.",
+    estado: "integrable", motivo: "MIT y vía de servicio local comprobadas: pone esqueleto a tus modelos en la neurona que tenga NVIDIA, sin haberse medido aún en una real; la Mac de 8 GB y la A1 (sin GPU) no pueden, y las plantillas VRM ya traen su esqueleto.",
     verificado: "2026-10-11",
     sinComprobar: [
       "licencia de los pesos en Hugging Face",
@@ -4208,6 +4208,7 @@ export const CATALOGO_PROTOMOLECULA: readonly HerramientaProto[] = [
     ],
     avisos: [
       "Necesita GPU NVIDIA de 8 GB o más: en 2026-10-11 los Spaces públicos de UniRig estaban en error y no hay rig automático gratis sin NVIDIA (§11.2).",
+      "Sus autores anuncian un sucesor, SkinTokens (VAST-AI-Research/SkinTokens), que une esqueleto y pesos en un solo paso: conviene revisarlo antes de ampliar esta vía.",
     ],
   },
   {
