@@ -68,6 +68,41 @@ export interface CapacidadesNodo {
   slotsLibres?: number;
 }
 
+/* ---- Radio de malla (firmware Meshtastic) ---- */
+
+export type ViaRadio = "serial" | "ble" | "daemon";
+
+/** Cómo llega ESTE aparato a una radio con firmware Meshtastic, y por qué. */
+export interface ViaRadioMalla {
+  via: ViaRadio;
+  texto: string;
+  /** Enseñar la guía de meshtasticd: solo donde sirve (Linux, o un equipo Linux de la red). */
+  guia: boolean;
+}
+
+/** Cómo instalar el firmware como programa de Linux (meshtasticd). No se copia ni se descarga nada. */
+export const MESHTASTICD_GUIA = "https://meshtastic.org/docs/software/linux/installation/";
+
+export function elegirViaRadio(p: { os: string; mobile: boolean; webSerial: boolean; webBluetooth: boolean }): ViaRadioMalla {
+  const linux = p.os === "linux";
+  if (p.webBluetooth && (p.mobile || !p.webSerial)) {
+    return { via: "ble", guia: false, texto: "En este aparato conviene Bluetooth: enciende la radio y elígela en la lista." };
+  }
+  if (p.webSerial) {
+    const placa = linux
+      ? " Si es una placa montada en el propio equipo, instala meshtasticd, activa su servidor web y usa «Nodo WiFi / daemon»."
+      : "";
+    return { via: "serial", guia: linux, texto: `En este aparato conviene USB: conecta la radio con un cable de datos.${placa}` };
+  }
+  return {
+    via: "daemon",
+    guia: true,
+    texto: linux
+      ? "Este navegador no llega a la radio por sí solo: instala meshtasticd (el firmware para Linux), activa su servidor web y escribe abajo su dirección."
+      : "Este navegador no llega a la radio por sí solo: escribe abajo la dirección de un nodo con Wi-Fi o de un equipo Linux de tu red con meshtasticd.",
+  };
+}
+
 /* ---- Voz medida (VZF1015Q · architecture/voz-fusionada-astraura.md §5) ---- */
 
 /** Un oído que este nodo usó de verdad: sale de sus medidas, nunca de la ficha del motor. */
