@@ -358,10 +358,11 @@ function normalizeFile(row: Record<string, unknown>): MemoryFile {
  * Lista los ficheros de memoria de un cerebro (o de cuenta si brainId null).
  * `forma: "guardada"` los da tal como están en la tabla, sin abrir los cifrados:
  * es lo que deben usar las copias que salen de la cuenta (Drive, servidores, espejo).
+ * `estricta` lanza si no se pudo leer: sin ella, «falló» y «no hay ninguna» devuelven lo mismo.
  */
 export async function listMemoryFiles(
   brainId: string | null,
-  opts?: { forma?: "abierta" | "guardada"; esencial?: boolean },
+  opts?: { forma?: "abierta" | "guardada"; esencial?: boolean; estricta?: boolean },
 ): Promise<MemoryFile[]> {
   try {
     const sb = createClient();
@@ -374,13 +375,15 @@ export async function listMemoryFiles(
       q = sb.from("brain_memory_files").select("*").eq("owner", owner).is("brain_id", null).order("name", { ascending: true });
     }
     // Esencial: una persona acaba de abrir Memorias; detrás de las lecturas de fondo tardaba unos 20 s.
-    const { data } = await (opts?.esencial ? q.abortSignal(senalEsencial(20_000)) : q);
+    const { data, error } = await (opts?.esencial ? q.abortSignal(senalEsencial(20_000)) : q);
+    if (error && opts?.estricta) throw new Error(error.message);
     const filas = ((data as Record<string, unknown>[]) || []).map(normalizeFile);
     if (opts?.forma === "guardada") return filas;
     const files = await abrirMemorias(filas);
     for (const f of files) recordarLeido(f);
     return files;
-  } catch {
+  } catch (e) {
+    if (opts?.estricta) throw e;
     return [];
   }
 }

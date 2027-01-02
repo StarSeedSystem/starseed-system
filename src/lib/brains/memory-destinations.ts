@@ -806,7 +806,20 @@ export async function syncBrainMemoryNow(brain: Brain): Promise<MemoryDestinatio
 
     // Con el cifrado a medias (queda algo en claro que debería ir cifrado) no sale nada.
     let sinCifrar = 0;
-    if (!soloLocal) sinCifrar = await prepararSalida(brain);
+    let comprobado = true;
+    if (!soloLocal) {
+      try {
+        sinCifrar = await prepararSalida(brain);
+      } catch {
+        // Sin comprobarlo no se sabe si queda algo en claro: no sale nada y se vuelve a intentar en la próxima copia.
+        comprobado = false;
+        steps.push({
+          kind: "local",
+          ok: false,
+          detail: "No se pudo comprobar el cifrado de las memorias. No se ha enviado ninguna copia fuera de StarSeed; se intentará en la próxima.",
+        });
+      }
+    }
     if (sinCifrar > 0) {
       steps.push({
         kind: "local",
@@ -814,7 +827,7 @@ export async function syncBrainMemoryNow(brain: Brain): Promise<MemoryDestinatio
         detail: `Quedan ${sinCifrar} memoria(s) sin cifrar: termina el cifrado en Seguridad y privacidad. No se ha enviado ninguna copia fuera de StarSeed.`,
       });
     }
-    const puedeSalir = !soloLocal && sinCifrar === 0;
+    const puedeSalir = !soloLocal && comprobado && sinCifrar === 0;
 
     if (dest.external.length && puedeSalir && canFetch()) {
       const files = await listMemoryFiles(brain.id, { forma: "guardada" });

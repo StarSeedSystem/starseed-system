@@ -15,6 +15,7 @@
 import { createClient } from "@/utils/supabase/client";
 import { acceptSpaceInvite, createSpace, getSpace, type Space } from "@/lib/spaces/spaces";
 import { fetchProfilesByIds } from "@/lib/social/os-profiles";
+import { senalEsencial } from "@/lib/consumo/guardian";
 import { colorDePersona } from "./modelo";
 import type { Yo } from "./motor";
 
@@ -116,13 +117,13 @@ export async function resolverPermisoEspacio(space: Pick<Space, "id" | "ownerAcc
     if (space.ownerAccount === uid) return true;
     const sb = createClient();
     try {
-        const { data, error } = await sb.rpc("space_can_edit", { _space_id: space.id });
+        const { data, error } = await sb.rpc("space_can_edit", { _space_id: space.id }).abortSignal(senalEsencial(20_000));
         if (!error && typeof data === "boolean") return data;
     } catch {
         /* sin RPC expuesta: se deduce de la fila */
     }
     try {
-        const { data } = await sb.from("os_space_editors").select("role, status").eq("space_id", space.id).eq("account", uid).maybeSingle();
+        const { data } = await sb.from("os_space_editors").select("role, status").eq("space_id", space.id).eq("account", uid).abortSignal(senalEsencial(20_000)).maybeSingle();
         const fila = data as { role?: string; status?: string } | null;
         return fila?.role === "editor" && (fila.status === "member" || fila.status === "invited");
     } catch {
@@ -170,7 +171,7 @@ export async function abrirEspacioApp(espacioId: string): Promise<ResultadoAbrir
     if (!space) {
         // getSpace no distingue «no existe» de «sin red»: probamos la red con una lectura mínima.
         try {
-            const { error } = await createClient().from("os_spaces").select("id").limit(1);
+            const { error } = await createClient().from("os_spaces").select("id").limit(1).abortSignal(senalEsencial(20_000));
             if (error && /fetch|network/i.test(error.message)) return { ok: false, motivo: "red" };
         } catch {
             return { ok: false, motivo: "red" };

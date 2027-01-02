@@ -9,6 +9,7 @@
  * Quitar el cifrado va al revés: primero todo en claro y al final la configuración.
  */
 
+import { senalEsencial } from "@/lib/consumo/guardian";
 import { createClient } from "@/utils/supabase/client";
 import { listMemoryFiles, type MemoryFile } from "@/lib/cerebro/memory-files";
 import { protegerCopiasLocales } from "@/lib/brains/memory-offline";
@@ -59,7 +60,7 @@ async function leerPropio(brainId: string): Promise<Lectura | null> {
     const { data: sesion } = await sb.auth.getUser();
     const owner = sesion?.user?.id;
     if (!owner) return null;
-    const { data, error } = await sb.from("brains").select("config").eq("owner", owner).eq("id", brainId).maybeSingle();
+    const { data, error } = await sb.from("brains").select("config").eq("owner", owner).eq("id", brainId).abortSignal(senalEsencial(20_000)).maybeSingle();
     if (error || !data) return null;
     const config = ((data as { config?: Record<string, unknown> }).config ?? {}) as Record<string, unknown>;
     return { owner, config, cifrado: leerCifrado(config) };
@@ -135,7 +136,7 @@ function cambioDe(c: CifradoCerebro, f: MemoryFile): Cambio {
 
 /** Cuántas memorias faltan por cifrar, descifrar o poner al día. */
 export async function pendientesDeCifrado(brainId: string, cifrado: CifradoCerebro): Promise<number> {
-  const filas = await listMemoryFiles(brainId, { forma: "guardada" });
+  const filas = await listMemoryFiles(brainId, { forma: "guardada", esencial: true, estricta: true });
   return filas.filter((f) => cambioDe(cifrado, f) !== null).length;
 }
 
@@ -167,7 +168,13 @@ export async function reconciliar(brainId: string, progreso?: Progreso): Promise
   let quedan = 0;
   // Dos vueltas: si otra neurona guardó mientras tanto, se vuelve a leer y se repite.
   for (let vuelta = 0; vuelta < 2; vuelta++) {
-    const filas = (await listMemoryFiles(brainId, { forma: "guardada" })).filter((f) => cambioDe(c, f) !== null);
+    let filas: MemoryFile[];
+    try {
+      filas = (await listMemoryFiles(brainId, { forma: "guardada", esencial: true, estricta: true })).filter((f) => cambioDe(c, f) !== null);
+    } catch {
+      // Sin esta lectura no se sabe si queda algo: dar por hecho que no borraba la configuración con memorias aún cifradas.
+      return fallo("No se pudieron leer las memorias. Pulsa «Terminar» para seguir donde se quedó.", Math.max(quedan, 1));
+    }
     quedan = filas.length;
     if (quedan === 0) break;
     let vistos = 0;
@@ -267,7 +274,7 @@ export async function cambiarContrasena(
 export async function estadoCifrado(brainId: string): Promise<{ cifrado: CifradoCerebro | null; abierto: boolean; pendientes: number; ajenos: number } | null> {
   const actual = await leerPropio(brainId);
   if (!actual) return null;
-  const filas = await listMemoryFiles(brainId, { forma: "guardada" });
+  const filas = await listMemoryFiles(brainId, { forma: "guardada", esencial: true, estricta: true });
   const c = actual.cifrado;
   const ajenos = filas.filter((f) => esCifrado(f.content) && leerCabecera(f.content)?.llave !== c?.llave).length;
   if (!c) return { cifrado: null, abierto: false, pendientes: 0, ajenos };

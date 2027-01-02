@@ -123,7 +123,7 @@ export async function puedoEditarEspacio(e: EspacioLeido): Promise<boolean> {
         /* best-effort */
     }
     try {
-        const { data } = await createClient().from("os_space_editors").select("role,status").eq("space_id", e.id).eq("account", uid).maybeSingle();
+        const { data } = await createClient().from("os_space_editors").select("role,status").eq("space_id", e.id).eq("account", uid).abortSignal(senalEsencial(20_000)).maybeSingle();
         if (data) return data.status === "member" && data.role === "editor";
     } catch {
         /* cae a la regla por acceso */

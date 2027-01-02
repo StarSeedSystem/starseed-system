@@ -13,6 +13,7 @@
  */
 
 import { createClient } from "@/utils/supabase/client";
+import { senalEsencial } from "@/lib/consumo/guardian";
 import { deviceId } from "@/lib/sync/entity-state";
 import type { CanalColab, LecturaServidor, OyentesCanal, ResultadoEscritura, TransporteColab } from "./motor";
 
@@ -38,7 +39,9 @@ export function transporteEspacio(espacioId: string): TransporteColab {
 
     const leer = async (): Promise<LecturaServidor | "sin-acceso" | null> => {
         try {
-            const { data, error } = await cliente().from("os_spaces").select("doc, rev").eq("id", espacioId).maybeSingle();
+            const { data, error } = await cliente().from("os_spaces").select("doc, rev").eq("id", espacioId)
+                // Sin esta lectura la pantalla se queda en «Abriendo…»: no espera detrás de las de fondo.
+                .abortSignal(senalEsencial(20_000)).maybeSingle();
             if (error) return esErrorDePermiso(error) ? "sin-acceso" : null;
             if (!data) return "sin-acceso";
             const fila = data as { doc?: unknown; rev?: unknown };

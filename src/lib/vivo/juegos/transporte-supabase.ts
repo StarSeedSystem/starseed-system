@@ -11,6 +11,7 @@
  * Todo degrada con mensajes en español y sin reintentos en bucle.
  */
 import { createClient } from "@/utils/supabase/client";
+import { senalEsencial } from "@/lib/consumo/guardian";
 import { deviceId } from "@/lib/sync/entity-state";
 import { acceptInvite, subscribeSpace } from "@/lib/spaces/spaces";
 import { fetchMyProfile } from "@/lib/social/os-profiles";
@@ -142,7 +143,7 @@ export function crearPersistenciaSupabase(spaceId: string): Persistencia {
                     .from("os_spaces")
                     .select("id, title, doc, owner_account, access")
                     .eq("id", spaceId)
-                    .maybeSingle();
+                    .abortSignal(senalEsencial(20_000)).maybeSingle();
                 if (error) return { ok: false, error: "No se pudo abrir. Comprueba tu conexión e inténtalo de nuevo." };
                 if (!data) return { ok: false, error: "No encuentras esta sala o no tienes acceso a ella." };
                 const fila = data as { title?: string; doc?: unknown; owner_account?: string; access?: string };
@@ -154,7 +155,7 @@ export function crearPersistenciaSupabase(spaceId: string): Persistencia {
                         .select("role, status")
                         .eq("space_id", spaceId)
                         .eq("account", uid)
-                        .maybeSingle();
+                        .abortSignal(senalEsencial(20_000)).maybeSingle();
                     const e = ed as { role?: string; status?: string } | null;
                     if (e) soloLectura = e.role === "viewer" || e.status === "pending";
                     else soloLectura = fila.access === "public"; // un enlace público es de solo lectura (RLS)
@@ -169,7 +170,7 @@ export function crearPersistenciaSupabase(spaceId: string): Persistencia {
             try {
                 const sb = createClient();
                 for (let intento = 0; intento < 5; intento++) {
-                    const { data, error } = await sb.from("os_spaces").select("doc, rev").eq("id", spaceId).maybeSingle();
+                    const { data, error } = await sb.from("os_spaces").select("doc, rev").eq("id", spaceId).abortSignal(senalEsencial(20_000)).maybeSingle();
                     if (error || !data) return { ok: false, error: "No se pudo guardar." };
                     const fila = data as { doc: unknown; rev: number };
                     const actual = sanearDoc(fila.doc);

@@ -161,7 +161,7 @@ export async function puedeEditarEscena(id: string, dueno: string): Promise<bool
     if (uid === dueno) return true;
     const supabase = createClient();
     try {
-        const { data, error } = await supabase.rpc("space_can_edit", { _space_id: id });
+        const { data, error } = await supabase.rpc("space_can_edit", { _space_id: id }).abortSignal(senalEsencial(20_000));
         if (!error && typeof data === "boolean") return data;
     } catch {
         /* sigue abajo */
@@ -172,7 +172,7 @@ export async function puedeEditarEscena(id: string, dueno: string): Promise<bool
             .select("role,status")
             .eq("space_id", id)
             .eq("account", uid)
-            .maybeSingle();
+            .abortSignal(senalEsencial(20_000)).maybeSingle();
         const fila = data as { role?: string; status?: string } | null;
         return !!fila && fila.role === "editor" && (fila.status === "member" || fila.status === "invited");
     } catch {

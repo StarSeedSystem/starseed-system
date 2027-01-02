@@ -173,3 +173,8 @@ Probado en Chromium con una base local y cuentas inventadas. Lo que no cumplía 
   con `senalEsencial(20_000)` o `{ esencial: true }`; los sondeos de fondo, nunca.
   Además, lo pedido hasta 4 s después de un toque o una tecla no hace cola (12 por minuto como mucho, y gasta ficha igual).
 - `POST/GET /api/creacion/proyectos` usa el cliente del navegador en el servidor y ninguna pantalla la llama: no sirve aún.
+
+**Abrir algo y quitar el cifrado (2-01).** Al abrir un documento, tabla, escena o sala de juego compartidos, TODAS las lecturas de
+la apertura son esenciales: la fila, el permiso y la primera lectura del motor. Bastaba una sin marcar para quedarse en «Abriendo…».
+Quitar el cifrado también va entero como esencial. `listMemoryFiles(…, { estricta: true })` lanza si no pudo leer: «falló» no es «no
+hay ninguna». Sin ello, un corte al quitar borraba la configuración con memorias aún cifradas, y una copia podía salir en claro.
