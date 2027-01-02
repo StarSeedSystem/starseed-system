@@ -182,6 +182,20 @@ export const RECURSOS_MCP: RecursoAgente[] = [
   },
 ];
 
+/* ── Piezas 3D: Sculta por MCP en un equipo o servidor con Node.js ── */
+export const RECURSOS_PIEZAS_3D: RecursoAgente[] = [
+  {
+    id: "os:sculta-mcp", tipo: "mcp", origen: "os", maquina: "cualquiera",
+    nombre: "Piezas 3D con Sculta",
+    descripcion: "Construye piezas 3D comprobadas a partir de texto y las exporta a GLB, 3MF, STL, STEP u OBJ. En un equipo o servidor con Node.js 18 se arranca con `npx -y -p sculta-3d@0.6.0 sculta-mcp --root <carpeta de trabajo>`; la primera vez descarga unos 3,4 MB. Dentro de StarSeed OS no hace falta: Astraura usa la acción «pieza_3d».",
+    etiquetas: ["3d", "pieza", "modelado", "impresion 3d", "cad", "stl", "step"],
+    requiere: ["NODE_18_O_SUPERIOR"],
+    privacidad: "Trabaja en el equipo donde se arranca y no envía la pieza a ningún servicio. Usa siempre `--root`: limita lo que lee y escribe a esa carpeta.",
+    ruta: "src/lib/blender3d/pieza-sculta.ts",
+    docs: "https://github.com/wrong-nebula/sculta",
+  },
+];
+
 /* ── ArtCraft: tres MCP del OS por la pasarela, con directorio de trabajo ──
    El agente no recibe rutas absolutas ni red: pide por `/api/artcraft/<app>` y
    la pasarela resuelve nombres dentro de su directorio de trabajo. `requiere`
@@ -592,7 +606,7 @@ export function consultarViasNavegador(
 /** Todo lo declarado en este módulo, en un solo catálogo. */
 export function catalogoDeclarado(): RecursoAgente[] {
   return [
-    ...RECURSOS_NAVEGADOR, RECURSO_OBSCURA, ...RECURSOS_ASTRAURA, ...RECURSOS_MCP, ...RECURSOS_ARTCRAFT,
+    ...RECURSOS_NAVEGADOR, RECURSO_OBSCURA, ...RECURSOS_ASTRAURA, ...RECURSOS_MCP, ...RECURSOS_PIEZAS_3D, ...RECURSOS_ARTCRAFT,
     ...RECURSOS_MEMORIA, ...PROMPTS_BASE, ...RECURSOS_TRADUCCION_PDF, ...RECURSOS_ORDENADOR,
     ...RECURSOS_ESCRITURA, ...RECURSOS_REVISION_CODIGO, ...RECURSOS_LOCALDIVE,
   ];
