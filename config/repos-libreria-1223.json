@@ -1337,6 +1337,51 @@
         "vram_gb": null,
         "fuente": "README y archivos de licencia del repo."
       }
+    },
+    {
+      "id": "lib-xtool-org-xtool",
+      "repo": "xtool-org/xtool",
+      "nombre": "xtool",
+      "titulo": "Crear, firmar e instalar apps de iPhone desde cualquier ordenador",
+      "kind": "tool",
+      "icono": "AppWindow",
+      "grupo": "compatibilidad",
+      "canal": "releases",
+      "licencia": "MIT",
+      "version_actual": "v0.7.0",
+      "fecha_version": "2026-12-15",
+      "estado": "activo",
+      "actividad": "Repo leído el 2027-01-02 · v0.7.0 (2026-12-15) · MIT",
+      "area": [
+        "compatibilidad",
+        "apps",
+        "libreria",
+        "ios",
+        "firma"
+      ],
+      "efecto": "HERRAMIENTA-AGENTE",
+      "preinstalar": "manual",
+      "claude": false,
+      "gratis": true,
+      "gratis_motivo": "Código libre (MIT).",
+      "corre_aqui": false,
+      "que_es": "Permite compilar paquetes SwiftPM en aplicaciones iOS, firmarlas e instalarlas en dispositivos conectados por USB o red, e interactuar con los servicios de Apple Developer (certificados, perfiles, dispositivos). GitHub: https://github.com/xtool-org/xtool",
+      "nota": "En StarSeed OS, xtool es el motor para abrir archivos .ipa (instalar en iPhone por cable) y proyectos xtool.yml (crear la app). Funciona en Mac, Windows (vía WSL) y Linux. Requiere cuenta de Apple Developer de pago para distribución real; con la gratuita el certificado caduca a los 7 días. En iPhone y iPad no corre: se usa desde un ordenador de la malla.",
+      "aviso": "Instalar en la Librería solo registra la ficha y el enlace. xtool se instala en el ordenador (Mac: brew, Windows: WSL + Linux, Linux: AppImage); StarSeed OS no lo incluye. Para firmar apps reales hace falta una cuenta de Apple Developer de pago (99 $/año).",
+      "requisitos": {
+        "so": [
+          "macOS 13+",
+          "Windows 10/11 con WSL",
+          "Linux"
+        ],
+        "arquitecturas": [
+          "arm64",
+          "x86_64"
+        ],
+        "ram_gb": null,
+        "vram_gb": null,
+        "fuente": "README, documentación oficial y licencia MIT del repo."
+      }
     }
   ]
 }
