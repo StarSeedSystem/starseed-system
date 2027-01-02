@@ -11,16 +11,16 @@ describe("heapBuildMb", () => {
   });
 
   it("ignora STARSEED_BUILD_HEAP_MB fuera de rango o no numérico y pasa al siguiente caso", () => {
-    expect(heapBuildMb({ STARSEED_BUILD_HEAP_MB: "1000", VERCEL: "1" })).toBe(5120);
-    expect(heapBuildMb({ STARSEED_BUILD_HEAP_MB: "8000", VERCEL: "1" })).toBe(5120);
-    expect(heapBuildMb({ STARSEED_BUILD_HEAP_MB: "abc", VERCEL: "1" })).toBe(5120);
-    expect(heapBuildMb({ STARSEED_BUILD_HEAP_MB: "", VERCEL: "1" })).toBe(5120);
-    expect(heapBuildMb({ STARSEED_BUILD_HEAP_MB: "3000.5", VERCEL: "1" })).toBe(5120);
+    expect(heapBuildMb({ STARSEED_BUILD_HEAP_MB: "1000", VERCEL: "1" })).toBe(6144);
+    expect(heapBuildMb({ STARSEED_BUILD_HEAP_MB: "8000", VERCEL: "1" })).toBe(6144);
+    expect(heapBuildMb({ STARSEED_BUILD_HEAP_MB: "abc", VERCEL: "1" })).toBe(6144);
+    expect(heapBuildMb({ STARSEED_BUILD_HEAP_MB: "", VERCEL: "1" })).toBe(6144);
+    expect(heapBuildMb({ STARSEED_BUILD_HEAP_MB: "3000.5", VERCEL: "1" })).toBe(6144);
   });
 
-  it("devuelve 5120 en Vercel (VERCEL === '1') cuando no hay STARSEED_BUILD_HEAP_MB válido", () => {
-    expect(heapBuildMb({ VERCEL: "1" })).toBe(5120);
-    expect(heapBuildMb({ VERCEL: "1", STARSEED_BUILD_HEAP_MB: "invalid" })).toBe(5120);
+  it("devuelve 6144 en Vercel (VERCEL === '1') cuando no hay STARSEED_BUILD_HEAP_MB válido", () => {
+    expect(heapBuildMb({ VERCEL: "1" })).toBe(6144);
+    expect(heapBuildMb({ VERCEL: "1", STARSEED_BUILD_HEAP_MB: "invalid" })).toBe(6144);
   });
 
   it("devuelve 4096 por defecto (Mac local, sin VERCEL ni STARSEED_BUILD_HEAP_MB válido)", () => {
