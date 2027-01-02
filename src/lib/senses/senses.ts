@@ -99,6 +99,13 @@ export interface SenseTestResult {
   error?: string;
 }
 
+export interface PermisoTecnologiaAsistiva {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  destino: "asistencia" | "navegacion" | "comunicacion";
+}
+
 // ── Catálogo ─────────────────────────────────────────────────────────────────
 
 export const SENSES: Sense[] = [
@@ -460,4 +467,77 @@ export async function requestSense(senseId: string): Promise<SenseTestResult> {
       error: err?.message || "Error al solicitar el sentido",
     };
   }
+}
+
+const NOMBRES_PERMISOS_TECNOLOGIA_ASISTIVA: Record<
+  string,
+  PermisoTecnologiaAsistiva
+> = {
+  microfono: {
+    id: "microfono",
+    nombre: "Micrófono",
+    descripcion:
+      "Habilita el reconocimiento por voz (STT) para comandos y diálogo con Aurora. Usado para interacción por voz.",
+    destino: "asistencia",
+  },
+  oido-emocional: {
+    id: "oido-emocional",
+    nombre: "Oído emocional",
+    descripcion:
+      "Percibe el tono y emoción de tu voz (energía, brillo, ritmo) en tiempo real. Análisis local sin enviar datos.",
+    destino: "asistencia",
+  },
+  camara: {
+    id: "camara",
+    nombre: "Cámara",
+    descripcion:
+      "Vista de cámara en vivo para análisis visual (objetos, códigos, asistencia).",
+    destino: "asistencia",
+  },
+  pantalla: {
+    id: "pantalla",
+    nombre: "Compartir pantalla",
+    descripcion:
+      "Permite que la IA observe lo que ves en pantalla para ayudarte en tiempo real.",
+    destino: "asistencia",
+  },
+  ubicacion: {
+    id: "ubicacion",
+    nombre: "Ubicación",
+    descripcion:
+      "Posición geográfica para sugerencias contextuales, eventos cercanos y ayuda localizada.",
+    destino: "navegacion",
+  },
+  portapapeles: {
+    id: "portapapeles",
+    nombre: "Portapapeles",
+    descripcion:
+      "Leer el contenido del portapapeles bajo demanda (requiere gesto explícito).",
+    destino: "comunicacion",
+  },
+  archivos: {
+    id: "archivos",
+    nombre: "Archivos",
+    descripcion:
+      "Adjuntar o arrastrar archivos para procesamiento por la IA. Acceso a carpetas seleccionadas.",
+    destino: "comunicacion",
+  },
+  notificaciones: {
+    id: "notificaciones",
+    nombre: "Notificaciones",
+    descripcion:
+      "Permitir avisos del sistema para reacciones en tiempo real (mensajes, alarmas).",
+    destino: "comunicacion",
+  },
+};
+
+export function permisoParaTecnologiaAsistiva(id: string): PermisoTecnologiaAsistiva {
+  const encontrado = NOMBRES_PERMISOS_TECNOLOGIA_ASISTIVA[id];
+  if (encontrado) return encontrado;
+  return {
+    id,
+    nombre: "Permiso desconocido",
+    descripcion: "Permiso no reconocido por el sistema.",
+    destino: "asistencia",
+  };
 }
