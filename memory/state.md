@@ -4840,3 +4840,7 @@ medios de prueba con la ventana oculta y no entrar si ya colgaron). La descarga 
 ## 2027-01-02 — PSP0102I · una orden a otra neurona abre el canal de la cuenta si no hay enlace
 
 `control-remoto/medio-estado.ts` y `banco-llamadas/llamada-grupo-banco.ts`. Recién recargadas, dos neuronas sin enlace entre sí no podían mandarse órdenes («sin-enlace») aunque la cuenta las uniera. Ahora se abre ese canal y se manda una vez más. Solo web. Falta medirlo en los dos Android.
+
+## 2027-01-02 — PSP0102J · la prueba de llamada de grupo ya no deja a las neuronas dentro
+
+Al colgar la Mac, los dos Android seguían en la llamada de prueba entre ellos. Ahora la prueba los saca al empezar y al acabar (solo de llamadas de prueba) y hay una orden para hacerlo a mano: `pruebas_malla.py dentro colgar --en <aparato>`. Solo web y guion.
