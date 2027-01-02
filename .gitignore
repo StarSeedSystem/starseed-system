@@ -126,6 +126,8 @@ servidor-next.tar
 
 # (2026-12-21, render_remoto) Ignorar archivos temporales de render
 render_assets_*.tar.gz
+# Este sí está versionado y lo exige reaplicar-dir1121c.test.ts
+!render_assets_scene.blend.tar.gz
 
 # Paquetes temporales para llevar commits al contenedor de Cowork
 .transfer/
