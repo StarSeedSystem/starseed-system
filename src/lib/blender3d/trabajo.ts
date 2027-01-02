@@ -98,11 +98,12 @@ export function validarTrabajo(bruto: unknown): { ok: true; trabajo: Trabajo3D }
 export function estimarCoste(trabajo: Trabajo3D): { vertices: number; segundos: number } {
   const cuenta = new Map<string, number>();
   let vertices = 0;
+  let segundos = 0;
   for (const op of trabajo.escena) {
     if (op.op === "primitiva") { const n = BASE[String(op.tipo)] ?? 0; cuenta.set(String(op.nombre), n); vertices += n; }
     else if (op.op === "modificador" && op.tipo === "subdivision") { const nombre = String(op.objeto); const previos = cuenta.get(nombre) ?? 0; const veces = 4 ** (typeof op.niveles === "number" ? op.niveles : 0); cuenta.set(nombre, previos * veces); vertices += previos * (veces - 1); }
+    else if (op.op === "riggear") { segundos += 60; }
   }
-  let segundos = 0;
   for (const s of trabajo.salidas) { if (!s.tipo.startsWith("render_")) continue; const fotogramas = s.tipo === "render_mp4" ? Math.max(1, Number(s.hasta) - Number(s.desde) + 1) : 1; segundos += (Number(s.ancho) * Number(s.alto) * Number(s.muestras) * fotogramas) / (VELOCIDAD[String(s.motor)] ?? VELOCIDAD["cycles-cpu"]); }
   return { vertices, segundos: Math.round(segundos * 1000) / 1000 };
 }
