@@ -9,7 +9,8 @@
  */
 import type { UsoLicencia } from "@/lib/avatares/adn/adn";
 
-export const FECHA_VERIFICACION_IMAGENES = "2026-10-16";
+/** Versión del catálogo: al cambiarla, la tarjeta vuelve a sugerir. 2027-01-02: solo se revisó la familia Z-Image (README oficial). */
+export const FECHA_VERIFICACION_IMAGENES = "2027-01-02";
 
 export const MOTORES_IMG = ["sdcpp", "comfyui", "diffusers", "onnx-web", "a1111-forge"] as const;
 export type MotorImg = (typeof MOTORES_IMG)[number];
@@ -57,6 +58,8 @@ export interface ModeloImagen {
   gated: boolean;
   /** Tamaño del repositorio completo en Hugging Face (todas las variantes); lo que se descarga es menos. */
   repoGB?: number;
+  /** Parámetros de TODO lo que se descarga (modelo + codificador de texto), en miles de millones: de ahí sale el tamaño estimado. */
+  parametrosB?: number;
   pasos: number;
   resolucion: number;
   capacidades: readonly CapacidadImg[];
@@ -147,12 +150,21 @@ export const MODELOS_IMAGEN: readonly ModeloImagen[] = [
     nota: "2026-10-09: misma arquitectura 7B que Qwen-Image 2.1 en 8 pasos y CFG 1. Transformer 14,2 GB en bf16 + codificador de texto Qwen3-VL 8B de 17,5 GB + VAE 0,68 GB. GGUF en unsloth/Qwen-Image-2.1-Turbo-GGUF (Q2_K 2,47 GB · Q3_K_S 2,72 · Q3_K_M 3,17 · Q4_K_M 4,2 · F16 14,2). ComfyUI con archivos de Comfy-Org. Licencia “no-comercial”: solo investigación o evaluación, comercial con licencia aparte de Qwen.",
   },
   {
-    id: "z-image-turbo", nombre: "Z-Image Turbo", gama: "alta", vramGB: 16, ramGB: 24, motores: ["diffusers"],
-    licencia: "Apache-2.0", uso: "libre", gated: true, repoGB: 12, pasos: 4, resolucion: 1024,
-    capacidades: ["texto-a-imagen", "rapido"], hf: "Tongyi-MAI/Z-Image-Turbo",
-    nota: "2025-11-25: modelo rápido de pocos pasos. Apache-2.0 (uso: “libre”). Comprobado en su ficha los pasos y la resolución. No se encontró GGUF publicado. Datos no verificables dejados fuera y se dice en nota.",
+    id: "z-image-turbo", nombre: "Z-Image Turbo", gama: "alta", vramGB: 16, ramGB: 16, motores: ["diffusers", "comfyui", "sdcpp"],
+    licencia: "Apache-2.0", uso: "libre", gated: false, parametrosB: 10, pasos: 8, resolucion: 1024,
+    capacidades: ["texto-a-imagen", "texto-legible", "rapido"], hf: "Tongyi-MAI/Z-Image-Turbo", codigo: "https://github.com/Tongyi-MAI/Z-Image",
+    nota: "Motor predeterminado del OS: fotorrealismo y texto legible en inglés y chino en 8 pasos, sin CFG. Cabe en una GPU de 16 GB; con menos, stable-diffusion.cpp lo usa cuantizado. Son varios archivos: modelo (~12 GB a 16 bits), codificador Qwen3 4B (~8 GB) y VAE, calculado por sus parámetros; a 4 bits, unos 5 o 6 GB en total. GGUF en leejet/Z-Image-Turbo-GGUF. En un equipo de 8 GB de RAM sin GPU dedicada no cabe.",
+  },
+  {
+    id: "z-image", nombre: "Z-Image (base)", gama: "alta", vramGB: 16, ramGB: 16, motores: ["diffusers", "comfyui", "sdcpp"],
+    licencia: "Apache-2.0", uso: "libre", gated: false, parametrosB: 10, pasos: 50, resolucion: 1024,
+    capacidades: ["texto-a-imagen"], hf: "Tongyi-MAI/Z-Image", codigo: "https://github.com/Tongyi-MAI/Z-Image",
+    nota: "2026-01-27: la base de Z-Image Turbo, para afinar estilos propios y con más diversidad; de 28 a 50 pasos con CFG, bastante más lenta. Memoria orientativa: la de Turbo, que tiene el mismo tamaño. GGUF en unsloth/Z-Image-GGUF. Las versiones para editar (Z-Image-Edit y Omni-Base) aún no están publicadas.",
   },
 ];
+
+/** Motor predeterminado de imágenes del OS (aprobado por Maggasukha): el plan lo prefiere donde corre en GPU. */
+export const MODELO_IMAGEN_PREDETERMINADO = "z-image-turbo";
 
 export const modeloPorId = (id: string): ModeloImagen | undefined => MODELOS_IMAGEN.find((m) => m.id === id);
 

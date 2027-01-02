@@ -662,7 +662,7 @@ export function modelosDeImagen(lista: readonly ModeloImagen[]): RequisitosModel
             bits: 16,
             formato: sdcpp ? "gguf" : web ? "onnx" : "safetensors",
             runtime: sdcpp ? "sdcpp" : web ? "webgpu-onnx" : m.motores[0] ?? "diffusers",
-            parametrosB: 0,
+            parametrosB: m.parametrosB ?? 0,
             disco: { gb: null, verificado: false },
             ramMinGb: enCpu ? m.ramGB : Math.max(8, m.vramGB),
             ...(enCpu ? {} : { vramMinGb: m.vramGB, aceleradoresRequeridos: ["cuda", "rocm", "metal"] as Acelerador[] }),
