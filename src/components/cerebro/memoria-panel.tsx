@@ -23,7 +23,6 @@ import {
   memorySourceById,
   iconForFile,
   ensureSeedFiles,
-  listMemoryFiles,
   saveMemoryFile,
   updateMemoryContent,
   setMemorySource,
@@ -64,10 +63,7 @@ export default function MemoriaPanel({
   // Carga + realtime de los ficheros (siembra base la primera vez).
   const { rows, loading, reload } = useRealtimeRows<MemoryFile>(
     "brain_memory_files",
-    async () => {
-      await ensureSeedFiles(brainId);
-      return listMemoryFiles(brainId);
-    },
+    () => ensureSeedFiles(brainId),
     { filter, idKey: "id", abrir: abrirFilaRealtime },
   );
   // Al abrir o cerrar una llave cambia lo que se puede leer: se carga otra vez.

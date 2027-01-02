@@ -31,6 +31,19 @@ export interface AreaTrabajoProyecto {
     referenciaId?: string;
 }
 
+/** Página, mensaje, app, archivo o web que el proyecto enlaza. */
+export interface VinculoProyecto {
+    id: string;
+    titulo: string;
+    url: string;
+}
+
+/** Copia del diseño elegido: quien participa no tiene en su cuenta los diseños de quien lo eligió. */
+export interface DisenoProyecto {
+    nombre: string;
+    vars: Record<string, string>;
+}
+
 export interface ProyectoInput {
     nombre: string;
     descripcion: string;
@@ -42,7 +55,9 @@ export interface ProyectoInput {
     hitos?: HitoProyecto[];
     participantes?: ParticipanteProyecto[];
     permisos?: PermisoProyecto;
+    vinculos?: VinculoProyecto[];
     disenoVinculado?: string | null;
+    disenoDatos?: DisenoProyecto | null;
     ajustes?: {
         notificaciones: boolean;
         calendario: boolean;
@@ -135,6 +150,43 @@ export function quitarParticipantePuro(proyecto: Proyecto, userId: string, ahora
     return actualizarProyectoPuro(proyecto, {
         participantes: (proyecto.participantes ?? []).filter((p) => p.userId !== userId),
     }, ahora);
+}
+
+/** Permisos del proyecto en el formato que entienden las reglas de la base (`es_doc_acl_allows`). */
+export interface AclProyecto {
+    scope: "public" | "custom" | "private";
+    grants: { granteeKind: "account"; granteeId: string; role: "view" | "edit" | "admin" }[];
+}
+
+/**
+ * Traduce visibilidad, participantes y permisos a la lista de acceso que va DENTRO del valor guardado. Sin ella,
+ * invitar a alguien no le abría nada: la base solo dejaba leer a quien creó el proyecto.
+ */
+export function aclDeProyecto(p: Pick<Proyecto, "visibilidad" | "participantes" | "permisos" | "ownerRef">): AclProyecto {
+    const nivel = { view: 0, edit: 1, admin: 2 } as const;
+    const roles = new Map<string, "view" | "edit" | "admin">();
+    const poner = (id: string, rol: "view" | "edit" | "admin") => {
+        const previo = roles.get(id);
+        if (id && id !== p.ownerRef.id && (!previo || nivel[rol] > nivel[previo])) roles.set(id, rol);
+    };
+    for (const x of p.participantes ?? []) poner(x.userId, x.rol === "viewer" ? "view" : x.rol === "editor" ? "edit" : "admin");
+    for (const id of p.permisos?.lectura ?? []) poner(id, "view");
+    for (const id of p.permisos?.escritura ?? []) poner(id, "edit");
+    for (const id of p.permisos?.admin ?? []) poner(id, "admin");
+    const grants = [...roles].map(([granteeId, role]) => ({ granteeKind: "account" as const, granteeId, role }));
+    return { scope: p.visibilidad === "publica" ? "public" : grants.length ? "custom" : "private", grants };
+}
+
+/** Dirección que se puede enlazar: una ruta del OS o una web https. Cualquier otra (`javascript:`…) da null. */
+export function urlVinculo(texto: string): string | null {
+    const t = texto.trim();
+    if (t.startsWith("/") && !t.startsWith("//") && !t.includes("\\")) return t;
+    try {
+        const u = new URL(t);
+        return u.protocol === "https:" ? u.href : null;
+    } catch {
+        return null;
+    }
 }
 
 export function puedeLeer(proyecto: Proyecto, userId: string): boolean {

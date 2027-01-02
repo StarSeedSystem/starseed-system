@@ -39,6 +39,7 @@ class Consulta {
   delete() { this.accion = "borrar"; return this; }
   upsert(d: Fila | Fila[]) { this.accion = "poner"; this.datos = Array.isArray(d) ? d : [d]; return this; }
   insert(d: Fila | Fila[]) { return this.upsert(d); }
+  abortSignal() { return this; }
   single() { this.unaSola = true; return this; }
   maybeSingle() { this.unaSola = true; return this; }
   then<R>(ok: (r: { data: unknown; error: unknown }) => R) { return Promise.resolve(this.ejecutar()).then(ok); }

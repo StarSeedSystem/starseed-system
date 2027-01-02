@@ -34,6 +34,7 @@
  */
 
 import { createClient } from "@/utils/supabase/client";
+import { senalEsencial } from "@/lib/consumo/guardian";
 import { uidActual } from "@/lib/consumo/usuario";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { deviceId } from "@/lib/sync/entity-state";
@@ -149,7 +150,9 @@ export async function createSpace(input: CreateSpaceInput): Promise<Space | null
 export async function getSpace(id: string): Promise<Space | null> {
     try {
         const supabase = createClient();
-        const { data, error } = await supabase.from("os_spaces").select("*").eq("id", id).maybeSingle();
+        const { data, error } = await supabase.from("os_spaces").select("*").eq("id", id)
+            // Se está abriendo un espacio: no espera detrás de las lecturas de fondo.
+            .abortSignal(senalEsencial(20_000)).maybeSingle();
         if (error || !data) return null;
         return mapSpaceRow(data as Record<string, unknown>);
     } catch {

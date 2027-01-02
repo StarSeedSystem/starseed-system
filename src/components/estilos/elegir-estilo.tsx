@@ -2,7 +2,7 @@
 
 /**
  * Elegir el estilo del OS (PRE1222): el diseño actual, que es el predeterminado, y cinco presets para personas distintas.
- * Es el último paso de la guía de cuentas nuevas y también está en Ajustes › Apariencia. Se aplica al tocar la tarjeta
+ * Es el último paso de la guía de cuentas nuevas y también está en Cuenta › Personalización. Se aplica al tocar la tarjeta
  * y «Diseño actual» devuelve todo como estaba.
  */
 import { useState } from "react";

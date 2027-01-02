@@ -14,6 +14,7 @@
  */
 
 import { createClient } from "@/utils/supabase/client";
+import { senalEsencial } from "@/lib/consumo/guardian";
 import { deviceId } from "@/lib/sync/entity-state";
 import { sanearDoc, type DocEscena } from "./modelo";
 
@@ -113,7 +114,7 @@ export async function leerFilaEscena(
 ): Promise<{ fila: FilaEscena; error?: undefined } | { fila?: undefined; error: ErrorEscena }> {
     if (!/^[0-9a-f-]{36}$/i.test(id)) return { error: "no-encontrada" };
     try {
-        const { data, error } = await createClient().from("os_spaces").select("*").eq("id", id).maybeSingle();
+        const { data, error } = await createClient().from("os_spaces").select("*").eq("id", id).abortSignal(senalEsencial(20_000)).maybeSingle();
         if (error) return { error: clasificar(error) };
         if (!data) return { error: "no-encontrada" };
         const row = data as Record<string, unknown>;

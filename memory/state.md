@@ -4836,3 +4836,7 @@ medios de prueba con la ventana oculta y no entrar si ya colgaron). La descarga 
 ## 2027-01-02 — PSP0102G · el token del tiempo real no se queda viejo con la app oculta
 
 `src/lib/sync/token-canal.ts` (nuevo), `realtime-sync.ts` y `utils/supabase/client.ts`. Con la app oculta, el token fijado por supabase-js caducaba y el servidor cerraba el canal de la cuenta una y otra vez. Se renueva con el latido y antes de cada canal nuevo; el registro dice si el token había caducado. Causa deducida de la librería y coherente con las horas de los cierres; por medir en aparatos.
+
+## 2027-01-02 — PRB0102A · probar de verdad el Centro de Creación, el Calendario, las reseñas, los temas y el cifrado
+**Sesión por:** Claude (hilo «Probar lo construido en StarSeed OS», pedido de Maggasukha)
+**Resumen ejecutivo:** varias partes integradas el 18-12 no funcionaban en el navegador (repeticiones y avisos del calendario, proyectos compartidos, desplegables detrás de los diálogos, ventanas dobles, temas sin pantalla para gestionarlos) y quedan arregladas. Solo web, sin migración. Detalle y reglas: `architecture/centro-creacion-biblioteca-calendarios-1218.md` §6.

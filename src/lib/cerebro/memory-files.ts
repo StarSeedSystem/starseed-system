@@ -22,6 +22,7 @@
  * SSR-safe + defensivo: nunca lanza; cae a [] / null ante cualquier error.
  */
 
+import { senalEsencial } from "@/lib/consumo/guardian";
 import { createClient } from "@/utils/supabase/client";
 // Cifrado opcional (CIF1224A): aquí, y solo aquí, se abre al leer y se cierra al escribir.
 import {
@@ -360,7 +361,7 @@ function normalizeFile(row: Record<string, unknown>): MemoryFile {
  */
 export async function listMemoryFiles(
   brainId: string | null,
-  opts?: { forma?: "abierta" | "guardada" },
+  opts?: { forma?: "abierta" | "guardada"; esencial?: boolean },
 ): Promise<MemoryFile[]> {
   try {
     const sb = createClient();
@@ -372,7 +373,8 @@ export async function listMemoryFiles(
       if (!owner) return [];
       q = sb.from("brain_memory_files").select("*").eq("owner", owner).is("brain_id", null).order("name", { ascending: true });
     }
-    const { data } = await q;
+    // Esencial: una persona acaba de abrir Memorias; detrás de las lecturas de fondo tardaba unos 20 s.
+    const { data } = await (opts?.esencial ? q.abortSignal(senalEsencial(20_000)) : q);
     const filas = ((data as Record<string, unknown>[]) || []).map(normalizeFile);
     if (opts?.forma === "guardada") return filas;
     const files = await abrirMemorias(filas);
@@ -627,7 +629,7 @@ export async function deleteMemoryFile(id: string): Promise<boolean> {
  */
 export async function ensureSeedFiles(brainId: string | null): Promise<MemoryFile[]> {
   try {
-    const existing = await listMemoryFiles(brainId);
+    const existing = await listMemoryFiles(brainId, { esencial: true });
     if (existing.length > 0) return existing;
     const owner = await uid();
     if (!owner) return existing;
@@ -652,7 +654,7 @@ export async function ensureSeedFiles(brainId: string | null): Promise<MemoryFil
     if (rows.length === 0) return existing;
     // upsert respeta el índice único (owner, brain_id, name) → no duplica.
     await sb.from("brain_memory_files").upsert(rows, { ignoreDuplicates: true });
-    return await listMemoryFiles(brainId);
+    return await listMemoryFiles(brainId, { esencial: true });
   } catch {
     return [];
   }

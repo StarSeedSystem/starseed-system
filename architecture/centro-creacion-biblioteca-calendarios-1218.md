@@ -153,3 +153,22 @@ Convención: rutas de `main` de la Mac (e91e708062). «Medido» = comprobado en 
 6. `/crear`: pestañas editables; cada herramienta abre en pestaña y en ventana; Astraura abre una por orden; clic
    derecho edita o crea versión; Diseños y Proyectos crean, vinculan y sincronizan con el calendario; dos sesiones
    ven la presencia y el registro de acciones de la otra.
+
+## 6. Lo que falló al probarlo de verdad y cómo queda (PRB0102A · 2-01-2027)
+Probado en Chromium con una base local y cuentas inventadas. Lo que no cumplía el §5 estaba en el código, no en el banco.
+
+- **Calendario.** Repeticiones, avisos y fusión entre aparatos viven en `src/lib/calendario/{recurrencia,avisos,fusion}.ts`
+  (módulos puros). Toda pantalla que pinte entradas de un día pasa por `recurrencia`: comparar `date` a secas escondía
+  las repetidas. Un aviso se apunta al sonar para no repetirse al recargar, y su ventana es opaca.
+- **Desplegables dentro de diálogos.** `select`, `popover`, `dropdown-menu`, `menubar` y `tooltip` van en `z-[130]`, por
+  encima de los diálogos. Con menos, el menú se abre detrás. Guardia: `ui/__tests__/capas-sobre-dialogo.test.ts`.
+- **Proyectos.** Un proyecto compartido vive en la fila de quien lo creó; las demás personas lo leen y escriben allí, nunca
+  en una copia suya. Las áreas (`proyectos-areas.ts`) abren el mismo espacio para todas.
+- **Diseños.** «Aplicar como tema» pasa por `disenos-tema.ts` y usa el formato común de tema completo.
+- **Reseñas.** La nube (`resenas-nube.ts`) es la fuente; lo local es respaldo sin conexión. Cada quien borra solo lo suyo.
+- **Ventanas.** Un solo anfitrión, perezoso, en `app-globals.tsx`. Con dos, cada orden abría dos ventanas.
+- **Temas.** Se guardan, instalan, comparten y borran en Cuenta › Personalización (`SeccionTemas`).
+- **Lecturas que una persona espera.** El freno de consumo (`lib/consumo/guardian.ts`) pone en cola las lecturas pasadas las
+  30 primeras, y abrir un proyecto esperaba de 12 a 23 s detrás de lecturas de fondo. Lo que se abre con un clic se marca
+  con `senalEsencial(20_000)` o `{ esencial: true }`; los sondeos de fondo, nunca.
+- `POST/GET /api/creacion/proyectos` usa el cliente del navegador en el servidor y ninguna pantalla la llama: no sirve aún.

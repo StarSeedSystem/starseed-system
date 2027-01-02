@@ -76,13 +76,12 @@ export function HostVentanasCreacion() {
   const router = useRouter();
   const [ventanas, setVentanas] = useState<VentanaFlotante[]>([]);
   const zIndexRef = useRef(100);
-  const dragRef = useRef<{ ventanaId: string; offsetX: number; offsetY: number } | null>(null);
-  const resizeRef = useRef<{ ventanaId: string; startX: number; startY: number; startW: number; startH: number } | null>(null);
+  const gesto = useRef<{ modo: "mover" | "tamano"; x: number; y: number; win: VentanaFlotante } | null>(null);
 
-  const traerAlFrente = useCallback((id: string) => {
+  const traerAlFrente = useCallback((id: string, restaurar = true) => {
     zIndexRef.current += 1;
     setVentanas((v) =>
-      v.map((win) => (win.id === id ? { ...win, z: zIndexRef.current, minimizada: false } : win))
+      v.map((win) => (win.id === id ? { ...win, z: zIndexRef.current, minimizada: restaurar ? false : win.minimizada } : win))
     );
   }, []);
 
@@ -105,7 +104,7 @@ export function HostVentanasCreacion() {
   }, []);
 
   const volverAlCentro = useCallback((herramientaId: string) => {
-    router.push(`/crear?h=${herramientaId}`);
+    router.push(`/crear?h=${encodeURIComponent(herramientaId)}`);
   }, [router]);
 
   const abrirEnVentana = useCallback((herramientaId: string) => {
@@ -116,10 +115,10 @@ export function HostVentanasCreacion() {
       herramientaId,
       titulo: obtenerTitulo(herramientaId),
       icono: obtenerIcono(herramientaId),
-      x: 64 + (ventanas.length * 24) % 200,
+      x: window.innerWidth < 1000 ? 16 : 64 + (ventanas.length * 24) % 200,
       y: 80 + (ventanas.length * 24) % 150,
-      w: 900,
-      h: 650,
+      w: Math.min(900, Math.max(280, window.innerWidth - 32)),
+      h: Math.min(650, Math.max(240, window.innerHeight - 120)),
       z: ++zIndexRef.current,
       minimizada: false,
       maximizada: false,
@@ -129,7 +128,7 @@ export function HostVentanasCreacion() {
   }, [ventanas.length]);
 
   const navegarSinVentana = useCallback((herramientaId: string) => {
-    router.push(`/crear?h=${herramientaId}`);
+    router.push(`/crear?h=${encodeURIComponent(herramientaId)}`);
   }, [router]);
 
   useEffect(() => {
@@ -147,98 +146,54 @@ export function HostVentanasCreacion() {
     return () => window.removeEventListener(EVENTO_CREACION_ABRIR, handler as EventListener);
   }, [abrirEnVentana, navegarSinVentana]);
 
-  const handleMouseDown = (e: React.MouseEvent, ventanaId: string) => {
-    if ((e.target as HTMLElement).closest(".resize-handle")) return;
-    if ((e.target as HTMLElement).closest(".window-header button")) return;
-    const win = ventanas.find((v) => v.id === ventanaId);
-    if (!win || win.minimizada || win.maximizada) return;
-    traerAlFrente(ventanaId);
-    dragRef.current = {
-      ventanaId,
-      offsetX: e.clientX - win.x,
-      offsetY: e.clientY - win.y,
-    };
+  // Captura del puntero: sin ella, al pasar por encima del marco la ventana se quedaba a medio camino.
+  const empezarGesto = (e: React.PointerEvent<HTMLElement>, win: VentanaFlotante, modo: "mover" | "tamano") => {
+    if (e.button !== 0 || win.maximizada || (e.target as HTMLElement).closest("button")) return;
+    traerAlFrente(win.id, false);
+    gesto.current = { modo, x: e.clientX, y: e.clientY, win };
+    e.currentTarget.setPointerCapture(e.pointerId);
     e.preventDefault();
   };
-
-  const handleResizeMouseDown = (e: React.MouseEvent, ventanaId: string) => {
-    const win = ventanas.find((v) => v.id === ventanaId);
-    if (!win || win.minimizada || win.maximizada) return;
-    traerAlFrente(ventanaId);
-    resizeRef.current = {
-      ventanaId,
-      startX: e.clientX,
-      startY: e.clientY,
-      startW: win.w,
-      startH: win.h,
-    };
-    e.preventDefault();
-    e.stopPropagation();
+  const seguirGesto = (e: React.PointerEvent<HTMLElement>) => {
+    const g = gesto.current;
+    if (!g) return;
+    const dx = e.clientX - g.x;
+    const dy = e.clientY - g.y;
+    const cambio = g.modo === "mover"
+      // La barra siempre queda a mano: no se puede perder la ventana fuera de la pantalla.
+      ? { x: Math.min(window.innerWidth - 120, Math.max(120 - g.win.w, g.win.x + dx)), y: Math.min(window.innerHeight - 48, Math.max(0, g.win.y + dy)) }
+      : { w: Math.max(280, g.win.w + dx), h: Math.max(240, g.win.h + dy) };
+    setVentanas((v) => v.map((w) => (w.id === g.win.id ? { ...w, ...cambio } : w)));
   };
-
-  useEffect(() => {
-    const move = (e: MouseEvent) => {
-      if (dragRef.current) {
-        const win = ventanas.find((v) => v.id === dragRef.current!.ventanaId);
-        if (win) {
-          setVentanas((v) =>
-            v.map((w) =>
-              w.id === dragRef.current!.ventanaId
-                ? { ...w, x: e.clientX - dragRef.current!.offsetX, y: e.clientY - dragRef.current!.offsetY }
-                : w
-            )
-          );
-        }
-      }
-      if (resizeRef.current) {
-        const dx = e.clientX - resizeRef.current.startX;
-        const dy = e.clientY - resizeRef.current.startY;
-        setVentanas((v) =>
-          v.map((w) =>
-            w.id === resizeRef.current!.ventanaId
-              ? { ...w, w: Math.max(400, resizeRef.current!.startW + dx), h: Math.max(300, resizeRef.current!.startH + dy) }
-              : w
-          )
-        );
-      }
-    };
-    const up = () => {
-      dragRef.current = null;
-      resizeRef.current = null;
-    };
-    window.addEventListener("mousemove", move);
-    window.addEventListener("mouseup", up);
-    return () => {
-      window.removeEventListener("mousemove", move);
-      window.removeEventListener("mouseup", up);
-    };
-  }, [ventanas]);
+  const acabarGesto = () => { gesto.current = null; };
+  const manejadores = { onPointerMove: seguirGesto, onPointerUp: acabarGesto, onPointerCancel: acabarGesto };
 
   return (
     <div className="fixed inset-0 pointer-events-none z-[90]">
-      {ventanas
-        .sort((a, b) => a.z - b.z)
-        .map((win) => (
+      {/* Sin reordenar: mover un marco de sitio en la página lo recarga y se pierde lo escrito. El orden lo da zIndex. */}
+      {ventanas.map((win) => (
           <div
             key={win.id}
             className={cn(
-              "fixed pointer-events-auto bg-white/95 backdrop-blur-xl border border-white/20 rounded-2xl shadow-2xl transition-all duration-200",
+              "fixed pointer-events-auto bg-slate-950/95 backdrop-blur-xl border border-white/20 rounded-2xl shadow-2xl",
               "flex flex-col overflow-hidden",
-              win.minimizada && "h-auto min-w-[200px]",
               win.maximizada && "inset-0 rounded-none"
             )}
             style={{
               left: win.maximizada ? 0 : win.x,
               top: win.maximizada ? 0 : win.y,
-              width: win.maximizada ? "100vw" : win.w,
-              height: win.maximizada ? "100vh" : win.h,
+              width: win.maximizada ? "100vw" : win.minimizada ? 320 : win.w,
+              height: win.maximizada ? "100dvh" : win.minimizada ? "auto" : win.h,
               zIndex: win.z,
             }}
-            onMouseDown={(e) => handleMouseDown(e, win.id)}
+            onPointerDownCapture={() => { if (win.z !== zIndexRef.current) traerAlFrente(win.id, false); }}
           >
             <div
+              data-testid="barra-ventana"
+              onPointerDown={(e) => empezarGesto(e, win, "mover")}
+              {...manejadores}
               className={cn(
-                "flex items-center gap-2 px-3 py-2 bg-gradient-to-r from-fuchsia-500/10 to-cyan-500/10 border-b border-white/20 cursor-move select-none",
+                "touch-none flex items-center gap-2 px-3 py-2 bg-gradient-to-r from-fuchsia-500/10 to-cyan-500/10 border-b border-white/20 cursor-move select-none",
                 "rounded-t-2xl",
                 win.maximizada && "rounded-none"
               )}
@@ -252,7 +207,7 @@ export function HostVentanasCreacion() {
                   type="button"
                   onClick={(e) => { e.stopPropagation(); volverAlCentro(win.herramientaId); }}
                   className="grid size-7 place-items-center rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-                  title="Volver al centro de creación"
+                  title="Volver al centro de creación" aria-label="Volver al centro de creación"
                 >
                   <Home className="size-3.5" />
                 </button>
@@ -260,7 +215,7 @@ export function HostVentanasCreacion() {
                   type="button"
                   onClick={(e) => { e.stopPropagation(); minimizarVentana(win.id); }}
                   className="grid size-7 place-items-center rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-                  title={win.minimizada ? "Restaurar" : "Minimizar"}
+                  title={win.minimizada ? "Restaurar" : "Minimizar"} aria-label={win.minimizada ? "Restaurar" : "Minimizar"}
                 >
                   <Minimize2 className="size-3.5" />
                 </button>
@@ -268,7 +223,7 @@ export function HostVentanasCreacion() {
                   type="button"
                   onClick={(e) => { e.stopPropagation(); maximizarVentana(win.id); }}
                   className="grid size-7 place-items-center rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-                  title={win.maximizada ? "Restaurar" : "Maximizar"}
+                  title={win.maximizada ? "Restaurar" : "Maximizar"} aria-label={win.maximizada ? "Restaurar" : "Maximizar"}
                 >
                   <Maximize2 className="size-3.5" />
                 </button>
@@ -276,14 +231,14 @@ export function HostVentanasCreacion() {
                   type="button"
                   onClick={(e) => { e.stopPropagation(); cerrarVentana(win.id); }}
                   className="grid size-7 place-items-center rounded-lg text-white/70 hover:text-red-300 hover:bg-red-500/10 transition-colors cursor-pointer"
-                  title="Cerrar"
+                  title="Cerrar" aria-label="Cerrar"
                 >
                   <X className="size-3.5" />
                 </button>
               </div>
             </div>
-            {!win.minimizada && (
-              <div className="flex-1 min-h-0 relative">
+            {/* Minimizar solo esconde: si se quitara el marco, se perdería lo que hubiera dentro. */}
+              <div className={cn("flex-1 min-h-0 relative", win.minimizada && "hidden")}>
                 <iframe
                   src={win.ruta}
                   title={win.titulo}
@@ -292,11 +247,11 @@ export function HostVentanasCreacion() {
                   referrerPolicy="no-referrer"
                 />
               </div>
-            )}
             {!win.maximizada && !win.minimizada && (
               <div
-                className="resize-handle absolute bottom-0 right-0 w-6 h-6 cursor-se-resize bg-gradient-to-tr from-transparent to-fuchsia-500/30 rounded-br-2xl"
-                onMouseDown={(e) => handleResizeMouseDown(e, win.id)}
+                className="resize-handle touch-none absolute bottom-0 right-0 w-6 h-6 cursor-se-resize bg-gradient-to-tr from-transparent to-fuchsia-500/30 rounded-br-2xl"
+                onPointerDown={(e) => empezarGesto(e, win, "tamano")}
+                {...manejadores}
               />
             )}
           </div>

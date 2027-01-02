@@ -19,9 +19,10 @@
  */
 
 import { useEffect, useRef } from 'react';
+import { toast } from 'sonner';
+import { avisosPendientes, guardarEstadoAvisos, leerEstadoAvisos, marcarSonado } from '@/lib/calendario/avisos';
 import {
-  eventDateTimeMs,
-  reminderFireMs,
+  formatLeadTime,
   useCalendar,
   type CalendarItem,
   type EventReminder,
@@ -41,15 +42,15 @@ function ensureNotificationPermission() {
   }
 }
 
-function fireSilentNotification(item: CalendarItem, reminder: EventReminder) {
+function fireSilentNotification(item: CalendarItem, reminder: EventReminder, fecha: string) {
   if (typeof window === 'undefined' || !('Notification' in window)) return;
   if (Notification.permission !== 'granted') return;
   try {
     new Notification(`⏰ ${item.title}`, {
       body: reminder.label
-        ? `${reminder.label} · ${item.date}${item.time ? ' ' + item.time : ''}`
-        : `Recordatorio · ${item.date}${item.time ? ' ' + item.time : ''}`,
-      tag: `calendar-${item.id}-${reminder.id}`,
+        ? `${reminder.label} · ${fecha}${item.time ? ' ' + item.time : ''}`
+        : `Recordatorio · ${fecha}${item.time ? ' ' + item.time : ''}`,
+      tag: `calendar-${item.id}-${reminder.id}-${fecha}`,
       silent: false,
     });
   } catch {
@@ -131,7 +132,7 @@ export function stopAlarmSound() {
 
 // ── Componente Scheduler ───────────────────────────────────────────────────
 export function AlarmScheduler() {
-  const { items, activeAlert, setActiveAlert, isAlertFired, markAlertFired } = useCalendar();
+  const { items, activeAlert, setActiveAlert, markAlertFired } = useCalendar();
   const itemsRef = useRef<CalendarItem[]>(items);
 
   // Mantén la última referencia de items sin reiniciar el interval
@@ -142,34 +143,34 @@ export function AlarmScheduler() {
   useEffect(() => {
     const check = () => {
       const now = Date.now();
-      for (const item of itemsRef.current) {
-        const reminders = item.reminders ?? [];
-        if (reminders.length === 0) continue;
-        const eventMs = eventDateTimeMs(item);
-        // Ventana de validez: desde fireMs hasta eventMs + 5 min (tolerancia post-inicio)
-        const tolerance = 5 * 60 * 1000;
-        for (const r of reminders) {
-          if (isAlertFired(item.id, r.id)) continue;
-          const fireMs = reminderFireMs(item, r);
-          if (now >= fireMs && now <= eventMs + tolerance) {
-            markAlertFired(item.id, r.id);
-            if (r.type === 'alarma') {
-              // Dispara modal + sonido
-              startAlarmSound();
-              setActiveAlert({ itemId: item.id, reminderId: r.id, firedAt: now });
-              // Notificación visual paralela (si está concedida)
-              ensureNotificationPermission().then(() => fireSilentNotification(item, r));
-            } else {
-              ensureNotificationPermission().then(() => fireSilentNotification(item, r));
-            }
-          }
+      // Se lee cada vez: otra pestaña pudo haber hecho sonar o aplazado el mismo aviso.
+      let estado = leerEstadoAvisos(now);
+      const pendientes = avisosPendientes(itemsRef.current, now, estado);
+      if (pendientes.length === 0) return;
+      for (const { item, aviso, fecha, clave } of pendientes) {
+        estado = marcarSonado(estado, clave, now);
+        markAlertFired(item.id, aviso.id);
+        if (aviso.type === 'alarma') {
+          startAlarmSound();
+          setActiveAlert({ itemId: item.id, reminderId: aviso.id, firedAt: now, fecha, clave });
+        } else {
+          // El aviso del sistema depende de un permiso; este se ve siempre dentro del OS.
+          toast.info(item.title, {
+            id: clave,
+            duration: 30_000,
+            description: [aviso.label, formatLeadTime(aviso.leadMinutes), item.allDay ? null : item.time]
+              .filter(Boolean)
+              .join(' · '),
+          });
         }
+        void ensureNotificationPermission().then(() => fireSilentNotification(item, aviso, fecha));
       }
+      guardarEstadoAvisos(estado);
     };
     check();
     const id = setInterval(check, POLL_MS);
     return () => clearInterval(id);
-  }, [isAlertFired, markAlertFired, setActiveAlert]);
+  }, [markAlertFired, setActiveAlert]);
 
   // Pide permiso al primer click de usuario (gesto necesario en algunos navegadores).
   useEffect(() => {
