@@ -852,7 +852,10 @@ function crearPuertaLocal(opts) {
 
   // INT1222-E · La página pregunta cada pocos segundos; en Windows cada lectura abre un PowerShell.
   // INT1222-P · Un «no se sabe» caduca antes: mientras dura, esta neurona no ofrece internet.
+  // INT1222-AE · En Android es leer un archivo que la app reescribe al cambiar de red: casi no se guarda, para dejar de
+  // compartir en cuanto el teléfono pasa a datos móviles.
   const enWindows = process.platform === "win32";
+  const duraMedida = enWindows ? 60_000 : process.platform === "android" ? 1_000 : 15_000;
   let medida = { en: -Infinity, dura: 0, valor: Promise.resolve(null) };
   let otraVpn = { en: -Infinity, valor: null }; // VPN1223A
   const vpnReciente = () => {
@@ -861,9 +864,9 @@ function crearPuertaLocal(opts) {
   };
   const medidaReciente = () => {
     if (Date.now() - medida.en > medida.dura) {
-      const esta = { en: Date.now(), dura: enWindows ? 60_000 : 15_000, valor: null };
+      const esta = { en: Date.now(), dura: duraMedida, valor: null };
       esta.valor = (o.conexionMedida || conexionMedida)().catch(() => null).then((v) => {
-        if (v === null) esta.dura = enWindows ? 20_000 : 5_000;
+        if (v === null) esta.dura = Math.min(duraMedida, enWindows ? 20_000 : 5_000);
         return v;
       });
       medida = esta;

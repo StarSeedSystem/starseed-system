@@ -21,6 +21,7 @@ import {
   type AjustesPuerta,
   type EstadoPropio,
   type Solicitante,
+  vecinaMia, // INT1222-AE
 } from "@/lib/malla/puerta/politica";
 import { crearGestorPuerta, type ActividadSesion, type AuditoriaPuerta, type CarrilVista, type GestorPuerta, type InfoGrande, type MetaVecino, type Pregunta, type ResumenCompartiendo, type Trama, type TransportePuerta } from "@/lib/malla/puerta/tunel";
 import { AvisosRuta, type AvisoRuta } from "@/lib/malla/puerta/actividad"; // PTA1110A
@@ -415,7 +416,9 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
       if (!yo && !op.transporte) return;
       const nombres = (id: string): string => (esIdPublico(id) ? "Neurona StarSeed cercana" : sync?.vinculosDeNeuronas().find((v) => v.sync === id)?.nombre ?? id.slice(0, 8));
       let miCuenta: string | null = null;
-      void sync?.cuentaDeEstaNeurona().then((c) => (miCuenta = c));
+      // La sesión puede abrirse después que la puerta: se vuelve a mirar en cada vuelta (está en memoria, no pide nada a la red).
+      const mirarCuenta = async (): Promise<void> => void (miCuenta = (await sync?.cuentaDeEstaNeurona().catch(() => null)) ?? null);
+      void mirarCuenta();
 
       const enlaces = async () => (universal ? (await universal.enlacesDisponibles()).filter((e) => e.abierto && e.alcanza.syncDeviceId && ["local", "nativo", "ble", "cuenta"].includes(e.tipo)) : []);
       let cacheEnlaces: Awaited<ReturnType<typeof enlaces>> = [];
@@ -429,9 +432,7 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
         if (esIdPublico(vecino)) return conPublico?.metaPublica(vecino) ?? { mismaCuenta: false, tipoEnlace: "nativo", etiqueta: "enlace" };
         const e = cacheEnlaces.filter((x) => x.alcanza.syncDeviceId === vecino).sort((a, b) => (a.tipo === "ble" ? 1 : 0) - (b.tipo === "ble" ? 1 : 0))[0];
         const v = sync?.vinculosDeNeuronas().find((x) => x.sync === vecino);
-        // Misma cuenta: por la malla de la cuenta, o por un vínculo que YO recordé con la misma cuenta (huella guardada).
-        const mismaCuenta = cacheEnlaces.some((x) => x.alcanza.syncDeviceId === vecino && x.tipo === "cuenta") || (!!v && v.recordado && !!miCuenta && v.cuenta === miCuenta);
-        return { mismaCuenta, tipoEnlace: e?.tipo ?? "local", etiqueta: e?.etiqueta ?? "enlace" };
+        return { mismaCuenta: vecinaMia(vecino, cacheEnlaces, v, miCuenta), tipoEnlace: e?.tipo ?? "local", etiqueta: e?.etiqueta ?? "enlace" };
       };
 
       const privado: TransportePuerta =
@@ -636,6 +637,19 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
       // Salida propia, estado físico y modo «salir por la malla» (solo con lado de Node).
       const ciclo = async (): Promise<void> => {
         if (!vivo) return;
+        // INT1222-AE · Primero, si son datos móviles: la sonda puede tardar segundos justo al cambiar de red, y mientras
+        // tanto esta neurona seguiría prestando el saldo de la persona.
+        const { medida: sistema, moviles } = nativo ? await leerConexionSistema(post) : { medida: null, moviles: null };
+        const cambia = sistema !== estado.conexionMedida || moviles?.movil !== estado.moviles?.movil;
+        if (sistema !== estado.conexionMedida) publicar({ conexionMedida: sistema });
+        if (moviles || estado.moviles) publicar({ moviles });
+        if (sistema === true || moviles?.movil === true) fisico = { ...fisico, medida: true };
+        datos.anotar(moviles);
+        if (cambia && estado.gratuitoVivo) {
+          refrescarVista();
+          gestor.anunciar(); // las vecinas dejan de contar con esta puerta (o vuelven a contar) sin esperar a la sonda
+        }
+        void mirarCuenta();
         // PTA1110A · La salida PROPIA se mide desde Node (un TCP directo): una sonda del webview saldría por el proxy de la malla
         // en cuanto este estuviera encendido, «vería internet» y apagaría el modo (parpadeo). Con histéresis: hacen falta
         // 2 fallos seguidos para dar la salida por perdida (3 si es duda, INT1222-AC); un acierto basta para darla por vuelta.
@@ -662,18 +676,8 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
           }
           sonda = medida;
         }
-        const { medida: sistema, moviles } = nativo ? await leerConexionSistema(post) : { medida: null, moviles: null };
-        if (sistema !== estado.conexionMedida) publicar({ conexionMedida: sistema });
-        if (moviles || estado.moviles) publicar({ moviles });
-        datos.anotar(moviles);
         const wifi = nativo ? await wifiGratuito(post, gratuitoActivo(estado.gratuito ?? leerGratuito())) : null;
         if (wifi !== estado.wifiGratuito) publicar({ wifiGratuito: wifi });
-        // Va por el registro de llamadas porque es el que se copia a la Mac. Solo cuando cambia algo que no sea la velocidad.
-        const linea = lineaInternetGratuito(estado);
-        if (nativo && estado.gratuitoVivo && linea.split(" kbps=")[0] !== ultimaLinea) {
-          ultimaLinea = linea.split(" kbps=")[0];
-          void import("@/lib/llamadas/voz-datos/diagnostico").then((m) => m.anotarLlamada("web-version", null, linea)).catch(() => undefined);
-        }
         fisico = await leerEstadoFisico(sistema === true || moviles?.movil === true);
         // PTA1108C: capas que esta neurona alcanza (servidores propios, LAN, routers).
         try {
@@ -716,6 +720,12 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
         }
         if (nativo) cuidarDatos();
         refrescarVista();
+        // Va por el registro de llamadas porque es el que se copia a la Mac. Solo cuando cambia algo que no sea la velocidad.
+        const linea = lineaInternetGratuito(estado);
+        if (nativo && estado.gratuitoVivo && linea.split(" kbps=")[0] !== ultimaLinea) {
+          ultimaLinea = linea.split(" kbps=")[0];
+          void import("@/lib/llamadas/voz-datos/diagnostico").then((m) => m.anotarLlamada("web-version", null, linea)).catch(() => undefined);
+        }
         if (nativo) {
           const pantallaApagada = await despierto(convieneVelar(gratuito.oferta().aporta, fisico), gestor.compartiendo().some((c) => c.grupo === "publica"));
           if (pantallaApagada !== estado.pantallaApagada) publicar({ pantallaApagada });

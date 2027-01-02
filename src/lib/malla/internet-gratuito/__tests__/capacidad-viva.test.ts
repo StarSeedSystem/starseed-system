@@ -10,7 +10,7 @@ const KB = 1000 / 8;
  * Una casa con una conexión de `casaKbps` y una sola cola, como la de un router: lo que no cabe espera y retrasa a todos.
  * La malla pide siempre todo lo que su límite le deja; la casa, lo que diga `casaPide`.
  */
-function casa(o: { casaKbps: number; manualKbps?: number; pideMalla?: () => number; retrasoBase?: number; conInternet?: boolean; tarde?: () => number; aLaVista?: () => boolean }) {
+function casa(o: { casaKbps: number; antena?: Antena; ruido?: () => number; manualKbps?: number; pideMalla?: () => number; retrasoBase?: number; conInternet?: boolean; tarde?: () => number; aLaVista?: () => boolean }) {
   let t = 0;
   let cola = 0;
   let casaPide = 0;
@@ -18,22 +18,23 @@ function casa(o: { casaKbps: number; manualKbps?: number; pideMalla?: () => numb
   let mallaKb = 0;
   let casaKb = 0;
   const limite = (antena: Antena) => limiteAntena({ antena, capacidadKbps: viva.kbps(antena), manualKbps: o.manualKbps, gama: "baja", bateria: null, cargando: true, bateriaMin: 0.3 });
+  const antena = o.antena ?? "wifi";
   const pasar = (ms: number): void => {
     for (let i = 0; i < ms; i += 50) {
-      const malla = Math.min(limite("wifi").mallaKbps, o.pideMalla?.() ?? Infinity) * 0.05;
+      const malla = Math.min(limite(antena).mallaKbps, o.pideMalla?.() ?? Infinity) * 0.05;
       const suma = malla + casaPide * 0.05;
       const cabe = o.casaKbps * 0.05;
       cola = Math.min(o.casaKbps * 0.3, Math.max(0, cola + suma - cabe)); // hasta 300 ms de cola, y lo demás se pierde
       const parte = Math.min(1, cabe / Math.max(suma, 1e-9));
       mallaKb += malla * parte;
       casaKb += casaPide * 0.05 * parte;
-      if (malla > 0) viva.contar("wifi", "ofrecido", malla * KB);
+      if (malla > 0) viva.contar(antena, "ofrecido", malla * KB);
       t += 50;
     }
   };
   const viva = crearCapacidadViva({
     limite,
-    retraso: async () => (o.conInternet === false ? null : base + (cola / o.casaKbps) * 1000),
+    retraso: async () => (o.conInternet === false ? null : (o.ruido?.() ?? base) + (cola / o.casaKbps) * 1000),
     aLaVista: o.aLaVista,
     ahora: () => t,
     esperar: async (ms) => {
@@ -46,7 +47,7 @@ function casa(o: { casaKbps: number; manualKbps?: number; pideMalla?: () => numb
   let seguir: (() => void) | null = null;
   return {
     viva,
-    limite: () => limite("wifi").mallaKbps,
+    limite: () => limite(antena).mallaKbps,
     casa: (kbps: number) => void (casaPide = kbps),
     otroRetraso: (ms: number) => void (base = ms),
     /** Deja pasar `s` segundos y dice qué se llevó cada una, en kb/s de media. */
@@ -58,7 +59,7 @@ function casa(o: { casaKbps: number; manualKbps?: number; pideMalla?: () => numb
         const x = seguir;
         seguir = null;
         x();
-      } else viva.contar("wifi", "ofrecido", 1);
+      } else viva.contar(antena, "ofrecido", 1);
       while (!seguir && t <= hasta) await new Promise((r) => setImmediate(r));
       return { malla: mallaKb / ((t - t0) / 1000), casa: casaKb / ((t - t0) / 1000) };
     },
@@ -130,6 +131,36 @@ describe("capacidad viva de cada antena (INT1222-X)", () => {
     escondido.viva.anotar(30);
     await escondido.pasan(40);
     expect(escondido.limite()).toBeGreaterThan(4_000);
+  });
+
+  // INT1222-AE · Medido el 2-1-2027: una casa que contesta a destiempo hundió el Bluetooth de 60 a 3 kb/s, y la descarga con él.
+  const CASA_REAL = [213, 790, 150, 1285, 320, 96, 640, 21, 410, 980, 180, 260];
+  const aDestiempo = () => {
+    let n = 0;
+    return () => CASA_REAL[n++ % CASA_REAL.length];
+  };
+  it("lo poco que cabe por Bluetooth no llena una casa: que internet conteste a destiempo no lo frena", async () => {
+    const c = casa({ casaKbps: 20_000, antena: "bluetooth", ruido: aDestiempo(), pideMalla: () => 180 });
+    c.viva.anotar(21);
+    expect(c.limite()).toBe(60);
+    await c.pasan(60);
+    expect(c.limite()).toBeGreaterThan(180);
+    const { malla } = await c.pasan(300);
+    expect(malla).toBeGreaterThan(170);
+  });
+
+  it("pero si el que va justo es el aparato, el Bluetooth también baja", async () => {
+    const c = casa({ casaKbps: 20_000, antena: "bluetooth", tarde: () => 900 });
+    c.viva.anotar(30);
+    await c.pasan(40);
+    expect(c.limite()).toBeLessThan(10);
+  });
+
+  it("y una antena que sí puede llenar la casa sigue cediendo igual con esa misma casa", async () => {
+    const c = casa({ casaKbps: 20_000, ruido: aDestiempo() });
+    c.viva.anotar(21);
+    await c.pasan(120);
+    expect(c.limite()).toBeLessThan(1_000);
   });
 
   it("una respuesta lenta suelta no baja nada", async () => {
