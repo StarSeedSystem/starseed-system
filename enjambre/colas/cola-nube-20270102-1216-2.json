@@ -1,0 +1,58 @@
+{
+ "ola": "nube-20270102",
+ "tareas": [
+  {
+   "id": "ANT0102-VINCULO",
+   "ola": "ANT0102",
+   "titulo": "Que un vínculo nuevo entre cerebros no comparta todo sin preguntar",
+   "area": "avatares",
+   "archivos": [
+    "src/lib/avatares/agente/config-agente.ts",
+    "src/lib/avatares/agente/__tests__/vinculo-alcance.test.ts"
+   ],
+   "depende": [],
+   "propuestas": [
+    "agentes:sintesis-produccion--agentes-sintesis-produccion-sintesis-2026-12-23-actividad-4"
+   ],
+   "prompt": "Maggasukha aprobó esta mejora en Imaginación y la volvió a confirmar el 2 de enero de 2027. En `config-agente.ts`, `nuevoVinculoAgente` crea el vínculo con `alcance.completo: true`, así que comparte todas las memorias del otro cerebro. Añade `alcance` opcional a `OpcionesVinculo` y haz que por defecto sea `completo: false` con listas vacías. Los vínculos ya guardados no cambian. Mira quién llama a `nuevoVinculoAgente` y `agregarVinculo` (búscalos con grep): si la pantalla que los crea no deja elegir el alcance, añade ahí, como tercer archivo, un control sencillo «Compartir todo» apagado, para que la persona pueda encenderlo y el vínculo no quede inútil sin explicación. Actualiza las pruebas existentes que esperaban `completo: true`.\n\nComprueba primero qué hay ya en el código: las líneas son orientativas y pueden haberse movido; si ya está resuelto, responde NO APLICA con la prueba. Cambia solo lo pedido, sin rediseñar lo demás. Textos en español sencillo. Sin dependencias nuevas, sin migraciones, sin claves y sin servicios de pago. Máximo 3 archivos y 120 líneas nuevas por archivo. Nunca reescribas un archivo entero. Añade o amplía una prueba que falle antes del cambio y pase después; tsc y pruebas en verde. REGLA DE MAGGASUKHA: nunca quites una función porque no funcione; arréglala y perfecciónala."
+  },
+  {
+   "id": "ANT0102-PERFIL",
+   "ola": "ANT0102",
+   "titulo": "Que el perfil se guarde de verdad al crear la cuenta",
+   "area": "cuentas",
+   "archivos": [
+    "src/lib/onboarding/onboarding.ts",
+    "src/lib/onboarding/__tests__/guardar-perfil-opcional.test.ts"
+   ],
+   "depende": [],
+   "propuestas": [
+    "agentes:sintesis-produccion--agentes-sintesis-produccion-sintesis-2026-12-16-refer-af4d43"
+   ],
+   "prompt": "Maggasukha aprobó esta mejora en Imaginación y la volvió a confirmar el 2 de enero de 2027. En `onboarding.ts`, `saveProfileOptional` hace un `update` de `profiles` sin comprobar que exista la fila: si no existe, Supabase responde bien y no se guarda nada. Pide las filas afectadas con `.select(\"id\")` y, si no hay ninguna, crea la fila con el mismo camino que ya usa el proyecto para crear perfiles (búscalo; respeta sus columnas obligatorias) o devuelve un error claro que la pantalla ya sepa mostrar. Nunca devuelvas ok si no se guardó. Prueba los tres casos con un cliente falso.\n\nComprueba primero qué hay ya en el código: las líneas son orientativas y pueden haberse movido; si ya está resuelto, responde NO APLICA con la prueba. Cambia solo lo pedido, sin rediseñar lo demás. Textos en español sencillo. Sin dependencias nuevas, sin migraciones, sin claves y sin servicios de pago. Máximo 3 archivos y 120 líneas nuevas por archivo. Nunca reescribas un archivo entero. Añade o amplía una prueba que falle antes del cambio y pase después; tsc y pruebas en verde. REGLA DE MAGGASUKHA: nunca quites una función porque no funcione; arréglala y perfecciónala."
+  },
+  {
+   "id": "ANT0102-MAPA3D",
+   "ola": "ANT0102",
+   "titulo": "Que un clic en vacío del mapa 3D no elija un nodo cualquiera",
+   "area": "laboratorio",
+   "archivos": [
+    "src/components/laboratorio/mapa-genoma-3d.tsx",
+    "src/lib/laboratorio/nodo-de-instancia.ts",
+    "src/lib/laboratorio/__tests__/nodo-de-instancia.test.ts"
+   ],
+   "depende": [],
+   "propuestas": [
+    "agentes:sintesis-produccion--agentes-sintesis-produccion-sintesis-2026-12-17-noticias-4"
+   ],
+   "prompt": "Maggasukha aprobó esta mejora en Imaginación y la volvió a confirmar el 2 de enero de 2027. En `mapa-genoma-3d.tsx` (hacia 295 y 300) se usa `instanceId ?? 0`: sin instancia válida se selecciona el primer nodo. Pasa la resolución a una función pura que devuelva el nodo o null (sin id, negativo, fuera de rango) y, si es null, no selecciones ni resaltes nada.\n\nComprueba primero qué hay ya en el código: las líneas son orientativas y pueden haberse movido; si ya está resuelto, responde NO APLICA con la prueba. Cambia solo lo pedido, sin rediseñar lo demás. Textos en español sencillo. Sin dependencias nuevas, sin migraciones, sin claves y sin servicios de pago. Máximo 3 archivos y 120 líneas nuevas por archivo. Nunca reescribas un archivo entero. Añade o amplía una prueba que falle antes del cambio y pase después; tsc y pruebas en verde. REGLA DE MAGGASUKHA: nunca quites una función porque no funcione; arréglala y perfecciónala."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-0102-065817.json": [
+   "ANT0102-PERFIL",
+   "ANT0102-VINCULO",
+   "ANT0102-MAPA3D"
+  ]
+ }
+}
