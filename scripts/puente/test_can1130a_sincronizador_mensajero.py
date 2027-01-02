@@ -87,19 +87,19 @@ def _limpio(texto):
 # ─── §10.1 · límite, HTML y voz ───────────────────────────────────────────
 
 
-def test_texto_malo_sale_limpio_por_el_mensajero(tg):
+def test_texto_largo_llega_entero_y_con_formato(tg):
     assert _enviar(LARGO_MALO) == (True, "ok")
-    (metodo, datos, token), = tg.envios
-    assert (metodo, datos["chat_id"], datos["parse_mode"], token) == ("sendMessage", DISENO, "HTML", "tok-diseno")
-    _limpio(datos["text"])
-    assert datos["text"].startswith("💬 Audiovisual y diseño\nHola Maggasukha\n<b>Propuesta</b> con &lt;etiquetas&gt;")
-    assert "\n• punto uno" in datos["text"] and "Drive" not in datos["text"]
+    textos = [datos["text"] for _, datos, _ in tg.envios]
+    assert all(datos["chat_id"] == DISENO and datos["parse_mode"] == "HTML" and tok == "tok-diseno" for _, datos, tok in tg.envios)
+    assert textos[0].startswith("💬 Audiovisual y diseño\n<b>Hola Maggasukha</b>\n<b>Propuesta</b> con &lt;etiquetas&gt;")
+    assert "\n• punto uno" in textos[0]
+    assert sum(t.count("colaboración creativa") for t in textos) == 80  # nada se recorta ni se resume
 
 
 @pytest.mark.parametrize("largo", range(540, 640, 7))
 def test_el_corte_nunca_parte_etiquetas_ni_entidades(largo):
     for relleno in ("& ", "**negrita** ", "<x> ", "colaboración ", "&"):
-        _limpio(SD.tarjeta_diseno((relleno * largo)[:largo], "Audiovisual y diseño").texto)
+        _limpio(CM._cortar(CM._para_html(relleno * largo), CM.LIMITE_TEXTO))
 
 
 def test_plantilla_con_icono_no_lleva_otro_y_responde_en_el_hilo_del_caso(tg):

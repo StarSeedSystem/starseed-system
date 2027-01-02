@@ -533,7 +533,12 @@ def atender_o_pasar(canal, u, api, chat, base=None, ahora=None):
         return "ajeno"
     if SC.atender(canal, u, api, ahora or ahora_utc(), base):
         return "sintesis"
+    import canal_estilo
     import contactos_canal
+    if canal_estilo.es_opcion(u):  # CAN0102A: elegir una opción equivale a escribirla
+        u = canal_estilo.opcion_como_mensaje(u, api)
+        if not u:
+            return "vacio"
     reg = contactos_canal.registro_de(u, chat)
     if not reg:
         return "vacio"

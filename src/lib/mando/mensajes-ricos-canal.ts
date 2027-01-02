@@ -54,7 +54,7 @@ export type EnlaceDetectadoCanal = {
 
 export function extraerEnlacesMensaje(texto: string): EnlaceDetectadoCanal[] {
     const enlaces: EnlaceDetectadoCanal[] = []
-    const urlExternaRegex = /https?:\/\/[^\s]+/g
+    const urlExternaRegex = /https?:\/\/[^\s<>"»)\]]+/g
 
     const matchesExternos = texto.match(urlExternaRegex) || []
     for (const match of matchesExternos) {

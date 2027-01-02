@@ -16,6 +16,8 @@ import { AdjuntosCanalDiseno } from "@/components/mando/adjuntos-canal-diseno";
 import { ArchivosCanal } from "@/components/mando/archivos-canal";
 import { BarraHerramientasDisenoAbierto } from "@/components/metagenesis/barra-herramientas-diseno-abierto";
 import { TarjetaEnlaceExterno } from "@/components/mando/tarjeta-enlace-externo";
+import { OpcionesCanal, TextoCanal } from "@/components/mando/texto-canal";
+import { idConOpcionesAbiertas } from "@/lib/mando/texto-canal";
 import { VisorArchivoMensaje } from "@/components/mando/visor-archivo-mensaje";
 
 interface MensajeHilo {
@@ -212,9 +214,9 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
         return () => window.clearInterval(id);
     }, [cargar]);
 
-    const enviar = async (e?: React.FormEvent) => {
+    const enviar = async (e?: React.FormEvent, elegida?: string) => {
         if (e) e.preventDefault();
-        const limpio = texto.trim();
+        const limpio = (elegida ?? texto).trim();
         if (!limpio || enviando) return;
         setEnviando(true);
         setAviso(null);
@@ -238,7 +240,7 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
             if (!resp.ok || !json.ok) {
                 throw new Error(json.error || json.detalle || `HTTP ${resp.status}`);
             }
-            setTexto("");
+            if (!elegida) setTexto("");
             setRespuestaA(null);
             setAviso(
                 json.telegram_ok
@@ -252,6 +254,8 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
             setEnviando(false);
         }
     };
+
+    const conOpciones = idConOpcionesAbiertas(datos?.mensajes ?? []);
 
     const pedirCambio = (plantilla: string) => {
         setTexto(plantilla);
@@ -390,7 +394,7 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
                         >
                             <div className="mb-1 flex flex-wrap items-center justify-between gap-2 text-[10px] text-white/55">
                                 <span className="font-medium text-white/75">
-                                    {m.de} {m.canal ? `· ${m.canal}` : ""}
+                                    {m.rol === "alex" ? "Tú" : m.de} {m.canal ? `· ${m.canal}` : ""}
                                 </span>
                                 {m.t ? (
                                     <span>
@@ -401,7 +405,10 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
                                     </span>
                                 ) : null}
                             </div>
-                            <p className="whitespace-pre-wrap leading-relaxed">{m.texto}</p>
+                            <TextoCanal texto={m.texto} />
+                            {m.id === conOpciones && (
+                                <OpcionesCanal texto={m.texto} ocupado={enviando} onElegir={(t) => void enviar(undefined, t)} />
+                            )}
 
                             {m.contexto && (
                                 <div className="mt-2 space-y-1 text-[10px] text-white/60 border-t border-white/10 pt-2">

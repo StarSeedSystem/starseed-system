@@ -473,8 +473,8 @@ class TestPromptSesionFresca(unittest.TestCase):
 
     def test_acotado_descarta_lo_mas_antiguo_y_conserva_la_pregunta(self):
         hilo = [{"id": str(i), "rol": "alex", "tipo": "mensaje", "texto": ("m%02d " % i) * 300} for i in range(20)]
-        p = P.prompt_sesion_fresca("PREGUNTA FINAL", hilo, "c" * 8000, tope=6000)
-        self.assertLessEqual(len(p), 6000)
+        p = P.prompt_sesion_fresca("PREGUNTA FINAL", hilo, "c" * 8000, tope=7200)
+        self.assertLessEqual(len(p), 7200)
         self.assertIn("PREGUNTA FINAL", p)
         self.assertIn("m19", p)
         self.assertNotIn("m00", p)

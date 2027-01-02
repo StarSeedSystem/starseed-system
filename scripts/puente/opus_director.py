@@ -154,7 +154,9 @@ def _orden(via, prompt):
     """La orden del director según por dónde vaya la dirección (2026-10-29, DIR1029A)."""
     if (via or {}).get("motor") == "hermes":
         import motores_director
-        return motores_director.orden_hermes(prompt, None, None, (via or {}).get("sesion"))
+        # CAN0102A: sesión nueva, nunca la del canal Principal. Con ella, el encargo interno y su respuesta («- lanzar
+        # ola… · `orden`») salían en el chat de Maggasukha y Hermes contestaba después con ese mismo formato.
+        return motores_director.orden_hermes(prompt, None, None, None)
     return [ejecutable(), "-p", prompt, "--model", nivelador_claude.id_modelo(MODELO), "--output-format", "json",
             *nivelador_claude.banderas_ligeras(),
             "--max-turns", "1", "--disallowedTools", SIN_HERRAMIENTAS]
