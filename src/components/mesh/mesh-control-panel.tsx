@@ -52,6 +52,8 @@ import {
   type RouteDecision,
 } from "@/ai/astraura/mesh";
 import { MESH_DAEMON_DEFAULT_URL } from "@/ai/astraura/mesh/constants";
+import { detectPlatform } from "@/ai/astraura/mesh/native-access";
+import { elegirViaRadio, MESHTASTICD_GUIA, type ViaRadioMalla } from "@/lib/network/capacidades-nodo";
 
 /* ── Utilidades de presentación ────────────────────────────────────────────── */
 
@@ -166,6 +168,12 @@ export function MeshControlPanel() {
   const [busy, setBusy] = useState<MeshTransportKind | "off" | null>(null);
   const [daemonUrl, setDaemonUrl] = useState(MESH_DAEMON_DEFAULT_URL);
 
+  // Se mide en el navegador (no en el servidor) cómo llega este aparato a una radio.
+  const [viaRadio, setViaRadio] = useState<ViaRadioMalla | null>(null);
+  useEffect(() => {
+    setViaRadio(elegirViaRadio(detectPlatform()));
+  }, []);
+
   // Arranca los monitores pasivos (salud Wi-Fi + presencia) al abrir el panel.
   useEffect(() => {
     startMeshSubsystem();
@@ -247,6 +255,25 @@ export function MeshControlPanel() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
+          {viaRadio && !connected && (
+            <div className="flex flex-wrap items-center gap-2 text-xs text-white/60">
+              <Button
+                size="sm"
+                onClick={() => void connect(viaRadio.via)}
+                // Por red hace falta una dirección escrita: la de fábrica apunta a este mismo aparato.
+                disabled={busy !== null || (viaRadio.via === "daemon" && daemonUrl === MESH_DAEMON_DEFAULT_URL)}
+                className="cursor-pointer gap-1.5 bg-emerald-600 transition-colors duration-200 hover:bg-emerald-500"
+              >
+                <CircuitBoard className="h-3.5 w-3.5" /> Conectar mi radio
+              </Button>
+              <span className="min-w-0 flex-1">{viaRadio.texto}</span>
+              {viaRadio.via !== "ble" && (
+                <a href={MESHTASTICD_GUIA} target="_blank" rel="noreferrer" className="cursor-pointer underline">
+                  Guía de meshtasticd
+                </a>
+              )}
+            </div>
+          )}
           <div className="flex flex-wrap items-center gap-2">
             <Button
               size="sm"
