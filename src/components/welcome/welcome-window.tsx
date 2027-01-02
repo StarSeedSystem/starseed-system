@@ -44,6 +44,12 @@ import { InstallButton } from "@/components/welcome/install-button";
 import { abrirGuia } from "@/lib/onboarding/guia-acceso";
 import { nombrarBotonPermiso } from "@/lib/onboarding/nombre-permiso";
 import {
+  estadoEnVivo,
+  reflejoMicrofono,
+  type ReflejoMicrofono,
+} from "@/lib/onboarding/reflejo-microfono";
+import { suscribirPermiso } from "@/lib/aurora/senses/request-permission";
+import {
   Sparkles,
   ShieldCheck,
   ArrowRight,
@@ -63,6 +69,14 @@ const STATE_LABEL: Record<PermState, { text: string; color: string }> = {
   prompt: { text: "Pendiente", color: "#fcd34d" },
   unsupported: { text: "No disponible", color: "rgba(255,255,255,.5)" },
   error: { text: "Error", color: "#fca5a5" },
+};
+
+// Color del aviso del micrófono (contraste AA sobre la tarjeta oscura).
+const TONO_COLOR: Record<ReflejoMicrofono["tono"], string> = {
+  ok: "#6ee7b7",
+  aviso: "#fcd34d",
+  error: "#fca5a5",
+  neutro: "rgba(255,255,255,.65)",
 };
 
 // Especificaciones / propuesta de valor (misma esencia que la nota del login).
@@ -88,6 +102,7 @@ export function WelcomeWindow({ onContinue, className }: WelcomeWindowProps) {
   const [testing, setTesting] = useState<Record<string, boolean>>({});
   const [auroraBusy, setAuroraBusy] = useState(false);
   const [auroraDone, setAuroraDone] = useState(false);
+  const [auroraTried, setAuroraTried] = useState(false);
   // (Adenda 181) Resumen honesto de la carpeta conectada por el permiso de archivos
   // (qué configs de cerebros/cuentas StarSeed se detectaron dentro).
   const [carpetaInfo, setCarpetaInfo] = useState("");
@@ -124,12 +139,23 @@ export function WelcomeWindow({ onContinue, className }: WelcomeWindowProps) {
     };
   }, []);
 
+  // El micrófono puede concederse o revocarse fuera de esta ventana: se refleja.
+  useEffect(
+    () =>
+      suscribirPermiso("microfono", (s) =>
+        setPerms((p) => ({ ...p, microfono: estadoEnVivo(p.microfono, s) })),
+      ),
+    [],
+  );
+
   // (a) "Empezar con los sentidos de Aurora": concede el micrófono (sentido por
   //     defecto de Aurora) de verdad y lo persiste como sentido activo de Aurora.
   const startAuroraSenses = useCallback(async () => {
     setAuroraBusy(true);
+    let respondio = false;
     try {
       const res = await requestSense("microfono");
+      respondio = true;
       setPerms((p) => ({ ...p, microfono: res.state }));
       // Persiste micrófono como sentido de Aurora (upsert tolerante; si no hay
       // sesión aún, saveSenses igualmente espeja en window para Aurora).
@@ -142,10 +168,12 @@ export function WelcomeWindow({ onContinue, className }: WelcomeWindowProps) {
       cfg.enabled.microfono = res.ok || cfg.enabled.microfono;
       cfg.aurora.microfono = res.ok || cfg.aurora.microfono;
       await saveSenses(cfg);
-      setAuroraDone(true);
+      setAuroraDone(res.ok);
     } catch {
-      /* nunca bloquea la bienvenida */
+      // Nunca bloquea la bienvenida; si no hubo respuesta del permiso, se dice.
+      if (!respondio) setPerms((p) => ({ ...p, microfono: "error" }));
     } finally {
+      setAuroraTried(true);
       setAuroraBusy(false);
     }
   }, []);
@@ -184,6 +212,13 @@ export function WelcomeWindow({ onContinue, className }: WelcomeWindowProps) {
     () => SENSES.filter((s) => perms[s.id] === "granted").length,
     [perms],
   );
+
+  const micro = reflejoMicrofono({
+    estado: perms.microfono,
+    activado: auroraDone,
+    intentado: auroraTried,
+    visor: visor.bloqueado ? visor.visor : "",
+  });
 
   const inputCard: React.CSSProperties = {
     position: "relative",
@@ -284,11 +319,11 @@ export function WelcomeWindow({ onContinue, className }: WelcomeWindowProps) {
                 disabled={auroraBusy}
                 style={{ width: "100%", border: "none", borderRadius: 13, padding: "12px 0", color: "#fff", fontWeight: 700, fontSize: 14, cursor: auroraBusy ? "default" : "pointer", background: "linear-gradient(135deg,#7c5cff,#23d5ab)", boxShadow: "0 10px 28px rgba(124,92,255,.35)", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, marginBottom: 10 }}
               >
-                {auroraBusy ? <Loader2 size={16} className="animate-spin" aria-hidden /> : auroraDone ? <CheckCircle2 size={16} aria-hidden /> : <Sparkles size={16} aria-hidden />}
-                {auroraBusy ? "Activando…" : auroraDone ? "Sentidos de Aurora activos" : "Empezar con los sentidos de Aurora"}
+                {auroraBusy ? <Loader2 size={16} className="animate-spin motion-reduce:animate-none" aria-hidden /> : micro.activo ? <CheckCircle2 size={16} aria-hidden /> : <Sparkles size={16} aria-hidden />}
+                {auroraBusy ? "Activando…" : micro.boton}
               </button>
-              <p style={{ textAlign: "center", fontSize: 10.5, opacity: 0.5, margin: "0 0 14px", lineHeight: 1.45 }}>
-                <Waves size={11} style={{ verticalAlign: "-1px" }} aria-hidden /> Activa el micrófono para que Aurora escuche tus comandos de voz. Podrás ajustar cada sentido cuando quieras.
+              <p role="status" style={{ textAlign: "center", fontSize: 10.5, color: TONO_COLOR[micro.tono], margin: "0 0 14px", lineHeight: 1.45 }}>
+                <Waves size={11} style={{ verticalAlign: "-1px" }} aria-hidden /> {micro.aviso}
               </p>
 
               {/* (b) Permisos del sistema */}
