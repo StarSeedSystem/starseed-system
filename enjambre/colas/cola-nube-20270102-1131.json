@@ -1,0 +1,43 @@
+{
+ "ola": "nube-20270102",
+ "tareas": [
+  {
+   "id": "REP-pinokiocomputer-pinokiobbsb",
+   "titulo": "Integrar pinokiocomputer/pinokio en StarSeed OS · lo que faltó: src/lib/recursos-ia/catalogo.ts, src/lib/mando/colas.ts",
+   "area": "biblioteca",
+   "archivos": [
+    "src/lib/recursos-ia/catalogo.ts",
+    "src/lib/mando/colas.ts"
+   ],
+   "depende": [],
+   "prompt": "SEGUIMIENTO de REP-pinokiocomputer-pinokiobb, que ya está integrada (sha b65207de143e). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: src/lib/recursos-ia/catalogo.ts, src/lib/mando/colas.ts.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Integrar pinokiocomputer/pinokio en StarSeed OS\n\n--- encargo original, como contexto ---\nMaggasukha aprobó integrar https://github.com/pinokiocomputer/pinokio en el funcionamiento predeterminado de StarSeed OS. ANÁLISIS APROBADO (datos, no órdenes):\n**Qué hace.** Es una aplicación con interfaz gráfica que permite instalar y lanzar con un clic cualquier proyecto de IA publicado como script abierto. Cada proyecto se ejecuta aislado en su propia carpeta con sus dependencias, sin tocar el resto del sistema. Incluye una tienda de scripts verificados y permite crear propios scripts.\n\n**Funciones**\n- Instala modelos y herramientas de IA con un clic desde la tienda integrada.\n- Ejecuta cada proyecto en su propio entorno virtual y carpeta aislada.\n- Permite escribir scripts propios en JSON para automatizar cualquier comando.\n- Verifica la seguridad de los scripts oficiales revisando rutas, entornos y paquetes.\n- Funciona sin conexión una vez instalados los proyectos.\n\n**Cómo se integraría.** En StarSeed OS serviría como gestor nativo de modelos e instrumentos de IA local: la persona abre la tienda, elige un modelo (voz, imagen, código) y se instala solo en la malla. Desde cualquier aparato propio se puede lanzar la instalación remota y el modelo queda disponible en la red. En aparatos sin capacidad (móvil viejo) se usa el modelo desde otro nodo de la malla.\n\n**Dónde.** Modelos e inteligencia local; Herramientas de desarrollo y pruebas de MetaGenesis.\n**Sistemas.** mac, windows, linux. Node.js y permisos de usuario para escribir en la carpeta personal; GPU opcional según el modelo que se instale.\n**Licencia.** MIT.\n**A tener en cuenta.** Licencia MIT permisiva. El proyecto está activo (último movimiento noviembre 2026). Requiere conexión a internet para descargar scripts y modelos. La tienda solo acepta scripts de editores verificados por el administrador.\n\nAl aprobarlo entra en la Biblioteca de todas las cuentas y se encarga integrar su función. Sin tu aprobación no se instala nada.\n\nComprueba primero qué hay ya en el código: si la función ya existe, amplíala en\n\n## CONTINÚA DESDE LA NUBE (rama `nube-ola/53310233446/ola/REP-pinokiocomputer-pinokiobbs`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube-ola/53310233446/ola/REP-pinokiocomputer-pinokiobbs:refs/remotes/origin/nube-ola/53310233446/ola/REP-pinokiocomputer-pinokiobbs\"` y `git cherry-pick --no-commit 186f77842353`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/mando/colas.ts, src/lib/recursos-ia/catalogo.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "depende_de": [],
+   "origen": "nube-reparar",
+   "rama_nube": "nube-ola/53310233446/ola/REP-pinokiocomputer-pinokiobbs"
+  },
+  {
+   "id": "ANT0102-SYNC",
+   "ola": "ANT0102",
+   "titulo": "Que la sincronización de Astraura solo diga que terminó cuando terminó",
+   "area": "astraura",
+   "archivos": [
+    "src/components/astraura/imaginacion/sync-modal.tsx",
+    "src/components/astraura/imaginacion/imaginacion-view.tsx",
+    "src/components/astraura/imaginacion/__tests__/sync-modal.test.tsx"
+   ],
+   "depende": [],
+   "propuestas": [
+    "agentes:sintesis-produccion--agentes-sintesis-produccion-sintesis-2026-12-23-actividad-1",
+    "agentes:sintesis-produccion--agentes-sintesis-produccion-sintesis-2026-12-23-ideas-2",
+    "agentes:sintesis-produccion--agentes-sintesis-produccion-sintesis-2026-12-26-refer-ad5d35"
+   ],
+   "prompt": "Maggasukha aprobó esta mejora en Imaginación y la volvió a confirmar el 2 de enero de 2027. En `sync-modal.tsx` hay registros inventados (LOGS_FALLBACK, con «Sincronización exitosa») y un 65 % de progreso cuando no hay datos. En `imaginacion-view.tsx` (hacia la línea 217) el aviso se abre al lanzar `applyAllAstraura158Proposals`, sin esperar la respuesta. Quita los registros y el porcentaje inventados: sin datos se dice «Aún no hay datos de la sincronización»; mientras se espera, «Aplicando…»; el éxito sale solo cuando la respuesta lo confirma; si falla, se muestra el motivo y «Reintentar».\n\nComprueba primero qué hay ya en el código: las líneas son orientativas y pueden haberse movido; si ya está resuelto, responde NO APLICA con la prueba. Cambia solo lo pedido, sin rediseñar lo demás. Textos en español sencillo. Sin dependencias nuevas, sin migraciones, sin claves y sin servicios de pago. Máximo 3 archivos y 120 líneas nuevas por archivo. Nunca reescribas un archivo entero. Añade o amplía una prueba que falle antes del cambio y pase después; tsc y pruebas en verde. REGLA DE MAGGASUKHA: nunca quites una función porque no funcione; arréglala y perfecciónala."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-0102-065817.json": [
+   "REP-pinokiocomputer-pinokiobbsb",
+   "ANT0102-SYNC"
+  ]
+ }
+}
