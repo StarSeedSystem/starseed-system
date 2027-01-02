@@ -379,7 +379,8 @@ function AvatarVivoAdn({ adn, calidad = "vrm", tamano = 160, className }: Avatar
     useEffect(() => { // cada referencia se resuelve una vez por sesión (caché del resolutor)
         let vivo = true;
         setUrl(null); setAviso(null);
-        if (ref) void resolverRefBiblioteca(ref).then((r) => { if (vivo) { if (r.ok) setUrl(r.url); else setAviso({ texto: r.motivo, fatal: true }); } });
+        if (ref) void resolverRefBiblioteca(ref).then((r) => { if (vivo) { if (r.ok) setUrl(r.url); else setAviso({ texto: r.motivo, fatal: true }); } })
+            .catch((e: unknown) => { if (vivo) setAviso({ texto: `No se pudo leer el avatar de la Biblioteca: ${e instanceof Error ? e.message : String(e)}`, fatal: true }); });
         return () => { vivo = false; };
     }, [ref]);
     const dim = typeof tamano === "number" ? `${tamano}px` : tamano;
