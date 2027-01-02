@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { MODELOS_IMAGEN, memoriaNecesaria, modeloPorId } from "../modelos";
-import { cabe, planImagen, type NeuronaImg, type PeticionImagen } from "../plan";
+import { cabe, planImagen, preferenciasDelPrompt, promptParaModelo, type NeuronaImg, type PeticionImagen } from "../plan";
 import { motoresPosibles, paqueteBase, type HierroImg } from "../sugerencias";
 
 const n = (o: Partial<NeuronaImg>): NeuronaImg => ({
@@ -98,6 +98,48 @@ describe("planImagen", () => {
   it("una neurona ocupada no recibe trabajo", () => {
     const p = planImagen(pet({ opciones: 1 }), [{ ...pc, ocupada: true }], 1);
     expect(p.opciones[0].capa).toBe("web-gratis");
+  });
+});
+
+describe("Ming-Image: diseño con texto legible", () => {
+  const pc = n({ id: "pc", capa: "neurona", gpu: "nvidia", vramGB: 24, ramLibreGB: 32, motores: ["comfyui"], instalados: ["qwen-image", "ming-image-design"] });
+  const CARTEL = "Diseña un cartel para la fiesta del barrio";
+  it("entiende lo que pide el texto, con o sin tildes, y no ve diseño donde no lo hay", () => {
+    expect(preferenciasDelPrompt("Una INFOGRAFÍA del agua")).toEqual(["diseno", "texto-legible"]);
+    expect(preferenciasDelPrompt("un gato sin fondo")).toEqual(["transparencia"]);
+    expect(preferenciasDelPrompt("un bosque al amanecer")).toEqual([]);
+    expect(preferenciasDelPrompt()).toEqual([]);
+    expect(preferenciasDelPrompt("dos pósteres y unas portadas")).toContain("diseno");
+    for (const t of ["el jardín en la parte posterior", "una pared con textura de piedra"]) expect(preferenciasDelPrompt(t)).toEqual([]);
+  });
+  it("un cartel va primero a Ming-Image; un paisaje sigue en Qwen-Image", () => {
+    expect(planImagen(pet({ prompt: CARTEL }), [pc], 1).opciones[0].modelo?.id).toBe("ming-image-design");
+    expect(planImagen(pet({ prompt: "un bosque" }), [pc], 1).opciones[0].modelo?.id).toBe("qwen-image");
+  });
+  it("vale para uso comercial y cubre la transparencia obligatoria", () => {
+    const p = planImagen(pet({ comercial: true, necesita: ["texto-a-imagen", "transparencia"], opciones: 1 }), [pc], 1);
+    expect(p.opciones[0].modelo?.id).toBe("ming-image-design");
+  });
+  it("no cabe en una Mac de 8 GB ni en una GPU de 12 GB", () => {
+    expect(cabe(M("ming-image-design"), n({ motores: ["sdcpp", "comfyui"] })).ok).toBe(false);
+    expect(cabe(M("ming-image-design"), { ...pc, vramGB: 12 }).ok).toBe(false);
+  });
+  it("sin aparato que lo tenga, sigue habiendo imagen y se explica qué hace falta", () => {
+    const p = planImagen(pet({ prompt: CARTEL }), [n({})], 1);
+    expect(p.opciones[0].capa).toBe("web-gratis");
+    expect(p.descartes.join(" ")).toMatch(/Ming-Image.*24 GB con ComfyUI y una descarga de unos 24 GB/);
+    expect(planImagen(pet({ prompt: CARTEL }), [pc], 1).descartes.join(" ")).not.toMatch(/más indicado/);
+  });
+  it("pone la frase de transparencia solo si se pide, una vez, y solo al modelo que la necesita", () => {
+    const ming = M("ming-image-design"), frase = ming.fraseTransparencia!;
+    const con = promptParaModelo(ming, "un logo sin fondo");
+    expect(con).toBe(`${frase}. un logo sin fondo`);
+    expect(promptParaModelo(ming, con)).toBe(con);
+    expect(promptParaModelo(ming, CARTEL)).toBe(CARTEL);
+    expect(promptParaModelo(M("qwen-image"), "un logo sin fondo")).toBe("un logo sin fondo");
+  });
+  it("si se piden capas, dice que aún salen en una pieza", () => {
+    expect(planImagen(pet({ prompt: "una portada en capas editables" }), [pc], 1).descartes.join(" ")).toMatch(/una sola pieza/);
   });
 });
 

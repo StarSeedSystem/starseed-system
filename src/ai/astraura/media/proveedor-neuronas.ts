@@ -14,7 +14,7 @@
  * los Spaces de Hugging Face aún no se llaman desde aquí). Nunca se instala ni se descarga nada, nunca
  * se sondea Supabase (las capacidades llegan con el latido de `listNeurons`, con su caché de 5 min).
  */
-import { planImagen, type CapaImg, type NeuronaImg, type OpcionImagen, type PeticionImagen } from "@/lib/imagenes/plan";
+import { planImagen, promptParaModelo, type CapaImg, type NeuronaImg, type OpcionImagen, type PeticionImagen } from "@/lib/imagenes/plan";
 import { modeloPorId, MOTORES_IMG, type CapacidadImg, type MotorImg } from "@/lib/imagenes/modelos";
 import { ejecutarEspacio, infoEspacio } from "@/lib/imagenes/adaptadores/espacios-imagen";
 import type { UsoLicencia } from "@/lib/avatares/adn/adn";
@@ -265,7 +265,7 @@ export async function ejecutarOpcionReal(
   const endpoint = endpointsPorNeurona[op.neuronaId ?? ""];
   if (!endpoint || !op.modelo) return null;
   const data = await fetchJsonLocal(`${endpoint.replace(/\/+$/, "")}/imagen`, {
-    prompt,
+    prompt: promptParaModelo(op.modelo, prompt),
     modelo: op.modelo.id,
     semilla: op.semilla,
     cuantizacion: op.cuantizacion,
@@ -335,6 +335,7 @@ export async function generarGaleriaImagenes(
     if (entrada.neuronasExtra) neuronas.push(...entrada.neuronasExtra);
 
     const peticion: PeticionImagen = {
+      prompt,
       opciones: Math.min(8, pedidas * 2), // pide de más para tener sustitutas si alguna falla
       prioridad: entrada.prioridad ?? "calidad",
       comercial: entrada.comercial === true,
