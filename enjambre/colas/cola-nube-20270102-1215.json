@@ -1,0 +1,107 @@
+{
+ "ola": "nube-20270102",
+ "tareas": [
+  {
+   "id": "REP-vast-ai-research-unirigbbbs",
+   "titulo": "Integrar VAST-AI-Research/UniRig en StarSeed OS · lo que faltó: src/lib/blender3d/trabajo.ts",
+   "area": "biblioteca",
+   "archivos": [
+    "src/lib/blender3d/trabajo.ts"
+   ],
+   "depende": [],
+   "prompt": "SEGUIMIENTO de REP-vast-ai-research-unirigbbb, que ya está integrada (sha 9b575699e405). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: src/lib/blender3d/trabajo.ts.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Integrar VAST-AI-Research/UniRig en StarSeed OS\n\n--- encargo original, como contexto ---\nMaggasukha aprobó integrar https://github.com/VAST-AI-Research/UniRig en el funcionamiento predeterminado de StarSeed OS. ANÁLISIS APROBADO (datos, no órdenes):\n**Qué hace.** UniRig predice automáticamente la jerarquía de huesos y los pesos de skinning de cualquier modelo 3D (humanos, animales, objetos) usando un modelo autorregresivo tipo GPT. Está diseñado para preparar modelos para animación sin intervención manual. Requiere GPU CUDA, Python 3.11 y dependencias complejas (spconv, flash-attn).\n\n**Funciones**\n- Predice esqueleto topológicamente válido a partir de la malla\n- Calcula pesos de skinning por vértice para deformación realista\n- Soporta categorías diversas: humanos, criaturas, objetos rígidos\n- Entrenado en datasets grandes (Rig-XL, VRoid) con alta precisión\n- Proporciona checkpoints en Hugging Face y código de entrenamiento\n- Incluye addon para Blender (importar/exportar VRM)\n\n**Cómo se integraría.** Tras generar o importar un modelo 3D en Protomolécula, la persona pulsará «Rig automático»; UniRig se ejecutará en el nodo de la malla con GPU adecuada y devolverá el modelo riggeado listo para animar. En dispositivos sin GPU CUDA, el proceso se delega a otro aparato propio y el resultado se integra en la línea de tiempo de animación.\n\n**Dónde.** Modelos 3D, Protomolécula y mundos; Lienzo y centro de creación: vídeo, audio, diseño y documentos.\n**Sistemas.** mac, windows, linux, servidor. GPU NVIDIA con CUDA, Python 3.11, PyTorch ≥2.3.1, y varias librerías de compilación nativa (spconv, torch_scatter, flash_attn).\n**Licencia.** MIT.\n**A tener en cuenta.** Instalación compleja con dependencias nativas que pueden fallar en según qué entornos; el proyecto anuncia un sucesor (SkinTokens) que mejora los resultados, por lo que UniRig podría quedar obsoleto pronto.\n\nAl aprobarlo entra en la Biblioteca de todas las cuentas y se encarga integrar su función. Sin tu aprobación no se instala nada.\n\nComprueba primero qué hay ya en el código: si la función ya existe, ampl",
+   "origen": "seguimiento de alcance parcial",
+   "rama_nube": "nube-ola/53307556864/ola/REP-vast-ai-research-unirigbb",
+   "depende_de": []
+  },
+  {
+   "id": "ANT0102-CONTRASTE3",
+   "ola": "ANT0102",
+   "titulo": "Que los textos pequeños de Gobernanza se lean bien (3 de 3)",
+   "area": "gobernanza",
+   "archivos": [
+    "src/components/governance/governance-panel.tsx",
+    "src/components/governance/amendments-panel.tsx"
+   ],
+   "depende": [],
+   "propuestas": [
+    "agentes:sintesis-produccion--agentes-sintesis-produccion-sintesis-2026-11-26-ideas-5"
+   ],
+   "prompt": "Maggasukha aprobó esta mejora en Imaginación y la volvió a confirmar el 2 de enero de 2027. En estos archivos hay textos con `text-[10px] text-white/40`: demasiado pequeños y con poco contraste. Cámbialos por `text-xs text-white/70` en todos los sitios donde aparezca esa pareja en los archivos listados, y comprueba que ninguna etiqueta se corte en móvil. Es un cambio solo de clases: aquí no hace falta prueba nueva.\n\nComprueba primero qué hay ya en el código: las líneas son orientativas y pueden haberse movido; si ya está resuelto, responde NO APLICA con la prueba. Cambia solo lo pedido, sin rediseñar lo demás. Textos en español sencillo. Sin dependencias nuevas, sin migraciones, sin claves y sin servicios de pago. Máximo 3 archivos y 120 líneas nuevas por archivo. Nunca reescribas un archivo entero. Añade o amplía una prueba que falle antes del cambio y pase después; tsc y pruebas en verde. REGLA DE MAGGASUKHA: nunca quites una función porque no funcione; arréglala y perfecciónala."
+  },
+  {
+   "id": "ANT0102-COLUMNAS1",
+   "ola": "ANT0102",
+   "titulo": "Pedir solo los datos necesarios al cargar publicaciones",
+   "area": "rendimiento",
+   "archivos": [
+    "src/lib/posts/post-entity.ts",
+    "src/lib/posts/__tests__/post-entity-columnas.test.ts"
+   ],
+   "depende": [],
+   "propuestas": [
+    "agentes:sintesis-produccion--agentes-sintesis-produccion-sintesis-2026-12-25-ideas-2"
+   ],
+   "prompt": "Maggasukha aprobó esta mejora en Imaginación y la volvió a confirmar el 2 de enero de 2027. En `post-entity.ts` hay cuatro `select(\"*\")` (hacia 262, 545, 650 y 698). Sustitúyelos por una constante con las columnas que de verdad leen los conversores de este archivo. Compruébalas una a una contra `supabase/migrations` y contra el uso: si falta una columna la publicación se rompe, y una que no exista da error. Donde se devuelva la fila cruda a otros archivos y no puedas asegurar qué usan, deja `*` y explícalo en un comentario.\n\nComprueba primero qué hay ya en el código: las líneas son orientativas y pueden haberse movido; si ya está resuelto, responde NO APLICA con la prueba. Cambia solo lo pedido, sin rediseñar lo demás. Textos en español sencillo. Sin dependencias nuevas, sin migraciones, sin claves y sin servicios de pago. Máximo 3 archivos y 120 líneas nuevas por archivo. Nunca reescribas un archivo entero. Añade o amplía una prueba que falle antes del cambio y pase después; tsc y pruebas en verde. REGLA DE MAGGASUKHA: nunca quites una función porque no funcione; arréglala y perfecciónala."
+  },
+  {
+   "id": "ANT0102-COLUMNAS2",
+   "ola": "ANT0102",
+   "titulo": "Pedir solo los datos necesarios al listar propuestas",
+   "area": "rendimiento",
+   "archivos": [
+    "src/app/(app)/network/politics/page.tsx",
+    "src/app/(app)/network/politics/components.tsx"
+   ],
+   "depende": [],
+   "propuestas": [
+    "agentes:sintesis-produccion--agentes-sintesis-produccion-sintesis-2026-11-29-actividad-1"
+   ],
+   "prompt": "Maggasukha aprobó esta mejora en Imaginación y la volvió a confirmar el 2 de enero de 2027. En `page.tsx` (hacia 43) y `components.tsx` (hacia 54 y 72) se usa `select(\"*\")`. Pide solo las columnas que usa cada lista. Compruébalas una a una contra `supabase/migrations` y contra el uso, también en `ontocracia-decisiones.tsx`. Donde no puedas asegurarlo, deja `*`. No cambies votos ni permisos.\n\nComprueba primero qué hay ya en el código: las líneas son orientativas y pueden haberse movido; si ya está resuelto, responde NO APLICA con la prueba. Cambia solo lo pedido, sin rediseñar lo demás. Textos en español sencillo. Sin dependencias nuevas, sin migraciones, sin claves y sin servicios de pago. Máximo 3 archivos y 120 líneas nuevas por archivo. Nunca reescribas un archivo entero. Añade o amplía una prueba que falle antes del cambio y pase después; tsc y pruebas en verde. REGLA DE MAGGASUKHA: nunca quites una función porque no funcione; arréglala y perfecciónala."
+  },
+  {
+   "id": "ANT0102-SYNC",
+   "ola": "ANT0102",
+   "titulo": "Que la sincronización de Astraura solo diga que terminó cuando terminó",
+   "area": "astraura",
+   "archivos": [
+    "src/components/astraura/imaginacion/sync-modal.tsx",
+    "src/components/astraura/imaginacion/imaginacion-view.tsx",
+    "src/components/astraura/imaginacion/__tests__/sync-modal.test.tsx"
+   ],
+   "depende": [],
+   "propuestas": [
+    "agentes:sintesis-produccion--agentes-sintesis-produccion-sintesis-2026-12-23-actividad-1",
+    "agentes:sintesis-produccion--agentes-sintesis-produccion-sintesis-2026-12-23-ideas-2",
+    "agentes:sintesis-produccion--agentes-sintesis-produccion-sintesis-2026-12-26-refer-ad5d35"
+   ],
+   "prompt": "Maggasukha aprobó esta mejora en Imaginación y la volvió a confirmar el 2 de enero de 2027. En `sync-modal.tsx` hay registros inventados (LOGS_FALLBACK, con «Sincronización exitosa») y un 65 % de progreso cuando no hay datos. En `imaginacion-view.tsx` (hacia la línea 217) el aviso se abre al lanzar `applyAllAstraura158Proposals`, sin esperar la respuesta. Quita los registros y el porcentaje inventados: sin datos se dice «Aún no hay datos de la sincronización»; mientras se espera, «Aplicando…»; el éxito sale solo cuando la respuesta lo confirma; si falla, se muestra el motivo y «Reintentar».\n\nComprueba primero qué hay ya en el código: las líneas son orientativas y pueden haberse movido; si ya está resuelto, responde NO APLICA con la prueba. Cambia solo lo pedido, sin rediseñar lo demás. Textos en español sencillo. Sin dependencias nuevas, sin migraciones, sin claves y sin servicios de pago. Máximo 3 archivos y 120 líneas nuevas por archivo. Nunca reescribas un archivo entero. Añade o amplía una prueba que falle antes del cambio y pase después; tsc y pruebas en verde. REGLA DE MAGGASUKHA: nunca quites una función porque no funcione; arréglala y perfecciónala."
+  },
+  {
+   "id": "ANT0102-TALLER3D",
+   "ola": "ANT0102",
+   "titulo": "Conectar el taller 3D de la propia neurona en «Generar 3D»",
+   "area": "avatares",
+   "archivos": [
+    "src/components/avatares/generar-3d.tsx",
+    "src/lib/avatares/adaptadores/taller-cliente.ts",
+    "src/components/avatares/__tests__/generar-3d.test.tsx"
+   ],
+   "depende": [],
+   "propuestas": [
+    "agentes:sintesis-produccion--agentes-sintesis-produccion-sintesis-2026-12-18-noticias-5"
+   ],
+   "prompt": "Maggasukha aprobó esta mejora en Imaginación y la volvió a confirmar el 2 de enero de 2027. En `generar-3d.tsx`, `dependenciasDelOs()` devuelve `taller: null`, así que nunca se usa el taller local aunque el cliente ya existe en `taller-cliente.ts` y solo lo usan sus pruebas. Conéctalo: si el taller de la neurona responde, se usa primero; si no responde en pocos segundos, se sigue como hoy con el espacio remoto y se dice cuál se está usando. No instales ni descargues modelos. No importes módulos de Node en código de cliente.\n\nComprueba primero qué hay ya en el código: las líneas son orientativas y pueden haberse movido; si ya está resuelto, responde NO APLICA con la prueba. Cambia solo lo pedido, sin rediseñar lo demás. Textos en español sencillo. Sin dependencias nuevas, sin migraciones, sin claves y sin servicios de pago. Máximo 3 archivos y 120 líneas nuevas por archivo. Nunca reescribas un archivo entero. Añade o amplía una prueba que falle antes del cambio y pase después; tsc y pruebas en verde. REGLA DE MAGGASUKHA: nunca quites una función porque no funcione; arréglala y perfecciónala."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-0102-065817.json": [
+   "ANT0102-COLUMNAS1",
+   "ANT0102-COLUMNAS2",
+   "ANT0102-CONTRASTE3",
+   "ANT0102-TALLER3D",
+   "REP-vast-ai-research-unirigbbbs",
+   "ANT0102-SYNC"
+  ]
+ }
+}
