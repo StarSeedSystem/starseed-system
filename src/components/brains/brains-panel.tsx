@@ -99,6 +99,7 @@ import {
   type BrainSourceOrigin,
   type NamedRef,
 } from "@/lib/brains/brains";
+import { nombreBotonEliminarCerebro } from "@/lib/brains/nombre-accesible";
 import {
   runOnServer,
   syncToServer,
@@ -818,9 +819,17 @@ Sugiere en español, breve y accionable, cómo organizar sus cerebros: qué cere
                     <Button size="sm" variant="ghost" className="h-7 gap-1.5 text-white/60" onClick={() => onExport(b)}>
                       <Download className="h-3.5 w-3.5" /> Exportar
                     </Button>
-                    <button onClick={() => onDelete(b)} className="ml-auto text-white/30 hover:text-red-400">
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      className="ml-auto h-11 w-11 shrink-0 text-white/60 hover:text-red-400 focus-visible:text-red-400 motion-reduce:transition-none motion-reduce:active:scale-100 sm:h-8 sm:w-8"
+                      onClick={() => onDelete(b)}
+                      aria-label={nombreBotonEliminarCerebro(b.name)}
+                      title={nombreBotonEliminarCerebro(b.name)}
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    </Button>
                   </div>
                 </div>
               );
