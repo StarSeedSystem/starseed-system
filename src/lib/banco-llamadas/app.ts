@@ -2,6 +2,7 @@
  * Banco de llamadas · el actor montado en la app de la Mac (ORD1114P). Una instancia por página; el
  * estado vive en memoria (al recargar o cerrar la app queda apagado, contrato de la ronda §4.1 regla 1).
  */
+import { marcarTrabajo, terminarTrabajo } from "@/lib/actualizaciones/trabajo-en-marcha";
 import { ActorBanco, SONDEO_MS, type EstadoApp } from "./actor";
 import { EVENTO_CAMBIO, SesionHacia } from "@/lib/control-remoto/canal";
 import {
@@ -648,10 +649,12 @@ export function enlacesNeuronaGrupoBanco(pedidas: string[], uid: string, via: st
 /** PSP1224A · corre la orden en esta neurona. Al acabar cierra el control que abrió con otras: que no quede encendido allí. */
 export async function correrAqui(o: OrdenMalla): Promise<FinPrueba> {
     const antes = new Set(sesiones.keys());
+    marcarTrabajo(`prueba:${o.id}`, TOPE_ORDEN_MS); // PSP0102A: también en la neurona que corre la orden de otra
     try {
         const r = await ejecutarOrdenMalla(o, mundoMallaReal());
         return { ok: r.ok, motivo: r.motivo, linea: lineaFinMalla(o, r) };
     } finally {
+        terminarTrabajo(`prueba:${o.id}`);
         await cerrarNuevas(antes);
     }
 }
@@ -675,6 +678,8 @@ async function delegar(o: OrdenMalla, desde: string): Promise<FinPrueba> {
 }
 
 const hechasMalla = new Set<string>();
+/** La prueba más larga (la descarga) tiene 8 min de tope. */
+const TOPE_ORDEN_MS = 10 * 60_000;
 
 /** BAN1130M: sondeo de las órdenes hermanas de la malla (mensaje/archivo/llamada), independiente de la serie armada. */
 async function sondearOrdenMalla(): Promise<void> {
@@ -693,6 +698,7 @@ async function sondearOrdenMalla(): Promise<void> {
     if (!o || hechasMalla.has(o.id)) return;
     hechasMalla.add(o.id);
     if (!(await tomarOrden(o.id))) return; // BAN1222F: otra página de la Mac ya la tiene
+    marcarTrabajo(`orden:${o.id}`, TOPE_ORDEN_MS); // PSP0102A: una recarga perdería el resultado
     try {
         // PSP1224A · la orden de otra neurona la corre ella; aquí solo se le pide y se espera lo que diga.
         const fin = o.desde && !(await esPropia(o.desde)) ? await delegar(o, o.desde) : await correrAqui(o);
@@ -710,6 +716,8 @@ async function sondearOrdenMalla(): Promise<void> {
         } catch {
             /* sin disco: el conductor lo dirá */
         }
+    } finally {
+        terminarTrabajo(`orden:${o.id}`);
     }
 }
 

@@ -28,6 +28,8 @@ export interface ContextoRelevo {
   escribiendo: boolean;
   /** PIN1224C · se está pidiendo un permiso (la persona puede estar en Ajustes, con la app oculta). */
   pidiendoPermiso?: boolean;
+  /** PSP0102A · hay un archivo, una descarga por la malla o una prueba a medias: recargar los cortaría. */
+  trabajando?: boolean;
   enLinea: boolean;
   /** Capas que ya se pidieron en esta página: no se repite (sin bucles si una no se puede aplicar). */
   yaPedidas: ReadonlySet<string>;
@@ -77,6 +79,7 @@ export function decidirRelevoNativo(e: EstadoServidorLocal | null, ctx: Contexto
   }
   // PIN1224C · Un permiso a medias oculta la app (abre Ajustes): cambiar de versión ahora cortaría la cadena.
   if (d === "aplicar" && ctx.pidiendoPermiso) return { accion: "esperar", motivo: "pidiendo-permiso", clave, decision: d };
+  if (d === "aplicar" && ctx.trabajando) return { accion: "esperar", motivo: "trabajo-en-marcha", clave, decision: d };
   if (d === "aplicar") return { accion: "aplicar", motivo: "capa lista y momento seguro", clave, decision: d };
   if (d === "tope") return { accion: "nada", motivo: "tope", clave, decision: d };
   return { accion: "esperar", motivo: d, clave, decision: d };
@@ -103,6 +106,7 @@ export interface ContextoAlDia {
   enLlamada: boolean;
   escribiendo: boolean;
   pidiendoPermiso?: boolean;
+  trabajando?: boolean;
   /** Recargas ya hechas en esta ventana por ESTA misma diferencia. */
   intentos: number;
 }
@@ -138,5 +142,6 @@ export function decidirPonerseAlDia(propia: string | null | undefined, e: Estado
   if (ctx.enLlamada) return { accion: "esperar", motivo: "en llamada", clave };
   if (ctx.escribiendo) return { accion: "esperar", motivo: "escribiendo", clave };
   if (ctx.pidiendoPermiso) return { accion: "esperar", motivo: "pidiendo un permiso", clave };
+  if (ctx.trabajando) return { accion: "esperar", motivo: "trabajo en marcha", clave };
   return { accion: "recargar", motivo: "la página corre una capa y el servidor sirve otra", clave };
 }
