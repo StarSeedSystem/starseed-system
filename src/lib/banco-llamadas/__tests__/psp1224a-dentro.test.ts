@@ -53,6 +53,20 @@ describe("PSP1224A · ejecución y línea", () => {
         expect(linea).toContain(`desde=${B.slice(0, 8)}`);
         expect(linea).toContain("audio=sin-medir video=si aqui=si,si alli=sin-medir,si");
     });
+    it("llamada sin imagen: dice qué manda cada lado (PSP0102D); con imagen, nada", async () => {
+        const llamada = (video: boolean) => correr({ tipo: "prueba-llamada", desde: B }, {
+            hacerLlamada: async () => ({ ok: true, medio: "enlace-datos", audio: true, video, reanudacionMs: 0, recepcion: { aqui: { audio: true, video, envio: "ble:pausa-suelo" }, alli: { audio: true, video } } }),
+        });
+        expect((await llamada(false)).linea).toContain("envio=ble:pausa-suelo/sin-medir");
+        expect((await llamada(true)).linea).not.toContain("envio=");
+    });
+    it("llamada contestada sin sonido medido: es un fallo, no un ok (PSP0102D)", async () => {
+        const mudo = { audio: false, video: false };
+        const r = await correr({ tipo: "prueba-llamada", desde: B }, {
+            hacerLlamada: async () => ({ ok: true, medio: "enlace-datos", ...mudo, reanudacionMs: 0, recepcion: { aqui: mudo, alli: { audio: null, video: null } } }),
+        });
+        expect(r.linea).toContain("resultado=fallo motivo=sin-sonido");
+    });
     it("cada orden tiene un tope", () => {
         for (const x of [{ tipo: "prueba-mensaje" }, { tipo: "prueba-archivo" }, { tipo: "prueba-llamada" }, { tipo: "prueba-descarga" }, { tipo: "prueba-vpn" }]) expect(topeOrdenMs(leerOrdenMalla(base(x))!)).toBeGreaterThan(30_000);
     });
