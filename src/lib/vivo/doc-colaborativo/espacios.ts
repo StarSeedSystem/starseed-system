@@ -143,7 +143,7 @@ export type ResultadoAbrir = { ok: true; abierto: EspacioAbierto } | { ok: false
 async function nombreDe(uid: string | null): Promise<string> {
     if (!uid) return "Invitado";
     try {
-        const perfiles = await fetchProfilesByIds([uid]);
+        const perfiles = await fetchProfilesByIds([uid], { esencial: true });
         const p = perfiles[uid];
         if (p?.displayName?.trim()) return p.displayName.trim().slice(0, 60);
         if (p?.username?.trim()) return `@${p.username.trim()}`.slice(0, 60);

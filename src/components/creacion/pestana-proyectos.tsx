@@ -213,6 +213,8 @@ export function PestanaProyectos() {
             setYo(uid);
             setProyectos(lista);
             setError(null);
+            // La lista ya se puede ver: los nombres llegan después, sin dejarla en «cargando».
+            setCargando(false);
             const duenos = [...new Set(lista.map((p) => p.ownerRef.id))];
             if (duenos.length) {
                 const r = await fetchProfilesByIds(duenos).catch(() => ({}));

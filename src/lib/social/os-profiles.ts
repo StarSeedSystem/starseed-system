@@ -318,16 +318,13 @@ export async function updateMyProfile(input: UpdateMyProfileInput): Promise<Prof
 }
 
 /** Perfil propio (o null sin sesión / sin fila todavía). */
-export async function fetchMyProfile(): Promise<OsProfile | null> {
+export async function fetchMyProfile({ esencial = false }: { esencial?: boolean } = {}): Promise<OsProfile | null> {
     const user = await getCurrentUser();
     if (!user) return null;
     try {
         const supabase = createClient();
-        const { data } = await supabase
-            .from("os_profiles")
-            .select("*")
-            .eq("user_id", user.id)
-            .maybeSingle();
+        const consulta = supabase.from("os_profiles").select("*").eq("user_id", user.id);
+        const { data } = await (esencial ? consulta.abortSignal(senalEsencial(20_000)) : consulta).maybeSingle();
         return data ? normalizeProfile(data as ProfileRow) : null;
     } catch {
         return null;

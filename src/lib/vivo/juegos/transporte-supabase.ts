@@ -224,7 +224,7 @@ export interface OpcionesFabrica {
 /** Nombre a mostrar de la cuenta actual (perfil, o el principio del correo, o «Jugador»). */
 export async function nombreDeMiCuenta(): Promise<string> {
     try {
-        const perfil = await fetchMyProfile();
+        const perfil = await fetchMyProfile({ esencial: true });
         if (perfil?.displayName) return perfil.displayName;
         const { data } = await createClient().auth.getSession();
         const correo = data?.session?.user?.email;
