@@ -17,21 +17,21 @@ export function obtenerEstadoMicrofono(perms: Record<string, PermState>): (typeo
 
 describe("Reflejar permiso de micrófono", () => {
   it("muestra 'Concedido' con color verde cuando el micrófono está concedido", () => {
-    const perms = { microfono: "granted" };
+    const perms = { microfono: "granted" } as Record<string, PermState>;
     const estado = obtenerEstadoMicrofono(perms);
     expect(estado.text).toBe("Concedido");
     expect(estado.color).toBe("#6ee7b7");
   });
 
   it("muestra 'Denegado' con color rojo cuando el micrófono está denegado", () => {
-    const perms = { microfono: "denied" };
+    const perms = { microfono: "denied" } as Record<string, PermState>;
     const estado = obtenerEstadoMicrofono(perms);
     expect(estado.text).toBe("Denegado");
     expect(estado.color).toBe("#fca5a5");
   });
 
   it("muestra 'Pendiente' con color ámbar cuando el micrófono está pendiente", () => {
-    const perms = { microfono: "prompt" };
+    const perms = { microfono: "prompt" } as Record<string, PermState>;
     const estado = obtenerEstadoMicrofono(perms);
     expect(estado.text).toBe("Pendiente");
     expect(estado.color).toBe("#fcd34d");
@@ -44,13 +44,13 @@ describe("Reflejar permiso de micrófono", () => {
   });
 
   it("muestra 'No disponible' cuando el permiso es 'unsupported'", () => {
-    const perms = { microfono: "unsupported" };
+    const perms = { microfono: "unsupported" } as Record<string, PermState>;
     const estado = obtenerEstadoMicrofono(perms);
     expect(estado.text).toBe("No disponible");
   });
 
   it("muestra 'Error' cuando hay un error con el permiso", () => {
-    const perms = { microfono: "error" };
+    const perms = { microfono: "error" } as Record<string, PermState>;
     const estado = obtenerEstadoMicrofono(perms);
     expect(estado.text).toBe("Error");
   });
