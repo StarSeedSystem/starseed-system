@@ -33,6 +33,7 @@ import {
   type NodoGenoma,
   type CapaId,
 } from "@/lib/laboratorio/genoma";
+import { obtenerNodoPorInstanceId } from "@/lib/laboratorio/nodo-de-instancia";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Geometría de las cáscaras concéntricas
@@ -290,14 +291,14 @@ function NodosInstanciados({
     <instancedMesh
       ref={ref}
       args={[undefined, undefined, nodos.length]}
-      onClick={(e: ThreeEvent<MouseEvent>) => {
-        e.stopPropagation();
-        const nodo = nodos[e.instanceId ?? 0];
-        if (nodo) alClic(nodo.id);
-      }}
+        onClick={(e: ThreeEvent<MouseEvent>) => {
+          e.stopPropagation();
+          const nodo = obtenerNodoPorInstanceId(e.instanceId, nodos);
+          if (nodo) alClic(nodo.id);
+        }}
       onPointerOver={(e: ThreeEvent<PointerEvent>) => {
         e.stopPropagation();
-        const nodo = nodos[e.instanceId ?? 0];
+        const nodo = obtenerNodoPorInstanceId(e.instanceId, nodos);
         if (nodo) alHover(nodo.id);
         if (typeof document !== "undefined") document.body.style.cursor = "pointer";
       }}
