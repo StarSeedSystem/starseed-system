@@ -8,7 +8,7 @@
      · .halo      : halo interior más denso, respiración de la energía;
      · .sphere    : esfera-joya con ARO aurora en conic-gradient (paleta Café +
                     cardinales Trinity) girando LENTO (GPU: transform);
-     · .ping      : anillo expansivo ~3.2s;
+     · .ping      : anillo expansivo (dos por respiración);
      · .core      : núcleo de CRISTAL OSCURO con volumen esférico (gradiente de
                     profundidad + oclusión inferior), refracción sutil del borde
                     (.refraction) y brillo especular doble (.coreSpecular);
@@ -23,6 +23,9 @@
    ============================================================================ */
 
 .root {
+  /* UN SOLO RELOJ: la respiración dura un ciclo, el ping medio y el anillo
+     gira una vuelta cada cuatro. Arrancan juntos y no se desfasan. */
+  --aurora-ciclo: 5.6s;
   position: absolute;
   inset: 0;
   border-radius: 50%;
@@ -86,7 +89,7 @@
     0 0 calc(14px + var(--aurora-energy, 0) * 30px)
       rgb(var(--aurora-rgb, 159 232 112) / 0.42);
   transition: box-shadow 0.3s;
-  animation: aurora-breathe 5.6s ease-in-out infinite;
+  animation: aurora-breathe var(--aurora-ciclo) ease-in-out infinite;
 }
 
 .root:hover .sphere {
@@ -115,7 +118,7 @@
     #ffc247,
     #9fe870
   );
-  animation: aurora-spin 22s linear infinite;
+  animation: aurora-spin calc(var(--aurora-ciclo) * 4) linear infinite;
   will-change: transform;
 }
 
@@ -211,13 +214,13 @@
   mix-blend-mode: screen;
 }
 
-/* Anillo "ping": se expande y desvanece cada 3.2s (más vivo con la emoción). */
+/* Anillo "ping": se expande y desvanece dos veces por ciclo. */
 .ping {
   position: absolute;
   inset: -4px;
   border-radius: 50%;
   border: 1.5px solid rgb(var(--aurora-rgb, 159 232 112) / 0.5);
-  animation: aurora-ping 3.2s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
+  animation: aurora-ping calc(var(--aurora-ciclo) / 2) cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
   pointer-events: none;
 }
 
@@ -247,7 +250,7 @@
   }
 }
 
-/* Igual que ssx-breathe: saturación/brillo, periodo 5.6s. */
+/* Igual que ssx-breathe: saturación/brillo, un ciclo entero. */
 @keyframes aurora-breathe {
   0%,
   100% {
@@ -491,4 +494,26 @@
 :global(html[data-rendimiento-efectivo="eco"]) .root *::before,
 :global(html[data-rendimiento-efectivo="eco"]) .root *::after {
   transition: none !important;
+}
+
+/* En «eco» tampoco hay reloj: el orbe queda quieto y el ping, fijo y tenue. */
+:global(html[data-perf="eco"]) .root,
+:global(html[data-perf="eco"]) .sphere,
+:global(html[data-perf="eco"]) .ring,
+:global(html[data-perf="eco"]) .ping,
+:global(html[data-rendimiento="eco"]) .root,
+:global(html[data-rendimiento="eco"]) .sphere,
+:global(html[data-rendimiento="eco"]) .ring,
+:global(html[data-rendimiento="eco"]) .ping,
+:global(html[data-rendimiento-efectivo="eco"]) .root,
+:global(html[data-rendimiento-efectivo="eco"]) .sphere,
+:global(html[data-rendimiento-efectivo="eco"]) .ring,
+:global(html[data-rendimiento-efectivo="eco"]) .ping {
+  animation: none;
+}
+
+:global(html[data-perf="eco"]) .ping,
+:global(html[data-rendimiento="eco"]) .ping,
+:global(html[data-rendimiento-efectivo="eco"]) .ping {
+  opacity: 0.35;
 }

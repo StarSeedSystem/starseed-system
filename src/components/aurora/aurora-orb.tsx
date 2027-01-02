@@ -465,7 +465,7 @@ export function AuroraOrb({
     // en segundo plano o orbe fuera de vista) malgasta batería y provoca jank.
     let docVisible = typeof document === "undefined" ? true : !document.hidden;
     let onScreen = true; // hasta que el IntersectionObserver diga lo contrario
-    let t = Math.random() * 10; // arranque desincronizado (más orgánico)
+    let t = 0;                  // fase inicial fija: mismas entradas, misma imagen
     let smooth = 0;             // energía suavizada (volumen → glow)
     let tilt = 0;               // tono espectral suavizado (-1 graves .. +1 agudos)
     let flux = 0;               // emoción suavizada (velocidad de cambios)
@@ -720,7 +720,7 @@ export function AuroraOrb({
         <div className={styles.specular} />
       </div>
 
-      {/* Anillo ping (~3.2s). */}
+      {/* Anillo ping (medio ciclo del reloj del orbe). */}
       <div className={styles.ping} />
 
       {/* (c)+(d) Núcleo de cristal con profundidad: aurora en canvas +
