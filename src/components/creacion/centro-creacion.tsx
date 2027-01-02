@@ -134,12 +134,14 @@ export function CreationCenter() {
     }, []);
 
     const h = sp.get("h");
+    const destino = useMemo(() => destinoHerramienta(h, pestanas), [h, pestanas]);
     useEffect(() => {
-        const destino = destinoHerramienta(h, pestanas);
         if (destino) router.replace("area" in destino ? `/crear?area=${encodeURIComponent(destino.area)}` : destino.ruta, { scroll: false });
-    }, [h, pestanas, router]);
+    }, [destino, router]);
 
-    const activa = pestanaActiva(pestanas, sp.get("area") ?? (sp.get("proyecto") ? AREA_PROYECTOS : null), sp.get("createEntity"));
+    // La pestaña sale ya del enlace: si la redirección se pierde mientras carga la página, se abre igual.
+    const areaDelEnlace = destino && "area" in destino ? destino.area : null;
+    const activa = pestanaActiva(pestanas, sp.get("area") ?? areaDelEnlace ?? (sp.get("proyecto") ? AREA_PROYECTOS : null), sp.get("createEntity"));
     const ocultas = pestanas.filter((p) => !p.visible);
 
     const guardar = useCallback((lista: PestanaCreacion[]) => {
