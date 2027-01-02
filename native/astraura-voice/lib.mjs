@@ -477,6 +477,8 @@ export function sha256(str) {
  *   · "tras-arranque": cuando la máquina lleva 10 min encendida y la carga ha bajado (Mac de 8 GB);
  *   · "no": solo a demanda, con la primera frase.
  * `STARSEED_VOZ_PRECALENTAR=1` fuerza "ya" y `=0` fuerza "no".
+ * @param {Record<string, string | undefined>} [env]
+ * @param {number} [memoriaTotal]
  */
 export function modoPrecalentarVoz(env = process.env, memoriaTotal = os.totalmem()) {
   const v = String(env?.STARSEED_VOZ_PRECALENTAR ?? "").trim().toLowerCase();
