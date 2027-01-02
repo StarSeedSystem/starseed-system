@@ -19,7 +19,7 @@ interface Pedida {
 }
 
 /** Un sitio web y la malla hasta él. `ms`: lo que tarda cada pieza de 64 KB en una conexión. */
-function sitio(datos: Uint8Array, op: { ms?: number; etag?: (n: number) => string; partes?: boolean; romper?: (n: number) => number | null; estado?: (n: number) => number | null; tarda?: (n: number) => number } = {}) {
+function sitio(datos: Uint8Array, op: { ms?: number; etag?: (n: number) => string; partes?: boolean; romper?: (n: number) => number | null; estado?: (n: number) => number | null; tarda?: (n: number) => number; msDe?: (n: number) => number } = {}) {
   const pedidas: Pedida[] = [];
   const pedir: Pedir = async (_url, init, trozo = false) => {
     const n = pedidas.length;
@@ -37,7 +37,7 @@ function sitio(datos: Uint8Array, op: { ms?: number; etag?: (n: number) => strin
     let pos = desde;
     const cuerpo = new ReadableStream<Uint8Array>({
       async pull(c) {
-        await new Promise((r) => setTimeout(r, op.ms ?? 0));
+        await new Promise((r) => setTimeout(r, op.msDe?.(n) ?? op.ms ?? 0));
         if (senal.aborted) return c.error(senal.reason);
         if (tope !== null && pos - desde >= tope) return c.error(new TypeError("se fue la vecina"));
         if (pos >= hasta) return c.close();
@@ -71,6 +71,24 @@ describe("INT1222-K · descarga a trozos", () => {
     expect(pedidas.slice(1).every((p) => p.rango && p.trozo)).toBe(true);
     // Lo único repetido es lo que ya venía de camino al soltar la primera conexión.
     expect(pedidas.reduce((a, p) => a + p.enviados, 0) - datos.length).toBeLessThan(256 * 1024);
+  });
+
+  // PSP0102F · medido el 02-01: una vecina por Bluetooth a 26 kb/s retenía 1 MB y frenaba lo que la otra ya había traído.
+  it.each([0, 1])("una neurona muy lenta no frena a la rápida: suelta lo que le queda (conexión %i)", async (cual) => {
+    const datos = archivo(8 * MB);
+    const { pedir, pedidas } = sitio(datos, { msDe: (n) => (n === cual ? 120 : 2) });
+    const r = await pedirATrozos(pedir, { caminos: () => 2, ahora: () => performance.now() * 100 })(URL_ARCHIVO, {});
+    expect(await huella(await r.arrayBuffer())).toBe(await huella(datos));
+    expect(pedidas[cual].enviados).toBeLessThan(640 * 1024);
+    expect(pedidas.reduce((t, p) => t + p.enviados, 0) - datos.length).toBeLessThan(512 * 1024);
+  });
+
+  it("dos igual de lentas no se quitan partes entre sí", async () => {
+    const datos = archivo(5 * MB);
+    const { pedir, pedidas } = sitio(datos, { ms: 20 });
+    const r = await pedirATrozos(pedir, { caminos: () => 2, ahora: () => performance.now() * 100 })(URL_ARCHIVO, {});
+    expect(await huella(await r.arrayBuffer())).toBe(await huella(datos));
+    expect(pedidas.length).toBeLessThanOrEqual(6);
   });
 
   it("con una sola neurona es una sola petición de principio a fin", async () => {
