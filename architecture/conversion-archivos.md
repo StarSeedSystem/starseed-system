@@ -37,6 +37,7 @@ Medido: Markdown → DOCX o PDF en 2,7 s; PDF → PNG por página; md → odt si
 |---|---|
 | `src/lib/conversion/formatos.ts` | PURO: lee `filee formats`, ordena destinos (los habituales primero), nombres de salida, elegir un archivo por su nombre |
 | `src/lib/conversion/filee-servidor.ts` | SOLO SERVIDOR: encuentra `filee` (`FILEE_BIN`, `~/.local/bin`, Homebrew, la app), `execFile` con lista de argumentos (nunca shell), carpeta temporal propia que se borra siempre, 500 MB, 15 min, 2 a la vez; varias salidas → ZIP |
+| `src/lib/conversion/upscayl-servidor.ts` | SOLO SERVIDOR: destinos «Mejorar resolución» (`mejorar-4x`, `mejorar-arte-4x`) para PNG, JPG y WebP de hasta 20 megapíxeles con el programa Upscayl instalado (AGPL-3.0, programa aparte; `STARSEED_UPSCAYL_DIR` si está en otra carpeta). Sin Upscayl o sin GPU Vulkan responde 503 y el cliente prueba con la malla; no descarga nada |
 | `src/app/api/conversion/route.ts` | `GET ?de=` estado + destinos · `POST` multipart {archivo, a, calidad} → el archivo convertido. Puerta: el guardián de Genesis (la propia máquina sin sesión; fuera, sesión de MetaGenesis; 404 en un despliegue sin neurona) |
 | `src/lib/conversion/cliente.ts` | navegador: `consultarDestinos`, `convertirBlob`, `convertirDesdeUrl`, `enlaceConversor` |
 | `src/components/conversion/*` | `useConversionMenu` + `SubmenuConvertir` (clic derecho) y la página `/convertir` (`Conversor`) |

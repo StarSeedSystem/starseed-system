@@ -185,7 +185,24 @@ export const FICHAS_SIN_MOTOR: readonly FichaSinMotor[] = [
 /** Motor predeterminado de imágenes del OS (aprobado por Maggasukha): el plan lo prefiere donde corre en GPU. */
 export const MODELO_IMAGEN_PREDETERMINADO = "z-image-turbo";
 
-export const modeloPorId = (id: string): ModeloImagen | undefined => MODELOS_IMAGEN.find((m) => m.id === id);
+/**
+ * AMPLIAR una imagen que ya existe (más resolución), con el motor de Upscayl instalado en la neurona (AGPL-3.0: se
+ * usa como programa aparte, sin copiar su código). En orden de preferencia: los de Upscayl 2.15 y, detrás, los
+ * nombres de versiones anteriores. Sus modelos de uso no comercial (remacri, ultrasharp…) no se eligen nunca solos.
+ */
+export type TipoAmpliar = "foto" | "dibujo";
+export const MODELOS_AMPLIAR: Record<TipoAmpliar, readonly string[]> = {
+  foto: ["upscayl-standard-4x", "high-fidelity-4x", "upscayl-lite-4x", "realesrgan-x4plus"],
+  dibujo: ["digital-art-4x", "realesrgan-x4plus-anime"],
+};
+
+/** El mejor modelo instalado para ese tipo; un dibujo sin su modelo usa el de fotos. Null si no hay ninguno apto. */
+export function elegirModeloAmpliar(instalados: readonly string[], tipo: TipoAmpliar): string | null {
+  const orden = tipo === "dibujo" ? [...MODELOS_AMPLIAR.dibujo, ...MODELOS_AMPLIAR.foto] : MODELOS_AMPLIAR.foto;
+  return orden.find((m) => instalados.includes(m)) ?? null;
+}
+
+export const modeloPorId =(id: string): ModeloImagen | undefined => MODELOS_IMAGEN.find((m) => m.id === id);
 
 /** Memoria que de verdad necesita en esta neurona: la medida del instalador si existe; si no, la orientativa. */
 export function memoriaNecesaria(m: ModeloImagen, donde: "gpu" | "cpu", medidaGB?: number): number {
