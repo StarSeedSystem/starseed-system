@@ -33,10 +33,10 @@ const SIN_MAQUINA: RecursoAgente = {
 const TAREA_NAVEGAR = "usar navegador web con pestañas";
 
 describe("RECURSOS_NAVEGADOR", () => {
-  it("declara las tres vías con identificadores únicos", () => {
-    expect(RECURSOS_NAVEGADOR).toHaveLength(3);
+  it("declara las cuatro vías con identificadores únicos", () => {
+    expect(RECURSOS_NAVEGADOR).toHaveLength(4);
     const ids = RECURSOS_NAVEGADOR.map((r) => r.id);
-    expect(new Set(ids).size).toBe(3);
+    expect(new Set(ids).size).toBe(4);
   });
 
   it("no lleva dentro nada que parezca una clave", () => {
@@ -147,6 +147,7 @@ describe("consultarViasNavegador", () => {
     "CLAUDE_EN_CHROME_CONECTADO",
     "CONTROL_CHROME_CONECTADO",
     "ASTRAURA_158_BROWSER_TOOL_SANO",
+    "BLOOD_BROWSER_MCP_CONECTADO",
   ];
 
   it("no declara ninguna vía viva cuando no recibió evidencia", () => {
@@ -180,12 +181,12 @@ describe("consultarViasNavegador", () => {
       comprobacionesSuperadas: TODAS_LAS_COMPROBACIONES,
     });
 
-    expect(consulta.disponibles.map((r) => r.id)).toEqual(["astraura:browser-tool"]);
+    expect(consulta.disponibles.map((r) => r.id)).toEqual(["astraura:browser-tool", "os:blood-browser"]);
     const viasMac = consulta.vias.filter((via) => via.recurso.maquina === "mac");
     expect(viasMac.every((via) => !via.maquinaCompatible && !via.disponible)).toBe(true);
   });
 
-  it("en la Mac puede informar las tres vías si las tres fueron comprobadas", () => {
+  it("en la Mac puede informar todas las vías si todas fueron comprobadas", () => {
     const consulta = consultarViasNavegador({
       maquina: "mac",
       comprobacionesSuperadas: TODAS_LAS_COMPROBACIONES,
@@ -205,6 +206,47 @@ describe("consultarViasNavegador", () => {
     expect(consulta.disponibles).toEqual([]);
     expect(consulta.vias.find((via) => via.recurso.id === "astraura:browser-tool")
       ?.requisitosFaltantes).toEqual(["ASTRAURA_158_BROWSER_TOOL_SANO"]);
+  });
+});
+
+// 2027-01-02 · blood-browser (MIT): navegador sin ventana ni Chromium, por MCP.
+// Se vigila que solo se ofrezca con su conexión comprobada, que sea el respaldo
+// y que diga qué hacer en los aparatos donde no cabe.
+describe("blood-browser como vía de navegador", () => {
+  const ID = "os:blood-browser";
+  const CONECTADO = "BLOOD_BROWSER_MCP_CONECTADO";
+
+  it.each(["mac", "nube"] as const)("en «%s» es la vía elegida si es la única comprobada", (maquina) => {
+    const consulta = consultarViasNavegador({ maquina, comprobacionesSuperadas: [CONECTADO] });
+    expect(consulta.viaPreferida?.id).toBe(ID);
+  });
+
+  it("no se ofrece sin comprobar y dice qué falta", () => {
+    const consulta = consultarViasNavegador({ maquina: "nube", comprobacionesSuperadas: [] });
+    const via = consulta.vias.find((v) => v.recurso.id === ID);
+    expect(via?.disponible).toBe(false);
+    expect(via?.requisitosFaltantes).toEqual([CONECTADO]);
+  });
+
+  it("no desplaza a una vía anterior que también responde", () => {
+    const consulta = consultarViasNavegador({
+      maquina: "nube",
+      comprobacionesSuperadas: [CONECTADO, "ASTRAURA_158_BROWSER_TOOL_SANO"],
+    });
+    expect(consulta.viaPreferida?.id).toBe("astraura:browser-tool");
+  });
+
+  it("explica en la ficha visible la descarga y qué hacer donde no cabe", () => {
+    // El panel del Taller pinta `descripcion`, no `limites`.
+    const recurso = RECURSOS_NAVEGADOR.find((r) => r.id === ID);
+    expect(recurso?.descripcion).toContain("26 MB");
+    expect(recurso?.descripcion).toContain("otro aparato o servidor propio");
+    expect(recurso?.privacidad).toBeTruthy();
+  });
+
+  it("se recomienda en la nube para pasar una página a Markdown", () => {
+    const salida = recomendarPara(catalogoDeclarado(), "leer una página web y pasarla a markdown", 6, "nube");
+    expect(salida.map((r) => r.id)).toContain(ID);
   });
 });
 

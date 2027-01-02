@@ -100,6 +100,24 @@ export const RECURSOS_NAVEGADOR: RecursoNavegador[] = [
     },
     ruta: "backend/app/tools/browser_tool.py",
   },
+  // 2027-01-02 · blood-browser (MIT), aprobado por Maggasukha. Va el último: es
+  // el respaldo de las vías que ya funcionan. El OS no lo descarga ni lo
+  // arranca; se conecta por su servidor MCP en el aparato donde esté instalado.
+  {
+    id: "os:blood-browser", tipo: "mcp", origen: "os", maquina: "cualquiera",
+    nombre: "blood-browser (navegador ligero sin Chromium)",
+    descripcion: "Abre páginas sin ventana, ejecuta su JavaScript y las devuelve en HTML o Markdown, como captura o como documento. Ocupa unos 26 MB y no se descarga hasta que decides instalarlo. Funciona en Mac con Apple Silicon, Windows, Linux y servidores; en un teléfono o una Raspberry Pi 4 se usa desde otro aparato o servidor propio de tu red. Si no tienes ninguno, pega el texto de la página en el chat.",
+    etiquetas: ["navegador", "web", "markdown", "captura", "mcp", "sin chromium"],
+    requiere: ["BLOOD_BROWSER_MCP_CONECTADO"],
+    capacidades: ["Leer páginas que necesitan JavaScript", "Pasar una página a Markdown", "Extraer enlaces y datos con selectores CSS", "Capturar la página o guardarla como PDF", "Automatizar clics y escritura"],
+    limites: ["No usa Chromium: una página compleja puede verse distinta", "Windows y Linux x64 necesitan AVX2; Linux Arm64, instrucciones dot-product; Linux, glibc 2.28 o posterior", "No hereda las sesiones del Chrome de la Mac", "Estar en la Biblioteca no significa que esté instalado ni conectado"],
+    comprobacion: {
+      accion: "Pedir al servidor MCP de blood-browser su lista de herramientas (tools/list), sin abrir ninguna página.",
+      disponibleSi: "El servidor responde con al menos una herramienta; no basta con tener la ficha en la Biblioteca.",
+    },
+    privacidad: "La página se abre desde el aparato o servidor donde corre blood-browser. Para lo privado, usa solo un aparato de tu cuenta, nunca un servidor ajeno.",
+    docs: "https://github.com/context-dot-dev/blood-browser",
+  },
 ];
 
 /** Herramientas reales del backend 1.58 (viven en el repo `astraura`). */
