@@ -96,6 +96,11 @@ export interface EnlaceDisponible {
   /** Vínculo aceptado con un gesto en persona (código/QR): consentimiento para ESE enlace. */
   consentido?: boolean;
   /**
+   * (INT1222-AE) El otro lado demostró en su saludo firmado que es de MI cuenta. Es una prueba comprobada aquí, no lo que
+   * dice `alcanza.uid`. Ausente: no se sabe.
+   */
+  mismaCuenta?: true;
+  /**
    * (CIF1108A) Cifrado de punta a punta del enlace: «cifrado», «pendiente» (acordando la sesión) o
    * «sin-cifrar» (el otro lado es una app anterior). Ausente: el enlace lleva su propio cifrado (WebRTC) o no lo dice.
    */
