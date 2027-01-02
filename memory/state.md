@@ -4852,3 +4852,6 @@ Al colgar la Mac, los dos Android seguían en la llamada de prueba entre ellos. 
 ## 2027-01-02 — PSP0102K · la batería de una neurona se lee por dentro
 
 `leer-bateria` (control remoto, solo lectura) y `dentro lectura --que bateria`, para medir el gasto con la app detrás. Solo web y guion.
+## 2027-01-02 — PRB0102A · probar de verdad el Centro de Creación, el Calendario, las reseñas, los temas y el cifrado
+**Sesión por:** Claude (hilo «Probar lo construido en StarSeed OS», pedido de Maggasukha)
+**Resumen ejecutivo:** varias partes integradas el 18-12 no funcionaban en el navegador (repeticiones y avisos del calendario, proyectos compartidos, desplegables detrás de los diálogos, ventanas dobles, temas sin pantalla para gestionarlos) y quedan arregladas. Solo web, sin migración. Detalle y reglas: `architecture/centro-creacion-biblioteca-calendarios-1218.md` §6.

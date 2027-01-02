@@ -117,6 +117,7 @@ import { activeProfileId } from "@/lib/profiles/profiles";
 import { deviceId } from "@/lib/sync/entity-state";
 // Solo se carga al abrir Cuenta: pantalla inicial (INI5) + bloqueo del dispositivo (BLQ6).
 const AjustesSalvapantallas = dynamic(() => import("@/components/salvapantallas/ajustes-salvapantallas"), { ssr: false }); // SAL1224
+const SeccionTemas = dynamic(() => import("@/components/estilos/seccion-temas").then((m) => m.SeccionTemas), { ssr: false }); // PRB0102
 const PreferenciasArranque = dynamic(() => import("@/components/inicio/preferencias-arranque").then((m) => m.PreferenciasArranque), { ssr: false });
 
 import {
@@ -1093,6 +1094,12 @@ function CuentaContent() {
             <AjustesSalvapantallas />
           </div>
         </ConClave>
+        {/* Estilos completos y «Mis temas» (PRE1222): después de la bienvenida se cambian aquí. */}
+        <div style={card}>
+          <ConClave clave={claveDeAjuste("tema-apariencia")}>
+            <SeccionTemas />
+          </ConClave>
+        </div>
         {/* Estudio Universal de Diseño: importar / temas en carpetas / exportar (Adenda 72 C1) */}
         <div style={card}>
           <ConClave clave={claveDeAjuste("tema-apariencia")}>

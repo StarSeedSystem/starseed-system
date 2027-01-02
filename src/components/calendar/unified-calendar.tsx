@@ -14,14 +14,11 @@
  *
  * Diseño: panel "Crystal Liquid Glass" coherente con MASTER.md.
  *
- * NOTA (tiempo real): los eventos/recordatorios viven en memoria vía
- * CalendarProvider (semilla `communityEvents` + items locales, mutados con
- * useState); no hay tabla Supabase que respaldar, por lo que NO se añade
- * useRealtime aquí. Cuando el Sincrómetro se conecte a una tabla (p.ej.
- * eventos o `posts` de tipo evento), suscribir esa tabla y re-cargar.
+ * NOTA (tiempo real): los datos y su sincronía con la cuenta viven en CalendarProvider
+ * (`events`, `os_events`, `proposals` y suscripciones .ics); aquí solo se pintan.
  */
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -54,6 +51,7 @@ import { SincrometroModeSwitcher } from './sincrometro-mode-switcher';
 import { SincrometroAstrological } from './sincrometro-astrological';
 import { SincrometroLunar } from './sincrometro-lunar';
 import { ExternalCalendarConnectors } from './external-calendar-connectors';
+import { ocurreEn, proximaFecha } from '@/lib/calendario/recurrencia';
 import { getZodiacForISO, getLunarPhaseForISO } from '@/lib/sincrometro';
 import { Link as LinkIcon } from 'lucide-react';
 
@@ -170,9 +168,10 @@ export function UnifiedCalendar({
   const [connectorsOpen, setConnectorsOpen] = useState(false);
 
   // Aplicar modo inicial si se proporciona
-  if (initialMode && sincrometroMode !== initialMode) {
-    setSincrometroMode(initialMode);
-  }
+  // Solo al llegar: hacerlo en cada pintado impedía cambiar de modo con `?vista=` en la dirección.
+  useEffect(() => {
+    if (initialMode) setSincrometroMode(initialMode);
+  }, [initialMode, setSincrometroMode]);
 
   const grid = useMemo(() => buildMonthGrid(cursor.year, cursor.month), [cursor]);
   const todayISO = toISODate(now);
@@ -188,7 +187,7 @@ export function UnifiedCalendar({
   const itemsForDay = (d: Date): CalendarItem[] => {
     const iso = toISODate(d);
     return visibleItems
-      .filter((it) => it.date === iso)
+      .filter((it) => ocurreEn(it, iso))
       .sort((a, b) => (a.time ?? '99:99').localeCompare(b.time ?? '99:99'));
   };
 
@@ -208,9 +207,10 @@ export function UnifiedCalendar({
   };
 
   const upcoming = useMemo(() => {
-    return [...visibleItems]
-      .filter((it) => it.date >= todayISO)
-      .sort((a, b) => (a.date + (a.time ?? '')).localeCompare(b.date + (b.time ?? '')))
+    return visibleItems
+      .map((it) => ({ it, fecha: proximaFecha(it, todayISO) }))
+      .filter((p): p is { it: CalendarItem; fecha: string } => p.fecha !== null)
+      .sort((a, b) => (a.fecha + (a.it.time ?? '')).localeCompare(b.fecha + (b.it.time ?? '')))
       .slice(0, 8);
   }, [visibleItems, todayISO]);
 
@@ -264,8 +264,8 @@ export function UnifiedCalendar({
               Capas activas en el calendario
             </span>
             <div className="flex gap-2">
-              <Button size="sm" variant="outline" className="h-7 text-xs border-indigo-500/30 text-indigo-300 hover:bg-indigo-500/10">
-                <Plus className="w-3 h-3 mr-1" /> Conectar DB / Servidor
+              <Button size="sm" variant="outline" className="h-7 text-xs border-indigo-500/30 text-indigo-300 hover:bg-indigo-500/10" onClick={() => setConnectorsOpen(true)}>
+                <Plus className="w-3 h-3 mr-1" /> Conectar otro calendario
               </Button>
               <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setAllLayers(!allOn)}>
                 {allOn ? <><EyeOff className="w-3 h-3 mr-1" /> Ocultar todas</> : <><Eye className="w-3 h-3 mr-1" /> Mostrar todas</>}
@@ -448,12 +448,12 @@ export function UnifiedCalendar({
                 </p>
               )}
               <div className="space-y-2">
-                {upcoming.map((it) => {
+                {upcoming.map(({ it, fecha }) => {
                   const meta = LAYER_META[it.layer];
                   return (
                     <button
                       key={it.id}
-                      onClick={() => setSelectedDate(it.date)}
+                      onClick={() => setSelectedDate(fecha)}
                       className={cn(
                         'w-full text-left flex gap-2 items-start p-2 rounded-xl border bg-white/[0.02] hover:bg-white/[0.05] transition-colors',
                         meta.border
@@ -464,7 +464,7 @@ export function UnifiedCalendar({
                         <p className="text-sm font-semibold truncate">{it.title}</p>
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground mt-0.5">
                           <span className="inline-flex items-center gap-1">
-                            <CalendarDays className="w-3 h-3" /> {it.date}
+                            <CalendarDays className="w-3 h-3" /> {fecha}
                           </span>
                           {it.time && (
                             <span className="inline-flex items-center gap-1">

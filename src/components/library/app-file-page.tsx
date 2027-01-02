@@ -685,8 +685,8 @@ export function AppFilePage({ item, open, onOpenChange, seccionExtra }: AppFileP
           {(current.versions && current.versions.length > 0) && (
             <ResenasPanel
               paqueteId={current.id}
+              versiones={current.versions.map((v) => v.version)}
               versionInstalada={current.versions[0]?.version}
-              entityRef={{ kind: "library-item", id: current.id }}
             />
           )}
           <ReportarDialogo paqueteId={current.id} versionInstalada={current.versions?.[0]?.version} />

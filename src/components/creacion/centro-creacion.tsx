@@ -10,7 +10,7 @@ import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { EyeOff, ExternalLink, MoreVertical, Pencil, Plus, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { buscar } from "@/lib/creacion/registro";
+import { buscar, rutaDe } from "@/lib/creacion/registro";
 import { abrirHerramientaCreacion } from "@/lib/creacion/ventanas";
 import { PestanaDisenos } from "./pestana-disenos";
 import {
@@ -21,12 +21,33 @@ import {
 type AreaVieja = "lienzo" | "editor" | "fragua" | "pizarras" | "publicar" | "entidades";
 const AREAS_VIEJAS: readonly string[] = ["lienzo", "editor", "fragua", "pizarras", "publicar", "entidades"];
 const AREA_DISEÑOS = "disenos" as const;
+const AREA_PROYECTOS = "proyectos" as const;
 
 /** Contenido perezoso: el componente viejo solo se descarga al abrir una de sus áreas. */
 const ContenidoViejo = dynamic(
     () => import("@/components/creation/creation-center").then((m) => m.CreationCenter),
     { ssr: false, loading: () => <div className="p-6 text-sm text-white/45">Cargando…</div> },
 );
+
+const PestanaProyectos = dynamic(
+    () => import("./pestana-proyectos").then((m) => m.PestanaProyectos),
+    { ssr: false, loading: () => <div className="p-6 text-sm text-white/45">Cargando…</div> },
+);
+
+/**
+ * `?h=<herramienta>` (ventanas, clic derecho, Astraura) → adónde ir. `area`: una pestaña de esta página.
+ * `ruta`: la página propia de la herramienta. Null si no existe.
+ */
+export function destinoHerramienta(
+    h: string | null, pestanas: readonly PestanaCreacion[],
+): { area: string } | { ruta: string } | null {
+    const id = (h ?? "").trim().toLowerCase();
+    if (!id) return null;
+    const p = pestanas.find((x) => x.id === id) ?? pestanas.find((x) => x.area === id);
+    if (p && p.ruta.startsWith("/crear")) return { area: p.id };
+    const ruta = rutaDe(id) ?? p?.ruta;
+    return ruta ? { ruta } : null;
+}
 
 /** Mezcla las pestañas de fábrica con lo guardado (lo guardado manda por id) y ordena. */
 export function fusionarPestanas(
@@ -44,9 +65,12 @@ export function pestanaActiva(
 ): PestanaCreacion | undefined {
     const visibles = pestanas.filter((p) => p.visible);
     const clave = createEntity ? "entidades" : (area ?? "").trim().toLowerCase();
+    // Un enlace a una pestaña oculta la abre igual: ocultarla solo la quita de la barra.
+    const oculta = clave ? pestanas.find((p) => !p.visible && (p.id === clave || p.area === clave)) : undefined;
     return (
         visibles.find((p) => p.id === clave) ??
         visibles.find((p) => p.area === clave) ??
+        oculta ??
         visibles[0]
     );
 }
@@ -109,7 +133,15 @@ export function CreationCenter() {
         return () => window.removeEventListener(EVENTO_CAMBIO_PESTANAS, leer);
     }, []);
 
-    const activa = pestanaActiva(pestanas, sp.get("area"), sp.get("createEntity"));
+    const h = sp.get("h");
+    const destino = useMemo(() => destinoHerramienta(h, pestanas), [h, pestanas]);
+    useEffect(() => {
+        if (destino) router.replace("area" in destino ? `/crear?area=${encodeURIComponent(destino.area)}` : destino.ruta, { scroll: false });
+    }, [destino, router]);
+
+    // La pestaña sale ya del enlace: si la redirección se pierde mientras carga la página, se abre igual.
+    const areaDelEnlace = destino && "area" in destino ? destino.area : null;
+    const activa = pestanaActiva(pestanas, sp.get("area") ?? areaDelEnlace ?? (sp.get("proyecto") ? AREA_PROYECTOS : null), sp.get("createEntity"));
     const ocultas = pestanas.filter((p) => !p.visible);
 
     const guardar = useCallback((lista: PestanaCreacion[]) => {
@@ -214,8 +246,9 @@ export function CreationCenter() {
             {aviso && <p role="alert" className="text-sm text-amber-300">{aviso}</p>}
             <section role="tabpanel" className="min-h-[320px]">
                 {activa && activa.area === AREA_DISEÑOS && <PestanaDisenos />}
+                {activa && activa.area === AREA_PROYECTOS && <PestanaProyectos />}
                 {activa && esAreaInterna(activa) && <ContenidoViejo areaFija={activa.area as AreaVieja} sinNavegacion />}
-                {activa && !esAreaInterna(activa) && !(activa.area === AREA_DISEÑOS) && (
+                {activa && !esAreaInterna(activa) && activa.area !== AREA_DISEÑOS && activa.area !== AREA_PROYECTOS && (
                     <div className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-6 backdrop-blur-xl">
                         <h2 className="text-lg font-semibold">{activa.nombre}</h2>
                         <p className="text-sm text-white/45">Esta herramienta vive en su propia página.</p>

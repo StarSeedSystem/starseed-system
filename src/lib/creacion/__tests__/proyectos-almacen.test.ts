@@ -327,6 +327,11 @@ vi.mock("@/lib/sync/entity-state", () => ({
         const v = memoria.filas.get(`${r.kind}:${r.id}|${k}`);
         return v === undefined ? null : { value: v };
     },
+    getEntityStateChecked: async (r: { kind: string; id: string }, k: string) => {
+        const v = memoria.filas.get(`${r.kind}:${r.id}|${k}`);
+        return { row: v === undefined ? null : { value: v }, error: null };
+    },
+    deviceId: () => "prueba",
     setEntityStateChecked: async (r: { kind: string; id: string }, k: string, v: unknown) => {
         memoria.filas.set(`${r.kind}:${r.id}|${k}`, v);
         return { error: null };

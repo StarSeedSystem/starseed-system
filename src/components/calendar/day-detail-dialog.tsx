@@ -86,7 +86,7 @@ const priorityColor: Record<CalendarPriority, string> = {
 };
 
 export function DayDetailDialog({ open, onOpenChange, date }: DayDetailDialogProps) {
-  const { itemsByDate, addItem, updateItem, removeItem, shareItem, aiContextSnapshot } = useCalendar();
+  const { itemsByDate, esEditable, addItem, updateItem, removeItem, shareItem, aiContextSnapshot } = useCalendar();
   const [sortBy, setSortBy] = useState<SortKey>('time');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft>(emptyDraft(date));
@@ -115,6 +115,9 @@ export function DayDetailDialog({ open, onOpenChange, date }: DayDetailDialogPro
     });
     return arr;
   }, [dayItems, sortBy]);
+
+  const editado = editingId ? dayItems.find((it) => it.id === editingId) : undefined;
+  const soloAvisos = !!editado && !esEditable(editado);
 
   const startCreate = () => {
     setDraft(emptyDraft(date));
@@ -149,7 +152,8 @@ export function DayDetailDialog({ open, onOpenChange, date }: DayDetailDialogPro
       time: draft.allDay ? undefined : draft.time,
     };
     if (editingId) {
-      updateItem(editingId, payload);
+      // Una entrada ajena no se puede cambiar: solo se le ponen avisos propios.
+      updateItem(editingId, soloAvisos ? { reminders: draft.reminders } : payload);
     } else {
       addItem(payload);
     }
@@ -354,10 +358,14 @@ export function DayDetailDialog({ open, onOpenChange, date }: DayDetailDialogPro
                     </div>
                   )}
                 </div>
-                <div className="flex flex-col gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
-                  <Button size="icon" variant="ghost" className="h-7 w-7 rounded-full" onClick={() => startEdit(it)} title="Editar">
-                    <Pencil className="w-3.5 h-3.5" />
+                <div className="flex flex-col gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                  {!it.suscripcionId && (
+                  <Button size="icon" variant="ghost" className="h-7 w-7 rounded-full" onClick={() => startEdit(it)} title={esEditable(it) ? 'Editar' : 'Poner avisos'}>
+                    {esEditable(it) ? <Pencil className="w-3.5 h-3.5" /> : <BellRing className="w-3.5 h-3.5" />}
                   </Button>
+                  )}
+                  {esEditable(it) && (
+                  <>
                   <Button
                     size="icon"
                     variant="ghost"
@@ -376,6 +384,8 @@ export function DayDetailDialog({ open, onOpenChange, date }: DayDetailDialogPro
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </Button>
+                  </>
+                  )}
                 </div>
               </div>
             );
@@ -386,13 +396,15 @@ export function DayDetailDialog({ open, onOpenChange, date }: DayDetailDialogPro
         {creating && (
           <div className="mt-4 rounded-2xl border border-white/10 bg-black/30 p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <p className="text-sm font-semibold">{editingId ? 'Editar entrada' : 'Nueva entrada'}</p>
+              <p className="text-sm font-semibold">{soloAvisos ? `Tus avisos para «${editado?.title}»` : editingId ? 'Editar entrada' : 'Nueva entrada'}</p>
               <Button size="icon" variant="ghost" className="h-7 w-7 rounded-full" onClick={cancelDraft}>
                 <X className="w-4 h-4" />
               </Button>
             </div>
 
             <div className="grid md:grid-cols-2 gap-3">
+              {!soloAvisos && (
+              <>
               <div className="md:col-span-2">
                 <Label className="text-xs">Título</Label>
                 <Input
@@ -500,7 +512,7 @@ export function DayDetailDialog({ open, onOpenChange, date }: DayDetailDialogPro
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="privado">Privado (sólo yo)</SelectItem>
-                    <SelectItem value="publico">Público (mis contactos)</SelectItem>
+                    <SelectItem value="publico">Público (cualquiera puede verlo)</SelectItem>
                     <SelectItem value="red">En la Red (federado)</SelectItem>
                   </SelectContent>
                 </Select>
@@ -587,6 +599,9 @@ export function DayDetailDialog({ open, onOpenChange, date }: DayDetailDialogPro
                   onCheckedChange={(v) => setDraft({ ...draft, urgent: v })}
                 />
               </div>
+
+              </>
+              )}
 
               {/* Editor de avisos */}
               <div className="md:col-span-2">
