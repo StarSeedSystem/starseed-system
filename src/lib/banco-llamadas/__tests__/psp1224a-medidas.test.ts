@@ -134,6 +134,11 @@ describe("VPN: se prueba y queda como estaba", () => {
         expect(a.hechas).toEqual(["encender", "apagar"]);
         expect(a.marca).toEqual([true, false]);
     });
+    it("PSP0102B · si la primera petición cae en el cambio de red, insiste y dice cuánto tardó", async () => {
+        const a = aparato(e());
+        let n = 0;
+        expect(await pruebaVpn({ ...a.io, internet: async () => ++n > 2 }, 20_000)).toMatchObject({ ok: true, internet: true, msInternet: 4_000 });
+    });
     it("ya encendida: mide y no la toca", async () => {
         const a = aparato(e({ fase: "encendida" }));
         expect(await pruebaVpn(a.io, 20_000)).toMatchObject({ ok: true, despues: "encendida", restaurada: null });

@@ -10,6 +10,8 @@ import type { MedidaVpn } from "./ordenes-dentro";
 export const CLAVE_RESTAURAR = "starseed.banco.vpn-restaurar.v1";
 const ESPERA_FASE_MS = 30_000;
 const INTENTOS_RESTAURAR = 3;
+/** PSP0102B · Al encenderse, el sistema cambia de red y corta lo que había abierto: una sola petición en ese instante no dice nada. */
+const ESPERA_INTERNET_MS = 30_000;
 
 export interface IoVpn {
     ver(): Promise<EstadoVpnAparato | null>;
@@ -75,7 +77,13 @@ export async function pruebaVpn(io: IoVpn, duracionMs: number): Promise<MedidaVp
             if (a?.fase !== "encendida") throw new Error("vpn-no-enciende");
             r.msEncender = Math.round(io.ahora() - t);
         }
+        const tInternet = io.ahora();
         r.internet = await io.internet();
+        while (!r.internet && io.ahora() - tInternet < ESPERA_INTERNET_MS) {
+            await io.dormir(2_000);
+            r.internet = await io.internet();
+        }
+        if (r.internet) r.msInternet = Math.round(io.ahora() - tInternet);
         await io.dormir(duracionMs);
         const b = await io.ver();
         const delta = (x: number | null | undefined, y: number | null | undefined): number | null => (typeof x === "number" && typeof y === "number" && y >= x ? y - x : null);
@@ -101,7 +109,7 @@ function ioReal(): Promise<IoVpn> {
         internet: async () => {
             try {
                 // `no-cors`: solo importa que conteste, sea cual sea la respuesta.
-                await fetch(`https://starseed-os.vercel.app/version.json?p=${Date.now()}`, { mode: "no-cors", cache: "no-store", signal: AbortSignal.timeout(15_000) });
+                await fetch(`https://starseed-os.vercel.app/version.json?p=${Date.now()}`, { mode: "no-cors", cache: "no-store", signal: AbortSignal.timeout(8_000) });
                 return true;
             } catch {
                 return false;

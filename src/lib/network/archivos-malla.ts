@@ -100,6 +100,7 @@
  */
 
 import { useSyncExternalStore } from "react";
+import { marcarTrabajo, terminarTrabajo } from "@/lib/actualizaciones/trabajo-en-marcha";
 import type { MeshHandle, PeerSnapshot } from "@/lib/network/webrtc-mesh";
 import { getSharedMesh } from "@/lib/network/lan-sync";
 import { saveItem, updateItemContent, type EntityRef } from "@/lib/library/entity-library";
@@ -1909,6 +1910,9 @@ export function crearMotorArchivos(config: ConfigMotorArchivos = {}): MotorArchi
   function emitir(e: EstadoTransferencia): void {
     estados.set(e.id, e);
     version++;
+    // PSP0102A · un cambio de versión web recargaría la página y cortaría el envío: espera mientras avance.
+    if (e.fase === "transfiriendo" || e.fase === "reintentando" || e.fase === "verificando") marcarTrabajo(`archivo:${e.id}`, 90_000);
+    else terminarTrabajo(`archivo:${e.id}`);
     config.onProgreso?.(e);
     for (const l of listenersProgreso) {
       try {

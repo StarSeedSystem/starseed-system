@@ -4800,3 +4800,7 @@ medios de prueba con la ventana oculta y no entrar si ya colgaron). La descarga 
 
 ### Decisiones tomadas
 - Nada se instala ni se encarga sin aprobar ese repositorio: la aprobación automática y Jev no los deciden.
+
+## 2027-01-02 — PSP0102A · una versión web nueva no corta archivos, descargas ni pruebas a medias
+**Sesión por:** Claude (hilo «Probar las neuronas sin usar la pantalla»)
+**Resumen ejecutivo:** el relevo de capa de la app espera mientras haya trabajo en marcha (una hora como mucho por trabajo); la prueba de descarga dice qué neuronas se veían cuando solo hay una salida. Solo web.

@@ -7,7 +7,10 @@
  * retoma otra donde se quedó: tampoco con una sola se empieza de nuevo.
  */
 
+import { marcarTrabajo, terminarTrabajo } from "@/lib/actualizaciones/trabajo-en-marcha";
+
 const MB = 1024 * 1024;
+let numero = 0;
 /** Por debajo no compensa: abrir otra conexión cuesta casi lo mismo que bajarlo. */
 export const MINIMO_BYTES = 4 * MB;
 const TROZO_MIN = MB;
@@ -283,7 +286,19 @@ function bajar(x: { url: string; pedido: Headers; primera: Response; total: numb
   lanzar(primera);
   repartir();
   // Puede llegar otra neurona a mitad de descarga.
-  const mirar = setInterval(repartir, 2_000);
+  const trabajo = `descarga:${++numero}`; // PSP0102A: un cambio de versión web la cortaría
+  const contarla = (): void => {
+    if (permiso() !== "espera") marcarTrabajo(trabajo, 10_000);
+  };
+  contarla();
+  const mirar = setInterval(() => {
+    contarla();
+    repartir();
+  }, 2_000);
+  const dejarDeMirar = (): void => {
+    clearInterval(mirar);
+    terminarTrabajo(trabajo);
+  };
 
   return new ReadableStream<Uint8Array>(
     {
@@ -302,19 +317,19 @@ function bajar(x: { url: string; pedido: Headers; primera: Response; total: numb
             continue;
           }
           if (leido >= total) {
-            clearInterval(mirar);
+            dejarDeMirar();
             fin ??= {};
             return c.close();
           }
           if (fin) {
-            clearInterval(mirar);
+            dejarDeMirar();
             return c.error(fin.error ?? new TypeError("Se cortó la descarga"));
           }
           await proximoCambio();
         }
       },
       cancel(motivo) {
-        clearInterval(mirar);
+        dejarDeMirar();
         acabar(motivo ?? new DOMException("Cancelada", "AbortError"));
       },
     },
