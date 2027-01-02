@@ -490,3 +490,89 @@ export function resumenRed(nodos: CapacidadesNodo[], ahoraMs: number = Date.now(
     adaptadorMasNuevo: conAdaptador.length > 0 ? conAdaptador[0].needle!.adaptador! : null,
   };
 }
+
+/* ── Tu teléfono en el computador · NectarLink (REP-offhive-nectarlink) ──
+ * Programa aparte (GPL-3.0): StarSeed enlaza su descarga oficial y no lleva código suyo. */
+
+export type SistemaAparato = "macos" | "windows" | "linux" | "android" | "ios" | "otro";
+
+export interface AparatoTelefono {
+  id: string;
+  nombre: string;
+  /** Plataforma tal como la publica la neurona («macOS», «Windows»…). */
+  plataforma: string;
+  enLinea: boolean;
+  /** Nodo sin escritorio: no puede enseñar las ventanas del teléfono. */
+  servidor?: boolean;
+}
+
+export interface DescargaNectarLink {
+  url: string;
+  /** Cómo reconocer el archivo en la página oficial, que cambia con cada versión. */
+  archivo: string;
+  ocupa: string;
+  requisito: string;
+  aviso: string;
+}
+
+export type PlanTelefono =
+  | { modo: "aqui"; descarga: DescargaNectarLink; companero: AparatoTelefono | null; texto: string }
+  | { modo: "desde-otro"; aparato: AparatoTelefono; texto: string }
+  | { modo: "no-disponible"; texto: string };
+
+/** Sistema a partir de la plataforma de la neurona, de `detectOS()` o del texto del navegador. */
+export function sistemaAparato(plataforma: string): SistemaAparato {
+  const p = (plataforma || "").toLowerCase();
+  if (/smart-?tv|tizen|web0s|webos|android ?tv|cros|chrome ?os/.test(p)) return "otro";
+  if (p.includes("android")) return "android";
+  if (/iphone|ipad|^ios/.test(p)) return "ios";
+  if (p.includes("windows")) return "windows";
+  if (/mac ?os|macintosh/.test(p)) return "macos";
+  return p.includes("linux") ? "linux" : "otro";
+}
+
+const PAGINA_NECTARLINK = "https://github.com/offhive/nectarlink/releases/latest";
+
+/** Requisitos de la ficha aprobada; tamaños aproximados de los archivos de la versión 0.1.8. */
+const DESCARGAS_NECTARLINK: Record<"macos" | "windows" | "linux" | "android", DescargaNectarLink> = {
+  macos: {
+    url: PAGINA_NECTARLINK, archivo: "para macOS («.dmg»)", ocupa: "unos 82 MB", requisito: "macOS 14.4 o posterior",
+    aviso: "No lleva la firma de Apple: el Mac te avisará la primera vez que lo abras.",
+  },
+  windows: {
+    url: PAGINA_NECTARLINK, archivo: "para Windows («.exe»)", ocupa: "unos 39 MB", requisito: "Windows 10 (2004) o posterior, de 64 bits",
+    aviso: "Windows puede mostrar un aviso al abrir el instalador.",
+  },
+  linux: {
+    url: PAGINA_NECTARLINK, archivo: "que corresponda a tu sistema", ocupa: "unos 64 MB",
+    requisito: "Ubuntu 24.04, Debian 13, Fedora 40 o posteriores, de 64 bits",
+    aviso: "En Flatpak algunas funciones piden permisos extra o no funcionan.",
+  },
+  android: {
+    url: PAGINA_NECTARLINK, archivo: "para Android («.apk»)", ocupa: "unos 64 MB", requisito: "Android 8 o posterior",
+    aviso: "Android te pedirá permiso para instalar una app que no viene de su tienda.",
+  },
+};
+
+/** Elige cómo usar el teléfono desde el computador en ESTE aparato, con los demás aparatos de la cuenta. */
+export function planTelefonoEnComputador(aqui: SistemaAparato, otros: readonly AparatoTelefono[]): PlanTelefono {
+  const enLineaPrimero = [...otros].sort((a, b) => Number(b.enLinea) - Number(a.enLinea));
+  const computador = enLineaPrimero.find((a) => !a.servidor && ["macos", "windows", "linux"].includes(sistemaAparato(a.plataforma))) ?? null;
+  const telefono = enLineaPrimero.find((a) => sistemaAparato(a.plataforma) === "android") ?? null;
+  if (aqui === "android") {
+    return { modo: "aqui", descarga: DESCARGAS_NECTARLINK.android, companero: computador,
+      texto: `Instálalo en este teléfono y también en ${computador ? `«${computador.nombre}»` : "tu computador (Mac, Windows o Linux)"}.` };
+  }
+  if (aqui === "macos" || aqui === "windows" || aqui === "linux") {
+    return { modo: "aqui", descarga: DESCARGAS_NECTARLINK[aqui], companero: telefono,
+      texto: `Instálalo en este computador y también en ${telefono ? `«${telefono.nombre}»` : "tu teléfono Android"}.` };
+  }
+  if (computador?.enLinea) {
+    return { modo: "desde-otro", aparato: computador,
+      texto: `Este aparato no puede ejecutarlo. Ábrelo en «${computador.nombre}» y úsalo desde aquí con el control remoto de StarSeed.` };
+  }
+  return { modo: "no-disponible",
+    texto: computador
+      ? `Este aparato no puede ejecutarlo y «${computador.nombre}» no está en línea. Enciéndelo con StarSeed abierto para usarlo desde aquí.`
+      : "Este aparato no puede ejecutarlo. Hace falta un teléfono Android y un computador tuyo con Mac, Windows o Linux y StarSeed abierto." };
+}

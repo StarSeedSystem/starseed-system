@@ -122,8 +122,11 @@ export interface TareaCola {
      * (2026-09-29) `analisis` = una IMAGINACIÓN PROFUNDA: lee los archivos y escribe un
      * informe (scripts/enjambre/analista.py), sin worktree, sin puertas y sin integrar. Sin
      * `tipo`, una tarea de código de siempre.
+     * (2027-01-02) `revision` = REVISIÓN DE CÓDIGO con open-code-review (alibaba/open-code-review):
+     * usa `ocr` para analizar diffs o escanear archivos, genera comentarios a nivel de línea.
+     * Corre en la Mac (necesita Git y `ocr`), no en la nube.
      */
-    tipo?: "analisis";
+    tipo?: "analisis" | "revision";
     /** Área del OS que la imaginación explora (ids de `areas.ts` + mando, dashboards, gobernanza). */
     area?: string;
     /** Lente de la imaginación (arquitectura-deuda, ux-accesibilidad-diseno, …). */
@@ -139,6 +142,9 @@ const PATRON_ETIQUETA = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 /** Techos de una cola: la imaginación profunda llega a 14 áreas × 6 lentes y lee más archivos. */
 export const TOPE_TAREAS_COLA = 40;
 export const TOPE_TAREAS_COLA_ANALISIS = 120;
+/** Techos para colas de revisión de código (open-code-review): pueden tener más tareas y leer más archivos. */
+export const TOPE_TAREAS_COLA_REVISION = 80;
+export const TOPE_ARCHIVOS_REVISION = 60;
 export const TOPE_ARCHIVOS_TAREA = 20;
 export const TOPE_ARCHIVOS_ANALISIS = 60;
 /** La regla de la casa para las tareas de código (una sesión de imaginación la tiene exenta: solo lee). */
@@ -148,6 +154,7 @@ export const ARCHIVOS_RECOMENDADOS = 3;
 export function extrasDeTarea(d: Record<string, unknown>): Pick<TareaCola, "tipo" | "area" | "lente" | "aprobacion" | "privado"> {
     const fuera: Pick<TareaCola, "tipo" | "area" | "lente" | "aprobacion" | "privado"> = {};
     if (d.tipo === "analisis") fuera.tipo = "analisis";
+    if (d.tipo === "revision") fuera.tipo = "revision";
     if (typeof d.area === "string" && PATRON_ETIQUETA.test(d.area)) fuera.area = d.area;
     if (typeof d.lente === "string" && PATRON_ETIQUETA.test(d.lente)) fuera.lente = d.lente;
     if (d.aprobacion === true) fuera.aprobacion = true;
@@ -328,16 +335,19 @@ export function validarCola(nombre: string, bruto: unknown): { errores: string[]
     if (!PATRON_NOMBRE.test(nombre)) errores.push("Nombre de cola no válido: usa «241-lo-que-sea» (número y palabras en minúscula).");
     const entradas = Array.isArray(bruto) ? (bruto as unknown[]) : [];
     const todasAnalisis = entradas.length > 0 && entradas.every((e) => objeto(e).tipo === "analisis");
-    const topeTareas = todasAnalisis ? TOPE_TAREAS_COLA_ANALISIS : TOPE_TAREAS_COLA;
+    const todasRevision = entradas.length > 0 && entradas.every((e) => objeto(e).tipo === "revision");
+    const topeTareas = todasAnalisis ? TOPE_TAREAS_COLA_ANALISIS : todasRevision ? TOPE_TAREAS_COLA_REVISION : TOPE_TAREAS_COLA;
+    const tipoCola = todasAnalisis ? " de imaginación" : todasRevision ? " de revisión" : "";
     if (entradas.length === 0) errores.push("La cola no tiene tareas.");
-    if (entradas.length > topeTareas) errores.push(`Demasiadas tareas (máximo ${topeTareas} por cola${todasAnalisis ? " de imaginación" : ""}).`);
+    if (entradas.length > topeTareas) errores.push(`Demasiadas tareas (máximo ${topeTareas} por cola${tipoCola}).`);
     const tareas: TareaCola[] = [];
     const ids = new Set<string>();
     for (const e of entradas) {
         const d = objeto(e);
         const extras = extrasDeTarea(d);
         const esAnalisis = extras.tipo === "analisis";
-        if (d.tipo !== undefined && d.tipo !== null && d.tipo !== "" && !esAnalisis) errores.push(`${texto(d.id) || "(sin id)"}: tipo «${String(d.tipo)}» desconocido (solo «analisis»).`);
+        const esRevision = extras.tipo === "revision";
+        if (d.tipo !== undefined && d.tipo !== null && d.tipo !== "" && !esAnalisis && !esRevision) errores.push(`${texto(d.id) || "(sin id)"}: tipo «${String(d.tipo)}» desconocido (solo «analisis» o «revision»).`);
         const id = texto(d.id).trim();
         if (!PATRON_ID.test(id)) errores.push(`Id «${id || "(vacío)"}» no válido: mayúsculas y dígitos, hasta 9 caracteres (VZ1, MD12).`);
         if (ids.has(id)) errores.push(`Id repetido: ${id}.`);
@@ -350,12 +360,16 @@ export function validarCola(nombre: string, bruto: unknown): { errores: string[]
         const archivos = lista(d.archivos).map((a) => a.trim()).filter(Boolean);
         for (const a of archivos) {
             // Una sesión de imaginación no puede leer nada ahí donde podría haber un secreto.
-            if (a.includes("..") || a.startsWith("/") || /\s/.test(a) || (esAnalisis && /(^|\/)\.env/.test(a))) errores.push(`${id}: ruta de archivo no permitida «${a}».`);
+            // Una sesión de revisión tampoco lee .env (claves).
+            if (a.includes("..") || a.startsWith("/") || /\s/.test(a) || ((esAnalisis || esRevision) && /(^|\/)\.env/.test(a))) errores.push(`${id}: ruta de archivo no permitida «${a}».`);
         }
-        const topeArchivos = esAnalisis ? TOPE_ARCHIVOS_ANALISIS : TOPE_ARCHIVOS_TAREA;
+        const topeArchivos = esAnalisis ? TOPE_ARCHIVOS_ANALISIS : esRevision ? TOPE_ARCHIVOS_REVISION : TOPE_ARCHIVOS_TAREA;
         if (esAnalisis) {
             if (!extras.area || !extras.lente) errores.push(`${id}: una sesión de imaginación (tipo analisis) necesita área y lente.`);
             if (archivos.length === 0) errores.push(`${id}: una sesión de imaginación sin archivos que leer no puede imaginar nada.`);
+        } else if (esRevision) {
+            // La revisión de código puede leer muchos archivos (diff o scan), no exige área/lente.
+            if (archivos.length === 0) avisos.push(`${id}: revisión sin archivos declarados; ocr usará el diff de Git o escaneará el repo.`);
         } else if (archivos.length > ARCHIVOS_RECOMENDADOS) {
             avisos.push(`${id}: declara ${archivos.length} archivos; la regla es ≤${ARCHIVOS_RECOMENDADOS} por tarea (las grandes fallan tarde: pártela).`);
         }
@@ -408,11 +422,13 @@ export function validarCola(nombre: string, bruto: unknown): { errores: string[]
 
 /**
  * ¿Puede esta cola ir a la NUBE? La imaginación no (corre en la Mac, donde están las claves de la
- * flota gratuita) y lo privado tampoco (la lente de seguridad no sale de la Mac). PURA.
+ * flota gratuita), la revisión de código no (necesita Git y `ocr` instalado), y lo privado tampoco
+ * (la lente de seguridad no sale de la Mac). PURA.
  */
 export function motivoNoNube(tareas: TareaCola[]): string | null {
     if (tareas.some((t) => t.privado)) return "La cola lleva tareas privadas (lente de seguridad): solo pueden correr en esta Mac.";
     if (tareas.some((t) => t.tipo === "analisis")) return "La imaginación profunda corre en la Mac (python3 scripts/puente/suenos.py lanzar), no en la nube.";
+    if (tareas.some((t) => t.tipo === "revision")) return "La revisión de código (open-code-review) necesita Git y `ocr` en esta Mac, no en la nube.";
     return null;
 }
 

@@ -15,6 +15,7 @@ import {
     DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
 
+import { esMejora } from "@/lib/conversion/formatos";
 import type { ConversionMenu } from "./use-conversion-menu";
 
 export function SubmenuConvertir({ conversion, alElegir }: { conversion: ConversionMenu; alElegir?: () => void }) {
@@ -47,7 +48,7 @@ export function SubmenuConvertir({ conversion, alElegir }: { conversion: Convers
                             {conversion.principales.map((f) => (
                                 <DropdownMenuItem
                                     key={f}
-                                    className="cursor-pointer truncate text-xs"
+                                    className={`cursor-pointer truncate text-xs ${esMejora(f) ? "col-span-2" : ""}`}
                                     title={conversion.etiqueta(f)}
                                     onClick={elegir(() => conversion.onConvertir(f))}
                                 >

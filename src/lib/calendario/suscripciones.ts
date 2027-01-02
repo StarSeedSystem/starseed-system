@@ -18,6 +18,7 @@ export interface SuscripcionCalendario {
   habilitada: boolean;
 }
 
+const LIMITE_TEXTO = 2 * 1024 * 1024;
 const STORAGE_KEY = "starseed.calendario.suscripciones.v1";
 
 const FRECUENCIA_A_MS: Record<FrecuenciaRefresh, number> = {
@@ -168,6 +169,10 @@ function normalizarUrlWebcal(url: string): string {
   return url;
 }
 
+/**
+ * Lee el .ics a través del servidor del OS: los calendarios de Google, Microsoft o Apple no dejan
+ * que una página los lea directamente (CORS). Si ese servidor no contesta, se intenta directo.
+ */
 async function fetchIcsTexto(
   url: string,
   signal: AbortSignal
@@ -182,56 +187,25 @@ async function fetchIcsTexto(
   }
 
   try {
-    const response = await fetch(urlNormalizada, {
-      signal,
-      headers: { Accept: "text/calendar, text/plain, */*" },
-      redirect: "follow",
-    });
-
+    let response = await fetch(`/api/calendario/suscripcion?url=${encodeURIComponent(urlNormalizada)}`, { signal }).catch(
+      (err) => {
+        if (signal.aborted) throw err;
+        return null;
+      },
+    );
+    if (!response || response.status === 404) {
+      response = await fetch(urlNormalizada, { signal, headers: { Accept: "text/calendar, text/plain, */*" } });
+    }
     if (!response.ok) {
-      return { texto: "", error: `HTTP ${response.status}: ${response.statusText}` };
+      const cuerpo = (await response.json().catch(() => null)) as { error?: string } | null;
+      return { texto: "", error: cuerpo?.error ?? `El calendario respondió con el error ${response.status}` };
     }
-
-    const contentType = response.headers.get("content-type") ?? "";
-    if (!contentType.includes("text/calendar") && !contentType.includes("text/plain") && !contentType.includes("application/ics")) {
-      // Aun así intentamos leerlo
-    }
-
-    const reader = response.body?.getReader();
-    if (!reader) {
-      return { texto: "", error: "No se pudo leer el cuerpo de la respuesta" };
-    }
-
-    const chunks: Uint8Array[] = [];
-    let totalBytes = 0;
-    const LIMITE_BYTES = 2 * 1024 * 1024; // 2 MB
-
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      if (value) {
-        totalBytes += value.length;
-        if (totalBytes > LIMITE_BYTES) {
-          reader.cancel();
-          return { texto: "", error: "Archivo supera el límite de 2 MB" };
-        }
-        chunks.push(value);
-      }
-    }
-
-    const decoder = new TextDecoder("utf-8");
-    let texto = "";
-    for (const chunk of chunks) {
-      texto += decoder.decode(chunk, { stream: true });
-    }
-    texto += decoder.decode();
-
+    const texto = await response.text();
+    if (texto.length > LIMITE_TEXTO) return { texto: "", error: "Archivo supera el límite de 2 MB" };
     return { texto };
-  } catch (err) {
-    if (err instanceof DOMException && err.name === "AbortError") {
-      return { texto: "", error: "Tiempo de espera agotado (10 s)" };
-    }
-    return { texto: "", error: err instanceof Error ? err.message : "Error de red desconocido" };
+  } catch {
+    if (signal.aborted) return { texto: "", error: "Tiempo de espera agotado" };
+    return { texto: "", error: "No se pudo leer el calendario. Revisa la dirección y la conexión." };
   }
 }
 
@@ -241,7 +215,7 @@ export async function leerSuscripcion(
 ): Promise<ResultadoLecturaSuscripcion> {
   const leidaEn = new Date().toISOString();
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 10_000);
+  const timeoutId = setTimeout(() => controller.abort(), 15_000);
 
   try {
     const { texto, error: fetchError } = await fetchIcsTexto(suscripcion.url, controller.signal);
@@ -251,8 +225,8 @@ export async function leerSuscripcion(
       return { suscripcionId: suscripcion.id, items: [], error: fetchError, leidaEn };
     }
 
-    if (!texto.trim()) {
-      return { suscripcionId: suscripcion.id, items: [], error: "Calendario vacío o formato no reconocido", leidaEn };
+    if (!/BEGIN:VCALENDAR/i.test(texto)) {
+      return { suscripcionId: suscripcion.id, items: [], error: "Esa dirección no devuelve un calendario .ics", leidaEn };
     }
 
     const itemsBase = leerIcs(texto, opciones);
@@ -261,7 +235,10 @@ export async function leerSuscripcion(
       ...item,
       layer: "externa" as CalendarLayer,
       visibility: "privado" as const,
+      // Dos suscripciones pueden traer el mismo evento: el id lleva la suya delante.
+      id: `${suscripcion.id}:${item.id}`,
       sourceRef: suscripcion.id,
+      suscripcionId: suscripcion.id,
       color: suscripcion.color,
       tags: [...(item.tags ?? []), "externo", suscripcion.nombre],
     }));
@@ -279,11 +256,13 @@ export async function leerSuscripcion(
 }
 
 export async function leerTodasLasSuscripciones(
-  opciones?: OpcionesLeerIcs
+  opciones?: { soloVencidas?: boolean; ventana?: OpcionesLeerIcs }
 ): Promise<ResultadoLecturaSuscripcion[]> {
-  const suscripciones = cargarSuscripciones().filter((s) => s.habilitada);
+  const suscripciones = cargarSuscripciones().filter(
+    (s) => s.habilitada && (!opciones?.soloVencidas || necesitaRefresco(s))
+  );
   const resultados = await Promise.all(
-    suscripciones.map((s) => leerSuscripcion(s, opciones))
+    suscripciones.map((s) => leerSuscripcion(s, opciones?.ventana))
   );
 
   for (const resultado of resultados) {

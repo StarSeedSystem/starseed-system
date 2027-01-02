@@ -1,373 +1,361 @@
 "use client";
 
-// src/components/creacion/vista-proyecto.tsx
-// Vista detallada de un proyecto: áreas con sus pizarras, vínculos, participantes,
-// fechas e hitos, diseño, «Abrir como página/app».
+/**
+ * Un proyecto abierto (/crear?area=proyectos&proyecto=<id>): áreas con documentos reales, vínculos, personas, hitos
+ * (van al calendario) y diseño. Cada cambio se guarda al momento y la base comprueba el permiso.
+ */
 
-import { useEffect, useState } from "react";
-import { type Proyecto } from "@/lib/creacion/proyectos-almacen";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import {
+    Archive, ArrowLeft, Box, Calendar, Check, Copy, FileText, FolderKanban, LayoutDashboard, Link2, Loader2,
+    Palette, Plus, Table as TablaIcono, Trash2, UserPlus, X,
+} from "lucide-react";
+import {
+    actualizarProyecto, archivarProyecto, obtenerAccesible, puedeAdministrar, puedeEscribir, quitarParticipante,
+    type AreaTrabajoProyecto, type Proyecto, type RolParticipante,
+} from "@/lib/creacion/proyectos-almacen";
+import { urlVinculo } from "@/lib/creacion/proyectos-puro";
+import { abrirAreasA, cerrarAreasA, crearArea, rutaArea, TIPOS_AREA, type TipoArea } from "@/lib/creacion/proyectos-areas";
+import { disenoPorId, listarDisenos } from "@/lib/creacion/disenos-almacen";
+import { aplicarDisenoComoTema, hslAHex, normalizarVars } from "@/lib/creacion/disenos-tema";
+import { uidActual } from "@/lib/consumo/usuario";
+import { fetchProfilesByIds, type OsProfile } from "@/lib/social/os-profiles";
+import { colorDeUsuario } from "@/lib/vivo/tabla/presencia";
+import { resolverSeleccion, SELECCION_VACIA, SelectorPersonas } from "@/components/messages/vivo/selector-personas";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/use-toast";
-import { FolderKanban, Users, Link2, Calendar, Target, LayoutDashboard, ExternalLink, Sparkles, Send, Eye, Edit, Plus, ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { PresenciaProyecto } from "./presencia-proyecto";
 
-interface VistaProyectoProps {
-    proyectoId: string;
+export const ETIQUETA_VISIBILIDAD: Record<Proyecto["visibilidad"], string> = { privada: "Privado", compartida: "Compartido", publica: "Público" };
+const ETIQUETA_ROL: Record<RolParticipante, string> = { owner: "Dueño", admin: "Administra", editor: "Edita", viewer: "Solo ve" };
+const ICONO_AREA: Record<AreaTrabajoProyecto["tipo"], typeof Box> = {
+    pizarra: LayoutDashboard, documento: FileText, tabla: TablaIcono, escena: Box, otro: FolderKanban,
+};
+const TARJETA = "rounded-2xl border border-white/10 bg-white/[0.03] p-4";
+const SIN_DISENO = "ninguno";
+
+/** «2027-01-15» es un día, no una hora: se pinta sin pasar por la zona horaria. */
+function fechaLarga(fecha: string): string {
+    const [a, m, d] = fecha.slice(0, 10).split("-").map(Number);
+    const f = new Date(a, (m || 1) - 1, d || 1);
+    return Number.isNaN(f.getTime()) ? fecha : f.toLocaleDateString("es", { day: "numeric", month: "long", year: "numeric" });
 }
 
-function formatearFecha(fecha: string): string {
-    try {
-        return new Date(fecha).toLocaleDateString("es-ES", {
-            year: "numeric",
-            month: "long",
-            day: "numeric",
-        });
-    } catch {
-        return fecha;
-    }
+function Vacio({ children }: { children: React.ReactNode }) {
+    return <p className="rounded-2xl border border-dashed border-white/10 px-4 py-8 text-center text-sm text-white/50">{children}</p>;
 }
 
-function obtenerIniciales(nombre: string): string {
-    return nombre
-        .split(" ")
-        .map((n) => n[0])
-        .join("")
-        .toUpperCase()
-        .slice(0, 2);
-}
-
-export function VistaProyecto({ proyectoId }: VistaProyectoProps) {
-    const [proyecto, setProyecto] = useState<Proyecto | null>(null);
+export function VistaProyecto({ proyectoId, alVolver }: { proyectoId: string; alVolver?: () => void }) {
+    const [p, setP] = useState<Proyecto | null>(null);
+    const [yo, setYo] = useState<string | null>(null);
+    const [perfiles, setPerfiles] = useState<Record<string, OsProfile>>({});
     const [cargando, setCargando] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [ocupado, setOcupado] = useState(false);
+    const [pestana, setPestana] = useState("areas");
+    const [archivo, setArchivo] = useState<string | null>(null);
+    const [tipoArea, setTipoArea] = useState<TipoArea>("pizarra");
+    const [nombreArea, setNombreArea] = useState("");
+    const [vinculo, setVinculo] = useState({ titulo: "", url: "" });
+    const [hito, setHito] = useState({ titulo: "", fecha: "" });
+    const [seleccion, setSeleccion] = useState(SELECCION_VACIA);
+    const [rol, setRol] = useState<"editor" | "viewer" | "admin">("editor");
     const { toast } = useToast();
 
-    useEffect(() => {
-        const cargar = async () => {
-            setCargando(true);
-            try {
-                const res = await fetch(`/api/creacion/proyectos?proyectoId=${proyectoId}`);
-                const datos = await res.json();
-                if (!datos.ok) throw new Error(datos.error || "Error al cargar");
-                setProyecto(datos.data?.[0] ?? null);
-            } catch (e) {
-                setError(e instanceof Error ? e.message : "Error desconocido");
-            } finally {
-                setCargando(false);
-            }
-        };
-        cargar();
+    const cargar = useCallback(async () => {
+        try {
+            const [uid, proyecto] = await Promise.all([uidActual(), obtenerAccesible(proyectoId)]);
+            setYo(uid);
+            setP(proyecto);
+            setError(proyecto ? null : "Este proyecto no existe o no tienes permiso para verlo.");
+        } catch (e) {
+            setError((e as Error).message);
+        } finally {
+            setCargando(false);
+        }
     }, [proyectoId]);
 
-    if (cargando) {
+    useEffect(() => { setCargando(true); void cargar(); }, [cargar]);
+    // Lo que cambien las demás personas se ve al volver a la ventana.
+    useEffect(() => {
+        const alMirar = () => void cargar();
+        window.addEventListener("focus", alMirar);
+        return () => window.removeEventListener("focus", alMirar);
+    }, [cargar]);
+
+    const personas = useMemo(
+        () => (p ? [...new Set([p.ownerRef.id, ...(p.participantes ?? []).map((x) => x.userId), ...(yo ? [yo] : [])])] : []),
+        [p, yo],
+    );
+    const clavePersonas = personas.join(",");
+    useEffect(() => {
+        if (!clavePersonas) return;
+        let vivo = true;
+        void fetchProfilesByIds(clavePersonas.split(","), { esencial: true }).then((r) => { if (vivo) setPerfiles(r); }).catch(() => {});
+        return () => { vivo = false; };
+    }, [clavePersonas]);
+
+    /** Guarda y repinta; si falla, lo dice y no cambia nada en pantalla. */
+    const hacer = useCallback(async (accion: () => Promise<Proyecto | null>): Promise<boolean> => {
+        setOcupado(true);
+        try {
+            const nuevo = await accion();
+            if (!nuevo) throw new Error("No se pudo guardar el cambio.");
+            setP(nuevo);
+            return true;
+        } catch (e) {
+            toast({ title: "No se guardó", description: (e as Error).message, variant: "destructive" });
+            return false;
+        } finally {
+            setOcupado(false);
+        }
+    }, [toast]);
+
+    if (cargando) return <p className="flex min-h-[200px] items-center justify-center gap-2 text-white/60"><Loader2 className="h-4 w-4 animate-spin" /> Cargando proyecto…</p>;
+    if (error || !p) {
         return (
-            <div className="flex items-center justify-center min-h-[300px]">
-                <div className="text-white/60">Cargando proyecto...</div>
+            <div className="space-y-4 py-12 text-center">
+                <FolderKanban className="mx-auto h-12 w-12 text-white/30" />
+                <p className="text-rose-300">{error}</p>
+                {alVolver && <Button variant="outline" onClick={alVolver}>Volver a los proyectos</Button>}
             </div>
         );
     }
 
-    if (error || !proyecto) {
-        return (
-            <div className="text-center py-12 text-rose-400">
-                <FolderKanban className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                <p>{error || "Proyecto no encontrado"}</p>
-            </div>
-        );
-    }
+    const edita = yo !== null && puedeEscribir(p, yo) && !p.archivado;
+    const administra = yo !== null && puedeAdministrar(p, yo) && !p.archivado;
+    const nombreDe = (id: string) => perfiles[id]?.displayName ?? "Usuario";
+    const cambiar = (c: Partial<Proyecto>) => hacer(() => actualizarProyecto(p.id, c, p.ownerRef));
+    const url = `/crear?area=proyectos&proyecto=${encodeURIComponent(p.id)}`;
 
-    const esDueno = false; // TODO: obtener del usuario actual
+    const copiarEnlace = async () => {
+        try {
+            await navigator.clipboard.writeText(new URL(url, window.location.origin).href);
+            toast({ title: "Enlace copiado", description: p.visibilidad === "publica" ? "Cualquiera puede abrirlo." : "Solo lo abre quien participa." });
+        } catch {
+            toast({ title: "No se pudo copiar el enlace", variant: "destructive" });
+        }
+    };
+    const anadirArea = async () => {
+        const nombre = nombreArea.trim();
+        if (!nombre) return;
+        const ok = await hacer(async () => {
+            const area = await crearArea(p, tipoArea, nombre, yo);
+            return actualizarProyecto(p.id, { areasTrabajo: [...(p.areasTrabajo ?? []), area] }, p.ownerRef);
+        });
+        if (ok) setNombreArea("");
+    };
+    const anadirVinculo = async () => {
+        const destino = urlVinculo(vinculo.url);
+        if (!destino) { toast({ title: "Dirección no válida", description: "Usa una ruta del OS (/biblioteca) o una web que empiece por https://.", variant: "destructive" }); return; }
+        const nuevo = { id: crypto.randomUUID(), titulo: vinculo.titulo.trim() || destino, url: destino };
+        if (await cambiar({ vinculos: [...(p.vinculos ?? []), nuevo] })) setVinculo({ titulo: "", url: "" });
+    };
+    const anadirHito = async () => {
+        if (!hito.titulo.trim() || !hito.fecha) return;
+        const nuevo = { id: crypto.randomUUID(), titulo: hito.titulo.trim(), fecha: hito.fecha, completado: false };
+        if (await cambiar({ hitos: [...(p.hitos ?? []), nuevo] })) setHito({ titulo: "", fecha: "" });
+    };
+    const invitar = async () => {
+        const ids = await resolverSeleccion(seleccion, personas);
+        if (!ids.length) { toast({ title: "No hay nadie nuevo que invitar" }); return; }
+        const agregadoEn = new Date().toISOString();
+        const ok = await cambiar({
+            participantes: [...(p.participantes ?? []), ...ids.map((userId) => ({ userId, rol, agregadoEn }))],
+            ...(p.visibilidad === "privada" ? { visibilidad: "compartida" as const } : {}),
+        });
+        if (!ok) return;
+        setSeleccion(SELECCION_VACIA);
+        await abrirAreasA(p, ids, rol === "viewer" ? "viewer" : "editor");
+    };
+    const quitar = async (id: string) => {
+        if (await hacer(() => quitarParticipante(p.id, id, p.ownerRef))) await cerrarAreasA(p, id);
+    };
+    const elegirDiseno = (id: string) => {
+        const d = id === SIN_DISENO ? undefined : disenoPorId(id);
+        void cambiar({ disenoVinculado: d?.id ?? null, disenoDatos: d ? { nombre: d.nombre, vars: normalizarVars(d.tokens.vars) } : null });
+    };
+    const disenos = listarDisenos();
 
     return (
-        <div className="space-y-6">
-            {/* Cabecera del proyecto */}
-            <div className="flex flex-wrap items-start justify-between gap-4">
-                <div className="flex items-center gap-4">
-                    <div className="w-14 h-14 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center">
-                        <FolderKanban className="w-7 h-7 text-emerald-300" />
+        <div className="space-y-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0 space-y-1">
+                    {alVolver && <button type="button" onClick={alVolver} className="flex cursor-pointer items-center gap-1 text-xs text-white/60 hover:text-white"><ArrowLeft className="h-3.5 w-3.5" /> Proyectos</button>}
+                    <h2 className="break-words text-2xl font-bold">{p.nombre}</h2>
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-white/60">
+                        <Badge variant="outline">{ETIQUETA_VISIBILIDAD[p.visibilidad]}</Badge>
+                        {p.archivado && <Badge variant="secondary">Archivado</Badge>}
+                        <span>De {p.ownerRef.id === yo ? "ti" : nombreDe(p.ownerRef.id)}</span>
+                        <span>Actualizado el {new Date(p.actualizadoEn).toLocaleDateString("es")}</span>
                     </div>
-                    <div>
-                        <h1 className="text-2xl font-bold">{proyecto.nombre}</h1>
-                        <div className="flex flex-wrap items-center gap-2 mt-1 text-sm text-white/60">
-                            <Badge variant={proyecto.visibilidad === "publica" ? "default" : proyecto.visibilidad === "compartida" ? "secondary" : "outline"}>
-                                {proyecto.visibilidad}
-                            </Badge>
-                            <Badge variant="outline">{proyecto.tipo}</Badge>
-                            <span>v{proyecto.version}</span>
-                            <span>•</span>
-                            <span>Actualizado: {formatearFecha(proyecto.actualizadoEn)}</span>
-                        </div>
-                        {proyecto.descripcion && <p className="mt-2 text-white/70 max-w-2xl">{proyecto.descripcion}</p>}
-                    </div>
+                    {p.descripcion && <p className="max-w-2xl text-sm text-white/70">{p.descripcion}</p>}
                 </div>
-                <div className="flex gap-2">
-                    <Button variant="outline" size="sm">
-                        <Eye className="h-4 w-4 mr-1" />
-                        Ver
-                    </Button>
-                    {esDueno && (
-                        <Button size="sm">
-                            <Edit className="h-4 w-4 mr-1" />
-                            Editar
+                <div className="flex flex-wrap gap-2">
+                    <Button variant="outline" size="sm" onClick={() => void copiarEnlace()}><Copy className="mr-1 h-4 w-4" /> Copiar enlace</Button>
+                    {administra && (
+                        <Button variant="outline" size="sm" disabled={ocupado} onClick={() => { if (confirm("¿Archivar este proyecto? Dejará de salir en la lista.")) void hacer(() => archivarProyecto(p.id, p.ownerRef)); }}>
+                            <Archive className="mr-1 h-4 w-4" /> Archivar
                         </Button>
                     )}
-                    <Button variant="outline" size="sm">
-                        <ExternalLink className="h-4 w-4 mr-1" />
-                        Abrir como página/app
-                    </Button>
                 </div>
             </div>
 
-            {/* Pestañas de contenido */}
-            <Tabs defaultValue="areas" className="w-full">
-                <TabsList className="grid w-full grid-cols-5">
-                    <TabsTrigger value="areas">Áreas y pizarras</TabsTrigger>
+            {yo && (
+                <PresenciaProyecto
+                    espacioId={`proyecto-${p.id}`} area={pestana} archivo={archivo}
+                    yo={{ uid: yo, nombre: nombreDe(yo), color: colorDeUsuario(yo) }} key={perfiles[yo]?.displayName ?? "sin-nombre"}
+                />
+            )}
+
+            <Tabs value={pestana} onValueChange={(v) => { setPestana(v); setArchivo(null); }}>
+                <TabsList className="flex h-auto w-full flex-wrap justify-start">
+                    <TabsTrigger value="areas">Áreas</TabsTrigger>
                     <TabsTrigger value="vinculos">Vínculos</TabsTrigger>
-                    <TabsTrigger value="participantes">Participantes</TabsTrigger>
-                    <TabsTrigger value="hitos">Fechas e hitos</TabsTrigger>
+                    <TabsTrigger value="personas">Personas</TabsTrigger>
+                    <TabsTrigger value="hitos">Hitos</TabsTrigger>
                     <TabsTrigger value="diseno">Diseño</TabsTrigger>
                 </TabsList>
 
-                {/* Áreas de trabajo con pizarras */}
                 <TabsContent value="areas" className="space-y-4">
-                    <div className="flex items-center justify-between">
-                        <h3 className="text-lg font-semibold flex items-center gap-2">
-                            <Sparkles className="h-5 w-5 text-emerald-300" />
-                            Áreas de trabajo
-                        </h3>
-                        <Button size="sm">
-                            <Plus className="h-4 w-4 mr-1" />
-                            Añadir área
-                        </Button>
-                    </div>
-                    {proyecto.areasTrabajo?.length === 0 ? (
-                        <Card className="border-dashed border-white/10">
-                            <CardContent className="py-12 text-center">
-                                <LayoutDashboard className="h-12 w-12 mx-auto mb-4 text-white/30" />
-                                <p className="text-white/50">No hay áreas de trabajo. Crea una para organizar pizarras, documentos o escenas.</p>
-                                <Button className="mt-4" size="sm">
-                                    <Plus className="h-4 w-4 mr-1" />
-                                    Crear primera área
-                                </Button>
-                            </CardContent>
-                        </Card>
-                    ) : (
-                        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                            {proyecto.areasTrabajo?.map((area) => (
-                                <Card key={area.id} className="hover:shadow-lg transition-shadow">
-                                    <CardHeader>
-                                        <CardTitle className="flex items-center justify-between">
-                                            <span className="flex items-center gap-2">
-                                                {area.tipo === "pizarra" && <LayoutDashboard className="h-4 w-4 text-emerald-300" />}
-                                                {area.tipo === "documento" && <FolderKanban className="h-4 w-4 text-sky-300" />}
-                                                {area.tipo === "tabla" && <Target className="h-4 w-4 text-amber-300" />}
-                                                {area.tipo === "escena" && <Sparkles className="h-4 w-4 text-fuchsia-300" />}
-                                                {area.nombre}
-                                            </span>
-                                            <Badge variant="outline" className="text-xs">{area.tipo}</Badge>
-                                        </CardTitle>
-                                    </CardHeader>
-                                    <CardContent>
-                                        <p className="text-sm text-white/50 mb-2">
-                                            {area.referenciaId ? `Ref: ${area.referenciaId}` : "Sin referencia vinculada"}
-                                        </p>
-                                        <Button size="sm" className="w-full">
-                                            Abrir {area.tipo}
-                                        </Button>
-                                    </CardContent>
-                                </Card>
-                            ))}
-                        </div>
+                    {edita && (
+                        <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); void anadirArea(); }}>
+                            <Select value={tipoArea} onValueChange={(v) => setTipoArea(v as TipoArea)}>
+                                <SelectTrigger className="w-40" aria-label="Tipo de área"><SelectValue /></SelectTrigger>
+                                <SelectContent>{TIPOS_AREA.map((t) => <SelectItem key={t.tipo} value={t.tipo}>{t.nombre}</SelectItem>)}</SelectContent>
+                            </Select>
+                            <Input className="w-56" value={nombreArea} onChange={(e) => setNombreArea(e.target.value)} placeholder="Nombre del área" aria-label="Nombre del área" maxLength={80} />
+                            <Button type="submit" disabled={ocupado || !nombreArea.trim()}>{ocupado ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Plus className="mr-1 h-4 w-4" />} Crear área</Button>
+                        </form>
+                    )}
+                    {!p.areasTrabajo?.length ? <Vacio>Aún no hay áreas. Cada área es una pizarra, un documento, una tabla o una escena compartida con el proyecto.</Vacio> : (
+                        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                            {p.areasTrabajo.map((a) => {
+                                const Icono = ICONO_AREA[a.tipo] ?? FolderKanban;
+                                const ruta = rutaArea(a);
+                                return (
+                                    <li key={a.id} className={cn(TARJETA, "flex items-center gap-3")}>
+                                        <Icono className="h-5 w-5 shrink-0 text-emerald-300" />
+                                        <span className="min-w-0 flex-1 truncate font-medium">{a.nombre}</span>
+                                        {ruta
+                                            ? <Button asChild size="sm" variant="outline"><Link href={ruta} onClick={() => setArchivo(a.nombre)}>Abrir</Link></Button>
+                                            : <span className="text-xs text-white/40">Sin documento</span>}
+                                        {edita && <Button size="icon" variant="ghost" disabled={ocupado} aria-label={`Quitar «${a.nombre}» del proyecto`} onClick={() => { if (confirm(`¿Quitar «${a.nombre}» del proyecto? El documento no se borra.`)) void cambiar({ areasTrabajo: p.areasTrabajo?.filter((x) => x.id !== a.id) }); }}><X className="h-4 w-4" /></Button>}
+                                    </li>
+                                );
+                            })}
+                        </ul>
                     )}
                 </TabsContent>
 
-                {/* Vínculos */}
                 <TabsContent value="vinculos" className="space-y-4">
-                    <div className="flex items-center justify-between">
-                        <h3 className="text-lg font-semibold flex items-center gap-2">
-                            <Link2 className="h-5 w-5 text-emerald-300" />
-                            Vínculos del proyecto
-                        </h3>
-                        <Button size="sm">
-                            <Plus className="h-4 w-4 mr-1" />
-                            Añadir vínculo
-                        </Button>
-                    </div>
-                    <Card>
-                        <CardContent className="pt-6">
-                            <p className="text-center text-white/50">Gestión de vínculos en desarrollo.</p>
-                            <p className="text-xs text-white/40 mt-1">Páginas, mensajes, publicaciones, apps, archivos, bibliotecas, carpetas, canales, estaciones, cerebros, nodos, neuronas.</p>
-                        </CardContent>
-                    </Card>
+                    {edita && (
+                        <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); void anadirVinculo(); }}>
+                            <Input className="w-48" value={vinculo.titulo} onChange={(e) => setVinculo((v) => ({ ...v, titulo: e.target.value }))} placeholder="Título" aria-label="Título del vínculo" maxLength={120} />
+                            <Input className="w-72 max-w-full" value={vinculo.url} onChange={(e) => setVinculo((v) => ({ ...v, url: e.target.value }))} placeholder="/ruta del OS o https://…" aria-label="Dirección del vínculo" />
+                            <Button type="submit" disabled={ocupado || !vinculo.url.trim()}><Plus className="mr-1 h-4 w-4" /> Añadir</Button>
+                        </form>
+                    )}
+                    {!p.vinculos?.length ? <Vacio>Enlaza páginas, mensajes, apps, archivos o webs relacionadas con el proyecto.</Vacio> : (
+                        <ul className="space-y-2">
+                            {p.vinculos.map((v) => {
+                                const destino = urlVinculo(v.url);
+                                const fuera = destino?.startsWith("https:");
+                                return (
+                                    <li key={v.id} className={cn(TARJETA, "flex items-center gap-3 py-3")}>
+                                        <Link2 className="h-4 w-4 shrink-0 text-emerald-300" />
+                                        {destino
+                                            ? <Link href={destino} target={fuera ? "_blank" : undefined} rel={fuera ? "noopener noreferrer" : undefined} className="min-w-0 flex-1 truncate underline-offset-2 hover:underline">{v.titulo}</Link>
+                                            : <span className="min-w-0 flex-1 truncate">{v.titulo}</span>}
+                                        {edita && <Button size="icon" variant="ghost" disabled={ocupado} aria-label={`Quitar ${v.titulo}`} onClick={() => void cambiar({ vinculos: p.vinculos?.filter((x) => x.id !== v.id) })}><Trash2 className="h-4 w-4" /></Button>}
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    )}
                 </TabsContent>
 
-                {/* Participantes */}
-                <TabsContent value="participantes" className="space-y-4">
-                    <div className="flex items-center justify-between">
-                        <h3 className="text-lg font-semibold flex items-center gap-2">
-                            <Users className="h-5 w-5 text-emerald-300" />
-                            Participantes
-                        </h3>
-                        <Button size="sm">
-                            <Plus className="h-4 w-4 mr-1" />
-                            Invitar
-                        </Button>
-                    </div>
-                    <div className="space-y-2">
-                        {proyecto.participantes?.length === 0 ? (
-                            <Card>
-                                <CardContent className="py-8 text-center">
-                                    <Users className="h-12 w-12 mx-auto mb-4 text-white/30" />
-                                    <p className="text-white/50">No hay participantes adicionales.</p>
-                                    <p className="text-xs text-white/40 mt-1">El dueño tiene acceso completo automáticamente.</p>
-                                </CardContent>
-                            </Card>
-                        ) : (
-                            <div className="space-y-2">
-                                {proyecto.participantes?.map((p) => (
-                                    <Card key={p.userId}>
-                                        <CardContent className="py-3 flex items-center justify-between">
-                                            <div className="flex items-center gap-3">
-                                                <div className="w-8 h-8 rounded-full bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center">
-                                                    <span className="text-xs font-medium text-emerald-300">{obtenerIniciales(p.userId)}</span>
-                                                </div>
-                                                <div>
-                                                    <p className="font-medium">{p.userId}</p>
-                                                    <p className="text-xs text-white/50">Rol: {p.rol} • Añadido: {formatearFecha(p.agregadoEn)}</p>
-                                                </div>
-                                            </div>
-                                            <Badge variant="outline">{p.rol}</Badge>
-                                        </CardContent>
-                                    </Card>
-                                ))}
+                <TabsContent value="personas" className="space-y-4">
+                    <ul className="space-y-2">
+                        <li className={cn(TARJETA, "flex items-center justify-between py-3")}><span>{nombreDe(p.ownerRef.id)}</span><Badge variant="outline">{ETIQUETA_ROL.owner}</Badge></li>
+                        {(p.participantes ?? []).filter((x) => x.userId !== p.ownerRef.id).map((x) => (
+                            <li key={x.userId} className={cn(TARJETA, "flex items-center gap-3 py-3")}>
+                                <span className="min-w-0 flex-1 truncate">{nombreDe(x.userId)}</span>
+                                <Badge variant="outline">{ETIQUETA_ROL[x.rol]}</Badge>
+                                {administra && <Button size="icon" variant="ghost" disabled={ocupado} aria-label={`Quitar a ${nombreDe(x.userId)}`} onClick={() => { if (confirm(`¿Quitar a ${nombreDe(x.userId)} del proyecto?`)) void quitar(x.userId); }}><Trash2 className="h-4 w-4" /></Button>}
+                            </li>
+                        ))}
+                    </ul>
+                    {administra && (
+                        <div className={cn(TARJETA, "space-y-3")}>
+                            <p className="flex items-center gap-2 text-sm font-medium"><UserPlus className="h-4 w-4 text-emerald-300" /> Invitar</p>
+                            <SelectorPersonas seleccion={seleccion} onCambiar={setSeleccion} excluir={personas} />
+                            <div className="flex flex-wrap gap-2">
+                                <Select value={rol} onValueChange={(v) => setRol(v as typeof rol)}>
+                                    <SelectTrigger className="w-40" aria-label="Permiso"><SelectValue /></SelectTrigger>
+                                    <SelectContent>{(["viewer", "editor", "admin"] as const).map((r) => <SelectItem key={r} value={r}>{ETIQUETA_ROL[r]}</SelectItem>)}</SelectContent>
+                                </Select>
+                                <Button disabled={ocupado} onClick={() => void invitar()}>Invitar al proyecto</Button>
                             </div>
-                        )}
-                    </div>
-
-                    {/* Permisos */}
-                    <div className="pt-4 border-t border-white/10">
-                        <h4 className="text-sm font-semibold text-white/70 mb-3">Permisos</h4>
-                        <div className="grid gap-2 sm:grid-cols-3">
-                            {[
-                                { key: "lectura", label: "Lectura", icon: <Eye className="h-4 w-4" /> },
-                                { key: "escritura", label: "Escritura", icon: <Edit className="h-4 w-4" /> },
-                                { key: "admin", label: "Admin", icon: <Users className="h-4 w-4" /> },
-                            ].map((perm) => (
-                                <Card key={perm.key}>
-                                    <CardContent className="py-3">
-                                        <div className="flex items-center gap-2 text-white/70 mb-2">
-                                            {perm.icon}
-                                            <span className="font-medium">{perm.label}</span>
-                                        </div>
-                                        <p className="text-xs text-white/50">
-                                            {proyecto.permisos?.[perm.key as keyof typeof proyecto.permisos]?.length ?? 0} usuarios
-                                        </p>
-                                    </CardContent>
-                                </Card>
-                            ))}
                         </div>
-                    </div>
+                    )}
                 </TabsContent>
 
-                {/* Fechas e hitos */}
                 <TabsContent value="hitos" className="space-y-4">
-                    <div className="flex items-center justify-between">
-                        <h3 className="text-lg font-semibold flex items-center gap-2">
-                            <Calendar className="h-5 w-5 text-emerald-300" />
-                            Fechas e hitos
-                        </h3>
-                        <Button size="sm">
-                            <Plus className="h-4 w-4 mr-1" />
-                            Añadir hito
-                        </Button>
-                    </div>
-                    {proyecto.hitos?.length === 0 ? (
-                        <Card className="border-dashed border-white/10">
-                            <CardContent className="py-12 text-center">
-                                <Calendar className="h-12 w-12 mx-auto mb-4 text-white/30" />
-                                <p className="text-white/50">No hay hitos definidos.</p>
-                                <p className="text-xs text-white/40 mt-1">Los hitos se sincronizan con el calendario del OS (capa «proyectos»).</p>
-                                <Button className="mt-4" size="sm">
-                                    <Plus className="h-4 w-4 mr-1" />
-                                    Crear primer hito
-                                </Button>
-                            </CardContent>
-                        </Card>
-                    ) : (
-                        <div className="space-y-2">
-                            {proyecto.hitos?.slice().sort((a, b) => +new Date(a.fecha) - +new Date(b.fecha)).map((hito) => (
-                                    <Card key={hito.id}>
-                                        <CardContent className="py-3 flex items-center justify-between">
-                                            <div className="flex items-center gap-3">
-                                                <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center", hito.completado ? "bg-emerald-500/20 border border-emerald-400/30" : "bg-white/10 border border-white/10")}>
-                                                    {hito.completado ? (
-                                                        <Target className="h-5 w-5 text-emerald-300" />
-                                                    ) : (
-                                                        <Calendar className="h-5 w-5 text-white/50" />
-                                                    )}
-                                                </div>
-                                                <div>
-                                                    <p className={cn("font-medium", hito.completado ? "line-through text-white/40" : "")}>{hito.titulo}</p>
-                                                    <p className="text-xs text-white/50">{formatearFecha(hito.fecha)}</p>
-                                                    {hito.descripcion && <p className="text-xs text-white/40">{hito.descripcion}</p>}
-                                                </div>
-                                            </div>
-                                            <Badge variant={hito.completado ? "default" : "outline"}>
-                                                {hito.completado ? "Completado" : "Pendiente"}
-                                            </Badge>
-                                        </CardContent>
-                                    </Card>
-                                ))}
-                        </div>
+                    {edita && (
+                        <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); void anadirHito(); }}>
+                            <Input className="w-64" value={hito.titulo} onChange={(e) => setHito((h) => ({ ...h, titulo: e.target.value }))} placeholder="Qué hay que lograr" aria-label="Título del hito" maxLength={120} />
+                            <Input type="date" className="w-44" value={hito.fecha} onChange={(e) => setHito((h) => ({ ...h, fecha: e.target.value }))} aria-label="Fecha del hito" />
+                            <Button type="submit" disabled={ocupado || !hito.titulo.trim() || !hito.fecha}><Plus className="mr-1 h-4 w-4" /> Añadir hito</Button>
+                        </form>
+                    )}
+                    {!p.hitos?.length ? <Vacio>Los hitos que añadas aparecen también en tu calendario, con aviso un día y una hora antes.</Vacio> : (
+                        <ul className="space-y-2">
+                            {[...p.hitos].sort((a, b) => a.fecha.localeCompare(b.fecha)).map((h) => (
+                                <li key={h.id} className={cn(TARJETA, "flex items-center gap-3 py-3")}>
+                                    <Button size="icon" variant="outline" disabled={!edita || ocupado} aria-pressed={h.completado} aria-label={h.completado ? `Marcar «${h.titulo}» como pendiente` : `Completar «${h.titulo}»`} onClick={() => void cambiar({ hitos: p.hitos?.map((x) => (x.id === h.id ? { ...x, completado: !x.completado } : x)) })}>
+                                        {h.completado ? <Check className="h-4 w-4 text-emerald-300" /> : <Calendar className="h-4 w-4 text-white/50" />}
+                                    </Button>
+                                    <span className="min-w-0 flex-1">
+                                        <span className={cn("block truncate font-medium", h.completado && "text-white/50 line-through")}>{h.titulo}</span>
+                                        <span className="text-xs text-white/50">{fechaLarga(h.fecha)}</span>
+                                    </span>
+                                    {edita && <Button size="icon" variant="ghost" disabled={ocupado} aria-label={`Quitar el hito ${h.titulo}`} onClick={() => void cambiar({ hitos: p.hitos?.filter((x) => x.id !== h.id) })}><Trash2 className="h-4 w-4" /></Button>}
+                                </li>
+                            ))}
+                        </ul>
                     )}
                 </TabsContent>
 
-                {/* Diseño */}
                 <TabsContent value="diseno" className="space-y-4">
-                    <div className="flex items-center justify-between">
-                        <h3 className="text-lg font-semibold flex items-center gap-2">
-                            <Sparkles className="h-5 w-5 text-emerald-300" />
-                            Diseño vinculado
-                        </h3>
-                    </div>
-                    {proyecto.disenoVinculado ? (
-                        <Card>
-                            <CardHeader>
-                                <CardTitle className="flex items-center justify-between">
-                                    <span className="flex items-center gap-2">
-                                        <Sparkles className="h-4 w-4 text-emerald-300" />
-                                        {proyecto.disenoVinculado}
-                                    </span>
-                                    <Button size="sm" variant="outline">
-                                        <ExternalLink className="h-4 w-4 mr-1" />
-                                        Ver diseño
-                                    </Button>
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                <p className="text-sm text-white/50">Este diseño se aplica como tema del proyecto o de sus páginas.</p>
-                                <Button className="mt-2" size="sm">
-                                    <Sparkles className="h-4 w-4 mr-1" />
-                                    Aplicar como tema
-                                </Button>
-                            </CardContent>
-                        </Card>
-                    ) : (
-                        <Card className="border-dashed border-white/10">
-                            <CardContent className="py-12 text-center">
-                                <Sparkles className="h-12 w-12 mx-auto mb-4 text-white/30" />
-                                <p className="text-white/50">No hay diseño vinculado.</p>
-                                <p className="text-xs text-white/40 mt-1">Vincula un diseño desde la pestaña «Diseños» del Centro de Creación.</p>
-                                <Button className="mt-4" size="sm">
-                                    <Plus className="h-4 w-4 mr-1" />
-                                    Vincular diseño
-                                </Button>
-                            </CardContent>
-                        </Card>
-                    )}
+                    {edita && (disenos.length ? (
+                        <Select value={disenos.some((d) => d.id === p.disenoVinculado) ? p.disenoVinculado! : SIN_DISENO} onValueChange={elegirDiseno} disabled={ocupado}>
+                            <SelectTrigger className="w-64" aria-label="Diseño del proyecto"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value={SIN_DISENO}>Sin diseño</SelectItem>
+                                {disenos.map((d) => <SelectItem key={d.id} value={d.id}>{d.nombre}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                    ) : <p className="text-sm text-white/60">No tienes diseños. <Link href="/crear?area=disenos" className="underline">Crea uno</Link> y vuelve para vincularlo.</p>)}
+                    {p.disenoDatos ? (
+                        <div className={cn(TARJETA, "flex flex-wrap items-center gap-3")}>
+                            <Palette className="h-5 w-5 text-emerald-300" />
+                            <span className="font-medium">{p.disenoDatos.nombre}</span>
+                            <span className="flex gap-1" aria-hidden>
+                                {Object.values(p.disenoDatos.vars).map(hslAHex).filter((c): c is string => !!c).slice(0, 6).map((c, i) => <span key={`${c}-${i}`} className="h-5 w-5 rounded-full border border-white/20" style={{ background: c }} />)}
+                            </span>
+                            <Button size="sm" variant="outline" className="ml-auto" onClick={() => {
+                                const ok = aplicarDisenoComoTema({ id: p.disenoVinculado ?? p.id, nombre: p.disenoDatos!.nombre, descripcion: `Del proyecto ${p.nombre}`, tokens: { vars: p.disenoDatos!.vars } });
+                                toast(ok ? { title: "Tema aplicado a tu StarSeed OS", description: "Lo cambias o quitas en Cuenta › Personalización." } : { title: "No se pudo aplicar el diseño", variant: "destructive" });
+                            }}>Usarlo como tema de mi OS</Button>
+                        </div>
+                    ) : <Vacio>Este proyecto no tiene un diseño vinculado.</Vacio>}
                 </TabsContent>
             </Tabs>
         </div>

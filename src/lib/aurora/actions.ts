@@ -1198,6 +1198,29 @@ export const AURORA_ACTIONS: AuroraActionDef[] = [
     },
   },
   {
+    name: "pieza_3d",
+    describe:
+      "Crea una PIEZA 3D comprobada (soporte, placa, caja, engranaje, repuesto…) lista para imprimir o llevar a un programa de diseño, en el propio aparato y sin Blender. Args {descripcion: qué pieza y sus medidas en mm, formato?: 3mf|stl|step|glb|obj|svg|png}. Para imágenes o escenas con formas básicas usa render_3d.",
+    example: '[[ACCION: pieza_3d {"descripcion":"placa de 80x40x8 mm con un agujero de 20 mm en el centro","formato":"stl"}]]',
+    handler: async (args, ctx) => {
+      const { abrirMotorSculta, crearPieza } = await import("@/lib/blender3d/pieza-sculta");
+      return crearPieza(args, ctx, {
+        abrirMotor: abrirMotorSculta,
+        pedirCodigo: async (sistema, pedido) => {
+          const { astrauraChat } = await import("@/ai/astraura/router");
+          const r = await astrauraChat({ messages: [{ role: "system", content: sistema }, { role: "user", content: pedido }], taskHint: "code", maxTokens: 2000 }).catch(() => null);
+          return r?.text ?? null;
+        },
+        entregar: async (archivos) => {
+          const { agregarElegidos } = await import("@/lib/abrir-con/entrada");
+          const { RUTA_ABRIR_CON } = await import("@/lib/abrir-con/logica");
+          agregarElegidos(archivos);
+          ctx.router.push(RUTA_ABRIR_CON);
+        },
+      });
+    },
+  },
+  {
     name: "protomolecula",
     describe:
       "Controla la PROTOMOLÉCULA (creación y edición universal) por la misma puerta que la mano: cada cambio lleva tu nombre y se puede deshacer. Args {accion, molecula?}: «abrir» (orbe o página; con {herramienta} añade un átomo), «estado» (controles con valor, unidad y rango; {atomo} filtra), «mover» ({parametro, valor} exacto o {parametro, cambio, modo: delta|porcentaje-valor|porcentaje-rango|pasos}; {atomo} si hay dos iguales), «dictar» ({frase}), «deshacer» (solo lo tuyo), «convertir» ({url} o {archivo} y {a}: pasa un archivo a otro formato con Filee), «pedir» ({texto, modo?: rama|directo}: la persona pide algo en lenguaje natural —un objeto 3D, una imagen, cambiar el fondo, editar un archivo o una publicación, abrirlo en una pizarra— y se prepara un PLAN que NO se ejecuta hasta que ella lo confirme en la ventana de la Protomolécula), «proponer-codigo» (próximamente, fase F7), «activar», «desactivar», «alternar» y «cerrar» (control de la orbe de la Protomolécula en todas las neuronas). Lo que pida confirmación queda pendiente en el panel.",

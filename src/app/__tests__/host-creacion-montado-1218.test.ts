@@ -1,27 +1,24 @@
-/** @vitest-environment node */
-import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
 
-const APP = join(process.cwd(), "src", "app");
-const layout = readFileSync(join(APP, "layout.tsx"), "utf8");
+// PRB0102: antes se exigía en el layout raíz y otra guardia lo exigía en AppGlobals; con los dos montados,
+// abrir una herramienta «en ventana» creaba dos ventanas iguales.
+describe("HostVentanasCreacion se monta una sola vez (CRE1218c, PRB0102)", () => {
+  const leer = (r: string) => readFileSync(resolve(process.cwd(), r), "utf8");
+  const layout = leer("src/app/layout.tsx");
+  const globales = leer("src/app/(app)/app-globals.tsx");
 
-describe("HostVentanasCreacion montado en layout raíz (CRE1218c)", () => {
-  it("importa HostVentanasCreacion desde @/components/creacion/host-ventanas-creacion", () => {
-    expect(layout).toMatch(
-      /import\s*\{\s*HostVentanasCreacion\s*\}\s*from\s*["']@\/components\/creacion\/host-ventanas-creacion["']/,
-    );
+  it("una sola vez entre el layout raíz y AppGlobals", () => {
+    expect(`${layout}\n${globales}`.match(/<HostVentanasCreacion\b/g)).toHaveLength(1);
   });
 
-  it("monta HostVentanasCreacion una sola vez en el layout raíz", () => {
-    const providerMatches = layout.match(/<HostVentanasCreacion \/>/g);
-    expect(providerMatches).toHaveLength(1);
+  it("vive en AppGlobals y se carga a demanda", () => {
+    expect(globales).toMatch(/HostVentanasCreacion = dynamic\(/);
+    expect(layout).not.toContain("HostVentanasCreacion");
   });
 
-  it("HostVentanasCreacion está como hermano de {children} en el layout raíz", () => {
-    const childrenIdx = layout.indexOf("{children}");
-    const hostIdx = layout.indexOf("<HostVentanasCreacion");
-    expect(hostIdx).toBeGreaterThan(-1);
-    expect(childrenIdx).toBeGreaterThan(-1);
+  it("«Estilo completo» y «Mis temas» tienen sitio en Cuenta", () => {
+    expect(leer("src/app/(app)/cuenta/page.tsx")).toContain("<SeccionTemas");
   });
 });

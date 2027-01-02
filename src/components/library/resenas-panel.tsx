@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { Star, Pen, Trash2, ChevronDown, MessageSquare, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Star, Pen, Trash2, MessageSquare, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -9,32 +9,21 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { borrarResena as borrarLocal, getTodasLasResenas, type EstadisticasVersion, type ResenaConId } from "@/lib/library/resenas";
 import {
-  getResenasPorVersion,
-  getTodasLasResenas,
-  getVersionesConResenas,
-  getMiResena,
-  agregarResena,
-  editarResena,
-  borrarResena,
-  calcularEstadisticasVersion,
-  calcularEstadisticasTotales,
-  type ResenaConId,
-  type EstadisticasVersion,
-} from "@/lib/library/resenas";
-import { useLibComments, type LibComment } from "@/lib/library/item-comments";
-import { currentUserRef, type EntityRef } from "@/lib/sync/entity-state";
+  borrarComentario, comentar, editarComentario, estadisticas, leerComentarios, leerResenas,
+  publicarResena, quitarResena, type ComentarioVersion, type Resultado,
+} from "@/lib/library/resenas-nube";
+import { uidActual } from "@/lib/consumo/usuario";
 import { AvisoSesion } from "@/components/auth/aviso-sesion";
 
 export interface ResenasPanelProps {
   /** Id del paquete/app. */
   paqueteId: string;
+  /** Todas las versiones publicadas, de la más nueva a la más antigua: cualquiera se puede valorar. */
+  versiones: string[];
   /** Versión instalada por el usuario actual (para preseleccionar). */
   versionInstalada?: string;
-  /** Referencia de entidad para comentarios (item-comments.ts). */
-  entityRef: { kind: string; id: string } | null;
-  /** Etiqueta legible del autor actual (opcional). */
-  autorLabel?: string;
 }
 
 function StarsDisplay({ rating = 0, max = 5, interactive = false, onChange, disabled = false, className = "" }: {
@@ -60,14 +49,13 @@ function StarsDisplay({ rating = 0, max = 5, interactive = false, onChange, disa
             if (e.key === "ArrowLeft" && s > 1) onChange?.(s - 1);
           }}
           className={cn(
-            "p-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background cursor-pointer",
-            interactive && !disabled ? "hover:scale-110" : "",
-            s <= rounded ? "fill-amber-400 text-amber-400" : "text-muted-foreground/40"
+            "p-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+            interactive && !disabled ? "hover:scale-110 cursor-pointer" : "cursor-default",
           )}
           aria-label={`${s} de ${max} estrellas`}
           aria-checked={interactive ? s === rounded : undefined}
         >
-          <Star className="w-5 h-5" />
+          <Star className={cn("w-5 h-5", s <= rounded ? "fill-amber-400 text-amber-400" : "text-muted-foreground/40")} />
         </button>
       ))}
     </div>
@@ -151,7 +139,7 @@ function ResenaCard({
   );
 }
 
-function ComentarioCard({ comentario }: { comentario: LibComment }) {
+function ComentarioCard({ comentario }: { comentario: ComentarioVersion }) {
   return (
     <article className="rounded-xl border border-white/10 bg-black/20 p-4">
       <div className="flex items-center gap-2 mb-2">
@@ -169,13 +157,11 @@ function ComentarioCard({ comentario }: { comentario: LibComment }) {
 }
 
 function FormularioResena({
-  version,
   resenaExistente,
   onSubmit,
   onCancel,
   disabled,
 }: {
-  version: string;
   resenaExistente?: ResenaConId;
   onSubmit: (estrellas: number, texto: string) => void;
   onCancel: () => void;
@@ -210,12 +196,11 @@ function FormularioResena({
               className={cn(
                 "p-1 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background cursor-pointer",
                 !disabled ? "hover:scale-110" : "opacity-50",
-                s <= estrellas ? "fill-amber-400 text-amber-400" : "text-muted-foreground/40"
               )}
               aria-label={`${s} de 5 estrellas`}
               aria-checked={s === estrellas}
             >
-              <Star className="w-6 h-6" />
+              <Star className={cn("w-6 h-6", s <= estrellas ? "fill-amber-400 text-amber-400" : "text-muted-foreground/40")} />
             </button>
           ))}
         </div>
@@ -252,112 +237,79 @@ function FormularioResena({
   );
 }
 
-export function ResenasPanel({ paqueteId, versionInstalada, entityRef, autorLabel }: ResenasPanelProps) {
-  const [versiones, setVersiones] = useState<string[]>([]);
-  const [versionSeleccionada, setVersionSeleccionada] = useState<string>("todas");
-  const [stats, setStats] = useState<EstadisticasVersion>({ version: "todas", total: 0, media: 0, distribucion: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } });
-  const [resenas, setResenas] = useState<ResenaConId[]>([]);
-  const [miResena, setMiResena] = useState<ResenaConId | undefined>();
-  const [editandoId, setEditandoId] = useState<string | null>(null);
+export function ResenasPanel({ paqueteId, versiones, versionInstalada }: ResenasPanelProps) {
+  const [versionSeleccionada, setVersionSeleccionada] = useState<string>(versionInstalada ?? versiones[0] ?? "todas");
+  const [todas, setTodas] = useState<ResenaConId[]>([]);
+  const [soloAqui, setSoloAqui] = useState<ResenaConId[]>([]);
+  const [comments, setComments] = useState<ComentarioVersion[]>([]);
+  const [commentsLoading, setCommentsLoading] = useState(false);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [escribiendo, setEscribiendo] = useState(false);
+  const [guardando, setGuardando] = useState(false);
   const [autorId, setAutorId] = useState<string | null>(null);
 
-  const { comments, loading: commentsLoading, add: addComment, edit: editComment, remove: removeComment } = useLibComments(
-    entityRef as EntityRef | null,
-    versionSeleccionada !== "todas" ? `${paqueteId}@${versionSeleccionada}` : null
-  );
+  const recargar = useCallback(async () => {
+    const r = await leerResenas(paqueteId);
+    setCargando(false);
+    if (!r.ok) { setError(`No se pudieron leer las reseñas: ${r.error}`); return; }
+    setError(null);
+    setTodas(r.valor);
+    const publicadas = new Set(r.valor.map((x) => `${x.autorId}@${x.version}`));
+    setSoloAqui(getTodasLasResenas(paqueteId).filter((x) => !publicadas.has(`${x.autorId}@${x.version}`)));
+  }, [paqueteId]);
 
-  useEffect(() => {
-    const cargarAutor = async () => {
-      const user = await currentUserRef();
-      if (user) setAutorId(user.id);
-    };
-    cargarAutor();
-  }, []);
+  const recargarComentarios = useCallback(async () => {
+    if (versionSeleccionada === "todas") { setComments([]); return; }
+    const r = await leerComentarios(paqueteId, versionSeleccionada);
+    setCommentsLoading(false);
+    if (r.ok) setComments(r.valor); else setError(`No se pudieron leer los comentarios: ${r.error}`);
+  }, [paqueteId, versionSeleccionada]);
 
-  useEffect(() => {
-    const vs = getVersionesConResenas(paqueteId);
-    setVersiones(vs);
-    if (vs.length > 0) {
-      const objetivo = versionInstalada && vs.includes(versionInstalada) ? versionInstalada : vs[0];
-      setVersionSeleccionada(objetivo);
-    }
+  useEffect(() => { void uidActual().then(setAutorId).catch(() => setAutorId(null)); }, []);
+  useEffect(() => { setVersionSeleccionada(versionInstalada ?? versiones[0] ?? "todas"); setEscribiendo(false);
+    // Solo al cambiar de ficha: `versiones` es una lista nueva en cada pintado.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paqueteId, versionInstalada]);
-
+  useEffect(() => { setCargando(true); void recargar(); }, [recargar]);
+  useEffect(() => { setComments([]); setCommentsLoading(true); setEscribiendo(false); void recargarComentarios(); }, [recargarComentarios]);
+  // Lo que otras personas publiquen se ve al volver a la ventana.
   useEffect(() => {
-    if (versionSeleccionada === "todas") {
-      const todas = getTodasLasResenas(paqueteId);
-      setResenas(todas);
-      setStats(calcularEstadisticasTotales(paqueteId));
-    } else {
-      const deVersion = getResenasPorVersion(paqueteId, versionSeleccionada);
-      setResenas(deVersion);
-      setStats(calcularEstadisticasVersion(paqueteId, versionSeleccionada));
-    }
-  }, [paqueteId, versionSeleccionada]);
+    const alVolver = () => { void recargar(); void recargarComentarios(); };
+    window.addEventListener("focus", alVolver);
+    return () => window.removeEventListener("focus", alVolver);
+  }, [recargar, recargarComentarios]);
 
-  useEffect(() => {
-    if (autorId && versionSeleccionada !== "todas") {
-      const mia = getMiResena(paqueteId, versionSeleccionada, autorId);
-      setMiResena(mia);
-    } else {
-      setMiResena(undefined);
-    }
-  }, [autorId, paqueteId, versionSeleccionada]);
+  const opciones = useMemo(() => [...new Set([...versiones, ...todas.map((r) => r.version)])], [versiones, todas]);
+  const resenas = useMemo(
+    () => (versionSeleccionada === "todas" ? todas : todas.filter((r) => r.version === versionSeleccionada)),
+    [todas, versionSeleccionada],
+  );
+  const stats = useMemo(() => estadisticas(resenas, versionSeleccionada), [resenas, versionSeleccionada]);
+  const miResena = versionSeleccionada === "todas" ? undefined : resenas.find((r) => r.autorId === autorId);
+  const pendienteAqui = soloAqui.find((r) => r.autorId === autorId && r.version === versionSeleccionada);
 
-  const handleAbrirFormulario = useCallback(() => {
-    setEscribiendo(true);
-    setEditandoId(null);
+  const aplicar = useCallback(async (accion: Promise<Resultado>, despues: () => Promise<void>): Promise<boolean> => {
+    setGuardando(true);
+    setError(null);
+    const r = await accion;
+    setGuardando(false);
+    if (!r.ok) { setError(r.error); return false; }
+    await despues();
+    return true;
   }, []);
 
-  const handleEditar = useCallback((resena: ResenaConId) => {
-    setEditandoId(resena.id);
-    setEscribiendo(true);
-  }, []);
-
-  const handleCancelar = useCallback(() => {
-    setEscribiendo(false);
-    setEditandoId(null);
-  }, []);
-
-  const handleSubmit = useCallback(async (estrellas: number, texto: string) => {
-    if (!autorId) return;
-    if (editandoId) {
-      const ok = await editarResena(paqueteId, versionSeleccionada, editandoId, estrellas, texto);
-      if (ok) {
-        setEditandoId(null);
-        setEscribiendo(false);
-      }
-    } else {
-      const nueva = await agregarResena({ paqueteId, version: versionSeleccionada, estrellas, texto, autorId, autorLabel });
-      if (nueva) {
-        setMiResena(nueva);
-        setEscribiendo(false);
-      }
-    }
-  }, [autorId, autorLabel, paqueteId, versionSeleccionada, editandoId]);
-
-  const handleBorrar = useCallback(async (resena: ResenaConId) => {
+  const handleSubmit = async (estrellas: number, texto: string) => {
+    if (await aplicar(publicarResena(paqueteId, versionSeleccionada, estrellas, texto), recargar)) setEscribiendo(false);
+  };
+  const handleEditar = (r: ResenaConId) => { setVersionSeleccionada(r.version); setEscribiendo(true); };
+  const handleBorrar = async (r: ResenaConId) => {
     if (!confirm("¿Borrar tu reseña?")) return;
-    const ok = await borrarResena(paqueteId, versionSeleccionada, resena.id);
-    if (ok) {
-      setMiResena(undefined);
-      setEditandoId(null);
-    }
-  }, [paqueteId, versionSeleccionada]);
-
-  const handleAddComment = useCallback(async (body: string) => {
-    const result = await addComment(body, autorLabel);
-    return result;
-  }, [addComment, autorLabel]);
-
-  const handleEditComment = useCallback(async (commentId: string, body: string) => {
-    return await editComment(commentId, body);
-  }, [editComment]);
-
-  const handleRemoveComment = useCallback(async (commentId: string) => {
-    return await removeComment(commentId);
-  }, [removeComment]);
+    if (await aplicar(quitarResena(paqueteId, r.version), recargar)) setEscribiendo(false);
+  };
+  const publicarPendiente = async (r: ResenaConId) => {
+    if (await aplicar(publicarResena(paqueteId, r.version, r.estrellas, r.texto), async () => { borrarLocal(paqueteId, r.version, r.id); await recargar(); })) setEscribiendo(false);
+  };
 
   return (
     <section className="space-y-6" aria-labelledby="resenas-heading">
@@ -375,12 +327,14 @@ export function ResenasPanel({ paqueteId, versionInstalada, entityRef, autorLabe
           <SelectContent>
             <SelectItem value="todas">Todas las versiones</SelectItem>
             <Separator />
-            {versiones.map((v) => (
+            {opciones.map((v) => (
               <SelectItem key={v} value={v}>v{v}</SelectItem>
             ))}
           </SelectContent>
         </Select>
       </div>
+
+      {error && <p role="alert" className="rounded-xl border border-red-400/30 bg-red-500/10 px-3 py-2 text-sm text-red-200">{error}</p>}
 
       {/* Estadísticas */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -402,10 +356,11 @@ export function ResenasPanel({ paqueteId, versionInstalada, entityRef, autorLabe
       <div className="rounded-xl border border-white/10 bg-black/20 p-4">
         {escribiendo ? (
           <FormularioResena
-            version={versionSeleccionada}
-            resenaExistente={editandoId ? resenas.find((r) => r.id === editandoId) : miResena}
+            key={versionSeleccionada}
+            resenaExistente={miResena}
             onSubmit={handleSubmit}
-            onCancel={handleCancelar}
+            onCancel={() => setEscribiendo(false)}
+            disabled={guardando}
           />
         ) : miResena ? (
           <div>
@@ -417,10 +372,18 @@ export function ResenasPanel({ paqueteId, versionInstalada, entityRef, autorLabe
             />
             <p className="mt-2 text-xs text-muted-foreground">Esta es tu reseña para la versión v{versionSeleccionada}.</p>
           </div>
+        ) : pendienteAqui ? (
+          <div className="space-y-3">
+            <ResenaCard resena={pendienteAqui} esMia={false} onEditar={handleEditar} onBorrar={handleBorrar} />
+            <p className="text-xs text-muted-foreground">Esta reseña tuya solo está guardada en este navegador: nadie más la ve.</p>
+            <Button size="sm" disabled={guardando} onClick={() => void publicarPendiente(pendienteAqui)} className="cursor-pointer">
+              <Upload className="w-4 h-4 mr-2" /> Publicarla para todos
+            </Button>
+          </div>
         ) : versionSeleccionada !== "todas" && autorId ? (
           <div className="text-center py-6">
             <p className="text-sm text-muted-foreground mb-4">Aún no has valorado la versión v{versionSeleccionada}.</p>
-            <Button onClick={handleAbrirFormulario} className="cursor-pointer">
+            <Button onClick={() => setEscribiendo(true)} className="cursor-pointer">
               <Star className="w-4 h-4 mr-2" /> Escribir reseña
             </Button>
           </div>
@@ -437,7 +400,9 @@ export function ResenasPanel({ paqueteId, versionInstalada, entityRef, autorLabe
           <MessageSquare className="h-3.5 w-3.5" />
           Reseñas ({resenas.length})
         </h3>
-        {resenas.length === 0 ? (
+        {cargando ? (
+          <p className="text-sm text-muted-foreground text-center py-4">Cargando reseñas…</p>
+        ) : resenas.length === 0 ? (
           <p className="text-sm text-muted-foreground text-center py-4">
             {versionSeleccionada === "todas" ? "No hay reseñas aún." : `No hay reseñas para la versión v${versionSeleccionada}.`}
           </p>
@@ -447,7 +412,7 @@ export function ResenasPanel({ paqueteId, versionInstalada, entityRef, autorLabe
               <ResenaCard
                 key={r.id}
                 resena={r}
-                esMia={r.id === miResena?.id}
+                esMia={r.autorId === autorId}
                 onEditar={handleEditar}
                 onBorrar={handleBorrar}
               />
@@ -479,9 +444,9 @@ export function ResenasPanel({ paqueteId, versionInstalada, entityRef, autorLabe
           {autorId && (
             <div className="rounded-xl border border-white/10 bg-black/20 p-4 mt-4">
               <ComentarioForm
-                onSubmit={handleAddComment}
-                onEdit={handleEditComment}
-                onRemove={handleRemoveComment}
+                onSubmit={(body) => aplicar(comentar(paqueteId, versionSeleccionada, body), recargarComentarios)}
+                onEdit={(id, body) => aplicar(editarComentario(paqueteId, versionSeleccionada, id, body), recargarComentarios)}
+                onRemove={(id) => aplicar(borrarComentario(paqueteId, versionSeleccionada, id), recargarComentarios)}
                 comments={comments}
                 autorId={autorId}
               />
@@ -494,98 +459,62 @@ export function ResenasPanel({ paqueteId, versionInstalada, entityRef, autorLabe
 }
 
 function ComentarioForm({
-  onSubmit,
-  onEdit,
-  onRemove,
-  comments,
-  autorId,
+  onSubmit, onEdit, onRemove, comments, autorId,
 }: {
-  onSubmit: (body: string) => Promise<{ ok: boolean; id?: string; error?: string }>;
-  onEdit: (commentId: string, body: string) => Promise<{ ok: boolean }>;
-  onRemove: (commentId: string) => Promise<{ ok: boolean }>;
-  comments: LibComment[];
+  onSubmit: (body: string) => Promise<boolean>;
+  onEdit: (commentId: string, body: string) => Promise<boolean>;
+  onRemove: (commentId: string) => Promise<boolean>;
+  comments: ComentarioVersion[];
   autorId: string;
 }) {
   const [editandoId, setEditandoId] = useState<string | null>(null);
   const [texto, setTexto] = useState("");
   const [enviando, setEnviando] = useState(false);
-
-  const miComentario = comments.find((c) => c.authorId === autorId);
+  const mios = comments.filter((c) => c.authorId === autorId);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const body = texto.trim();
     if (!body || enviando) return;
     setEnviando(true);
-    if (editandoId) {
-      await onEdit(editandoId, body);
-      setEditandoId(null);
-    } else {
-      await onSubmit(body);
-    }
-    setTexto("");
+    const ok = editandoId ? await onEdit(editandoId, body) : await onSubmit(body);
     setEnviando(false);
+    // Si falla, lo escrito se queda para volver a intentarlo.
+    if (ok) { setTexto(""); setEditandoId(null); }
   };
 
-  const handleCancelar = () => {
-    setEditandoId(null);
-    setTexto("");
-  };
-
-  if (editandoId) {
-    const comentario = comments.find((c) => c.id === editandoId);
-    return (
+  return (
+    <div className="space-y-3">
+      {!editandoId && mios.map((c) => (
+        <div key={c.id} className="flex items-center gap-2">
+          <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">Tuyo: {c.body}</p>
+          <Button type="button" variant="ghost" size="icon" aria-label="Editar tu comentario" onClick={() => { setTexto(c.body); setEditandoId(c.id); }} className="cursor-pointer">
+            <Pen className="w-3.5 h-3.5" />
+          </Button>
+          <Button type="button" variant="ghost" size="icon" aria-label="Borrar tu comentario" onClick={() => { if (confirm("¿Borrar tu comentario?")) void onRemove(c.id); }} className="cursor-pointer text-red-400 hover:text-red-300">
+            <Trash2 className="w-3.5 h-3.5" />
+          </Button>
+        </div>
+      ))}
       <form onSubmit={handleSubmit} className="space-y-2">
         <Textarea
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
-          defaultValue={comentario?.body}
           rows={3}
-          placeholder="Edita tu comentario…"
+          aria-label={editandoId ? "Edita tu comentario" : "Escribe un comentario"}
+          placeholder={editandoId ? "Edita tu comentario…" : "Escribe un comentario…"}
           className="bg-black/30 border-white/10 text-white"
         />
         <div className="flex gap-2">
           <Button type="submit" disabled={enviando || !texto.trim()} className="cursor-pointer">
-            Guardar
+            {enviando ? "Enviando…" : editandoId ? "Guardar" : "Comentar"}
           </Button>
-          <Button type="button" variant="outline" onClick={handleCancelar} className="cursor-pointer">
-            Cancelar
-          </Button>
+          {editandoId && (
+            <Button type="button" variant="outline" onClick={() => { setEditandoId(null); setTexto(""); }} className="cursor-pointer">Cancelar</Button>
+          )}
         </div>
       </form>
-    );
-  }
-
-  if (miComentario) {
-    return (
-      <div className="space-y-2">
-        <p className="text-sm text-muted-foreground">Tu comentario:</p>
-        <ComentarioCard comentario={miComentario} />
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={() => { setTexto(miComentario.body); setEditandoId(miComentario.id); }} className="cursor-pointer">
-            <Pen className="w-3.5 h-3.5 mr-1" /> Editar
-          </Button>
-          <Button variant="ghost" size="sm" onClick={() => { if (confirm("¿Borrar tu comentario?")) onRemove(miComentario.id); }} className="text-red-400 hover:text-red-300 cursor-pointer">
-            <Trash2 className="w-3.5 h-3.5 mr-1" /> Borrar
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <form onSubmit={handleSubmit} className="space-y-2">
-      <Textarea
-        value={texto}
-        onChange={(e) => setTexto(e.target.value)}
-        rows={3}
-        placeholder="Escribe un comentario…"
-        className="bg-black/30 border-white/10 text-white"
-      />
-      <Button type="submit" disabled={enviando || !texto.trim()} className="cursor-pointer">
-        {enviando ? "Enviando…" : "Comentar"}
-      </Button>
-    </form>
+    </div>
   );
 }
 

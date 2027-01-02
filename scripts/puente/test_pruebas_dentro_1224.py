@@ -24,6 +24,9 @@ def test_ordenes():
     assert o["puerta"] == MAC
     o, _ = PM.orden_dentro(_args("vpn", "--en", "tableta"), CFG)
     assert o["duracion_ms"] == 20_000
+    # PSP0102J: la pide la Mac (la neurona atascada no acepta encargos) y puede llevar la hora de la llamada.
+    o, _ = PM.orden_dentro(_args("colgar", "--en", "tableta", "--inicio", "2027-01-02T15:06:00Z"), CFG)
+    assert (o["tipo"], o["destino"], o["inicio_ms"], "desde" in o) == ("prueba-colgar", TABLETA, 1798902360000, False)
 
 
 @pytest.mark.parametrize("a", [

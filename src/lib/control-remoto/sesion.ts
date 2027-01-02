@@ -59,7 +59,7 @@ export const TOPE_ENTRADA_SEGUNDO = 60;
 export const TOPE_LECTURA_SEGUNDO = 5;
 /** CTL1117A · S5: el techo de TODO junto (entrada + lecturas + órdenes de app) por segundo y por controlador. */
 export const TOPE_TOTAL_SEGUNDO = 70;
-const ACCIONES_LECTURA = new Set(["leer-estado", "leer-aparato", "leer-permisos", "leer-vpn", "leer-medios", "leer-prueba"]);
+const ACCIONES_LECTURA = new Set(["leer-estado", "leer-aparato", "leer-permisos", "leer-vpn", "leer-bateria", "leer-medios", "leer-prueba"]);
 export const MAX_CONTROLADORES = 4;
 export const MAX_PENDIENTES = 5;
 
@@ -246,7 +246,7 @@ export const MOTIVO_OTRO_APARATO = "otro-aparato";
  * lo aceptaron (misma cuenta, clave aceptada, firma y antirrepetición intactas) sin abrir ni tocar una sesión.
  */
 export function esLecturaSinSesion(nombre: string): boolean {
-    return nombre === "leer-estado" || nombre === "leer-permisos" || nombre === "leer-vpn";
+    return nombre === "leer-estado" || nombre === "leer-permisos" || nombre === "leer-vpn" || nombre === "leer-bateria";
 }
 
 /**

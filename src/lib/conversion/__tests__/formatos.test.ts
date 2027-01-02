@@ -3,9 +3,11 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
+    conMejoras,
     destinosParaMenu,
     elegirPorNombre,
     esFormatoValido,
+    esMejora,
     etiquetaFormato,
     formatoDe,
     idPorExtension,
@@ -59,6 +61,34 @@ describe("leerListaFormatos (filee formats)", () => {
         expect(idPorExtension("Foto.JPEG", lista)).toBe("jpg");
         expect(idPorExtension("respaldo.tgz", lista)).toBe("tgz");
         expect(idPorExtension("sin-extension", lista)).toBe("sin-extension");
+    });
+});
+
+describe("«Mejorar resolución» entre los destinos", () => {
+    const filee = { nombre: "JPG", ids: ["jpg"], destinos: ["pdf", "png"], conMotor: [] };
+
+    it("sale primero para una imagen, aunque aquí falte Upscayl (puede hacerlo otra neurona)", () => {
+        const m = destinosParaMenu(conMejoras(filee, "foto.JPEG", false), "foto.JPEG");
+        expect(m.principales[0]).toBe("mejorar-4x");
+        expect(etiquetaFormato("mejorar-4x")).toBe("Mejorar resolución");
+        expect(filee.destinos).toEqual(["pdf", "png"]);
+    });
+
+    it("con Upscayl y sin Filee se ofrece sola; sin ninguno de los dos no se promete", () => {
+        expect(conMejoras(null, "a.webp", true)?.destinos).toEqual(["mejorar-4x", "mejorar-arte-4x"]);
+        expect(conMejoras(null, "a.png", false)).toBeNull();
+    });
+
+    it("no aparece en lo que no es una imagen que Upscayl lea", () => {
+        expect(conMejoras(filee, "nota.md", true)).toBe(filee);
+        expect(conMejoras(null, "dibujo.svg", true)).toBeNull();
+    });
+
+    it("el resultado no pisa al original y solo valen los destinos conocidos", () => {
+        expect(nombreDeSalida("../Mi foto.png", "mejorar-4x")).toBe("Mi foto (4x).png");
+        expect(formatoDe("mejorar-arte-4x")).toBe("mejorar-arte-4x");
+        expect(esMejora("png")).toBe(false);
+        expect(esMejora("constructor")).toBe(false);
     });
 });
 

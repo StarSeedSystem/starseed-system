@@ -167,6 +167,22 @@ describe("contraseña, publicación y quitar", () => {
     expect(tablas.brains[0].config).toEqual({ otro: 1 });
   });
 
+  it("si no se pueden leer las memorias, no dice que lo quitó ni borra la configuración", async () => {
+    await poner();
+    red.fallaLeer = "brain_memory_files";
+    expect((await quitarCifrado(B)).ok).toBe(false);
+    expect(leerCifrado(tablas.brains[0].config)).not.toBeNull();
+    red.fallaLeer = undefined;
+    expect((await reconciliar(B)).ok).toBe(true);
+    expect(textoDe("soul.md")).toBe("mi alma");
+  });
+
+  it("si no se puede comprobar lo que falta por cifrar, no sale ninguna copia", async () => {
+    await poner();
+    red.fallaLeer = "brain_memory_files";
+    await expect(prepararSalida({ id: B })).rejects.toThrow();
+  });
+
   it("guardar otros ajustes con una copia vieja del cerebro no borra el cifrado", async () => {
     const viejo = (await getBrain(B))!;
     await poner();

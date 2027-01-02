@@ -1,5 +1,7 @@
-import { getEntityState, setEntityStateChecked, type EntityRef } from "@/lib/sync/entity-state";
+import { createClient } from "@/utils/supabase/client";
+import { deviceId, getEntityState, getEntityStateChecked, setEntityStateChecked, type EntityKind, type EntityRef } from "@/lib/sync/entity-state";
 import { uidActual } from "@/lib/consumo/usuario";
+import { senalEsencial } from "@/lib/consumo/guardian";
 import {
     crearProyectoPuro,
     actualizarProyectoPuro,
@@ -9,6 +11,8 @@ import {
     puedeLeer,
     puedeEscribir,
     puedeAdministrar,
+    aclDeProyecto,
+    type AclProyecto,
     type VisibilidadProyecto,
     type TipoProyecto,
     type RolParticipante,
@@ -50,15 +54,65 @@ async function getOwnerRef(input?: EntityRef): Promise<EntityRef | null> {
     return uid ? { kind: "user", id: uid } : null;
 }
 
-async function writeProyecto(ref: EntityRef, id: string, value: Proyecto): Promise<Proyecto> {
-    const res = await setEntityStateChecked(ref, keyProyecto(ref, id), value);
-    if (res.error) throw new Error(res.error);
+/** Lo guardado: el proyecto y, dentro, quién puede leerlo y editarlo (lo comprueba la base). */
+type ProyectoGuardado = Proyecto & { acl?: AclProyecto };
+
+/** El dueño manda la fila, no el valor: así nadie se atribuye el proyecto de otra persona. */
+function deFila(valor: unknown, dueno: EntityRef): Proyecto | null {
+    if (typeof valor !== "object" || valor === null || typeof (valor as Proyecto).id !== "string") return null;
+    const { acl: _acl, ...p } = valor as ProyectoGuardado;
+    return { ...p, ownerRef: dueno };
+}
+
+async function writeProyecto(ref: EntityRef, id: string, value: Proyecto, nuevo = false): Promise<Proyecto> {
+    const guardado: ProyectoGuardado = { ...value, acl: aclDeProyecto(value) };
+    const key = keyProyecto(ref, id);
+    if (nuevo || (ref.kind === "user" && ref.id === (await uidActual()))) {
+        const res = await setEntityStateChecked(ref, key, guardado);
+        if (res.error) throw new Error(res.error);
+        return value;
+    }
+    // En un proyecto ajeno solo cabe ACTUALIZAR: la base no deja crear filas a nombre de otra cuenta.
+    const { data, error } = await createClient()
+        .from("entity_state")
+        .update({ value: guardado as object, device_id: deviceId() })
+        .eq("owner_kind", ref.kind).eq("owner_id", ref.id).eq("key", key)
+        .select("key");
+    if (error) throw new Error(error.message);
+    if (!data?.length) throw new Error("No tienes permiso para editar este proyecto.");
     return value;
 }
 
 async function readProyecto(ref: EntityRef, id: string): Promise<Proyecto | null> {
-    const row = await getEntityState<Proyecto>(ref, keyProyecto(ref, id));
-    return row?.value ?? null;
+    const res = await getEntityStateChecked<ProyectoGuardado>(ref, keyProyecto(ref, id), { esencial: true });
+    if (res.error) throw new Error(res.error);
+    return deFila(res.row?.value, ref);
+}
+
+const MAX_ACCESIBLES = 300;
+
+async function leerAccesibles(patron: string, limite: number): Promise<Proyecto[]> {
+    const { data, error } = await createClient()
+        .from("entity_state").select("owner_kind, owner_id, value")
+        .like("key", patron).order("updated_at", { ascending: false }).limit(limite)
+        // La abre la persona: no espera detrás de las lecturas de fondo.
+        .abortSignal(senalEsencial(20_000));
+    if (error) throw new Error(error.message);
+    return ((data ?? []) as { owner_kind: string; owner_id: string; value: unknown }[])
+        .flatMap((f) => deFila(f.value, { kind: f.owner_kind as EntityKind, id: f.owner_id }) ?? []);
+}
+
+/** Todo proyecto que puedes ver: los tuyos, los que comparten contigo y los públicos. Filtra la base. */
+export async function listarAccesibles(incluirArchivados = false): Promise<Proyecto[]> {
+    const todos = await leerAccesibles(`${K_PROYECTO}%`, MAX_ACCESIBLES);
+    return incluirArchivados ? todos : todos.filter((p) => !p.archivado);
+}
+
+/** Un proyecto por su id, sea de quien sea, si puedes verlo. */
+export async function obtenerAccesible(id: string): Promise<Proyecto | null> {
+    if (!/^[\w-]+$/.test(id)) return null;
+    const [p] = await leerAccesibles(`${K_PROYECTO}${id.replace(/_/g, "\\_")}:%`, 1);
+    return p ?? null;
 }
 
 // Capa «proyectos» del calendario: agenda, actualiza o quita según lo que el proyecto pide ahora.
@@ -99,7 +153,7 @@ export async function crearProyecto(input: ProyectoInput): Promise<Proyecto> {
     const ref = await getOwnerRef(input.ownerRef);
     if (!ref) throw new Error("Sin sesión");
     const p = crearProyectoPuro({ ...input, ownerRef: ref });
-    await writeProyecto(ref, p.id, p);
+    await writeProyecto(ref, p.id, p, true);
     await updateIndex(ref, p.id, true);
     sincronizarCalendario(null, p);
     return p;

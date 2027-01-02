@@ -579,7 +579,14 @@ export async function enviarOrdenPorMedio(t: Pick<Transporte, "enviarMensaje">, 
             const dir = await ordenAutoInteligente(t as Parameters<typeof ordenAutoInteligente>[0], i, para, canal, cuerpo).catch(() => null);
             if (dir) return dir;
         }
-        const r = await t.enviarMensaje({ neuronDeviceId: para }, canal, cuerpo);
+        let r = await t.enviarMensaje({ neuronDeviceId: para }, canal, cuerpo);
+        // PSP0102I · ningún enlace abierto: se abre el canal de la cuenta y se intenta UNA vez más. El 02-01, recién
+        // recargados, los dos Android se llamaban por el servidor y la orden moría «sin-enlace» sin haber pedido ninguno.
+        const abrirCuenta = (t as TransporteCuenta).prepararEnlaceCuenta;
+        if (!r.ok && typeof abrirCuenta === "function") {
+            const c = (await abrirCuenta(para, ESPERA_CANAL_CUENTA_MS).catch(() => null)) as { estado?: string } | null;
+            if (c?.estado === "abierto") r = await t.enviarMensaje({ neuronDeviceId: para }, canal, cuerpo);
+        }
         if (r.ok) {
             // 1221 · sin enlace en la respuesta no se sabe por dónde salió: se olvida el de antes (no se repite «cuenta»).
             if (r.enlace?.id) ultimoEnlace.set(para, r.enlace.id);
