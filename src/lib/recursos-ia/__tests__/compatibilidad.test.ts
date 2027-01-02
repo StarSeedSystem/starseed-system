@@ -563,6 +563,18 @@ describe("lectura de nombres", () => {
         expect(familiaSo("macOS 26.3.1")).toBe("macos");
         expect(familiaSo("Linux (Ubuntu 24.04)")).toBe("linux");
         expect(familiaSo("Android 15")).toBe("android");
+        expect(familiaSo("darwin")).toBe("macos");
+    });
+
+    it("«win32» es Windows, y su 32 no cuenta como versión", () => {
+        for (const so of ["win32", "Win32", "Windows 11"]) expect(familiaSo(so)).toBe("windows");
+        const pide = (so: string) => modelo({ id: "w", nombre: "Para Windows", so: [so] });
+        const pc = { ...nvGpu, so: "win32" };
+        expect(claves(verificar(pide("Windows"), pc, nvDisco))).not.toContain("so");
+        // Sin versión medida se avisa: ni se da por cumplido ni se bloquea.
+        const so = verificar(pide("Windows 11"), pc, nvDisco).motivos.find((x) => x.clave === "so");
+        expect(so?.bloquea).toBe(false);
+        expect(so?.texto).toContain("No sé qué versión");
     });
 });
 

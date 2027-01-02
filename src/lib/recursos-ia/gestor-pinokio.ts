@@ -59,8 +59,7 @@ export interface EncajePinokio {
 
 /** Sistema de escritorio de la neurona; `undefined` en móviles y en lo que no se reconoce. */
 export function familiaEscritorio(n: NeuronaRecursos): Familia | undefined {
-    const so = n.procesadores.find((p) => p.so)?.so ?? "";
-    const f = /^win(32|dows)/i.test(so) ? "windows" : familiaSo(so);
+    const f = familiaSo(n.procesadores.find((p) => p.so)?.so ?? "");
     return TODOS.find((x) => x === f);
 }
 

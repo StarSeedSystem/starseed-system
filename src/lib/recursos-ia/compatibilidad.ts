@@ -120,20 +120,21 @@ const NOMBRE_SO: Record<string, string> = {
     navegador: "un navegador",
 };
 
-/** Familia normalizada: «macOS 26.3.1» → macos, «Ubuntu 24.04» → linux. */
+/** Familia normalizada: «macOS 26.3.1» → macos, «Ubuntu 24.04» → linux, «win32» (así lo dicen Node y el navegador) → windows. */
 export function familiaSo(texto: string): string {
     const t = texto.toLowerCase();
     if (/mac\s?os|darwin|os x/.test(t)) return "macos";
     if (/ipados|\bios\b|iphone|ipad/.test(t)) return "ios";
     if (/android/.test(t)) return "android";
-    if (/windows/.test(t)) return "windows";
+    if (/windows|\bwin(32|64)\b/.test(t)) return "windows";
     if (/navegador|browser|\bweb\b/.test(t)) return "navegador";
     if (/linux|ubuntu|debian|fedora|oracle|arch|alpine|centos|rhel|raspbian/.test(t)) return "linux";
     return t.trim();
 }
 
 function versionDe(texto: string): number[] | undefined {
-    const m = /(\d+(?:\.\d+)*)/.exec(texto);
+    // El 32 de «win32» es el nombre de la plataforma, no la versión de Windows.
+    const m = /(\d+(?:\.\d+)*)/.exec(texto.replace(/\bwin(32|64)\b/i, ""));
     return m ? m[1].split(".").map(Number) : undefined;
 }
 
