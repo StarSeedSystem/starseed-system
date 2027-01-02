@@ -1,6 +1,6 @@
 # Genesis · contexto compartido de los cuatro entornos
 
-> Generado por `scripts/puente/sincronizar-ides.py` el 2027-01-01 23:03:50 desde Genesis vivo.
+> Generado por `scripts/puente/sincronizar-ides.py` el 2027-01-01 23:13:57 desde Genesis vivo.
 > **No lo edites a mano: se regenera.** Lo permanente va en `metagenesis.md` y en `AGENTS.md`.
 
 Este archivo es el primer mensaje del chat principal en **Claude (Cowork)**, **Codex**,
@@ -16,19 +16,9 @@ mismo canal, así que ninguno necesita que otro le resuma nada.
 | Agentes escribiendo | **0** |
 | En esta ola | integradas 1 · en curso 0 · esperando aprobación 0 · pendientes 0 |
 | Últimas 4 olas | en curso 0 · pendientes 0 · integradas 3 |
-| HEAD | `4796d08790 chore(memoria): aprendizaje de la ola auto-0101-225606` |
-| Sin publicar | 25 commits |
+| HEAD | `e2e53aec57 chore(memoria): aprendizaje de la ola 311-puente-verificable` |
+| Sin publicar | 30 commits |
 | Árbol | limpio |
-
-## Quién escribe ahora (latido de `cola-auto-0101-225606.json`, hace 11s)
-
-| tarea | fase | modelo | lleva | quieto | bytes |
-|---|---|---|---|---|---|
-| `CON0101A` | hecho | claude/opus | 3 min | 154 s | 25680 |
-| `CON0101C` | hecho | claude/opus | 4 min | 218 s | 19635 |
-
-**Estar quieta no es estar colgada:** un escritor gratuito puede pensar 5-15 min sin escribir un byte.
-El orquestador ya corta él solo la que se cuelga y pasa al siguiente escritor: no la sueltes a mano.
 
 ## Cómo dirige cada IDE (idéntico en los cuatro)
 
