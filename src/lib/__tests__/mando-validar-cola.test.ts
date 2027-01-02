@@ -134,17 +134,17 @@ describe("motivoNoNube", () => {
   });
 
   it("bloquea colas con tareas privadas", () => {
-    const tareas = [{ id: "A1", ola: "Ola 1", titulo: "t", archivos: [], prompt: PROMPT, depende: [], privado: true }];
+    const tareas = [{ id: "A1", ola: "Ola 1", titulo: "t", archivos: [], prompt: PROMPT, depende: [], privado: true }] as import("../mando/colas").TareaCola[];
     expect(motivoNoNube(tareas)).toContain("privadas");
   });
 
   it("bloquea colas con tareas de imaginación (analisis)", () => {
-    const tareas = [{ id: "A1", ola: "Ola 1", titulo: "t", archivos: [], prompt: PROMPT, depende: [], tipo: "analisis" }];
+    const tareas = [{ id: "A1", ola: "Ola 1", titulo: "t", archivos: [], prompt: PROMPT, depende: [], tipo: "analisis" }] as import("../mando/colas").TareaCola[];
     expect(motivoNoNube(tareas)).toContain("imaginación profunda");
   });
 
   it("bloquea colas con tareas de revisión (revision)", () => {
-    const tareas = [{ id: "R1", ola: "Ola 1", titulo: "t", archivos: [], prompt: PROMPT, depende: [], tipo: "revision" }];
+    const tareas = [{ id: "R1", ola: "Ola 1", titulo: "t", archivos: [], prompt: PROMPT, depende: [], tipo: "revision" }] as import("../mando/colas").TareaCola[];
     expect(motivoNoNube(tareas)).toContain("revisión de código");
   });
 });
