@@ -331,6 +331,36 @@ export const MODELOS_EXTRA: RequisitosModelo[] = [
         estado: "experimental",
         origen: "biblioteca",
     },
+    {
+        // Imagen → GLB con texturas PBR. El taller 3D (`servicios/taller-3d/motores/pixal3d.py`) lo
+        // ejecuta donde quepa; donde no, el diálogo «Crear en 3D» ofrece su versión pública con permiso.
+        id: "pixal3d",
+        nombre: "Pixal3D",
+        familia: "TencentARC/Pixal3D",
+        capacidades: ["3d"],
+        bits: 16,
+        formato: "safetensors",
+        runtime: "pytorch",
+        parametrosB: 0,
+        disco: { gb: 46, verificado: false },
+        ramMinGb: 32,
+        vramMinGb: 12,
+        so: ["Linux"],
+        arquitecturas: ["x86_64"],
+        aceleradoresRequeridos: ["cuda"],
+        almacenamiento: { modo: "carga-completa", soloLocal: true },
+        medios: ["nativo", "servidor"],
+        licencia: "MIT (código y pesos) · se apoya en TRELLIS.2 y DINOv3, con sus propias licencias",
+        upstream: "https://github.com/TencentARC/Pixal3D",
+        notas:
+            "Crea un modelo 3D con texturas a partir de una foto. Necesita una tarjeta NVIDIA: sus autores dan " +
+            "~10–12 GB de memoria de vídeo en modo de poca memoria (resolución 1024) y ~18 GB en el normal (1536). " +
+            "Los 46 GB son todas sus variantes juntas: es el máximo, no lo medido. 32 GB de RAM es lo recomendado, " +
+            "porque en modo de poca memoria los modelos esperan en la RAM. Su base, TRELLIS.2, solo está probada " +
+            "en Linux. En los demás aparatos se usa desde otra neurona con NVIDIA o, con tu permiso, en su versión pública.",
+        estado: "en-pruebas",
+        origen: "biblioteca",
+    },
 ];
 
 /* ───────────────────────────── 2 bis. Frontera (servidor) ───────────────────────────── */
