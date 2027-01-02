@@ -688,6 +688,91 @@ export function hasProxyConfigured(): boolean {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// blood-browser: navegador ligero sin Chromium (MCP)
+// ─────────────────────────────────────────────────────────────────────────────
+// Se conecta vía su servidor MCP (JSON-RPC). El OS no lo descarga ni lo arranca;
+// la persona decide instalarlo en su aparato o servidor. Aquí solo definimos los
+// tipos y helpers para que la UI y los agentes sepan cómo hablar con él.
+
+const BLOOD_BROWSER_PUERTO = 3940;
+/** Servidor MCP de blood-browser en este mismo aparato (valor por defecto). */
+export const BLOOD_BROWSER_LOCAL = `http://127.0.0.1:${BLOOD_BROWSER_PUERTO}/mcp`;
+
+export interface BloodBrowserConfigEntry {
+    endpoint?: string;
+    key?: string;
+}
+
+export interface BloodBrowserMcpCall {
+    jsonrpc: "2.0";
+    id: number;
+    method: string;
+    params: { name: string; arguments: Record<string, unknown> };
+}
+
+export interface BloodBrowserMcpResponse {
+    id?: number;
+    result?: { isError?: boolean; content?: { type?: string; text?: string }[] };
+    error?: { message?: string };
+}
+
+export type LecturaBloodBrowser =
+    | { ok: true; texto: string; servidor: string }
+    | { ok: false; motivo: "sin-servidor" | "clave" | "pagina"; error: string };
+
+/** Normaliza una URL de servidor MCP de blood-browser (añade /mcp si falta). */
+export function direccionBloodBrowser(valor: string): string | null {
+    try {
+        const u = new URL(valor.trim());
+        if (u.protocol !== "http:" && u.protocol !== "https:") return null;
+        if (u.pathname === "/") u.pathname = "/mcp";
+        return u.toString();
+    } catch {
+        return null;
+    }
+}
+
+/** Construye el cuerpo JSON-RPC para una llamada batch a blood-browser. */
+export function cuerpoBloodBrowser(llamadas: BloodBrowserMcpCall[]): string {
+    return JSON.stringify(llamadas);
+}
+
+/** Herramientas conocidas de blood-browser (para tools/list). */
+export const BLOOD_BROWSER_HERRAMIENTAS = [
+    "browser_navigate",
+    "browser_markdown",
+    "browser_html",
+    "browser_screenshot",
+    "browser_pdf",
+    "browser_click",
+    "browser_type",
+    "browser_extract",
+    "browser_links",
+] as const;
+
+/** true si el servidor responde con al menos una herramienta conocida. */
+export async function bloodBrowserDisponible(servidor?: string): Promise<boolean> {
+    const url = servidor && direccionBloodBrowser(servidor);
+    const objetivo = url || BLOOD_BROWSER_LOCAL;
+    try {
+        const res = await fetch(objetivo, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify([{ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }]),
+        });
+        if (!res.ok) return false;
+        const datos = (await res.json()) as unknown;
+        if (!Array.isArray(datos)) return false;
+        const herramientas = (datos[0] as BloodBrowserMcpResponse)?.result?.content?.[0]?.text;
+        if (!herramientas) return false;
+        const lista = JSON.parse(herramientas) as { tools?: { name: string }[] };
+        return lista.tools?.some((t) => BLOOD_BROWSER_HERRAMIENTAS.includes(t.name as typeof BLOOD_BROWSER_HERRAMIENTAS[0])) ?? false;
+    } catch {
+        return false;
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Tipo de enlace: externo / interno (ruta OS) / sistema StarSeed
 // ─────────────────────────────────────────────────────────────────────────────
 

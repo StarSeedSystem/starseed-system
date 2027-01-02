@@ -141,6 +141,14 @@ export const WEB_ACCESS_PROVIDERS: WebAccessProvider[] = [
     free: false,
     strengths: ["markdown", "crawl", "sitio", "gestionado", "nube"],
   },
+  {
+    id: "blood-browser",
+    label: "blood-browser (navegador ligero sin Chromium)",
+    kind: "local",
+    repo: "https://github.com/context-dot-dev/blood-browser",
+    free: true,
+    strengths: ["javascript", "spa", "markdown", "captura", "pdf", "automatizacion", "mcp", "sin-chromium"],
+  },
 ];
 
 /* ───────────────────────── Config del usuario (SSR-safe) ───────────────────────── */
@@ -417,6 +425,111 @@ export async function leerConObscura(url: string): Promise<LecturaObscura> {
     }
   }
   return fallo;
+}
+
+/* ───────────────────────── blood-browser: lectura real de una página ───────────────────────── */
+// Habla con el servidor MCP de blood-browser (JSON-RPC). Ese servidor solo acepta
+// páginas cuyo origen se haya permitido al arrancarlo, y fuera del propio aparato
+// exige una clave. Aquí nunca se instala ni se arranca nada: solo se le pregunta.
+
+const BLOOD_BROWSER_PUERTO = 3940;
+/** Servidor de blood-browser en este mismo aparato, tal como lo deja `guiaBloodBrowser`. */
+export const BLOOD_BROWSER_LOCAL = `http://127.0.0.1:${BLOOD_BROWSER_PUERTO}/mcp`;
+const BLOOD_BROWSER_MAX_LETRAS = 20_000;
+const BLOOD_BROWSER_ESPERA_MS = 45_000;
+
+export type LecturaBloodBrowser =
+  | { ok: true; texto: string; servidor: string }
+  | { ok: false; motivo: "sin-servidor" | "clave" | "pagina"; error: string };
+
+/** Dirección completa del servidor, o null si no es una dirección web válida. */
+export function direccionBloodBrowser(valor: string): string | null {
+  try {
+    const u = new URL(valor.trim());
+    if (u.protocol !== "http:" && u.protocol !== "https:") return null;
+    if (u.pathname === "/") u.pathname = "/mcp";
+    return u.toString();
+  } catch {
+    return null;
+  }
+}
+
+interface RespuestaMcp {
+  id?: number;
+  result?: { isError?: boolean; content?: { type?: string; text?: string }[] };
+  error?: { message?: string };
+}
+
+/**
+ * Abre la página (ejecutando su JavaScript) y devuelve su texto en Markdown.
+ * Prueba el servidor que la persona guardó y después el de este aparato. Abrir
+ * y leer viajan en UNA petición: la pestaña del servidor es compartida y otra
+ * lectura no debe colarse en medio. Nunca lanza.
+ */
+export async function leerConBloodBrowser(url: string): Promise<LecturaBloodBrowser> {
+  if (!/^https?:\/\//i.test(url)) {
+    return { ok: false, motivo: "pagina", error: "blood-browser solo abre direcciones que empiezan por http o https." };
+  }
+  const propio = readWebAccessConfig()["blood-browser"];
+  const guardado = propio?.endpoint ? direccionBloodBrowser(propio.endpoint) : null;
+  const llamada = (id: number, name: string, args: object) => ({
+    jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args },
+  });
+  const cuerpo = JSON.stringify([
+    llamada(1, "browser_navigate", { url }),
+    llamada(2, "browser_markdown", { max_chars: BLOOD_BROWSER_MAX_LETRAS }),
+  ]);
+  let fallo: LecturaBloodBrowser = {
+    ok: false, motivo: "sin-servidor", error: "blood-browser no está en marcha en este aparato ni en otro que hayas indicado.",
+  };
+  for (const servidor of new Set([guardado, BLOOD_BROWSER_LOCAL])) {
+    if (!servidor) continue;
+    const clave = servidor === guardado ? propio?.key : undefined;
+    const corte = new AbortController();
+    const reloj = setTimeout(() => corte.abort(), BLOOD_BROWSER_ESPERA_MS);
+    try {
+      const res = await fetch(servidor, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(clave ? { Authorization: `Bearer ${clave}` } : {}) },
+        body: cuerpo,
+        signal: corte.signal,
+      });
+      if (res.status === 401) {
+        fallo = { ok: false, motivo: "clave", error: "El servidor de blood-browser pide una clave o la guardada no es la suya." };
+        continue;
+      }
+      const datos = (await res.json()) as unknown;
+      if (!res.ok || !Array.isArray(datos)) continue;
+      const [abrir, leer] = [1, 2].map((id) => (datos as RespuestaMcp[]).find((r) => r?.id === id));
+      const textoDe = (r?: RespuestaMcp) => r?.result?.content?.find((c) => c.type === "text")?.text?.trim() ?? "";
+      const mal = [abrir, leer].find((r) => !r?.result || r.result.isError);
+      if (mal || !abrir || !leer) {
+        return { ok: false, motivo: "pagina", error: mal?.error?.message || textoDe(mal) || "blood-browser no pudo abrir esta página." };
+      }
+      const texto = textoDe(leer);
+      return texto
+        ? { ok: true, texto, servidor }
+        : { ok: false, motivo: "pagina", error: "blood-browser abrió la página, pero no tiene texto que leer." };
+    } catch {
+      if (corte.signal.aborted) {
+        return { ok: false, motivo: "pagina", error: "La página tardó demasiado en abrirse con blood-browser." };
+      }
+    } finally {
+      clearTimeout(reloj);
+    }
+  }
+  return fallo;
+}
+
+/** Orden para descargar y arrancar blood-browser, o null si el aparato no puede con él. */
+export function guiaBloodBrowser(os: string, origen: string): string | null {
+  const base = "https://github.com/context-dot-dev/blood-browser/releases/latest/download";
+  const servir = `mcp --http --port ${BLOOD_BROWSER_PUERTO}`;
+  if (os === "windows") {
+    return `mkdir -Force "$HOME\\blood-browser" | Out-Null; cd "$HOME\\blood-browser"; curl.exe -LO ${base}/blood-browser-x86_64-windows.zip; tar -xf blood-browser-x86_64-windows.zip; $env:BLOOD_BROWSER_MCP_ALLOWED_ORIGINS="${origen}"; .\\blood-browser.exe ${servir}`;
+  }
+  if (os !== "macos" && os !== "linux") return null;
+  return `mkdir -p ~/blood-browser && cd ~/blood-browser && curl -fL ${base}/blood-browser-$(uname -m | sed s/arm64/aarch64/)-${os}.tar.gz | tar xz && BLOOD_BROWSER_MCP_ALLOWED_ORIGINS="${origen}" ./blood-browser ${servir}`;
 }
 
 /** Orden para descargar y arrancar Obscura, o null si el aparato no puede con él. */
