@@ -11,6 +11,7 @@
     "luz": {"estado":"listo","params":{"nombre":{"t":"nombre"},"tipo":{"t":"enum","v":["sol","punto","foco","area"]},"color":{"t":"rgba","opc":true,"def":[1,1,1,1]},"energia":{"t":"num","min":0,"max":1000000},"ubicacion":{"t":"vec","n":3,"min":-10000,"max":10000,"opc":true,"def":[0,0,0]},"rotacion":{"t":"vec","n":3,"min":-3600,"max":3600,"opc":true,"def":[0,0,0]}}},
     "mundo": {"estado":"listo","params":{"color":{"t":"rgba","opc":true,"def":[0,0,0,1]},"fuerza":{"t":"num","min":0,"max":100,"opc":true,"def":1},"hdri":{"t":"ruta","ext":["hdr","exr"],"opc":true}}},
     "importar": {"estado":"listo","params":{"archivo":{"t":"ruta","ext":["glb","gltf","obj","stl","ply","fbx","svg"]},"nombre":{"t":"nombre"}}},
+    "riggear": {"estado":"listo","params":{"objeto":{"t":"ref"},"tipo":{"t":"enum","v":["humanoide","criatura","objeto"],"opc":true,"def":"humanoide"},"motor":{"t":"enum","v":["unirig"],"opc":true,"def":"unirig"}}},
     "animar": {"estado":"listo","params":{"objeto":{"t":"ref"},"propiedad":{"t":"enum","v":["ubicacion","rotacion","escala"]},"claves":{"t":"lista","max":64,"de":{"t":"obj","campos":{"fotograma":{"t":"num","min":0,"max":1800,"ent":true},"valor":{"t":"vec","n":3,"min":-10000,"max":10000}}}},"interpolacion":{"t":"enum","v":["lineal","suave","bezier"],"opc":true,"def":"lineal"}}},
     "remallar": {"estado":"proximamente","motivo":"hoy lo hace servicios/taller-3d; llega en una ola posterior","params":{}}
   },

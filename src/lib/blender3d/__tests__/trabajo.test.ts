@@ -91,6 +91,29 @@ describe("validarTrabajo", () => {
     expect(m).toContain("próximamente");
     expect(m).toContain("servicios/taller-3d");
   });
+  it("acepta riggear con valores por defecto (humanoide, unirig)", () => {
+    const t = valido(conEscena([{ op: "importar", archivo: "modelo.glb", nombre: "m" }, { op: "riggear", objeto: "m" }]));
+    const rig = t.escena.find((o) => o.op === "riggear");
+    expect(rig).toMatchObject({ op: "riggear", objeto: "m", tipo: "humanoide", motor: "unirig" });
+  });
+  it("acepta riggear con tipo y motor explícitos", () => {
+    for (const tipo of ["humanoide", "criatura", "objeto"]) {
+      const t = valido(conEscena([{ op: "importar", archivo: "modelo.glb", nombre: "m" }, { op: "riggear", objeto: "m", tipo }]));
+      expect(t.escena.find((o) => o.op === "riggear")?.tipo).toBe(tipo);
+    }
+    const t = valido(conEscena([{ op: "importar", archivo: "modelo.glb", nombre: "m" }, { op: "riggear", objeto: "m", motor: "unirig" }]));
+    expect(t.escena.find((o) => o.op === "riggear")?.motor).toBe("unirig");
+  });
+  it("rechaza riggear con tipo inválido", () => {
+    expect(motivos(conEscena([{ op: "importar", archivo: "modelo.glb", nombre: "m" }, { op: "riggear", objeto: "m", tipo: "robot" }])).join(" ")).toContain("valor no permitido");
+  });
+  it("rechaza riggear con motor inválido", () => {
+    expect(motivos(conEscena([{ op: "importar", archivo: "modelo.glb", nombre: "m" }, { op: "riggear", objeto: "m", motor: "otro" }])).join(" ")).toContain("valor no permitido");
+  });
+  it("rechaza riggear sin objeto o con referencia inexistente", () => {
+    expect(motivos(conEscena([{ op: "riggear" }])).join(" ")).toContain("falta el campo obligatorio: objeto");
+    expect(motivos(conEscena([{ op: "riggear", objeto: "fantasma" }])).join(" ")).toContain("referencia a un objeto que no existe");
+  });
   it("neutraliza textos de inyección en nombre y texto3d", () => {
     expect(motivos(conEscena([{ op: "primitiva", tipo: "cubo", nombre: "\"); import os", tam: 1 }])).join(" ")).toContain("nombre inválido");
     for (const texto of ["hola\nimport os", "emoji 😈", "\"); import os", "línea uno\nlínea dos", "Cubo\u2028 业", "x".repeat(65)]) {
