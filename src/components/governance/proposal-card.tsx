@@ -259,7 +259,7 @@ export function ProposalCard({
           {proposal.description && (
             <p className="mt-1 whitespace-pre-wrap break-words text-xs text-white/55">{proposal.description}</p>
           )}
-          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-white/70">
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-[10px] text-white/40">
             <span className="flex items-center gap-1">
               <Clock className="h-3 w-3" /> {isClosed ? "cerrada" : fmtRemaining(params.votingEndsAt)}
             </span>

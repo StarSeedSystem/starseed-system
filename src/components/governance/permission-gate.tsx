@@ -186,7 +186,7 @@ export function PermissionGate({
             </Badge>
           </div>
           {children}
-          <div className="flex items-center gap-1.5 text-xs text-white/70">
+          <div className="flex items-center gap-1.5 text-[10px] text-white/40">
             <Sparkles className="w-3 h-3 text-emerald-300/70" />
             <span>La opción democrática siempre está disponible:</span>
             <ProposeButton variant="link" text="Proponerlo a votación" />
@@ -207,7 +207,7 @@ export function PermissionGate({
             )}
           </div>
           <ProposeButton text={"Proponer cambio: " + actionLabel} />
-          <p className="text-xs text-white/70">
+          <p className="text-[10px] text-white/40">
             En este contexto, {actionLabel} se decide por votación. Tu propuesta se
             aplicará automáticamente si la mayoría la aprueba.
           </p>
