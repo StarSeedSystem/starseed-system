@@ -95,6 +95,7 @@ export function validarTrabajo(bruto: unknown): { ok: true; trabajo: Trabajo3D }
   if (coste.segundos > V.topes.segundos) motivos.push(`demasiados segundos estimados: ${coste.segundos} (máximo ${V.topes.segundos})`);
   return motivos.length ? { ok: false, motivos } : { ok: true, trabajo };
 }
+export { procesarSculta };
 export function estimarCoste(trabajo: Trabajo3D): { vertices: number; segundos: number } {
   const cuenta = new Map<string, number>();
   let vertices = 0;
@@ -105,6 +106,17 @@ export function estimarCoste(trabajo: Trabajo3D): { vertices: number; segundos: 
   let segundos = 0;
   for (const s of trabajo.salidas) { if (!s.tipo.startsWith("render_")) continue; const fotogramas = s.tipo === "render_mp4" ? Math.max(1, Number(s.hasta) - Number(s.desde) + 1) : 1; segundos += (Number(s.ancho) * Number(s.alto) * Number(s.muestras) * fotogramas) / (VELOCIDAD[String(s.motor)] ?? VELOCIDAD["cycles-cpu"]); }
   return { vertices, segundos: Math.round(segundos * 1000) / 1000 };
+}
+function procesarSculta(operacion: { descripcion: string; formato?: string }): { ok: true; modelo: { formato: string; contenido: string } } | { ok: false; motivo: string } {
+  if (typeof operacion.descripcion !== "string" || operacion.descripcion.trim().length === 0) return { ok: false, motivo: "descripcion es requerida y no puede estar vacía" };
+  const formato = operacion.formato ?? "glb";
+  const formatosValidos: string[] = ["step", "stl", "glb", "3mf", "obj"];
+  if (!formatosValidos.includes(formato)) return { ok: false, motivo: `formato no válido: ${formato}. usa ${formatosValidos.join(", ")}` };
+  const descripcionLimpia = operacion.descripcion.trim();
+  return {
+    ok: true,
+    modelo: { formato, contenido: `/* modelo sculta: ${descripcionLimpia} */` },
+  };
 }
 const TOPES: Record<string, { ancho: number; alto: number; muestras: number; fotogramas: number; memoriaMB: number } | null> = {
   ninguno: null, ligero: { ancho: 1280, alto: 720, muestras: 64, fotogramas: 120, memoriaMB: 2048 }, estandar: { ancho: 1920, alto: 1080, muestras: 256, fotogramas: 300, memoriaMB: 4096 }, estudio: { ancho: 3840, alto: 2160, muestras: 1024, fotogramas: 1800, memoriaMB: 8192 } };
