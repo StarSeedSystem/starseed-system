@@ -92,6 +92,12 @@ const AjustesNodos = dynamic(
   { ssr: false },
 );
 
+// REP-offhive-nectarlink · «Tu teléfono en el computador»: plegada; no lee ni descarga nada hasta abrirla.
+const TarjetaTelefonoComputador = dynamic(
+  () => import("@/components/connectivity/tarjeta-telefono-computador").then((m) => m.TarjetaTelefonoComputador),
+  { ssr: false },
+);
+
 const ROUTE_OPTIONS: Array<{ id: PreferredRoute; label: string; hint: string }> = [
   { id: "auto", label: "Auto", hint: "el router inteligente decide por clase de tráfico" },
   { id: "wifi", label: "Router externo", hint: "prioriza la red convencional" },
@@ -375,6 +381,7 @@ export function ConnectionsCenter({ compact = false }: { compact?: boolean }) {
         <div data-testid="hub-conexiones" className="space-y-3">
           <MallaNeuronasPanel compact={compact} />
           <VincularSinInternet compact={compact} />
+          <TarjetaTelefonoComputador />
           <AjustesNodos compact={compact} />
         </div>
       ) : tab === "senales" ? (

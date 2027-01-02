@@ -1,0 +1,71 @@
+// @vitest-environment jsdom
+import "@testing-library/jest-dom/vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { planTelefonoEnComputador, sistemaAparato, type AparatoTelefono } from "@/lib/network/capacidades-nodo";
+
+const listNeurons = vi.hoisted(() => vi.fn());
+const abrirVentanaControl = vi.hoisted(() => vi.fn(() => true));
+vi.mock("@/lib/neurons/neurons", () => ({ listNeurons }));
+vi.mock("@/components/control-remoto/anfitrion-control", () => ({ abrirVentanaControl }));
+
+import { TarjetaTelefonoComputador } from "@/components/connectivity/tarjeta-telefono-computador";
+
+const aparato = (p: Partial<AparatoTelefono>): AparatoTelefono => ({ id: "n1", nombre: "Mac", plataforma: "macOS", enLinea: true, ...p });
+const agente = (ua: string) => vi.spyOn(navigator, "userAgent", "get").mockReturnValue(ua);
+
+describe("planTelefonoEnComputador", () => {
+  it("reconoce cada sistema y aparta teles y Chromebooks", () => {
+    expect(["macOS", "macos", "Windows", "Linux", "Android", "iOS", "iPadOS", "desconocido"].map(sistemaAparato))
+      .toEqual(["macos", "macos", "windows", "linux", "android", "ios", "ios", "otro"]);
+    expect(sistemaAparato("Mozilla/5.0 (Linux; Tizen 7.0) SmartTV")).toBe("otro");
+    expect(sistemaAparato("Mozilla/5.0 (X11; CrOS x86_64)")).toBe("otro");
+  });
+
+  it("en computador y en Android se instala aquí y nombra al compañero en línea", () => {
+    const movil = aparato({ id: "a", nombre: "Pixel", plataforma: "Android" });
+    const pc = planTelefonoEnComputador("windows", [aparato({ id: "b", nombre: "Viejo", plataforma: "Android", enLinea: false }), movil]);
+    expect(pc).toMatchObject({ modo: "aqui", companero: { nombre: "Pixel" } });
+    expect(planTelefonoEnComputador("android", [aparato({})]).texto).toContain("«Mac»");
+    expect(planTelefonoEnComputador("linux", [])).toMatchObject({ modo: "aqui", companero: null });
+  });
+
+  it("donde no cabe usa otro computador propio en línea, nunca un servidor sin escritorio", () => {
+    const a1 = aparato({ id: "s", nombre: "A1", plataforma: "Linux", servidor: true });
+    expect(planTelefonoEnComputador("ios", [a1, aparato({})])).toMatchObject({ modo: "desde-otro", aparato: { nombre: "Mac" } });
+    expect(planTelefonoEnComputador("otro", [a1]).modo).toBe("no-disponible");
+    expect(planTelefonoEnComputador("ios", [aparato({ enLinea: false })]).texto).toContain("no está en línea");
+  });
+});
+
+describe("TarjetaTelefonoComputador", () => {
+  beforeEach(() => { listNeurons.mockReset().mockResolvedValue([]); abrirVentanaControl.mockClear(); });
+  afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+  const abrir = () => fireEvent.click(screen.getByRole("button", { name: /Tu teléfono en el computador/ }));
+
+  it("no consulta nada hasta abrirla y luego ofrece la descarga con su tamaño", async () => {
+    agente("Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
+    render(<TarjetaTelefonoComputador />);
+    expect(listNeurons).not.toHaveBeenCalled();
+    abrir();
+    expect(await screen.findByRole("link", { name: /descarga oficial/ })).toHaveAttribute("href", "https://github.com/offhive/nectarlink/releases/latest");
+    expect(screen.getByText(/unos 39 MB/)).toBeInTheDocument();
+  });
+
+  it("en iPhone abre el control del computador propio", async () => {
+    agente("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)");
+    listNeurons.mockResolvedValue([{ id: "mac-1", name: "Mac", kind: "laptop", online: true, capabilities: { platform: "macOS" } }]);
+    render(<TarjetaTelefonoComputador />);
+    abrir();
+    fireEvent.click(await screen.findByRole("button", { name: /Controlar «Mac»/ }));
+    await vi.waitFor(() => expect(abrirVentanaControl).toHaveBeenCalledWith("mac-1", "Mac"));
+  });
+
+  it("si falla la lista de aparatos, sigue sirviendo", async () => {
+    agente("Mozilla/5.0 (X11; Linux x86_64)");
+    listNeurons.mockRejectedValue(new Error("sin red"));
+    render(<TarjetaTelefonoComputador />);
+    abrir();
+    expect(await screen.findByText(/install\.sh/)).toBeInTheDocument();
+  });
+});
