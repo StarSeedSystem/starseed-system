@@ -149,10 +149,13 @@ class MockResponse:
         pass
 
 
-def test_llm_usa_llm_con_fallback():
-    """llm usa PLLM.llm_con_fallback que devuelve respuesta o fallback con reglas."""
-    texto, modelo = llm([{"role": "user", "content": "hola"}])
-    assert modelo in ["reglas", "gemini-flash", "qwen3.8-max", "minimax-m3.1-flash", "nemotron-3.5-lightning", "openrouter_free", "hermes"]
+def test_llm_usa_llm_con_fallback(monkeypatch):
+    """llm pasa la petición al enrutador común. Sin llamar a ningún modelo de verdad."""
+    import peticiones_telegram as PT
+    pedidos = []
+    monkeypatch.setattr(PT.PLLM, "llm_con_fallback", lambda mensajes, tope, **k: pedidos.append((mensajes, tope)) or ("hola", "modelo-x"))
+    assert PT.llm([{"role": "user", "content": "hola"}], 90) == ("hola", "modelo-x")
+    assert pedidos == [([{"role": "user", "content": "hola"}], 90)]
 
 
 def test_llm_con_fallback_devuelve_respuesta_ou_fallback():
