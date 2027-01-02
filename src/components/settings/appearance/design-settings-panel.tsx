@@ -19,6 +19,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { CristalRefraccion } from "@/components/ui/cristal-refraccion";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Upload, HardDriveDownload, Library, BookMarked, Download, Wand2, ExternalLink } from "lucide-react";
 import { DesignsBrowser } from "@/components/design/designs-browser";
@@ -30,6 +31,7 @@ export function DesignSettingsPanel() {
     const [imported, setImported] = useState<DesignFile | null>(null);
     const [captured, setCaptured] = useState<DesignFile | null>(null);
     const [pickerOpen, setPickerOpen] = useState<null | "libreria" | "biblioteca">(null);
+    const [refraccion, setRefraccion] = useState(false);
 
     async function onFilePicked(e: React.ChangeEvent<HTMLInputElement>) {
         const file = e.target.files?.[0];
@@ -58,6 +60,13 @@ export function DesignSettingsPanel() {
                     <Wand2 className="h-3.5 w-3.5" /> Abrir Estudio <ExternalLink className="h-3 w-3 opacity-60" />
                 </Link>
             </div>
+
+            <CristalRefraccion activo={refraccion} className="rounded-2xl border border-white/10 bg-black/20 p-4">
+                <label className="flex cursor-pointer items-center gap-2 text-[11px] text-white/70">
+                    <input type="checkbox" className="cursor-pointer" checked={refraccion} onChange={(e) => setRefraccion(e.target.checked)} />
+                    Refracción en los bordes (no descarga nada)
+                </label>
+            </CristalRefraccion>
 
             {/* (a) Importar diseño */}
             <section className="space-y-3 rounded-2xl border border-white/10 bg-black/20 p-4">
