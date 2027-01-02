@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { MODELOS_IMAGEN, memoriaNecesaria, modeloPorId } from "../modelos";
+import { FICHAS_SIN_MOTOR, MODELOS_IMAGEN, memoriaNecesaria, modeloPorId } from "../modelos";
 import { cabe, planImagen, type NeuronaImg, type PeticionImagen } from "../plan";
 import { motoresPosibles, paqueteBase, type HierroImg } from "../sugerencias";
 
@@ -36,6 +36,19 @@ describe("catálogo verificado", () => {
   it("la medida real del instalador manda sobre la orientativa", () => {
     expect(memoriaNecesaria(M("sdxl"), "gpu")).toBe(8);
     expect(memoriaNecesaria(M("sdxl"), "gpu", 6.3)).toBe(6.3);
+  });
+});
+
+describe("fichas del vigía sin motor verificado", () => {
+  const HF = "0ppxnhximxr/SnapRef-Moss-v4";
+  it("SnapRef-Moss-v4: lo verificado, y «sin dato en la API» en lo que falta", () => {
+    expect(FICHAS_SIN_MOTOR.find((f) => f.hf === HF)).toMatchObject({
+      id: "snapref-moss-v4", autor: "0ppxnhximxr", licencia: "apache-2.0", uso: "libre", gated: false, repoGB: 0,
+      sha256: "sin dato en la API", motorPorMedio: "sin dato en la API",
+    });
+  });
+  it("sin motor no entra en el catálogo que planifica y sugiere", () => {
+    for (const f of FICHAS_SIN_MOTOR) expect(MODELOS_IMAGEN.some((m) => m.id === f.id || m.hf === f.hf)).toBe(false);
   });
 });
 
