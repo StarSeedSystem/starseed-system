@@ -133,6 +133,47 @@ describe("validarTrabajo", () => {
     ];
     expect(valido(conEscena(base().escena as unknown[], salidas)).salidas).toHaveLength(4);
   });
+  it("acepta riggear con UniRig y valores por defecto", () => {
+    const t = valido(conEscena([
+      { op: "importar", archivo: "modelo.glb", nombre: "modelo" },
+      { op: "riggear", objeto: "modelo" },
+    ]));
+    const rig = t.escena.find((o) => o.op === "riggear");
+    expect(rig).toMatchObject({ op: "riggear", objeto: "modelo", tipo_rig: "unirig", formato_salida: "glb", simplificar: false });
+  });
+  it("acepta riggear con opciones personalizadas", () => {
+    const t = valido(conEscena([
+      { op: "importar", archivo: "modelo.glb", nombre: "modelo" },
+      { op: "riggear", objeto: "modelo", tipo_rig: "manual", formato_salida: "fbx", simplificar: true },
+    ]));
+    const rig = t.escena.find((o) => o.op === "riggear");
+    expect(rig).toMatchObject({ op: "riggear", objeto: "modelo", tipo_rig: "manual", formato_salida: "fbx", simplificar: true });
+  });
+  it("rechaza riggear con tipo_rig o formato_salida inválidos", () => {
+    expect(motivos(conEscena([
+      { op: "importar", archivo: "modelo.glb", nombre: "modelo" },
+      { op: "riggear", objeto: "modelo", tipo_rig: "otro" },
+    ])).join(" ")).toContain("valor no permitido");
+    expect(motivos(conEscena([
+      { op: "importar", archivo: "modelo.glb", nombre: "modelo" },
+      { op: "riggear", objeto: "modelo", formato_salida: "obj" },
+    ])).join(" ")).toContain("valor no permitido");
+  });
+  it("rechaza riggear sin referencia válida", () => {
+    expect(motivos(conEscena([{ op: "riggear", objeto: "fantasma" }])).join(" ")).toContain("referencia a un objeto que no existe");
+  });
+  it("acepta flujo completo: importar → riggear → exportar_glb", () => {
+    const t = valido(conEscena([
+      { op: "importar", archivo: "personaje.glb", nombre: "personaje" },
+      { op: "riggear", objeto: "personaje", tipo_rig: "unirig" },
+      { op: "camara", nombre: "cam", ubicacion: [0, -5, 2], mira_a: [0, 0, 0] },
+      { op: "luz", nombre: "sol", tipo: "sol", energia: 3 },
+    ], [
+      { tipo: "exportar_glb", objetos: ["personaje"], y_arriba: true, aplicar_modificadores: true, draco: false, meshopt: false },
+    ]));
+    expect(t.escena.filter((o) => o.op === "riggear")).toHaveLength(1);
+    expect(t.salidas[0].tipo).toBe("exportar_glb");
+  });
 });
 
 describe("estimarCoste y necesitaConfirmacion", () => {
@@ -170,6 +211,22 @@ describe("estimarCoste y necesitaConfirmacion", () => {
     const pesado = valido(conEscena([{ op: "primitiva", tipo: "cubo", nombre: "c", tam: 1 }], [{ tipo: "render_png", ancho: 1600, alto: 900, muestras: 64, motor: "workbench" }]));
     expect(necesitaConfirmacion(pesado, "ligero")).toBe(true);
     expect(necesitaConfirmacion(pesado, "estandar")).toBe(false);
+  });
+  it("riggear no añade vértices ni segundos al coste", () => {
+    const t = valido(conEscena([
+      { op: "importar", archivo: "modelo.glb", nombre: "modelo" },
+      { op: "riggear", objeto: "modelo" },
+    ], [{ tipo: "exportar_glb" }]));
+    const c = estimarCoste(t);
+    expect(c.vertices).toBe(0);
+    expect(c.segundos).toBe(0);
+  });
+  it("flujo importar + riggear pide confirmación por importar", () => {
+    const t = valido(conEscena([
+      { op: "importar", archivo: "modelo.glb", nombre: "modelo" },
+      { op: "riggear", objeto: "modelo" },
+    ], [{ tipo: "exportar_glb" }]));
+    expect(necesitaConfirmacion(t, "estudio")).toBe(true);
   });
 });
 
