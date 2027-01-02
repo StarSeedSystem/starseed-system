@@ -10,6 +10,7 @@ import os
 import re
 from datetime import datetime, timedelta
 from typing import Any, Callable, Optional
+from sintesis_fuentes import CONTACTOS_DEFECTO, rotar_contactos
 
 # ────────────────────────────── constantes ──────────────────────────────
 AGENTES_SINTESIS = ("contactos", "noticias", "referencias", "actividad", "ideas", "guiones", "youtube")
@@ -109,7 +110,6 @@ def _de_manana(texto: str) -> dict[str, list[str]]:
 def _rotacion(mananas: list[dict], videos: Optional[list[str]] = None, contactos: Optional[list[str]] = None, categorias: Optional[list[str]] = None) -> dict:
     """Calcula la rotación del día: 2 vídeos, 2-3 contactos, 1 categoría nueva."""
     VIDEOS_DEFECTO = tuple(f"Vídeo {i}" for i in range(1, 16))
-    CONTACTOS_DEFECTO = ("Cole Hastings", "Sunseed", "Damanhur")
     INICIO_VIDEOS = 4
 
     propios = videos is None
@@ -129,7 +129,7 @@ def _rotacion(mananas: list[dict], videos: Optional[list[str]] = None, contactos
 
     return {
         "videos": [v for v in en_orden if v not in set(usados["videos"])][:2],
-        "contactos": [c for c in contactos if c not in set(usados["contactos"])][:3],
+        "contactos": rotar_contactos(contactos, [m.get("contactos") for m in mananas or []]),
         "categorias": [c for c in categorias if c not in set(usados["categorias"])][:1],
     }
 
