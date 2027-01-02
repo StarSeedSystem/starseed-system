@@ -158,6 +158,9 @@ export interface EditHistoryEntry {
 
 // ----------------------------- Utilidades -----------------------------------
 
+/** Columnas necesarias para normalizar una fila de `posts` a `PostEntity`. */
+export const POST_COLUMNS = "id,author_id,type,content,meta,post_references,interactions,created_at,updated_at,author_name";
+
 /** Alfabeto base36 (0-9a-z) con el que se codifican los bytes aleatorios. */
 const BASE36 = "0123456789abcdefghijklmnopqrstuvwxyz";
 
@@ -259,7 +262,7 @@ async function currentUserId(): Promise<string | null> {
 export async function loadPost(id: string): Promise<PostEntity | null> {
     if (!id) return null;
     const supabase = createClient();
-    const { data, error } = await supabase.from("posts").select("*").eq("id", id).maybeSingle();
+    const { data, error } = await supabase.from("posts").select(POST_COLUMNS).eq("id", id).maybeSingle();
     if (error || !data) return null;
 
     const post = normalize(data);
@@ -542,7 +545,7 @@ export async function listComments(postId: string): Promise<CommentNode[]> {
     const supabase = createClient();
     const { data, error } = await supabase
         .from("posts")
-        .select("*")
+        .select(POST_COLUMNS)
         .eq("type", "comment")
         .eq("post_references->>parent", postId)
         .order("created_at", { ascending: true });
@@ -647,7 +650,7 @@ export async function addComment(
             },
             interactions: {},
         })
-        .select("*")
+        .select(POST_COLUMNS)
         .maybeSingle();
     if (error || !data) return null;
     return normalize(data);
@@ -695,7 +698,7 @@ export async function editComment(
         .from("posts")
         .update({ content: nextContent, updated_at: new Date().toISOString() })
         .eq("id", commentId)
-        .select("*")
+        .select(POST_COLUMNS)
         .maybeSingle();
     if (error || !data) return null;
     return normalize(data);
