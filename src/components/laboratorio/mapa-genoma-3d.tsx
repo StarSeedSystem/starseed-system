@@ -32,8 +32,8 @@ import {
   type Genoma,
   type NodoGenoma,
   type CapaId,
-  resolverNodoPorInstancia,
-} from "@/lib/laboratorio/nodo-de-instancia";
+} from "@/lib/laboratorio/genoma";
+import { resolverNodoPorInstancia } from "@/lib/laboratorio/nodo-de-instancia";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Geometría de las cáscaras concéntricas
