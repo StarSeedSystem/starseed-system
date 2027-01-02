@@ -180,6 +180,10 @@ export const FICHAS_SIN_MOTOR: readonly FichaSinMotor[] = [
     id: "snapref-moss-v4", nombre: "SnapRef-Moss-v4", autor: "0ppxnhximxr", hf: "0ppxnhximxr/SnapRef-Moss-v4",
     licencia: "apache-2.0", uso: "libre", gated: false, repoGB: 0, sha256: "sin dato en la API", motorPorMedio: "sin dato en la API",
   },
+  {
+    id: "juggernaut-xl-v9", nombre: "Juggernaut-XL-v9", autor: "RunDiffusion", hf: "RunDiffusion/Juggernaut-XL-v9",
+    licencia: "creativeml-openrail-m", uso: "libre", gated: false, repoGB: 0, sha256: "sin dato en la API", motorPorMedio: "sin dato en la API",
+  },
 ];
 
 /** Motor predeterminado de imágenes del OS (aprobado por Maggasukha): el plan lo prefiere donde corre en GPU. */
