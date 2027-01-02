@@ -90,6 +90,7 @@ import { createRepo, convertFolderToRepo } from "@/lib/library/user-repos";
 import { readDesktopsSnapshot, addIcon, setWallpaper, openWindow } from "@/components/desktop/desktop-store";
 import { updateProfile, activeProfileId } from "@/lib/profiles/profiles";
 import { listZipEntries } from "@/lib/files/simple-zip";
+import { fetchTextoConTope, fetchArrayBufferConTope } from "@/lib/library/fetch-con-tope";
 // Recursos de IA (2026-10-23): «Dónde se guarda y se procesa…» desde el menú contextual.
 import { abrirSelectorMedio, refDeBiblioteca, SelectorMedioGlobal } from "@/components/recursos-ia/abrir-selector-medio";
 // Variaciones públicas (Ola 1019V · §3): «Variaciones públicas» del clic derecho.
@@ -643,9 +644,12 @@ export function FinderView({ entityRef, accent = "#7FB8FF", aclContext, compact 
                         let text = item.content ?? "";
                         if (!text && item.url) {
                             try {
-                                const res = await fetch(item.url);
-                                if (res.ok) text = await res.text();
-                            } catch {
+                                text = await fetchTextoConTope(item.url);
+                            } catch (e) {
+                                if (e instanceof Error && e.message.includes("Tiempo de espera agotado")) {
+                                    toast.error(e.message);
+                                    return;
+                                }
                                 /* CORS/red: se avisa abajo si sigue vacío */
                             }
                         }
@@ -688,15 +692,14 @@ export function FinderView({ entityRef, accent = "#7FB8FF", aclContext, compact 
 
         const isZip = /\.zip($|\?)/i.test(item.url ?? "") || item.mime === "application/zip";
         if (isZip && item.url) {
+            const zipUrl = item.url;
             actions.push({
                 label: "Ver contenido del zip",
                 icon: ArchiveIcon,
                 onClick: () => {
                     void (async () => {
                         try {
-                            const res = await fetch(item.url as string);
-                            if (!res.ok) throw new Error("fetch");
-                            const buf = await res.arrayBuffer();
+                            const buf = await fetchArrayBufferConTope(zipUrl);
                             const entries = listZipEntries(buf);
                             if (entries.length === 0) {
                                 toast.message("No se pudo leer el contenido (¿CORS o zip vacío?).");
@@ -705,7 +708,11 @@ export function FinderView({ entityRef, accent = "#7FB8FF", aclContext, compact 
                             toast.message(`${entries.length} archivo(s) en el zip`, {
                                 description: entries.slice(0, 8).map((e) => e.name).join(", ") + (entries.length > 8 ? "…" : ""),
                             });
-                        } catch {
+                        } catch (e) {
+                            if (e instanceof Error && e.message.includes("Tiempo de espera agotado")) {
+                                toast.error(e.message);
+                                return;
+                            }
                             toast.error("No se pudo leer el zip (posiblemente bloqueado por CORS).");
                         }
                     })();
