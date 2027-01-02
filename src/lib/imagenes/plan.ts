@@ -44,6 +44,8 @@ export interface PeticionImagen {
   permitirDePago: boolean;
   /** Modelos con Space público que la persona puede usar ahora (permiso dado y cuota del día sin agotar). */
   espacios?: readonly string[];
+  /** Lo que escribió la persona: solo ordena (un cartel prefiere un modelo de diseño); nunca descarta modelos. */
+  prompt?: string;
 }
 
 export interface OpcionImagen { capa: CapaImg; neuronaId?: string; modelo: ModeloImagen | null; motor: MotorImg | "espacio-hf" | "pollinations" | "externo"; cuantizacion: Cuantizacion; semilla: number; motivo: string }
@@ -52,6 +54,19 @@ export interface PlanImagen { opciones: OpcionImagen[]; descartes: string[] }
 const ORDEN_CAPA: Record<CapaImg, number> = { dispositivo: 0, navegador: 1, neurona: 2, malla: 3, espacio: 4, "web-gratis": 5, externo: 6 };
 const ORDEN_USO: Record<UsoLicencia, number> = { libre: 0, atribucion: 1, condicionado: 2, "restringido-region": 3, "no-comercial": 4 };
 const ORDEN_GAMA = { alta: 0, media: 1, entrada: 2, navegador: 3 } as const;
+
+const PIDE_DISENO = /\b(cartel|poster|portada|infografia|interfaz|banner|folleto|flyer|logotipo|diapositiva|maqueta|mockup|tipografia|pantalla de (una |la )?app|(con el|con) texto|que diga)/;
+const PIDE_TRANSPARENCIA = /\b(fondo transparente|sin fondo|transparent background)\b/;
+const PIDE_CAPAS = /\b(en|por) capas\b|\bcapas (separadas|editables|independientes)\b/;
+const sinTildes = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+/** Capacidades que convienen a lo que pide el texto. Son preferencias: lo obligatorio va en `necesita`. */
+export function preferenciasDelPrompt(prompt = ""): CapacidadImg[] {
+  const t = sinTildes(prompt), out: CapacidadImg[] = [];
+  if (PIDE_DISENO.test(t)) out.push("diseno", "texto-legible");
+  if (PIDE_TRANSPARENCIA.test(t)) out.push("transparencia");
+  return out;
+}
 
 /** ¿Cabe este modelo en esta neurona, con qué motor y qué cuantización? GPU dedicada primero; si no, CPU/memoria unificada. */
 export function cabe(m: ModeloImagen, n: NeuronaImg): { ok: boolean; motor?: MotorImg; cuantizacion?: Cuantizacion; motivo: string } {
@@ -123,10 +138,17 @@ export function planImagen(p: PeticionImagen, neuronas: readonly NeuronaImg[], s
   if (p.permitirDePago && p.permisoRemoto) {
     candidatas.push({ capa: "externo", modelo: null, motor: "externo", cuantizacion: "nativa", motivo: "Servicio de pago con tu clave." });
   }
+  const prefiere = preferenciasDelPrompt(p.prompt);
+  const disenador = prefiere.includes("diseno") ? modelos.find((m) => m.capacidades.includes("diseno")) : undefined;
+  if (disenador && !candidatas.some((c) => c.modelo?.capacidades.includes("diseno"))) {
+    descartes.push(`${disenador.nombre} es el más indicado para este diseño, pero ninguna neurona disponible lo tiene listo. Pide una GPU de unos ${disenador.vramGB} GB con ComfyUI${disenador.descargaGB ? ` y ocupa al menos ${disenador.descargaGB} GB de descarga` : ""}: instálalo en un PC o servidor tuyo que la tenga y se usará desde aquí.`);
+  }
+  if (PIDE_CAPAS.test(sinTildes(p.prompt ?? ""))) descartes.push("Capas separadas: de momento la imagen sale en una sola pieza; separarla en capas editables aún no está disponible.");
   const valor = (o: Omit<OpcionImagen, "semilla">) => {
     const m = o.modelo;
+    const faltan = prefiere.filter((c) => !m?.capacidades.includes(c)).length;
     const calidad = m ? (p.prioridad === "calidad" ? ORDEN_GAMA[m.gama] : m.pasos / 10) : 9;
-    return [ORDEN_CAPA[o.capa], m ? ORDEN_USO[m.uso] : 0, calidad, o.cuantizacion === "nativa" ? 0 : o.cuantizacion === "q8" ? 1 : 2];
+    return [ORDEN_CAPA[o.capa], m ? ORDEN_USO[m.uso] : 0, faltan, calidad, o.cuantizacion === "nativa" ? 0 : o.cuantizacion === "q8" ? 1 : 2];
   };
   candidatas.sort((a, b) => {
     const va = valor(a), vb = valor(b);

@@ -27,6 +27,8 @@ const DEFAULT_HERRAMIENTAS: readonly HerramientaCreacion[] = [
     { id: "pizarras", nombre: "Pizarras", icono: "Presentation", area: "pizarras", ruta: "/crear?area=pizarras", ventana: true, origen: "os", visibilidad: "publica" },
     { id: "publicar", nombre: "Zona de Publicación", icono: "Send", area: "publicar", ruta: "/crear?area=publicar", ventana: true, origen: "os", visibilidad: "publica" },
     { id: "estudio", nombre: "Estudio de Diseño", icono: "Palette", area: "estudio", ruta: "/estudio", ventana: true, origen: "os", visibilidad: "publica" },
+    // Generador de imágenes: el plan por capas elige el modelo y el aparato (src/lib/imagenes/plan.ts).
+    { id: "imagenes-ia", nombre: "Imágenes, carteles y portadas con IA", icono: "Image", area: "estudio", ruta: "/habilidades", ventana: true, origen: "os", visibilidad: "publica" },
     { id: "design-canvas", nombre: "Design Canvas", icono: "Layout", area: "estudio", ruta: "/design-canvas", ventana: true, origen: "os", visibilidad: "publica" },
     { id: "pizarra", nombre: "Pizarra Individual", icono: "Presentation", area: "pizarras", ruta: "/pizarra", ventana: true, origen: "os", visibilidad: "publica" },
     { id: "pizarras", nombre: "Pizarras Abiertas", icono: "Presentation", area: "pizarras", ruta: "/pizarras", ventana: true, origen: "os", visibilidad: "publica" },

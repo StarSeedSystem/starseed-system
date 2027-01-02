@@ -36,6 +36,11 @@ describe("registro de herramientas de creación", () => {
         expect(res.length).toBeGreaterThan(0);
     });
 
+    it("encuentra el generador de imágenes al buscar carteles o portadas", () => {
+        for (const q of ["cartel", "portada"]) expect(buscar(q).map((h) => h.id)).toContain("imagenes-ia");
+        expect(rutaDe("imagenes-ia")).toBe("/habilidades");
+    });
+
     it("permite registrar una nueva herramienta", () => {
         const antes = herramientas().length;
         registrar({

@@ -335,6 +335,7 @@ export async function generarGaleriaImagenes(
     if (entrada.neuronasExtra) neuronas.push(...entrada.neuronasExtra);
 
     const peticion: PeticionImagen = {
+      prompt,
       opciones: Math.min(8, pedidas * 2), // pide de más para tener sustitutas si alguna falla
       prioridad: entrada.prioridad ?? "calidad",
       comercial: entrada.comercial === true,
