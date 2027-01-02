@@ -126,6 +126,9 @@ IP y no se enteran. Lo que StarSeed OS haga por internet (llamadas lejanas, sinc
 
 En la web y en una app anterior, la persona añade ese archivo a mano en el programa que use. Con la app nueva no hace falta: VPN1224B.
 
+**En la pantalla van juntas (VPN0101A):** primero la de dentro, que dice «Solo dentro de StarSeed OS», y justo debajo «VPN de
+todo el aparato». Estaba al final del panel y, con la de dentro encendida, se daba por puesta la de todo el aparato (1-1-2027).
+
 ### Integrada en cada sistema, sin apps externas (VPN1224B)
 
 Maggasukha (24-12): «no debería ser necesario instalar apps externas». La VPN de todo el aparato viene **preinstalada** en StarSeed OS y se
