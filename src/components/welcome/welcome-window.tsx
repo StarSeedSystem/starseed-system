@@ -179,10 +179,9 @@ export function WelcomeWindow({ onContinue, className }: WelcomeWindowProps) {
     onContinue();
   }, [onContinue]);
 
-  const grantedCount = useMemo(
-    () => SENSES.filter((s) => perms[s.id] === "granted").length,
-    [perms],
-  );
+  // Estado específico del micrófono
+  const micState: PermState = perms["microfono"] ?? "prompt";
+  const micStatus = STATE_LABEL[micState as PermState];
 
   const inputCard: React.CSSProperties = {
     position: "relative",
@@ -299,9 +298,9 @@ export function WelcomeWindow({ onContinue, className }: WelcomeWindowProps) {
               >
                 <ShieldCheck size={15} aria-hidden />
                 Permisos del sistema
-                {grantedCount > 0 && (
-                  <span style={{ fontSize: 11, opacity: 0.75, fontWeight: 700, color: "#6ee7b7" }}>· {grantedCount} concedidos</span>
-                )}
+                <span style={{ fontSize: 11, opacity: 0.85, fontWeight: 700, color: micStatus.color }}>
+                  · Micrófono: {micStatus.text}
+                </span>
               </button>
 
               {/* (c) Instalar StarSeed OS (detección de dispositivo) */}
