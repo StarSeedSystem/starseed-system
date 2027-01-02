@@ -407,6 +407,81 @@ export const RECURSOS_REVISION_CODIGO: RecursoAgente[] = [
   },
 ];
 
+/* ── Localdive: manejar el ordenador hablando o escribiendo (Apache-2.0) ────
+   Se usa como programa aparte, sin copiar código suyo, y completa el Control
+   directo del OS. Nada se instala ni se ejecuta desde aquí. Un navegador no
+   puede saber si está instalado: el plan dice si cabe, nunca que ya esté. */
+type SistemaLocaldive = Extract<SistemaRevision, "macos" | "windows" | "linux">;
+
+export interface PlanLocaldive {
+  modo: PlanRevisionCodigo["modo"];
+  texto: string;
+  /** Órdenes de instalación que valen aquí, o las de los tres sistemas si se usará en otro aparato. */
+  instalar: string[];
+}
+
+/** Ficha de la Biblioteca que enciende la función (la crea la aprobación del repositorio). */
+export const PAQUETE_LOCALDIVE = "lib-eschatialabs-localdive";
+
+/** Órdenes de `localdive`; las de instalar y preparar, solo si la persona acepta. */
+export const ORDENES_LOCALDIVE = {
+  pedir: "localdive do '<petición>'",
+  soloGuiar: "localdive do '<petición>' --show",
+  comprobar: "localdive setup",
+  descargar: "localdive setup --yes",
+  mcp: "localdive mcp",
+  instalar: {
+    macos: "brew install eschatialabs/tap/localdive",
+    windows: "scoop bucket add eschatialabs https://github.com/EschatiaLabs/scoop-bucket; scoop install localdive",
+    linux: "npm install -g localdive",
+  } satisfies Record<SistemaLocaldive, string>,
+} as const;
+
+/** Peso de los modelos (cerebro y vista) y memoria que pide cada perfil, según su guía de modelos. */
+const MODELOS_LOCALDIVE = { ramMinimaGb: 8, ligero: "3.4 GB (con 8 GB de memoria)", medio: "6.7 GB (con 16 GB o más)" } as const;
+
+const REQUISITOS_LOCALDIVE = `Ollama 0.12.11 o posterior, permisos de pantalla y teclado (y de micrófono para hablarle) y modelos que ocupan unos ${MODELOS_LOCALDIVE.ligero} o ${MODELOS_LOCALDIVE.medio}`;
+const REQUISITOS_LOCALDIVE_LINUX = "; en Linux, además, Node.js 18 o posterior, uv o pipx y una sesión X11 (con Wayland funciona a medias)";
+
+/** Cómo usar localdive desde este aparato. Sin dato de memoria no se descarta el equipo. */
+export function planLocaldive(sistema: SistemaRevision, ramGb?: number): PlanLocaldive {
+  const todas = Object.entries(ORDENES_LOCALDIVE.instalar).map(([s, orden]) => `${s}: ${orden}`);
+  const requisitos = `${REQUISITOS_LOCALDIVE}${REQUISITOS_LOCALDIVE_LINUX}`;
+  if (sistema === "otro") {
+    return {
+      modo: "comprobar", instalar: todas,
+      texto: `No se sabe qué aparato es este. Localdive solo funciona en un ordenador con macOS, Windows o Linux, no en teléfonos, tabletas ni Chromebooks. Necesita ${requisitos}.`,
+    };
+  }
+  const movil = sistema === "android" || sistema === "ios";
+  if (movil || (ramGb !== undefined && ramGb < MODELOS_LOCALDIVE.ramMinimaGb)) {
+    const motivo = movil
+      ? "Este teléfono o tableta no puede ejecutar localdive."
+      : `Este ordenador tiene menos de ${MODELOS_LOCALDIVE.ramMinimaGb} GB de memoria y localdive no cabe.`;
+    return {
+      modo: "otro-aparato", instalar: todas,
+      texto: `${motivo} Se usa en otro ordenador propio con macOS, Windows o Linux y al menos ${MODELOS_LOCALDIVE.ramMinimaGb} GB. Si no hay ninguno, no se puede usar: dilo así. Ese ordenador necesita ${requisitos}.`,
+    };
+  }
+  return {
+    modo: "aqui", instalar: [ORDENES_LOCALDIVE.instalar[sistema]],
+    texto: `En este ordenador se puede usar localdive. Necesita ${REQUISITOS_LOCALDIVE}${sistema === "linux" ? REQUISITOS_LOCALDIVE_LINUX : ""}.`,
+  };
+}
+
+export const RECURSOS_LOCALDIVE: RecursoAgente[] = [
+  {
+    id: "os:localdive", tipo: "mcp", origen: "os", maquina: "cualquiera",
+    nombre: "Localdive (manejar el ordenador con la voz)",
+    descripcion: `Escucha, lee la pantalla y maneja ratón y teclado con modelos locales de Ollama, en macOS, Windows y Linux. Un agente del mismo ordenador lo usa con «${ORDENES_LOCALDIVE.mcp}». Necesita ${REQUISITOS_LOCALDIVE}${REQUISITOS_LOCALDIVE_LINUX}. Los modelos se descargan solo cuando la persona lo prepara.`,
+    etiquetas: ["ordenador", "pantalla", "ratón", "teclado", "voz", "mcp", "local"],
+    requiere: ["LOCALDIVE_MCP_CONECTADO"],
+    privacidad: "Con los modelos locales, pantalla y voz se quedan en el ordenador. Un agente conectado por MCP recibe las capturas y transcripciones: si ese agente vive en la nube, salen de él. Nunca se usa --yolo ni --allow-risky, que quitan la confirmación de las acciones delicadas.",
+    ruta: "src/lib/astraura/chat-herramientas.ts",
+    docs: "https://github.com/EschatiaLabs/localdive",
+  },
+];
+
 function sinTildes(s: string): string {
   return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
@@ -519,6 +594,6 @@ export function catalogoDeclarado(): RecursoAgente[] {
   return [
     ...RECURSOS_NAVEGADOR, RECURSO_OBSCURA, ...RECURSOS_ASTRAURA, ...RECURSOS_MCP, ...RECURSOS_ARTCRAFT,
     ...RECURSOS_MEMORIA, ...PROMPTS_BASE, ...RECURSOS_TRADUCCION_PDF, ...RECURSOS_ORDENADOR,
-    ...RECURSOS_ESCRITURA, ...RECURSOS_REVISION_CODIGO,
+    ...RECURSOS_ESCRITURA, ...RECURSOS_REVISION_CODIGO, ...RECURSOS_LOCALDIVE,
   ];
 }
