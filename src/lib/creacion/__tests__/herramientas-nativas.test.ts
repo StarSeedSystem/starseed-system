@@ -36,8 +36,8 @@ describe("herramientas-nativas", () => {
   });
 
   describe("HERRAMIENTAS_NATIVAS", () => {
-    it("contiene exactamente 13 herramientas del catálogo", () => {
-      expect(HERRAMIENTAS_NATIVAS).toHaveLength(13);
+    it("contiene exactamente 14 herramientas del catálogo", () => {
+      expect(HERRAMIENTAS_NATIVAS).toHaveLength(14);
     });
 
     it("cada herramienta tiene id, nombre, areas, modoApertura, instalada, fichaBiblioteca", () => {
@@ -66,6 +66,7 @@ describe("herramientas-nativas", () => {
         "inkscape",
         "kdenlive",
         "krita",
+        "mengto-skills",
         "natron",
         "olive",
         "opentimelineio",
@@ -167,6 +168,16 @@ describe("herramientas-nativas", () => {
       expect(excalidraw!.areas).toContain("pizarras");
       expect(excalidraw!.modoApertura).toBe("web-incrustada");
     });
+
+    it("MengTo Skills es de 3d, diseño y video, modo web-incrustada", () => {
+      const mengto = HERRAMIENTAS_NATIVAS.find((h) => h.id === "mengto-skills");
+      expect(mengto).toBeDefined();
+      expect(mengto!.areas).toContain("3d");
+      expect(mengto!.areas).toContain("diseno");
+      expect(mengto!.areas).toContain("video");
+      expect(mengto!.modoApertura).toBe("web-incrustada");
+      expect(mengto!.fichaBiblioteca).toBe("mengto-skills");
+    });
   });
 
   describe("herramientasPorArea", () => {
@@ -175,11 +186,12 @@ describe("herramientas-nativas", () => {
       expect(herramientasPorArea("inexistente")).toEqual([]);
     });
 
-    it("diseno incluye Inkscape y Penpot", () => {
+    it("diseno incluye Inkscape, Penpot y MengTo Skills", () => {
       const res = herramientasPorArea("diseno");
       const ids = res.map((h) => h.id).sort();
       expect(ids).toContain("inkscape");
       expect(ids).toContain("penpot");
+      expect(ids).toContain("mengto-skills");
     });
 
     it("foto incluye Krita", () => {
@@ -188,7 +200,7 @@ describe("herramientas-nativas", () => {
       expect(ids).toContain("krita");
     });
 
-    it("video incluye Kdenlive, Olive, Natron, OpenTimelineIO, HyperFrames, FFmpeg", () => {
+    it("video incluye Kdenlive, Olive, Natron, OpenTimelineIO, HyperFrames, FFmpeg y MengTo Skills", () => {
       const res = herramientasPorArea("video");
       const ids = res.map((h) => h.id).sort();
       expect(ids).toContain("kdenlive");
@@ -197,6 +209,7 @@ describe("herramientas-nativas", () => {
       expect(ids).toContain("opentimelineio");
       expect(ids).toContain("hyperframes");
       expect(ids).toContain("ffmpeg");
+      expect(ids).toContain("mengto-skills");
     });
 
     it("audio incluye Audacity y FFmpeg", () => {
@@ -206,10 +219,11 @@ describe("herramientas-nativas", () => {
       expect(ids).toContain("ffmpeg");
     });
 
-    it("3d incluye Blender", () => {
+    it("3d incluye Blender y MengTo Skills", () => {
       const res = herramientasPorArea("3d");
       const ids = res.map((h) => h.id);
       expect(ids).toContain("blender");
+      expect(ids).toContain("mengto-skills");
     });
 
     it("pizarras incluye Excalidraw, tldraw, Penpot", () => {
@@ -227,13 +241,14 @@ describe("herramientas-nativas", () => {
       expect(herramientasPorModoApertura("inexistente")).toEqual([]);
     });
 
-    it("web-incrustada incluye Inkscape, Penpot, Excalidraw, tldraw", () => {
+    it("web-incrustada incluye Inkscape, Penpot, Excalidraw, tldraw, MengTo Skills", () => {
       const res = herramientasPorModoApertura("web-incrustada");
       const ids = res.map((h) => h.id).sort();
       expect(ids).toContain("inkscape");
       expect(ids).toContain("penpot");
       expect(ids).toContain("excalidraw");
       expect(ids).toContain("tldraw");
+      expect(ids).toContain("mengto-skills");
     });
 
     it("lanzador-nativo incluye Krita, Blender, Kdenlive, Olive, Natron, Audacity", () => {

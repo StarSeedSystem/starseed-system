@@ -118,6 +118,14 @@ export const HERRAMIENTAS_NATIVAS: readonly HerramientaNativa[] = [
     instalada: false,
     fichaBiblioteca: "excalidraw",
   },
+  {
+    id: "mengto-skills",
+    nombre: "MengTo Skills",
+    areas: ["3d", "diseno", "video"],
+    modoApertura: "web-incrustada",
+    instalada: false,
+    fichaBiblioteca: "mengto-skills",
+  },
 ] as const;
 
 export function herramientasPorArea(area: AreaCentroCreacion): readonly HerramientaNativa[] {
