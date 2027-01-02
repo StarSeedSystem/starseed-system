@@ -5,9 +5,9 @@
 
 create table if not exists public.hub_ajustes (
   unica boolean primary key default true check (unica),
-  semillas_por_ayuda numeric(14,2) not null default 300 check (semillas_por_ayuda > 0),
+  semillas_por_ayuda numeric(14,2) not null default 10 check (semillas_por_ayuda > 0),
   -- Propuesta sin aprobar: freno a dos cuentas que se confirman entre sí. Lo que no cabe espera al mes siguiente.
-  tope_mes numeric(14,2) not null default 900 check (tope_mes >= 0)
+  tope_mes numeric(14,2) not null default 150 check (tope_mes >= 0)
 );
 insert into public.hub_ajustes (unica) values (true) on conflict do nothing;
 

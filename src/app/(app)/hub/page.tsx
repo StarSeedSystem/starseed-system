@@ -148,8 +148,9 @@ export default function HubPage() {
     // (HUB0102B) Peticiones visibles entre personas; las Semillas cuentan al confirmarlas quien publicó.
     const redHub = useRedHub();
     const confirmadas = useMemo(() => confirmadasPara(redHub.red), [redHub.red]);
-    const ganado = useMemo(() => totales(aportaciones, confirmadas), [aportaciones, confirmadas]);
-    const historial = useMemo(() => historialImpacto(aportaciones, confirmadas), [aportaciones, confirmadas]);
+    const semillasPorAyuda = redHub.red?.semillasPorAyuda ?? 0;
+    const ganado = useMemo(() => totales(aportaciones, confirmadas, semillasPorAyuda), [aportaciones, confirmadas, semillasPorAyuda]);
+    const historial = useMemo(() => historialImpacto(aportaciones, confirmadas, semillasPorAyuda), [aportaciones, confirmadas, semillasPorAyuda]);
     const ayudasSinConfirmar = (redHub.red?.solicitudes ?? []).filter((s) => s.miAyuda === "terminada").length;
     const participations = useMemo(() => enCurso(aportaciones), [aportaciones]);
     const userKarma = 1.0;
@@ -1308,7 +1309,7 @@ export default function HubPage() {
                                 enRed={solicitudes.get(rec.id)?.enRed ?? null}
                                 mia={solicitudes.get(rec.id)?.mia ?? true}
                                 terminada={aportaciones.participaciones[idParticipacion(rec.id)]?.estado === "completada"}
-                                semillas={redHub.red?.semillasPorAyuda ?? 0}
+                                semillas={semillasPorAyuda}
                                 onPublicar={() => publicarEnRed(rec)}
                                 onCerrar={() => enLaRed(() => redHub.cerrar(rec.id), "Petición cerrada. Quien ya ayudaba la sigue viendo.")}
                                 onAvisar={() => enLaRed(() => avisarAyuda(rec.id, true), "Aviso enviado. Falta que confirmen tu ayuda.")}

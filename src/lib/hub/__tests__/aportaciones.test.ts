@@ -21,8 +21,8 @@ describe("aportaciones del Hub", () => {
         a = completar(avanzar(a, "part-a", 100, 3), "part-a", 4);
         expect(totales(a)).toEqual({ reputation: 250, contributions: 1, seeds: 0 });
         // Las Semillas solo cuentan cuando confirma quien publicó la petición.
-        expect(totales(a, new Set(["otra"])).seeds).toBe(0);
-        expect(totales(a, new Set(Object.values(a.participaciones).map((p) => p.solicitudId))).seeds).toBe(300);
+        expect(totales(a, new Set(["otra"]), 10).seeds).toBe(0);
+        expect(totales(a, new Set(Object.values(a.participaciones).map((p) => p.solicitudId)), 10).seeds).toBe(10);
         expect(enCurso(a).map((p) => p.id)).toEqual(["part-b"]);
         expect(completar(a, "part-a", 9)).toBe(a);
         expect(participar(a, nueva("a"), 9)).toBe(a);

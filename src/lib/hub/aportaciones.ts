@@ -20,8 +20,8 @@ import { safeGet, safeSet } from "@/lib/safe-storage";
 export const APORTACIONES_KEY = "starseed.hub.aportaciones.v1";
 export const APORTACIONES_EVENT = "starseed:hub-aportaciones";
 
-/** Valores provisionales, los que el Hub ya anunciaba. Cambiarlos no altera lo ya ganado. */
-export const PREMIO_POR_APORTACION = { reputacion: 250, semillas: 300 } as const;
+/** Valores provisionales. Las Semillas que valen son las de la base (`hub_ajustes`); este número solo acompaña a lo guardado. */
+export const PREMIO_POR_APORTACION = { reputacion: 250, semillas: 10 } as const;
 export const INSIGNIA_POR_DEFECTO = "Aportante StarSeed";
 
 export type EstadoParticipacion = "activa" | "pausada" | "completada";
@@ -265,10 +265,10 @@ export interface PasoHistorial {
 }
 
 /** `confirmadas`: peticiones cuya ayuda ya confirmó quien las publicó. Sin confirmar, 0 Semillas. */
-export function historialImpacto(a: Aportaciones, confirmadas: ReadonlySet<string> = new Set()): PasoHistorial[] {
+export function historialImpacto(a: Aportaciones, confirmadas: ReadonlySet<string> = new Set(), semillasPorAyuda = 0): PasoHistorial[] {
     let acumulado = { reputation: 0, contributions: 0, seeds: 0 };
     return completadas(a).map((p) => {
-        const gana = { reputation: p.premio?.reputacion ?? 0, contributions: 1, seeds: confirmadas.has(p.solicitudId) ? p.premio?.semillas ?? 0 : 0 };
+        const gana = { reputation: p.premio?.reputacion ?? 0, contributions: 1, seeds: confirmadas.has(p.solicitudId) ? semillasPorAyuda : 0 };
         acumulado = {
             reputation: acumulado.reputation + gana.reputation,
             contributions: acumulado.contributions + 1,
@@ -278,8 +278,8 @@ export function historialImpacto(a: Aportaciones, confirmadas: ReadonlySet<strin
     });
 }
 
-export function totales(a: Aportaciones, confirmadas?: ReadonlySet<string>): PasoHistorial["total"] {
-    return historialImpacto(a, confirmadas).at(-1)?.total ?? { reputation: 0, contributions: 0, seeds: 0 };
+export function totales(a: Aportaciones, confirmadas?: ReadonlySet<string>, semillasPorAyuda?: number): PasoHistorial["total"] {
+    return historialImpacto(a, confirmadas, semillasPorAyuda).at(-1)?.total ?? { reputation: 0, contributions: 0, seeds: 0 };
 }
 
 /* ── Almacén ───────────────────────────────────────────────────────────────── */

@@ -6,7 +6,7 @@ const deRed = (id: string, x: Partial<SolicitudRed> = {}): SolicitudRed => ({
     id, firma: "Ana", datos: { title: "Huerto", description: "Regar", urgency: "Alto", date: "2027-01-02", tags: ["eco", 3] },
     abierta: true, mia: false, personas: 0, miAyuda: null, ayudas: [], ...x,
 });
-const red = (...solicitudes: SolicitudRed[]): RedHub => ({ solicitudes, semillasPorAyuda: 300, entregadas: 0, porEntregar: 0 });
+const red = (...solicitudes: SolicitudRed[]): RedHub => ({ solicitudes, semillasPorAyuda: 10, entregadas: 0, porEntregar: 0 });
 
 describe("peticiones del Hub entre personas", () => {
     it("enseña las de otros con la forma de la página y las marca como ajenas", () => {

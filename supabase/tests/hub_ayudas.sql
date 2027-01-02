@@ -58,12 +58,12 @@ select pg_temp.es(public.hub_ver()->>'porEntregar','1'::text,'apagadas: queda pe
 select pg_temp.es(public.hub_recoger_semillas(),0::numeric,'apagadas: no entrega');
 select pg_temp.es((public.semillas_mi_cartera()->>'saldo')::numeric,0::numeric,'saldo 0');
 reset role; update public.semillas_ajustes set encendidas=true; set role authenticated;
-select pg_temp.es(public.hub_recoger_semillas(),300::numeric,'encendidas: entrega 300');
+select pg_temp.es(public.hub_recoger_semillas(),10::numeric,'encendidas: entrega 10');
 select pg_temp.es(public.hub_recoger_semillas(),0::numeric,'no entrega dos veces');
 select pg_temp.es(public.hub_ayudar('rec-1','Beto','',true),'confirmada'::text,'confirmada es definitiva');
 select set_config('t.uid',:A,false);
 select public.hub_confirmar(:'ay',true);
-do $$ declare i int; r jsonb; x text; begin for i in 2..5 loop
+do $$ declare i int; r jsonb; x text; begin for i in 2..17 loop
   perform set_config('t.uid','00000000-0000-0000-0000-00000000000a',false);
   perform public.hub_publicar('rec-'||i,'Ana','{"title":"t","description":"d","urgency":"Bajo","date":"2027-01-02"}');
   perform set_config('t.uid','00000000-0000-0000-0000-00000000000b',false); perform public.hub_ayudar('rec-'||i,'Beto','',true);
@@ -71,8 +71,8 @@ do $$ declare i int; r jsonb; x text; begin for i in 2..5 loop
   select a->>'id' into x from jsonb_array_elements(public.hub_ver()->'solicitudes') s, jsonb_array_elements(s->'ayudas') a where s->>'id'='rec-'||i;
   perform public.hub_confirmar(x::uuid,true); end loop; end $$;
 select set_config('t.uid',:B,false);
-select pg_temp.es((public.semillas_mi_cartera()->>'saldo')::numeric,900::numeric,'tope del mes: 900');
+select pg_temp.es((public.semillas_mi_cartera()->>'saldo')::numeric,150::numeric,'tope del mes: 150');
 select pg_temp.es(public.hub_ver()->>'porEntregar','2'::text,'lo que no cabe espera');
 reset role; set role anon;
 select pg_temp.falla('select public.hub_ver()','permission denied');
-reset role; select pg_temp.es((select count(*) from public.semillas_movimientos),3::bigint,'tres altas, ninguna repetida');
+reset role; select pg_temp.es((select count(*) from public.semillas_movimientos),15::bigint,'quince altas, ninguna repetida');
