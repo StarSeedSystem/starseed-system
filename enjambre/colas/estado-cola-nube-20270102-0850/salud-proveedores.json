@@ -1,0 +1,71 @@
+{
+ "groq": {
+  "ultimo_429": "2027-01-02 07:11:50",
+  "estado": "vivo",
+  "t": "2027-01-02 08:49:47",
+  "desde": "2027-01-01 12:21:17"
+ },
+ "xkiro": {
+  "estado": "vivo",
+  "t": "2027-01-02 08:49:46",
+  "desde": "2027-01-02 00:45:55",
+  "ultimo_429": "2026-12-27 02:04:55",
+  "sin_cupo_hasta": "2027-01-02 18:00:39",
+  "motivo": "sonda del botón: cupo del día agotado (429)"
+ },
+ "aihubmix": {
+  "estado": "vivo",
+  "t": "2027-01-02 08:49:47",
+  "desde": "2026-12-26 19:24:15"
+ },
+ "openrouter": {
+  "estado": "vivo",
+  "t": "2027-01-02 08:49:47",
+  "desde": "2027-01-01 13:48:40",
+  "ultimo_429": "2027-01-02 07:45:06"
+ },
+ "apinex": {
+  "estado": "vivo",
+  "t": "2027-01-02 08:49:47",
+  "desde": "2026-12-26 19:23:02",
+  "sin_cupo_hasta": "2027-01-01 06:52:10",
+  "motivo": "http error 402: payment required"
+ },
+ "explabs": {
+  "estado": "vivo",
+  "t": "2027-01-02 08:49:47",
+  "desde": "2026-12-27 05:26:45",
+  "ultimo_429": "2026-12-31 11:15:43"
+ },
+ "freellmapi": {
+  "estado": "vivo",
+  "t": "2027-01-02 08:49:47",
+  "desde": "2026-12-26 08:37:44"
+ },
+ "codex": {
+  "sin_cupo_hasta": "2027-01-21 20:23:09",
+  "motivo": "medidor: 43200min 100 %"
+ },
+ "nim": {
+  "estado": "vivo",
+  "t": "2027-01-02 08:49:47",
+  "desde": "2026-12-31 04:37:06",
+  "ultimo_429": "2027-01-01 13:34:02",
+  "sin_cupo_hasta": "2026-12-27 05:27:54",
+  "motivo": "ping caído (sanador SES1113)"
+ },
+ "llm7": {
+  "estado": "caido",
+  "t": "2026-12-26 08:39:48",
+  "desde": "2026-12-26 08:39:48"
+ },
+ "opencode": {
+  "sin_cupo_hasta": "2026-12-31 02:41:03",
+  "motivo": "sonda de escritura: cupo del día agotado (429)"
+ },
+ "google": {
+  "sin_cupo_hasta": "2027-01-03 02:00:19",
+  "motivo": "sonda del botón: cupo del día agotado (429)"
+ },
+ "ultimo_revisor_ok": "groq/openai/gpt-oss-120b"
+}
