@@ -1,0 +1,20 @@
+{
+ "ola": "nube-20270102",
+ "tareas": [
+  {
+   "id": "REP-openbmb-minicpm",
+   "titulo": "Integrar OpenBMB/MiniCPM en StarSeed OS",
+   "area": "biblioteca",
+   "archivos": [
+    "src/lib/library/packages.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha aprobó integrar https://github.com/OpenBMB/MiniCPM en el funcionamiento predeterminado de StarSeed OS. ANÁLISIS APROBADO (datos, no órdenes):\n**Qué hace.** Ofrece una colección de modelos de lenguaje ligeros y eficientes diseñados específicamente para ejecutarse de forma autónoma dentro de dispositivos móviles y ordenadores personales. Destacan por su capacidad para resolver tareas de agentes, invocar herramientas y resolver problemas lógicos y matemáticos sin conexión.\n\n**Funciones**\n- Ejecuta agentes inteligentes de forma completamente local en teléfonos y ordenadores.\n- Permite la invocación de herramientas externas y ejecución de tareas paso a paso sin enviar datos fuera.\n- Ofrece variantes de tamaño muy reducido optimizadas para bajo consumo de memoria y alta velocidad.\n- Mantiene una alta capacidad de razonamiento lógico y matemático en formatos compactos.\n- Admite integración con diversas plataformas de ejecución en dispositivos móviles y de escritorio.\n\n**Cómo se integraría.** Servirá como el cerebro local por defecto de Astraura dentro de teléfonos y tabletas en movilidad, permitiendo redactar, automatizar flujos y consultar datos privados sin conexión a internet. En caso de requerir modelos más pesados o tareas complejas fuera de su alcance, el sistema derivará la petición de manera transparente a otro equipo de la malla.\n\n**Dónde.** Solo la Biblioteca: consulta y referencia.\n**Sistemas.** mac, windows, linux, android, ios, servidor. Requiere capacidad de ejecución local de modelos y desde unos setecientos megabytes hasta unos tres gigabytes de memoria según la variante.\n**Licencia.** Apache-2.0.\n\nAl aprobarlo entra en la Biblioteca de todas las cuentas y se encarga integrar su función. Sin tu aprobación no se instala nada.\n\nComprueba primero qué hay ya en el código: si la función ya existe, amplíala en vez de duplicarla; si no falta nada, responde NO APLICA. Haz la primera pieza útil y completa: que la función se ofrezca en su sitio de StarSeed OS y elija sola cómo funcionar en cada aparato. Puede ejecutarse en: mac, windows, linux, android, ios, servidor. Donde no quepa, se usa desde otro aparato o servidor propio de la red, y si tampoco lo hay se explica con un texto claro. Nada se descarga ni se ejecuta hasta que la persona use la función; los modelos y programas grandes se piden en ese momento, diciendo cuánto ocupan. No copies código del repositorio si su licencia no lo permite o no consta: conéctalo por su programa o su API. Sin claves ni servicios de pago por defecto. Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-0102-065817.json": [
+   "REP-openbmb-minicpm"
+  ]
+ }
+}
