@@ -291,6 +291,86 @@ export const RECURSOS_ORDENADOR: RecursoAgente[] = [
   },
 ];
 
+/* ── Localdive: uso de computadora hablado y local (Apache-2.0) ─────────────
+   github.com/EschatiaLabs/localdive se usa como programa aparte: aquí no hay
+   código suyo. Solo cabe en Mac, Windows y Linux con 8 GB o más; en lo demás se
+   usa desde otro equipo de la persona. Un navegador no puede saber si está
+   instalado, así que esta elección nunca lo afirma. */
+export type SistemaEscritorio = "mac" | "windows" | "linux";
+
+export interface EquipoLocaldive {
+  nombre: string;
+  sistema: SistemaEscritorio | null;
+  /** Memoria en GB; sin dato, no se descarta el equipo. */
+  ramGb?: number;
+}
+
+export interface EleccionLocaldive {
+  donde: "aqui" | "otro-equipo" | "ninguno";
+  equipo: EquipoLocaldive | null;
+  /** Explicación para la persona, sin tecnicismos. */
+  motivo: string;
+}
+
+/** Peso de los modelos de cada perfil (cerebro + vista), según docs/models.md de localdive. */
+export const PERFILES_LOCALDIVE = {
+  tiny: { ramGb: 8, descargaGb: 3.4 },
+  balanced: { ramGb: 16, descargaGb: 6.7 },
+} as const;
+
+/** Instalación por sistema; la ejecuta la persona cuando quiere usarlo, nunca el OS. */
+export const INSTALAR_LOCALDIVE: Record<SistemaEscritorio, string> = {
+  mac: "brew install eschatialabs/tap/localdive",
+  windows: "scoop bucket add eschatialabs https://github.com/EschatiaLabs/scoop-bucket; scoop install localdive",
+  linux: "npm install -g localdive",
+};
+
+/** Sistema de escritorio de un aparato, o `null` si es móvil, tableta, Chromebook o no se sabe. */
+export function sistemaEscritorio(plataforma: string, agente = "", tactil = false): SistemaEscritorio | null {
+  const t = `${plataforma} ${agente}`.toLowerCase();
+  if (/android|iphone|ipad|ipod|\bcros\b|chrome ?os/.test(t)) return null;
+  if (/mac/.test(t)) return tactil ? null : "mac"; // el iPad se presenta como Mac, pero es táctil
+  if (/\bwin/.test(t)) return "windows";
+  return /linux|x11/.test(t) ? "linux" : null;
+}
+
+const cabeLocaldive = (e: EquipoLocaldive): boolean =>
+  e.sistema !== null && (e.ramGb === undefined || e.ramGb >= PERFILES_LOCALDIVE.tiny.ramGb);
+
+/** Dónde usar localdive: este equipo, el primero de los otros que pueda, o ninguno con su motivo. */
+export function elegirLocaldive(aqui: EquipoLocaldive, otros: readonly EquipoLocaldive[] = []): EleccionLocaldive {
+  if (cabeLocaldive(aqui)) return { donde: "aqui", equipo: aqui, motivo: "Este equipo puede usar localdive." };
+  const porque = aqui.sistema === null
+    ? "Localdive solo funciona en Mac, Windows y Linux, no en este aparato."
+    : `Localdive necesita al menos ${PERFILES_LOCALDIVE.tiny.ramGb} GB de memoria y este equipo tiene menos.`;
+  const otro = otros.find(cabeLocaldive);
+  return otro
+    ? { donde: "otro-equipo", equipo: otro, motivo: `${porque} Se puede usar desde ${otro.nombre}.` }
+    : { donde: "ninguno", equipo: null, motivo: `${porque} Hace falta un equipo tuyo con Mac, Windows o Linux conectado a tu cuenta.` };
+}
+
+/** Orden de terminal para un encargo; `soloGuiar` señala los pasos sin tocar nada. */
+export function ordenLocaldive(encargo: string, sistema: SistemaEscritorio, soloGuiar = false): string {
+  const limpio = encargo.replace(/[\u0000-\u001f\u007f]+/g, " ").trim().replace(/^-+\s*/, "");
+  // PowerShell pierde las comillas dobles y trata ’ como comilla simple; en los demás basta cerrar y reabrir.
+  const citado = sistema === "windows"
+    ? limpio.replace(/["\u2018-\u201b]/g, "'").replace(/'/g, "''")
+    : limpio.replace(/'/g, `'\\''`);
+  return `localdive do '${citado}'${soloGuiar ? " --show" : ""}`;
+}
+
+export const RECURSOS_LOCALDIVE: RecursoAgente[] = [
+  {
+    id: "os:localdive", tipo: "mcp", origen: "os", maquina: "cualquiera",
+    nombre: "Localdive (manejar el equipo con la voz)",
+    descripcion: `Escucha, lee la pantalla y maneja ratón y teclado con modelos locales de Ollama, en Mac, Windows y Linux (en Linux, con sesión X11). Un agente del mismo equipo lo usa con «localdive mcp». Los modelos ocupan desde ${PERFILES_LOCALDIVE.tiny.descargaGb} GB y se descargan solo cuando la persona lo prepara.`,
+    etiquetas: ["ordenador", "pantalla", "ratón", "teclado", "voz", "mcp", "local"],
+    requiere: ["LOCALDIVE_EN_ESTE_EQUIPO"],
+    privacidad: "Pantalla y voz se quedan en el equipo con los modelos locales, pero un agente conectado por MCP recibe las capturas y transcripciones: si ese agente vive en la nube, salen del equipo. Las acciones delicadas piden confirmación; nunca se usa --yolo ni --allow-risky.",
+    docs: "https://github.com/EschatiaLabs/localdive",
+  },
+];
+
 function sinTildes(s: string): string {
   return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
@@ -403,5 +483,6 @@ export function catalogoDeclarado(): RecursoAgente[] {
   return [
     ...RECURSOS_NAVEGADOR, ...RECURSOS_ASTRAURA, ...RECURSOS_MCP, ...RECURSOS_ARTCRAFT,
     ...RECURSOS_MEMORIA, ...PROMPTS_BASE, ...RECURSOS_TRADUCCION_PDF, ...RECURSOS_ORDENADOR,
+    ...RECURSOS_LOCALDIVE,
   ];
 }
