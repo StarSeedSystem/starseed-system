@@ -4836,3 +4836,8 @@ medios de prueba con la ventana oculta y no entrar si ya colgaron). La descarga 
 ## 2027-01-02 — PSP0102G · el token del tiempo real no se queda viejo con la app oculta
 
 `src/lib/sync/token-canal.ts` (nuevo), `realtime-sync.ts` y `utils/supabase/client.ts`. Con la app oculta, el token fijado por supabase-js caducaba y el servidor cerraba el canal de la cuenta una y otra vez. Se renueva con el latido y antes de cada canal nuevo; el registro dice si el token había caducado. Causa deducida de la librería y coherente con las horas de los cierres; por medir en aparatos.
+
+
+## 2027-01-02 — PSP0102H · la descarga de prueba quita la neurona que menos lleva
+
+`src/lib/banco-llamadas/descarga-banco.ts`. Quitar la rápida dejaba todo a un Bluetooth de 26 kb/s y la prueba no acababa. Con PSP0102F, la descarga real por dos neuronas salió bien: 8,6 MB en 128 s, misma huella.
