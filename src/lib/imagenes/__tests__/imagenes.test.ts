@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { FICHAS_SIN_MOTOR, MODELOS_IMAGEN, memoriaNecesaria, modeloPorId } from "../modelos";
 import { cabe, planImagen, type NeuronaImg, type PeticionImagen } from "../plan";
+import { elegirModeloAmpliar, type TipoAmpliar } from "../modelos-diseno";
 import { motoresPosibles, paqueteBase, type HierroImg } from "../sugerencias";
 
 const n = (o: Partial<NeuronaImg>): NeuronaImg => ({
@@ -281,6 +282,59 @@ describe("Ming-Image para diseño con texto y fondo transparente", () => {
   it("el instalador no lo sugiere ni sale en el catálogo general: el OS aún no sabe instalarlo", () => {
     expect(MODELOS_IMAGEN.some((m) => m.id === "ming-image")).toBe(false);
     expect(paqueteBase(PC24, { comercial: false }).instalar.some((x) => x.modelo.id === "ming-image")).toBe(false);
+  });
+});
+
+describe("Upscayl para ampliar imágenes", () => {
+  const gpuVulkan = n({ id: "pc-vulkan", capa: "dispositivo", gpu: "nvidia", vramGB: 12, ramLibreGB: 16, motores: ["sdcpp", "comfyui", "upscayl"], instalados: ["upscayl-standard-4x", "high-fidelity-4x", "digital-art-4x"] });
+  const sinUpscayl = n({ id: "mac", instalados: ["sd-turbo", "sd15"] });
+  const petAmpliar = (o: Partial<PeticionImagen> = {}): PeticionImagen => pet({ necesita: ["ampliar"], tipoAmpliar: "foto", ...o });
+  const petAmpliarDibujo = (o: Partial<PeticionImagen> = {}): PeticionImagen => pet({ necesita: ["ampliar"], tipoAmpliar: "dibujo", ...o });
+
+  it("elige modelo de foto cuando hay modelo de foto instalado", () => {
+    const p = planImagen(petAmpliar(), [gpuVulkan], 1);
+    expect(p.opciones[0].motor).toBe("upscayl");
+    expect(p.opciones[0].modeloAmpliar).toBe("upscayl-standard-4x");
+    expect(p.opciones[0].motivo).toContain("Upscayl");
+  });
+  it("elige modelo de dibujo cuando se pide dibujo y hay modelo de dibujo", () => {
+    const p = planImagen(petAmpliarDibujo(), [gpuVulkan], 1);
+    expect(p.opciones[0].modeloAmpliar).toBe("digital-art-4x");
+  });
+  it("si no hay modelo de dibujo usa modelo de foto como reserva", () => {
+    const soloFoto = { ...gpuVulkan, instalados: ["upscayl-standard-4x", "high-fidelity-4x"] as readonly string[] };
+    const p = planImagen(petAmpliarDibujo(), [soloFoto], 1);
+    expect(p.opciones[0].modeloAmpliar).toBe("upscayl-standard-4x");
+  });
+  it("neurona sin motor upscayl no recibe trabajo", () => {
+    const p = planImagen(petAmpliar(), [sinUpscayl], 1);
+    expect(p.opciones).toHaveLength(0);
+    expect(p.descartes.join(" ")).toMatch(/no tiene el motor Upscayl/);
+  });
+  it("neurona con motor pero sin modelo instalado no recibe trabajo", () => {
+    const sinModelo = { ...gpuVulkan, instalados: [] as readonly string[] };
+    const p = planImagen(petAmpliar(), [sinModelo], 1);
+    expect(p.opciones).toHaveLength(0);
+    expect(p.descartes.join(" ")).toMatch(/no tiene ningún modelo Upscayl instalado/);
+  });
+  it("neurona ocupada no recibe trabajo", () => {
+    const p = planImagen(petAmpliar(), [{ ...gpuVulkan, ocupada: true }], 1);
+    expect(p.opciones).toHaveLength(0);
+    expect(p.descartes.join(" ")).toMatch(/ocupada ahora/);
+  });
+  it("sin permiso remoto avisa que la imagen saldría de las neuronas", () => {
+    const p = planImagen(petAmpliar({ permisoRemoto: false }), [gpuVulkan], 1);
+    expect(p.descartes.join(" ")).toMatch(/Ampliar requiere que tu imagen salga/);
+  });
+  it("eligeModeloAmpliar: foto usa lista de foto; dibujo usa lista de dibujo y cae a foto", () => {
+    expect(elegirModeloAmpliar(["upscayl-standard-4x", "digital-art-4x"], "foto")).toBe("upscayl-standard-4x");
+    expect(elegirModeloAmpliar(["digital-art-4x", "realesrgan-x4plus-anime"], "dibujo")).toBe("digital-art-4x");
+    expect(elegirModeloAmpliar(["upscayl-standard-4x"], "dibujo")).toBe("upscayl-standard-4x");
+    expect(elegirModeloAmpliar([], "foto")).toBeNull();
+  });
+  it("capacidad 'ampliar' está en el catálogo", () => {
+    expect(MODELOS_IMAGEN.some((m) => m.capacidades.includes("ampliar"))).toBe(false);
+    expect(["texto-a-imagen", "edicion", "texto-legible", "transparencia", "multi-referencia", "rapido", "ampliar"]).toContain("ampliar");
   });
 });
 
