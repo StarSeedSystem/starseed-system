@@ -3,7 +3,7 @@
 
 export const dynamic = 'force-dynamic';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -25,7 +25,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { SectionTabs, type SectionTabItem } from "@/components/ui/section-tabs";
-import { studyGroups, politicalParties, userBadges } from "@/lib/data";
+import { studyGroups, politicalParties } from "@/lib/data";
 import { slugify } from "@/lib/entity-links";
 import { UnifiedCalendar } from "@/components/calendar/unified-calendar";
 import { useCalendar, LAYER_META, CalendarLayer, CalendarVisibility } from "@/contexts/calendar-context";
@@ -38,6 +38,11 @@ import { PanoramaSociocultural } from "@/components/hub/panorama-sociocultural";
 import { HubDiscoverSection } from "./discover-section";
 import { UserDirectoryResults, GroupDirectoryResults, UserRecommendationsStrip } from "@/components/hub/user-directory-results";
 import { puntuacionAportacion } from "@/lib/hub/relevancia";
+import { useAportaciones } from "@/lib/hub/use-aportaciones";
+import {
+    avanzar, completadas, completar, enCurso, guardarSolicitud, historialImpacto, idParticipacion,
+    INSIGNIA_POR_DEFECTO, participar, pausar, reanudar, totales, type Participacion,
+} from "@/lib/hub/aportaciones";
 
 // Pestañas válidas del Hub (para deep-linking `?tab=` desde el dock / enlaces).
 const HUB_TABS = ["buscador", "contributions", "red", "panorama", "my-pages", "groups", "calendar", "parties", "vote-management"] as const;
@@ -90,10 +95,6 @@ interface ContributionRecommendation {
     calendarItemId?: string; // Reference to calendar event if created
 }
 
-const initialRecommendations: ContributionRecommendation[] = [];
-
-const initialParticipations: any[] = [];
-
 const initialGoals: any[] = [];
 
 
@@ -137,24 +138,35 @@ export default function HubPage() {
     }, []);
     // Query del Buscador Universal (la barra del header la alimenta).
     const [headerQuery, setHeaderQuery] = useState("");
-    // Adenda 66 §8 · SOLO datos reales: sin sistema de reputación/seeds/karma
-    // respaldado en Supabase todavía, los contadores arrancan HONESTOS en cero
-    // (karma base ×1.0) en vez de cifras inventadas. Suben con la actividad real.
-    const [userReputation, setUserReputation] = useState(0);
-    const [completedContributionsCount, setCompletedContributionsCount] = useState(0);
-    const [userSeeds, setUserSeeds] = useState(0);
-    const [userKarma, setUserKarma] = useState(1.0);
+    // Adenda 66 §8 · SOLO datos reales. (HUB0102) Solicitudes, participaciones y premios viven
+    // en la cuenta (src/lib/hub/aportaciones.ts): los contadores se calculan de lo completado.
+    const { datos: aportaciones, cambiar: cambiarAportaciones } = useAportaciones();
+    const ganado = useMemo(() => totales(aportaciones), [aportaciones]);
+    const historial = useMemo(() => historialImpacto(aportaciones), [aportaciones]);
+    const participations = useMemo(() => enCurso(aportaciones), [aportaciones]);
+    const userKarma = 1.0;
 
     // ── CONTRIBUTIONS & PARTICIPATIONS STATES ──
-    const [recommendations, setRecommendations] = useState<ContributionRecommendation[]>(initialRecommendations);
-    const [participations, setParticipations] = useState(initialParticipations);
+    const recommendations = useMemo(
+        () => Object.values(aportaciones.solicitudes)
+            .map((s) => s.datos as unknown as ContributionRecommendation)
+            .sort((a, b) => b.id.localeCompare(a.id)),
+        [aportaciones],
+    );
+    /** Guarda cambios de una solicitud en la cuenta. */
+    const guardarCambios = (id: string, campos: Partial<ContributionRecommendation>) =>
+        cambiarAportaciones((a) => a.solicitudes[id] ? guardarSolicitud(a, id, { ...a.solicitudes[id].datos, ...campos }) : a);
     const [sortBy, setSortBy] = useState<'urgency' | 'relevance' | 'date'>('urgency');
     const [showPublishForm, setShowPublishForm] = useState(false);
     // ── Aditivo · Agente Aurora (ego.md) para esta solicitud/contexto ──
     const [egoForContext, setEgoForContext] = useState(false);
     const [egoName, setEgoName] = useState("");
-    // Insignias reales del usuario (vacío por defecto; se ganan con aportaciones).
-    const [myBadges, setMyBadges] = useState<typeof userBadges>([]);
+    // Insignias ganadas: una por aportación completada, con su fecha.
+    const myBadges = useMemo(() => completadas(aportaciones).map((p) => ({
+        id: p.id, name: p.premio?.insignia ?? p.insignia, icon: "🏆", color: "gold",
+        description: `${p.titulo} · ${new Date(p.completadaEn ?? p.ts).toLocaleDateString('es')}`,
+    })), [aportaciones]);
+    const [verInsignias, setVerInsignias] = useState(false);
 
     // ── INTERACTIVE GOALS & FILTERS ──
     const [goals, setGoals] = useState(initialGoals);
@@ -227,26 +239,15 @@ export default function HubPage() {
     }, [selectedStat]);
 
     const handleAbandonParticipation = (id: string) => {
-        setParticipations(prev => prev.filter(p => p.id !== id));
-        setToastMessage("Participación pausada/archivada limpiamente.");
+        cambiarAportaciones((a) => pausar(a, id));
+        setToastMessage("Participación en pausa. Puedes reanudarla cuando quieras.");
     };
 
-    const handleCompleteParticipation = (item: any) => {
-        setParticipations(prev => prev.filter(p => p.id !== item.id));
-        setCompletedContributionsCount(prev => prev + 1);
-        setUserReputation(prev => prev + 250);
-        setUserSeeds(prev => prev + 300);
-        
-        // Add new badge
-        const newBadge = {
-            id: `badge-${Date.now()}`,
-            name: item.potentialBadge || "Aportante StarSeed",
-            description: `Completado con éxito: ${item.title}`,
-            icon: "🏆",
-            color: "gold"
-        };
-        setMyBadges(prev => [...prev, newBadge]);
-        setToastMessage(`¡Felicitaciones! Aportación "${item.title}" completada. Reclamaste la insignia: "${item.potentialBadge}"`);
+    const handleCompleteParticipation = (item: Participacion) => {
+        const hecho = cambiarAportaciones((a) => completar(a, item.id)).participaciones[item.id];
+        if (hecho?.estado !== "completada" || !hecho.premio) return;
+        setExpandedParticipation(null);
+        setToastMessage(`¡Felicidades! Completaste "${item.titulo}": insignia "${hecho.premio.insignia}", +${hecho.premio.reputacion} de reputación y ${hecho.premio.semillas} Semillas por acreditar.`);
     };
 
     // Handle publishing a new request
@@ -264,7 +265,7 @@ export default function HubPage() {
             // nace de la participación real y se recalcula al pintar u ordenar.
             date: new Date().toISOString().slice(0, 10),
             description: formDescription,
-            potentialBadge: formBadge || "Aportante StarSeed",
+            potentialBadge: formBadge || INSIGNIA_POR_DEFECTO,
             members: [],
             tags: formTags ? formTags.split(',').map(t => t.trim()) : ["Comunidad"],
             aiAppGenerated: false,
@@ -272,7 +273,7 @@ export default function HubPage() {
             goalsAchieved: false
         };
 
-        setRecommendations([newRec, ...recommendations]);
+        cambiarAportaciones((a) => guardarSolicitud(a, newRec.id, newRec as unknown as Record<string, unknown>));
         setShowPublishForm(false);
         setToastMessage(`¡Nueva solicitud publicada con éxito en ${newRec.source}!`);
 
@@ -346,29 +347,17 @@ export default function HubPage() {
             calendarAddedText = " ¡Añadido automáticamente a tu Calendario!";
         }
 
-        setRecommendations(prev => prev.map(rec => {
-            if (rec.id === id) {
-                return {
-                    ...rec,
-                    members: [...rec.members, { name: joinName, role: joinRole, avatar: "", contributionType: joinType }],
-                    calendarItemId: calendarId
-                };
-            }
-            return rec;
-        }));
-
-        // Append to active participations list
-        setParticipations([
+        cambiarAportaciones((a) => participar(
+            guardarSolicitud(a, id, {
+                ...targetRec,
+                members: [...targetRec.members, { name: joinName, role: joinRole, avatar: "", contributionType: joinType }],
+                calendarItemId: calendarId ?? targetRec.calendarItemId,
+            }),
             {
-                type: "Aportación Voluntaria",
-                title: targetRec.title,
-                status: `Colaborando como ${joinRole}`,
-                href: "#",
-                icon: <Briefcase className="w-5 h-5 text-cyan-400" />,
-                urgency: targetRec.urgency === 'Crítico' || targetRec.urgency === 'Alto' ? 'alta' : 'normal'
+                solicitudId: id, titulo: targetRec.title, detalle: `Colaborando como ${joinRole}`, origen: "voluntario",
+                urgente: targetRec.urgencyVal >= 3, insignia: targetRec.potentialBadge,
             },
-            ...participations
-        ]);
+        ));
 
         setToastMessage(`¡Te has registrado como voluntario con éxito!${calendarAddedText}`);
         setJoiningId(null);
@@ -390,25 +379,13 @@ export default function HubPage() {
             urgent: rec.urgencyVal >= 3
         });
 
-        setRecommendations(prev => prev.map(r => {
-            if (r.id === rec.id) {
-                return { ...r, calendarItemId: newCalItem.id };
-            }
-            return r;
-        }));
-
-        // Append to active participations
-        setParticipations([
+        cambiarAportaciones((a) => participar(
+            guardarSolicitud(a, rec.id, { ...rec, calendarItemId: newCalItem.id }),
             {
-                type: "Planificado Manualmente",
-                title: rec.title,
-                status: `Agendado para el ${chosenDate} a las ${manualTime}`,
-                href: "#",
-                icon: <Calendar className="w-5 h-5 text-purple-400" />,
-                urgency: rec.urgency === 'Crítico' || rec.urgency === 'Alto' ? 'alta' : 'normal'
+                solicitudId: rec.id, titulo: rec.title, detalle: `Agendado para el ${chosenDate} a las ${manualTime}`, origen: "agenda",
+                urgente: rec.urgencyVal >= 3, insignia: rec.potentialBadge,
             },
-            ...participations
-        ]);
+        ));
 
         setToastMessage(`¡Agendado manualmente! Compartible en la red (${manualVisibility}).`);
         setAddingManualId(null);
@@ -416,30 +393,15 @@ export default function HubPage() {
 
     // Toggle AI App Generation simulation
     const generateAiApp = (id: string) => {
-        setRecommendations(prev => prev.map(rec => {
-            if (rec.id === id) {
-                return {
-                    ...rec,
-                    aiAppGenerated: true,
-                    aiAppName: `App de Gestión - ${rec.title.slice(0, 15)}`
-                };
-            }
-            return rec;
-        }));
+        const rec = recommendations.find(r => r.id === id);
+        if (!rec) return;
+        guardarCambios(id, { aiAppGenerated: true, aiAppName: `App de Gestión - ${rec.title.slice(0, 15)}` });
         setToastMessage("¡Exocórtex generó un Widget Dinámico para coordinar esta aportación!");
     };
 
     // Toggle Messaging Group creation
     const createMessagingGroup = (id: string) => {
-        setRecommendations(prev => prev.map(rec => {
-            if (rec.id === id) {
-                return {
-                    ...rec,
-                    messagingGroupCreated: true
-                };
-            }
-            return rec;
-        }));
+        guardarCambios(id, { messagingGroupCreated: true });
         setToastMessage("¡Grupo de mensajería instantánea encriptado creado para los participantes!");
     };
 
@@ -519,27 +481,17 @@ export default function HubPage() {
         const targetRec = recommendations.find(r => r.id === id);
         if (!targetRec) return;
 
-        setRecommendations(prev => prev.map(rec => {
-            if (rec.id === id) {
-                return {
-                    ...rec,
-                    goalsAchieved: true
-                };
-            }
-            return rec;
-        }));
+        // Misma cuenta de premios que «Reclamar Insignia»: una solicitud premia una sola vez.
+        const parte = idParticipacion(id);
+        const hecho = cambiarAportaciones((a) => completar(avanzar(participar(
+            guardarSolicitud(a, id, { ...targetRec, goalsAchieved: true }),
+            {
+                solicitudId: id, titulo: targetRec.title, detalle: "Objetivo cumplido", origen: "voluntario",
+                urgente: targetRec.urgencyVal >= 3, insignia: targetRec.potentialBadge,
+            },
+        ), parte, 100), parte)).participaciones[parte];
 
-        // ADD NEW EXPLICIT BADGE DYNAMICALLY TO THE STATE
-        const newBadge = {
-            id: `badge-${Date.now()}`,
-            name: targetRec.potentialBadge,
-            description: "Recompensa por aportación comunitaria",
-            icon: "🏆",
-            color: "gold"
-        };
-        setMyBadges(prev => [...prev, newBadge]);
-
-        setToastMessage(`¡Felicitaciones! Objetivo cumplido. Reclamaste la insignia: "${targetRec.potentialBadge}"`);
+        setToastMessage(`¡Felicidades! Objetivo cumplido. Insignia: "${hecho?.premio?.insignia ?? targetRec.potentialBadge}"`);
     };
 
     // Filter recommendations by goal tag if active
@@ -649,9 +601,9 @@ export default function HubPage() {
                     {/* Stats de Aportaciones e Impacto — BOTONES CENTRADOS, DILIGENTES Y DINÁMICOS */}
                     <div className="grid grid-cols-2 lg:grid-cols-4 gap-[clamp(1rem,2vw,2rem)] w-full">
                         {[
-                            { id: "reputation", label: "Reputación de Ayuda", value: userReputation.toLocaleString(), icon: <Star className="w-6 h-6 text-amber-500" />, trend: "Por actividad verificada", bg: "bg-amber-500/10" },
-                            { id: "contributions", label: "Aportaciones Realizadas", value: completedContributionsCount.toLocaleString(), icon: <Activity className="w-6 h-6 text-emerald-500" />, trend: "Aportaciones completadas", bg: "bg-emerald-500/10" },
-                            { id: "seeds", label: "Seeds de Recompensas", value: userSeeds.toLocaleString(), icon: <Zap className="w-6 h-6 text-cyan-500" />, trend: "Canjeables por Assets/Servicios", bg: "bg-cyan-500/10" },
+                            { id: "reputation", label: "Reputación de Ayuda", value: ganado.reputation.toLocaleString(), icon: <Star className="w-6 h-6 text-amber-500" />, trend: "Por aportaciones completadas", bg: "bg-amber-500/10" },
+                            { id: "contributions", label: "Aportaciones Realizadas", value: ganado.contributions.toLocaleString(), icon: <Activity className="w-6 h-6 text-emerald-500" />, trend: "Aportaciones completadas", bg: "bg-emerald-500/10" },
+                            { id: "seeds", label: "Seeds de Recompensas", value: ganado.seeds.toLocaleString(), icon: <Zap className="w-6 h-6 text-cyan-500" />, trend: "Ganadas, por acreditar", bg: "bg-cyan-500/10" },
                             { id: "karma", label: "Karma Acumulado", value: `×${userKarma.toFixed(1)}`, icon: <Flame className="w-6 h-6 text-orange-500" />, trend: "Multiplicador de Gobernanza", bg: "bg-orange-500/10" },
                         ].map((stat) => (
                             <button
@@ -691,14 +643,13 @@ export default function HubPage() {
                                 </Button>
                             </div>
 
-                            {/* Adenda 66 §8 · SOLO datos reales: sin sistema de puntos respaldado en
-                                Supabase todavía, el desglose muestra un estado vacío HONESTO (nada de
-                                líneas inventadas) + explicación de cómo se calculará cada métrica. */}
+                            {/* Adenda 66 §8 · SOLO datos reales: una línea por aportación completada;
+                                sin ninguna, un estado vacío honesto. */}
                             {(() => {
                                 const meta = {
-                                    reputation: { icon: <Star className="w-6 h-6 animate-pulse" />, ring: "bg-amber-500/10 border-amber-500/20 text-amber-500", title: "Desglose de Reputación de Ayuda", desc: "Se calculará con tus contribuciones verificadas y valoradas por las asambleas de cada E.F." },
+                                    reputation: { icon: <Star className="w-6 h-6 animate-pulse" />, ring: "bg-amber-500/10 border-amber-500/20 text-amber-500", title: "Desglose de Reputación de Ayuda", desc: "Suma de tus aportaciones completadas. Es un reconocimiento personal: no da peso de voto." },
                                     contributions: { icon: <Activity className="w-6 h-6 animate-pulse" />, ring: "bg-emerald-500/10 border-emerald-500/20 text-emerald-500", title: "Aportaciones por Especialidad", desc: "Tareas completadas en el SOSD, categorizadas por tu especialidad técnica." },
-                                    seeds: { icon: <Zap className="w-6 h-6 animate-pulse" />, ring: "bg-cyan-500/10 border-cyan-500/20 text-cyan-500", title: "Bóveda de Recursos de la Red", desc: "Saldo en Semillas (Seeds) por méritos técnicos y gobernanza colectiva." },
+                                    seeds: { icon: <Zap className="w-6 h-6 animate-pulse" />, ring: "bg-cyan-500/10 border-cyan-500/20 text-cyan-500", title: "Bóveda de Recursos de la Red", desc: "Semillas ganadas con tus aportaciones. Quedan anotadas en tu cuenta, por acreditar, hasta que se active la cartera de Semillas." },
                                     karma: { icon: <Flame className="w-6 h-6 animate-pulse" />, ring: "bg-orange-500/10 border-orange-500/20 text-orange-500", title: "Multiplicador de Karma", desc: "Pondera tu opinión y tus Seeds. Base ×1.0; sube con actividad sostenida." },
                                 }[selectedStat];
                                 return (
@@ -710,12 +661,26 @@ export default function HubPage() {
                                                 <p className="text-xs text-muted-foreground max-w-xl mx-auto">{meta.desc}</p>
                                             </div>
                                         </div>
+                                        {selectedStat !== "karma" && historial.length > 0 ? (
+                                            <ul className="w-full max-w-xl space-y-2 text-left">
+                                                {[...historial].reverse().map((h) => (
+                                                    <li key={h.id} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2">
+                                                        <span className="min-w-0">
+                                                            <span className="block truncate text-sm font-semibold text-foreground">{h.titulo}</span>
+                                                            <span className="block text-xs text-muted-foreground">{new Date(h.fecha).toLocaleDateString('es')} · {h.insignia}</span>
+                                                        </span>
+                                                        <span className="shrink-0 text-sm font-bold text-primary">+{h.gana[selectedStat].toLocaleString()}</span>
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        ) : (
                                         <div className="w-full rounded-2xl border border-dashed border-white/12 p-8 flex flex-col items-center gap-3">
                                             <p className="text-sm text-muted-foreground max-w-md">Aún no hay actividad registrada. Participa en la red para construir este historial con datos reales.</p>
                                             <Button size="sm" variant="outline" className="btn-pill border-white/10" onClick={() => setActiveTab("red")}>
                                                 <Network className="w-3.5 h-3.5 mr-1.5" /> Explorar la Red
                                             </Button>
                                         </div>
+                                        )}
                                     </div>
                                 );
                             })()}
@@ -729,7 +694,7 @@ export default function HubPage() {
                             {myBadges.length === 0 && (
                                 <span className="text-xs text-muted-foreground italic">Aún no tienes insignias — se ganan completando aportaciones reales.</span>
                             )}
-                            {myBadges.map((badge) => (
+                            {(verInsignias ? myBadges : myBadges.slice(-6)).map((badge) => (
                                 <Badge key={badge.id} className={cn("inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border backdrop-blur-sm cursor-default transition-transform hover:scale-105", {
                                     "bg-blue-500/10 border-blue-500/30 text-blue-300": badge.color === 'blue',
                                     "bg-purple-500/10 border-purple-500/30 text-purple-300": badge.color === 'purple',
@@ -740,8 +705,8 @@ export default function HubPage() {
                                 </Badge>
                             ))}
                         </div>
-                        <Button variant="ghost" size="sm" className="text-xs min-h-[40px] rounded-full md:ml-auto uppercase tracking-wider font-bold border border-white/5 bg-white/5 cursor-pointer">
-                            <Award className="w-4 h-4 mr-1.5" /> Ver todas las insignias
+                        <Button variant="ghost" size="sm" aria-expanded={verInsignias} onClick={() => setVerInsignias((v) => !v)} className="text-xs min-h-[40px] rounded-full md:ml-auto uppercase tracking-wider font-bold border border-white/5 bg-white/5 cursor-pointer">
+                            <Award className="w-4 h-4 mr-1.5" /> {verInsignias ? "Ver solo las últimas" : `Ver todas las insignias (${myBadges.length})`}
                         </Button>
                     </div>
 
@@ -782,8 +747,19 @@ export default function HubPage() {
                                     </div>
                               </CardHeader>
                               <CardContent className="pt-4 h-64 flex flex-col justify-center text-center items-center gap-3">
-                                {/* Adenda 66 §8 · SOLO datos reales: la curva se dibujará cuando exista
-                                    historial real (sin datos → estado vacío honesto, no una gráfica falsa). */}
+                                {/* Adenda 66 §8 · SOLO datos reales: una barra por aportación completada, con
+                                    el total acumulado hasta ella. */}
+                                {historial.length > 0 && activeChartTab !== 'karma' ? (
+                                    <div className="flex h-full w-full items-end gap-2" role="img" aria-label={`Total acumulado: ${ganado[activeChartTab].toLocaleString()}`}>
+                                        {historial.slice(-12).map((h) => (
+                                            <div key={h.id} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1" title={`${h.titulo} · ${h.total[activeChartTab].toLocaleString()}`}>
+                                                <span className="text-xs font-bold text-foreground">{h.total[activeChartTab].toLocaleString()}</span>
+                                                <div className="w-full max-w-[48px] rounded-t-lg bg-gradient-to-t from-cyan-500/40 to-cyan-400" style={{ height: `${Math.max(4, (h.total[activeChartTab] / ganado[activeChartTab]) * 75)}%` }} />
+                                                <span className="w-full truncate text-xs text-muted-foreground">{new Date(h.fecha).toLocaleDateString('es', { day: 'numeric', month: 'short' })}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                ) : (<>
                                 <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/10 text-muted-foreground">
                                     <BarChart3 className="w-6 h-6" />
                                 </div>
@@ -791,6 +767,7 @@ export default function HubPage() {
                                     Tu historial de impacto aparecerá aquí en cuanto registres actividad real
                                     ({activeChartTab === 'reputation' ? 'reputación' : activeChartTab === 'contributions' ? 'aportaciones' : 'seeds'}).
                                 </p>
+                                </>)}
                               </CardContent>
                           </Card>
                         </div>
@@ -879,7 +856,7 @@ export default function HubPage() {
                                         <CheckCircle2 className="w-5 h-5 text-emerald-400" /> Participaciones Activas
                                     </CardTitle>
                                     <Badge variant="outline" className="text-[10px] border-emerald-500/30 text-emerald-300 bg-emerald-500/10">
-                                        {participations.length} Activas
+                                        {participations.filter((p) => p.estado === "activa").length} Activas
                                     </Badge>
                                 </div>
                                 <CardDescription className="text-xs mt-1 w-full text-center">
@@ -904,15 +881,15 @@ export default function HubPage() {
                                             >
                                                 <div className="flex items-center gap-2.5 min-w-0">
                                                     <div className="p-2 rounded-lg bg-white/5 border border-white/10 shrink-0">
-                                                        {item.icon}
+                                                        {item.origen === "agenda" ? <Calendar className="w-5 h-5 text-purple-400" /> : <Briefcase className="w-5 h-5 text-cyan-400" />}
                                                     </div>
                                                     <div className="min-w-0">
-                                                        <p className="font-bold text-xs text-foreground truncate group-hover:text-primary transition-colors leading-tight">{item.title}</p>
-                                                        <p className="text-[9px] text-muted-foreground font-semibold truncate mt-0.5">{item.status}</p>
+                                                        <p className="font-bold text-xs text-foreground truncate group-hover:text-primary transition-colors leading-tight">{item.titulo}</p>
+                                                        <p className="text-[9px] text-muted-foreground font-semibold truncate mt-0.5">{item.estado === "pausada" ? "En pausa" : item.detalle}</p>
                                                     </div>
                                                 </div>
                                                 <div className="shrink-0 ml-1 flex items-center gap-1">
-                                                    <span className="text-[10px] font-black text-cyan-400">{item.progress}%</span>
+                                                    <span className="text-[10px] font-black text-cyan-400">{item.progreso}%</span>
                                                     <ChevronDown className={cn("w-3.5 h-3.5 text-muted-foreground transition-transform duration-300", isExpanded && "rotate-180")} />
                                                 </div>
                                             </button>
@@ -920,7 +897,7 @@ export default function HubPage() {
                                                 <div className="bg-black/40 border border-emerald-500/10 p-3 rounded-2xl mt-2.5 space-y-3 text-center flex flex-col items-center animate-in slide-in-from-top duration-200">
                                                     <div className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Progreso de la Participación</div>
                                                     <div className="flex items-center gap-3 w-full justify-center">
-                                                        <div className="text-sm font-black text-cyan-400">{item.progress}%</div>
+                                                        <div className="text-sm font-black text-cyan-400">{item.progreso}%</div>
                                                         <div className="flex gap-1.5">
                                                             <Button
                                                                 size="sm"
@@ -928,13 +905,7 @@ export default function HubPage() {
                                                                 className="h-10 px-3 rounded-full border-white/10 hover:bg-white/5 text-[9px] font-bold cursor-pointer"
                                                                 onClick={(e) => {
                                                                     e.stopPropagation();
-                                                                    setParticipations(prev => prev.map(p => {
-                                                                        if (p.id === item.id) {
-                                                                            const newProg = Math.max(0, p.progress - 10);
-                                                                            return { ...p, progress: newProg, status: newProg === 100 ? "Completado" : `${newProg}% completado` };
-                                                                        }
-                                                                        return p;
-                                                                    }));
+                                                                    cambiarAportaciones((a) => avanzar(a, item.id, -10));
                                                                 }}
                                                             >
                                                                 -10%
@@ -945,13 +916,7 @@ export default function HubPage() {
                                                                 className="h-10 px-3 rounded-full border-white/10 hover:bg-white/5 text-[9px] font-bold cursor-pointer"
                                                                 onClick={(e) => {
                                                                     e.stopPropagation();
-                                                                    setParticipations(prev => prev.map(p => {
-                                                                        if (p.id === item.id) {
-                                                                            const newProg = Math.min(100, p.progress + 10);
-                                                                            return { ...p, progress: newProg, status: newProg === 100 ? "Completado" : `${newProg}% completado` };
-                                                                        }
-                                                                        return p;
-                                                                    }));
+                                                                    cambiarAportaciones((a) => avanzar(a, item.id, 10));
                                                                 }}
                                                             >
                                                                 +10%
@@ -960,7 +925,7 @@ export default function HubPage() {
                                                     </div>
                                                     
                                                     <div className="w-full bg-white/10 h-1.5 rounded-full overflow-hidden">
-                                                        <div className="bg-gradient-to-r from-cyan-400 to-purple-400 h-full rounded-full transition-all duration-300" style={{ width: `${item.progress}%` }} />
+                                                        <div className="bg-gradient-to-r from-cyan-400 to-purple-400 h-full rounded-full transition-all duration-300" style={{ width: `${item.progreso}%` }} />
                                                     </div>
 
                                                     <div className="flex flex-col gap-1.5 w-full justify-center pt-1">
@@ -978,7 +943,19 @@ export default function HubPage() {
                                                             <Calendar className="w-3.5 h-3.5 mr-1" /> Ver en Calendario
                                                         </Button>
 
-                                                        {item.progress === 100 ? (
+                                                        {item.estado === "pausada" ? (
+                                                            <Button
+                                                                size="sm"
+                                                                variant="outline"
+                                                                className="min-h-[40px] text-[9px] btn-pill border-emerald-500/30 text-emerald-300 w-full font-bold uppercase tracking-wider cursor-pointer"
+                                                                onClick={(e) => {
+                                                                    e.stopPropagation();
+                                                                    cambiarAportaciones((a) => reanudar(a, item.id));
+                                                                }}
+                                                            >
+                                                                <Play className="w-3.5 h-3.5 mr-1" /> Reanudar
+                                                            </Button>
+                                                        ) : item.progreso === 100 ? (
                                                             <Button
                                                                 size="sm"
                                                                 className="min-h-[40px] text-[9px] btn-pill bg-emerald-600 hover:bg-emerald-500 text-white w-full font-black uppercase tracking-wider shadow-lg shadow-emerald-500/20 cursor-pointer"

@@ -33,6 +33,7 @@ import { mergeUserPrefs } from "@/lib/sync/user-prefs";
 // (2026-09-29 · persistencia entre medios) El «visto/hecho/luego» de las ventanas de arranque
 // viaja con la cuenta como un almacén FUSIONABLE (ver `esClaveFusionable` más abajo).
 import { AVISOS_KEY, fusionarAvisosCrudo } from "@/lib/sync/avisos-cuenta";
+import { APORTACIONES_KEY, fusionarAportacionesCrudo } from "@/lib/hub/aportaciones";
 // Adenda 149 · tanda 3: el pull MANUAL («Recuperar mis ajustes») es otro camino
 // de entrada del estado del dock y también debe normalizarlo — si no, bajar los
 // ajustes de una cuenta antigua volvía a borrar «Señales» y «Feed de red».
@@ -81,6 +82,7 @@ export const SYNCED_KEYS = [
     "starseed.updates.seen.v1",              // avisos de actualización/instalación ya vistos por el usuario
     "starseed.library.ratings.v1",           // valoración local (estrellas) de paquetes de la Biblioteca
     "starseed.library.usage.v1",             // contador de uso (aperturas reales) de paquetes de la Biblioteca
+    APORTACIONES_KEY,                        // (HUB0102) solicitudes, participaciones y premios del Hub — se FUSIONA por id
     "starseed.conversion.vigiladas.v1",      // carpetas vigiladas de la Biblioteca → formato (filee watch)
     // ── Sincronización en tiempo real (Adenda 64 · realtime-sync.ts) ──────
     //    Secciones descubiertas por grep real en el código (ver SOP
@@ -266,7 +268,7 @@ export const SYNCED_PREFIXES = [
  * vez. Con la fusión por id todos convergen. El gating por marca LWW no se aplica a estas
  * claves (la fusión es conmutativa: el orden de llegada no importa).
  */
-export const CLAVES_FUSIONABLES: readonly string[] = [AVISOS_KEY];
+export const CLAVES_FUSIONABLES: readonly string[] = [AVISOS_KEY, APORTACIONES_KEY];
 
 export function esClaveFusionable(key: string): boolean {
     return CLAVES_FUSIONABLES.includes(key);
@@ -278,6 +280,7 @@ export function esClaveFusionable(key: string): boolean {
  */
 export function fusionarConLocal(key: string, remoto: unknown, localRaw: string | null): { valor: unknown; difiereDeRemoto: boolean } {
     if (key === AVISOS_KEY) return fusionarAvisosCrudo(remoto, localRaw);
+    if (key === APORTACIONES_KEY) return fusionarAportacionesCrudo(remoto, localRaw);
     return { valor: remoto, difiereDeRemoto: false };
 }
 
