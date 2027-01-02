@@ -25,20 +25,13 @@ import { NextRequest } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { esDespliegueLocal } from "@/lib/aurora/voz-starseed/puerta-local";
+import { isFreeModel } from "@/lib/ai/openrouter-gratis";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const UPSTREAM = "https://openrouter.ai/api/v1/chat/completions";
 const MAX_BODY_BYTES = 256 * 1024;
-
-/** ¿Es un modelo de coste 0 permitido por la clave compartida? */
-function isFreeModel(model: unknown): model is string {
-  return (
-    typeof model === "string" &&
-    (model === "openrouter/free" || model.endsWith(":free"))
-  );
-}
 
 /** Claves compartidas (rotación · Adenda 87): OPENROUTER_SHARED_KEY, _2, _3… */
 function sharedKeys(): string[] {
