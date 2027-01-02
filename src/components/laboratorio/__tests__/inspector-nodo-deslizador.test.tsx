@@ -128,4 +128,18 @@ describe("InspectorNodo · deslizador de parámetros numéricos", () => {
     rerender(<InspectorNodo genoma={externo} nodoId={NODO_LIBRE} onCambiar={vi.fn()} />);
     expect(valorMostrado("valor")).toBe("1.2");
   });
+
+  it("si la promesa onAplicar se rechaza, restaura el valor confirmado y no aplica cambios", async () => {
+    const onAplicarRechaza = vi.fn().mockRejectedValue(new Error("Error de red"));
+    const { usuario } = await abrirParametros(genomaBase(), NODO_LIBRE, onAplicarRechaza);
+    const original = valorMostrado("valor");
+
+    await usuario.click(boton("valor", "arrastrar a 0.4"));
+    expect(valorMostrado("valor")).toBe("0.4");
+    await usuario.click(boton("valor", "soltar en 0.4"));
+
+    await waitFor(() => expect(valorMostrado("valor")).toBe(original));
+    expect(onAplicarRechaza).toHaveBeenCalledTimes(1);
+    expect(onCambiar).not.toHaveBeenCalled();
+  });
 });
