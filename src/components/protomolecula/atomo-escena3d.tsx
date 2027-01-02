@@ -7,8 +7,12 @@
  * (cargada de forma perezosa por `VISTAS_COMPONENTE`), nunca en un iframe. La cámara y la luz
  * siguen a los valores del panel; sin rotación automática se pinta bajo demanda (`frameloop`).
  * Sin WebGL se dice con claridad en vez de enseñar un lienzo vacío.
+ *
+ * Soltar una foto encima abre «Crear en 3D» (Pixal3D y respaldo) con ella puesta: el diálogo elige cómo
+ * funcionar en cada aparato, y nada se envía ni se descarga hasta que la persona pulsa «Generar».
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
+import dynamic from "next/dynamic";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import type { Mesh, PerspectiveCamera } from "three";
@@ -17,6 +21,9 @@ import type { VistaProps } from "@/lib/protomolecula/registro-atomos";
 import { usePhysicsToggle, PhysicsCanvas, RigidBody, Collider } from "@/components/canvas/physics/rapier-wrapper";
 import { Cpu } from "lucide-react";
 import { Button } from "@/components/ui/button";
+
+const Generar3D = dynamic(() => import("@/components/avatares/generar-3d").then((m) => m.Generar3D), { ssr: false });
+const TIPOS_FOTO = ["image/png", "image/jpeg", "image/webp"];
 
 const COMPROBANDO = "Comprobando si este dispositivo puede dibujar 3D…";
 const SIN_WEBGL = "Este navegador no ofrece WebGL: la escena 3D no se puede dibujar. Prueba otro navegador o activa la aceleración gráfica.";
@@ -85,6 +92,8 @@ export default function VistaEscena3d({ atomoId, valores }: VistaProps) {
   const [webgl, setWebgl] = useState<boolean | null>(null);
   const [reducido, setReducido] = useState(false);
   const { enabled: physicsEnabled, setEnabled: setPhysicsEnabled } = usePhysicsToggle(false);
+  const [foto, setFoto] = useState<{ url: string; nombre: string } | null>(null);
+  const [avisoFoto, setAvisoFoto] = useState<string | null>(null);
   const escena = useMemo(() => leerEscena3d(valores, atomoId), [valores, atomoId]);
 
   useEffect(() => {
@@ -96,6 +105,19 @@ export default function VistaEscena3d({ atomoId, valores }: VistaProps) {
     return () => mq.removeEventListener("change", aplicar);
   }, []);
 
+  // La foto soltada vive en la memoria del navegador: se libera al cambiarla o al cerrar la escena.
+  useEffect(() => () => { if (foto) URL.revokeObjectURL(foto.url); }, [foto]);
+
+  const sobre = (e: DragEvent) => { if (e.dataTransfer.types.includes("Files")) e.preventDefault(); };
+  const soltar = (e: DragEvent) => {
+    if (!e.dataTransfer.types.includes("Files")) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const archivo = Array.from(e.dataTransfer.files).find((f) => TIPOS_FOTO.includes(f.type));
+    setAvisoFoto(archivo ? null : "Para crear un modelo 3D, suelta una foto PNG, JPEG o WebP.");
+    if (archivo) setFoto({ url: URL.createObjectURL(archivo), nombre: archivo.name });
+  };
+
   if (webgl === null) {
     return <p role="status" className="p-3 text-sm text-muted-foreground">{COMPROBANDO}</p>;
   }
@@ -106,7 +128,11 @@ export default function VistaEscena3d({ atomoId, valores }: VistaProps) {
   const rotacion = reducido ? 0 : escena.rotacion;
   const [lx, ly, lz] = posicionLuz3d(escena.angulo);
   return (
-    <div className="relative h-full min-h-64 w-full overflow-hidden rounded-md border bg-background">
+    <div data-testid="escena3d" onDragOver={sobre} onDrop={soltar} className="relative h-full min-h-64 w-full overflow-hidden rounded-md border bg-background">
+      <div className="absolute bottom-2 left-2 z-10 max-h-[calc(100%-1rem)] max-w-[calc(100%-1rem)] overflow-auto rounded-2xl bg-background/95">
+        <Generar3D destino="protomolecula" etiqueta="Crear en 3D desde una foto" imagenInicial={foto ?? undefined} />
+        {avisoFoto && <p role="status" className="p-2 text-sm text-amber-300">{avisoFoto}</p>}
+      </div>
       <div className="absolute top-2 right-2 z-10 flex items-center gap-1">
         <Button
           size="sm"
