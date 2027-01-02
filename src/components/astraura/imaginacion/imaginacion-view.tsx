@@ -527,7 +527,7 @@ function AuthOrchestratorPanel({ target, active }: { target: Astraura158Target; 
     let alive = true;
     const load = async () => { const r = await fetchAstraura158AuthOrchestrator(target); if (!alive) return; if (r.ok) { setData(r.data); setError(""); } else setError(r.error); };
     void load();
-    const id = window.setInterval(() => { void load(); }, 5000);
+    const id = window.setInterval(() => { if (!document.hidden) void load(); }, 5000);
     return () => { alive = false; window.clearInterval(id); };
   }, [target, active]);
 
