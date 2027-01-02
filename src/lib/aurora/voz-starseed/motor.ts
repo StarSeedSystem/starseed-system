@@ -94,6 +94,34 @@ export type PreferenciaNivel = NivelVoz | "auto";
 
 const NIVELES_VALIDOS: PreferenciaNivel[] = ["auto", "estudio", "alta", "nube", "ligera", "minima"];
 
+/**
+ * Resuelve el nivel final honrando la preferencia del usuario.
+ * Orden de precedencia:
+ *   1. Nivel explícito pasado por el llamador (opciones.nivel)
+ *   2. Preferencia guardada del usuario (nivelPreferido), si no es "auto"
+ *   3. Nivel determinado por hardware
+ * Luego aplica el tope según el uso del turno.
+ * Pura.
+ */
+export function resolverNivelConPreferencia(
+    explicito: NivelVoz | undefined,
+    preferencia: PreferenciaNivel,
+    hardware: NivelVoz,
+    uso: UsoVoz,
+): NivelVoz {
+    let nivel: NivelVoz;
+    if (explicito) {
+        nivel = explicito;
+    } else if (preferencia !== "auto") {
+        nivel = preferencia;
+    } else {
+        nivel = hardware;
+    }
+    const tope = nivelTopeSegunUso(uso);
+    if (tope) nivel = acotarNivel(nivel, tope);
+    return nivel;
+}
+
 /** Nivel que pidió el usuario, o "auto" si no ha elegido (valor por defecto). */
 export function nivelPreferido(): PreferenciaNivel {
     if (typeof window === "undefined") return "auto";
