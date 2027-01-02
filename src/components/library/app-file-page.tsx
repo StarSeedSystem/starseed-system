@@ -71,6 +71,7 @@ import { DondeEstaInstalada } from "@/components/library/donde-esta-instalada";
 import { appPorId, type AppParaInstalar } from "@/lib/instalaciones/plan";
 import { ResenasPanel } from "@/components/library/resenas-panel";
 import { ReportarDialogo } from "@/components/library/reportar-dialogo";
+import { enlaceSeguro } from "@/lib/library/enlace-seguro";
 import type {
   ListingMediaItem,
   ListingVersion,
@@ -337,6 +338,7 @@ export function AppFilePage({ item, open, onOpenChange, seccionExtra }: AppFileP
   const galleryVideos = media.filter((m) => m.type === "video");
   const audioUrl = audioUrlOf(current);
   const pdfUrl = pdfUrlOf(current);
+  const pdfSeguro = enlaceSeguro(pdfUrl);
   const versions = current.versions ?? [];
   const links = current.links ?? [];
   const related = current.related ?? [];
@@ -503,11 +505,15 @@ export function AppFilePage({ item, open, onOpenChange, seccionExtra }: AppFileP
               <h3 className="flex items-center gap-1.5 text-sm font-semibold text-muted-foreground">
                 <FileText className="h-3.5 w-3.5" /> Documento
               </h3>
-              <Button variant="outline" asChild className="gap-2 border-white/15 hover:bg-white/10 cursor-pointer">
-                <a href={pdfUrl} target="_blank" rel="noopener noreferrer">
-                  <FileText className="h-4 w-4" /> Abrir PDF <ExternalLink className="h-3 w-3" />
-                </a>
-              </Button>
+              {pdfSeguro ? (
+                <Button variant="outline" asChild className="gap-2 border-white/15 hover:bg-white/10 cursor-pointer">
+                  <a href={pdfSeguro} target="_blank" rel="noopener noreferrer">
+                    <FileText className="h-4 w-4" /> Abrir PDF <ExternalLink className="h-3 w-3" />
+                  </a>
+                </Button>
+              ) : (
+                <span className="text-xs text-muted-foreground">Enlace no válido</span>
+              )}
             </div>
           )}
 
@@ -552,17 +558,24 @@ export function AppFilePage({ item, open, onOpenChange, seccionExtra }: AppFileP
                 <Link2 className="h-3.5 w-3.5" /> Enlaces
               </h3>
               <div className="flex flex-wrap gap-2">
-                {links.map((l) => (
-                  <a
-                    key={l.url}
-                    href={l.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-white/80 transition-colors hover:bg-white/10 cursor-pointer"
-                  >
-                    {l.label} <ExternalLink className="h-3 w-3" />
-                  </a>
-                ))}
+                {links.map((l) => {
+                  const seguro = enlaceSeguro(l.url);
+                  return seguro ? (
+                    <a
+                      key={l.url}
+                      href={seguro}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-white/80 transition-colors hover:bg-white/10 cursor-pointer"
+                    >
+                      {l.label} <ExternalLink className="h-3 w-3" />
+                    </a>
+                  ) : (
+                    <span key={l.url} className="inline-flex items-center gap-1.5 rounded-full border border-white/10 px-3 py-1.5 text-xs text-muted-foreground">
+                      {l.label} · Enlace no válido
+                    </span>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -592,13 +605,15 @@ export function AppFilePage({ item, open, onOpenChange, seccionExtra }: AppFileP
                     </div>
                     {v.notes && <p className="mt-1.5 text-xs leading-relaxed text-white/75">{v.notes}</p>}
                     <div className="mt-2 flex flex-wrap gap-2">
-                      {v.url && (
+                      {v.url && (enlaceSeguro(v.url) ? (
                         <Button size="sm" variant="outline" asChild className="h-7 gap-1.5 border-white/15 text-xs hover:bg-white/10 cursor-pointer">
-                          <a href={v.url} target="_blank" rel="noopener noreferrer">
+                          <a href={enlaceSeguro(v.url)} target="_blank" rel="noopener noreferrer">
                             <Download className="h-3 w-3" /> Descargar
                           </a>
                         </Button>
-                      )}
+                      ) : (
+                        <span className="text-xs text-muted-foreground">Enlace no válido</span>
+                      ))}
                       <Button
                         size="sm"
                         variant="ghost"
@@ -670,16 +685,18 @@ export function AppFilePage({ item, open, onOpenChange, seccionExtra }: AppFileP
           )}
 
           {/* Origen */}
-          {current.sourceUrl && (
+          {current.sourceUrl && (enlaceSeguro(current.sourceUrl) ? (
             <a
-              href={current.sourceUrl}
+              href={enlaceSeguro(current.sourceUrl)}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 text-xs text-primary hover:underline cursor-pointer"
             >
               Ver en {current.sourceLabel || "el origen"} <ExternalLink className="h-3 w-3" />
             </a>
-          )}
+          ) : (
+            <span className="text-xs text-muted-foreground">Enlace no válido</span>
+          ))}
 
           {/* Valoraciones y comentarios por versión */}
           {(current.versions && current.versions.length > 0) && (
