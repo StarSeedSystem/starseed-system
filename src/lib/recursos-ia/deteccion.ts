@@ -680,6 +680,10 @@ const NOMBRES_DE_MODELO: readonly [RegExp, string][] = [
     [/ternary-bonsai-1\.7b/, "ternary-bonsai-1.7b"],
     [/(^|\/)bonsai-27b/, "bonsai-1bit-27b"],
     [/(^|\/)bonsai-1\.7b/, "bonsai-1bit-1.7b"],
+    // Los pesos que llevan dentro los llamafile de Mozilla.ai (su servidor da el nombre del GGUF): antes que el genérico.
+    [/(^|\/)qwen3\.5-0\.8b-q8_0\.gguf$/, "llamafile-qwen3.5-0.8b"],
+    [/(^|\/)qwen3\.5-2b-q8_0\.gguf$/, "llamafile-qwen3.5-2b"],
+    [/(^|\/)qwen3\.5-4b-q5_k_s\.gguf$/, "llamafile-qwen3.5-4b"],
     [/qwen-?3\.5[-:]4b/, "qwen3.5-4b-q4"],
     [/gemma-?4[-:]12b/, "gemma-4-12b-qat-q4"],
     [/qwen-?3\.6[-:]35b/, "qwen3.6-35b-a3b-q4"],

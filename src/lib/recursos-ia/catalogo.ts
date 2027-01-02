@@ -333,7 +333,85 @@ export const MODELOS_EXTRA: RequisitosModelo[] = [
     },
 ];
 
-/* ───────────────────────────── 2 bis. Frontera (servidor) ───────────────────────────── */
+/* ───────────────────────────── 2 bis. llamafile (un solo archivo) ───────────────────────────── */
+
+/**
+ * llamafile (github.com/mozilla-ai/llamafile, Apache-2.0): modelo y motor en UN ejecutable que corre en
+ * macOS, Windows y Linux, también desde una memoria externa. Se conecta por su API; no
+ * se copia su código. Cómo arranca en cada aparato lo decide `modoLlamafile` (compatibilidad.ts).
+ * Tamaños de su documentación (2027-01-02), no medidos aquí; la RAM mínima es una estimación de StarSeed.
+ */
+const LLAMAFILE_BASE = {
+    runtime: "llamafile",
+    so: ["macOS>=14.1", "Windows>=10", "Linux"],
+    arquitecturas: ["arm64", "x86_64"] as Arquitectura[],
+    almacenamiento: { modo: "mmap" as const, soloLocal: true },
+    medios: ["nativo", "servidor"] as MedioApp[],
+    estado: "en-pruebas" as const,
+    origen: "biblioteca" as const,
+};
+
+/** Un llamafile de conversación ya empaquetado por Mozilla.ai. */
+function llamafileDeTexto(
+    d: Pick<RequisitosModelo, "id" | "nombre" | "capacidades" | "bits" | "parametrosB" | "ramMinGb" | "tokSRef"> & { gb: number; archivo: string },
+): RequisitosModelo {
+    const { gb, archivo, ...resto } = d;
+    return {
+        ...LLAMAFILE_BASE,
+        ...resto,
+        familia: "Qwen/Qwen3.5",
+        formato: "llamafile",
+        disco: { gb, verificado: false },
+        // El 8796 es el puerto que la detección ya sondea; el 8080 de fábrica se tomaría por TurboFieldfare.
+        servidor: { protocolo: "openai", url: "http://127.0.0.1:8796/v1" },
+        licencia: "Apache-2.0",
+        upstream: `https://huggingface.co/mozilla-ai/llamafile_0.10/blob/main/${archivo}`,
+        notas:
+            `Un solo archivo (${archivo}) con el modelo y el motor dentro: funciona sin internet una vez descargado. ` +
+            "En macOS y Linux se le da permiso de ejecución (chmod +x); en Windows se le añade «.exe» al nombre. " +
+            "En un Mac con chip de Apple hacen falta además las herramientas de Xcode (`xcode-select --install`). " +
+            `Para que el resto de StarSeed lo use: \`./${archivo} --server --port 8796\` (solo escucha en este equipo). ` +
+            "En Intel y AMD hace falta un procesador con AVX. Tamaño según su documentación; memoria estimada, sin medir.",
+    };
+}
+
+export const MODELOS_LLAMAFILE: RequisitosModelo[] = [
+    llamafileDeTexto({
+        id: "llamafile-qwen3.5-0.8b", nombre: "llamafile · Qwen 3.5 0.8B", capacidades: ["texto"], bits: 8, parametrosB: 0.8,
+        ramMinGb: 4, gb: 1.6, archivo: "Qwen3.5-0.8B-Q8_0.llamafile", tokSRef: [{ equipo: "Raspberry Pi 5 (cifra del autor)", tokS: 8 }],
+    }),
+    llamafileDeTexto({
+        id: "llamafile-qwen3.5-2b", nombre: "llamafile · Qwen 3.5 2B", capacidades: ["texto"], bits: 8, parametrosB: 2,
+        ramMinGb: 6, gb: 3.2, archivo: "Qwen3.5-2B-Q8_0.llamafile",
+    }),
+    llamafileDeTexto({
+        id: "llamafile-qwen3.5-4b", nombre: "llamafile · Qwen 3.5 4B", capacidades: ["texto", "razon"], bits: 5, parametrosB: 4,
+        ramMinGb: 8, gb: 4.1, archivo: "Qwen3.5-4B-Q5_K_S.llamafile",
+    }),
+    {
+        // whisperfile: el oído del mismo proyecto. Mozilla.ai no publica este modelo ya empaquetado: motor + pesos.
+        ...LLAMAFILE_BASE,
+        id: "whisperfile-medium",
+        nombre: "whisperfile · Whisper Medium",
+        familia: "openai/whisper",
+        capacidades: ["voz-asr"],
+        bits: 16,
+        formato: "ggml",
+        parametrosB: 0.769,
+        disco: { gb: 1.5, verificado: false },
+        ramMinGb: 4,
+        // Sin `servidor`: su versión publicada solo trae el programa que transcribe archivo a archivo.
+        licencia: "Apache-2.0 (programa) · MIT (pesos de Whisper)",
+        upstream: "https://github.com/mozilla-ai/llamafile/blob/main/docs/whisperfile/index.md",
+        notas:
+            "Pasa audio a texto sin internet (WAV, MP3, FLAC y Ogg) y traduce la voz de otros idiomas solo al inglés (--translate). " +
+            "Son dos archivos: el programa whisperfile (unos 5 MB) y los pesos ggml-medium.bin, que entienden español. " +
+            "Se usa grabación a grabación: `whisperfile -m ggml-medium.bin -l es -f audio.wav -otxt` deja el texto en un archivo; sin `-l es` puede tomarlo por inglés. " +
+            "Su servidor (whisper-server) no viene en la descarga: hay que compilarlo. Tamaño según su documentación; memoria estimada, sin medir.",
+    },
+];
+
+/* ───────────────────────────── 2 ter. Frontera (servidor) ───────────────────────────── */
 
 /**
  * Amazon Ergo (ERG1201B): MoE de frontera de la Biblioteca. No es una capa instalable: pide
@@ -690,6 +768,7 @@ export function catalogoRecursos(): RequisitosModelo[] {
             ...MODELOS_FRONTERA,
             ...MODELOS_POWERINFER,
             ...MODELOS_MAGNITUDE,
+            ...MODELOS_LLAMAFILE,
             ...modelosLocales([...LOCAL_LLM_SPECS, ...LOCAL_VOICE_SPECS]),
             SUPERTONIC_3,
             ...modelosDeImagen(MODELOS_IMAGEN),
