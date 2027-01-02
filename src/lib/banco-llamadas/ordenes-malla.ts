@@ -644,7 +644,9 @@ async function ejecutarCarga(o: OrdenMalla, m: MundoMalla, opc: { topeLlamadaExt
     }
     const r = await conTope(m.hacerLlamada(o.destino, durMs), durMs + (opc.topeLlamadaExtraMs ?? TOPE_LLAMADA_EXTRA_MS), null);
     if (r === null) return { ok: false, motivo: "tiempo-agotado", durS: durMs / 1000, audio: false, video: false, reanudacionMs: 0 };
-    return { ok: r.ok, motivo: r.ok ? "ok" : r.motivo ?? "fallo", durS: durMs / 1000, medio: r.medio, audio: r.audio, video: r.video, reanudacionMs: r.reanudacionMs, ...(r.recepcion ? { recepcion: r.recepcion } : {}) };
+    // PSP0102D · contestada pero con el sonido MEDIDO y sin llegar no es una llamada buena (antes salía «ok» con audio=no).
+    const muda = r.ok && !!r.recepcion && r.audio === false;
+    return { ok: r.ok && !muda, motivo: muda ? "sin-sonido" : r.ok ? "ok" : r.motivo ?? "fallo", durS: durMs / 1000, medio: r.medio, audio: r.audio, video: r.video, reanudacionMs: r.reanudacionMs, ...(r.recepcion ? { recepcion: r.recepcion } : {}) };
 }
 
 /** Línea final del registro de enlaces, con los datos propios de cada orden. */

@@ -4814,4 +4814,4 @@ medios de prueba con la ventana oculta y no entrar si ya colgaron). La descarga 
 
 ## 2027-01-02 — PSP0102D · la prueba de llamada dice por qué no sale la imagen
 **Sesión por:** Claude (pruebas de las neuronas por dentro)
-**Resumen ejecutivo:** si a una neurona no le llega la imagen, la línea añade `envio=<aquí>/<allí>` con el camino y el motivo de cada lado. Solo web.
+**Resumen ejecutivo:** si a una neurona no le llega la imagen, la línea añade `envio=<aquí>/<allí>` con el camino y el motivo de cada lado. Solo web. Además: una llamada sin sonido medido cuenta como fallo, y por Bluetooth la voz espera al saludo del otro (3 s como mucho) para salir en Opus y no llenar el enlace.

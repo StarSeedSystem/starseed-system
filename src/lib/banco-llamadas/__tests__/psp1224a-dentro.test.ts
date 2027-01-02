@@ -60,6 +60,13 @@ describe("PSP1224A · ejecución y línea", () => {
         expect((await llamada(false)).linea).toContain("envio=ble:pausa-suelo/sin-medir");
         expect((await llamada(true)).linea).not.toContain("envio=");
     });
+    it("llamada contestada sin sonido medido: es un fallo, no un ok (PSP0102D)", async () => {
+        const mudo = { audio: false, video: false };
+        const r = await correr({ tipo: "prueba-llamada", desde: B }, {
+            hacerLlamada: async () => ({ ok: true, medio: "enlace-datos", ...mudo, reanudacionMs: 0, recepcion: { aqui: mudo, alli: { audio: null, video: null } } }),
+        });
+        expect(r.linea).toContain("resultado=fallo motivo=sin-sonido");
+    });
     it("cada orden tiene un tope", () => {
         for (const x of [{ tipo: "prueba-mensaje" }, { tipo: "prueba-archivo" }, { tipo: "prueba-llamada" }, { tipo: "prueba-descarga" }, { tipo: "prueba-vpn" }]) expect(topeOrdenMs(leerOrdenMalla(base(x))!)).toBeGreaterThan(30_000);
     });

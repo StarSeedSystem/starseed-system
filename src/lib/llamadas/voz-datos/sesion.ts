@@ -32,6 +32,13 @@ import { MedidorEnlace, muestraDeTransporte, PARADA_MAX_MS, PARADA_MIN_MS, texto
 /** LLA1112A: tope de la cola de salida de la voz cuando el enlace se para (el máximo del búfer del otro, `maxMs` del jitter). */
 export const TOPE_COLA_PARADAS_MS = 640;
 
+/**
+ * PSP0102D: por Bluetooth, lo más que la voz espera al saludo del otro antes de salir en ADPCM. Medido el 02-01 (Maggaboard y
+ * Maggaphone): ADPCM pide 94 kb/s con texto y el enlace daba 43–75; la voz se adelantaba al saludo repetido, el acuerdo de Opus
+ * no llegaba, la cola pasaba de 3,7 s y el enlace se caía.
+ */
+export const ESPERA_SALUDO_BLE_MS = 3_000;
+
 export interface TransporteVoz {
   /** Encola un texto `voz.*` en el enlace. «descartado»: el enlace tiró lo más viejo; «cerrado»: ya no hay enlace. */
   enviar(texto: string): "ok" | "descartado" | "cerrado";
@@ -225,6 +232,7 @@ export class SesionVozDatos {
   private ultimoRxEn = 0;
   private finTexto: string | null = null;
   private holaRecibido = false;
+  private iniciadaEn = 0; // PSP0102D
   /** LLA1114B: lo acordado con el anuncio del otro (null hasta su saludo) y la clave del último anuncio anotado. */
   private acuerdo: AcuerdoCapacidades | null = null;
   private anuncioOtroVisto: string | null = null;
@@ -404,7 +412,7 @@ export class SesionVozDatos {
       this.codificador = this.d.codecs.codificador(c) ?? this.d.codecs.codificador("adpcm");
       this.codecTx = this.codificador ? c : "adpcm";
       this.codificador?.alSalir((bytes, meta) => {
-        if (!this.activa) return;
+        if (!this.activa || this.esperaSaludo()) return;
         // VOZ1111J: con la marca de la captura cada trama sabe su sitio (y cuántas unidades de 20 ms dura).
         const q = meta ? meta.q : this.seqTx;
         const n = meta ? meta.n : 1;
@@ -418,6 +426,11 @@ export class SesionVozDatos {
       this.txAnotado = this.codecTx;
       this.d.anotar?.(`voz-datos tx=${this.codecTx} (comunes: ${this.soportados.filter((x) => suyos.includes(x)).join(",") || "ninguno"})`);
     }
+  }
+
+  /** PSP0102D: ¿se calla un momento para que el saludo pase primero? Solo por Bluetooth, si aquí hay Opus y aún no llegó el del otro. */
+  private esperaSaludo(): boolean {
+    return !this.holaRecibido && !!this.medidor && this.soportados.includes("opus") && this.d.reloj.ahora() - this.iniciadaEn < ESPERA_SALUDO_BLE_MS;
   }
 
   /** (VOZ1111J) Una trama codificada a la cola; si todas sus unidades eran silencio y el otro habla «b1», va como silencio. */
@@ -471,6 +484,7 @@ export class SesionVozDatos {
       return false;
     }
     this.activa = true;
+    this.iniciadaEn = this.d.reloj.ahora();
     this.aplicarNivel();
     this.bajas.push(this.d.transporte.alRecibir((t) => this.alTexto(t)));
     // VOZ1111J: se mira cada 20 ms (medida del carril) y sale un paquete cuando hay audio de un paquete o el más viejo

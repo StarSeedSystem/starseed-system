@@ -591,3 +591,42 @@ describe("LLA1111Q · ping, pong e informes salen con la voz (no gastan escritur
     expect(x.sa.estado().nivel!.msPaquete).toBeLessThan(160);
   });
 });
+
+describe("PSP0102D · por Bluetooth, el saludo pasa antes que la voz en ADPCM", () => {
+  async function bluetooth(o: { sinSaludo?: boolean } = {}) {
+    const salidas: Array<{ t: number; txt: string }> = [];
+    const x = await llamada({
+      envolverA: (e, reloj) => {
+        let entrados = 0;
+        const enviar = e.enviar.bind(e);
+        Object.assign(e, {
+          enviar: (t: string) => {
+            salidas.push({ t: reloj.ahora(), txt: t });
+            entrados += t.length;
+            return enviar(t);
+          },
+          colaVozBytes: () => 0,
+          bytesEntrados: () => entrados,
+          ...(o.sinSaludo ? { recibir: () => undefined } : {}), // no llega nada del otro
+        });
+      },
+    });
+    const voz = () => salidas.filter((s) => /^\{"t":"voz\.[bp]"/.test(s.txt));
+    return { x, voz, t0: x.reloj.ahora() };
+  }
+
+  it("con el saludo del otro, la voz sale enseguida y ya en Opus", async () => {
+    const { x, voz, t0 } = await bluetooth();
+    x.hablar(2000);
+    expect(voz()[0].t - t0).toBeLessThan(600);
+    expect(voz().every((s) => s.txt.startsWith('{"t":"voz.b"'))).toBe(true);
+  });
+
+  it("si el saludo no llega, la voz espera como mucho 3 s y sale igualmente", async () => {
+    const { x, voz, t0 } = await bluetooth({ sinSaludo: true });
+    x.hablar(5000);
+    expect(voz().length).toBeGreaterThan(0);
+    expect(voz()[0].t - t0).toBeGreaterThanOrEqual(3000);
+    expect(voz()[0].t - t0).toBeLessThan(3600);
+  });
+});
