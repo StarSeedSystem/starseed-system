@@ -123,6 +123,17 @@ describe("INT1222-AF · reloj de fondo", () => {
     expect(p.avisos.length).toBe(hasta);
   });
 
+  it("lo de 15 s o más (latidos y sondeos a la nube) no se adelanta", async () => {
+    const p = pagina();
+    quitar = iniciarRelojFondo(p);
+    const sondeo = vi.fn();
+    p.w.setInterval(sondeo, 15_000);
+    p.ver(false);
+    await vi.advanceTimersByTimeAsync(64_500);
+    expect(sondeo).toHaveBeenCalledTimes(2);
+    expect(p.avisos).toEqual([]);
+  });
+
   it("las esperas muy cortas encadenadas no pasan de 20 avisos por segundo", async () => {
     const p = pagina();
     quitar = iniciarRelojFondo(p);
@@ -172,7 +183,7 @@ describe("INT1222-AF · reloj de fondo", () => {
     expect(estadoRelojFondo()).toBeNull();
   });
 
-  it("oculta, pide cada 4 s que la app le hable; a la vista, nunca", async () => {
+  it("oculta, pide cada segundo que la app le hable; a la vista, nunca", async () => {
     const p = pagina();
     const sostener = vi.fn();
     quitar = iniciarRelojFondo({ w: p.w, doc: p.doc, despertador: p.despertador, sostener });
@@ -181,7 +192,7 @@ describe("INT1222-AF · reloj de fondo", () => {
     p.ver(false);
     expect(sostener).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(40_500);
-    expect(sostener.mock.calls.length).toBeGreaterThanOrEqual(11);
+    expect(sostener.mock.calls.length).toBeGreaterThanOrEqual(40);
     p.ver(true);
     sostener.mockClear();
     await vi.advanceTimersByTimeAsync(20_000);

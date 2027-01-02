@@ -4,24 +4,27 @@
  *
  * Medido en la Mac (2-1-2027) con la ventana tapada o minimizada, WebKit hace dos cosas:
  * 1. Junta los relojes de la página (1 s, 2 s, 4 s… hasta 32 s). Los anuncios de la malla caducan a los 35 s, así que las
- *    vecinas iban y venían, y una descarga por ellas se quedó en 27 kb/s. Los relojes de un Worker no se juntan (ya los usan
+ *    vecinas iban y venían y las descargas por ellas se quedaban esperando. Los relojes de un Worker no se juntan (ya los usan
  *    las llamadas, `llamadas/reloj-estable.ts`): uno solo avisa a la página cuando toca y ella corre lo que haya vencido.
- * 2. Si la parte nativa no le dice nada en unos 8 s, la para ENTERA, Worker incluido, hasta que le vuelva a hablar. Por eso,
- *    en la Mac, mientras está oculta pide cada 4 s que la app le conteste (`sostener`).
- * Con la ventana a la vista no hace nada.
+ * 2. A los 4 s de lo último que le dijo la parte nativa la para ENTERA, Worker incluido, hasta que le vuelva a hablar. Por
+ *    eso, en la Mac, mientras está oculta pide cada segundo que la app le conteste (`sostener`).
+ * Con la ventana a la vista no hace nada. Solo se pone en la app de la Mac, que es donde está medido.
  *
  * Para no gastar de más con la app detrás: una espera suelta (`setTimeout`) se cumple a su hora, con 50 ms entre avisos como
- * poco; lo que se repite (`setInterval`) va como mucho una vez por segundo.
+ * poco; lo que se repite (`setInterval`) va como mucho una vez por segundo; y lo de 15 s o más, que son latidos y sondeos a la
+ * nube, sigue al paso del sistema: no le hace falta a la malla y gastaría peticiones.
  */
 
 /** Entre dos avisos del Worker. */
 const ENTRE_AVISOS_MS = 50;
 /** Con la app detrás nadie mira: lo que se repite no necesita más. */
 const REPETIR_MIN_MS = 1_000;
+/** De aquí en adelante no se adelanta nada. */
+const LENTO_MS = 15_000;
 /** Dos relojes para lo mismo: el de la página no repite lo que acaba de correr por el del Worker. */
 const FRACCION_MIN = 0.8;
-/** La mitad de lo que tarda macOS en parar una página a la que nadie habla. */
-const SOSTENER_MS = 4_000;
+/** macOS para la página a los 4 s de lo último que le dijo la app: con uno por segundo se pueden perder tres seguidos. */
+const SOSTENER_MS = 1_000;
 
 const CODIGO = "let t;onmessage=function(e){clearTimeout(t);if(e.data!==null)t=setTimeout(function(){postMessage(0)},e.data)}";
 
@@ -132,7 +135,7 @@ export function iniciarRelojFondo(op: OpcionesRelojFondo = {}): () => void {
 
   const poner = (fn: Manejador, ms: number | undefined, a: unknown[], repite: boolean): Id => {
     const espera = Math.max(0, Number(ms) || 0);
-    if (typeof fn !== "function") return (repite ? real.setInterval : real.setTimeout).call(w, fn, ms, ...a);
+    if (typeof fn !== "function" || espera >= LENTO_MS) return (repite ? real.setInterval : real.setTimeout).call(w, fn, ms, ...a);
     const correr = (): void => void fn.apply(w, a);
     const tarea: Tarea = { correr, vence: ahora() + espera, cada: repite ? espera : null, porWorker: null };
     const id: Id = repite
@@ -196,11 +199,17 @@ interface EventosTauri {
   emit(evento: string): Promise<unknown>;
 }
 
-/** En la app de la Mac, la página se manda un aviso a sí misma: la app se lo devuelve, y eso la mantiene en marcha. En los demás, nada. */
-export function sostenerPorTauri(w: Window = window): (() => void) | undefined {
+/** En la app de la Mac, la página se manda un aviso a sí misma: la app se lo devuelve, y eso la mantiene en marcha. En lo demás, nada. */
+export function sostenerPorTauri(w: Window): (() => void) | undefined {
   const ev = (w as unknown as { __TAURI__?: { event?: Partial<EventosTauri> } }).__TAURI__?.event;
   if (!ev?.emit || !ev.listen || !/Macintosh/.test(w.navigator.userAgent)) return undefined;
   const EVENTO = "reloj-fondo";
   void ev.listen(EVENTO, () => undefined).catch(() => undefined); // sin quien lo oiga, la app no lo devuelve
   return () => void ev.emit!(EVENTO).catch(() => undefined);
+}
+
+/** El de la app de la Mac; en cualquier otro sitio no toca nada. */
+export function iniciarRelojFondoMac(): (() => void) | undefined {
+  const sostener = sostenerPorTauri(window);
+  return sostener && iniciarRelojFondo({ sostener });
 }

@@ -25,6 +25,7 @@ import { usePathname } from "next/navigation";
 import { esRutaConsola } from "@/components/layout/solo-fuera-de-consola";
 import { useMallaNeuronas } from "@/lib/network/malla-neuronas";
 import { startMeshSubsystem, subscribeNearby, getNearbyBeacons } from "@/ai/astraura/mesh";
+import { iniciarRelojFondoMac } from "@/lib/nativa/reloj-fondo";
 
 /*
  * (2026-09-27) Todo lo que no es detectar/vincular se carga PEREZOSO: relés de IA
@@ -87,6 +88,8 @@ function useMotorPerezoso(cargar: () => Promise<() => void | (() => void)>) {
 }
 
 function MallaNeuronasEngine() {
+  // (2027-01-02 · INT1222-AF) Va el primero: los relojes que la malla ponga después siguen a su hora con la ventana oculta.
+  useEffect(iniciarRelojFondoMac, []);
   useMallaNeuronas({
     startBeaconLayer: startMeshSubsystem,
     subscribeNearby,
