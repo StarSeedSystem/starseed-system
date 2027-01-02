@@ -1,50 +1,61 @@
 # Buttons Page Overrides
 
-> **PROJECT:** StarSeed System
-> **Generated:** 2026-02-16 00:02:16
-> **Page Type:** General
+## Vigente (ADN Trinity, `starseed-os`)
 
-> ⚠️ **IMPORTANT:** Rules in this file **override** the Master file (`design-system/MASTER.md`).
-> Only deviations from the Master are documented here. For all other rules, refer to the Master.
+Concreta para botones el bloque vigente de `../MASTER.md`; todo lo que no se dice aquí se rige por él. Fuente: `memory/diseno/adn/starseed-os/dna.json`.
+
+## Forma y tamaño
+
+- Siempre píldora: `--radius-full` (`rounded-full`). Nunca un radio menor de 20 px.
+- Diana mínima de 44 x 44 px, también en botones de solo icono.
+- Separación de 8 px o más entre botones vecinos.
+
+## Color por intención
+
+| Intención | Fondo (token) | Texto |
+|-----------|---------------|-------|
+| Acción de guía o IA | `--trinity-azure` | oscuro |
+| Crear | `--trinity-emerald` | oscuro |
+| Ejecutar o configurar | `--trinity-amber` | oscuro |
+| Raíz del sistema o destructiva | `--trinity-crimson` | blanco |
+| Principal genérica | `--primary` | `--primary-foreground` |
+| Secundaria | transparente o cristal, con borde | `--foreground` |
+
+- Un solo botón principal por vista o bloque.
+- El color no es la única señal: una acción destructiva lo dice en su texto y pide confirmación.
+
+## Estados
+
+| Estado | Regla |
+|--------|-------|
+| Reposo | Sombra simple como mucho |
+| Hover | Cambio de color o de sombra en 150-300 ms; sin mover lo de alrededor |
+| Focus | `focus-visible` con anillo de 2 px `--ring` y separación de 2 px |
+| Pulsado | `transform: scale(0.97)` con `--ease-organic` |
+| Disabled | Opacidad 50 %, sin eventos ni escala; di por qué no se puede, junto al botón |
+| Cargando | Deshabilitado, con indicador y texto de la acción en curso; un solo envío |
+
+Con `prefers-reduced-motion: reduce` no hay escala ni rebote: solo cambia el color.
+
+## Texto
+
+El botón dice la acción: verbo y objeto («Guardar cambios», «Crear sala»), no «Aceptar» ni «OK». Un botón de solo icono lleva `aria-label`.
+
+## Hacer / No hacer
+
+| Hacer | No hacer |
+|-------|----------|
+| Píldora y diana de 44 px | Esquinas de 8 px o dianas diminutas |
+| Token por intención | Hex sueltos |
+| Animar `transform`, `opacity`, color | Animar ancho, alto o padding |
+| Sombra simple en interfaz | Brillo multicapa fuera de una pieza protagonista |
+
+## Implementación
+
+`src/components/ui/button.tsx` ya aporta píldora, foco, disabled y pulsado. Sus tamaños `default`, `lg` e `icon` cumplen los 44 px; `sm` mide 36 px: úsalo solo si su zona táctil se amplía hasta 44 px.
 
 ---
 
-## Page-Specific Rules
+## Apéndice histórico (no usar)
 
-### Layout Overrides
-
-- **Max Width:** 1200px (standard)
-- **Layout:** Full-width sections, centered content
-- **Sections:** 1. Intro (Vertical), 2. The Journey (Horizontal Track), 3. Detail Reveal, 4. Vertical Footer
-
-### Spacing Overrides
-
-- No overrides — use Master spacing
-
-### Typography Overrides
-
-- No overrides — use Master typography
-
-### Color Overrides
-
-- **Strategy:** Continuous palette transition. Chapter colors. Progress bar #000000.
-
-### Component Overrides
-
-- Avoid: Allow multiple clicks during processing
-- Avoid: Tiny clickable areas
-
----
-
-## Page-Specific Components
-
-- No unique components for this page
-
----
-
-## Recommendations
-
-- Effects: Press deformation (scale + squish), bounce-back (cubic-bezier), material response, haptic-like feedback, spring physics
-- Interaction: Disable button and show loading state
-- Touch: Minimum 44x44px touch targets
-- CTA Placement: Floating Sticky CTA or End of Horizontal Track
+Versión del 2026-02-16, heredada del sistema negro y oro. No es normativa: proponía una narración de página («Horizontal Scroll Journey»), barra de progreso `#000000`, paleta continua por capítulos, CTA flotante y deformación con rebote físico sin atarla a tokens.

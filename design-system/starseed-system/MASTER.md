@@ -1,8 +1,99 @@
 # Design System Master File
 
-> **⚠️ Documento heredado (2026-02-16).** La paleta negra y oro `#CA8A04` ya no es la de StarSeed.
-> Manda el ADN `memory/diseno/adn/starseed-os/dna.json` (Trinity: zenith `#007FFF`, horizonte `#10B981`, lógica `#FFBF00`, anchor `#DC143C` sobre noche `#0A0F1D`) y el artefacto Design System «StarSeed OS» de Claude (v11, 2026-11-05).
-> Este archivo se conserva como historia.
+## Vigente (ADN Trinity, `starseed-os`)
+
+Este bloque es normativo. La fuente es `memory/diseno/adn/starseed-os/dna.json`; ficha de contexto en `memory/diseno/identidades.md` y reglas de adaptación en `DESIGN_RULES.md`. Si algo choca con el apéndice histórico del final, gana este bloque.
+
+Antes de construir una página, mira `design-system/starseed-system/pages/[pagina].md`: sus reglas amplían o concretan estas.
+
+**Alma:** cristal líquido y Trinity cardinal. Translúcido, cardinal, soberano. Lectura a 1-3 m.
+
+## Color por rol
+
+Un papel por color. La fuente de verdad es el **token**; el hex solo sirve para reconocerlo.
+
+| Rol | Token | Referencia | Cobertura | Función |
+|-----|-------|------------|-----------|---------|
+| Zenith | `--trinity-azure` | `#007FFF` | 25 % | Guía de IA, sabiduría |
+| Horizonte | `--trinity-emerald` | `#10B981` | 25 % | Creación, génesis |
+| Lógica | `--trinity-amber` | `#FFBF00` | 20 % | Control, ejecución |
+| Anchor | `--trinity-crimson` | `#DC143C` | 10 % | Raíz, acceso al sistema |
+| Neutro | `--foreground` / `--background` | nieve `#F8F9FA` | 20 % | Texto y superficie según el tema |
+
+- La noche `#0A0F1D` es el fondo de referencia de Trinity; en código manda `--background` del tema activo.
+- El acento ocupa entre el 20 y el 30 % de la pantalla; el gradiente radial de acento, un 15 %.
+- Nunca escribas un hex en un componente. Si falta un color, define primero el token.
+
+**Texto sobre cada color** (contraste medido, mínimo 4.5:1):
+
+| Fondo | Texto | Contraste |
+|-------|-------|-----------|
+| Zenith | oscuro (noche) | 4.99:1 (blanco da 3.83: no) |
+| Horizonte | oscuro | 7.53:1 (blanco da 2.54: no) |
+| Lógica | oscuro | 11.56:1 (blanco da 1.65: no) |
+| Anchor | blanco | 4.99:1 (oscuro da 3.83: no) |
+
+## Tipografía
+
+| Rol | Familia | Respaldo |
+|-----|---------|----------|
+| Cuerpo (`--font-body`) | Inter | system-ui, sans-serif |
+| Titular | Rajdhani | Inter |
+| Código | JetBrains Mono | monospace |
+| Display editorial | Satoshi (ITF Free Font) | Rajdhani, Inter |
+| Orgánico | Quicksand (OFL) | Inter |
+
+Como máximo tres tamaños por pieza y cuerpo de hasta 65 caracteres por línea. En piezas de presentación (pósters, láminas), proporción titular/cuerpo de 6 o más y texto desde 28 px.
+
+## Espacio, forma y sombra
+
+- Espaciado en escala Fibonacci sobre base 4: 4, 8, 12, 20, 32, 52 px. Composición asimétrica en 1:1.618.
+- Radios: `--radius` (20 px) en paneles y tarjetas; `--radius-full` (píldora) en acciones. Nunca 16 px o menos en una acción.
+- Sombra de **interfaz** (listas, formularios, paneles, chats, tablas): una sola (`shadow-md` o `shadow-lg`).
+- Brillo multicapa **solo en piezas protagonistas**.
+- Material: cristal líquido con `--glass-blur` y `--glass-opacity`.
+
+## Composición y movimiento
+
+- Los paneles cardinales entran desde el perímetro; el centro queda libre de controles persistentes.
+- **Jugada rara:** una línea de horizonte en 1:2 cruza Trinity sin tocar el centro. Es composición, no adorno de componente, y aparece una sola vez.
+- Transiciones de 150-300 ms; anima `transform`, `opacity` y color, con `--ease-organic` o `--ease-glide`.
+
+## Componentes
+
+- **Botones:** píldora; detalle en `pages/buttons.md`.
+- **Tarjetas y paneles:** `--radius` o mayor, cristal y sombra simple; el hover no desplaza el resto.
+- **Campos:** etiqueta visible, foco con anillo `--ring`, texto de 16 px o más, error explicado con palabras.
+- **Modales:** `--radius-lg`, velo con desenfoque, salida siempre visible y cierre con Escape.
+
+Cada control explica su función por sí mismo: el botón principal dice la acción («Publicar propuesta»), no «Aceptar».
+
+## Hacer / No hacer
+
+| Hacer | No hacer |
+|-------|----------|
+| Nombrar colores por rol y token | Hex sueltos en componentes |
+| Una función clara por color | Ruido decorativo |
+| Controles en el perímetro | Controles en el centro |
+| Animar `transform`, `opacity`, color | Animar dimensiones (`width`, `height`, márgenes) |
+| Contraste de texto 4.5:1 o más | Texto claro sobre zenith, horizonte o lógica |
+| Respetar `prefers-reduced-motion` | Movimiento que no se pueda apagar |
+| Iconos SVG (Lucide, Heroicons) | Emojis como iconos |
+
+## Antes de entregar
+
+- [ ] Colores solo por token y con su rol
+- [ ] Contraste 4.5:1 en tema claro y oscuro
+- [ ] Dianas de 44 x 44 px o más y `cursor-pointer` en todo lo clicable
+- [ ] Foco visible con teclado
+- [ ] `prefers-reduced-motion` respetado
+- [ ] Sin scroll horizontal a 375, 768, 1024 y 1440 px; nada oculto bajo barras fijas
+
+---
+
+# Apéndice histórico (no usar)
+
+Sistema generado el 2026-02-16 (negro y oro, Satoshi + General Sans, botones de 8 px). Se conserva solo como registro: **no es normativo** y no debe copiarse a código ni a piezas nuevas.
 
 > **LOGIC:** When building a specific page, first check `design-system/pages/[page-name].md`.
 > If that file exists, its rules **override** this Master file.
