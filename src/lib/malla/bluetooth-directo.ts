@@ -279,6 +279,8 @@ export interface LigaduraBle {
   /** Último saludo verificado (epoch ms). */
   at: number;
   porCuenta?: boolean;
+  /** (INT1222-AE) Su último saludo traía la prueba de MI cuenta, comprobada aquí (también si además hay vínculo). */
+  mismaCuenta?: boolean;
   /** (CIF1108A) Versión de cifrado que anunció en su saludo firmado (ausente: app anterior, sin cifrar). */
   cif?: number;
 }
@@ -397,6 +399,7 @@ export function enlacesBle(p: {
       maxBytes: MAX_ARCHIVO_BLE,
       admite: { mensaje: true, archivo: true, flujo: false },
       consentido: true,
+      ...(lig.mismaCuenta ? { mismaCuenta: true as const } : {}),
       ...(p.cifrado?.[l.id] ? { cifrado: p.cifrado[l.id] } : {}),
       // LAB1220A: el modo solo si Rust lo dice («rapido» = L2CAP); si no, se queda sin medir.
       ...(l.carril === "rapido" ? { modoBle: "l2cap" as const } : l.carril === "gatt" ? { modoBle: "gatt" as const } : {}),

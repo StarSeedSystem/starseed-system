@@ -9,6 +9,7 @@ import {
   ambitoEfectivo,
   decidirServir,
   interpretarAjustes,
+  vecinaMia,
   type AjusteGrupo,
   type AjustesPuerta,
   type EstadoPropio,
@@ -103,6 +104,22 @@ describe("Android como puerta · datos móviles (Nunca / Preguntar / Sí con top
 /* ───────────────────────── Ámbitos por defecto y laundering ───────────────────────── */
 const grupoG = (extra: Partial<AjusteGrupo> = {}): AjusteGrupo => ({ compartir: "preguntar", usar: "preguntar", miembros: ["amiga"], topes: { bytesDia: 100 * MIB, bateriaMin: 0.3, permitirRedMedida: false, maxTuneles: 3 }, ...extra });
 const conGrupo = (g: AjusteGrupo, extra: Partial<AjustesPuerta> = {}): AjustesPuerta => ({ ...AJUSTES_PUERTA_POR_DEFECTO, grupos: { g1: g }, ...extra });
+
+describe("INT1222-AE · ¿es de mi cuenta esa vecina?", () => {
+  const ble = { tipo: "ble", alcanza: { syncDeviceId: "tableta", uid: "yo" } };
+  it("con la prueba de cuenta del saludo, sí: aunque la malla de la cuenta no esté abierta y nunca se recordara el vínculo", () => {
+    expect(vecinaMia("tableta", [{ ...ble, mismaCuenta: true }], undefined, null)).toBe(true);
+    expect(vecinaMia("tableta", [ble, { tipo: "cuenta", alcanza: { syncDeviceId: "tableta" } }], undefined, null)).toBe(true);
+    expect(vecinaMia("tableta", [], { recordado: true, cuenta: "yo" }, "yo")).toBe(true);
+  });
+  it("lo que ella diga no cuenta: ni su `uid`, ni un vínculo sin recordar, ni la prueba de otra vecina", () => {
+    expect(vecinaMia("tableta", [ble], undefined, "yo")).toBe(false);
+    expect(vecinaMia("tableta", [ble], { recordado: false, cuenta: "yo" }, "yo")).toBe(false);
+    expect(vecinaMia("tableta", [ble], { recordado: true, cuenta: "otra" }, "yo")).toBe(false);
+    expect(vecinaMia("tableta", [ble], { recordado: true }, null)).toBe(false);
+    expect(vecinaMia("tableta", [ble, { tipo: "nativo", alcanza: { syncDeviceId: "telefono" }, mismaCuenta: true }], undefined, "yo")).toBe(false);
+  });
+});
 
 describe("ámbitos: defaults", () => {
   it("mis neuronas automático; grupos, Preguntar; pública apagada en los dos sentidos", () => {

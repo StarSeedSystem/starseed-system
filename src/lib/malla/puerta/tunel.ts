@@ -397,6 +397,8 @@ interface Sesion {
   grupoId?: string;
   /** PTA1110B · salida a internet (no a una capa privada): se corta si esta neurona pierde su salida. */
   haciaInternet?: boolean;
+  /** INT1222-AE · Se abrió ya con la conexión limitada, así que esta neurona lo aceptó sabiéndolo. */
+  porMedida?: boolean;
   /** INT1222 · Va por la capa pública (como cliente también, donde `ambito` es siempre «mias»): se le aplica `ritmoPublico`. */
   publica?: boolean;
   desde: number;
@@ -920,7 +922,11 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
     // AUD1117 · Modo banco: la ración del día manda sobre otras cuentas; «mias» nunca se raciona y un relé no gasta la ración.
     if (s.rol === "puerta" && deps.contadorBanco && !deps.contadorBanco.revisar(s.ambito).permitido) return true;
     if (s.publica && deps.estado().prestaPublica === true) return false; // INT1222: su tope de datos limitados es aparte
-    return s.rol === "puerta" && s.haciaInternet === true && deps.estado().medida && (deps.topeDatos?.() === true || uso.movil >= a.datosMoviles.bytesDia);
+    if (s.rol !== "puerta" || s.haciaInternet !== true || !deps.estado().medida) return false;
+    // INT1222-AE: se abrió por el Wi-Fi y ahora gastaría datos móviles. Sigue solo si hoy se dejaría abrir otro igual sin preguntar.
+    const modo = s.publica ? "nunca" : topesDeAmbito(a, s.ambito, s.grupoId).permitirRedMedida ? "si" : a.datosMoviles.modo;
+    if (modo === "nunca" || (modo === "preguntar" && !s.porMedida && a.movilRecordadas[s.de] !== "permitir")) return true;
+    return deps.topeDatos?.() === true || uso.movil >= a.datosMoviles.bytesDia;
   }
 
   function auditar(s: Sesion, resultado: string): void {
@@ -1197,6 +1203,7 @@ export function crearGestorPuerta(deps: DepsGestor): GestorPuerta {
         }
         s.socket = sock;
         s.abierta = true;
+        s.porMedida = deps.estado().medida;
         sock.alDatos(async (b) => {
           if (s.cerrada || !s.a) return;
           try {
