@@ -141,3 +141,25 @@ export function adjuntarCatalogo(mesh: MeshHandle, deps: DepsCatalogo): () => vo
     for (const de of conectados) fijarRemoto(de, null);
   };
 }
+
+/** Apps de desarrollo que un nodo servidor puede ofrecer a otras neuronas (xtool, Swift, etc.). */
+export const APPS_DESARROLLO_SERVIDOR = [
+  "xtool",
+  "swift",
+  "xcode-cli",
+] as const;
+
+export type AppDesarrolloServidor = typeof APPS_DESARROLLO_SERVIDOR[number];
+
+/** Qué apps de desarrollo ofrece ESTE nodo servidor (se guarda en localStorage del servidor). */
+export function appsDesarrolloServidor(): AppDesarrolloServidor[] {
+  try {
+    const guardado = globalThis.localStorage?.getItem("starseed.apps-desarrollo.servidor.v1");
+    if (guardado) return JSON.parse(guardado) as AppDesarrolloServidor[];
+  } catch { /* sin almacén */ }
+  return [];
+}
+
+export function guardarAppsDesarrolloServidor(apps: AppDesarrolloServidor[]): void {
+  try { globalThis.localStorage?.setItem("starseed.apps-desarrollo.servidor.v1", JSON.stringify(apps)); } catch { /* sin almacén */ }
+}
