@@ -25,13 +25,13 @@ describe("resolverNivelConPreferencia · honra la preferencia del usuario", () =
         expect(resolverNivelConPreferencia(undefined, "auto", "ligera", "lectura")).toBe("ligera");
     });
 
-    it("el tope de uso acota la preferencia del usuario", () => {
-        // conversación: tope = "alta", así que "estudio" baja a "alta"
-        expect(resolverNivelConPreferencia(undefined, "estudio", "estudio", "conversacion")).toBe("alta");
-        expect(resolverNivelConPreferencia(undefined, "estudio", "alta", "aviso")).toBe("alta");
-        // lectura/audiolibro: sin tope, "estudio" se mantiene
-        expect(resolverNivelConPreferencia(undefined, "estudio", "estudio", "lectura")).toBe("estudio");
-        expect(resolverNivelConPreferencia(undefined, "estudio", "estudio", "audiolibro")).toBe("estudio");
+    it("el tope de uso solo acota el hardware (preferencia 'auto')", () => {
+        // preferencia 'auto' → decide hardware y se acota
+        expect(resolverNivelConPreferencia(undefined, "auto", "estudio", "conversacion")).toBe("alta");
+        expect(resolverNivelConPreferencia(undefined, "auto", "alta", "aviso")).toBe("alta");
+        // lectura/audiolibro: sin tope, hardware "estudio" se mantiene
+        expect(resolverNivelConPreferencia(undefined, "auto", "estudio", "lectura")).toBe("estudio");
+        expect(resolverNivelConPreferencia(undefined, "auto", "estudio", "audiolibro")).toBe("estudio");
     });
 
     it("nunca sube un nivel que ya cayó por hardware", () => {
@@ -41,10 +41,10 @@ describe("resolverNivelConPreferencia · honra la preferencia del usuario", () =
         expect(resolverNivelConPreferencia(undefined, "auto", "minima", "lectura")).toBe("minima");
     });
 
-    it("preferencia usuario + tope de uso: la preferencia gana pero se acota", () => {
-        // usuario quiere "nube", hardware "ligera", conversación → "nube" (no supera tope "alta")
+    it("preferencia usuario + tope de uso: la preferencia gana y NO se acota", () => {
+        // usuario quiere "nube", hardware "ligera", conversación → "nube" (preferencia manda, no se acota)
         expect(resolverNivelConPreferencia(undefined, "nube", "ligera", "conversacion")).toBe("nube");
-        // usuario quiere "estudio", hardware "estudio", conversación → "alta" (tope)
-        expect(resolverNivelConPreferencia(undefined, "estudio", "estudio", "conversacion")).toBe("alta");
+        // usuario quiere "estudio", hardware "estudio", conversación → "estudio" (preferencia manda, no se acota)
+        expect(resolverNivelConPreferencia(undefined, "estudio", "estudio", "conversacion")).toBe("estudio");
     });
 });

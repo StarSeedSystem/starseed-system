@@ -57,6 +57,8 @@ export {
     type SoporteSupertonic,
     type NivelVozSuptonica,
     type OpcionesNivelVoz,
+    type NivelVoz,
+    type UsoVoz,
 };
 import { perfilNeuronal } from "@/lib/voces/perfil-neuronal";
 // (2026-09-06, Ola 264 · G2) Emoción e intensidad: etiquetas `[emocion]` del
@@ -97,10 +99,9 @@ const NIVELES_VALIDOS: PreferenciaNivel[] = ["auto", "estudio", "alta", "nube", 
 /**
  * Resuelve el nivel final honrando la preferencia del usuario.
  * Orden de precedencia:
- *   1. Nivel explícito pasado por el llamador (opciones.nivel)
- *   2. Preferencia guardada del usuario (nivelPreferido), si no es "auto"
- *   3. Nivel determinado por hardware
- * Luego aplica el tope según el uso del turno.
+ *   1. Nivel explícito pasado por el llamador (opciones.nivel) — manda sobre TODO, sin tope
+ *   2. Preferencia guardada del usuario (nivelPreferido), si no es "auto" — manda sobre hardware, sin tope
+ *   3. Nivel determinado por hardware — se acota por el tope del uso
  * Pura.
  */
 export function resolverNivelConPreferencia(
@@ -110,15 +111,19 @@ export function resolverNivelConPreferencia(
     uso: UsoVoz,
 ): NivelVoz {
     let nivel: NivelVoz;
+    let aplicarTope = false;
     if (explicito) {
         nivel = explicito;
     } else if (preferencia !== "auto") {
         nivel = preferencia;
     } else {
         nivel = hardware;
+        aplicarTope = true;
     }
-    const tope = nivelTopeSegunUso(uso);
-    if (tope) nivel = acotarNivel(nivel, tope);
+    if (aplicarTope) {
+        const tope = nivelTopeSegunUso(uso);
+        if (tope) nivel = acotarNivel(nivel, tope);
+    }
     return nivel;
 }
 
