@@ -21,6 +21,8 @@ import time
 import re
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, AQUI)
+import canal_estilo  # noqa: E402
 REPO = os.path.dirname(os.path.dirname(AQUI))
 LIBRO = os.environ.get("STARSEED_NOTAS_DISENO") or os.path.join(REPO, "starseed_memory_root", "produccion", "notas-canal-diseno.jsonl")
 TIPOS = ("decision", "eleccion", "opciones", "observacion", "detalle", "pendiente", "parte")
@@ -74,6 +76,14 @@ def _agrupar_ubicaciones(ubicaciones):
     return bibliotecas, drives
 
 
+def _enlace(u):
+    """PURA. Un enlace con su nombre que se puede abrir: las rutas de la app llevan su dirección completa."""
+    url = str(u.get("enlace") or "")
+    url = canal_estilo.WEB + url if url.startswith("/library?") else url
+    nombre = str(u.get("que") or "").strip() or "abrir"
+    return "[%s](%s)" % (nombre.replace("[", "(").replace("]", ")"), url) if url.startswith("http") else "%s (%s)" % (nombre, url)
+
+
 def texto_parte(p):
     """El mensaje del parte. PURA. Campos: proyecto, paso, parte, estado, que_es, contexto, proposito, datos_tecnicos[],
     ubicaciones[{medio, enlace, que}], opciones[{id, nombre, que}], como_responder."""
@@ -89,12 +99,12 @@ def texto_parte(p):
         bibliotecas, drives = _agrupar_ubicaciones(p["ubicaciones"])
         lineas.append("Dónde está:")
         if bibliotecas:
-            lineas += ["• Biblioteca: %s" % ", ".join(u.get("enlace", "") for u in bibliotecas)]
+            lineas += ["• Biblioteca: %s" % ", ".join(map(_enlace, bibliotecas))]
         if drives:
-            lineas += ["• Drive: %s" % ", ".join(u.get("enlace", "") for u in drives)]
+            lineas += ["• Drive: %s" % ", ".join(map(_enlace, drives))]
     if p.get("opciones"):
         lineas.append("Opciones:")
-        lineas += ["• %s) %s — %s" % (o["id"], o["nombre"], o["que"]) for o in p["opciones"]]
+        lineas += ["%s) %s — %s" % (o["id"], o["nombre"], o["que"]) for o in p["opciones"]]
     if p.get("notas"):
         lineas.append("Notas de dirección:")
         lineas += ["• " + x for x in p["notas"]]

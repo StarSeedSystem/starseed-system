@@ -1905,7 +1905,7 @@ def test_recibir_excepcion_en_procesado_no_pierde_mensaje(tmp_path, monkeypatch)
     assert cola[0]["texto"] == "Recuerda cada día: genera la infografía"
     
     # Debe haber avisado del error con tarjeta ⚠️ y marcado para reintentar
-    assert any("⚠️" in e.texto and "reintento" in e.texto for e in envios)
+    assert any("⚠️" in e.texto and "otra vez" in e.texto for e in envios)
     assert cola[0]["estado"] == "reintentar"
 
 

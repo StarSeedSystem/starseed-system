@@ -168,13 +168,14 @@ class TestPlantillas:
         assert t.inline_keyboard is None
 
     def test_no_pude(self):
-        t = no_pude("generar vídeo", "créditos agotados", "lo dejo en pausa")
+        t = no_pude("generar vídeo", "créditos agotados", "lo dejo en pausa", 7)
         assert "⚠️ <b>generar vídeo</b>" in t.texto
         assert "créditos agotados" in t.texto
         assert "lo dejo en pausa" in t.texto
         assert t.inline_keyboard is not None
-        assert t.inline_keyboard[0][0]["callback_data"] == "reintentar"
-        assert t.inline_keyboard[0][1]["callback_data"] == "pausar"
+        assert t.inline_keyboard[0][0]["callback_data"] == "reintentar:7"
+        assert t.inline_keyboard[0][1]["callback_data"] == "pausar:7"
+        assert no_pude("x", "y", "z").inline_keyboard is None  # sin petición, ningún botón muerto
 
     def test_resumen_dia(self):
         t = resumen_dia("30 nov", "#1 guion aprobado, #2 en producción", "#1, #2",
@@ -207,8 +208,8 @@ class TestFormatoYLimites:
 
     def test_para_html_markdown_a_html(self):
         assert _para_html("**negrita**") == "<b>negrita</b>"
-        assert _para_html("# Título") == "Título"
-        assert _para_html("## Subtítulo") == "Subtítulo"
+        assert _para_html("# Título") == "<b>Título</b>"
+        assert _para_html("## Subtítulo") == "<b>Subtítulo</b>"
         assert _para_html("- item") == "• item"
         assert _para_html("* item") == "• item"
 

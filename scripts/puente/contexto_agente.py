@@ -926,37 +926,15 @@ def _recortar(texto, n):
 
 def _seccion_estilo(compacto=False):
     """Sección de la instrucción de sistema común (canal_estilo.py · CAN1130E §8)."""
-    if compacto:
-        return (
-            "## Estilo de canal (canal_estilo.py · CAN1130E)\n"
-            "- Llama siempre «Maggasukha» (sustituye «Alex»), evita jerga técnica interna "
-            "(" + ", ".join(canal_estilo.PROHIBIDAS[:5]) + "…) y aplica `canal_estilo.para_telegram()` (≤ 600 chars)."
-        )
-    lineas = [
-        "## Instrucción de sistema común (canal_estilo.py · CAN1130E §8)",
-        "",
-        "### 1. Corrección de nombre",
-        "- Todo texto debe sustituir «Alex» por «Maggasukha» antes de enviarse al canal.",
-        "- Esta regla se aplica como primer filtro a toda generación.",
-        "",
-        "### 2. Filtrado de jerga prohibida",
-        "- Palabras prohibidas: " + ", ".join(canal_estilo.PROHIBIDAS) + "",
-        "- Se eliminan con expresión de palabra boundaries para evitar sustituciones parciales.",
-        "",
-        "### 3. Formato de salida (para Telegram)",
-        "- Aplica `canal_estilo.para_telegram(texto)` antes de enviar.",
-        "- Límite de 600 caracteres por mensaje; si se excede, resumir con modelo gratuito o "
-        "convertir a documento enlazado (ver `canal_estilo.largo_o_resumir`).",
-        "",
-        "### 4. Ejemplo antes/después (canal_estilo.py §8.1)",
-        "- **Antes:** «Hola Alex. Desde el **Canal 3**…» (1.034 caracteres, markdown crudo, nombre incorrecto).",
-        "- **Después:** «📝 Entendí: quieres saber cómo va lo que pediste el 25-11 (ideas, guiones y storyboards de las propuestas). Va así: ✅ inventario hecho, 🔄 guiones de los casos #4 y #5 esperando tu validación. Te aviso aquí cuando haya algo que ver.» (formatocanónico, ≤ 600 chars, nombre corregido, sin markdown crudo, plantilla aplicada).",
-        "",
-        "### 5. Uso desde otros módulos",
-        "- `scripts/puente/peticiones_telegram.py` usa `canal_estilo.filtrar_nombre`, `canal_estilo.quitar_prohibidas`, `canal_estilo.para_telegram`.",
-        "- `scripts/puente/sincronizador_direccion.py` usa los nombres canónicos del registro.",
-        "- `scripts/puente/contexto_agente.py` incluye esta sección en los roles de canal, diseño y producción.",
-    ]
+    lineas = ["## Cómo se escribe en los canales (canal_estilo.py · CAN1130E, CAN0102A)",
+              "- Di siempre «Maggasukha», nunca «Alex»."] + ["- " + r for r in canal_estilo.COMO_RESPONDER]
+    if not compacto:
+        lineas += [
+            "- Envía siempre por `sincronizador_direccion.enviar_telegram_canal` o `canal_mensajes`: ponen el formato, reparten "
+            "lo largo en varios mensajes y convierten las opciones en botones. Ningún filtro borra palabras ni resume.",
+            "- Cada pieza tiene su plantilla en `canal_mensajes` (caso, avance, decisión, resultado): úsala con su número de caso.",
+            "- Todo botón hace algo o contesta por qué ya no vale; nunca se ofrece un botón sin quien lo atienda.",
+        ]
     return "\n".join(lineas)
 
 

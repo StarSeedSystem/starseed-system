@@ -61,7 +61,7 @@ def test_modo_conjunto_un_caso_por_mensaje(monkeypatch, tmp_path):
     monkeypatch.setattr(mod.threading, "Thread",
                         lambda target, args, daemon: type("T", (), {"start": lambda s: target(*args)})())
     mod._iniciar_conjunto("x", 1)
-    assert "Caso 1 de 2" in dichos[0] and "Audiovisual y diseño · modelo-x" in dichos[0]
+    assert "Caso 1 de 2" in dichos[0] and "modelo-x" not in dichos[0]
     assert mod._avanzar_conjunto("Aprobado, sigue") is True
     assert "Caso 2 de 2" in dichos[1]
     assert mod._avanzar_conjunto("ok") is True and "Decisiones registradas" in dichos[2]
@@ -79,10 +79,10 @@ def test_sin_ruido_de_mac_de_vuelta(monkeypatch, tmp_path):
 def test_nombre_y_formato_telegram():
     t = mod._para_telegram("### Plan\nAlex, mira **esto**\n* uno\n- dos")
     assert "###" not in t and "**" not in t and "Alex" not in t
-    assert t.startswith("Plan") and "Maggasukha" in t and "• uno" in t and "• dos" in t
+    assert t.startswith("<b>Plan</b>\n") and "Maggasukha" in t and "• uno" in t and "• dos" in t
 
 
-def test_decir_firma_y_refleja(monkeypatch, tmp_path):
+def test_decir_sin_firma_de_modelo_y_refleja(monkeypatch, tmp_path):
     import canal_mensajes as CM
 
     enviados, reflejados = [], []
@@ -93,6 +93,6 @@ def test_decir_firma_y_refleja(monkeypatch, tmp_path):
     monkeypatch.setattr(CM, "_registrar_mensaje_audiovisual", lambda *a, **k: None)
     monkeypatch.setattr(CM, "_reflejar_en_mac", lambda d, t: reflejados.append((d, t)))
     mod.decir("Hola Alex", "gemini")
-    assert enviados[0].endswith("— Audiovisual y diseño · gemini") and "Maggasukha" in enviados[0]
+    assert enviados == ["💬 Hola Maggasukha"]
     assert reflejados and reflejados[0][0] == "saliente"
     assert time.time() > 0

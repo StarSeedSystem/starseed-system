@@ -733,11 +733,14 @@ def ciclo(seco=False, ahora=None, capacidad=-1, home=None, raiz=None, lanzador_d
             if toca_an and ids_f:
                 try: flota = (a_la_flota or AR.a_la_flota)(raiz, AR.tareas_esperadas(mem, ids_f, ahora))
                 except Exception as e: flota = {"accion": "error", "motivo": type(e).__name__}
-            if avisar and (tareas or esperan or reim or tareas_e or aplicadas):
-                avisar(f"Imaginación: {len(tareas)} tarea(s) encargada(s), {len(esperan)} esperando tu aprobación"
-                       + (f", {len(reim)} reimaginándose" if reim else "") + (f", {len(tareas_e)} entregable(s) encargado(s)" if tareas_e else "")
-                       + (f", {aplicadas} aplicada(s) en Astraura" if aplicadas else "")
-                       + (f", {len(recomendaciones)} recomendación(es) de imaginación" if recomendaciones else "") + ".", bool(esperan))
+            ruta_aviso = os.path.join(home, "imaginacion-aviso.json")
+            ids_esperan = sorted(str(p.get("id")) for p in esperan)
+            previo_aviso = _json(ruta_aviso, {}) or {}
+            nuevas = [p for p in esperan if str(p.get("id")) not in set(previo_aviso.get("ids") or [])]
+            if avisar and (tareas or nuevas or reim or tareas_e or aplicadas):  # CAN0102A: lo mismo no se repite cada 15 min
+                avisar(texto_aviso(len(tareas) + len(tareas_e), len(reim), aplicadas, nuevas, len(esperan)), bool(nuevas))
+            if avisar and ids_esperan != previo_aviso.get("ids"):
+                _escribir(ruta_aviso, {"ids": ids_esperan, "t": iso})
         return {"toca_ejecutar": toca, "motivo_toca": motivo, "lanzado": lanzo, "propuestas": len(propuestas), "autodesarrolladas": len(tareas),
                 "esperando_aprobacion": len(esperan), "cola": nombre + ".json" if tareas and not seco else None,
                 "reimaginando": sum(1 for p in propuestas if p.get("estado") == "reimaginando"),
@@ -748,6 +751,18 @@ def ciclo(seco=False, ahora=None, capacidad=-1, home=None, raiz=None, lanzador_d
                 "flota": flota, "estados": dict(Counter(p.get("estado") or "nueva" for p in propuestas)),
                 "recomendaciones": recomendaciones if not seco else [],
                 "filtro_astraura": {k: v for k, v in filtro.items() if k not in ("por_id", "inventadas")} if filtro else None}
+
+
+def texto_aviso(encargadas, reimaginando, aplicadas, nuevas, total):
+    """PURA. Qué ha cambiado y, si algo espera una decisión, cuál es y dónde se decide."""
+    hecho = [t % n for n, t in ((encargadas, "Encargadas: %d"), (reimaginando, "Repensándose: %d"), (aplicadas, "Aplicadas en Astraura: %d")) if n]
+    lineas = ["Imaginación. " + ". ".join(hecho) + "."] if hecho else []
+    if nuevas:
+        lineas.append("%s esperando tu decisión (%d en total):" % ("Hay una idea nueva" if len(nuevas) == 1 else "Hay %d ideas nuevas" % len(nuevas), total))
+        lineas += ["• " + str(p.get("titulo") or p.get("id") or "Sin título")[:140] for p in nuevas[:5]]
+        lineas += ["• y %d más" % (len(nuevas) - 5)] if len(nuevas) > 5 else []
+        lineas.append("Se deciden en MetaGenesis, en el medidor «Imaginación». Los repositorios, también con /repos en el canal Principal.")
+    return "\n".join(lineas)
 
 
 def _avisar_real(texto, telegram):
