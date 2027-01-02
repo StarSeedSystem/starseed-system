@@ -23,6 +23,7 @@ import { Cpu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const Generar3D = dynamic(() => import("@/components/avatares/generar-3d").then((m) => m.Generar3D), { ssr: false });
+const RigAutomatico = dynamic(() => import("@/components/avatares/rig-automatico").then((m) => m.RigAutomatico), { ssr: false });
 const TIPOS_FOTO = ["image/png", "image/jpeg", "image/webp"];
 
 const COMPROBANDO = "Comprobando si este dispositivo puede dibujar 3D…";
@@ -131,6 +132,7 @@ export default function VistaEscena3d({ atomoId, valores }: VistaProps) {
     <div data-testid="escena3d" onDragOver={sobre} onDrop={soltar} className="relative h-full min-h-64 w-full overflow-hidden rounded-md border bg-background">
       <div className="absolute bottom-2 left-2 z-10 max-h-[calc(100%-1rem)] max-w-[calc(100%-1rem)] overflow-auto rounded-2xl bg-background/95">
         <Generar3D destino="protomolecula" etiqueta="Crear en 3D desde una foto" imagenInicial={foto ?? undefined} />
+        <RigAutomatico />
         {avisoFoto && <p role="status" className="p-2 text-sm text-amber-300">{avisoFoto}</p>}
       </div>
       <div className="absolute top-2 right-2 z-10 flex items-center gap-1">

@@ -32,6 +32,7 @@ const DEFAULT_HERRAMIENTAS: readonly HerramientaCreacion[] = [
     { id: "pizarras", nombre: "Pizarras Abiertas", icono: "Presentation", area: "pizarras", ruta: "/pizarras", ventana: true, origen: "os", visibilidad: "publica" },
     { id: "protomolecula", nombre: "Protomolécula", icono: "Cpu", area: "protomolecula", ruta: "/protomolecula", ventana: true, origen: "os", visibilidad: "publica" },
     { id: "escena", nombre: "Escena 3D", icono: "Box", area: "escena", ruta: "/escena", ventana: true, origen: "os", visibilidad: "publica" },
+    { id: "rig-automatico", nombre: "Rig automático (esqueleto para animar modelos 3D)", icono: "Box", area: "escena", ruta: "/escena#rig-automatico", ventana: true, origen: "os", visibilidad: "publica" },
     { id: "tabla", nombre: "Tabla de Datos", icono: "Table", area: "tabla", ruta: "/tabla", ventana: true, origen: "os", visibilidad: "publica" },
     { id: "documento", nombre: "Documento Colaborativo", icono: "FileText", area: "documento", ruta: "/documento/nuevo", ventana: true, origen: "os", visibilidad: "publica" },
     { id: "presentacion", nombre: "Presentación", icono: "FileSpreadsheet", area: "presentacion", ruta: "/presentacion/nueva", ventana: true, origen: "os", visibilidad: "publica" },

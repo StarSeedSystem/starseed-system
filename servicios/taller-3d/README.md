@@ -125,7 +125,8 @@ fecha. Si el motor dejó su propio `.provenance.json`, va dentro como `origen`. 
 ## Lo que falta (no es de esta tarea)
 
 - Conectar el taller al diálogo «Crear en 3D» (`components/avatares/generar-3d.tsx` pasa `taller: null`): basta
-  con `tallerComoDependencia({ token, … })`, pero hace falta decidir cómo llega el token al navegador.
+  con `tallerComoDependencia({ url: "/api/avatares/taller", … })`. El token no llega al navegador: lo pone esa ruta
+  del OS, que ya usa «Rig automático» (`components/avatares/rig-automatico.tsx`).
 - Un servicio de launchd/systemd que lo arranque, y la acción `taller_3d` en el préstamo de MetaGenesis
   (`src/lib/avatares/taller.ts`).
 - Ninguna prueba ha corrido contra Blender, Instant Meshes, image-to-3dlab ni UniRig de verdad: solo con

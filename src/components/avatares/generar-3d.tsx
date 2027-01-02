@@ -28,14 +28,14 @@ const DESTINO: Record<Destino3D, string> = { protomolecula: "Protomolécula", im
  * Las neuronas del registro de MetaGenesis (G3D1011D): la parte `taller` que `resumirBus` adjunta a cada
  * `NodoVista`. null si aquí no se leyó el registro (no se dice que no haya ninguna).
  */
-function neuronasDelRegistro(): Promise<readonly NeuronaTaller[] | null> {
+export function neuronasDelRegistro(): Promise<readonly NeuronaTaller[] | null> {
   return leerEstadoAutonomo().then((e) =>
     e.ok ? e.estado.nodos.map((n) => n.taller).filter((t): t is NeuronaTaller => !!t) : null,
   ).catch(() => null);
 }
 
 /** Lo de verdad por defecto: sin taller local (no existe aún), Space desde el navegador de la persona y la Biblioteca. */
-function dependenciasDelOs(): Dependencias3D {
+export function dependenciasDelOs(): Dependencias3D {
   return {
     taller: null,
     // La llamada sale del navegador, con la cuota ZeroGPU de la persona y el
