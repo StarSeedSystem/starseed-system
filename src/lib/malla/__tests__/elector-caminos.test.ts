@@ -18,6 +18,7 @@ import {
   esSinRouter,
   lanaReal,
   penalizarRouter,
+  CONFIG_DEFECTO,
 } from "@/lib/malla/elector-caminos";
 import type { EnlaceDisponible, DestinoTransporte } from "@/lib/malla/eleccion-enlace";
 
@@ -381,5 +382,33 @@ describe("estadoElectorInicial / actualizarEstadoElector", () => {
     actualizarEstadoElector(estado, eleccion, Date.now());
     expect(estado.ultimaEleccion).toBe(eleccion);
     expect(estado.asignacionActual.video).toBe("a");
+  });
+});
+describe("LoRa (radio Meshtastic) como carril", () => {
+  const enlace = (id: string, tipo: "lora" | "cuenta") => ({ id, tipo, etiqueta: id, abierto: true, alcanza: { difusion: true, syncDeviceId: "B" } });
+  const medir = async (e: { id: string }) => ({
+    rttMs: null, caudalKbps: e.id === "lora" ? 5 : 4000, perdidaPct: null, medidoEn: 1, directo: false, lana: null,
+  });
+  const elegir = (ids: Array<"lora" | "cuenta">) =>
+    elegirCarrilesParaControl(ids.map((i) => enlace(i, i)) as never, { syncDeviceId: "B", nodoLora: 1 } as never, medir);
+
+  it("solo: lleva órdenes y telemetría, nunca vídeo ni gestos", async () => {
+    const r = await elegir(["lora"]);
+    expect(r.asignacion).toEqual({ video: null, entrada: null, ordenes: "lora", telemetria: "lora" });
+    expect(r.motivos.video).toMatch(/LoRa solo lleva/);
+  });
+
+  it("con otro carril queda de reserva y no fragmenta vídeo", async () => {
+    const r = await elegir(["lora", "cuenta"]);
+    expect(Object.values(r.asignacion)).toEqual(["cuenta", "cuenta", "cuenta", "cuenta"]);
+    expect(r.fragmentacionVideo).toEqual([]);
+  });
+
+  it("al aparecer otro carril se sale de LoRa sin esperar", async () => {
+    const estado = estadoElectorInicial();
+    actualizarEstadoElector(estado, await elegir(["lora"]), 0);
+    const r = reevaluarConHistesis(estado, await elegir(["lora", "cuenta"]), 1, CONFIG_DEFECTO);
+    expect(r?.asignacion.telemetria).toBe("cuenta");
+    expect(r?.asignacion.ordenes).toBe("cuenta");
   });
 });

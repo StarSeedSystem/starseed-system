@@ -834,11 +834,8 @@ export function catalogoRecursos(): RequisitosModelo[] {
             ...MODELOS_FRONTERA,
             ...MODELOS_POWERINFER,
             ...MODELOS_MAGNITUDE,
-<<<<<<< HEAD
             ...MODELOS_GEMMA_JAX,
-=======
             ...MODELOS_LLAMAFILE,
->>>>>>> d19fdbafc4 (Ola 1022C · Carril de alta capacidad en la nube · REP-mozilla-ai-llamafile: Integrar mozilla-ai/llamafile en StarSeed OS)
             ...modelosLocales([...LOCAL_LLM_SPECS, ...LOCAL_VOICE_SPECS]),
             SUPERTONIC_3,
             ...modelosDeImagen(MODELOS_IMAGEN),
