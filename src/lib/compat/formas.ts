@@ -57,6 +57,7 @@ const POR_MIME: Record<string, ClasePrograma> = {
 /** Clase del archivo por su extensión y, si no la tiene, por su tipo. null = no es un programa que conozcamos. */
 export function clasePrograma(nombre: string, mime?: string): ClasePrograma | null {
   const base = nombre.split(/[\\/]/).pop() ?? "";
+  if (base.toLowerCase() === "xtool.yml") return "proyecto-ios";
   const punto = base.lastIndexOf(".");
   if (punto > 0) {
     const c = POR_EXTENSION[base.slice(punto + 1).toLowerCase()];
@@ -75,7 +76,9 @@ const SISTEMA_NATAL: Record<ClasePrograma, SistemaCompat | null> = {
   "programa-windows": "windows",
   "app-android": "android",
   "app-mac": "macos",
-  "app-ios": "ios",
+  // Ni en el propio iPhone se abre un .ipa suelto: siempre hay que explicar cómo se instala.
+  "app-ios": null,
+  "proyecto-ios": null,
   "imagen-sistema": null,
 };
 
@@ -163,6 +166,49 @@ const BOXCRAFT: MotorNativo = {
 /** Una app que se instala aparte: StarSeed OS la recomienda, y el archivo se abre desde ella. */
 function appAparte(motor: IdMotor, titulo: string, motivo: string, enlace: string): FormaDeAbrir {
   return { motor, titulo, estado: "instalable", motivo: `${motivo} Se instala aparte y el archivo se abre desde ella.`, enlace };
+}
+
+/** xtool (MIT) instala y crea apps de iPhone desde un ordenador. StarSeed OS no lo ejecuta: da la orden y los pasos. */
+const XTOOL: Partial<Record<SistemaCompat, { antes: string; enlace: string; orden: string }>> = {
+  macos: {
+    antes: "Ocupa unos 27 MB y se instala con Homebrew.",
+    enlace: "https://github.com/xtool-org/xtool/blob/main/Documentation/xtool.docc/Installation-macOS.md",
+    orden: "brew install xtool-org/tap/xtool",
+  },
+  windows: {
+    antes: "Va dentro del Linux de Windows (WSL): la orden lo activa y el resto se hace allí con la guía, también para que vea el cable del iPhone.",
+    enlace: "https://github.com/xtool-org/xtool/blob/main/Documentation/xtool.docc/Installation-Linux.md",
+    orden: "wsl --install",
+  },
+  linux: {
+    antes: "Ocupa unos 57 MB.",
+    enlace: "https://github.com/xtool-org/xtool/blob/main/Documentation/xtool.docc/Installation-Linux.md",
+    orden: 'sudo apt install curl usbmuxd && sudo curl -fL "https://github.com/xtool-org/xtool/releases/latest/download/xtool-$(uname -m).AppImage" -o /usr/local/bin/xtool && sudo chmod +x /usr/local/bin/xtool',
+  },
+};
+
+const USO_XTOOL = {
+  "app-ios": "Instala la app en tu iPhone o iPad por cable. Después de instalar xtool: «xtool auth login» y «xtool install» con la ruta del archivo. "
+    + "Pide tu cuenta de Apple para firmarla: con la gratuita caduca a los 7 días; con la de desarrollador, de pago, dura más. No sirve con apps descargadas de la tienda de Apple.",
+  "proyecto-ios": "Crea la app de iPhone de este proyecto. Después de instalar xtool: «xtool setup» una vez y, en la carpeta del proyecto, «xtool dev build --ipa». "
+    + "Necesita además Swift y Xcode, que se descarga gratis de Apple y ocupa varios GB.",
+} as const;
+
+function formasIphone(p: PeticionFormas, clase: keyof typeof USO_XTOOL): FormaDeAbrir[] {
+  const x = XTOOL[p.sistema];
+  if (x) return [{ motor: "xtool", titulo: "xtool", estado: "instalable", motivo: `${USO_XTOOL[clase]} ${x.antes}`, enlace: x.enlace, orden: x.orden }];
+  const ordenador = p.capacidades?.neuronas?.find((n) => XTOOL[n.sistema]);
+  // Un proyecto es una carpeta entera: mandar solo su ficha no serviría.
+  if (clase === "proyecto-ios") {
+    return [noPosible(`Una app de iPhone se crea en un ordenador con Mac, Windows o Linux: abre allí la carpeta entera del proyecto${ordenador ? `, por ejemplo en ${ordenador.nombre}` : ""}.`)];
+  }
+  if (ordenador) {
+    return [{
+      motor: "otra-neurona", titulo: `En ${ordenador.nombre}`, estado: "en-otra-neurona",
+      motivo: `Es tu ordenador con ${NOMBRE[ordenador.sistema]}: envíale el archivo, ábrelo allí con StarSeed OS y te dirá cómo instalarlo en tu iPhone por cable.`,
+    }];
+  }
+  return [noPosible("Una app de iPhone fuera de la tienda de Apple se instala por cable desde un ordenador con Mac, Windows o Linux: abre allí este archivo con StarSeed OS y te dirá cómo.")];
 }
 
 const MAQUINA_EXPORTADA = /\.(ova|ovf)$/i;
@@ -253,7 +299,8 @@ export function planificarFormas(p: PeticionFormas): FormaDeAbrir[] {
         : noPosible("Las apps de Mac necesitan macOS, y la licencia de Apple solo lo permite en aparatos de Apple."));
       break;
     case "app-ios":
-      formas.push(noPosible("Las apps de iPhone solo se instalan desde la tienda de Apple y en sus aparatos."));
+    case "proyecto-ios":
+      formas.push(...formasIphone(p, clase));
       break;
     case "imagen-sistema":
       // Lo que recibe cada motor: QEMU, discos e instaladores; BoxCraft, instaladores y máquinas exportadas.
@@ -274,9 +321,9 @@ export function planificarFormas(p: PeticionFormas): FormaDeAbrir[] {
       break;
   }
 
-  // Un aparato propio con el sistema natal lo abre sin traducir nada. En iPhone no se puede abrir un .ipa suelto.
+  // Un aparato propio con el sistema natal lo abre sin traducir nada.
   const natal = SISTEMA_NATAL[clase];
-  const otra = natal && natal !== "ios" ? p.capacidades?.neuronas?.find((n) => n.sistema === natal) : undefined;
+  const otra = natal ? p.capacidades?.neuronas?.find((n) => n.sistema === natal) : undefined;
   if (otra) {
     formas.push({
       motor: "otra-neurona", titulo: `En ${otra.nombre}`, estado: "en-otra-neurona",
