@@ -66,6 +66,7 @@ red) · `antena` (LoRa/radio: solo mensajes y decisiones, **nunca pesos**) · `i
 | `src/lib/recursos-ia/deteccion.ts` | inventario en el navegador (`inventarioDesde`, `detectarInventario`) |
 | `src/lib/recursos-ia/deteccion-servidor.ts` + `/api/recursos-ia/detectar` | la máquina por dentro: volúmenes (también externos), chip, RAM, GPU, sistema, herramientas y servidores de IA locales |
 | `src/lib/recursos-ia/asignaciones.ts` + `use-recursos-ia.ts` | asignaciones por elemento con herencia de carpeta, topologías, tamaños confirmados, almacenes declarados |
+| `src/lib/recursos-ia/gestor-pinokio.ts` + `seccion-pinokio.tsx` | «Programas de IA con un clic»: elige el aparato donde cabe cada programa y abre allí Pinokio (`pinokio://`), o la ventana de control de ese aparato; StarSeed no descarga ni ejecuta nada. Solo guiones de `pinokiofactory`. Lo que solo estima el navegador es duda, nunca un «no» |
 | `src/components/recursos-ia/*` | panel «Recursos de IA» (constelación, topología, por capacidad, catálogo, preguntas) y diálogo «Dónde se guarda y se procesa» para cualquier elemento |
 
 Superficies: `/agent` → «Enrutamiento de Almacenamiento & Medios» → **Recursos de IA**

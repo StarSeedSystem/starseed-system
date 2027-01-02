@@ -10,7 +10,7 @@
  */
 
 import { useMemo, useState, type ReactNode } from "react";
-import { BookOpen, CircleHelp, Cpu, HardDrive, Layers, Loader2, Network, Orbit, RefreshCw, Server, Split, TriangleAlert, type LucideIcon } from "lucide-react";
+import { BookOpen, CircleHelp, Cpu, HardDrive, Layers, Loader2, Network, Orbit, PackageOpen, RefreshCw, Server, Split, TriangleAlert, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { BTN, CARD, Empty, PILL, PILL_OFF, PILL_ON, SectionTitle, SELECT, INPUT, Stat, fmtTs } from "@/components/astraura/s158/shared";
@@ -24,6 +24,7 @@ import { ConstelacionRecursos } from "./constelacion-recursos";
 import { ALCANCE_PROPIO, FOCO, fmtGb, seguro, todosLosAlmacenes, todosLosProcesadores, useInventarioRecursos } from "./piezas";
 import { SeccionCapacidades, SeccionPreguntas, type ConfirmacionDescarga } from "./seccion-capacidades";
 import { SeccionAlmacenes, SeccionCatalogo } from "./seccion-catalogo";
+import { SeccionPinokio } from "./seccion-pinokio";
 import { SeccionReparto } from "./seccion-reparto";
 import { SeccionTopologia } from "./seccion-topologia";
 
@@ -280,6 +281,11 @@ export function PanelRecursosIa({ alcance: alcanceInicial }: { alcance?: Alcance
                     {/* f) Catálogo */}
                     <Bloque id="ria-catalogo" icon={BookOpen} titulo="Catálogo de modelos" pista="Lo que se puede instalar, con sus requisitos y el mejor encaje que tiene en tus neuronas.">
                         <SeccionCatalogo catalogo={catalogo} inv={inv} procesadores={procesadores} almacenes={almacenes} tamanos={estado.tamanosConfirmados} privado={alcance.visibilidad === "privada"} />
+                    </Bloque>
+
+                    {/* f bis) Programas con Pinokio (REP-pinokiocomputer-pinokio) */}
+                    <Bloque id="ria-pinokio" icon={PackageOpen} titulo="Programas de IA con un clic" pista="Programas completos con su propia ventana. StarSeed elige el aparato donde caben y Pinokio los instala allí, cada uno en su carpeta.">
+                        <SeccionPinokio inv={inv} />
                     </Bloque>
 
                     {/* g) Almacenes declarados */}
