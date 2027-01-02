@@ -59,6 +59,13 @@ describe("fichas del vigía sin motor verificado", () => {
       sha256: "sin dato en la API", motorPorMedio: "sin dato en la API",
     });
   });
+  it("Ming-Image-0.2-Design: licencia libre, sin gate, «sin dato en la API» en lo que falta y fuera del plan", () => {
+    expect(FICHAS_SIN_MOTOR.find((f) => f.hf === "inclusionAI/Ming-Image-0.2-Design")).toMatchObject({
+      id: "ming-image-0.2-design", autor: "inclusionAI", licencia: "mit", uso: "libre", gated: false, repoGB: 0,
+      sha256: "sin dato en la API", motorPorMedio: "sin dato en la API",
+    });
+    expect(modeloPorId("ming-image-0.2-design")).toBeUndefined();
+  });
   it("sin motor no entra en el catálogo que planifica y sugiere", () => {
     for (const f of FICHAS_SIN_MOTOR) expect(MODELOS_IMAGEN.some((m) => m.id === f.id || m.hf === f.hf)).toBe(false);
   });

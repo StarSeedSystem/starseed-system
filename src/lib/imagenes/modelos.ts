@@ -165,6 +165,10 @@ export const FICHAS_SIN_MOTOR: readonly FichaSinMotor[] = [
     id: "kromoss", nombre: "Kromoss", autor: "lodestones", hf: "lodestones/Kromoss",
     licencia: "apache-2.0", uso: "libre", gated: false, repoGB: 0, sha256: "sin dato en la API", motorPorMedio: "sin dato en la API",
   },
+  {
+    id: "ming-image-0.2-design", nombre: "Ming-Image-0.2-Design", autor: "inclusionAI", hf: "inclusionAI/Ming-Image-0.2-Design",
+    licencia: "mit", uso: "libre", gated: false, repoGB: 0, sha256: "sin dato en la API", motorPorMedio: "sin dato en la API",
+  },
 ];
 
 /** Motor predeterminado de imágenes del OS (aprobado por Maggasukha): el plan lo prefiere donde corre en GPU. */
