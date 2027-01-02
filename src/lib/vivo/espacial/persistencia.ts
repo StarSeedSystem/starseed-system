@@ -14,6 +14,7 @@
  */
 
 import { createClient } from "@/utils/supabase/client";
+import { senalEsencial } from "@/lib/consumo/guardian";
 import { deviceId } from "@/lib/sync/entity-state";
 import { sanearDoc, type DocEscena } from "./modelo";
 
@@ -113,7 +114,7 @@ export async function leerFilaEscena(
 ): Promise<{ fila: FilaEscena; error?: undefined } | { fila?: undefined; error: ErrorEscena }> {
     if (!/^[0-9a-f-]{36}$/i.test(id)) return { error: "no-encontrada" };
     try {
-        const { data, error } = await createClient().from("os_spaces").select("*").eq("id", id).maybeSingle();
+        const { data, error } = await createClient().from("os_spaces").select("*").eq("id", id).abortSignal(senalEsencial(20_000)).maybeSingle();
         if (error) return { error: clasificar(error) };
         if (!data) return { error: "no-encontrada" };
         const row = data as Record<string, unknown>;
@@ -160,7 +161,7 @@ export async function puedeEditarEscena(id: string, dueno: string): Promise<bool
     if (uid === dueno) return true;
     const supabase = createClient();
     try {
-        const { data, error } = await supabase.rpc("space_can_edit", { _space_id: id });
+        const { data, error } = await supabase.rpc("space_can_edit", { _space_id: id }).abortSignal(senalEsencial(20_000));
         if (!error && typeof data === "boolean") return data;
     } catch {
         /* sigue abajo */
@@ -171,7 +172,7 @@ export async function puedeEditarEscena(id: string, dueno: string): Promise<bool
             .select("role,status")
             .eq("space_id", id)
             .eq("account", uid)
-            .maybeSingle();
+            .abortSignal(senalEsencial(20_000)).maybeSingle();
         const fila = data as { role?: string; status?: string } | null;
         return !!fila && fila.role === "editor" && (fila.status === "member" || fila.status === "invited");
     } catch {

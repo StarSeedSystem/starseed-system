@@ -24,6 +24,7 @@ import { decidirPareja } from "@/lib/malla/matriz-enlaces";
 import { comoNeuronaLanas, lanasDeVecina, lanasPropiasYa } from "@/lib/malla/lanas-propias";
 import type { MedioDePrueba } from "./medio-estado";
 import { fuentePedidaValida, type FuentePedida } from "./fuente-pantalla";
+import { HILO_GRUPO_BANCO } from "@/lib/banco-llamadas/ordenes-dentro";
 import { fotoEstacionRemota } from "./sintonizar-estacion";
 
 /** Evento que la banda (montada en el layout, con el enrutador de Next) atiende para abrir una ruta. */
@@ -309,6 +310,7 @@ export async function ejecutarEnApp(
         }
         case "leer-permisos":
         case "leer-vpn":
+        case "leer-bateria":
         case "leer-medios": {
             const { LECTURAS } = await import("./lecturas-pruebas");
             return LECTURAS[nombre.slice("leer-".length) as keyof typeof LECTURAS]();
@@ -526,6 +528,7 @@ export async function leerEstadoApp(): Promise<Record<string, unknown>> {
         llamada: e.activa
             ? {
                   tipo: e.activa.tipo,
+                  prueba: e.activa.sesionId.includes(HILO_GRUPO_BANCO), // PSP0102J
                   contestada: !!est?.contestada,
                   inicio: est?.inicio ?? null,
                   micro: !!est?.micro,

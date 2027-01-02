@@ -1185,6 +1185,40 @@ async function tryProviderImage(id: MediaProviderId, opts: GenerateImageOptions)
   }
 }
 
+/** ¿La persona no eligió motor de imagen (ni en la cuenta ni en esa neurona)? Solo entonces decide el OS. */
+function motorImagenSinElegir(neuronId?: string): boolean {
+  if (neuronId && getMediaPrefs().perNeuron?.[neuronId]?.image) return false;
+  try {
+    const raw = window.localStorage.getItem(MEDIA_PREFS_KEY);
+    return !raw || !sanitizeProviderId((JSON.parse(raw) as { defaultImage?: unknown } | null)?.defaultImage);
+  } catch {
+    return true;
+  }
+}
+
+/** El motor predeterminado del OS en una neurona propia que ya lo tiene listo; null si no hay o no respondió. */
+async function predeterminadoEnNeurona(opts: GenerateImageOptions): Promise<MediaGenResult | null> {
+  try {
+    const mod = await import("./proveedor-neuronas");
+    const neuronas = await mod.neuronasConPredeterminado();
+    if (!neuronas.length) return null;
+    const galeria = await mod.generarGaleriaImagenes({
+      prompt: opts.prompt,
+      opciones: 1,
+      neuronas,
+      comercial: opts.comercial === true,
+      semillaBase:
+        typeof opts.seed === "number" && Number.isFinite(opts.seed) ? Math.floor(opts.seed) : Date.now() % 2_000_000_000,
+      ancho: clampDim(opts.width),
+      alto: clampDim(opts.height),
+    });
+    const url = galeria.opciones.find((o) => o.url)?.url;
+    return url ? { ok: true, url, provider: "neuronas", galeria } : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Genera una imagen a partir de un prompt. GRATIS/LOCAL primero con failover:
  * usa el proveedor pedido (`opts.provider`) o el resuelto por preferencia
@@ -1254,7 +1288,11 @@ export async function generateImage(opts: GenerateImageOptions): Promise<MediaGe
     }
   }
 
-  if (chosen === "pollinations") return pollinationsImage(args);
+  if (chosen === "pollinations") {
+    // Sin motor elegido manda el predeterminado del OS donde ya esté listo; si no, la web gratis de siempre.
+    const libre = !opts.provider && !opts.model && !opts.conReferencia && motorImagenSinElegir(opts.neuronId);
+    return (libre ? await predeterminadoEnNeurona(args) : null) ?? pollinationsImage(args);
+  }
 
   const attempt = await tryProviderImage(chosen, args);
   if (attempt.ok) return attempt;

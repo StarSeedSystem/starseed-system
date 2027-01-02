@@ -41,8 +41,16 @@ export async function leerMediosLlamada(): Promise<Record<string, unknown>> {
     return { ...sumarMedios(a ? await a.motor.mediosRecibidos() : null) };
 }
 
+/** PSP0102K · para medir el gasto con la app detrás: dos lecturas separadas en el tiempo y se restan. */
+export async function leerBateriaAparato(): Promise<Record<string, unknown>> {
+    const b = await (navigator as Navigator & { getBattery?: () => Promise<{ level?: number; charging?: boolean }> }).getBattery?.();
+    if (typeof b?.level !== "number") throw new Error("sin-dato-de-bateria");
+    return { pct: Math.round(b.level * 100), cargando: b.charging === true, visible: document.visibilityState === "visible" };
+}
+
 export const LECTURAS: Record<QueLectura, () => Promise<Record<string, unknown>>> = {
     permisos: leerPermisosAparato,
     vpn: leerVpnAparato,
     medios: leerMediosLlamada,
+    bateria: leerBateriaAparato,
 };

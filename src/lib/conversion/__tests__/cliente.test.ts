@@ -181,6 +181,30 @@ describe("conversores de la malla (CNV1023D)", () => {
         );
     });
 
+    it("sin conversor aquí, ofrece «Mejorar resolución» si otra neurona tiene Upscayl, y si no lo dice", async () => {
+        const nada = { filee: { instalado: false, version: null }, destinos: null };
+        const malla = { servidores: [{ url: "https://malla.ejemplo" }] };
+        const mejora = { nombre: "PNG", ids: ["png"], destinos: ["mejorar-4x"], conMotor: [] };
+        const con = fetchFalso((url) => Response.json(url.includes("malla") ? { ...nada, destinos: mejora } : nada));
+        const si = await consultarDestinos("a.png", con as unknown as typeof fetch, malla);
+        expect(si).toMatchObject({ disponible: true, viaMalla: "https://malla.ejemplo" });
+        expect(si.destinos?.destinos).toEqual(["mejorar-4x"]);
+        _limpiarCacheConversion();
+        const sin = fetchFalso(() => Response.json(nada));
+        expect(await consultarDestinos("a.png", sin as unknown as typeof fetch, malla))
+            .toMatchObject({ disponible: false, motivo: "Filee no está instalado en esta neurona." });
+    });
+
+    it("convertir: si falta el programa aquí y en la malla, el motivo de esta neurona no se pierde", async () => {
+        const f = fetchFalso((url) => (url.includes("malla")
+            ? new Response("", { status: 503 })
+            : Response.json({ ok: false, motivo: "Hace falta Upscayl." }, { status: 503 })));
+        await expect(convertirBlob(new Blob(["x"]), "a.png", "mejorar-4x", {
+            fetchImpl: f as unknown as typeof fetch,
+            malla: { servidores: [{ url: "https://malla.ejemplo" }] },
+        })).rejects.toThrow("Hace falta Upscayl. Ninguna otra neurona de tu red pudo hacerlo ahora.");
+    });
+
     it("convertir: si la malla tampoco puede, lanza un error honesto", async () => {
         const f = fetchFalso(() => new Response("", { status: 404 }));
         await expect(convertirBlob(new Blob(["# hola"]), "a.md", "pdf", {

@@ -40,8 +40,13 @@ import {
 import { communityEvents } from '@/lib/data';
 import type { SincrometroMode } from '@/lib/sincrometro';
 import {
+  alCambiarCuenta,
   createEvent as createRemoteEvent,
-  listEvents as listRemoteEvents,
+  currentUserId,
+  deleteEvent as deleteRemoteEvent,
+  itemAEvento,
+  leerEventos,
+  updateEvent as updateRemoteEvent,
 } from '@/lib/events/events-store';
 import { listOsEventsForCalendar } from '@/lib/events/os-events-calendar';
 import { listAgendaDemocratica, listVotingDeadlines } from '@/lib/events/governance-calendar';
@@ -53,9 +58,13 @@ import {
   type DesagendarEventDetail,
 } from '@/lib/calendario/agendar';
 import {
+  cargarSuscripciones,
   leerTodasLasSuscripciones,
-  obtenerItemsExternos,
+  necesitaRefresco,
 } from '@/lib/calendario/suscripciones';
+import { instanteLocal, ocurreEn } from '@/lib/calendario/recurrencia';
+import { fundirRemotos, nuevoId, seGuardaAqui } from '@/lib/calendario/fusion';
+import { aplazar, guardarEstadoAvisos, leerEstadoAvisos } from '@/lib/calendario/avisos';
 
 // ── Tipos ────────────────────────────────────────────────────────────────────
 export type CalendarLayer =
@@ -122,6 +131,16 @@ export interface CalendarItem {
   createdAt?: string;
   /** Marcado por la IA como relevante (priorizado en sugerencias). */
   aiHighlight?: boolean;
+  /** De qué tabla de la cuenta viene. Sin él, la entrada solo vive en este aparato. */
+  remoto?: 'events' | 'os_events' | 'proposals';
+  /** Cuenta dueña de la fila (solo en `events`). */
+  ownerId?: string;
+  /** Suscripción .ics de la que viene (esas entradas las rehace su conector). */
+  suscripcionId?: string;
+  /** `meta` tal como está en la base, para no perder campos de otras partes del OS al guardar. */
+  meta?: Record<string, unknown>;
+  /** Cambio hecho sin conexión que falta subir, y de qué cuenta es. */
+  pendiente?: { que: 'crear' | 'guardar'; uid: string };
 }
 
 /** Aviso activo en pantalla — un evento con su aviso disparado. */
@@ -129,6 +148,10 @@ export interface ActiveAlert {
   itemId: string;
   reminderId: string;
   firedAt: number;
+  /** Día de la repetición que avisa. */
+  fecha?: string;
+  /** Clave del aviso (ver `lib/calendario/avisos`), para aplazar justo esta repetición. */
+  clave?: string;
 }
 
 export interface CalendarContextValue {
@@ -137,6 +160,10 @@ export interface CalendarContextValue {
   toggleLayer: (layer: CalendarLayer) => void;
   setAllLayers: (visible: boolean) => void;
   addItem: (item: Omit<CalendarItem, 'id' | 'createdAt'>) => CalendarItem;
+  /** ¿Puede esta persona cambiar o borrar la entrada? De lo ajeno solo se tocan los avisos propios. */
+  esEditable: (item: CalendarItem) => boolean;
+  /** Sustituye todo lo que viene de una suscripción .ics (lista vacía = quitarlo). */
+  ponerSuscripcion: (suscripcionId: string, items: CalendarItem[]) => void;
   updateItem: (id: string, patch: Partial<CalendarItem>) => void;
   removeItem: (id: string) => void;
   shareItem: (id: string) => void;
@@ -280,6 +307,26 @@ const CalendarContext = createContext<CalendarContextValue | null>(null);
 
 const SINCROMETRO_MODE_KEY = 'starseed.sincrometro.mode.v1';
 const CALENDARIO_ITEMS_KEY = 'starseed.calendario.items.v1';
+/** Entradas borradas sin conexión: no vuelven a salir y se borran de la cuenta al reconectar. */
+const CALENDARIO_BORRADOS_KEY = 'starseed.calendario.borrados.v1';
+const REFRESCO_SUSCRIPCIONES_MS = 10 * 60 * 1000;
+
+function leerBorrados(): Set<string> {
+  try {
+    const v = JSON.parse(window.localStorage.getItem(CALENDARIO_BORRADOS_KEY) ?? '[]');
+    return new Set(Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function guardarBorrados(ids: Set<string>): void {
+  try {
+    window.localStorage.setItem(CALENDARIO_BORRADOS_KEY, JSON.stringify([...ids].slice(-500)));
+  } catch {
+    /* sin almacenamiento */
+  }
+}
 
 function loadPersistedItems(): CalendarItem[] {
   if (typeof window === 'undefined') return [];
@@ -289,7 +336,7 @@ function loadPersistedItems(): CalendarItem[] {
     const parsed = JSON.parse(stored);
     if (!Array.isArray(parsed)) return [];
     // Solo cargamos entradas propias (no 'externa') — las externas las rehace su conector
-    return parsed.filter((it: CalendarItem) => it.layer !== 'externa');
+    return parsed.filter(seGuardaAqui);
   } catch {
     return [];
   }
@@ -299,7 +346,7 @@ function savePersistedItems(items: CalendarItem[]): void {
   if (typeof window === 'undefined') return;
   try {
     // Solo guardamos entradas propias (no 'externa')
-    const ownItems = items.filter((it) => it.layer !== 'externa');
+    const ownItems = items.filter(seGuardaAqui);
     window.localStorage.setItem(CALENDARIO_ITEMS_KEY, JSON.stringify(ownItems));
   } catch {
     /* ignore: storage disabled or quota exceeded */
@@ -320,37 +367,37 @@ function loadInitialMode(): SincrometroMode {
 }
 
 export function CalendarProvider({ children }: { children: ReactNode }) {
-  const [items, setItems] = useState<CalendarItem[]>(() => {
-    // Estado inicial: semilla + persistidos locales (sin 'externa')
-    const persisted = loadPersistedItems();
-    return [...seedItems, ...persisted];
-  });
+  // Lo guardado en el aparato se lee tras montar: leerlo aquí haría distinto el HTML del servidor.
+  const [items, setItems] = useState<CalendarItem[]>(seedItems);
+  const itemsRef = useRef<CalendarItem[]>(items);
+  const cargadoRef = useRef(false);
+  const uidRef = useRef<string | null>(null);
+  const [uid, setUid] = useState<string | null>(null);
+
+  /** Única forma de cambiar la lista: la referencia va al día aunque React aún no haya pintado. */
+  const aplicar = useCallback((fn: (prev: CalendarItem[]) => CalendarItem[]) => {
+    itemsRef.current = fn(itemsRef.current);
+    setItems(itemsRef.current);
+  }, []);
   const [visibleLayers, setVisibleLayers] = useState<Record<CalendarLayer, boolean>>(
     ALL_LAYERS.reduce((acc, l) => ({ ...acc, [l]: true }), {} as Record<CalendarLayer, boolean>)
   );
   const [activeAlert, setActiveAlert] = useState<ActiveAlert | null>(null);
   const [sincrometroMode, setSincrometroModeState] = useState<SincrometroMode>('gregoriano');
-  // Set de "itemId::reminderId" ya disparados (no se persiste — sólo sesión).
+  // Set de "itemId::reminderId" ya disparados (lo que ya sonó por fecha vive en `avisos.ts`).
   const firedAlertsRef = useRef<Set<string>>(new Set());
 
   // Cargar items persistidos al montar (cliente only) — antes de eventos remotos
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const persisted = loadPersistedItems();
-    if (persisted.length > 0) {
-      setItems((prev) => {
-        const seen = new Set<string>(prev.map((it) => it.id));
-        const merged = [...prev];
-        for (const it of persisted) {
-          if (!seen.has(it.id)) {
-            seen.add(it.id);
-            merged.push(it);
-          }
-        }
-        return merged;
-      });
-    }
-  }, []);
+    cargadoRef.current = true;
+    if (persisted.length === 0) return;
+    aplicar((prev) => {
+      const vistos = new Set(prev.map((it) => it.id));
+      return [...prev, ...persisted.filter((it) => !vistos.has(it.id))];
+    });
+  }, [aplicar]);
 
   // Leer modo guardado en useEffect tras montar para evitar mismatch servidor/cliente
   useEffect(() => {
@@ -360,7 +407,7 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
 
   // Persistir items propios (no 'externa') en localStorage tras cada cambio
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || !cargadoRef.current) return;
     savePersistedItems(items);
   }, [items]);
 
@@ -369,57 +416,99 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
   // (`communityEvents` + recordatorios/logs). Si no hay sesión o red, la lista
   // sigue siendo la semilla — el calendario nunca deja de funcionar.
   //
-  // `remoteIdsRef` recuerda qué ids provienen de Supabase para poder refrescar
-  // sólo esos en cada recarga sin tocar la semilla ni los ítems creados en
-  // local. La de-duplicación es por `id`.
-  const remoteIdsRef = useRef<Set<string>>(new Set());
+  // Los cambios de una misma entrada suben en orden y de uno en uno. Mientras uno viaja,
+  // manda lo que se ve en pantalla y no la copia (más vieja) que llegue de la base.
+  const colaRef = useRef(new Map<string, Promise<unknown>>());
+  const encolar = useCallback((id: string, tarea: () => Promise<unknown>) => {
+    const siguiente = (colaRef.current.get(id) ?? Promise.resolve()).then(tarea).catch(() => undefined);
+    colaRef.current.set(id, siguiente);
+    void siguiente.then(() => {
+      if (colaRef.current.get(id) === siguiente) colaRef.current.delete(id);
+    });
+  }, []);
+
+  const marcar = useCallback(
+    (id: string, cambios: Partial<CalendarItem>) =>
+      aplicar((prev) => prev.map((it) => (it.id === id ? { ...it, ...cambios } : it))),
+    [aplicar]
+  );
+
+  /** Guarda en la cuenta una entrada nueva; sin conexión queda apuntada para después. */
+  const subirNueva = useCallback((id: string) => {
+    encolar(id, async () => {
+      const item = itemsRef.current.find((it) => it.id === id);
+      if (!item) return;
+      const creada = await createRemoteEvent(itemAEvento(item));
+      if (creada) {
+        marcar(id, { remoto: 'events', ownerId: creada.ownerId, pendiente: undefined });
+        return;
+      }
+      const cuenta = await currentUserId();
+      if (cuenta) marcar(id, { pendiente: { que: 'crear', uid: cuenta } });
+    });
+  }, [encolar, marcar]);
+
+  /** Guarda en la cuenta los cambios de una entrada propia. */
+  const subirCambio = useCallback((id: string) => {
+    encolar(id, async () => {
+      const item = itemsRef.current.find((it) => it.id === id);
+      if (!item || item.remoto !== 'events' || !item.ownerId || item.ownerId !== uidRef.current) return;
+      const { id: _id, ...fila } = itemAEvento(item);
+      const guardada = await updateRemoteEvent(id, {
+        ...fila,
+        description: fila.description ?? null,
+        location: fila.location ?? null,
+      });
+      marcar(id, { pendiente: guardada ? undefined : { que: 'guardar', uid: item.ownerId } });
+    });
+  }, [encolar, marcar]);
 
   const reloadRemoteEvents = useCallback(async () => {
     try {
-      // Tres fuentes REMOTAS, todas "nunca lanzan / [] ante fallo":
-      //   1) `events`        → eventos del Sincrómetro (events-store).
-      //   2) `os_events`     → eventos sociales (os-social) con fecha.
-      //   3) `proposals`     → cierres de votación de gobernanza (solo lectura).
-      // Se combinan y de-duplican por id. Si TODAS fallan, la lista sigue siendo
-      // la semilla local (el calendario nunca deja de funcionar). Sin datos
-      // falsos: cada fuente devuelve [] cuando no hay nada real que mostrar.
+      // Cuatro fuentes REMOTAS: `events` (Sincrómetro), `os_events` (sociales) y
+      // `proposals` (cierres de votación, solo lectura),
+      // más la agenda democrática (votaciones y asambleas). Ninguna lanza.
       const [events, osEvents, deadlines, democracia] = await Promise.all([
-        listRemoteEvents(),
+        leerEventos(),
         listOsEventsForCalendar(),
         listVotingDeadlines(),
         listAgendaDemocratica(),
       ]);
+      uidRef.current = events.uid;
+      setUid(events.uid);
 
-      // Dedupe de las fuentes remotas entre sí (por id).
-      const remoteMerged: CalendarItem[] = [];
-      const remoteSeen = new Set<string>();
-      for (const it of [...events, ...osEvents, ...deadlines, ...democracia]) {
-        if (remoteSeen.has(it.id)) continue;
-        remoteSeen.add(it.id);
-        remoteMerged.push(it);
+      const borrados = leerBorrados();
+      aplicar((prev) =>
+        fundirRemotos(prev, {
+          ok: events.ok,
+          uid: events.uid,
+          events: events.items,
+          osEvents,
+          proposals: [...deadlines, ...democracia],
+          borrados,
+          enVuelo: new Set(colaRef.current.keys()),
+        })
+      );
+      if (!events.ok || !events.uid) return;
+
+      // De vuelta con conexión: se sube lo que quedó pendiente de ESTA cuenta.
+      for (const it of itemsRef.current) {
+        if (it.pendiente?.uid !== events.uid || colaRef.current.has(it.id)) continue;
+        if (it.pendiente.que === 'crear') subirNueva(it.id);
+        else subirCambio(it.id);
       }
-
-      const remoteIds = remoteSeen;
-      remoteIdsRef.current = remoteIds;
-      setItems((prev) => {
-        // Conservamos todo lo que NO es remoto (semilla + creados en local)…
-        const localOnly = prev.filter((it) => !remoteIds.has(it.id) && !it.id.startsWith('dem-'));
-        // Una asamblea que ya guardé en mi calendario no sale dos veces.
-        const guardadas = new Set(localOnly.map((it) => it.sourceRef).filter(Boolean));
-        // …y añadimos los remotos frescos. Dedupe final por id por seguridad.
-        const seen = new Set<string>();
-        const merged: CalendarItem[] = [];
-        for (const it of [...localOnly, ...remoteMerged]) {
-          if (seen.has(it.id) || (it.id.startsWith('dem-') && guardadas.has(it.sourceRef))) continue;
-          seen.add(it.id);
-          merged.push(it);
+      const propios = new Set(events.items.filter((it) => it.ownerId === events.uid).map((it) => it.id));
+      for (const id of borrados) {
+        if (propios.has(id)) encolar(id, () => deleteRemoteEvent(id));
+        else {
+          borrados.delete(id);
+          guardarBorrados(borrados);
         }
-        return merged;
-      });
+      }
     } catch {
-      /* degradación silenciosa: conservamos la semilla local */
+      /* degradación silenciosa: conservamos lo que ya había */
     }
-  }, []);
+  }, [aplicar, encolar, subirNueva, subirCambio]);
 
   // Carga inicial de eventos reales (sólo en cliente) + suscripción realtime
   // para sincronizar altas/cambios/bajas en vivo. SSR-safe: en el servidor no
@@ -427,14 +516,24 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     void reloadRemoteEvents();
+    // Una importación mete muchas filas seguidas: se relee una vez, no una por fila.
+    let espera: ReturnType<typeof setTimeout> | undefined;
+    const releer = () => {
+      clearTimeout(espera);
+      espera = setTimeout(() => void reloadRemoteEvents(), 400);
+    };
+    window.addEventListener('online', releer);
     // Suscripciones realtime a las tres tablas que alimentan el calendario.
     // Cada `onTableChange` es SSR-safe y degrada a no-op si no está disponible.
     const unsubs = [
-      onTableChange('events', {}, () => void reloadRemoteEvents()),
-      onTableChange('os_events', {}, () => void reloadRemoteEvents()),
-      onTableChange('proposals', {}, () => void reloadRemoteEvents()),
+      onTableChange('events', {}, releer),
+      onTableChange('os_events', {}, releer),
+      onTableChange('proposals', {}, releer),
+      alCambiarCuenta(releer),
     ];
     return () => {
+      clearTimeout(espera);
+      window.removeEventListener('online', releer);
       for (const u of unsubs) {
         try {
           u();
@@ -445,30 +544,32 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
     };
   }, [reloadRemoteEvents]);
 
-  // Cargar suscripciones externas al montar (solo cliente)
+  const ponerSuscripcion: CalendarContextValue['ponerSuscripcion'] = useCallback((suscripcionId, nuevos) => {
+    aplicar((prev) => [...prev.filter((it) => it.suscripcionId !== suscripcionId), ...nuevos]);
+  }, [aplicar]);
+
+  // Suscripciones .ics: todas al abrir y, después, cada una cuando le toca según su frecuencia.
   useEffect(() => {
     if (typeof window === 'undefined') return;
     let mounted = true;
-    (async () => {
+    const leer = async (soloVencidas: boolean) => {
       try {
-        const resultados = await leerTodasLasSuscripciones();
+        if (soloVencidas && !cargarSuscripciones().some(necesitaRefresco)) return;
+        const resultados = await leerTodasLasSuscripciones({ soloVencidas });
         if (!mounted) return;
-        const itemsExternos = obtenerItemsExternos(resultados);
-        if (itemsExternos.length === 0) return;
-        setItems((prev) => {
-          const existentes = new Set(prev.map((it) => it.id));
-          const nuevos = itemsExternos.filter((it) => !existentes.has(it.id));
-          if (nuevos.length === 0) return prev;
-          return [...prev, ...nuevos];
-        });
+        // Si una falla se conserva lo último que se leyó de ella.
+        for (const r of resultados) if (!r.error) ponerSuscripcion(r.suscripcionId, r.items);
       } catch {
         /* degradación silenciosa: sin suscripciones externas */
       }
-    })();
+    };
+    void leer(false);
+    const id = setInterval(() => void leer(true), REFRESCO_SUSCRIPCIONES_MS);
     return () => {
       mounted = false;
+      clearInterval(id);
     };
-  }, []);
+  }, [ponerSuscripcion]);
 
   const setSincrometroMode = useCallback((mode: SincrometroMode) => {
     setSincrometroModeState(mode);
@@ -487,101 +588,57 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
 
   const addItem: CalendarContextValue['addItem'] = useCallback((data) => {
     const newItem: CalendarItem = {
-      id: `cal-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      createdAt: new Date().toISOString(),
       recurrence: 'none',
       ...data,
+      // El id es definitivo desde el principio: el mismo aquí y en la base de la cuenta.
+      id: nuevoId(),
+      createdAt: new Date().toISOString(),
     };
-    // 1) Inserción optimista en local: la UI reacciona al instante y, si no hay
-    //    sesión/red, el evento sigue existiendo (comportamiento histórico).
-    setItems((prev) => [...prev, newItem]);
-
-    // 2) ADITIVO: intentamos PERSISTIR el evento en Supabase (tabla `events`).
-    //    Es best-effort: si falla (sin sesión, sin red, RLS…), el ítem local
-    //    permanece intacto y no se rompe nada. Si tiene éxito, reconciliamos el
-    //    ítem optimista con la fila real (mismo contenido, id de la BD) para
-    //    evitar duplicados cuando llegue por realtime / próxima recarga.
-    void persistNewItem(newItem);
-
+    // Se ve al instante y, con sesión, se guarda en la cuenta por detrás.
+    aplicar((prev) => [...prev, newItem]);
+    subirNueva(newItem.id);
     return newItem;
-  }, []);
+  }, [aplicar, subirNueva]);
 
-  // Persiste un `CalendarItem` recién creado como fila de `events` y, si lo
-  // consigue, sustituye el ítem optimista por el persistido (id real).
-  const persistNewItem = useCallback(async (item: CalendarItem) => {
-    if (typeof window === 'undefined') return;
-    try {
-      const startsAt = eventDateTimeMs(item);
-      const start = new Date(startsAt);
-      const endsAt =
-        item.durationMin && item.durationMin > 0
-          ? new Date(startsAt + item.durationMin * 60 * 1000)
-          : item.endDate
-            ? parseISODate(item.endDate)
-            : null;
-
-      const created = await createRemoteEvent({
-        title: item.title,
-        description: item.description,
-        startsAt: start,
-        endsAt: endsAt,
-        // Guardamos la capa canónica como `kind`: round-trip exacto al recargar.
-        kind: item.layer,
-        visibility:
-          item.visibility === 'publico' || item.visibility === 'red'
-            ? 'public'
-            : 'private',
-        meta: {
-          attendees: item.attendees,
-          capacity: item.capacity,
-          urgent: item.urgent,
-          color: item.color,
-          tags: item.tags,
-          durationMin: item.durationMin,
-          aiHighlight: item.aiHighlight,
-          // Conservamos la visibilidad fina (`red`) que la BD no distingue.
-          visibilityHint: item.visibility,
-        },
-      });
-
-      if (!created) return; // sin sesión/red: nos quedamos con el ítem local.
-
-      // Reconciliación: registramos el id remoto y reemplazamos el optimista.
-      remoteIdsRef.current.add(created.id);
-      setItems((prev) => {
-        const withoutOptimistic = prev.filter((it) => it.id !== item.id);
-        if (withoutOptimistic.some((it) => it.id === created.id)) {
-          return withoutOptimistic; // ya llegó por realtime
-        }
-        return [...withoutOptimistic, created];
-      });
-    } catch {
-      /* best-effort: el ítem local permanece, sin romper el calendario */
-    }
-  }, []);
+  const esEditable: CalendarContextValue['esEditable'] = useCallback(
+    (item) => !item.suscripcionId && (!item.remoto || (item.remoto === 'events' && !!uid && item.ownerId === uid)),
+    [uid]
+  );
 
   const updateItem: CalendarContextValue['updateItem'] = useCallback((id, patch) => {
-    setItems((prev) => prev.map((it) => (it.id === id ? { ...it, ...patch } : it)));
-  }, []);
+    marcar(id, patch);
+    subirCambio(id);
+  }, [marcar, subirCambio]);
 
   const removeItem: CalendarContextValue['removeItem'] = useCallback((id) => {
-    setItems((prev) => prev.filter((it) => it.id !== id));
-  }, []);
+    const item = itemsRef.current.find((it) => it.id === id);
+    aplicar((prev) => prev.filter((it) => it.id !== id));
+    if (!item || item.suscripcionId || (item.remoto && item.remoto !== 'events')) return;
+    encolar(id, async () => {
+      // También una recién creada: su alta va delante en la misma cola.
+      const cuenta = await currentUserId();
+      if (!cuenta || (item.ownerId && item.ownerId !== cuenta)) return;
+      if (await deleteRemoteEvent(id)) return;
+      const borrados = leerBorrados();
+      borrados.add(id);
+      guardarBorrados(borrados);
+    });
+  }, [aplicar, encolar]);
 
   // Entrada única del OS: `agendar` / `desagendarConEvento` emiten eventos del navegador.
   // Con `sourceRef` se actualiza lo ya agendado en vez de duplicarlo; al quitar vale id o sourceRef.
-  const itemsRef = useRef(items);
-  itemsRef.current = items;
   useEffect(() => {
     const alAgendar = (e: Event) => {
       const { item } = (e as CustomEvent<AgendarEventDetail>).detail;
-      const previo = item.sourceRef ? itemsRef.current.find((it) => it.sourceRef === item.sourceRef) : undefined;
-      if (previo) updateItem(previo.id, { ...item, id: previo.id, createdAt: previo.createdAt });
-      else addItem(item);
+      const previo = item.sourceRef ? itemsRef.current.find((it) => it.sourceRef === item.sourceRef && !it.id.startsWith('dem-')) : undefined;
+      if (previo) {
+        const { id: _id, createdAt: _createdAt, ...cambios } = item;
+        updateItem(previo.id, cambios);
+      } else addItem(item);
     };
     const alDesagendar = (e: Event) => {
       const { id } = (e as CustomEvent<DesagendarEventDetail>).detail;
-      setItems((prev) => prev.filter((it) => it.id !== id && it.sourceRef !== id));
+      itemsRef.current.filter((it) => it.id === id || it.sourceRef === id).forEach((it) => removeItem(it.id));
     };
     window.addEventListener(EVENTO_AGENDAR, alAgendar);
     window.addEventListener(EVENTO_DESAGENDAR, alDesagendar);
@@ -589,55 +646,35 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
       window.removeEventListener(EVENTO_AGENDAR, alAgendar);
       window.removeEventListener(EVENTO_DESAGENDAR, alDesagendar);
     };
-  }, [addItem, updateItem]);
+  }, [addItem, updateItem, removeItem]);
 
+  // Quitar de la Red vuelve a privado: dejarla «pública» seguiría enseñándola a cualquiera.
   const shareItem: CalendarContextValue['shareItem'] = useCallback((id) => {
-    setItems((prev) =>
-      prev.map((it) => (it.id === id ? { ...it, visibility: it.visibility === 'red' ? 'publico' : 'red' } : it))
-    );
-  }, []);
+    const item = itemsRef.current.find((it) => it.id === id);
+    if (item) updateItem(id, { visibility: item.visibility === 'red' ? 'privado' : 'red' });
+  }, [updateItem]);
+
+  const cambiarAvisos = useCallback((itemId: string, fn: (r: EventReminder[]) => EventReminder[]) => {
+    const item = itemsRef.current.find((it) => it.id === itemId);
+    if (item) updateItem(itemId, { reminders: fn(item.reminders ?? []) });
+  }, [updateItem]);
 
   const addReminder: CalendarContextValue['addReminder'] = useCallback((itemId, reminder) => {
-    const newReminder: EventReminder = {
-      id: `rmd-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      ...reminder,
-    };
-    setItems((prev) =>
-      prev.map((it) =>
-        it.id === itemId
-          ? { ...it, reminders: [...(it.reminders ?? []), newReminder] }
-          : it
-      )
-    );
-  }, []);
+    const id = `rmd-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    cambiarAvisos(itemId, (rs) => [...rs, { ...reminder, id }]);
+  }, [cambiarAvisos]);
 
   const updateReminder: CalendarContextValue['updateReminder'] = useCallback((itemId, reminderId, patch) => {
-    setItems((prev) =>
-      prev.map((it) =>
-        it.id === itemId
-          ? {
-              ...it,
-              reminders: (it.reminders ?? []).map((r) => (r.id === reminderId ? { ...r, ...patch } : r)),
-            }
-          : it
-      )
-    );
-  }, []);
+    cambiarAvisos(itemId, (rs) => rs.map((r) => (r.id === reminderId ? { ...r, ...patch } : r)));
+  }, [cambiarAvisos]);
 
   const removeReminder: CalendarContextValue['removeReminder'] = useCallback((itemId, reminderId) => {
-    setItems((prev) =>
-      prev.map((it) =>
-        it.id === itemId
-          ? { ...it, reminders: (it.reminders ?? []).filter((r) => r.id !== reminderId) }
-          : it
-      )
-    );
-    // Si snooze, también limpiar el "fired" anterior para que pueda volver a disparar.
+    cambiarAvisos(itemId, (rs) => rs.filter((r) => r.id !== reminderId));
     firedAlertsRef.current.delete(`${itemId}::${reminderId}`);
-  }, []);
+  }, [cambiarAvisos]);
 
   const itemsByDate = useCallback(
-    (isoDate: string) => items.filter((it) => it.date === isoDate),
+    (isoDate: string) => items.filter((it) => ocurreEn(it, isoDate)),
     [items]
   );
 
@@ -666,35 +703,12 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const snoozeAlert: CalendarContextValue['snoozeAlert'] = useCallback((itemId, reminderId, minutes) => {
-    // Estrategia: aumentar leadMinutes del aviso para que el scheduler vuelva
-    // a evaluarlo. Si tras el snooze el momento de disparo queda en el pasado
-    // pero antes del evento, el scheduler volverá a dispararlo en el próximo
-    // tick.
+    // Se aplaza esta repetición sin tocar la antelación elegida («5 min antes» sigue siéndolo).
     firedAlertsRef.current.delete(`${itemId}::${reminderId}`);
-    setItems((prev) =>
-      prev.map((it) => {
-        if (it.id !== itemId) return it;
-        return {
-          ...it,
-          reminders: (it.reminders ?? []).map((r) => {
-            if (r.id !== reminderId) return r;
-            // Reducimos lead time para que se vuelva a disparar +minutes desde ahora
-            // calculamos: nuevo leadMinutes = (eventTime - (now + minutes)) en minutos
-            const eventDate = parseISODate(it.date);
-            if (it.time) {
-              const [h, m] = it.time.split(':').map(Number);
-              eventDate.setHours(h ?? 0, m ?? 0, 0, 0);
-            }
-            const eventMs = eventDate.getTime();
-            const targetMs = Date.now() + minutes * 60 * 1000;
-            const newLead = Math.max(0, Math.round((eventMs - targetMs) / 60000));
-            return { ...r, leadMinutes: newLead };
-          }),
-        };
-      })
-    );
+    const clave = activeAlert?.clave;
+    if (clave) guardarEstadoAvisos(aplazar(leerEstadoAvisos(), clave, Date.now() + minutes * 60_000));
     setActiveAlert(null);
-  }, []);
+  }, [activeAlert]);
 
   const value = useMemo<CalendarContextValue>(
     () => ({
@@ -703,6 +717,8 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
       toggleLayer,
       setAllLayers,
       addItem,
+      esEditable,
+      ponerSuscripcion,
       updateItem,
       removeItem,
       shareItem,
@@ -725,6 +741,8 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
       toggleLayer,
       setAllLayers,
       addItem,
+      esEditable,
+      ponerSuscripcion,
       updateItem,
       removeItem,
       shareItem,
@@ -757,6 +775,8 @@ export function useCalendar(): CalendarContextValue {
       toggleLayer: () => undefined as any,
       setAllLayers: () => undefined as any,
       addItem: () => undefined as any,
+      esEditable: () => false,
+      ponerSuscripcion: () => undefined as any,
       updateItem: () => undefined as any,
       removeItem: () => undefined as any,
       shareItem: () => undefined as any,
@@ -814,14 +834,7 @@ export function formatLongDate(iso: string, locale = 'es-ES'): string {
 
 /** Devuelve la fecha+hora del evento como timestamp en ms. */
 export function eventDateTimeMs(item: Pick<CalendarItem, 'date' | 'time' | 'allDay'>): number {
-  const d = parseISODate(item.date);
-  if (!item.allDay && item.time) {
-    const [h, m] = item.time.split(':').map(Number);
-    d.setHours(h ?? 0, m ?? 0, 0, 0);
-  } else {
-    d.setHours(9, 0, 0, 0); // por defecto eventos de todo el día se "anclan" a las 09:00 para los avisos
-  }
-  return d.getTime();
+  return instanteLocal(item.date, item.time, item.allDay);
 }
 
 /** Devuelve el ms en que un aviso debería dispararse. */

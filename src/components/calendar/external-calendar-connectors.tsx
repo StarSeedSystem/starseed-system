@@ -5,20 +5,13 @@
  * Conectores externos de calendario: Google, Apple/iCloud, Outlook/Microsoft,
  * CalDAV, .ics URL, Proton Calendar, Nextcloud.
  *
- * Cada conector activado se materializa como:
- *   - Una "capa" virtual en el Sincrómetro
- *   - Un nodo en el Cerebro (kind: mcp) conectado a self con 'uses'
- *   - Una entrada en MEMORY admin (storage del nodo apunta al servicio)
- *
- * La integración real con OAuth/CalDAV vive en /api/calendars/* (mock por ahora;
- * en producción usaríamos el flujo OAuth/PKCE estándar).
- *
- * Nuevas funciones (1218a):
- *   - Importar archivo .ics (lectura única)
- *   - Suscribirse por URL (refresco periódico vía /api/calendario/suscripcion)
- *   - Exportar mi calendario (.ics)
- *   - Lista de suscripciones con refrescar/quitar
- *   - Google/Proton indican qué falta para conectar (no solo "enabled: false")
+ * Qué funciona de verdad (PRB0102):
+ *   - Importar un archivo .ics (queda en tu calendario, editable).
+ *   - Suscribirse por URL .ics (solo lectura, se refresca según la frecuencia).
+ *   - Exportar mi calendario (.ics).
+ *   - Cal.com con su clave: lee tus reservas.
+ * Google, Apple, Microsoft, Proton y CalDAV aún no tienen conexión directa: se enseña cómo
+ * verlos hoy con su dirección .ics, sin interruptores que no conectan nada.
  */
 
 import { useEffect, useState, useCallback } from 'react';
@@ -39,17 +32,15 @@ import {
   Globe,
   Link as LinkIcon,
   ShieldCheck,
-  ExternalLink,
+  X,
   CalendarClock,
   Zap,
   Upload,
   Download,
   RefreshCw,
   Trash2,
-  FileText,
   Link2,
   AlertCircle,
-  CheckCircle,
 } from 'lucide-react';
 import { getLivingGraphStore } from '@/hermes-integration/living-graph-store';
 import {
@@ -59,13 +50,10 @@ import {
 } from '@/lib/integrations/services/calcom';
 import {
   cargarSuscripciones,
-  guardarSuscripciones,
   agregarSuscripcion,
   actualizarSuscripcion,
   eliminarSuscripcion,
   alternarSuscripcion,
-  leerTodasLasSuscripciones,
-  obtenerItemsExternos,
   type SuscripcionCalendario,
 } from '@/lib/calendario/suscripciones';
 import { escribirIcs } from '@/lib/calendario/ics';
@@ -84,8 +72,8 @@ interface ExternalCalendar {
   apiKey?: string;
   lastSync?: string;
   syncedCount?: number;
-  /** Qué falta para poder conectar (para OAuth/CalDAV que requieren credenciales). */
-  requiere?: string[];
+  /** Sin conexión directa todavía: cómo obtener su dirección .ics para suscribirse. */
+  comoIcs?: string;
 }
 
 const STORAGE_KEY = 'starseed.external-calendars.v1';
@@ -93,13 +81,13 @@ const STORAGE_KEY = 'starseed.external-calendars.v1';
 const SEED: ExternalCalendar[] = [
   {
     id: 'google',
+    comoIcs: 'En Google Calendar: Configuración › tu calendario › «Dirección secreta en formato iCal».',
     label: 'Google Calendar',
-    description: 'Sincronización OAuth con tu cuenta Google.',
+    description: 'Ve aquí tu calendario de Google.',
     icon: Cloud,
     color: '#4285F4',
     authKind: 'oauth',
     enabled: false,
-    requiere: ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'],
   },
   {
     id: 'calcom',
@@ -113,8 +101,9 @@ const SEED: ExternalCalendar[] = [
   },
   {
     id: 'icloud',
+    comoIcs: 'En Calendario de Apple: comparte el calendario como «Calendario público» y copia el enlace.',
     label: 'Apple iCloud',
-    description: 'CalDAV con tu Apple ID (app password).',
+    description: 'Ve aquí tu calendario de Apple.',
     icon: Apple,
     color: '#a3a3a3',
     authKind: 'app-password',
@@ -122,41 +111,33 @@ const SEED: ExternalCalendar[] = [
   },
   {
     id: 'outlook',
+    comoIcs: 'En Outlook web: Configuración › Calendarios compartidos › Publicar calendario › enlace ICS.',
     label: 'Microsoft 365',
-    description: 'OAuth con Outlook / Microsoft 365.',
+    description: 'Ve aquí tu calendario de Outlook o Microsoft 365.',
     icon: Mail,
     color: '#0078D4',
     authKind: 'oauth',
     enabled: false,
-    requiere: ['MICROSOFT_CLIENT_ID', 'MICROSOFT_CLIENT_SECRET'],
   },
   {
     id: 'caldav',
-    label: 'CalDAV genérico',
-    description: 'Cualquier servidor CalDAV (Nextcloud, Radicale, etc.).',
+    comoIcs: 'En Nextcloud: Calendario › Compartir enlace › «Copiar enlace de suscripción».',
+    label: 'Nextcloud y otros',
+    description: 'Cualquier servidor que dé una dirección .ics.',
     icon: Globe,
     color: '#22c55e',
     authKind: 'caldav',
     enabled: false,
   },
   {
-    id: 'ics',
-    label: 'ICS por URL',
-    description: 'Suscripción de solo lectura a un calendario .ics.',
-    icon: LinkIcon,
-    color: '#a78bfa',
-    authKind: 'ics-url',
-    enabled: false,
-  },
-  {
     id: 'proton',
+    comoIcs: 'En Proton Calendar: Configuración › tu calendario › Compartir con cualquiera › enlace.',
     label: 'Proton Calendar',
-    description: 'CalDAV con Proton (Bridge requerido).',
+    description: 'Ve aquí tu calendario de Proton.',
     icon: ShieldCheck,
     color: '#6d4aff',
     authKind: 'caldav',
     enabled: false,
-    requiere: ['PROTON_BRIDGE_URL', 'PROTON_USERNAME', 'PROTON_APP_PASSWORD'],
   },
 ];
 
@@ -169,9 +150,12 @@ function loadConnectors(): ExternalCalendar[] {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as ExternalCalendar[];
-      const known = new Set(parsed.map((p) => p.id));
-      const merged = [...parsed, ...SEED.filter((s) => !known.has(s.id))];
-      return merged.map((m) => ({ ...m, icon: SEED.find((s) => s.id === m.id)?.icon ?? Cloud }));
+      // Textos e iconos salen del código; del aparato, solo lo que la persona configuró.
+      return SEED.map((base) => {
+        const g = parsed.find((p) => p.id === base.id);
+        if (!g || base.comoIcs) return base;
+        return { ...base, enabled: !!g.enabled, url: g.url ?? base.url, apiKey: g.apiKey, lastSync: g.lastSync, syncedCount: g.syncedCount };
+      });
     }
   } catch { /* noop */ }
   return SEED;
@@ -183,12 +167,6 @@ function persistConnectors(items: ExternalCalendar[]) {
     const stripped = items.map(({ icon, ...rest }) => rest);
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(stripped));
   } catch { /* noop */ }
-}
-
-function checkOAuthConfig(connector: ExternalCalendar): { ok: boolean; faltantes: string[] } {
-  if (!connector.requiere || connector.requiere.length === 0) return { ok: true, faltantes: [] };
-  const faltantes = connector.requiere.filter((key) => !process.env[key] && !process.env[`NEXT_PUBLIC_${key}`]);
-  return { ok: faltantes.length === 0, faltantes };
 }
 
 export function ExternalCalendarConnectors() {
@@ -206,7 +184,7 @@ export function ExternalCalendarConnectors() {
   const [loadingExport, setLoadingExport] = useState(false);
   const [refrescandoSubId, setRefrescandoSubId] = useState<string | null>(null);
 
-  const { addItem } = useCalendar();
+  const { items, addItem, updateItem, ponerSuscripcion } = useCalendar();
 
   useEffect(() => {
     setConnectors(loadConnectors());
@@ -222,11 +200,6 @@ export function ExternalCalendarConnectors() {
   }, []);
 
   const toggleConnector = useCallback((c: ExternalCalendar) => {
-    const config = checkOAuthConfig(c);
-    if (!c.enabled && !config.ok) {
-      toast.error(`Faltan variables de entorno: ${config.faltantes.join(', ')}`);
-      return;
-    }
     updateConnector(c.id, { enabled: !c.enabled });
     if (!c.enabled) {
       try {
@@ -242,9 +215,9 @@ export function ExternalCalendarConnectors() {
         }
         store.addEdge({ sourceId: 'self', targetId: nodeId, kind: 'uses', origin: 'system' });
       } catch { /* noop */ }
-      toast.success(`${c.label} conectado.`);
+      toast.success(`${c.label} activado. Añade tu clave y pulsa «Sincronizar».`);
     } else {
-      toast.success(`${c.label} desconectado.`);
+      toast.success(`${c.label} desactivado.`);
     }
   }, [updateConnector]);
 
@@ -272,8 +245,6 @@ export function ExternalCalendarConnectors() {
       }
       return;
     }
-    updateConnector(c.id, { lastSync: new Date().toISOString(), syncedCount: (c.syncedCount ?? 0) + 1 });
-    toast.success(`Sincronización iniciada con ${c.label}.`);
   }, [updateConnector]);
 
   const testCalcomConnection = useCallback(async (c: ExternalCalendar) => {
@@ -299,24 +270,29 @@ export function ExternalCalendarConnectors() {
     try {
       const texto = await importFile.text();
       const { leerIcs } = await import('@/lib/calendario/ics');
-      const items = leerIcs(texto);
-      if (items.length === 0) {
+      const leidos = leerIcs(texto);
+      if (leidos.length === 0) {
         toast.error('El archivo no contiene eventos válidos');
         return;
       }
-      for (const item of items) {
-        addItem({
+      // Importar otra vez el mismo archivo actualiza sus entradas en vez de repetirlas.
+      const porOrigen = new Map(items.map((it) => [it.sourceRef, it.id]));
+      for (const { id: uid, createdAt: _c, sourceRef: _s, ...item } of leidos) {
+        const entrada = {
           ...item,
-          layer: 'externa',
-          visibility: 'privado',
-          sourceRef: `import-${Date.now()}`,
+          layer: 'personal' as const,
+          visibility: 'privado' as const,
+          sourceRef: `ics:${uid}`,
           tags: [...(item.tags ?? []), 'importado'],
-        });
+        };
+        const previo = porOrigen.get(entrada.sourceRef);
+        if (previo) updateItem(previo, entrada);
+        else addItem(entrada);
       }
       try {
-        window.dispatchEvent(new CustomEvent(IMPORT_EVENT, { detail: { count: items.length } }));
+        window.dispatchEvent(new CustomEvent(IMPORT_EVENT, { detail: { count: leidos.length } }));
       } catch { /* noop */ }
-      toast.success(`${items.length} evento${items.length !== 1 ? 's' : ''} importado${items.length !== 1 ? 's' : ''}`);
+      toast.success(`${leidos.length} evento${leidos.length !== 1 ? 's' : ''} importado${leidos.length !== 1 ? 's' : ''}`);
       setImportDialogOpen(false);
       setImportFile(null);
     } catch (err) {
@@ -324,7 +300,31 @@ export function ExternalCalendarConnectors() {
     } finally {
       setLoadingImport(false);
     }
-  }, [importFile, addItem]);
+  }, [importFile, items, addItem, updateItem]);
+
+  // Refrescar suscripción
+  const refrescarSuscripcion = useCallback(async (id: string) => {
+    setRefrescandoSubId(id);
+    try {
+      const sub = cargarSuscripciones().find((s) => s.id === id);
+      if (!sub) return;
+      const { leerSuscripcion } = await import('@/lib/calendario/suscripciones');
+      const resultado = await leerSuscripcion(sub);
+      actualizarSuscripcion(id, { ultimaLectura: resultado.leidaEn, error: resultado.error });
+      setSuscripciones(cargarSuscripciones());
+      if (resultado.error) {
+        toast.error(resultado.error);
+        return;
+      }
+      ponerSuscripcion(id, resultado.items);
+      toast.success(`${resultado.items.length} evento${resultado.items.length !== 1 ? 's' : ''} leído${resultado.items.length !== 1 ? 's' : ''}`);
+      setSuscripciones(cargarSuscripciones());
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Error al refrescar');
+    } finally {
+      setRefrescandoSubId(null);
+    }
+  }, [ponerSuscripcion]);
 
   // Suscribirse por URL
   const handleSubscribe = useCallback(async () => {
@@ -346,51 +346,28 @@ export function ExternalCalendarConnectors() {
       setSubscribeDialogOpen(false);
       setSubscribeUrl('');
       setSubscribeNombre('');
+      await refrescarSuscripcion(sub.id);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Error al suscribir');
     } finally {
       setLoadingSubscribe(false);
     }
-  }, [subscribeUrl, subscribeNombre, subscribeColor, subscribeFrecuencia]);
-
-  // Refrescar suscripción
-  const refrescarSuscripcion = useCallback(async (id: string) => {
-    setRefrescandoSubId(id);
-    try {
-      const sub = cargarSuscripciones().find((s) => s.id === id);
-      if (!sub) return;
-      const { leerSuscripcion } = await import('@/lib/calendario/suscripciones');
-      const resultado = await leerSuscripcion(sub);
-      if (resultado.error) {
-        toast.error(`Error: ${resultado.error}`);
-        return;
-      }
-      for (const item of resultado.items) {
-        addItem(item);
-      }
-      toast.success(`${resultado.items.length} evento${resultado.items.length !== 1 ? 's' : ''} actualizado${resultado.items.length !== 1 ? 's' : ''}`);
-      setSuscripciones(cargarSuscripciones());
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Error al refrescar');
-    } finally {
-      setRefrescandoSubId(null);
-    }
-  }, [addItem]);
+  }, [subscribeUrl, subscribeNombre, subscribeColor, subscribeFrecuencia, refrescarSuscripcion]);
 
   // Eliminar suscripción
   const quitarSuscripcion = useCallback((id: string) => {
     if (eliminarSuscripcion(id)) {
+      ponerSuscripcion(id, []);
       setSuscripciones(cargarSuscripciones());
       toast.success('Suscripción eliminada');
     }
-  }, []);
+  }, [ponerSuscripcion]);
 
   // Exportar mi calendario
   const handleExport = useCallback(async () => {
     setLoadingExport(true);
     try {
-      const { items } = useCalendar();
-      const propios = items.filter((it) => it.layer !== 'externa');
+      const propios = items.filter((it) => !it.suscripcionId);
       if (propios.length === 0) {
         toast.info('No hay eventos propios para exportar');
         return;
@@ -411,7 +388,7 @@ export function ExternalCalendarConnectors() {
     } finally {
       setLoadingExport(false);
     }
-  }, []);
+  }, [items]);
 
   const active = connectors.filter((c) => c.enabled);
 
@@ -425,7 +402,7 @@ export function ExternalCalendarConnectors() {
               Conectores y suscripciones de calendario
             </h3>
             <p className="text-[11px] text-muted-foreground">
-              Conecta servicios (OAuth/CalDAV), importa archivos .ics, suscríbete por URL o exporta tu calendario.
+              Importa archivos .ics, suscríbete a otros calendarios por su dirección o exporta el tuyo.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -501,7 +478,7 @@ export function ExternalCalendarConnectors() {
                           {sub.habilitada ? 'Activa' : 'Pausada'}
                         </Badge>
                         {sub.error && (
-                          <Badge variant="destructive" className="h-4 text-[9px] px-1.5">
+                          <Badge variant="destructive" className="h-4 text-[9px] px-1.5" title={sub.error}>
                             <AlertCircle className="w-2.5 h-2.5 mr-0.5" />
                             Error
                           </Badge>
@@ -521,7 +498,10 @@ export function ExternalCalendarConnectors() {
                       checked={sub.habilitada}
                       onCheckedChange={() => {
                         const updated = alternarSuscripcion(sub.id);
-                        if (updated) setSuscripciones(cargarSuscripciones());
+                        if (!updated) return;
+                        setSuscripciones(cargarSuscripciones());
+                        if (updated.habilitada) void refrescarSuscripcion(sub.id);
+                        else ponerSuscripcion(sub.id, []);
                       }}
                       disabled={refrescandoSubId === sub.id}
                     />
@@ -556,16 +536,14 @@ export function ExternalCalendarConnectors() {
           </div>
         )}
 
-        {/* Conectores de servicios (OAuth, CalDAV, API key) */}
+        {/* Otros calendarios */}
         <div className="border-t border-white/10 pt-4">
           <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">
-            Servicios conectados
+            Otros calendarios
           </h4>
           <div className="grid sm:grid-cols-2 gap-2">
             {connectors.map((c) => {
               const Icon = c.icon;
-              const config = checkOAuthConfig(c);
-              const puedeConectar = config.ok || c.authKind !== 'oauth';
               return (
                 <div
                   key={c.id}
@@ -581,23 +559,26 @@ export function ExternalCalendarConnectors() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
                         <h4 className="text-xs font-bold" style={{ color: c.color }}>{c.label}</h4>
-                        <Switch
-                          checked={c.enabled}
-                          onCheckedChange={() => toggleConnector(c)}
-                          disabled={!puedeConectar && !c.enabled}
-                        />
+                        {!c.comoIcs && (
+                          <Switch checked={c.enabled} onCheckedChange={() => toggleConnector(c)} aria-label={`Activar ${c.label}`} />
+                        )}
                       </div>
                       <p className="text-[10px] text-muted-foreground">{c.description}</p>
-                      {!puedeConectar && !c.enabled && c.requiere && c.requiere.length > 0 && (
-                        <div className="mt-1.5 flex items-center gap-1 text-[10px] text-amber-300">
-                          <AlertCircle className="w-2.5 h-2.5" />
-                          <span>Faltan: {c.requiere.join(', ')}</span>
-                        </div>
-                      )}
-                      {c.enabled && config.ok && c.requiere && c.requiere.length > 0 && (
-                        <div className="mt-1.5 flex items-center gap-1 text-[10px] text-emerald-300">
-                          <CheckCircle className="w-2.5 h-2.5" />
-                          <span>Configurado correctamente</span>
+                      {c.comoIcs && (
+                        <div className="mt-1.5 space-y-1.5">
+                          <p className="text-[10px] text-muted-foreground/90">{c.comoIcs}</p>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-7 text-[10px] cursor-pointer"
+                            onClick={() => {
+                              setSubscribeNombre(c.label);
+                              setSubscribeDialogOpen(true);
+                            }}
+                          >
+                            <Link2 className="w-3 h-3 mr-1" />
+                            Pegar su dirección .ics
+                          </Button>
                         </div>
                       )}
                     </div>
@@ -605,49 +586,6 @@ export function ExternalCalendarConnectors() {
 
                   {c.enabled && (
                     <div className="space-y-1.5 pl-7">
-                      {c.authKind === 'ics-url' && (
-                        <Input
-                          placeholder="https://...ics"
-                          value={c.url ?? ''}
-                          onChange={(e) => updateConnector(c.id, { url: e.target.value })}
-                          className="h-7 text-[11px] font-mono"
-                        />
-                      )}
-                      {c.authKind === 'caldav' && (
-                        <Input
-                          placeholder="https://servidor/dav/calendars/usuario/"
-                          value={c.url ?? ''}
-                          onChange={(e) => updateConnector(c.id, { url: e.target.value })}
-                          className="h-7 text-[11px] font-mono"
-                        />
-                      )}
-                      {c.authKind === 'app-password' && (
-                        <Input
-                          placeholder="App-specific password"
-                          value={c.account ?? ''}
-                          onChange={(e) => updateConnector(c.id, { account: e.target.value })}
-                          className="h-7 text-[11px]"
-                          type="password"
-                        />
-                      )}
-                      {c.authKind === 'oauth' && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="h-7 text-[10px] w-full"
-                          onClick={() => {
-                            if (!config.ok) {
-                              toast.error(`Faltan variables: ${config.faltantes.join(', ')}`);
-                              return;
-                            }
-                            toast.info(`Abriendo flujo OAuth con ${c.label}...`);
-                          }}
-                          disabled={!config.ok}
-                        >
-                          <ExternalLink className="w-3 h-3 mr-1" />
-                          Iniciar OAuth con {c.label}
-                        </Button>
-                      )}
                       {c.authKind === 'api-key' && (
                         <>
                           <Input
@@ -703,7 +641,7 @@ export function ExternalCalendarConnectors() {
             <Card className="w-full max-w-md p-4 space-y-4" onClick={(e) => e.stopPropagation()}>
               <div className="flex items-center justify-between">
                 <h3 className="font-bold">Importar archivo .ics</h3>
-                <Button variant="ghost" size="icon" onClick={() => setImportDialogOpen(false)}><ExternalLink className="w-4 h-4" /></Button>
+                <Button variant="ghost" size="icon" aria-label="Cerrar" onClick={() => setImportDialogOpen(false)}><X className="w-4 h-4" /></Button>
               </div>
               <div className="space-y-2">
                 <Label className="text-xs">Archivo .ics</Label>
@@ -733,7 +671,7 @@ export function ExternalCalendarConnectors() {
             <Card className="w-full max-w-md p-4 space-y-4" onClick={(e) => e.stopPropagation()}>
               <div className="flex items-center justify-between">
                 <h3 className="font-bold">Suscribirse por URL</h3>
-                <Button variant="ghost" size="icon" onClick={() => setSubscribeDialogOpen(false)}><ExternalLink className="w-4 h-4" /></Button>
+                <Button variant="ghost" size="icon" aria-label="Cerrar" onClick={() => setSubscribeDialogOpen(false)}><X className="w-4 h-4" /></Button>
               </div>
               <div className="space-y-3">
                 <div>

@@ -14,8 +14,8 @@
  * los Spaces de Hugging Face aún no se llaman desde aquí). Nunca se instala ni se descarga nada, nunca
  * se sondea Supabase (las capacidades llegan con el latido de `listNeurons`, con su caché de 5 min).
  */
-import { planImagen, type CapaImg, type NeuronaImg, type OpcionImagen, type PeticionImagen } from "@/lib/imagenes/plan";
-import { modeloPorId, MOTORES_IMG, type CapacidadImg, type MotorImg } from "@/lib/imagenes/modelos";
+import { enGpu, planImagen, type CapaImg, type NeuronaImg, type OpcionImagen, type PeticionImagen } from "@/lib/imagenes/plan";
+import { MODELO_IMAGEN_PREDETERMINADO, modeloPorId, MOTORES_IMG, type CapacidadImg, type MotorImg } from "@/lib/imagenes/modelos";
 import { ejecutarEspacio, infoEspacio } from "@/lib/imagenes/adaptadores/espacios-imagen";
 import type { UsoLicencia } from "@/lib/avatares/adn/adn";
 
@@ -233,6 +233,9 @@ export interface EntradaGaleria {
   /** Si se pasan, NO se consulta el registro de neuronas (pruebas sin red, o malla ya resuelta). */
   neuronas?: readonly NeuronaImg[];
   semillaBase?: number;
+  /** Tamaño pedido (px); sin él, el del servicio de cada neurona. */
+  ancho?: number;
+  alto?: number;
   /** Web gratis (Pollinations) ejecutada por media-gen: no se duplica su lógica aquí. */
   viaWebGratis?: (semilla: number) => Promise<{ url?: string; segundos?: number } | null>;
 }
@@ -242,6 +245,7 @@ export async function ejecutarOpcionReal(
   op: OpcionImagen,
   prompt: string,
   viaWebGratis: EntradaGaleria["viaWebGratis"],
+  tamano: Pick<EntradaGaleria, "ancho" | "alto"> = {},
 ): Promise<{ url?: string; ref?: string; segundos: number } | null> {
   const t0 = Date.now();
   const tardado = () => Math.round(((Date.now() - t0) / 1000) * 10) / 10;
@@ -270,6 +274,8 @@ export async function ejecutarOpcionReal(
     semilla: op.semilla,
     cuantizacion: op.cuantizacion,
     pasos: op.modelo.pasos,
+    ...(tamano.ancho ? { ancho: tamano.ancho } : {}),
+    ...(tamano.alto ? { alto: tamano.alto } : {}),
   });
   if (!data) return null;
   const r = extraerResultadoLocal(data);
@@ -301,6 +307,13 @@ export async function recolectarNeuronasImagen(ramEstaGB = 0): Promise<NeuronaIm
     /* sin registro de neuronas disponible: seguimos con la pestaña y la web gratis */
   }
   return out;
+}
+
+/** Neuronas de la cuenta que pueden usar YA el motor predeterminado del OS: instalado, libres y en su GPU. */
+export async function neuronasConPredeterminado(): Promise<NeuronaImg[]> {
+  const m = modeloPorId(MODELO_IMAGEN_PREDETERMINADO);
+  if (!m) return [];
+  return (await recolectarNeuronasImagen()).filter((n) => !n.ocupada && n.instalados.includes(m.id) && enGpu(m, n));
 }
 
 /* ── La orquestadora de la galería (§4): varias opciones, sustituyendo las que fallen ───────── */
@@ -355,7 +368,7 @@ export async function generarGaleriaImagenes(
       };
     }
 
-    const correr: EjecutarOpcion = ejecutar ?? ((op, p) => ejecutarOpcionReal(op, p, entrada.viaWebGratis));
+    const correr: EjecutarOpcion = ejecutar ?? ((op, p) => ejecutarOpcionReal(op, p, entrada.viaWebGratis, entrada));
 
     // Lanza las primeras `pedidas` en paralelo; las que fallen promueven la siguiente del plan.
     const nombreDe = (op: OpcionImagen) => op.modelo?.nombre ?? op.motor;

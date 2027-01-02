@@ -16,6 +16,7 @@
  */
 
 import { createClient } from "@/utils/supabase/client";
+import { senalEsencial } from "@/lib/consumo/guardian";
 import { uidActual } from "@/lib/consumo/usuario";
 
 export type EntityKind =
@@ -88,16 +89,18 @@ export interface EntityStateResult<T = unknown> {
 export async function getEntityStateChecked<T = unknown>(
     ref: EntityRef,
     key: string,
+    /** `esencial`: lo está esperando la persona; no hace cola detrás de las lecturas de fondo. */
+    { esencial = false }: { esencial?: boolean } = {},
 ): Promise<EntityStateResult<T>> {
     try {
         const supabase = createClient();
-        const { data, error } = await supabase
+        const consulta = supabase
             .from("entity_state")
             .select("value, rev, updated_at, device_id")
             .eq("owner_kind", ref.kind)
             .eq("owner_id", ref.id)
-            .eq("key", key)
-            .maybeSingle();
+            .eq("key", key);
+        const { data, error } = await (esencial ? consulta.abortSignal(senalEsencial(20_000)) : consulta).maybeSingle();
         if (error) return { row: null, error: error.message || "No se pudo leer de la nube." };
         return { row: (data as EntityStateRow<T> | null) ?? null, error: null };
     } catch (e) {

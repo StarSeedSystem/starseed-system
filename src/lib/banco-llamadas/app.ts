@@ -21,7 +21,7 @@ import {
     type ViaMalla,
 } from "./ordenes-malla";
 import { leerLecturaMedios } from "./medios-llamada";
-import { TOPE_DESCARGA_MS, type QueLectura } from "./ordenes-dentro";
+import { esLlamadaDePrueba, HILO_GRUPO_BANCO, TOPE_DESCARGA_MS, type QueLectura, type VentanaInicio } from "./ordenes-dentro";
 import { delegarPrueba, MAX_LINEA, type FinPrueba } from "./prueba-remota";
 import type { EnvioNeurona } from "@/lib/mensajeria/neuronas/buzon";
 import type { MensajeMalla } from "@/lib/mensajeria/neuronas/bandeja";
@@ -255,6 +255,22 @@ const esPropia = async (neurona: string): Promise<boolean> => (await import("./p
 async function contestarEn(neurona: string): Promise<{ ok: boolean; motivo?: string }> {
     const r = await conTope(sesionCon(neurona).orden("contestar", { camara: true, banco: { esc: "malla", serie: "dentro", n: 1 } }), 10_000, null); // PSP0101C: la marca dice que es una prueba
     return r ? { ok: r.ok, motivo: r.motivo } : { ok: false, motivo: "orden-sin-respuesta" };
+}
+
+/** PSP0102J · saca a esa neurona de la llamada de prueba en la que siga; la de una persona no se toca. */
+async function soltarPrueba(neurona: string, ventana: VentanaInicio | null, topeMs = 20_000): Promise<{ ok: boolean; motivo: string }> {
+    const s = sesionCon(neurona);
+    const sacar = async () => {
+        const est = await s.orden("leer-estado");
+        if (!est.ok) return { ok: false, motivo: est.motivo };
+        const llamada = (est.resultado as { llamada?: unknown } | undefined)?.llamada;
+        if (!llamada) return { ok: true, motivo: "sin-llamada" };
+        if (!esLlamadaDePrueba(llamada, ventana)) return { ok: false, motivo: "no-es-de-prueba" };
+        const r = await s.orden("colgar");
+        marcarBanco(`suelta prueba neurona=${neurona.slice(0, 8)} resultado=${r.ok ? "ok" : r.motivo}`, neurona);
+        return { ok: r.ok, motivo: r.ok ? "ok" : r.motivo };
+    };
+    return conTope(sacar(), topeMs, { ok: false, motivo: "sin-respuesta" });
 }
 
 /** `null`: esta misma neurona. */
@@ -533,11 +549,12 @@ export function mundoMallaReal(d: DepsMundoMalla = {}): MundoMalla {
                                 ...porNeurona.map((e) => [e.id, e.neurona as string] as [string, string]),
                             ]);
                             if (porNeurona.length) marcarBanco(`grupo por-neurona pedidas=${pedidas.length} invitadas=${p.invitados.length} fuera=${p.fuera.length}`, null);
-                            const r = await motor.empezarLlamadaGrupoMalla({ hiloId: "cerebro-banco-grupo", tipoChat: "grupo", tipo: "video", titulo: "Prueba de grupo", miembros: [uid], plan: p });
+                            const r = await motor.empezarLlamadaGrupoMalla({ hiloId: HILO_GRUPO_BANCO, tipoChat: "grupo", tipo: "video", titulo: "Prueba de grupo", miembros: [uid], plan: p });
                             const invitadas = p.invitados.map((i) => neuronaDe.get(i.enlaceId) ?? "").filter(Boolean);
                             return r.ok ? { ok: true, invitadas } : { ok: false, motivo: r.motivo ?? "no-marca", invitadas };
                         },
                         pedirContestar: contestarEn,
+                        soltar: (neurona, desdeMs) => soltarPrueba(neurona, desdeMs === null ? null : { de: desdeMs - 5_000, a: Date.now() + 5_000 }, 10_000),
                         leerMedios: async () => leerLecturaMedios((await leerNeurona(null, "medios")).datos),
                         estado: async () => {
                             const a = await leer();
@@ -561,6 +578,7 @@ export function mundoMallaReal(d: DepsMundoMalla = {}): MundoMalla {
         },
         // PSP1224A · lecturas, descarga por varias neuronas y VPN.
         leerNeurona: async (neurona, que) => leerNeurona((await esPropia(neurona)) ? null : neurona, que),
+        soltarPrueba: async (neurona, ventana) => soltarPrueba(neurona, ventana),
         descargar: async () => (await import("./descarga-banco")).descargaReal(TOPE_DESCARGA_MS),
         probarVpn: async (duracionMs) => (await import("./vpn-banco")).pruebaVpnReal(duracionMs),
         hacerEstacion: async (destinos, duracionMs) => {

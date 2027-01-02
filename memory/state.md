@@ -4837,6 +4837,25 @@ medios de prueba con la ventana oculta y no entrar si ya colgaron). La descarga 
 
 `src/lib/sync/token-canal.ts` (nuevo), `realtime-sync.ts` y `utils/supabase/client.ts`. Con la app oculta, el token fijado por supabase-js caducaba y el servidor cerraba el canal de la cuenta una y otra vez. Se renueva con el latido y antes de cada canal nuevo; el registro dice si el token había caducado. Causa deducida de la librería y coherente con las horas de los cierres; por medir en aparatos.
 
+## 2027-01-02 — PSP0102I · una orden a otra neurona abre el canal de la cuenta si no hay enlace
+
+`control-remoto/medio-estado.ts` y `banco-llamadas/llamada-grupo-banco.ts`. Recién recargadas, dos neuronas sin enlace entre sí no podían mandarse órdenes («sin-enlace») aunque la cuenta las uniera. Ahora se abre ese canal y se manda una vez más. Solo web. Falta medirlo en los dos Android.
+
+## 2027-01-02 — PSP0102J · la prueba de llamada de grupo ya no deja a las neuronas dentro
+
+Al colgar la Mac, los dos Android seguían en la llamada de prueba entre ellos. Ahora la prueba los saca al empezar y al acabar (solo de llamadas de prueba) y hay una orden para hacerlo a mano: `pruebas_malla.py dentro colgar --en <aparato>`. Solo web y guion.
+
+## 2027-01-02 — PSP0102H · la descarga de prueba quita la neurona que menos lleva
+
+`src/lib/banco-llamadas/descarga-banco.ts`. Quitar la rápida dejaba todo a un Bluetooth de 26 kb/s y la prueba no acababa. Con PSP0102F, la descarga real por dos neuronas salió bien: 8,6 MB en 128 s, misma huella.
+
+## 2027-01-02 — PSP0102K · la batería de una neurona se lee por dentro
+
+`leer-bateria` (control remoto, solo lectura) y `dentro lectura --que bateria`, para medir el gasto con la app detrás. Solo web y guion.
+## 2027-01-02 — PRB0102A · probar de verdad el Centro de Creación, el Calendario, las reseñas, los temas y el cifrado
+**Sesión por:** Claude (hilo «Probar lo construido en StarSeed OS», pedido de Maggasukha)
+**Resumen ejecutivo:** varias partes integradas el 18-12 no funcionaban en el navegador (repeticiones y avisos del calendario, proyectos compartidos, desplegables detrás de los diálogos, ventanas dobles, temas sin pantalla para gestionarlos) y quedan arregladas. Solo web, sin migración. Detalle y reglas: `architecture/centro-creacion-biblioteca-calendarios-1218.md` §6.
+
 ## 2027-01-02 — Democracia en todo (DEM0102)
 **Sesión por:** Claude, hilo «Integrar democracia en todo StarSeed».
 **Resumen ejecutivo:** un solo sistema de votaciones por niveles, con asambleas, avisos a personas afectadas y recursos, usado en propuestas, publicaciones, chats, grupos, páginas, eventos, calendario y panel. Contrato: `architecture/democracia-en-todo.md`.

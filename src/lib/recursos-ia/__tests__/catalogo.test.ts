@@ -202,5 +202,8 @@ describe("modelos de imagen (integración)", () => {
         expect(img.length).toBeGreaterThan(5);
         expect(img.every((m) => m.disco.gb === null)).toBe(true);
         expect(img.find((m) => m.id === "img-sd-turbo")?.medios).toContain("web");
+        expect(img.find((m) => m.id === "img-z-image-turbo")).toMatchObject({
+            parametrosB: 10, runtime: "sdcpp", medios: ["nativo", "servidor"], estado: "recomendado",
+        });
     });
 });

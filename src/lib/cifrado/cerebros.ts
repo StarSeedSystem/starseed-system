@@ -11,6 +11,7 @@
  *  · un texto que ya viene cifrado pasa tal cual (trae sus propios sobres).
  */
 
+import { senalEsencial } from "@/lib/consumo/guardian";
 import { createClient } from "@/utils/supabase/client";
 import { inferMemoryType } from "@/lib/brains/memory-types";
 import { avisarCerebroCifrado, claveDe, guardarClave } from "@/lib/cifrado/llavero";
@@ -107,7 +108,7 @@ export async function cifradoVigente(brainId: string, fresca = false): Promise<V
   const guardada = cache.get(brainId);
   if (!fresca && guardada && Date.now() - guardada.en < VIGENCIA_MS) return { ok: true, cifrado: guardada.cifrado };
   try {
-    const { data, error } = await createClient().from("brains").select("config").eq("id", brainId).maybeSingle();
+    const { data, error } = await createClient().from("brains").select("config").eq("id", brainId).abortSignal(senalEsencial(20_000)).maybeSingle();
     if (error) return { ok: false };
     const cifrado = leerCifrado((data as { config?: unknown } | null)?.config);
     recordarConfiguracion(brainId, cifrado);

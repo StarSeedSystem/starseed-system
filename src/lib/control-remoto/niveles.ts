@@ -310,6 +310,7 @@ export const ACCIONES: Readonly<Record<string, DefAccion>> = {
     // PSP1224A · lecturas de las pruebas: no cambian nada ni abren ningún aviso.
     "leer-permisos": { nivel: "ver", validar: sinArgs, que: "qué permisos tiene concedidos la app en este aparato" },
     "leer-vpn": { nivel: "ver", validar: sinArgs, que: "si la VPN del aparato está puesta y encendida" },
+    "leer-bateria": { nivel: "ver", validar: sinArgs, que: "cuánta batería le queda y si está cargando" },
     "leer-medios": { nivel: "ver", validar: sinArgs, que: "cuánto sonido e imagen está llegando en la llamada" },
     "leer-prueba": {
         nivel: "ver",

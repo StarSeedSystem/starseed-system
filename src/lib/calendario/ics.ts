@@ -3,6 +3,30 @@
  * Sin red, sin React, solo funciones puras.
  */
 import type { CalendarItem, CalendarLayer, CalendarVisibility, EventReminder } from "@/contexts/calendar-context";
+import { numeroDia, sumarDias } from "./recurrencia";
+
+const dos = (n: number) => String(n).padStart(2, "0");
+const fechaLocal = (d: Date) => `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`;
+const horaLocal = (d: Date) => `${dos(d.getHours())}:${dos(d.getMinutes())}`;
+
+/** Instante de una hora de reloj en una zona con nombre, o null si el navegador no la conoce. */
+function instanteEnZona(y: number, mes: number, d: number, h: number, min: number, zona: string): Date | null {
+    try {
+        const fmt = new Intl.DateTimeFormat("en-US", {
+            timeZone: zona, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric",
+        });
+        const reloj = Date.UTC(y, mes - 1, d, h, min);
+        const desfase = (t: number) => {
+            const p = Object.fromEntries(fmt.formatToParts(new Date(t)).map((x) => [x.type, Number(x.value)]));
+            return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - t;
+        };
+        // Dos pasadas: la segunda acierta también en los días de cambio de hora.
+        const t = reloj - desfase(reloj);
+        return new Date(reloj - desfase(t));
+    } catch {
+        return null;
+    }
+}
 
 export interface VentanaFechas {
     desde: string; // ISO YYYY-MM-DD
@@ -25,7 +49,16 @@ function parsearFechaIcs(valor: string, tzid?: string): { date: string; time?: s
         };
     }
     const fechaHora = valor.replace(/.*:/, "");
-    const esUtc = fechaHora.endsWith("Z");
+    const n = (a: number, b: number) => Number(fechaHora.slice(a, b));
+    const instante = fechaHora.length < 15
+        ? null
+        : fechaHora.endsWith("Z")
+            ? new Date(Date.UTC(n(0, 4), n(4, 6) - 1, n(6, 8), n(9, 11), n(11, 13)))
+            : tzid
+                ? instanteEnZona(n(0, 4), n(4, 6), n(6, 8), n(9, 11), n(11, 13), tzid)
+                : null;
+    // Con zona conocida, la entrada se enseña en la hora de quien la mira.
+    if (instante) return { date: fechaLocal(instante), time: horaLocal(instante), allDay: false };
     const fecha = `${fechaHora.slice(0, 4)}-${fechaHora.slice(4, 6)}-${fechaHora.slice(6, 8)}`;
     const hora = fechaHora.length >= 15 ? `${fechaHora.slice(9, 11)}:${fechaHora.slice(11, 13)}` : undefined;
     return { date: fecha, time: hora, allDay: false };
@@ -79,7 +112,7 @@ function expandirRecurrencia(
     let contador = 0;
 
     // Siempre incluir el DTSTART como primera instancia
-    const fechaInicioStr = inicio.toISOString().split("T")[0];
+    const fechaInicioStr = fechaLocal(inicio);
     if (fechaInicioStr >= ventana.desde && fechaInicioStr <= ventana.hasta) {
         resultados.push({ ...item, id: `${item.id}-${contador}`, date: fechaInicioStr });
         contador++;
@@ -90,7 +123,7 @@ function expandirRecurrencia(
             let actual = new Date(inicio);
             actual.setDate(actual.getDate() + interval);
             while (actual <= maxFecha && actual <= finVentana && contador < limite) {
-                const fechaStr = actual.toISOString().split("T")[0];
+                const fechaStr = fechaLocal(actual);
                 if (fechaStr >= ventana.desde) {
                     resultados.push({ ...item, id: `${item.id}-${contador}`, date: fechaStr });
                     contador++;
@@ -115,7 +148,7 @@ function expandirRecurrencia(
                             // Saltar el DTSTART mismo (ya se agregó) y fechas antes del DTSTART
                             if (fechaEvento <= inicio) continue;
                             if (fechaEvento > maxFecha || fechaEvento > finVentana) break;
-                            const fechaStr = fechaEvento.toISOString().split("T")[0];
+                            const fechaStr = fechaLocal(fechaEvento);
                             if (fechaStr >= ventana.desde) {
                                 resultados.push({ ...item, id: `${item.id}-${contador}`, date: fechaStr });
                                 contador++;
@@ -127,7 +160,7 @@ function expandirRecurrencia(
                     let actual = new Date(inicio);
                     actual.setDate(actual.getDate() + 7 * interval);
                     while (actual <= maxFecha && actual <= finVentana && contador < limite) {
-                        const fechaStr = actual.toISOString().split("T")[0];
+                        const fechaStr = fechaLocal(actual);
                         if (fechaStr >= ventana.desde) {
                             resultados.push({ ...item, id: `${item.id}-${contador}`, date: fechaStr });
                             contador++;
@@ -139,7 +172,7 @@ function expandirRecurrencia(
                 let actual = new Date(inicio);
                 actual.setDate(actual.getDate() + 7 * interval);
                 while (actual <= maxFecha && actual <= finVentana && contador < limite) {
-                    const fechaStr = actual.toISOString().split("T")[0];
+                    const fechaStr = fechaLocal(actual);
                     if (fechaStr >= ventana.desde) {
                         resultados.push({ ...item, id: `${item.id}-${contador}`, date: fechaStr });
                         contador++;
@@ -153,7 +186,7 @@ function expandirRecurrencia(
             let actual = new Date(inicio);
             actual.setMonth(actual.getMonth() + interval);
             while (actual <= maxFecha && actual <= finVentana && contador < limite) {
-                const fechaStr = actual.toISOString().split("T")[0];
+                const fechaStr = fechaLocal(actual);
                 if (fechaStr >= ventana.desde) {
                     resultados.push({ ...item, id: `${item.id}-${contador}`, date: fechaStr });
                     contador++;
@@ -166,7 +199,7 @@ function expandirRecurrencia(
             let actual = new Date(inicio);
             actual.setFullYear(actual.getFullYear() + interval);
             while (actual <= maxFecha && actual <= finVentana && contador < limite) {
-                const fechaStr = actual.toISOString().split("T")[0];
+                const fechaStr = fechaLocal(actual);
                 if (fechaStr >= ventana.desde) {
                     resultados.push({ ...item, id: `${item.id}-${contador}`, date: fechaStr });
                     contador++;
@@ -188,6 +221,7 @@ export function leerIcs(texto: string, opciones?: OpcionesLeerIcs): CalendarItem
     let enEvento = false;
     let eventoActual: Partial<CalendarItem> = {};
     let rruleTexto = "";
+    let finHora: string | undefined;
     const reminders: EventReminder[] = [];
     let enAlarma = false;
     let alarmaActual: Partial<EventReminder> = {};
@@ -199,12 +233,24 @@ export function leerIcs(texto: string, opciones?: OpcionesLeerIcs): CalendarItem
             enEvento = true;
             eventoActual = { reminders: [] };
             rruleTexto = "";
+            finHora = undefined;
             reminders.length = 0;
             continue;
         }
 
         if (l === "END:VEVENT") {
-            if (eventoActual.title) {
+            if (eventoActual.title && eventoActual.date) {
+                const { date, time, endDate, allDay } = eventoActual;
+                if (allDay && endDate) {
+                    // En .ics el último día va EXCLUIDO: «25 → 26» es solo el 25.
+                    const ultimo = sumarDias(endDate, -1);
+                    eventoActual.endDate = ultimo > date ? ultimo : undefined;
+                } else if (endDate && time && finHora) {
+                    const min = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5));
+                    const dura = (numeroDia(endDate) - numeroDia(date)) * 1440 + min(finHora) - min(time);
+                    if (dura > 0) eventoActual.durationMin = dura;
+                    if (endDate === date) eventoActual.endDate = undefined;
+                }
                 const base: CalendarItem = {
                     id: eventoActual.id ?? `ics-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
                     title: eventoActual.title!,
@@ -245,7 +291,12 @@ export function leerIcs(texto: string, opciones?: OpcionesLeerIcs): CalendarItem
 
         if (l === "END:VALARM") {
             if (alarmaActual.leadMinutes !== undefined) {
-                reminders.push(alarmaActual as EventReminder);
+                reminders.push({
+                    id: `rmd-ics-${reminders.length}`,
+                    leadMinutes: alarmaActual.leadMinutes,
+                    type: alarmaActual.type ?? "alarma",
+                    ...(alarmaActual.label ? { label: alarmaActual.label } : {}),
+                });
                 eventoActual.reminders = [...reminders];
             }
             enAlarma = false;
@@ -272,9 +323,10 @@ export function leerIcs(texto: string, opciones?: OpcionesLeerIcs): CalendarItem
             eventoActual.time = parsed.time;
             eventoActual.allDay = parsed.allDay;
         } else if (l.startsWith("DTEND")) {
-            const parsed = parsearFechaIcs(l);
+            const parsed = parsearFechaIcs(l, l.match(/TZID=([^:;]+)/)?.[1]);
             eventoActual.endDate = parsed.date;
-        } else if (l.startsWith("DURATION:")) {
+            finHora = parsed.time;
+        } else if (l.startsWith("DURATION:") && !enAlarma) {
             const dur = extraerValor(l).match(/PT(?:(\d+)H)?(?:(\d+)M)?/);
             if (dur) {
                 const h = Number(dur[1] ?? 0);
@@ -284,7 +336,7 @@ export function leerIcs(texto: string, opciones?: OpcionesLeerIcs): CalendarItem
         } else if (l.startsWith("RRULE:")) {
             rruleTexto = extraerValor(l);
             eventoActual.recurrence = parsearRrule(rruleTexto);
-        } else if (l.startsWith("UID:")) {
+        } else if (l.startsWith("UID:") && !enAlarma) {
             eventoActual.id = extraerValor(l);
         } else if (l.startsWith("TRIGGER:")) {
             const trigger = parsearTrigger(extraerValor(l));
@@ -321,13 +373,20 @@ function escaparTexto(texto: string): string {
         .replace(/\r/g, "");
 }
 
-function formatearFechaIcs(date: string, time?: string, allDay = false): string {
-    const [y, m, d] = date.split("-");
-    if (allDay || !time) {
-        return `DTSTART;VALUE=DATE:${y}${m}${d}\r\nDTEND;VALUE=DATE:${y}${m}${String(Number(d) + 1).padStart(2, "0")}`;
+/** DTSTART y DTEND. Las horas se guardan como hora local y en el .ics van en UTC. */
+function formatearFechaIcs(item: CalendarItem): string[] {
+    const dia = (f: string) => f.replace(/-/g, "");
+    if (item.allDay || !item.time) {
+        const ultimo = item.endDate && item.endDate > item.date ? item.endDate : item.date;
+        return [`DTSTART;VALUE=DATE:${dia(item.date)}`, `DTEND;VALUE=DATE:${dia(sumarDias(ultimo, 1))}`];
     }
-    const [hh, mm] = time.split(":");
-    return `DTSTART:${y}${m}${d}T${hh}${mm}00Z\r\nDTEND:${y}${m}${d}T${String(Number(hh) + 1).padStart(2, "0")}${mm}00Z`;
+    const utc = (d: Date) => `${d.toISOString().replace(/[-:]/g, "").slice(0, 13)}00Z`;
+    const inicio = new Date(`${item.date}T${item.time}:00`);
+    const extra = item.endDate && item.endDate > item.date ? numeroDia(item.endDate) - numeroDia(item.date) : 0;
+    const fin = extra > 0
+        ? new Date(`${item.endDate}T${item.time}:00`)
+        : new Date(inicio.getTime() + (item.durationMin && item.durationMin > 0 ? item.durationMin : 60) * 60_000);
+    return [`DTSTART:${utc(inicio)}`, `DTEND:${utc(fin)}`];
 }
 
 function formatearRrule(recurrence: CalendarItem["recurrence"]): string | null {
@@ -348,7 +407,8 @@ function formatearRrule(recurrence: CalendarItem["recurrence"]): string | null {
 function formatearTrigger(minutos: number): string {
     if (minutos >= 24 * 60) {
         const dias = Math.floor(minutos / (24 * 60));
-        return `-P${dias}D`;
+        const resto = minutos % (24 * 60);
+        return resto > 0 ? `-P${dias}DT${Math.floor(resto / 60)}H${resto % 60}M` : `-P${dias}D`;
     }
     if (minutos >= 60) {
         const horas = Math.floor(minutos / 60);
@@ -371,7 +431,7 @@ export function escribirIcs(items: CalendarItem[], nombre: string): string {
         lineas.push("BEGIN:VEVENT");
         lineas.push(`UID:${item.id}@starseed.os`);
         lineas.push(`DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").split(".")[0]}Z`);
-        lineas.push(`SUMMARY:${escaparTexto(item.title)}`);
+        lineas.push(...plegarLinea(`SUMMARY:${escaparTexto(item.title)}`));
 
         if (item.description) {
             lineas.push(...plegarLinea(`DESCRIPTION:${escaparTexto(item.description)}`));
@@ -380,7 +440,7 @@ export function escribirIcs(items: CalendarItem[], nombre: string): string {
             lineas.push(...plegarLinea(`LOCATION:${escaparTexto(item.location)}`));
         }
 
-        lineas.push(...plegarLinea(formatearFechaIcs(item.date, item.time, item.allDay)));
+        lineas.push(...formatearFechaIcs(item));
 
         const rrule = formatearRrule(item.recurrence);
         if (rrule) lineas.push(rrule);

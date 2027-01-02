@@ -23,6 +23,8 @@ import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { createPost } from "@/lib/os-social";
 import { uploadFile } from "@/lib/files/os-files";
+import { convertirDesdeUrl } from "@/lib/conversion/cliente";
+import { esMejorable, etiquetaFormato, MEJORAS_IMAGEN } from "@/lib/conversion/formatos";
 import { saveItemSecure } from "@/lib/library/entity-library";
 import {
     buildSsMetaComment,
@@ -279,6 +281,34 @@ export function LienzoComposer({ initialDest, initialGeo }: LienzoComposerProps)
                     description: res.error || "No se pudo subir el archivo.",
                     variant: "destructive",
                 });
+            }
+        },
+        [patchBlock, toast],
+    );
+
+    // «Mejorar resolución» (Upscayl, aquí o en otra neurona): la imagen mejorada ocupa el sitio de la original.
+    const [mejorando, setMejorando] = useState<string | null>(null);
+    const mejorarImagen = useCallback(
+        async (b: PostBlock, a: string) => {
+            if (!b.url || !b.name) return;
+            setMejorando(b.id);
+            try {
+                const c = await convertirDesdeUrl(b.url, b.name, a);
+                const res = await uploadFile(new File([c.blob], c.nombre, { type: c.blob.type || "image/png" }), {
+                    folder: "creaciones",
+                    meta: { context: "lienzo-universal", motor: c.motor },
+                });
+                if (!res.ok || !res.file?.url) throw new Error(res.error || "No se pudo guardar la imagen mejorada.");
+                patchBlock(b.id, { url: res.file.url, name: c.nombre });
+                toast({ title: "Resolución mejorada", description: `«${c.nombre}» ya está en tu creación.` });
+            } catch (e) {
+                toast({
+                    title: "No se pudo mejorar la imagen",
+                    description: e instanceof Error ? e.message : "Prueba de nuevo.",
+                    variant: "destructive",
+                });
+            } finally {
+                setMejorando(null);
             }
         },
         [patchBlock, toast],
@@ -576,6 +606,29 @@ export function LienzoComposer({ initialDest, initialGeo }: LienzoComposerProps)
                                                     <p className="text-xs text-white/50 truncate">
                                                         {b.name} — subido a tu nube
                                                     </p>
+                                                    {b.type === "imagen" && esMejorable(b.name ?? "") && (
+                                                        <div className="flex flex-wrap items-center gap-1.5">
+                                                            {Object.keys(MEJORAS_IMAGEN).map((a) => (
+                                                                <Button
+                                                                    key={a}
+                                                                    type="button"
+                                                                    variant="outline"
+                                                                    size="sm"
+                                                                    disabled={mejorando !== null}
+                                                                    onClick={() => void mejorarImagen(b, a)}
+                                                                    className="cursor-pointer border-white/15 bg-white/[0.03] hover:bg-white/[0.08]"
+                                                                >
+                                                                    {etiquetaFormato(a)}
+                                                                </Button>
+                                                            ))}
+                                                            {mejorando === b.id && (
+                                                                <span role="status" className="flex items-center gap-2 text-xs text-white/50">
+                                                                    <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-300" aria-hidden="true" />
+                                                                    Mejorando (puede tardar unos minutos)…
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    )}
                                                     {b.type === "imagen" && (
                                                         <MarcoDeMedio
                                                             src={b.url}

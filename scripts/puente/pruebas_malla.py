@@ -1608,7 +1608,7 @@ def cmd_lanzar(args: argparse.Namespace) -> int:
 
 
 # PSP1224A · tope de cada prueba en la neurona que la ejecuta, en segundos (`topeOrdenMs` en `ordenes-malla.ts`).
-TOPES_DENTRO_S = {"mensaje": 90, "archivo": 1230, "llamada": 90, "internet": 90, "lectura": 45, "descarga": 510, "vpn": 120}
+TOPES_DENTRO_S = {"mensaje": 90, "archivo": 1230, "llamada": 90, "internet": 90, "lectura": 45, "descarga": 510, "vpn": 120, "colgar": 45}
 # Lo que añade pedírsela a otra neurona: insistir si el enlace falla y leer el resultado.
 MARGEN_DELEGAR_S = 100
 
@@ -1630,9 +1630,14 @@ def orden_dentro(args: argparse.Namespace, cfg: dict[str, dict[str, Any]]) -> tu
     necesita_otra = args.tipo in ("mensaje", "archivo", "llamada", "internet")
     if necesita_otra and (not con or con == en):
         raise ValueError(f"la prueba de {args.tipo} es entre dos neuronas distintas: di la otra con --con")
-    if args.tipo in ("descarga", "vpn") and con:
+    if args.tipo in ("descarga", "vpn", "colgar") and con:
         raise ValueError(f"la prueba de {args.tipo} es de una sola neurona: quita --con")
     orden: dict[str, Any] = {"v": 1, "tipo": f"prueba-{args.tipo}", "origen": "direccion", "desde": en, "destino": con or en}
+    if args.tipo == "colgar":
+        # PSP0102J: la pide la Mac; la neurona que se quedó en la llamada de prueba no acepta encargos mientras tanto.
+        del orden["desde"]
+        if args.inicio:
+            orden["inicio_ms"] = int(datetime.fromisoformat(args.inicio.replace("Z", "+00:00")).timestamp() * 1000)
     if args.tipo == "internet":
         orden["puerta"] = orden["destino"]
     if args.tipo == "lectura":
@@ -2152,9 +2157,10 @@ def construir_parser() -> argparse.ArgumentParser:
     p_dentro.add_argument("tipo", choices=sorted(TOPES_DENTRO_S))
     p_dentro.add_argument("--en", required=True, help="Neurona que la ejecuta: nombre corto (mac, maggabox…) o id")
     p_dentro.add_argument("--con", help="La otra neurona (mensaje, archivo, llamada, internet; en lectura, la que se lee)")
-    p_dentro.add_argument("--que", default="permisos", choices=["permisos", "vpn", "medios"], help="Qué leer")
+    p_dentro.add_argument("--que", default="permisos", choices=["permisos", "vpn", "medios", "bateria"], help="Qué leer")
     p_dentro.add_argument("--duracion", type=int, help="Segundos (llamada y vpn)")
     p_dentro.add_argument("--bytes", type=int, help="Tamaño del archivo de prueba")
+    p_dentro.add_argument("--inicio", help="colgar: cuándo empezó la llamada de prueba (UTC, 2027-01-02T15:06:00Z), si la web de esa neurona aún no dice que es de prueba")
     p_dentro.set_defaults(func=cmd_dentro)
 
     p_eval = sub.add_parser("evaluar", help="Aplica criterios debe/no_debe a las evidencias recogidas")

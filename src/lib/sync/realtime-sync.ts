@@ -214,6 +214,7 @@ const EVENT_BY_KEY: Record<string, string[]> = {
     "starseed.salvapantallas.v1": ["starseed:salvapantallas-config"],
     "starseed.cursorfx.v1": ["starseed:cursorfx"],
     "starseed.temas.v1": ["starseed:temas"],
+    "starseed.hub.aportaciones.v1": ["starseed:hub-aportaciones"],
     "starseed.cursor.ajustes.v1": ["starseed:cursor-ajustes"],
     "starseed.cursores.propios.v1": ["starseed:cursores-propios"],
     "starseed.cursor.orillas.v1": ["starseed:cursor-orillas"],
@@ -395,11 +396,12 @@ function readLocal(key: string): unknown {
 async function readCloudMeta(userId: string): Promise<MetaMap> {
     try {
         const supabase = createClient();
-        const { data, error } = await supabase
-            .from("user_settings")
-            .select("meta:prefs->__meta")
-            .eq("user_id", userId)
-            .maybeSingle();
+        // Esencial: esta lectura precede a guardar un cambio de la persona. En la cola de fondo lo retrasaba unos 10 s.
+        const consulta = supabase.from("user_settings").select("meta:prefs->__meta").eq("user_id", userId);
+        const marcada = typeof (consulta as { abortSignal?: unknown }).abortSignal === "function"
+            ? consulta.abortSignal(senalEsencial(20_000))
+            : consulta;
+        const { data, error } = await marcada.maybeSingle();
         if (error) return {};
         return cloudMetaOf({ [CLOUD_META_FIELD]: (data as { meta?: unknown } | null)?.meta });
     } catch { /* sin red: local-first */ }

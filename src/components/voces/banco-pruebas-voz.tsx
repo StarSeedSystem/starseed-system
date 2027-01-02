@@ -13,10 +13,12 @@
  *   · ligera / minima → `hablarStarSeed` tras fijar el timbre de la versión de
  *     forma temporal (se restaura el anterior al terminar).
  *
- * Muestra la latencia medida de cada síntesis, un botón «Escuchar todas en
- * orden» y una valoración de 1 a 5 estrellas por versión que llama a
- * `onValorar`. Cada columna enseña su error de forma honesta (demonio apagado,
- * 404, tiempo de espera…), nunca una columna en blanco.
+ * Mide la latencia del PRIMER SONIDO de cada síntesis (ms desde que se pide
+ * hasta que suena el primer audio, como «primer-sonido» en `medidas-voz.ts`;
+ * no el fin de la reproducción), un botón «Escuchar todas en orden» y una
+ * valoración de 1 a 5 estrellas por versión que llama a `onValorar`. Cada
+ * columna enseña su error de forma honesta (demonio apagado, 404, tiempo de
+ * espera…), nunca una columna en blanco.
  */
 
 import { useMemo, useRef, useState } from "react";
@@ -29,6 +31,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 
 import { hablarStarSeed } from "@/lib/aurora/voz-starseed/motor";
+import { cronometroPrimerSonido } from "@/lib/aurora/cronometro-primer-sonido";
 import { NIVELES } from "@/lib/aurora/voz-starseed/niveles";
 import {
     aplicarVersionATimbre,
@@ -132,8 +135,13 @@ export function BancoPruebasVoz({ versiones, onValorar }: Props) {
         return previo;
     };
 
-    /** Reproduce un blob de audio en un elemento `<audio>`. */
-    const reproducirBlob = (clave: string, blob: Blob): Promise<void> => {
+    /**
+     * Reproduce un blob de audio en un elemento `<audio>`. `alPrimerSonido`
+     * se dispara UNA sola vez, en cuanto el audio empieza a sonar (`playing`);
+     * la promesa sigue resolviéndose al TERMINAR (`onended`/`onerror`), para
+     * que «Escuchar todas en orden» espere a que acabe cada audio.
+     */
+    const reproducirBlob = (clave: string, blob: Blob, alPrimerSonido?: () => void): Promise<void> => {
         return new Promise((resolver) => {
             try {
                 const anterior = reproductores.current.get(clave);
@@ -141,6 +149,12 @@ export function BancoPruebasVoz({ versiones, onValorar }: Props) {
                 const url = URL.createObjectURL(blob);
                 const audio = new Audio(url);
                 reproductores.current.set(clave, audio);
+                let avisado = false;
+                audio.onplaying = () => {
+                    if (avisado) return;
+                    avisado = true;
+                    try { alPrimerSonido?.(); } catch { /* el aviso no puede romper */ }
+                };
                 audio.onended = () => {
                     URL.revokeObjectURL(url);
                     resolver();
@@ -156,7 +170,11 @@ export function BancoPruebasVoz({ versiones, onValorar }: Props) {
         });
     };
 
-    /** Sintetiza la frase con ESTA versión; mide y anota la latencia. */
+    /**
+     * Sintetiza la frase con ESTA versión; mide y anota la latencia del
+     * PRIMER SONIDO (una sola vez, en cuanto arranca el audio), no la del fin
+     * de la reproducción.
+     */
     const escucharVersion = async (clave: string, version: VersionVoz): Promise<void> => {
         const texto = frase.trim();
         setEstados((e) => ({ ...e, [clave]: { latenciaMs: null, error: null } }));
@@ -169,6 +187,16 @@ export function BancoPruebasVoz({ versiones, onValorar }: Props) {
         }
         setSintetizando(clave);
         const inicio = performance.now();
+        // Cronómetro del primer sonido: anota UNA vez, en cuanto suena; las
+        // llamadas de respaldo (si el navegador o el motor no avisaron) no
+        // reescriben lo ya medido.
+        const primerSonido = cronometroPrimerSonido(inicio, () => performance.now());
+        const anotarPrimerSonido = () => {
+            const ms = primerSonido.anotar();
+            if (ms !== null) {
+                setEstados((e) => ({ ...e, [clave]: { latenciaMs: ms, error: null } }));
+            }
+        };
         try {
             if (version.motor === "estudio" || version.motor === "alta") {
                 // Vía del demonio: proxy `/api/voz/hablar`, que devuelve el WAV.
@@ -219,11 +247,10 @@ export function BancoPruebasVoz({ versiones, onValorar }: Props) {
                     return;
                 }
                 const audio = await resp.blob();
-                await reproducirBlob(clave, audio);
-                setEstados((e) => ({
-                    ...e,
-                    [clave]: { latenciaMs: Math.round(performance.now() - inicio), error: null },
-                }));
+                await reproducirBlob(clave, audio, anotarPrimerSonido);
+                // Respaldo: si el navegador nunca emitió «playing», se anota
+                // al terminar en vez de quedarse la columna sin medida.
+                anotarPrimerSonido();
             } else {
                 // Vía del motor único (ligera/minima): fijar timbre temporal.
                 const previo = fijarTimbreTemporal(version);
@@ -234,6 +261,7 @@ export function BancoPruebasVoz({ versiones, onValorar }: Props) {
                         timbre,
                         contexto: "aviso",
                         nivel: version.motor,
+                        alEmpezar: anotarPrimerSonido,
                     });
                 } finally {
                     restaurarTimbre(previo);
@@ -248,10 +276,9 @@ export function BancoPruebasVoz({ versiones, onValorar }: Props) {
                     }));
                     return;
                 }
-                setEstados((e) => ({
-                    ...e,
-                    [clave]: { latenciaMs: Math.round(performance.now() - inicio), error: null },
-                }));
+                // Respaldo: si el motor no avisó del primer sonido, se anota
+                // al resolver, sin sobrescribir lo ya medido.
+                anotarPrimerSonido();
             }
         } catch {
             setEstados((e) => ({
@@ -397,7 +424,7 @@ export function BancoPruebasVoz({ versiones, onValorar }: Props) {
                                             </p>
                                         ) : estado.latenciaMs != null ? (
                                             <p role="status" className="text-xs tabular-nums text-emerald-600">
-                                                Sintetizado en {estado.latenciaMs} ms
+                                                Primer sonido en {estado.latenciaMs} ms
                                             </p>
                                         ) : null}
                                     </div>
