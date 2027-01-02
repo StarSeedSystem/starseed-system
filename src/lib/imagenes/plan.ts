@@ -54,7 +54,7 @@ const ORDEN_USO: Record<UsoLicencia, number> = { libre: 0, atribucion: 1, condic
 const ORDEN_GAMA = { alta: 0, media: 1, entrada: 2, navegador: 3 } as const;
 
 /** ¿Correría en la GPU (dedicada o de Mac) y no en CPU, donde tarda minutos? */
-function enGpu(m: ModeloImagen, n: NeuronaImg): boolean {
+export function enGpu(m: ModeloImagen, n: NeuronaImg): boolean {
   return n.gpu !== "ninguna" && cabe(m, n.gpu === "apple" ? n : { ...n, ramLibreGB: 0 }).ok;
 }
 
