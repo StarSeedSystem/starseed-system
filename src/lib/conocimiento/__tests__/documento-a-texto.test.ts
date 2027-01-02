@@ -1,6 +1,16 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+import { promises as fs } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("@/lib/mando/guardian", () => ({ guardianMando: async () => null }));
+vi.mock("@/lib/conversion/filee-servidor", async (original) => ({
+    ...(await original<object>()),
+    convertirConFilee: async () => ({ ok: false, status: 503, motivo: "Filee no está instalado en esta neurona." }),
+}));
+
+import { POST } from "@/app/api/conversion/route";
 import {
     convertirDocumentoAMarkdown,
     MAX_BYTES_DOCUMENTO,
@@ -57,7 +67,7 @@ describe("convertirDocumentoAMarkdown", () => {
         const { s } = sistema({ ejecutar: fallar({ code: "ENOENT" }) });
         const r = await convertirDocumentoAMarkdown(ENTRADA, s);
         expect(r).toMatchObject({ ok: false, codigo: "sin-programa" });
-        if (!r.ok) expect(r.motivo).toMatch(/300 MB.*pipx install.*otro aparato/s);
+        if (!r.ok) expect(r.motivo).toMatch(/300 MB[\s\S]*pipx install[\s\S]*otro aparato/);
     });
 
     it.each([
@@ -77,5 +87,34 @@ describe("convertirDocumentoAMarkdown", () => {
     it("avisa si el documento no tiene texto (un escaneo)", async () => {
         const { s } = sistema({ ejecutar: async () => "  \n" });
         expect(await convertirDocumentoAMarkdown(ENTRADA, s)).toMatchObject({ ok: false, codigo: "fallo" });
+    });
+});
+
+describe("POST /api/conversion a Markdown", () => {
+    afterEach(() => vi.unstubAllEnvs());
+    const pedir = () => {
+        const fd = new FormData();
+        fd.set("archivo", new Blob(["x"]), "informe.docx");
+        fd.set("a", "md");
+        return POST(new Request("http://localhost/api/conversion", { method: "POST", body: fd }));
+    };
+
+    it("usa markitdown para un documento", async () => {
+        const dir = await fs.mkdtemp(path.join(os.tmpdir(), "prueba-markitdown-"));
+        const falso = path.join(dir, "markitdown");
+        await fs.writeFile(falso, "#!/bin/sh\necho '# Desde markitdown'\n", { mode: 0o755 });
+        vi.stubEnv("MARKITDOWN_BIN", falso);
+        const r = await pedir();
+        expect(r.headers.get("X-Conversion-Motor")).toBe("markitdown");
+        expect(r.headers.get("X-Conversion-Nombre")).toBe("informe.md");
+        expect(await r.text()).toBe("# Desde markitdown\n");
+        await fs.rm(dir, { recursive: true, force: true });
+    });
+
+    it("sin markitdown ni Filee, explica qué instalar", async () => {
+        vi.stubEnv("MARKITDOWN_BIN", "/no/existe/markitdown");
+        const r = await pedir();
+        expect(r.status).toBe(503);
+        expect((await r.json()).motivo).toMatch(/pipx install/);
     });
 });

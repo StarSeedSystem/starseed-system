@@ -1,5 +1,5 @@
 /**
- * /api/conversion — convertir archivos con Filee en ESTA neurona.
+ * /api/conversion — convertir archivos con Filee en ESTA neurona (PDF y Office → md: antes markitdown).
  * ─────────────────────────────────────────────────────────────────────────────
  * GET  ?de=<formato o nombre>  → { filee: {instalado, version, donde}, destinos?: {nombre, ids, destinos, conMotor} }
  * POST multipart {archivo, a, calidad?} → el archivo convertido (binario), con
@@ -9,8 +9,14 @@
  * Contrato: `architecture/conversion-archivos.md`. La lógica vive en `src/lib/conversion/`.
  */
 
+import { promises as fs } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
 import { guardianMando } from "@/lib/mando/guardian";
-import { convertirConFilee, destinosFilee, estadoFilee, MAX_BYTES_CONVERSION } from "@/lib/conversion/filee-servidor";
+import { convertirDocumentoAMarkdown, type ResultadoDocumento } from "@/lib/conocimiento/documento-a-texto";
+import { convertirConFilee, destinosFilee, estadoFilee, MAX_BYTES_CONVERSION, nombreSeguro } from "@/lib/conversion/filee-servidor";
+import { formatoDe, nombreDeSalida } from "@/lib/conversion/formatos";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,6 +25,19 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 const SIN_CACHE = { "Cache-Control": "no-store" };
+const CON_MARKITDOWN = new Set(["pdf", "docx", "pptx", "xlsx", "xls"]);
+
+/** markitdown sobre una copia en una carpeta temporal propia, que se borra siempre. */
+async function conMarkitdown(bytes: Uint8Array, nombre: string): Promise<ResultadoDocumento> {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "starseed-markitdown-"));
+    try {
+        const ruta = path.join(dir, nombreSeguro(nombre));
+        await fs.writeFile(ruta, bytes);
+        return await convertirDocumentoAMarkdown({ ruta, carpeta: dir });
+    } finally {
+        await fs.rm(dir, { recursive: true, force: true }).catch(() => undefined);
+    }
+}
 
 export async function GET(request: Request): Promise<Response> {
     const veto = await guardianMando(request);
@@ -52,14 +71,27 @@ export async function POST(request: Request): Promise<Response> {
         return Response.json({ ok: false, motivo: "Falta el archivo." }, { status: 400, headers: SIN_CACHE });
     }
     const nombre = String(form.get("nombre") ?? (archivo as File).name ?? "archivo");
-    const r = await convertirConFilee({
-        bytes: new Uint8Array(await archivo.arrayBuffer()),
-        nombre,
-        a,
-        calidad: calidad === null ? null : Number(calidad),
-    });
+    const bytes = new Uint8Array(await archivo.arrayBuffer());
+    const doc = formatoDe(a) === "md" && CON_MARKITDOWN.has(formatoDe(nombre)) ? await conMarkitdown(bytes, nombre) : null;
+    if (doc?.ok) {
+        const salida = encodeURIComponent(nombreDeSalida(nombre, "md"));
+        return new Response(doc.markdown, {
+            headers: {
+                ...SIN_CACHE,
+                "Content-Type": "text/markdown; charset=utf-8",
+                "Content-Disposition": `attachment; filename*=UTF-8''${salida}`,
+                "X-Conversion-Nombre": salida,
+                "X-Conversion-Salidas": "1",
+                "X-Conversion-Motor": "markitdown",
+            },
+        });
+    }
+    // Si markitdown no pudo (o no es un documento), Filee sigue como siempre.
+    const r = await convertirConFilee({ bytes, nombre, a, calidad: calidad === null ? null : Number(calidad) });
     if (!r.ok || !r.bytes) {
-        return Response.json({ ok: false, motivo: r.motivo ?? "No se pudo convertir." }, { status: r.status ?? 500, headers: SIN_CACHE });
+        // Sin Filee, el motivo útil es el de markitdown (qué falta o qué le pasa al documento).
+        const motivo = (r.status === 503 ? doc?.motivo : null) ?? r.motivo ?? "No se pudo convertir.";
+        return Response.json({ ok: false, motivo }, { status: r.status ?? 500, headers: SIN_CACHE });
     }
     const est = await estadoFilee();
     const nombreSalida = r.nombre ?? "convertido";
