@@ -74,7 +74,8 @@ function asignarCapa(proveedor: string): "decisor" | "anclaje" | "planificador" 
     p === "local" ||
     p === "bitnet" ||
     p === "jev" ||
-    p === "ollama"
+    p === "ollama" ||
+    p === "localdive"
   ) {
     return "decisor";
   }
