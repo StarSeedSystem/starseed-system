@@ -14,6 +14,8 @@ export interface ComprimirImagenOpts {
     calidad?: number;
     /** Umbral de peso: por debajo de esto (y del maxLado) se deja intacto. Por defecto 1,5 MB. */
     maxBytes?: number;
+    /** Formato de salida. "auto" (por defecto) usa WebP y, si no hay, JPEG. */
+    formato?: "auto" | "webp" | "jpeg" | "png";
 }
 
 const TIPOS_COMPRIMIBLES = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -50,6 +52,12 @@ export async function comprimirImagen(file: File, opts: ComprimirImagenOpts = {}
                     : Object.assign(document.createElement("canvas"), { width: w, height: h });
             const ctx = canvas.getContext("2d");
             if (!ctx) return file;
+            const formato = opts.formato ?? "auto";
+            // JPEG no tiene transparencia: sin fondo blanco saldría negra.
+            if (formato === "jpeg") {
+                ctx.fillStyle = "#fff";
+                ctx.fillRect(0, 0, w, h);
+            }
             ctx.drawImage(bitmap, 0, 0, w, h);
             bitmap.close?.();
 
@@ -61,9 +69,11 @@ export async function comprimirImagen(file: File, opts: ComprimirImagenOpts = {}
                       );
 
             // WebP primero; si el navegador no lo soporta (tolerancia a tupla) → JPEG.
-            let blob = await toBlob("image/webp");
-            let tipo = "image/webp";
-            if (!blob || blob.type !== "image/webp") {
+            let tipo = formato === "auto" ? "image/webp" : `image/${formato}`;
+            let blob = await toBlob(tipo);
+            // Un formato elegido a mano que el navegador no sabe escribir: se queda el original.
+            if (formato !== "auto" && blob?.type !== tipo) return file;
+            if (formato === "auto" && blob?.type !== tipo) {
                 blob = await toBlob("image/jpeg");
                 tipo = "image/jpeg";
             }
@@ -73,7 +83,7 @@ export async function comprimirImagen(file: File, opts: ComprimirImagenOpts = {}
             if (blob.size >= file.size) return file;
 
             const base = (file.name || "imagen").replace(/\.[a-z0-9]+$/i, "");
-            const ext = tipo === "image/webp" ? ".webp" : ".jpg";
+            const ext = tipo === "image/jpeg" ? ".jpg" : `.${tipo.slice("image/".length)}`;
             return new File([blob], `${base}${ext}`, { type: tipo, lastModified: file.lastModified });
         } finally {
             bitmap.close?.();
