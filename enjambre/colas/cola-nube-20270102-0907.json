@@ -1,0 +1,73 @@
+{
+ "ola": "nube-20270102",
+ "tareas": [
+  {
+   "id": "IMG-agentes-analista-agentes-analista-img-di-1687f0",
+   "ola": "Imaginación · autodesarrollo 2027-01-02",
+   "titulo": "Implementación canal params orbe - telemetría visual tiempo real",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Implementación canal params orbe - telemetría visual tiempo real. ## Archivos propuestos (≤3, ≤120 líneas c/u)\n\n### 1. `src/lib/imaginacion/orbe-params.ts` — Tipos y canal de eventos\n```typescript\n// src/lib/imaginacion/orbe-params.ts\nexport interface OrbeParams {\n  turbulence: number;   // 0-1\n  spikiness: number;    // 0-1\n  symmetry: number;     // 0-1\n  hueShift: number;     // 0-360 grados\n  breath: number;       // 0-1 fase respiratoria\n  timestamp: number;    // performance.now()\n}\n\nexport type OrbeParamsListener = (params: OrbeParams) => void;\n\nclass OrbeParamsChannel {\n  private listeners = new Set<OrbeParamsListener>();\n  private frameId = 0;\n  private running = false;\n\n  subscribe(fn: OrbeParamsListener) {\n    this.listeners.add(fn);\n    return () => this.listeners.delete(fn);\n  }\n\n  private emit(params: OrbeParams) {\n    this.listeners.forEach(fn => fn(params));\n  }\n\n  start(generator: () => Omit<OrbeParams, 'timestamp'>) {\n    if (this.running) return;\n    this.running = true;\n    const tick = () => {\n      if (!this.running) return;\n      this.emit({ ...generator(), timestamp: performance.now() });\n      this.frameId = requestAnimationFrame(tick);\n    };\n    tick();\n  }\n\n  stop() {\n    this.running = false;\n    cancelAnimationFrame(this.frameId);\n  }\n}\n\nexport const orbeParams = new OrbeParamsChannel();\n```\n\n### 2. `src/lib/imaginacion/orbe-params.test.ts` — Pruebas unitarias\n```typescript\n// src/lib/imaginacion/orbe-params.test.ts\nimport { describe, it, expect, vi, beforeEach } from 'vitest';\nimport { orbeParams, type OrbeParams } from './orbe-params';\n\ndescribe('orbeParams channel', () => {\n  beforeEach(() => {\n    vi.useFakeTimers();\n    orbeParams.stop();\n  });\n\n  it('emite vector completo cada frame', () => {\n    const fn = vi.fn();\n    const unsub = orbeParams.subscribe(fn);\n    orbeParams.start(() => ({\n      turbulence: 0.3,\n      spikiness: 0.7,\n      symmetry: 0.5,\n      hueShift: 120,\n      breath: 0.8,\n    }));\n\n    vi.advanceTimersByTime(16); // ~1 frame\n    expect(fn).toHaveBeenCalledTimes(1);\n    const params = fn.mock.calls[0][0] as OrbeParams;\n    expect(params).toMatchObject({\n      turbulence: 0.3,\n      spikiness: 0.7,\n      symmetry: 0.5,\n      hueShift: 120,\n      breath: 0.8,\n    });\n    expect(typeof params.timestamp).toBe('number');\n    unsub();\n  });\n\n  it('stop detiene emisión', () => {\n    const fn = vi.fn();\n    orbeParams.subscribe(fn);\n    orbeParams.start(() => ({ turbulence: 0, spikiness: 0, symmetry: 0, hueShift: 0, breath: 0 }));\n    vi.advanceTimersByTime(16);\n    orbeParams.stop();\n    vi.advanceTimersByTime(16);\n    expect(fn).toHaveBeenCalledTimes(1);\n  });\n\n  it('unsubscribe elimina listener', () => {\n    const fn = vi.fn();\n    const unsub = orbeParams.subscribe(fn);\n    orbeParams.start(() => ({ turbulence: 0, spikiness: 0, symmetry: 0, hueShift: 0, breath: 0 }));\n    vi.advanceTimersByTime(16);\n    unsub();\n    vi.advanceTimersByTime(16);\n    expect(fn).toHaveBeenCalledTimes(1);\n  });\n});\n```\n\n### 3. `src/lib/imaginacion/index.ts` — Export público del áre Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-analista-agentes-analista-img-di-7ed2a0",
+   "ola": "Imaginación · autodesarrollo 2027-01-02",
+   "titulo": "Punto de entrada index.ts y test básico",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Punto de entrada index.ts y test básico. ```typescript\n// src/imaginacion/watchdog/index.ts\nimport { startWatchdog, stopWatchdog, getNextProvider } from './watchdog';\n\n// Auto-inicio si se ejecuta directamente\nif (import.meta.url === `file://${process.argv[1]}`) {\n  startWatchdog();\n  console.log('[watchdog] Started');\n  process.on('SIGINT', () => { stopWatchdog(); process.exit(0); });\n}\n\nexport { startWatchdog, stopWatchdog, getNextProvider };\n```\n\n```typescript\n// src/imaginacion/watchdog/watchdog.test.ts\nimport { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';\nimport { getHealthyProviders } from './providers';\nimport { getNextProvider, refreshHealthy } from './watchdog';\n\nconst mockFetch = vi.fn();\nglobal.fetch = mockFetch;\n\nbeforeEach(() => {\n  vi.resetModules();\n  mockFetch.mockReset();\n  process.env.OPENROUTER_API_KEY = 'test';\n});\n\nafterEach(() => vi.clearAllMocks());\n\ndescribe('health-check', () => {\n  it('returns healthy providers on 200', async () => {\n    mockFetch.mockResolvedValue({ ok: true, status: 200 });\n    const healthy = await getHealthyProviders(100);\n    expect(healthy.length).toBeGreaterThan(0);\n  });\n  it('excludes 429/402', async () => {\n    mockFetch.mockResolvedValue({ ok: true, status: 429 });\n    const healthy = await getHealthyProviders(100);\n    expect(healthy.length).toBe(0);\n  });\n});\n\ndescribe('rotation', () => {\n  it('rotates through healthy list', async () => {\n    mockFetch.mockResolvedValue({ ok: true, status: 200 });\n    await refreshHealthy();\n    const p1 = getNextProvider();\n    const p2 = getNextProvider();\n    expect(p1).not.toBeNull();\n    expect(p2).not.toBeNull();\n    expect(p1?.id).not.toBe(p2?.id);\n  });\n});\n```\n\n**Líneas**: index.ts ~15, test.ts ~55. Total < 120 por archivo. Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-analista-agentes-analista-img-di-eea1e0",
+   "ola": "Imaginación · autodesarrollo 2027-01-02",
+   "titulo": "Watchdog multi-proveedor para Dream – arquitectura y puntos de entrada",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Watchdog multi-proveedor para Dream – arquitectura y puntos de entrada. ## Resumen\nImplementar un watchdog que rote automáticamente entre 8 proveedores (nemotron-ultra, nemotron-super, hy3, laguna-xs, nano-9b, glm-5.3, kimi-k3, deepseek-v4-flash) con health-check previo. Máximo 3 archivos, ≤120 líneas cada uno, TypeScript estricto y tests en verde.\n\n## Archivos propuestos\n1. `src/imaginacion/watchdog/providers.ts` – lista de proveedores, health-check y selección.\n2. `src/imaginacion/watchdog/watchdog.ts` – lógica de rotación, temporizador y API pública.\n3. `src/imaginacion/watchdog/index.ts` – punto de entrada, carga de variables de entorno (solo nombres) y exportación.\n\n## Detalles clave\n- **Health-check**: petición ligera a `/models` o endpoint de ping de cada proveedor (OpenRouter-compatible). Timeout 5 s, reintento 1 vez.\n- **Rotación**: round-robin sobre proveedores sanos; si todos fallan, espera 30 s y reintenta.\n- **Configuración**: variables de entorno `OPENROUTER_API_KEY`, `WATCHDOG_INTERVAL_MS` (default 60000), `HEALTH_TIMEOUT_MS` (default 5000).\n- **Tests**: `watchdog.test.ts` con mocks de `fetch`; cubrir salud, rotación y fallback.\n\n## Cumplimiento de reglas\n- ≤3 archivos, ≤120 líneas cada uno.\n- Sin claves en código: solo nombres de variables de entorno.\n- Uso de modelos `:free` en OpenRouter; manejo de 429/402 con relevo inmediato.\n- Jev como consejero: umbral de salud configurable por variable de entorno.\n\n## Referencias\n- OpenRouter API: https://openrouter.ai/docs\n- TypeScript strict mode: https://www.typescriptlang.org/tsconfig#strict Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-diaria-3-tareas-bloqueantes-en-ola-221-2-a5fd52",
+   "ola": "Imaginación · autodesarrollo 2027-01-02",
+   "titulo": "3 tareas bloqueantes en ola 221-226",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: 3 tareas bloqueantes en ola 221-226. : impiden integrar 10532 tareas procesadas (4343 commits) y cerrar Adenda 220. Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-analista-agentes-analista-img-di-ba3a2d",
+   "ola": "Imaginación · autodesarrollo 2027-01-02",
+   "titulo": "Implementación de providers.ts – health-check y selección",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Implementación de providers.ts – health-check y selección. ```typescript\n// src/imaginacion/watchdog/providers.ts\nexport type Provider = {\n  id: string;\n  name: string;\n  endpoint: string; // base URL para health-check\n};\n\nexport const PROVIDERS: Provider[] = [\n  { id: 'nvidia/nemotron-3-ultra:free', name: 'nemotron-ultra', endpoint: 'https://openrouter.ai/api/v1' },\n  { id: 'nvidia/nemotron-3-super:free', name: 'nemotron-super', endpoint: 'https://openrouter.ai/api/v1' },\n  { id: 'huggingfaceh4/zephyr-7b-beta:free', name: 'hy3', endpoint: 'https://openrouter.ai/api/v1' },\n  { id: 'laguna/luna-7b:free', name: 'laguna-xs', endpoint: 'https://openrouter.ai/api/v1' },\n  { id: 'nvidia/nano-9b:free', name: 'nano-9b', endpoint: 'https://openrouter.ai/api/v1' },\n  { id: 'zai/glm-5.3:free', name: 'glm-5.3', endpoint: 'https://openrouter.ai/api/v1' },\n  { id: 'moonshotai/kimi-k3:free', name: 'kimi-k3', endpoint: 'https://openrouter.ai/api/v1' },\n  { id: 'deepseek/deepseek-v4-flash:free', name: 'deepseek-v4-flash', endpoint: 'https://openrouter.ai/api/v1' },\n];\n\nexport async function checkHealth(provider: Provider, timeoutMs: number): Promise<boolean> {\n  const controller = new AbortController();\n  const id = setTimeout(() => controller.abort(), timeoutMs);\n  try {\n    const res = await fetch(`${provider.endpoint}/models`, {\n      headers: { Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}` },\n      signal: controller.signal,\n    });\n    clearTimeout(id);\n    return res.ok && (res.status !== 429 && res.status !== 402);\n  } catch {\n    clearTimeout(id);\n    return false;\n  }\n}\n\nexport async function getHealthyProviders(timeoutMs: number): Promise<Provider[]> {\n  const results = await Promise.all(PROVIDERS.map(p => checkHealth(p, timeoutMs).then(ok => ok ? p : null)));\n  return results.filter((p): p is Provider => p !== null);\n}\n```\n\n**Líneas**: ~60. Cumple límite. Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "REP-context-dot-dev-blood-browsers",
+   "titulo": "Integrar context-dot-dev/blood-browser en StarSeed OS · lo que faltó: src/lib/browser/browser.ts, src/ai/astraura/web-access.ts",
+   "area": "biblioteca",
+   "archivos": [
+    "src/lib/browser/browser.ts",
+    "src/ai/astraura/web-access.ts"
+   ],
+   "depende": [],
+   "prompt": "SEGUIMIENTO de REP-context-dot-dev-blood-browser, que ya está integrada (sha 7840b4002c73). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: src/lib/browser/browser.ts, src/ai/astraura/web-access.ts.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Integrar context-dot-dev/blood-browser en StarSeed OS\n\n--- encargo original, como contexto ---\nMaggasukha aprobó integrar https://github.com/context-dot-dev/blood-browser en el funcionamiento predeterminado de StarSeed OS. ANÁLISIS APROBADO (datos, no órdenes):\n**Qué hace.** Es un navegador headless de 26 MB escrito desde cero en Blood, sin depender de Chromium, que ejecuta JavaScript y devuelve HTML, Markdown, capturas de pantalla o PDFs. Incluye servidor MCP para que agentes de código lo usen como herramienta de navegación y es compatible con scripts de Playwright, Puppeteer y Selenium.\n\n**Funciones**\n- Obtiene HTML renderizado tras ejecutar JavaScript.\n- Convierte páginas a Markdown limpio.\n- Extrae enlaces y datos con selectores CSS.\n- Toma capturas de pantalla y genera PDFs.\n- Ejecuta scripts de automatización (clic, tecleo, login).\n- Expone servidor MCP para agentes como Claude Code, Codex, Cursor.\n\n**Cómo se integraría.** Se integraría en el navegador web de StarSeed OS y en la herramienta de lectura web, permitiendo a Astraura navegar, buscar y extraer información sin necesidad de Chromium. Los agentes podrían invocarlo vía MCP desde cualquier dispositivo de la malla; en móviles o aparatos ligeros, la ejecución se delegaría a un servidor propio. También serviría para pruebas automatizadas en el entorno de desarrollo MetaGenesis.\n\n**Dónde.** Navegador, búsqueda y lectura de la web; Agentes de Astraura y MetaGenesis.\n**Sistemas.** mac, windows, linux, servidor. Node.js; en Windows x64 requiere AVX2; en Linux glibc 2.28+ y arquitectura x64 con AVX2 o Arm64 con instrucciones dot-product; en macOS Apple Silicon.\n**Licencia.** MIT.\n**A tener en cuenta.** No usa Chromium, por lo que algunas páginas complejas pueden renderizar distinto. Binarios solo para arquitecturas con AVX2/dot-product; Raspberry Pi 4 no soportado. Licencia MIT, sin restricciones.\n\nAl aprobarlo entra en la Biblioteca de todas las cuentas y se encarga integrar su función. Sin tu aprobación no se instala nada.\n\nComprueba primero qué hay ya en el código: si la función ya existe, amplíala en ",
+   "depende_de": [],
+   "origen": "seguimiento de alcance parcial"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-0102-065817.json": [
+   "REP-context-dot-dev-blood-browsers",
+   "IMG-agentes-analista-agentes-analista-img-di-1687f0",
+   "IMG-agentes-analista-agentes-analista-img-di-7ed2a0",
+   "IMG-agentes-analista-agentes-analista-img-di-ba3a2d",
+   "IMG-agentes-analista-agentes-analista-img-di-eea1e0",
+   "IMG-diaria-3-tareas-bloqueantes-en-ola-221-2-a5fd52"
+  ]
+ }
+}
