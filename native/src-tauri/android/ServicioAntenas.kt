@@ -197,12 +197,38 @@ class ServicioAntenas : Service() {
  * dejaría de servir. Mientras el servicio de antenas esté en marcha, este latido reanuda el WebView de la actividad
  * (`onResume` + `resumeTimers`, lo mismo que hace LlamadaNativaStarSeed durante una llamada). Si no se puede, el servicio en
  * primer plano sigue sosteniendo el proceso y no pasa nada peor que antes. Sin WakeLock.
+ *
+ * PSP0102C · Con eso no bastaba (medido el 2027-01-02, Maggaphone y Maggaboard en la pantalla de inicio): al parar la actividad
+ * el WebView queda «oculto», el motor web frena los temporizadores de la página y a los 5 min la congela: el Bluetooth nativo
+ * seguía vivo y la página no contestaba. Con la actividad parada se le dice al WebView que su ventana sigue visible, y el guion
+ * `MASCARA` hace que la página siga creyéndose oculta (`document.hidden`): sus latidos lentos y sus pausas se respetan, no
+ * pinta nada, y al volver delante recibe su `visibilitychange`. Parar el servicio («Detener») lo deja todo como lo pone Android.
  */
 object PuertaSegundoPlano : Application.ActivityLifecycleCallbacks {
     private val principal = Handler(Looper.getMainLooper())
     private var actual: WeakReference<Activity>? = null
     private var registrado = false
     @Volatile private var activo = false
+    /** PSP0102C: la actividad está parada (onStop visto y todavía sin onStart). */
+    private var detras = false
+
+    /**
+     * La página se cree oculta mientras `v` valga true, aunque el motor la tenga por visible. Los `requestAnimationFrame` esperan a
+     * volver delante, como en una página oculta. `SI`/`NO` lo enciende y lo apaga; repetirlo no hace nada.
+     */
+    private const val MASCARA = "(function(si){var w=window,d=document,o=w.__ssDetras;" +
+        "if(!o){if(!si)return;o=w.__ssDetras={v:false,q:new Map()};var D=Document.prototype," +
+        "e=Object.getOwnPropertyDescriptor(D,'visibilityState'),h=Object.getOwnPropertyDescriptor(D,'hidden');" +
+        "Object.defineProperty(d,'visibilityState',{configurable:true,get:function(){return o.v?'hidden':e.get.call(d)}});" +
+        "Object.defineProperty(d,'hidden',{configurable:true,get:function(){return o.v?true:h.get.call(d)}});" +
+        "w.addEventListener('visibilitychange',function(x){if(o.v&&!x.ssDetras)x.stopImmediatePropagation()},true);" +
+        "var r=w.requestAnimationFrame.bind(w),c=w.cancelAnimationFrame.bind(w);" +
+        "w.requestAnimationFrame=function(f){var i=r(function(t){if(o.v)o.q.set(i,f);else f(t)});return i};" +
+        "w.cancelAnimationFrame=function(i){o.q.delete(i);c(i)}}" +
+        "if(o.v===si)return;var a=d.visibilityState;o.v=si;" +
+        "if(!si){var q=Array.from(o.q.values());o.q.clear();q.forEach(function(f){w.requestAnimationFrame(f)})}" +
+        "if(d.visibilityState!==a){var x=new Event('visibilitychange',{bubbles:true});x.ssDetras=true;d.dispatchEvent(x)}})"
+
     private val latido = object : Runnable {
         override fun run() {
             if (!activo) return
@@ -229,6 +255,23 @@ object PuertaSegundoPlano : Application.ActivityLifecycleCallbacks {
     fun apagar() {
         activo = false
         principal.removeCallbacks(latido)
+        principal.post { if (!activo) soltar() }
+    }
+
+    /** Las pantallas propias sin página (llamada entrante, «Abrir con») pasan por delante sin quitarle el sitio a la de la página. */
+    private fun sinPagina(a: Activity): Boolean = a.javaClass.name.startsWith("app.starseed.nativa.")
+
+    private fun web(): WebView? = buscarWeb(actual?.get()?.window?.decorView)
+
+    /** PSP0102C: la página deja de creerse oculta a la fuerza y la ventana vuelve a decir lo que Android diga. */
+    private fun soltar() {
+        try {
+            val w = web() ?: return
+            w.evaluateJavascript("$MASCARA(false)", null)
+            if (detras) w.dispatchWindowVisibilityChanged(w.windowVisibility)
+        } catch (e: Exception) {
+            // sin WebView no hay nada que devolver
+        }
     }
 
     private fun buscarWeb(v: View?): WebView? {
@@ -244,34 +287,46 @@ object PuertaSegundoPlano : Application.ActivityLifecycleCallbacks {
 
     private fun reanudar() {
         try {
-            val a = actual?.get() ?: return
-            val w = buscarWeb(a.window?.decorView) ?: return
+            val w = web() ?: return
             w.onResume()
             w.resumeTimers()
+            if (!detras) return
+            // Primero la máscara (y solo con ella puesta la ventana): la página nunca ve un «visible» que no es.
+            w.evaluateJavascript("$MASCARA(true)") {
+                if (activo && detras) w.dispatchWindowVisibilityChanged(View.VISIBLE)
+            }
         } catch (e: Exception) {
             // nada que reanudar
         }
     }
 
     override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
+        if (sinPagina(activity)) return
         actual = WeakReference(activity)
     }
 
     override fun onActivityStarted(activity: Activity) {
+        if (sinPagina(activity)) return
         actual = WeakReference(activity)
+        detras = false
+        if (activo) soltar()
     }
 
     override fun onActivityResumed(activity: Activity) {
+        if (sinPagina(activity)) return
         actual = WeakReference(activity)
     }
 
     override fun onActivityPaused(activity: Activity) {
+        if (sinPagina(activity)) return
         actual = WeakReference(activity)
         if (activo) principal.postDelayed({ reanudar() }, 300)
     }
 
     override fun onActivityStopped(activity: Activity) {
+        if (sinPagina(activity)) return
         actual = WeakReference(activity)
+        detras = true
         if (activo) principal.postDelayed({ reanudar() }, 300)
     }
 

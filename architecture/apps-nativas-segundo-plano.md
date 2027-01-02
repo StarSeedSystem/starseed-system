@@ -151,6 +151,12 @@ y procese el manifiesto.
   apagada una neurona deja de contestar (medido el 2026-12-22: Maggaphone, 15 minutos). Por eso, solo mientras comparte
   internet gratuito, `CompartirDespierto` (INT1222-R) toma un bloqueo de CPU de tres minutos si el aparato está enchufado o
   si otra neurona lo está usando. La página lo renueva cada minuto con `fondo_compartir`; si deja de hacerlo, caduca solo.
+- `PuertaSegundoPlano` (PTA1110B, PSP0102C) mantiene viva la página mientras el servicio esté en marcha. Reanudar el WebView no
+  bastaba: con la actividad parada queda «oculto», el motor frena sus temporizadores y a los ~5 min la congela. Por eso, tras
+  `onStop`, le dice que su ventana sigue visible (`dispatchWindowVisibilityChanged`) con una máscara puesta antes en la página:
+  `document.hidden` sigue siendo `true`, no le llega el «visible» del motor y sus `requestAnimationFrame` esperan, así que los latidos
+  lentos y las pausas de la web se respetan. Al volver delante, o al pulsar «Detener», se quita. Falta medir la batería en un
+  aparato real. No despierta la CPU con la pantalla apagada: eso sigue siendo cosa de `CompartirDespierto`.
 
 ---
 
