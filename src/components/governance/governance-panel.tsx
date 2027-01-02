@@ -299,7 +299,7 @@ Sé concreto y motivador.`;
 
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
           <label className="flex flex-col gap-1">
-            <span className="flex items-center gap-1 text-[10px] text-white/40">
+            <span className="flex items-center gap-1 text-xs text-white/70">
               <Clock className="h-3 w-3" /> Tiempo (min)
             </span>
             <Input
@@ -310,7 +310,7 @@ Sé concreto y motivador.`;
             />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="flex items-center gap-1 text-[10px] text-white/40">
+            <span className="flex items-center gap-1 text-xs text-white/70">
               <Users className="h-3 w-3" /> Mín. particip.
             </span>
             <Input
@@ -321,7 +321,7 @@ Sé concreto y motivador.`;
             />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="flex items-center gap-1 text-[10px] text-white/40">
+            <span className="flex items-center gap-1 text-xs text-white/70">
               <Percent className="h-3 w-3" /> % mínimo
             </span>
             <Input
@@ -332,7 +332,7 @@ Sé concreto y motivador.`;
             />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="flex items-center gap-1 text-[10px] text-white/40">
+            <span className="flex items-center gap-1 text-xs text-white/70">
               <Gavel className="h-3 w-3" /> Umbral %
             </span>
             <Input
@@ -343,7 +343,7 @@ Sé concreto y motivador.`;
             />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="text-[10px] text-white/40">Urgencia base</span>
+            <span className="text-xs text-white/70">Urgencia base</span>
             <select
               value={govUrgency}
               onChange={(e) => setGovUrgency(e.target.value as Urgency)}
@@ -373,7 +373,7 @@ Sé concreto y motivador.`;
             <span className="flex items-center gap-1.5 text-xs font-medium text-emerald-50">
               <Award className="h-3.5 w-3.5 text-emerald-300" /> Ponderar por mérito
             </span>
-            <span className="text-[10px] leading-relaxed text-white/40">
+            <span className="text-xs leading-relaxed text-white/70">
               Solo cuenta la experiencia avalada por otros (insignias otorgadas por terceros/gobernanza), acotada; una
               persona, una voz sigue siendo la base.
             </span>

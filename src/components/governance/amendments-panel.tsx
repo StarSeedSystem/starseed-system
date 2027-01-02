@@ -153,7 +153,7 @@ export function AmendmentsPanel({
 
       {(resolved.length > 0 || editHistory.length > 0) && (
         <details className="mt-2">
-          <summary className="flex cursor-pointer items-center gap-1.5 text-[10px] text-white/40 hover:text-white/60">
+          <summary className="flex cursor-pointer items-center gap-1.5 text-xs text-white/70 hover:text-white/90">
             <History className="h-3 w-3" /> Historial de enmiendas ({editHistory.length})
           </summary>
           <div className="mt-1.5 space-y-1.5">
@@ -171,7 +171,7 @@ export function AmendmentsPanel({
               </div>
             ))}
             {editHistory.map((h, i) => (
-              <div key={i} className="rounded-md border border-white/5 bg-black/10 p-1.5 text-[10px] text-white/40">
+              <div key={i} className="rounded-md border border-white/5 bg-black/10 p-1.5 text-xs text-white/70">
                 Versión anterior ({new Date(h.editedAt).toLocaleString("es-ES")}): «{h.title}»
                 {h.description ? ` — ${h.description.slice(0, 80)}` : ""}
               </div>
