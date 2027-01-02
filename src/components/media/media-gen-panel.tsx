@@ -31,7 +31,7 @@
  * `useEffect` (nunca en el render inicial) para no desajustar la hidratación.
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -64,6 +64,7 @@ import {
   getMediaPrefs,
   setMediaPrefs,
   generateImage,
+  generateVideo,
   listMediaProvidersFor,
   findMediaProvider,
   type MediaKind,
@@ -233,6 +234,93 @@ export interface MediaGenPanelProps {
   /** true = solo el bloque de configuración de la habilidad (sin el generador en vivo). Útil al incrustarlo en Habilidades. */
   configOnly?: boolean;
   className?: string;
+}
+
+/** Texto o imagen a vídeo con Wan2.2 en un ComfyUI propio. Nada se busca ni se envía hasta pulsar el botón. */
+function GeneradorVideo({ neuronId }: { neuronId?: string }) {
+  const [prompt, setPrompt] = useState("");
+  const [imagen, setImagen] = useState<File | null>(null);
+  const [segundos, setSegundos] = useState(5);
+  const [vertical, setVertical] = useState(false);
+  const [generando, setGenerando] = useState(false);
+  const [res, setRes] = useState<MediaGenResult | null>(null);
+  const seccion = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (window.location.hash === "#generar-video") seccion.current?.scrollIntoView?.({ block: "start" });
+  }, []);
+
+  const generar = async () => {
+    setGenerando(true);
+    setRes(null);
+    setRes(await generateVideo({ prompt, seconds: segundos, vertical, imagen: imagen ?? undefined, neuronId }));
+    setGenerando(false);
+  };
+  const guardar = () => {
+    if (!res?.url) return;
+    try {
+      saveResource({ kind: "video", title: `Vídeo: ${prompt.trim().slice(0, 60)}`, url: res.url, origin: "Wan2.2" });
+      toast.success("Guardado en tu Biblioteca.");
+    } catch {
+      toast.error("No se pudo guardar en la Biblioteca de este equipo.");
+    }
+  };
+
+  return (
+    <div id="generar-video" ref={seccion} className="mb-5 scroll-mt-20 rounded-xl border border-white/10 bg-white/[0.04] p-3">
+      <div className="mb-1 flex items-center gap-2">
+        <Video className="h-4 w-4 text-primary" />
+        <h3 className="text-sm font-semibold">Generar un vídeo</h3>
+      </div>
+      <p className="mb-2 text-[11px] leading-relaxed text-muted-foreground">
+        Con Wan2.2 (Apache-2.0), en tu propio ComfyUI: se usa el de este aparato o el de otro servidor tuyo, el que
+        pueda. Tarda varios minutos; deja esta página abierta.
+      </p>
+      <Textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="Describe el vídeo que quieres generar…" aria-label="Descripción del vídeo" className="min-h-[70px] text-sm" />
+      <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground">
+        <label className="flex cursor-pointer items-center gap-1.5">
+          Animar una imagen (opcional)
+          <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => setImagen(e.target.files?.[0] ?? null)} className="max-w-[200px] cursor-pointer" />
+        </label>
+        <label className="flex items-center gap-1.5">
+          Duración
+          <select value={segundos} onChange={(e) => setSegundos(Number(e.target.value))} className="cursor-pointer rounded-md border border-input bg-background px-2 py-1 text-foreground">
+            {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} s</option>)}
+          </select>
+        </label>
+        <label className="flex cursor-pointer items-center gap-1.5">
+          <input type="checkbox" checked={vertical} onChange={(e) => setVertical(e.target.checked)} />
+          Vertical
+        </label>
+      </div>
+      <div className="mt-3 flex items-center gap-2">
+        <Button size="sm" onClick={() => void generar()} disabled={generando || !prompt.trim()} className="cursor-pointer">
+          {generando ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Sparkles className="mr-1 h-3.5 w-3.5" />}
+          {generando ? "Generando el vídeo…" : "Generar vídeo"}
+        </Button>
+        {res?.ok && (
+          <Button size="sm" variant="outline" onClick={guardar} className="cursor-pointer">
+            <FolderPlus className="mr-1 h-3.5 w-3.5" />
+            Guardar en Biblioteca
+          </Button>
+        )}
+      </div>
+      <div role="status" className="mt-2 text-[11px] leading-relaxed empty:hidden">
+        {res && (res.ok ? `Vídeo generado${res.aparato ? ` en: ${res.aparato}` : ""}.` : <span className="text-red-300">{res.error}</span>)}
+      </div>
+      {res?.descargar && (
+        <ul className="mt-1 space-y-1 text-[11px]">
+          {res.descargar.map((a) => (
+            <li key={a.nombre}>
+              <a href={a.url} target="_blank" rel="noreferrer" className="cursor-pointer break-all underline underline-offset-2">{a.nombre}</a>
+              {` · ${a.gb.toLocaleString("es")} GB · carpeta models/${a.carpeta}`}
+            </li>
+          ))}
+        </ul>
+      )}
+      {res?.ok && res.url && <video src={res.url} controls loop playsInline className="mt-3 max-h-[420px] w-full rounded-xl border border-white/10" />}
+    </div>
+  );
 }
 
 export default function MediaGenPanel({ neuronId, configOnly = false, className }: MediaGenPanelProps) {
@@ -525,6 +613,8 @@ export default function MediaGenPanel({ neuronId, configOnly = false, className 
           )}
         </div>
       )}
+
+      {!configOnly && <GeneradorVideo neuronId={neuronTarget.trim() || undefined} />}
 
       {/* Proveedor por defecto (cuenta) */}
       <div className="mb-5 rounded-xl border border-white/10 bg-white/[0.04] p-3">

@@ -37,6 +37,7 @@ const DEFAULT_HERRAMIENTAS: readonly HerramientaCreacion[] = [
     { id: "presentacion", nombre: "Presentación", icono: "FileSpreadsheet", area: "presentacion", ruta: "/presentacion/nueva", ventana: true, origen: "os", visibilidad: "publica" },
     { id: "convertir", nombre: "Convertidor", icono: "RefreshCw", area: "convertir", ruta: "/convertir", ventana: true, origen: "os", visibilidad: "publica" },
     { id: "publicar-rapido", nombre: "Publicación Rápida", icono: "Send", area: "publicar", ruta: "/publicar", ventana: true, origen: "os", visibilidad: "publica" },
+    { id: "video-ia", nombre: "Vídeo con IA (Wan2.2)", icono: "Video", area: "video", ruta: "/habilidades#generar-video", ventana: true, origen: "os", visibilidad: "publica" },
     { id: "publish", nombre: "Publicación Externa", icono: "Share2", area: "publicar", ruta: "/publish", ventana: true, origen: "os", visibilidad: "publica" },
 ];
 

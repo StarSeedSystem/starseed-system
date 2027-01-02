@@ -35,7 +35,7 @@ import type { ContentOutcome } from "@/lib/aurora/generate/content-actions";
 // SÍ funciona desde la web sin instalar nada (Pollinations por defecto, con
 // failover). Ver src/ai/astraura/media/media-gen.ts + SOP
 // architecture/generacion-audiovisual-astraura.md.
-import { generateImage as generateImageFree } from "@/ai/astraura/media/media-gen";
+import { generateImage as generateImageFree, generateVideo } from "@/ai/astraura/media/media-gen";
 
 // Re-exportamos el tipo para conveniencia de quien importe sólo este módulo.
 export type { ContentOutcome };
@@ -728,11 +728,9 @@ export async function generarSitioWeb(
 // ════════════════════════════════════════════════════════════════════════════
 
 /**
- * generarVideo — resuelve la función de VÍDEO configurada. El catálogo no trae
- * un servicio de vídeo por defecto (category `video` sin servicios), así que en
- * la práctica esto degrada honestamente salvo que el usuario haya conectado uno.
- * Si hay endpoint, POST { prompt } y guarda la URL/base64 resultante; si no,
- * mensaje honesto → /servicios. Nunca lanza.
+ * generarVideo — resuelve la función de VÍDEO configurada. Si hay endpoint en
+ * /servicios, POST { prompt } y guarda la URL/base64 resultante; si no, usa
+ * Wan2.2 en un ComfyUI propio y, si ninguno puede, dice por qué. Nunca lanza.
  */
 export async function generarVideo(
   prompt: unknown,
@@ -751,12 +749,20 @@ export async function generarVideo(
   const serviceName = resolved?.service?.name ?? "el servicio de vídeo";
   const serviceId = resolved?.service?.id ?? "";
 
+  // Sin servicio conectado: Wan2.2 en un ComfyUI propio (este aparato u otro servidor de la persona).
   if (!endpoint) {
+    const r = await generateVideo({ prompt: p });
+    if (!r.ok || !r.url) {
+      return { ok: false, message: r.error || "No pude generar el vídeo.", data: { needsConfig: true, category: "video" } };
+    }
+    const donde = r.aparato ? ` en ${r.aparato}` : "";
+    const g = saveToLibrary({ kind: "video", title: `Vídeo: ${p.slice(0, 60)}`, url: r.url, origin: "Astraura · Wan2.2" });
     return {
-      ok: false,
-      message:
-        "Aún no hay un servicio de vídeo conectado. Conecta un endpoint de generación de vídeo en /servicios y podré crearlo.",
-      data: { needsConfig: true, category: "video" },
+      ok: true,
+      message: g.ok
+        ? `Generé el vídeo${donde} y lo guardé en tu Biblioteca.`
+        : `Generé el vídeo${donde}, pero no pude guardarlo en la Biblioteca de este equipo.`,
+      data: { id: g.id || undefined, kind: "video", url: r.url },
     };
   }
 
