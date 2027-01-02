@@ -151,6 +151,8 @@ export async function evaluarCarriles(
   return { medidos, noMedidos };
 }
 
+const esLora = (c: CarrilesConMetricas): boolean => c.enlace.tipo === "lora";
+
 /**
  * Puntúa un carril para una función concreta.
  * - entrada/ordenes: prioriza latencia baja (puntuación inversa a RTT).
@@ -195,9 +197,11 @@ function puntuarCarril(
  * adicionales ordenados por caudal (selector ponderado).
  */
 function elegirCarriles(
-  medidos: CarrilesConMetricas[],
+  entrada: CarrilesConMetricas[],
   opciones: Required<OpcionesElector>
 ): EleccionCarriles {
+  // LoRa (radio Meshtastic) va de aparato a aparato, sin router: así se registra.
+  const medidos = entrada.map((c) => (esLora(c) ? { ...c, metricas: { ...c.metricas, directo: true } } : c));
   const asignacion: Record<FuncionControl, string | null> = {
     video: null,
     entrada: null,
@@ -224,7 +228,15 @@ function elegirCarriles(
 
   // Para cada función, elige el carril con mayor puntuación
   for (const funcion of opciones.funciones) {
-    const mejor = medidos.reduce((mejor, actual) => {
+    // LoRa es el último recurso, y nunca para vídeo ni gestos: no le cabe.
+    const otros = medidos.filter((c) => !esLora(c));
+    const candidatos = otros.length > 0 ? otros : funcion === "ordenes" || funcion === "telemetria" ? medidos : [];
+    if (candidatos.length === 0) {
+      motivos[funcion] = `${funcion} → ninguno: LoRa solo lleva mensajes cortos (órdenes y telemetría)`;
+      continue;
+    }
+
+    const mejor = candidatos.reduce((mejor, actual) => {
       const pMejor = puntuarCarril(mejor, funcion, opciones.factorDirecto);
       const pActual = puntuarCarril(actual, funcion, opciones.factorDirecto);
       return pActual > pMejor ? actual : mejor;
@@ -249,7 +261,7 @@ function elegirCarriles(
     if (principal && principal.metricas.caudalKbps !== null && principal.metricas.caudalKbps < opciones.umbralFragmentacionKbps) {
       // Ordena el resto por caudal descendente y añade hasta cubrir
       const otros = medidos
-        .filter((c) => c.enlace.id !== principalVideo)
+        .filter((c) => c.enlace.id !== principalVideo && !esLora(c))
         .sort((a, b) => (b.metricas.caudalKbps ?? 0) - (a.metricas.caudalKbps ?? 0));
 
       let caudalAcumulado = principal.metricas.caudalKbps;
@@ -317,11 +329,13 @@ export function reevaluarConHistesis(
       continue;
     }
     const nueva = nuevaEleccion.medidos.find((c) => c.enlace.id === nuevaId);
-    if (enVentana || !nuevaId || !nueva) continue;
+    if (!nuevaId || !nueva || (enVentana && !esLora(actualHoy))) continue;
     const actual = estado.ultimaEleccion.medidos.find((c) => c.enlace.id === actualId) ?? actualHoy;
 
     let mejora: boolean;
-    if (nueva.metricas.directo && !actual.metricas.directo) {
+    // De LoRa se sale en cuanto hay otro carril; a LoRa no se vuelve mientras el actual siga.
+    if (esLora(nueva)) continue;
+    if (esLora(actual) || (nueva.metricas.directo && !actual.metricas.directo)) {
       // Directo primero: el elector ya lo puntuó por encima del router.
       mejora = true;
     } else if (funcion === "video") {
