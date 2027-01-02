@@ -29,14 +29,21 @@ class OrbeParamsChannel {
     const tick = () => {
       if (!this.running) return;
       this.emit({ ...generator(), timestamp: performance.now() });
-      this.frameId = requestAnimationFrame(tick);
+      const raf = typeof requestAnimationFrame !== 'undefined' 
+        ? requestAnimationFrame 
+        : (cb: FrameRequestCallback) => setTimeout(cb, 16) as unknown as number;
+      this.frameId = raf(tick);
     };
-    tick();
+    const raf = typeof requestAnimationFrame !== 'undefined' 
+      ? requestAnimationFrame 
+      : (cb: FrameRequestCallback) => setTimeout(cb, 16) as unknown as number;
+    this.frameId = raf(tick);
   }
 
   stop() {
     this.running = false;
-    cancelAnimationFrame(this.frameId);
+    const caf = typeof cancelAnimationFrame !== 'undefined' ? cancelAnimationFrame : (id: number) => clearTimeout(id);
+    caf(this.frameId);
   }
 }
 
