@@ -17687,3 +17687,93 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `REP2-POCKET-TTS` — otra cosa: prestada al carril en la nube (sonnet)
 - `REP2-AUTO-EDITOR` — otra cosa: prestada al carril en la nube (sonnet)
 - `REP2-BUMBLEBEE` — otra cosa: prestada al carril en la nube (sonnet)
+
+## 2027-01-02 02:15 · auto-0102-002522
+
+**Lo que se pidió.** add/add
+
+**Resultado.** 13 de 88 integradas. 75 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 75 tareas se fueron por lo mismo — otra cosa (REP-meshtastic-firmwarebb, REP-alibaba-open-code-reviewbb, IMG-agentes-analista-agentes-analista-img-di-1687f0, IMG-agentes-analista-agentes-analista-img-di-eea1e0, IMG-diaria-3-tareas-bloqueantes-en-ola-221-2-a5fd52, IMG-profunda-honrar-nivelpreferido-en-hablar-b092b5). Es 85 % de la ola.
+- nim/nvidia/nemotron-3-ultra-550b-a55b no integró ninguna de sus 6 tareas.
+- groq/qwen/qwen3.8-27b no integró ninguna de sus 2 tareas.
+- groq/openai/gpt-oss-120b no integró ninguna de sus 2 tareas.
+- claude/opus integró 2 tareas sin fallar una.
+
+**Lo que quedó fuera, una por una:**
+- `REP-meshtastic-firmwarebb` — otra cosa: continúa como REP-meshtastic-firmwarebbb desde la rama nube/cc-20270102/ola/REP-meshtastic-firmwarebb (traer_nube)
+- `REP-alibaba-open-code-reviewbb` — otra cosa: continúa como REP-alibaba-open-code-reviewbbb desde la rama nube/cc-20270102/ola/REP-alibaba-open-code-reviewbb (traer_nube)
+- `IMG-agentes-analista-agentes-analista-img-di-1687f0` — otra cosa: devuelta de la nube: su run terminó
+- `IMG-agentes-analista-agentes-analista-img-di-eea1e0` — otra cosa: devuelta de la nube: su run terminó
+- `IMG-diaria-3-tareas-bloqueantes-en-ola-221-2-a5fd52` — otra cosa: devuelta de la nube: su run terminó
+- `IMG-profunda-honrar-nivelpreferido-en-hablar-b092b5` — otra cosa: traída del carril en la nube (https://claude.ai/code/session_015VPPBYh4U3aRQ7owK6zEWU)
+- `IMG-profunda-incluir-todos-los-parametros-de-e73427` — otra cosa: devuelta de la nube: su run terminó
+- `IMG-profunda-nombrar-cada-permiso-para-tecno-cc030a` — otra cosa: devuelta de la nube: su run terminó
+- `IMG-profunda-reflejar-si-el-permiso-de-micro-dd5030` — otra cosa: devuelta de la nube: su run terminó
+- `IMG-profunda-traduce-los-codigos-crudos-del-c414ac` — otra cosa: devuelta de la nube: su run terminó
+- `IMG-agentes-analista-agentes-analista-img-ag-309c6c` — otra cosa: devuelta de la nube: su run terminó
+- `IMG-agentes-reimaginada-profunda-documentar-9b2441` — otra cosa: devuelta de la nube: su run terminó
+- `IMG-agentes-analista-agentes-analista-img-di-7ed2a0` — otra cosa: la sesión en la nube no pudo empezar (https://claude.ai/code/session_015VPPBYh5xeLAr3EUMC78EB)
+- `IMG-profunda-pausar-el-sondeo-del-orquestado-0caf3e` — otra cosa: cadena de rescates agotada: carril de alta capacidad · IMG-profunda-pausar-el-sondeo-del-orquestado-0caf3e lleva 4 generaciones de sucesoras
+- `REP-google-deepmind-gemmab` — otra cosa: sin decisión en 0 h; rama ola/REP-google-deepmind-gemmab conservada
+- `REP-eschatialabs-localdiveb` — otra cosa: reasignada a la nube 20270102
+- `REP-inclusionai-ming-imageb` — otra cosa: reasignada a la nube 20270102
+- `REP-inukaasith-twindeskbb` — otra cosa: reasignada a la nube 20270102
+- `REP-mengto-skillsb` — otra cosa: reasignada a la nube 20270102
+- `REP-mozilla-ai-llamafileb` — otra cosa: reasignada a la nube 20270102
+- `REP-offhive-nectarlinkb` — otra cosa: reasignada a la nube 20270102
+- `REP-pinokiocomputer-pinokiob` — otra cosa: reasignada a la nube 20270102
+- `REP-tongyi-mai-z-imagebb` — otra cosa: reasignada a la nube 20270102
+- `REP-upscayl-upscaylbb` — otra cosa: reasignada a la nube 20270102
+- `REP-vast-ai-research-unirigb` — otra cosa: reasignada a la nube 20270102
+- `REP-wrong-nebula-scultabb` — otra cosa: reasignada a la nube 20270102
+- `REP-xtool-org-xtoolbb` — otra cosa: reasignada a la nube 20270102
+- `REP-h4ckf0r0day-obscura` — otra cosa: reasignada a la nube 20270102
+- `REP-wan-video-wan2-2` — otra cosa: reasignada a la nube 20270102
+- `IMG-agentes-analista-agentes-analista-img-di-ef90e2` — otra cosa: reasignada a la nube 20270102
+- `IMG-agentes-reimaginada-profunda-medir-la-la-bda0b1` — otra cosa: reasignada a la nube 20270102
+- `REP-context-dot-dev-blood-browsers` — otra cosa: reasignada a la nube 20270102
+- `REP-alibaba-open-code-reviewb` — otra cosa: continúa como REP-alibaba-open-code-reviewbb desde la rama nube/cc-20270102/ola/REP-alibaba-open-code-reviewb (traer_nube)
+- `REP-inukaasith-twindeskb` — otra cosa: continúa como REP-inukaasith-twindeskbb desde la rama nube/cc-20270102/ola/REP-inukaasith-twindeskb (traer_nube)
+- `REP-meshtastic-firmwareb` — otra cosa: continúa como REP-meshtastic-firmwarebb desde la rama nube/cc-20270102/ola/REP-meshtastic-firmwareb (traer_nube)
+- `REP-upscayl-upscaylb` — otra cosa: continúa como REP-upscayl-upscaylbb desde la rama nube/cc-20270102/ola/REP-upscayl-upscaylb (traer_nube)
+- `REP-wrong-nebula-scultab` — otra cosa: continúa como REP-wrong-nebula-scultabb desde la rama nube/cc-20270102/ola/REP-wrong-nebula-scultab (traer_nube)
+- `REP-xtool-org-xtoolb` — otra cosa: continúa como REP-xtool-org-xtoolbb desde la rama nube/cc-20270102/ola/REP-xtool-org-xtoolb (traer_nube)
+- `IMG-profunda-pausa-kimodo-ante-clip-invalido` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/img-profunda-pausa-kimodo-ante-clip-invalido.json
+- `IMG-profunda-pausar-el-sondeo-del-orquestado` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/img-profunda-pausar-el-sondeo-del-orquestado.json
+- `IMG-profunda-reflejar-si-el-permiso-de-micro` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/img-profunda-reflejar-si-el-permiso-de-micro.json
+- `IMG-profunda-retira-el-boton-de-acceso-unive` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/img-profunda-retira-el-boton-de-acceso-unive.json
+- `IMG-profunda-traduce-los-codigos-crudos-del` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/img-profunda-traduce-los-codigos-crudos-del.json
+- `IMG-agentes-referencias-diseno-agentes-refer-07db20` — otra cosa: reasignada a la nube 20270102
+- `IMG-agentes-analista-agentes-analista-img-di-ba3a2d` — otra cosa: reasignada a la nube 20270102
+- `REP-eschatialabs-localdive` — otra cosa: continúa como REP-eschatialabs-localdiveb desde la rama nube/cc-20270102/ola/REP-eschatialabs-localdive (traer_nube)
+- `REP-google-deepmind-gemma` — otra cosa: continúa como REP-google-deepmind-gemmab desde la rama nube/cc-20270102/ola/REP-google-deepmind-gemma (traer_nube)
+- `REP-inclusionai-ming-image` — otra cosa: continúa como REP-inclusionai-ming-imageb desde la rama nube/cc-20270102/ola/REP-inclusionai-ming-image (traer_nube)
+- `REP-mozilla-ai-llamafile` — otra cosa: continúa como REP-mozilla-ai-llamafileb desde la rama nube/cc-20270102/ola/REP-mozilla-ai-llamafile (traer_nube)
+- `REP-offhive-nectarlink` — otra cosa: continúa como REP-offhive-nectarlinkb desde la rama nube/cc-20270102/ola/REP-offhive-nectarlink (traer_nube)
+- `REP-pinokiocomputer-pinokio` — otra cosa: continúa como REP-pinokiocomputer-pinokiob desde la rama nube/cc-20270102/ola/REP-pinokiocomputer-pinokio (traer_nube)
+- `REP-vast-ai-research-unirig` — otra cosa: continúa como REP-vast-ai-research-unirigb desde la rama nube/cc-20270102/ola/REP-vast-ai-research-unirig (traer_nube)
+- `IMG-profunda-avisa-si-falla-resolverrefbibli` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/img-profunda-avisa-si-falla-resolverrefbibli.json
+- `IMG-profunda-incluir-todos-los-parametros-de` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/img-profunda-incluir-todos-los-parametros-de.json
+- `IMG-profunda-nombrar-cada-permiso-para-tecno` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/img-profunda-nombrar-cada-permiso-para-tecno.json
+- `IMG-diaria-8-commits-sin-publicar` — otra cosa: sin proveedores: espero 10 min (vuelta 1 de 6)
+- `IMG-profunda-anade-nombre-accesible-al-borra` — otra cosa: sin proveedores: espero 10 min (vuelta 1 de 6)
+- `REP-mengto-skills` — otra cosa: continúa como REP-mengto-skillsb desde la rama nube/cc-20270102/ola/REP-mengto-skills (traer_nube)
+- `ENT-agentes-referencias-diseno-agentes-re-4783fa-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-4783fa-v1.json
+- `IMG-agentes-reimaginada-profunda-documentar` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/img-agentes-reimaginada-profunda-documentar.json
+- `IMG-agentes-reimaginada-profunda-medir-la-la` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/img-agentes-reimaginada-profunda-medir-la-la.json
+- `IMG-diaria-3-tareas-bloqueantes-en-ola-221-2` — otra cosa: sin proveedores: espero 10 min (vuelta 1 de 6)
+- `IMG-profunda-honrar-nivelpreferido-en-hablar` — otra cosa: huérfana: ninguna cola fuente la define ya (estaba reasignada)
+- `REP-alibaba-open-code-review` — otra cosa: continúa como REP-alibaba-open-code-reviewb desde la rama nube/cc-20270102/ola/REP-alibaba-open-code-review (traer_nube)
+- `REP-inukaasith-twindesk` — otra cosa: continúa como REP-inukaasith-twindeskb desde la rama nube/cc-20270102/ola/REP-inukaasith-twindesk (traer_nube)
+- `REP-meshtastic-firmware` — otra cosa: continúa como REP-meshtastic-firmwareb desde la rama nube/cc-20270102/ola/REP-meshtastic-firmware (traer_nube)
+- `REP-openbmb-minicpm` — otra cosa: prestada al carril en la nube (sonnet)
+- `REP-tongyi-mai-z-image` — otra cosa: continúa como REP-tongyi-mai-z-imageb desde la rama nube/cc-20270102/ola/REP-tongyi-mai-z-image (traer_nube)
+- `REP-upscayl-upscayl` — otra cosa: continúa como REP-upscayl-upscaylb desde la rama nube/cc-20270102/ola/REP-upscayl-upscayl (traer_nube)
+- `REP-wrong-nebula-sculta` — otra cosa: continúa como REP-wrong-nebula-scultab desde la rama nube/cc-20270102/ola/REP-wrong-nebula-sculta (traer_nube)
+- `REP-xtool-org-xtool` — otra cosa: continúa como REP-xtool-org-xtoolb desde la rama nube/cc-20270102/ola/REP-xtool-org-xtool (traer_nube)
+- `ENT-agentes-referencias-diseno-agentes-re-63779b-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-63779b-v1.json
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+- `REP-tongyi-mai-z-imageb` — otra cosa: continúa como REP-tongyi-mai-z-imagebb desde la rama nube/cc-20270102/ola/REP-tongyi-mai-z-imageb (traer_nube)
+- `IMG-agentes-referencias-diseno-agentes-refer-62fd89s` — otra cosa: NO APLICA: No cambié `src/components/aurora/aurora-widget.tsx` ni ningún otro archivo
