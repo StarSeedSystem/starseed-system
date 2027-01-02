@@ -186,11 +186,36 @@ export function precalentarMotorLocal(): void {
 
 const audios = new Map<string, Promise<Blob | null>>();
 
-function clave(texto: string, t: Timbre): string {
-    // (Ola 266, Forja fase 4) El clon cambia el resultado con la misma
-    // identidad/texto: hay que distinguirlo en la clave o una síntesis clonada
-    // y otra diseñada compartirían caché y escucharíamos el audio equivocado.
-    return `${t.id}|${t.local.speed}|${t.local.clon === true ? "clon" : "diseno"}|${texto.trim()}`;
+/** Cuerpo de la petición `/tts`: todo lo que decide cómo suena el audio. */
+function cuerpoSintesis(texto: string, t: Timbre) {
+    return {
+        text: texto.trim(),
+        lang: "Spanish",
+        speed: t.local.speed,
+        // (Ola 222) La personalidad fija la semilla determinista por timbre
+        // en el daemon (antes siempre caía al default "aurora" y todos
+        // los timbres sonaban igual).
+        personality: t.id,
+        // El carácter del timbre viaja como instrucción de estilo; el
+        // daemon la sanea contra su vocabulario y la ignora si no aplica.
+        instruct: t.local.instruct || undefined,
+        // (Ola 222) Solo se envía ref_wav_path si el timbre tiene una ref real; nunca undefined ni rutas huecas.
+        ...(t.local.ref ? { ref_wav_path: t.local.ref } : {}),
+        // (Ola 266, Forja fase 4) Clonación con la referencia guardada:
+        // `clon: true` le dice al demonio que reclone `refs/<id>.*` en
+        // lugar de diseñar la voz desde el instruct/seed. Solo se manda
+        // cuando el timbre lo pide explícitamente (el daemon devuelve 400
+        // si no hay referencia y no queremos romper la síntesis normal).
+        ...(t.local.clon === true ? { clon: true } : {}),
+    };
+}
+
+/**
+ * Clave de caché: el cuerpo entero de la petición. Así, todo parámetro del timbre que
+ * llegue al daemon distingue el audio, también los que se añadan en el futuro.
+ */
+export function claveSintesis(texto: string, t: Timbre): string {
+    return JSON.stringify(cuerpoSintesis(texto, t));
 }
 
 /*
@@ -239,7 +264,7 @@ export function abortarSintesisAnteriores(): void {
  * `prioridad` 10 = va a sonar ahora; 1 = anticipación de fondo.
  */
 export function sintetizarLocal(texto: string, t: Timbre, prioridad = 10): Promise<Blob | null> {
-    const k = clave(texto, t);
+    const k = claveSintesis(texto, t);
     const previa = audios.get(k);
     if (previa) return previa;
 
@@ -264,26 +289,7 @@ async function sintetizarAhora(texto: string, t: Timbre, ctrl: AbortController):
                 // servidor antes de caer al CLI: 200 s deja terminar lo que iba a terminar.
                 timeoutMs: 200_000,
                 signal: ctrl.signal,
-                body: JSON.stringify({
-                    text: texto.trim(),
-                    lang: "Spanish",
-                    speed: t.local.speed,
-                    // (Ola 222) La personalidad fija la semilla determinista por timbre
-                    // en el daemon (antes siempre caía al default "aurora" y todos
-                    // los timbres sonaban igual).
-                    personality: t.id,
-                    // El carácter del timbre viaja como instrucción de estilo; el
-                    // daemon la sanea contra su vocabulario y la ignora si no aplica.
-                    instruct: t.local.instruct || undefined,
-                    // (Ola 222) Solo se envía ref_wav_path si el timbre tiene una ref real; nunca undefined ni rutas huecas.
-                    ...(t.local.ref ? { ref_wav_path: t.local.ref } : {}),
-                    // (Ola 266, Forja fase 4) Clonación con la referencia guardada:
-                    // `clon: true` le dice al demonio que reclone `refs/<id>.*` en
-                    // lugar de diseñar la voz desde el instruct/seed. Solo se manda
-                    // cuando el timbre lo pide explícitamente (el daemon devuelve 400
-                    // si no hay referencia y no queremos romper la síntesis normal).
-                    ...(t.local.clon === true ? { clon: true } : {}),
-                }),
+                body: JSON.stringify(cuerpoSintesis(texto, t)),
             });
             if (!r.ok) return null;
             limpiarAusente(); // (Ola 222) Síntesis con éxito: el daemon responde, olvidar que estaba ausente.
