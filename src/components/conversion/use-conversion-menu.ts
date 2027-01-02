@@ -14,7 +14,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { consultarDestinos, convertirBlob, convertirDesdeUrl, enlaceConversor, type Convertido } from "@/lib/conversion/cliente";
-import { destinosParaMenu, etiquetaFormato, formatoDe } from "@/lib/conversion/formatos";
+import { destinosParaMenu, esMejora, etiquetaFormato, formatoDe } from "@/lib/conversion/formatos";
 
 /** Lo que necesita el submenú «Convertir a…». */
 export interface ConversionMenu {
@@ -79,7 +79,9 @@ export function useConversionMenu(
     const onConvertir = useCallback(
         (a: string) => {
             if (!archivo) return;
-            const id = toast.loading(`Convirtiendo «${nombre}» a ${etiquetaFormato(a)} con Filee…`);
+            const id = toast.loading(esMejora(a)
+                ? `Dando más resolución a «${nombre}» con Upscayl (puede tardar unos minutos)…`
+                : `Convirtiendo «${nombre}» a ${etiquetaFormato(a)} con Filee…`);
             void (async () => {
                 try {
                     const c = archivo.url

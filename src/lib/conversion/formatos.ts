@@ -38,6 +38,27 @@ export const DESTINOS_HABITUALES = [
     "svg", "glb", "zip", "avif", "heic", "pptx",
 ] as const;
 
+/**
+ * Destinos que no cambian el formato sino la RESOLUCIÓN (los hace Upscayl, no Filee). Van por el mismo camino que
+ * una conversión: clic derecho, /convertir y los conversores de la malla.
+ */
+export const MEJORAS_IMAGEN: Record<string, "foto" | "dibujo"> = { "mejorar-4x": "foto", "mejorar-arte-4x": "dibujo" };
+const ORIGENES_MEJORABLES = ["png", "jpg", "webp"];
+
+export const esMejora = (destino: string): boolean => Object.hasOwn(MEJORAS_IMAGEN, destino);
+export const esMejorable = (origen: string): boolean => ORIGENES_MEJORABLES.includes(formatoDe(origen));
+
+/**
+ * Añade «Más resolución» a los destinos de una imagen. Se ofrece también donde falta Upscayl si ya hay conversor
+ * (otra neurona puede hacerlo y, si no, se explica); sin conversor ni Upscayl no se promete nada.
+ */
+export function conMejoras(d: DestinosFormato | null, origen: string, hayUpscayl: boolean): DestinosFormato | null {
+    if (!esMejorable(origen) || (!d && !hayUpscayl)) return d;
+    const f = formatoDe(origen);
+    const base = d ?? { nombre: etiquetaFormato(f), ids: [f], destinos: [], conMotor: [] };
+    return { ...base, destinos: [...base.destinos, ...Object.keys(MEJORAS_IMAGEN)] };
+}
+
 /** Formatos «hermanos» que no aportan nada en un menú corto (se ven en «Más formatos…»). */
 const ALIAS: Record<string, string> = { jpeg: "jpg", jpe: "jpg", jfif: "jpg", tif: "tiff", htm: "html", markdown: "md", yml: "yaml" };
 
@@ -124,6 +145,7 @@ export function ordenarDestinos(destinos: string[], origen = ""): string[] {
     const o = formatoDe(origen);
     const unicos = [...new Set(destinos.map((d) => d.toLowerCase()))].filter((d) => esFormatoValido(d) && d !== o);
     const peso = (d: string) => {
+        if (esMejora(d)) return MEJORAS_IMAGEN[d] === "foto" ? -1 : 999;
         const i = (DESTINOS_HABITUALES as readonly string[]).indexOf(d);
         return i < 0 ? 1000 : i;
     };
@@ -142,6 +164,7 @@ export function nombreDeSalida(nombre: string, destino: string): string {
     const base = String(nombre ?? "").split(/[\\/]/).pop() ?? "";
     const sinExt = base.includes(".") ? base.slice(0, base.lastIndexOf(".")) : base;
     const limpio = sinExt.replace(/[\u0000-\u001f<>:"|?*]/g, "").trim() || "archivo";
+    if (esMejora(destino)) return `${limpio} (4x).png`;
     return `${limpio}.${formatoDe(destino) || destino}`;
 }
 
@@ -152,6 +175,7 @@ export function etiquetaFormato(f: string): string {
         zip: "ZIP", jpg: "JPG", webp: "WebP", avif: "AVIF", heic: "HEIC", docx: "Word (DOCX)",
         xlsx: "Excel (XLSX)", pptx: "PowerPoint (PPTX)", mp3: "MP3 (audio)", m4a: "M4A (audio)",
         wav: "WAV (audio)", mp4: "MP4 (vídeo)", webm: "WebM (vídeo)", gif: "GIF animado",
+        "mejorar-4x": "Más resolución (4×)", "mejorar-arte-4x": "Más resolución (dibujo)",
     };
     return especiales[f] ?? f.toUpperCase();
 }

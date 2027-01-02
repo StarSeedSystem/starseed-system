@@ -134,7 +134,7 @@ async function destinosPorMalla(
         const r = await pedirYMirar(u, { cache: "no-store", headers: token ? { Authorization: `Bearer ${token}` } : {} }, f);
         if (!r) continue;
         const d = (await r.json().catch(() => null)) as { filee?: { instalado?: boolean; version?: string | null }; destinos?: DestinosFormato | null; motivo?: string } | null;
-        const instalado = Boolean(d?.filee?.instalado);
+        const instalado = Boolean(d?.filee?.instalado || d?.destinos); // sin Filee, puede tener Upscayl
         if (!instalado) { ultimo = d?.motivo ?? ultimo; continue; }
         return {
             disponible: true,
@@ -174,13 +174,18 @@ export async function consultarDestinos(
             v = { disponible: false, version: null, destinos: null, motivo: motivoSinServidor(r.status) };
         } else {
             const d = (await r.json()) as { filee?: { instalado?: boolean; version?: string | null }; destinos?: DestinosFormato | null };
-            const instalado = Boolean(d.filee?.instalado);
+            const instalado = Boolean(d.filee?.instalado || d.destinos);
             v = {
                 disponible: instalado,
                 version: d.filee?.version ?? null,
                 destinos: d.destinos ?? null,
                 motivo: instalado ? (d.destinos ? undefined : `Filee no convierte archivos .${f}.`) : "Filee no está instalado en esta neurona.",
             };
+            if (!instalado) {
+                // Esta neurona no tiene con qué: puede hacerlo otra (al convertir, su 503 lleva al mismo sitio).
+                const otra = await destinosPorMalla(f, malla, fetchImpl);
+                if (otra.disponible) v = otra;
+            }
         }
     } catch {
         v = await destinosPorMalla(f, malla, fetchImpl);
@@ -223,7 +228,11 @@ export async function convertirBlob(
         return convertirPorMalla(archivo, nombre, destino, opciones, form(), f);
     }
     if (!r.ok) {
-        if (conviertePorMalla(r.status)) return convertirPorMalla(archivo, nombre, destino, opciones, form(), f);
+        if (conviertePorMalla(r.status)) {
+            // El motivo de esta neurona (p. ej. «falta Upscayl…») no se pierde si la malla tampoco puede.
+            const local = (await r.json().catch(() => null)) as { motivo?: string } | null;
+            return convertirPorMalla(archivo, nombre, destino, opciones, form(), f, local?.motivo);
+        }
         let motivo = motivoSinServidor(r.status);
         try {
             const j = (await r.json()) as { motivo?: string };
@@ -253,8 +262,9 @@ async function convertirPorMalla(
     opciones: { signal?: AbortSignal; malla?: OpcionesMalla },
     form: FormData,
     f: typeof fetch,
+    motivoLocal?: string,
 ): Promise<Convertido> {
-    const ultimo = new Error("Ninguna neurona de tu malla convierte archivos ahora mismo.");
+    const ultimo = new Error(motivoLocal ? `${motivoLocal} Ninguna otra neurona de tu red pudo hacerlo ahora.` : "Ninguna neurona de tu malla convierte archivos ahora mismo.");
     for (const s of servidoresDeMalla(opciones.malla ?? {})) {
         const token = await tokenDeMalla(s, opciones.malla ?? {});
         const u = new URL("/api/conversion", s.url);
