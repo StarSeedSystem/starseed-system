@@ -534,7 +534,7 @@ export function sistemaAparato(plataforma: string): SistemaAparato {
 const PAGINA_NECTARLINK = "https://github.com/offhive/nectarlink/releases/latest";
 
 /** Requisitos de la ficha aprobada; tamaños aproximados de los archivos de la versión 0.1.8. */
-export const DESCARGAS_NECTARLINK: Record<"macos" | "windows" | "linux" | "android", DescargaNectarLink> = {
+const DESCARGAS_NECTARLINK: Record<"macos" | "windows" | "linux" | "android", DescargaNectarLink> = {
   macos: {
     url: PAGINA_NECTARLINK, archivo: "para macOS («.dmg»)", ocupa: "unos 82 MB", requisito: "macOS 14.4 o posterior",
     aviso: "No lleva la firma de Apple: el Mac te avisará la primera vez que lo abras.",
