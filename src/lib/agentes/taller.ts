@@ -291,6 +291,64 @@ export const RECURSOS_ORDENADOR: RecursoAgente[] = [
   },
 ];
 
+/* ── Revisión de código con Open Code Review (Apache-2.0) ──────────────────
+   Se conecta por su programa `ocr`, sin copiar código suyo. Va en modo
+   delegado: `ocr` elige los archivos y las reglas, y la revisión la escribe el
+   modelo que ya usa el agente, así que no pide clave ni modelo aparte. Nada se
+   instala ni se ejecuta desde aquí: son las órdenes para cuando se use. */
+export type SistemaRevision = "macos" | "windows" | "linux" | "android" | "ios" | "otro";
+
+export interface PlanRevisionCodigo {
+  /** `aqui`: cabe en este aparato · `otro-aparato`: no cabe · `comprobar`: no se sabe qué aparato es. */
+  modo: "aqui" | "otro-aparato" | "comprobar";
+  texto: string;
+}
+
+/** Ficha de la Biblioteca que enciende la función (la crea la aprobación del repositorio). */
+export const PAQUETE_REVISION_CODIGO = "lib-alibaba-open-code-review";
+
+/** Órdenes exactas de `ocr`; `instalar` solo si falta el programa y la persona acepta. */
+export const ORDENES_REVISION_CODIGO = {
+  comprobar: "ocr --version",
+  instalar: "npm install -g @alibaba-group/open-code-review",
+  archivos: "ocr delegate preview --from main --format json",
+  reglas: "ocr delegate rule --from main <archivos>",
+  cambios: "git diff main...HEAD -- <archivos>",
+  conModeloPropio: "ocr review --from main --format json",
+  sinCambios: "ocr scan --path <carpeta>",
+} as const;
+
+const REQUISITOS_REVISION = "Git 2.41 o superior y Node con npm; la instalación ocupa unos 65 MB";
+
+/** Cómo revisar código en este aparato. Donde no cabe `ocr`, lo dice y manda a otro aparato propio. */
+export function planRevisionCodigo(sistema: SistemaRevision): PlanRevisionCodigo {
+  if (sistema === "android" || sistema === "ios") {
+    return {
+      modo: "otro-aparato",
+      texto: "Este teléfono o tableta no puede ejecutar `ocr`. Se usa en un ordenador o servidor propio de la red (macOS, Windows o Linux). Si no hay ninguno, la revisión completa no se puede hacer: solo se puede comentar el código que se pegue en el chat.",
+    };
+  }
+  if (sistema === "otro") {
+    return {
+      modo: "comprobar",
+      texto: `No se sabe qué aparato es este. \`ocr\` funciona en un ordenador o servidor con macOS, Windows o Linux, con ${REQUISITOS_REVISION}.`,
+    };
+  }
+  return { modo: "aqui", texto: `Este ordenador puede ejecutar \`ocr\`. Necesita ${REQUISITOS_REVISION}.` };
+}
+
+export const RECURSOS_REVISION_CODIGO: RecursoAgente[] = [
+  {
+    id: "os:open-code-review", tipo: "herramienta", origen: "os", maquina: "cualquiera",
+    nombre: "Revisar código con Open Code Review",
+    descripcion: `Revisa los cambios de un repositorio Git línea por línea. \`${ORDENES_REVISION_CODIGO.archivos}\` da los archivos, \`${ORDENES_REVISION_CODIGO.reglas}\` las reglas de cada uno, y la revisión la escribe el modelo del propio agente, sin otra clave. Con un modelo ya configurado en \`ocr\`, \`${ORDENES_REVISION_CODIGO.conModeloPropio}\` la hace entera; \`${ORDENES_REVISION_CODIGO.sinCambios}\` revisa una carpeta sin cambios previos. Necesita ${REQUISITOS_REVISION}. Si falta, se instala con permiso de la persona: \`${ORDENES_REVISION_CODIGO.instalar}\`.`,
+    etiquetas: ["código", "revisión", "git", "diff", "calidad"],
+    requiere: [],
+    privacidad: "Elegir archivos y reglas ocurre en el propio aparato. El código revisado lo lee el modelo que escribe la revisión: si es privado, debe ser un modelo del aparato o de un servidor propio.",
+    docs: "https://github.com/alibaba/open-code-review",
+  },
+];
+
 function sinTildes(s: string): string {
   return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
@@ -403,5 +461,6 @@ export function catalogoDeclarado(): RecursoAgente[] {
   return [
     ...RECURSOS_NAVEGADOR, ...RECURSOS_ASTRAURA, ...RECURSOS_MCP, ...RECURSOS_ARTCRAFT,
     ...RECURSOS_MEMORIA, ...PROMPTS_BASE, ...RECURSOS_TRADUCCION_PDF, ...RECURSOS_ORDENADOR,
+    ...RECURSOS_REVISION_CODIGO,
   ];
 }
