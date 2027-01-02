@@ -124,6 +124,14 @@ export const WEB_ACCESS_PROVIDERS: WebAccessProvider[] = [
     strengths: ["buscar", "pregunta", "responder", "citas", "resumen", "investigacion", "ia"],
   },
   {
+    id: "obscura",
+    label: "Obscura (headless · CDP · stealth)",
+    kind: "local",
+    repo: "https://github.com/h4ckf0r0day/obscura",
+    free: true,
+    strengths: ["headless", "cdp", "javascript", "stealth", "captura", "pdf", "ligero"],
+  },
+  {
     id: "firecrawl",
     label: "Firecrawl (con clave)",
     kind: "keyed",
