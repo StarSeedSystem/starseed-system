@@ -1,5 +1,2453 @@
 {
   "contrato": "architecture/repos-nuevos-diarios.md",
   "nota": "Solo crece: cada ficha la añade scripts/puente/repos_nuevos.py cuando Maggasukha aprueba ese repositorio. No se reordena ni se borra a mano.",
-  "paquetes": []
+  "paquetes": [
+    {
+      "id": "lib-alibaba-open-code-review",
+      "repo": "alibaba/open-code-review",
+      "nombre": "open-code-review",
+      "titulo": "Revisión de código con IA y agentes híbridos",
+      "kind": "tool",
+      "icono": "Bot",
+      "grupo": "agentes",
+      "canal": "releases",
+      "licencia": "Apache-2.0",
+      "version_actual": "v1.15.7",
+      "fecha_version": "2026-12-31",
+      "estado": "activo",
+      "actividad": "Último cambio: 2027-01-01.",
+      "area": [
+        "desarrollo",
+        "agentes"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia Apache-2.0: código público.",
+      "corre_aqui": false,
+      "que_es": "Es una herramienta de línea de comandos que revisa cambios en Git usando un agente LLM con pipelines deterministas. Genera comentarios precisos a nivel de línea y puede auditar archivos completos sin diff.",
+      "nota": "Se integraría en la parte de desarrollo de StarSeed OS como asistente de revisión nativo, invocable desde el terminal, el IDE o mediante habilidades de agente. En dispositivos móviles o ligeros, la revisión se delegaría a un ordenador o servidor de la malla que ejecute la herramienta y devuelva los resultados.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Licencia Apache-2.0 (permisiva). No exige claves de pago si se usa modelo local. Necesita acceso al repositorio Git. Proyecto activo y validado a gran escala.",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux",
+          "servidor"
+        ],
+        "fuente": "Requiere Git 2.41 o superior y un endpoint de modelo LLM compatible (OpenAI, Anthropic, local u otro)."
+      }
+    },
+    {
+      "id": "lib-ambersahdev-open-interface",
+      "repo": "AmberSahdev/Open-Interface",
+      "nombre": "Open-Interface",
+      "titulo": "Control de escritorio mediante LLM con ratón y teclado",
+      "kind": "tool",
+      "icono": "Bot",
+      "grupo": "agentes",
+      "canal": "releases",
+      "licencia": "GPL-3.0",
+      "version_actual": "v0.9.0",
+      "fecha_version": "2025-03-16",
+      "estado": "activo",
+      "actividad": "Último cambio: 2026-11-18.",
+      "area": [
+        "control",
+        "agentes"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia GPL-3.0: código público.",
+      "corre_aqui": false,
+      "que_es": "Automatiza el ordenador enviando peticiones a un LLM (GPT-4o, Gemini, etc.) que planifica pasos y simula entradas de ratón y teclado, corrigiéndose con capturas de pantalla.",
+      "nota": "Se integraría en la parte de control de StarSeed OS para permitir que el usuario o Astraura manejen el dispositivo actual u otros de la malla mediante lenguaje natural. En aparatos sin capacidad (móviles), la orden se enviaría a un ordenador de la red que ejecute la herramienta y devuelva el resultado.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Licencia GPL-3.0 (copyleft, puede limitar uso comercial en software propietario). Coste por petición de API (0,0005-0,002 $). Permisos delicados (accesibilidad, grabación de pantalla). Solo ve la pantalla principal en configuraciones multi-monitor. Limitado en razonamiento espacial y apps complejas.",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux"
+        ],
+        "fuente": "Requiere Python 3.12+, claves de API de OpenAI (GPT-4o) o Google Gemini, y permisos de accesibilidad y grabación de pantalla."
+      }
+    },
+    {
+      "id": "lib-anil-matcha-open-skydive",
+      "repo": "Anil-matcha/open-skydive",
+      "nombre": "open-skydive",
+      "titulo": "Agente de voz y pantalla para controlar Mac con lenguaje natural",
+      "kind": "tool",
+      "icono": "Bot",
+      "grupo": "agentes",
+      "canal": "releases",
+      "licencia": "MIT",
+      "version_actual": "v0.1.4",
+      "fecha_version": "2026-12-18",
+      "estado": "activo",
+      "actividad": "Último cambio: 2026-12-27.",
+      "area": [
+        "control",
+        "agentes"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia MIT: código público.",
+      "corre_aqui": false,
+      "que_es": "Observa la pantalla, escucha al usuario (voz o texto) y maneja ratón y teclado para completar tareas. Funciona con múltiples proveedores: claves API, modelos locales o suscripciones ChatGPT/Claude vía CLI.",
+      "nota": "Se integraría en control y agentes de StarSeed OS en macOS, permitiendo a Astraura o al usuario operar el Mac por voz. En la malla, actuaría como nodo de control para otros dispositivos. En aparatos donde no cabe (iOS, Android, Windows), se usaría desde un Mac de la red.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Licencia MIT (permisiva). No exige claves de pago si se usan modelos locales o suscripciones existentes. Permisos delicados (grabación de pantalla, accesibilidad, monitorización de entrada). La app no está notarizada (requiere autorización manual). Proyecto activo.",
+      "requisitos": {
+        "so": [
+          "mac"
+        ],
+        "fuente": "Requiere macOS 14+ con chip Apple Silicon, permisos de grabación de pantalla, accesibilidad y monitorización de entrada."
+      }
+    },
+    {
+      "id": "lib-anomalyco-blood",
+      "repo": "anomalyco/blood",
+      "nombre": "blood",
+      "titulo": "Lenguaje y compilador de sistemas a código nativo y WebAssembly",
+      "kind": "tool",
+      "icono": "HardDrive",
+      "grupo": "infra",
+      "canal": "releases",
+      "licencia": "MIT",
+      "version_actual": "v0.0.30",
+      "fecha_version": "2027-01-01",
+      "estado": "activo",
+      "actividad": "Último cambio: 2027-01-01.",
+      "area": [
+        "desarrollo",
+        "apps"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia MIT: código público.",
+      "corre_aqui": false,
+      "que_es": "Es un lenguaje de programación y compilador diseñado para crear programas rápidos y seguros sin depender de un recolector de basura. Permite generar tanto aplicaciones ejecutables para el ordenador como módulos muy reducidos para navegadores web. Incluye de fábrica librerías para crear interfaces gráficas directas con la tarjeta gráfica, bases de datos y comunicaciones de red.",
+      "nota": "Se integrará dentro del entorno de desarrollo de MetaGenesis para que los usuarios puedan programar herramientas ligeras, componentes de sistema y módulos para la web. Las aplicaciones compiladas podrán compartirse por la malla y ejecutarse de inmediato en cualquier dispositivo compatible. En terminales ligeros donde no se pueda compilar, el proceso se delegará automáticamente a un servidor o nodo de la red doméstica.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Se encuentra en fase pre-alfa temprana sin garantías de estabilidad entre versiones, y el soporte en Windows es experimental.",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux",
+          "web",
+          "servidor"
+        ],
+        "fuente": "Requiere procesadores modernos de 64 bits con herramientas de compilación compatibles como Clang o utilidades de Xcode, y wasm-ld para generar binarios web."
+      }
+    },
+    {
+      "id": "lib-approximatelabs-openskydive",
+      "repo": "approximatelabs/OpenSkydive",
+      "nombre": "OpenSkydive",
+      "titulo": "Control visual continuo del ratón y teclado mediante inteligencia artificial",
+      "kind": "tool",
+      "icono": "Bot",
+      "grupo": "agentes",
+      "canal": "commits",
+      "licencia": "Apache-2.0",
+      "version_actual": "2f2d22d",
+      "fecha_version": "2026-12-20",
+      "estado": "activo",
+      "actividad": "Último cambio: 2026-12-20.",
+      "area": [
+        "control",
+        "agentes"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia Apache-2.0: código público.",
+      "corre_aqui": false,
+      "que_es": "Permite que un modelo de inteligencia artificial maneje el ratón y el teclado de un ordenador observando la pantalla de forma continua varias veces por segundo. Al reaccionar en bucle cerrado en lugar de esperar capturas lentas, corrige la trayectoria del cursor y responde a los cambios del escritorio al instante. Permite controlar aplicaciones locales o enviar órdenes remotas desde otros equipos mediante voz o texto.",
+      "nota": "Permitirá a los agentes de Astraura manejar programas convencionales directamente en la pantalla para automatizar tareas complejas a petición del usuario. La persona podrá activar el modo de asistencia desde el panel de control y supervisar las acciones del agente con posibilidad de retomar el mando al tocar el ratón. En ordenadores portátiles o móviles, la captura se enviará por la malla a un servidor propio con la tarjeta gráfica necesaria para procesar las decisiones.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Es un prototipo experimental que puede cometer errores o pulsar donde no debe; exige supervisión estricta en entornos aislados y no tiene soporte actual para entornos gráficos modernos de Linux basados en Wayland.",
+      "requisitos": {
+        "so": [
+          "mac",
+          "linux",
+          "servidor"
+        ],
+        "fuente": "El servidor del modelo exige un ordenador con Linux, 20 gigabytes de disco y una tarjeta gráfica profesional NVIDIA de alta gama con al menos 18 gigabytes de memoria gráfica dedicada."
+      }
+    },
+    {
+      "id": "lib-aslp-lab-diffrhythm",
+      "repo": "ASLP-lab/DiffRhythm",
+      "nombre": "DiffRhythm",
+      "titulo": "Generación completa de canciones y música instrumental mediante difusión",
+      "kind": "tool",
+      "icono": "Film",
+      "grupo": "audiovisual",
+      "canal": "commits",
+      "licencia": "Apache-2.0",
+      "version_actual": "28ad63c",
+      "fecha_version": "2025-11-27",
+      "estado": "activo",
+      "actividad": "Último cambio: 2025-11-27.",
+      "area": [
+        "creacion",
+        "modelos"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia Apache-2.0: código público.",
+      "corre_aqui": false,
+      "que_es": "Es un modelo de inteligencia artificial capaz de componer canciones enteras con voz y melodía de hasta casi cinco minutos de duración. Utiliza modelos de difusión para generar la estructura musical completa a partir de una descripción escrita o de una melodía de referencia. También permite generar piezas únicamente instrumentales y alargar canciones existentes de forma coherente.",
+      "nota": "Se incorporará en el taller creativo Protomolécula para que cualquier persona componga bandas sonoras y pistas musicales para sus vídeos o entornos tridimensionales. También podrá pedirse directamente al asistente Astraura durante una conversación para musicalizar un proyecto. En teléfonos o aparatos sin procesador gráfico suficiente, la generación se transferirá a un ordenador o servidor propio conectado a la malla.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Requiere aceleración gráfica o potencia de cómputo considerable para sintetizar canciones largas en tiempos razonables.",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux",
+          "servidor"
+        ],
+        "fuente": "Requiere un entorno con Python 3.10 y tener instalada la herramienta de fonética del sistema espeak-ng."
+      }
+    },
+    {
+      "id": "lib-blader-humanizer",
+      "repo": "blader/humanizer",
+      "nombre": "humanizer",
+      "titulo": "Skill para reescribir texto y eliminar tono de IA",
+      "kind": "tool",
+      "icono": "Bot",
+      "grupo": "agentes",
+      "canal": "releases",
+      "licencia": "MIT",
+      "version_actual": "v5.0.2",
+      "fecha_version": "2026-12-19",
+      "estado": "activo",
+      "actividad": "Último cambio: 2026-12-30.",
+      "area": [
+        "agentes",
+        "creacion"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia MIT: código público.",
+      "corre_aqui": false,
+      "que_es": "Es una habilidad para agentes de código que reescribe textos generados por IA para que suenen más naturales y humanos. Detecta 26 patrones típicos de escritura artificial y los corrige, pudiendo además imitar el estilo del usuario a partir de una muestra.",
+      "nota": "Se integraría como skill nativo de Astraura para pulir cualquier texto generado por la IA, desde respuestas de chat hasta documentos en el centro de creación. El usuario podría invocarlo desde el lienzo de escritura o desde la línea de comandos de MetaGenesis. En aparatos sin capacidad de ejecutar el agente, el skill se ejecutaría en otro dispositivo de la malla y devolvería el resultado.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Puede añadir detalles no presentes en el borrador original; conviene verificar los hechos antes de publicar. Licencia MIT, sin restricciones comerciales.",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux",
+          "web",
+          "servidor"
+        ],
+        "fuente": "Requiere Node.js y un agente compatible (Claude Code, Codex, Cursor, etc.) para instalar y ejecutar el skill."
+      }
+    },
+    {
+      "id": "lib-bria-ai-fibo",
+      "repo": "Bria-AI/FIBO",
+      "nombre": "FIBO",
+      "titulo": "Modelo de generación de imágenes controlable con prompts JSON",
+      "kind": "tool",
+      "icono": "Film",
+      "grupo": "audiovisual",
+      "canal": "commits",
+      "licencia": "no consta",
+      "version_actual": "70e8fb2",
+      "fecha_version": "2026-11-24",
+      "estado": "activo",
+      "actividad": "Último cambio: 2026-11-24.",
+      "area": [
+        "imagenes",
+        "3d"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Código público sin licencia declarada: se enlaza, no se copia.",
+      "corre_aqui": false,
+      "que_es": "Es un modelo de texto a imagen de 8B parámetros entrenado exclusivamente con datos licenciados, que usa prompts estructurados en JSON para permitir control preciso sobre iluminación, composición, color y cámara. Ofrece tres modos: generar desde idea breve, refinar atributos concretos e inspirarse a partir de una imagen.",
+      "nota": "Sería el motor principal de generación de imágenes en Protomolécula y el lienzo 2D, accesible desde el centro de creación y desde agentes de Astraura para producir assets visuales. El usuario escribiría prompts en lenguaje natural y Astraura los convertiría a JSON estructurado vía VLM; el modelo generaría la imagen localmente si el aparato tiene GPU suficiente, o en un servidor de la malla si no. La versión comercial requeriría licencia aparte.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Licencia solo para uso no comercial; el uso comercial necesita acuerdo aparte. Requiere GPU potente para inferencia local rápida. Dependencia de API externa (Gemini) para VLM a menos que se use el modelo local.",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux",
+          "servidor"
+        ],
+        "fuente": "Python, uv, GPU con VRAM suficiente para inferencia local; clave de API de Gemini para VLM en la nube o modelo local FIBO-VLM; acceso a pesos en Hugging Face."
+      }
+    },
+    {
+      "id": "lib-context-dot-dev-blood-browser",
+      "repo": "context-dot-dev/blood-browser",
+      "nombre": "blood-browser",
+      "titulo": "Navegador headless ligero sin Chromium para scraping y automatización",
+      "kind": "tool",
+      "icono": "HardDrive",
+      "grupo": "infra",
+      "canal": "releases",
+      "licencia": "MIT",
+      "version_actual": "v0.1.14",
+      "fecha_version": "2026-12-31",
+      "estado": "activo",
+      "actividad": "Último cambio: 2027-01-01.",
+      "area": [
+        "web",
+        "agentes"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia MIT: código público.",
+      "corre_aqui": false,
+      "que_es": "Es un navegador headless de 26 MB escrito desde cero en Blood, sin depender de Chromium, que ejecuta JavaScript y devuelve HTML, Markdown, capturas de pantalla o PDFs. Incluye servidor MCP para que agentes de código lo usen como herramienta de navegación y es compatible con scripts de Playwright, Puppeteer y Selenium.",
+      "nota": "Se integraría en el navegador web de StarSeed OS y en la herramienta de lectura web, permitiendo a Astraura navegar, buscar y extraer información sin necesidad de Chromium. Los agentes podrían invocarlo vía MCP desde cualquier dispositivo de la malla; en móviles o aparatos ligeros, la ejecución se delegaría a un servidor propio. También serviría para pruebas automatizadas en el entorno de desarrollo MetaGenesis.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. No usa Chromium, por lo que algunas páginas complejas pueden renderizar distinto. Binarios solo para arquitecturas con AVX2/dot-product; Raspberry Pi 4 no soportado. Licencia MIT, sin restricciones.",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux",
+          "servidor"
+        ],
+        "fuente": "Node.js; en Windows x64 requiere AVX2; en Linux glibc 2.28+ y arquitectura x64 con AVX2 o Arm64 con instrucciones dot-product; en macOS Apple Silicon."
+      }
+    },
+    {
+      "id": "lib-cosmo-pectin",
+      "repo": "Cosmo/pectin",
+      "nombre": "pectin",
+      "titulo": "Ejecuta macOS nativo en Raspberry Pi 5 sin virtualización",
+      "kind": "tool",
+      "icono": "HardDrive",
+      "grupo": "infra",
+      "canal": "releases",
+      "licencia": "MIT",
+      "version_actual": "v0.2.0",
+      "fecha_version": "2027-01-01",
+      "estado": "activo",
+      "actividad": "Último cambio: 2027-01-01.",
+      "area": [
+        "apps",
+        "malla"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia MIT: código público.",
+      "corre_aqui": false,
+      "que_es": "Permite instalar y arrancar macOS directamente en una Raspberry Pi 5, Compute Module 5 o Raspberry Pi 500+, usando la GPU Metal y el hardware nativo sin máquina virtual. El sistema se ejecuta desde su propio disco y conserva funciones como Wi‑Fi, Bluetooth, doble monitor y audio HDMI.",
+      "nota": "Una persona podría usar una Raspberry Pi 5 como dispositivo StarSeed OS ejecutando macOS nativo y, sobre él, las aplicaciones de StarSeed para macOS. En la malla, la Pi actuaría como un nodo más con acceso a la red local y a Astraura. En aparatos donde no quepa macOS (móviles), se accedería a los servicios de la Pi mediante la interfaz web de StarSeed OS.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Licencia MIT permisiva. Proyecto experimental: faltan Secure Enclave (Apple Pay, FairPlay), Neural Engine y algunas apps Metal pueden fallar. Requiere un Mac con Apple Silicon para la instalación inicial.",
+      "requisitos": {
+        "so": [
+          "mac"
+        ],
+        "fuente": "Necesita una Raspberry Pi 5, CM5 o Pi 500+, un Mac con Apple Silicon para preparar el disco y un almacenamiento USB/NVMe/SD de al menos 32 GB."
+      }
+    },
+    {
+      "id": "lib-deepbeepmeep-wangp",
+      "repo": "deepbeepmeep/WanGP",
+      "nombre": "WanGP",
+      "titulo": "Suite local de generación de vídeo, imagen, audio, 3D y mundos con agente integrado",
+      "kind": "tool",
+      "icono": "Cpu",
+      "grupo": "ia-local",
+      "canal": "releases",
+      "licencia": "no consta",
+      "version_actual": "manager-v0.1.27",
+      "fecha_version": "2026-12-29",
+      "estado": "activo",
+      "actividad": "Último cambio: 2027-01-01.",
+      "area": [
+        "creacion",
+        "agentes"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Código público sin licencia declarada: se enlaza, no se copia.",
+      "corre_aqui": false,
+      "que_es": "Ofrece una interfaz web y API para ejecutar decenas de modelos generativos abiertos (vídeo, imagen, voz, música, 3D, mundos interactivos) en GPUs con tan solo 4 GB de VRAM, incluyendo un agente local (Deepy Prime) que planifica y encadena creaciones usando LLMs cuantizados.",
+      "nota": "En StarSeed OS, WanGP serviría como motor de creación nativo: la persona abre el centro de creación o Protomolécula y lanza generaciones que se procesan en su GPU local o en un nodo de la malla con GPU. El agente Deepy Prime actuaría como un agente de Astraura, accesible desde el chat de Astraura o desde la interfaz web de WanGP servida por el nodo. En dispositivos sin GPU (móviles), la generación se delega a un nodo de la malla y el resultado vuelve por la interfaz web.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Licencia no especificada en los datos (vacía), lo que puede limitar uso comercial; muchos modelos incluidos tienen sus propias licencias (algunas no comerciales). Requiere clave API de Civitai para descargar LoRAs. Proyecto muy activo pero pesado en dependencias.",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux",
+          "web",
+          "servidor"
+        ],
+        "fuente": "GPU NVIDIA (GTX 10xx en adelante) o AMD RDNA 2/3/4 con al menos 4 GB de VRAM y 8 GB de RAM del sistema; Python y dependencias del proyecto."
+      }
+    },
+    {
+      "id": "lib-dimzfrantic-tele2drive",
+      "repo": "dimzfrantic/Tele2Drive",
+      "nombre": "Tele2Drive",
+      "titulo": "Monta Telegram como unidad de disco en Windows, macOS y Linux",
+      "kind": "tool",
+      "icono": "HardDrive",
+      "grupo": "infra",
+      "canal": "releases",
+      "licencia": "no consta",
+      "version_actual": "v0.11.3",
+      "fecha_version": "2026-12-30",
+      "estado": "activo",
+      "actividad": "Último cambio: 2026-12-31.",
+      "area": [
+        "apps"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Código público sin licencia declarada: se enlaza, no se copia.",
+      "corre_aqui": false,
+      "que_es": "Crea una letra de unidad (Windows) o carpeta (macOS/Linux) que guarda los archivos en un canal privado de tu cuenta de Telegram, partiéndolos automáticamente en trozos de 2 GB para superar el límite por archivo y ofreciendo cifrado AES‑256 opcional.",
+      "nota": "Una persona podría usar Tele2Drive como almacenamiento de respaldo o intercambio rápido entre sus dispositivos StarSeed OS: monta la unidad en su PC (Windows/macOS/Linux) y arrastra archivos desde el centro de creación o el navegador. En móviles (Android/iOS) donde no se puede montar la unidad, accedería a los mismos archivos a través de la app de Telegram o de la interfaz web de StarSeed OS que conecte con la API de Telegram. Sin embargo, depende de un servicio centralizado (Telegram), lo que contradice la descentralización de la malla.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Licencia no especificada (vacía). Fork no oficial en beta: ‘pruébalo con archivos que puedas permitirte perder’. Sin certificado de firma de código (aviso de Windows). Depende de Telegram (servicio ajeno, centralizado, límites de 2 GB por archivo). Cifrado desactivado por defecto.",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux"
+        ],
+        "fuente": "Windows 10/11 64 bits, cuenta de Telegram y claves api_id/api_hash de my.telegram.org; en macOS/Linux compilar con binario rclone y FUSE."
+      }
+    },
+    {
+      "id": "lib-erfanzar-inferrax",
+      "repo": "erfanzar/inferrax",
+      "nombre": "inferrax",
+      "titulo": "Motor de inferencia nativo Rust+Metal para modelos MoE gigantes en Apple Silicon",
+      "kind": "tool",
+      "icono": "Cpu",
+      "grupo": "ia-local",
+      "canal": "releases",
+      "licencia": "MIT",
+      "version_actual": "v0.2.0",
+      "fecha_version": "2026-12-28",
+      "estado": "activo",
+      "actividad": "Último cambio: 2026-12-31.",
+      "area": [
+        "modelos"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia MIT: código público.",
+      "corre_aqui": false,
+      "que_es": "Inferrax es un motor de inferencia escrito en Rust que usa Metal directamente en chips Apple Silicon para ejecutar modelos de mezcla de expertos (MoE) de hasta 95B parámetros en unos 23 GiB de RAM, sin depender de Python, MLX ni llama.cpp. Incluye un servidor compatible con las APIs de OpenAI y Anthropic, caché de claves-valor persistente en SSD y decodificación especulativa integrada.",
+      "nota": "En StarSeed OS, Inferrax sería el motor de inferencia local por defecto en macOS (Apple Silicon) para Astraura y los agentes, exponiendo una API compatible que el resto del sistema consume sin cambios. En iOS, Android, Windows o Linux, donde no cabe el motor nativo, los dispositivos conectados a la malla redirigirían las peticiones a un Mac propio que sí lo ejecute, manteniendo la privacidad y sin cuentas externas. El empaquetador .rax permitiría distribuir modelos optimizados entre los aparatos de la red.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Solo funciona en Apple Silicon; no hay versión para Windows, Linux, Android ni iOS. Licencia MIT permisiva. Requiere compilar con Rust estable y Cargo.",
+      "requisitos": {
+        "so": [
+          "mac",
+          "servidor"
+        ],
+        "fuente": "Mac con chip Apple Silicon (M1 o posterior) y Metal 3.2/4.0/4.1; 24-64 GiB de RAM unificada según modelo."
+      }
+    },
+    {
+      "id": "lib-eschatialabs-localdive",
+      "repo": "EschatiaLabs/localdive",
+      "nombre": "localdive",
+      "titulo": "Agente local de control de escritorio por voz y texto (alternativa a Skydive)",
+      "kind": "tool",
+      "icono": "Bot",
+      "grupo": "agentes",
+      "canal": "releases",
+      "licencia": "Apache-2.0",
+      "version_actual": "v0.3.0",
+      "fecha_version": "2026-12-26",
+      "estado": "activo",
+      "actividad": "Último cambio: 2027-01-01.",
+      "area": [
+        "agentes",
+        "control"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia Apache-2.0: código público.",
+      "corre_aqui": false,
+      "que_es": "Localdive es un asistente de computadora totalmente local que escucha por micrófono, responde con voz, y puede apuntar, hacer clic, teclear y leer la pantalla para ejecutar tareas pedidas en lenguaje natural. Usa modelos locales mediante Ollama y expone herramientas MCP para que otros agentes (Claude, Cursor, Codex, Hermes) accedan a pantalla, entrada y voz del equipo.",
+      "nota": "En StarSeed OS, localdive actuaría como el agente de «uso de computadora» de Astraura en escritorio: la persona habla o escribe una orden en la interfaz central y Astraura delega en localdive para que la ejecute en el mismo aparato. En móviles (iOS/Android) o en la web, donde no puede instalarse, la malla redirigiría la orden a un escritorio propio que sí lo tenga corriendo, devolviendo el resultado. Los permisos de accesibilidad y micrófono se gestionarían desde el centro de privacidad de StarSeed.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Requiere conceder permisos sensibles (grabación de pantalla, control de teclado/ratón, micrófono). En Linux solo X11; Wayland tiene límites de captura e inyección de entrada. Licencia Apache-2.0 permisiva. Proyecto activo pero en desarrollo temprano.",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux"
+        ],
+        "fuente": "Ollama 0.12.11+, Node.js 18+ (o uv/pipx), micrófono, permisos de accesibilidad/control de pantalla; en Linux sesión X11 (Wayland limitado)."
+      }
+    },
+    {
+      "id": "lib-facebookresearch-map-anything",
+      "repo": "facebookresearch/map-anything",
+      "nombre": "map-anything",
+      "titulo": "Reconstrucción 3D métrica universal a partir de imágenes (investigación de Meta)",
+      "kind": "tool",
+      "icono": "Film",
+      "grupo": "audiovisual",
+      "canal": "releases",
+      "licencia": "Apache-2.0",
+      "version_actual": "v1.1.3",
+      "fecha_version": "2026-07-17",
+      "estado": "activo",
+      "actividad": "Último cambio: 2026-12-12.",
+      "area": [
+        "3d",
+        "creacion"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia Apache-2.0: código público.",
+      "corre_aqui": false,
+      "que_es": "MapAnything es un marco de investigación de Meta que convierte un conjunto de fotos o un vídeo en una escena 3D completa a escala métrica real, usando un único modelo transformer entrenado de extremo a extremo. Soporta más de 12 tareas (estimación de profundidad monocular, estereoscopía multi-vista, SfM, completado de profundidad, registro, etc.) y permite intercambiar modelos (VGGT, DUSt3R, MASt3R, MUSt3R, Pi3-X) mediante una interfaz unificada.",
+      "nota": "En StarSeed OS, MapAnything alimentaría a Protomolécula (el motor 3D) para crear mundos y objetos a partir de fotos o vídeos que la persona capture con su móvil o cámara. En aparatos sin GPU potente (móviles, portátiles ligeros), la malla enviaría las imágenes a un servidor propio con GPU (o a un Mac con Metal si se porta) y recibiría la escena 3D resultante. La exportación a COLMAP y Gaussian Splatting permitiría editar y renderizar la escena en el lienzo de creación.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Código de investigación, no listo para producción; consumo de VRAM muy alto. Licencia Apache-2.0 permisiva. No hay versiones móviles ni WebAssembly. Dependencias pesadas (PyTorch, CUDA).",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux",
+          "servidor"
+        ],
+        "fuente": "GPU NVIDIA con CUDA (12+ GB VRAM para modelos grandes; 140 GB para 2000 vistas), Python 3.12, PyTorch; en Mac requiere PyTorch MPS (rendimiento limitado)."
+      }
+    },
+    {
+      "id": "lib-fareedkhan-dev-kimi-k3-in-c",
+      "repo": "FareedKhan-dev/kimi-k3-in-c",
+      "nombre": "kimi-k3-in-c",
+      "titulo": "Motor de inferencia en C99 para Kimi K3 que funciona solo con CPU y 8 GB de RAM",
+      "kind": "tool",
+      "icono": "Cpu",
+      "grupo": "ia-local",
+      "canal": "releases",
+      "licencia": "Apache-2.0",
+      "version_actual": "v2.0.0",
+      "fecha_version": "2026-11-15",
+      "estado": "activo",
+      "actividad": "Último cambio: 2026-11-16.",
+      "area": [
+        "modelos"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia Apache-2.0: código público.",
+      "corre_aqui": false,
+      "que_es": "Es un motor de inferencia escrito en C99 portable que ejecuta el modelo Kimi K3 de 2,78 billones de parámetros sin necesidad de GPU, BLAS ni frameworks externos. El modelo completo ocupa 1,56 TB en disco y se transmite desde el almacenamiento en cada paso, manteniendo un consumo máximo de 8,24 GB de RAM. El motor en sí pesa solo 176 KB y produce resultados idénticos byte a byte independientemente de la memoria disponible.",
+      "nota": "Podría integrarse en la parte de modelos locales como motor de respaldo para ejecutar modelos extremadamente grandes en dispositivos sin GPU, aunque el tamaño del punto de control (1,56 TB) lo hace inviable para la mayoría de usuarios. En StarSeed OS, Astraura podría invocarlo desde la línea de comandos o como servicio en segundo plano en servidores propios con gran almacenamiento. En aparatos donde no quepa el modelo, se delegaría la inferencia a otro nodo de la malla que sí disponga del punto de control y del motor compilado.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. El punto de control de 1,56 TB no se incluye y es impráctico para dispositivos personales; la inferencia es muy lenta (26-32 segundos por token en portátil); solo funciona con la arquitectura Kimi K3; licencia Apache-2.0 permite uso comercial.",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux",
+          "android",
+          "ios",
+          "servidor"
+        ],
+        "fuente": "Requiere CPU con AVX2, 8 GB de RAM mínimo y 1,56 TB de almacenamiento para el punto de control del modelo."
+      }
+    },
+    {
+      "id": "lib-gamer92000-echo-dot-assist",
+      "repo": "Gamer92000/echo-dot-assist",
+      "nombre": "echo-dot-assist",
+      "titulo": "Convierte altavoces Echo Dot antiguos en satélites de voz locales para Home Assistant",
+      "kind": "tool",
+      "icono": "Bot",
+      "grupo": "agentes",
+      "canal": "releases",
+      "licencia": "MIT",
+      "version_actual": "v2026.12.28.223955",
+      "fecha_version": "2026-12-28",
+      "estado": "activo",
+      "actividad": "Último cambio: 2026-12-31.",
+      "area": [
+        "malla",
+        "agentes"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia MIT: código público.",
+      "corre_aqui": false,
+      "que_es": "Reemplaza Alexa en dispositivos Echo Dot (generaciones 2 a 5) y Echo Show por un pequeño demonio en C llamado hassmic que se comunica con Home Assistant mediante ESPHome o Wyoming, manteniendo el procesamiento de micrófonos y la detección de palabra de activación de Amazon. Permite asistente de voz local, música multihabitación con Music Assistant, Bluetooth mejorado y llamadas manos libres sin conexión a la nube de Amazon.",
+      "nota": "En StarSeed OS, estos dispositivos hackeados podrían actuar como nodos de voz en la malla, exponiendo micrófonos y altavoces a los agentes de Astraura para comandos de voz locales. La persona configuraría el demonio hassmic desde la interfaz de control de dispositivos de StarSeed, y los Echo aparecerían como satélites de audio en la red. En aparatos sin capacidad de audio (como un servidor sin altavoz), se usaría otro nodo de la malla que sí tenga un Echo modificado para entrada y salida de voz.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. El desbloqueo del gestor de arranque puede dejar el dispositivo inservible (brick); el código está 'vibecoded, unaudited, your risk'; solo funciona con versiones exactas de Fire OS por modelo; no hay garantía ni soporte; licencia MIT permite uso comercial.",
+      "requisitos": {
+        "so": [
+          "linux",
+          "servidor"
+        ],
+        "fuente": "Requiere dispositivos Echo compatibles, apertura de la carcasa, soldadura o conexión USB según modelo, firmware específico y Home Assistant en la red."
+      }
+    },
+    {
+      "id": "lib-gelenmedya-rustyfiles",
+      "repo": "gelenmedya/rustyfiles",
+      "nombre": "rustyfiles",
+      "titulo": "Gestor de archivos rápido en Rust para Windows y macOS con pestañas y panel dual",
+      "kind": "tool",
+      "icono": "HardDrive",
+      "grupo": "infra",
+      "canal": "releases",
+      "licencia": "MIT",
+      "version_actual": "v1.3.5",
+      "fecha_version": "2026-12-28",
+      "estado": "activo",
+      "actividad": "Último cambio: 2027-01-01.",
+      "area": [
+        "apps",
+        "interfaz"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia MIT: código público.",
+      "corre_aqui": false,
+      "que_es": "Es un gestor de archivos nativo escrito en Rust que no se bloquea al acceder a disco: abre carpetas de 100.000 archivos en 0,1 segundos, copia 10.000 archivos pequeños 17 veces más rápido que el Explorador de Windows y trata archivos comprimidos como carpetas. Incluye pestañas, panel dual, vista previa al pulsar Espacio, índice de nombres para búsqueda instantánea y motor de copia propio. Usa aceleración GPU y diseños nativos (Mica en Windows, HyperGlass en Windows 11).",
+      "nota": "Podría empaquetarse como aplicación nativa en la tienda de StarSeed OS para Windows y macOS, sirviendo como gestor de archivos predeterminado en esos sistemas mientras se desarrolla uno propio multiplataforma. Desde el centro de creación de StarSeed, la persona lo lanzaría como app remota o local para organizar assets 2D/3D. En Linux, Android o iOS, donde no existe compilación, se usaría el gestor de archivos del sistema o una versión web futura accesible desde otro aparato de la malla.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Solo Windows y macOS (sin Linux, Android, iOS ni web); Microsoft Defender y otros antivirus marcan el instalador como troyano (falso positivo); no tiene certificado de firma de código aún; desarrollo de una sola persona; licencia MIT permite uso comercial.",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows"
+        ],
+        "fuente": "Windows 10/11 o macOS; en Windows puede requerir certificado de firma para evitar falsos positivos de antivirus."
+      }
+    },
+    {
+      "id": "lib-google-deepmind-gemma",
+      "repo": "google-deepmind/gemma",
+      "nombre": "gemma",
+      "titulo": "Familia de modelos de lenguaje abiertos Gemma de Google DeepMind",
+      "kind": "tool",
+      "icono": "Cpu",
+      "grupo": "ia-local",
+      "canal": "releases",
+      "licencia": "Apache-2.0",
+      "version_actual": "v4.0.1",
+      "fecha_version": "2026-05-20",
+      "estado": "activo",
+      "actividad": "Último cambio: 2026-12-24.",
+      "area": [
+        "modelos"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia Apache-2.0: código público.",
+      "corre_aqui": false,
+      "que_es": "Es la implementación oficial de la familia Gemma, modelos de lenguaje abiertos basados en la investigación de Gemini. Permite ejecutar y afinar estos modelos localmente usando JAX en CPU, GPU o TPU.",
+      "nota": "Se integraría en la parte de modelos e inteligencia local de StarSeed OS, permitiendo a Astraura usar Gemma como modelo base para chat, razonamiento y tareas multimodales. El usuario podría descargar los pesos y ejecutarlos en su dispositivo si tiene suficiente memoria gráfica (8 GB para 2B, 24 GB para 7B). En dispositivos sin GPU suficiente, podría delegar la inferencia a otro aparato de la malla que sí la tenga, usando la red directa entre aparatos.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Licencia Apache-2.0 permite uso comercial; los pesos del modelo tienen su propia licencia (Gemma license) que puede tener restricciones; el repositorio no es un producto oficial de Google.",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux",
+          "servidor"
+        ],
+        "fuente": "Requiere Python y JAX instalados; para GPU se necesita 8 GB de VRAM para el modelo 2B y 24 GB para el 7B."
+      }
+    },
+    {
+      "id": "lib-guoyww-animatediff",
+      "repo": "guoyww/AnimateDiff",
+      "nombre": "AnimateDiff",
+      "titulo": "Módulo plug-and-play para animar modelos de difusión de imagen y generar vídeo",
+      "kind": "tool",
+      "icono": "Film",
+      "grupo": "audiovisual",
+      "canal": "commits",
+      "licencia": "Apache-2.0",
+      "version_actual": "e92bd56",
+      "fecha_version": "2024-07-17",
+      "estado": "activo",
+      "actividad": "Último cambio: 2024-07-31.",
+      "area": [
+        "creacion",
+        "imagenes"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia Apache-2.0: código público.",
+      "corre_aqui": false,
+      "que_es": "Es la implementación oficial de AnimateDiff, un módulo que convierte modelos de texto a imagen (como Stable Diffusion 1.5 o XL) en generadores de animación sin necesidad de reentrenamiento. Añade módulos de movimiento y controladores como MotionLoRA y SparseCtrl para guiar la animación con imágenes o bocetos.",
+      "nota": "Se integraría en el centro de creación y en la parte de imágenes de StarSeed OS, permitiendo a los usuarios generar vídeo a partir de sus modelos de difusión favoritos sin salir del sistema. La persona podría lanzar la generación desde el lienzo de creación, y si su aparato no tiene GPU suficiente, la tarea se enviaría a otro aparato de la malla con más capacidad, recibiendo el vídeo resultante.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Licencia Apache-2.0; los modelos base de Stable Diffusion tienen sus propias licencias (CreativeML OpenRAIL-M); el repositorio está en fase beta para SDXL; requiere gestión manual de dependencias y checkpoints.",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux",
+          "servidor"
+        ],
+        "fuente": "Requiere Python, PyTorch, y una GPU con suficiente VRAM para cargar el modelo base de Stable Diffusion más los módulos de movimiento (varios GB)."
+      }
+    },
+    {
+      "id": "lib-h4ckf0r0day-obscura",
+      "repo": "h4ckf0r0day/obscura",
+      "nombre": "obscura",
+      "titulo": "Navegador headless en Rust para agentes de IA y scraping web",
+      "kind": "tool",
+      "icono": "HardDrive",
+      "grupo": "infra",
+      "canal": "releases",
+      "licencia": "Apache-2.0",
+      "version_actual": "v0.3.0",
+      "fecha_version": "2026-12-27",
+      "estado": "activo",
+      "actividad": "Último cambio: 2026-12-31.",
+      "area": [
+        "web",
+        "agentes"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia Apache-2.0: código público.",
+      "corre_aqui": false,
+      "que_es": "Es un navegador headless ligero y sigiloso escrito en Rust que ejecuta JavaScript mediante V8 y expone un endpoint del Protocolo de Herramientas de Desarrollo de Chrome (CDP) compatible con Puppeteer y Playwright. Permite capturar pantallas, grabar vídeo de la página y exportar PDFs sin necesidad de un proceso completo de Chromium.",
+      "nota": "Se integraría en la parte web y en agentes de Astraura de StarSeed OS, permitiendo a los agentes navegar, extraer información y automatizar tareas web de forma ligera y privada. El usuario podría invocar la navegación desde la interfaz de chat de Astraura o desde el navegador integrado; en dispositivos móviles con recursos limitados, la ejecución podría delegarse a un servidor o escritorio de la malla.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Licencia Apache-2.0; el proyecto ofrece una versión cloud (Obscura Cloud) con proxies residenciales de pago, pero el motor open source es completo; el soporte WebGL tiene límites documentados; el modo stealth requiere build específico.",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux",
+          "servidor"
+        ],
+        "fuente": "Binario descargable sin dependencias externas (incluye runtime V8); en Windows requiere mantener DLLs junto al ejecutable."
+      }
+    },
+    {
+      "id": "lib-harry0703-moneyprinterturbo",
+      "repo": "harry0703/MoneyPrinterTurbo",
+      "nombre": "MoneyPrinterTurbo",
+      "titulo": "Generador automático de vídeos cortos verticales con IA",
+      "kind": "tool",
+      "icono": "Film",
+      "grupo": "audiovisual",
+      "canal": "releases",
+      "licencia": "MIT",
+      "version_actual": "v1.3.14",
+      "fecha_version": "2026-12-26",
+      "estado": "activo",
+      "actividad": "Último cambio: 2027-01-01.",
+      "area": [
+        "creacion"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia MIT: código público.",
+      "corre_aqui": false,
+      "que_es": "Automatiza la creación de vídeos cortos en formato 9:16 a partir de un tema o palabras clave: escribe el guion, busca material, genera subtítulos y música, y monta el vídeo final en alta definición. Ofrece interfaz web y API, y se conecta a múltiples servicios de IA y bancos de material mediante claves de API.",
+      "nota": "En StarSeed OS, la persona podrá crear vídeos cortos desde el centro de creación (creacion) seleccionando 'Nuevo vídeo corto' y escribiendo el tema; el proceso se ejecutará en un nodo potente de la malla (servidor o PC) y el resultado estará disponible en todos sus aparatos. En móviles o dispositivos sin GPU, la interfaz web permitirá lanzar la tarea y recibir el vídeo terminado vía la red malla.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Licencia MIT permisiva, pero el funcionamiento depende de múltiples APIs de pago (Kimi, Volcano, APIMart, ModelGo, Modelflare, OfoxAI, HiAPI, etc.) que requieren cuentas y recarga de crédito; el coste por vídeo varía según modelos usados. No es totalmente local ni gratuito. El README contiene muchos enlaces de patrocinio que pueden sesgar la elección de proveedores.",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux",
+          "web",
+          "servidor"
+        ],
+        "fuente": "Python 3.10+, ffmpeg instalado, claves de API para servicios de IA (LLM, vídeo, imagen, TTS) y para 爱给网 (material), conexión a internet para APIs externas."
+      }
+    },
+    {
+      "id": "lib-hpcaitech-open-sora",
+      "repo": "hpcaitech/Open-Sora",
+      "nombre": "Open-Sora",
+      "titulo": "Modelo abierto de generación de vídeo eficiente (tipo Sora)",
+      "kind": "tool",
+      "icono": "Cpu",
+      "grupo": "ia-local",
+      "canal": "releases",
+      "licencia": "Apache-2.0",
+      "version_actual": "v1.3",
+      "fecha_version": "2025-02-21",
+      "estado": "activo",
+      "actividad": "Último cambio: 2026-04-09.",
+      "area": [
+        "modelos",
+        "creacion"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia Apache-2.0: código público.",
+      "corre_aqui": false,
+      "que_es": "Proporciona un modelo de difusión transformer (DiT) para generar vídeo a partir de texto, imagen o vídeo, con soporte para varias resoluciones, relaciones de aspecto y duración variable. Incluye código de entrenamiento, pesos liberados (hasta 11B parámetros) y pipeline de procesamiento de vídeo. Busca democratizar la producción de vídeo de alta calidad con coste reducido.",
+      "nota": "En StarSeed OS, el modelo podrá usarse como motor de vídeo local dentro de 'modelos' y 'creacion': la persona pedirá a Astraura 'genera un vídeo de 5 segundos de un gato saltando' y el modelo se ejecutará en el aparato con GPU más potente de su malla; el resultado se compartirá automáticamente en la biblioteca del usuario. En dispositivos sin GPU, la tarea se delegará al nodo servidor de la malla.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Licencia Apache-2.0 permite uso comercial. Requiere hardware potente; no hay versión optimizada para CPU o GPU de consumo bajo. El proyecto está en desarrollo activo, las versiones cambian y pueden romper compatibilidad. No incluye interfaz de usuario, solo código y pesos.",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux",
+          "servidor"
+        ],
+        "fuente": "GPU NVIDIA con CUDA y VRAM alta (mínimo 16 GB para modelo 1B, 48 GB+ para 11B), Python 3.10+, PyTorch con CUDA, espacio en disco para pesos (varios GB)."
+      }
+    },
+    {
+      "id": "lib-inclusionai-ming-image",
+      "repo": "inclusionAI/Ming-Image",
+      "nombre": "Ming-Image",
+      "titulo": "Modelo de generación de imágenes de diseño con descomposición en capas editables",
+      "kind": "tool",
+      "icono": "Cpu",
+      "grupo": "ia-local",
+      "canal": "commits",
+      "licencia": "MIT",
+      "version_actual": "041945f",
+      "fecha_version": "2026-12-02",
+      "estado": "activo",
+      "actividad": "Último cambio: 2026-12-30.",
+      "area": [
+        "imagenes",
+        "creacion"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia MIT: código público.",
+      "corre_aqui": false,
+      "que_es": "Genera composiciones visuales ricas en texto (UI, infografías, pósters, fondos transparentes) y descompone diseños aplanados en capas RGBA independientes y editables, incluyendo rigging 2D de personajes y descomposición guiada por cajas delimitadoras. Es el modelo abierto mejor valorado en benchmarks de diseño.",
+      "nota": "En StarSeed OS, estará disponible en 'imagenes' y 'creacion': la persona podrá pedir 'diseña una portada para mi presentación' y obtener una imagen con capas separadas; al editar, cada capa será manipulable individualmente en el lienzo. La descomposición de personajes 2D alimentará a Protomolécula para animación. En aparatos sin GPU, la inferencia se hará en el nodo potente de la malla.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Licencia MIT permisiva. Requiere GPU CUDA; no hay soporte nativo para CPU o Apple Silicon (aunque PyTorch MPS podría funcionar, no está probado). Los pesos son grandes (varios GB). La descomposición en capas es una función avanzada que puede necesitar post-procesamiento para ser útil en editores.",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux",
+          "servidor"
+        ],
+        "fuente": "Python 3.10+, PyTorch con CUDA, GPU con VRAM suficiente para modelo de 6B parámetros (≈12-16 GB), pesos descargados de Hugging Face o ModelScope."
+      }
+    },
+    {
+      "id": "lib-inukaasith-twindesk",
+      "repo": "InukaAsith/TwinDesk",
+      "nombre": "TwinDesk",
+      "titulo": "Control unificado de múltiples dispositivos como un solo escritorio",
+      "kind": "tool",
+      "icono": "HardDrive",
+      "grupo": "infra",
+      "canal": "releases",
+      "licencia": "GPL-3.0",
+      "version_actual": "v3.6.5",
+      "fecha_version": "2026-12-29",
+      "estado": "activo",
+      "actividad": "Último cambio: 2027-01-01.",
+      "area": [
+        "control",
+        "malla"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia GPL-3.0: código público.",
+      "corre_aqui": false,
+      "que_es": "Permite usar un solo ratón y teclado para controlar varios ordenadores y teléfonos, compartiendo portapapeles, archivos, notificaciones, llamadas y pantallas entre macOS, Windows, Linux, Android, iOS y navegador web. Funciona sin cuenta, sin nube y sin red compartida, usando conexiones directas cifradas.",
+      "nota": "En StarSeed OS, TwinDesk sería el núcleo de la parte «control» y «malla»: la persona mueve el ratón al borde de la pantalla y controla otro aparato propio, arrastra archivos entre ellos y usa el teléfono como segunda pantalla o cámara. Los plugins añaden agentes de Astraura que pueden actuar en cualquier dispositivo de la malla. En aparatos donde no quepa la app completa (p. ej. un televisor o un servidor sin interfaz), se accede desde otro aparato propio mediante TwinDesk Web en el navegador.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Licencia GPL‑3.0: si se distribuye el código modificado, hay que compartir los cambios. Necesita permisos de accesibilidad en Android y acceso a red local.",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux",
+          "android",
+          "ios",
+          "web"
+        ],
+        "fuente": "Requiere instalar la app en cada dispositivo; en iPhone/iPad basta abrir twindesk.local en el navegador."
+      }
+    },
+    {
+      "id": "lib-jonathanmuller-nomodem",
+      "repo": "jonathanmuller/NoModem",
+      "nombre": "NoModem",
+      "titulo": "Módem 4G/5G por software en un ESP32‑S3 sin chip ni SIM física",
+      "kind": "tool",
+      "icono": "Search",
+      "grupo": "investigacion",
+      "canal": "commits",
+      "licencia": "AGPL-3.0",
+      "version_actual": "6d2362e",
+      "fecha_version": "2027-01-01",
+      "estado": "activo",
+      "actividad": "Último cambio: 2027-01-01.",
+      "area": [
+        "malla"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia AGPL-3.0: código público.",
+      "corre_aqui": false,
+      "que_es": "Convierte la radio Wi‑Fi de un microcontrolador ESP32‑S3 de 5 dólares en un módem celular por software, usando un archivo SoftSIM en lugar de tarjeta SIM. Permite conexión de datos, SMS y escaneo de celdas 4G/5G, pero la transmisión en frecuencias móviles solo es legal en laboratorio blindado o con licencia.",
+      "nota": "En StarSeed OS, NoModem permitiría a la parte «malla» extender la red directa a aparatos de bajo coste (sensores, nodos remotos) usando cobertura celular sin hardware de módem. La persona configuraría el SoftSIM desde la interfaz de Astraura y el nodo aparecería en la malla como un par más. Donde no quepa el firmware (p. ej. un teléfono), se usaría otro aparato propio como gateway. Hoy solo es viable en entornos de prueba legales.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Licencia AGPL‑3.0: si se ofrece el servicio en red, hay que compartir el código. Transmitir en bandas móviles sin licencia es ilegal en casi todos los países; el proyecto solo soporta uso en laboratorio blindado. Estado experimental: muchas funciones incompletas (ver tabla de progreso). Requiere suscripción de datos móvil.",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux",
+          "servidor"
+        ],
+        "fuente": "Placa ESP32‑S3, cable USB, proveedor de SoftSIM (Monogoto, Onomondo) y entorno blindado para transmitir legalmente."
+      }
+    },
+    {
+      "id": "lib-kalil0321-reverse-api-engineer",
+      "repo": "kalil0321/reverse-api-engineer",
+      "nombre": "reverse-api-engineer",
+      "titulo": "Genera clientes API tipados a partir del tráfico web sin API pública",
+      "kind": "tool",
+      "icono": "Bot",
+      "grupo": "agentes",
+      "canal": "releases",
+      "licencia": "MIT",
+      "version_actual": "v0.21.0",
+      "fecha_version": "2027-01-01",
+      "estado": "activo",
+      "actividad": "Último cambio: 2027-01-01.",
+      "area": [
+        "desarrollo",
+        "agentes"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia MIT: código público.",
+      "corre_aqui": false,
+      "que_es": "Analiza las peticiones de red de cualquier sitio web mientras la persona navega (o un agente de IA lo hace) y genera un cliente tipado en el lenguaje elegido, verificado contra el sitio real. Funciona con asistentes de código como Claude Code, Codex, Cursor u OpenCode.",
+      "nota": "En StarSeed OS, la parte «desarrollo» y «agentes» usaría esta herramienta para que Astraura o MetaGenesis creen conectores a servicios web sin API oficial. La persona pide «conecta mi app con este sitio» y el agente usa rae para generar el cliente, probándolo en el navegador integrado. En aparatos sin entorno de desarrollo (móvil, tablet), el agente corre en un aparato propio de la malla y entrega el código listo.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Licencia MIT, permisiva. Puede requerir credenciales del sitio objetivo; la herramienta intenta ocultarlas, pero la persona debe revisar. Solo funciona con sitios accesibles desde la red del usuario.",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux"
+        ],
+        "fuente": "Python y uv instalados; un asistente de código compatible (Claude Code, Codex, Cursor, OpenCode, Copilot)."
+      }
+    },
+    {
+      "id": "lib-kijai-comfyui-wanvideowrapper",
+      "repo": "kijai/ComfyUI-WanVideoWrapper",
+      "nombre": "ComfyUI-WanVideoWrapper",
+      "titulo": "Nodos ComfyUI para modelos WanVideo de generación de vídeo local",
+      "kind": "tool",
+      "icono": "Film",
+      "grupo": "audiovisual",
+      "canal": "commits",
+      "licencia": "Apache-2.0",
+      "version_actual": "a7439db",
+      "fecha_version": "2026-11-13",
+      "estado": "activo",
+      "actividad": "Último cambio: 2026-11-13.",
+      "area": [
+        "creacion",
+        "modelos"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia Apache-2.0: código público.",
+      "corre_aqui": false,
+      "que_es": "Este repositorio ofrece nodos personalizados para ComfyUI que integran los modelos WanVideo y sus variantes (SkyReels, VACE, Phantom, etc.) permitiendo generar vídeo a partir de texto, imagen o vídeo con control avanzado. Incluye optimizaciones de memoria como block swapping y carga eficiente de LoRAs para funcionar en GPUs con VRAM limitada.",
+      "nota": "En StarSeed OS, estos nodos estarían disponibles dentro del lienzo de creación al usar ComfyUI como motor de generación de vídeo local. El usuario podría seleccionar modelos WanVideo desde el navegador de modelos y construir flujos de vídeo con control de cámara, movimiento y edición. En dispositivos sin GPU suficiente, la generación se delegaría a un equipo de la malla que sí tenga la capacidad, devolviendo el resultado al dispositivo solicitante.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Licencia Apache-2.0 permisiva, pero los modelos individuales pueden tener licencias propias; el autor ha bloqueado nuevos issues en GitHub, por lo que el soporte comunitario es limitado; el consumo de VRAM sigue siendo alto aunque use block swapping.",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux",
+          "web",
+          "servidor"
+        ],
+        "fuente": "Requiere ComfyUI instalado, GPU Nvidia con al menos 8 GB de VRAM (14B) o 6 GB (1.3B) y descarga de modelos de 30 GB o más."
+      }
+    },
+    {
+      "id": "lib-lightricks-ltx-video",
+      "repo": "Lightricks/LTX-Video",
+      "nombre": "LTX-Video",
+      "titulo": "Modelo abierto LTX-Video (legacy 0.9.x) para vídeo con audio sincronizado hasta 4K",
+      "kind": "tool",
+      "icono": "Film",
+      "grupo": "audiovisual",
+      "canal": "commits",
+      "licencia": "Apache-2.0",
+      "version_actual": "50f0aef",
+      "fecha_version": "2026-11-02",
+      "estado": "activo",
+      "actividad": "Último cambio: 2026-12-27.",
+      "area": [
+        "modelos",
+        "creacion"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia Apache-2.0: código público.",
+      "corre_aqui": false,
+      "que_es": "Este repositorio contiene el código y los pesos del modelo LTX-Video original (v0.9.x), un modelo de difusión DiT que genera vídeo de alta fidelidad con audio sincronizado, soporta texto-a-vídeo, imagen-a-vídeo, multi-keyframe, extensión de vídeo y control por depth, pose y canny. Está reemplazado por LTX-2.5 en otro repositorio, pero se mantiene para reproducir resultados antiguos.",
+      "nota": "En StarSeed OS, LTX-Video 0.9.x podría ofrecerse como modelo de generación de vídeo legacy dentro del catálogo de modelos para usuarios que necesiten reproducir flujos de trabajo antiguos. Su uso sería desde el centro de creación seleccionando el modelo LTX-Video v0.9.x. En aparatos sin GPU potente, la inferencia se enviaría a un nodo de la malla con hardware adecuado. Al ser versión legacy, se recomendaría usar LTX-2.5 para nuevos proyectos.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Repositorio en modo legacy, sin desarrollo activo; supersedido por LTX-2.5 (Lightricks/LTX-2) que aporta mejoras importantes; los pesos del modelo pueden tener licencia distinta al código Apache-2.0; requiere hardware potente para versiones grandes.",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux",
+          "web",
+          "servidor"
+        ],
+        "fuente": "GPU Nvidia con VRAM suficiente (13B necesita ~12 GB, 2B menos), Python y dependencias de Diffusers/ComfyUI; descarga de pesos de varios GB."
+      }
+    },
+    {
+      "id": "lib-lllyasviel-framepack",
+      "repo": "lllyasviel/FramePack",
+      "nombre": "FramePack",
+      "titulo": "Framework de vídeo por predicción de siguiente fotograma para GPUs de 6 GB VRAM",
+      "kind": "tool",
+      "icono": "Film",
+      "grupo": "audiovisual",
+      "canal": "releases",
+      "licencia": "Apache-2.0",
+      "version_actual": "windows",
+      "fecha_version": "2025-04-18",
+      "estado": "activo",
+      "actividad": "Último cambio: 2025-10-16.",
+      "area": [
+        "creacion",
+        "modelos"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia Apache-2.0: código público.",
+      "corre_aqui": false,
+      "que_es": "FramePack es una arquitectura de difusión de vídeo que predice el siguiente fotograma comprimiendo el contexto a longitud constante, lo que hace que la carga de trabajo no dependa de la duración del vídeo. Permite generar vídeos de un minuto con modelos de 13B en GPUs de solo 6 GB (serie RTX 30/40/50), incluye interfaz gráfica Gradio y muestra previsualizaciones latentes durante la generación.",
+      "nota": "En StarSeed OS, FramePack se integraría como una aplicación de creación de vídeo independiente, accesible desde el lanzador de apps nativas. Su interfaz Gradio podría embeberse en la interfaz web de StarSeed para uso remoto. Al requerir GPU Nvidia RTX 30+, en dispositivos sin esa GPU el usuario invocaría la generación desde la malla hacia un equipo compatible, recibiendo el vídeo resultante. La generación progresiva permite ver avances antes de finalizar.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Solo funciona en GPUs Nvidia RTX 30/40/50 (no GTX 10/20, no AMD, no Apple Silicon); los resultados son sensibles a diferencias de ruido y hardware, pudiendo variar entre dispositivos; el autor advierte de webs falsas que suplantan el proyecto; descarga inicial de modelos supera 30 GB.",
+      "requisitos": {
+        "so": [
+          "windows",
+          "linux",
+          "web",
+          "servidor"
+        ],
+        "fuente": "GPU Nvidia serie RTX 30, 40 o 50 con soporte fp16/bf16, al menos 6 GB de VRAM, 30 GB de espacio para modelos, Windows o Linux (no macOS, no Android, no iOS)."
+      }
+    },
+    {
+      "id": "lib-lymvista-deskdive",
+      "repo": "lymvista/DeskDive",
+      "nombre": "DeskDive",
+      "titulo": "Herramienta ligera para que agentes de IA vean y controlen el escritorio",
+      "kind": "tool",
+      "icono": "Bot",
+      "grupo": "agentes",
+      "canal": "releases",
+      "licencia": "Apache-2.0",
+      "version_actual": "v0.6.0-rc3",
+      "fecha_version": "2027-01-01",
+      "estado": "activo",
+      "actividad": "Último cambio: 2027-01-01.",
+      "area": [
+        "control",
+        "agentes"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia Apache-2.0: código público.",
+      "corre_aqui": false,
+      "que_es": "Permite que agentes y modelos de inteligencia artificial observen la pantalla del ordenador e interactúen con el ratón y el teclado. Funciona como un programa nativo y ligero que no depende de navegadores pesados y se detiene al instante si el usuario toca sus propios periféricos. Facilita la automatización visual conectándose a modelos de lenguaje locales o en la nube.",
+      "nota": "Desde el centro de control o de desarrollo de StarSeed OS, el usuario podrá pedir a Astraura que maneje aplicaciones del ordenador para realizar tareas repetitivas o probar programas. Si el usuario está en un teléfono o tableta donde este programa no se ejecuta, podrá enviar las órdenes para que se ejecuten en un ordenador propio conectado a la malla.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Requiere permisos delicados del sistema operativo para leer la pantalla y simular pulsaciones; en macOS el programa aún no cuenta con firma ni certificación oficial.",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux"
+        ],
+        "fuente": "Ordenador con Linux, macOS o Windows y permisos concedidos de grabación de pantalla y accesibilidad."
+      }
+    },
+    {
+      "id": "lib-mengto-skills",
+      "repo": "MengTo/Skills",
+      "nombre": "Skills",
+      "titulo": "Habilidades para agentes de IA dedicadas al diseño web, 3D y videojuegos",
+      "kind": "tool",
+      "icono": "Bot",
+      "grupo": "agentes",
+      "canal": "releases",
+      "licencia": "MIT",
+      "version_actual": "bw",
+      "fecha_version": "2026-12-01",
+      "estado": "activo",
+      "actividad": "Último cambio: 2026-12-21.",
+      "area": [
+        "creacion",
+        "3d"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia MIT: código público.",
+      "corre_aqui": false,
+      "que_es": "Ofrece un repertorio de instrucciones estructuradas para que los asistentes de programación aprendan a crear efectos visuales, páginas interactivas y mecánicas de juegos en tres dimensiones. Reúne ejemplos prácticos basados en tecnologías web para construir interfaces avanzadas, mazmorras procedimentales o animaciones complejas. Permite que cualquier persona guíe a una inteligencia artificial paso a paso en el desarrollo de experiencias interactivas.",
+      "nota": "La persona podrá seleccionar estas habilidades dentro de Protomolécula o del centro de creación para que Astraura construya escenas interactivas, efectos visuales o prototipos de videojuegos web mediante instrucciones guiadas. Al tratarse de archivos de instrucciones, se pueden consultar y activar desde cualquier dispositivo compatible con la interfaz de StarSeed OS.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Varios ejemplos del material original hacen referencia a modelos y servicios comerciales de terceros.",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux",
+          "android",
+          "ios",
+          "web",
+          "servidor"
+        ],
+        "fuente": "Un agente de programación compatible capaz de interpretar instrucciones escritas y conexión con un modelo de lenguaje."
+      }
+    },
+    {
+      "id": "lib-meshtastic-firmware",
+      "repo": "meshtastic/firmware",
+      "nombre": "firmware",
+      "titulo": "Firmware de comunicación por radio en malla para redes sin internet",
+      "kind": "tool",
+      "icono": "HardDrive",
+      "grupo": "infra",
+      "canal": "releases",
+      "licencia": "GPL-3.0",
+      "version_actual": "v2.8.4.f14ced3",
+      "fecha_version": "2026-12-31",
+      "estado": "activo",
+      "actividad": "Último cambio: 2027-01-01.",
+      "area": [
+        "malla"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia GPL-3.0: código público.",
+      "corre_aqui": false,
+      "que_es": "Convierte pequeños dispositivos y radios de bajo consumo en una red comunitaria descentralizada que funciona sin necesidad de telefonía móvil ni conexión a internet. Los aparatos retransmiten mensajes de texto, coordenadas geográficas y datos de sensores saltando de un nodo a otro a través de ondas de radio. Es una solución pensada para comunicaciones en exteriores, emergencias y áreas aisladas.",
+      "nota": "Desde el área de malla de StarSeed OS, la persona podrá vincular dispositivos de radio externos para comunicarse con otros miembros de la red comunitaria cuando no haya cobertura ni acceso a servidores. En teléfonos, tabletas o equipos de escritorio, la aplicación de StarSeed OS enviará y recibirá los avisos conectándose al nodo de radio físico disponible.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Licencia GPL-3.0; necesita módulos de radiofrecuencia específicos para poder transmitir físicamente.",
+      "requisitos": {
+        "so": [
+          "linux"
+        ],
+        "fuente": "Placas de desarrollo de radio compatibles basadas en microcontroladores ESP32, nRF52, RP2040 o equipos con Linux."
+      }
+    },
+    {
+      "id": "lib-meta-muse-gadget-sdk",
+      "repo": "meta/muse-gadget-sdk",
+      "nombre": "muse-gadget-sdk",
+      "titulo": "Herramientas de desarrollo de hardware y microcontroladores para crear aparatos",
+      "kind": "tool",
+      "icono": "HardDrive",
+      "grupo": "infra",
+      "canal": "commits",
+      "licencia": "Apache-2.0",
+      "version_actual": "2ee8d3a",
+      "fecha_version": "2027-01-02",
+      "estado": "activo",
+      "actividad": "Último cambio: 2027-01-01.",
+      "area": [
+        "control",
+        "malla"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia Apache-2.0: código público.",
+      "corre_aqui": false,
+      "que_es": "Proporciona programas y código base para convertir placas electrónicas o miniordenadores en dispositivos interactivos físicos. Permite conectar pantallas, micrófonos, botones y sensores a través de redes locales y conexiones inalámbricas directas. Facilita la transmisión de vídeo y audio, así como la ejecución de órdenes en sistemas externos.",
+      "nota": "Desde el área de control y gestión de la malla de StarSeed OS, la persona podrá descubrir y vincular placas electrónicas o miniordenadores caseros para usarlos como micrófonos, pantallas o interfaces físicas para Astraura. Los comandos y estados de los dispositivos se sincronizan directamente entre los nodos de la red local. En aparatos pequeños o móviles sin capacidad de compilación, la configuración y el envío de programas a las placas se gestiona de forma remota apoyándose en un ordenador o servidor propio.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Requiere obtener un identificador de acceso previo y aceptar condiciones específicas de uso para vincular cada dispositivo; además, manipular placas físicas conlleva riesgos de daños en el hardware.",
+      "requisitos": {
+        "so": [
+          "linux",
+          "android",
+          "ios",
+          "web",
+          "servidor"
+        ],
+        "fuente": "Requiere placas electrónicas compatibles (como placas basadas en microcontroladores de bajo coste o miniordenadores) y conexión de red inalámbrica o por radio."
+      }
+    },
+    {
+      "id": "lib-minimax-ai-minimax-h3-image",
+      "repo": "MiniMax-AI/MiniMax-H3-Image",
+      "nombre": "MiniMax-H3-Image",
+      "titulo": "Modelo de generación y edición avanzada de imágenes de alta resolución",
+      "kind": "tool",
+      "icono": "Film",
+      "grupo": "audiovisual",
+      "canal": "commits",
+      "licencia": "no consta",
+      "version_actual": "4085090",
+      "fecha_version": "2026-11-11",
+      "estado": "activo",
+      "actividad": "Último cambio: 2026-11-11.",
+      "area": [
+        "imagenes",
+        "creacion"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Código público sin licencia declarada: se enlaza, no se copia.",
+      "corre_aqui": false,
+      "que_es": "Genera imágenes detalladas a partir de descripciones textuales y permite editar composiciones existentes usando múltiples imágenes de referencia. Es capaz de producir directamente resultados de hasta dieciséis megapíxeles sin necesidad de etapas adicionales de ampliación. También incluye instrucciones estructuradas para que agentes inteligentes preparen descripciones visuales detalladas.",
+      "nota": "Se integra en el lienzo de creación y en la sección de generación de imágenes de StarSeed OS, permitiendo a la persona solicitar ilustraciones, carteles o variaciones de diseño mediante texto o imágenes guía. Astraura puede usar sus habilidades integradas para redactar descripciones precisas antes de enviar la orden de diseño. Si un teléfono o tableta no cuenta con suficiente memoria para procesar el modelo de forma local, la tarea se deriva automáticamente a un ordenador potente o servidor personal dentro de la red.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. La licencia del repositorio no consta en la información facilitada y el uso en línea depende de una clave de pago externa.",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux",
+          "servidor"
+        ],
+        "fuente": "No constan los requisitos de memoria gráfica o procesamiento local en el documento; el uso a través de la red requiere una clave de acceso externa."
+      }
+    },
+    {
+      "id": "lib-mozilla-ai-llamafile",
+      "repo": "mozilla-ai/llamafile",
+      "nombre": "llamafile",
+      "titulo": "Ejecución de modelos de inteligencia artificial y voz en un único archivo",
+      "kind": "tool",
+      "icono": "Cpu",
+      "grupo": "ia-local",
+      "canal": "releases",
+      "licencia": "no consta",
+      "version_actual": "0.10.7",
+      "fecha_version": "2026-12-04",
+      "estado": "activo",
+      "actividad": "Último cambio: 2026-12-31.",
+      "area": [
+        "modelos",
+        "agentes"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Código público sin licencia declarada: se enlaza, no se copia.",
+      "corre_aqui": false,
+      "que_es": "Empaqueta modelos de lenguaje e interfaces de procesamiento dentro de un solo archivo ejecutable capaz de funcionar en múltiples sistemas operativos sin instalación previa. Permite chatear con inteligencias artificiales y realizar transcripciones de audio a texto de forma totalmente autónoma. Funciona de manera desconectada, permitiendo transportar y usar la tecnología incluso desde una memoria externa.",
+      "nota": "Se integra como el motor de ejecución directa en la sección de modelos e inteligencia local de StarSeed OS, dotando a Astraura de capacidad de razonamiento y transcripción de voz sin internet. La persona puede descargar o transferir un único archivo de modelo a su equipo y empezar a consultar información o dictar notas inmediatamente. En dispositivos livianos como teléfonos o tabletas donde el archivo no pueda ejecutarse directamente, StarSeed OS conecta la interfaz con otro equipo de la malla doméstica que mantenga el ejecutable en marcha.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. En sistemas Windows existe un límite técnico que impide ejecutar directamente archivos únicos de más de cuatro gigabytes sin usar pesos externos.",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux",
+          "servidor"
+        ],
+        "fuente": "Requiere un procesador compatible con el estándar del ejecutable y, en sistemas Windows, los archivos empaquetados deben ser inferiores a cuatro gigabytes para ejecutarse solos."
+      }
+    },
+    {
+      "id": "lib-multimodal-art-projection-yue",
+      "repo": "multimodal-art-projection/YuE",
+      "nombre": "YuE",
+      "titulo": "Generador de canciones completas con letra, partitura y voces",
+      "kind": "tool",
+      "icono": "Film",
+      "grupo": "audiovisual",
+      "canal": "releases",
+      "licencia": "Apache-2.0",
+      "version_actual": "yue2-v0.1.6",
+      "fecha_version": "2026-09-09",
+      "estado": "activo",
+      "actividad": "Último cambio: 2026-11-01.",
+      "area": [
+        "creacion",
+        "modelos"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia Apache-2.0: código público.",
+      "corre_aqui": false,
+      "que_es": "Crea canciones musicales completas a partir de letras y descripciones de estilo, planificando primero la melodía y los acordes antes de sintetizar el sonido definitivo con voces e instrumentos. Permite versionar temas ya grabados en nuevos estilos y ajustar arreglos mediante instrucciones guiadas.",
+      "nota": "Se integrará en el centro de creación sonora y como habilidad musical para el asistente Astraura, permitiendo a la persona componer temas y revisar sus acordes en el lienzo de trabajo. En teléfonos, tabletas o equipos modestos donde el modelo no cabe, la generación se ejecutará de forma transparente en un ordenador o servidor propio conectado a la malla local.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Demanda una gran cantidad de memoria de vídeo dedicada, lo que impide su ejecución en ordenadores convencionales sin tarjeta gráfica potente.",
+      "requisitos": {
+        "so": [
+          "linux",
+          "servidor"
+        ],
+        "fuente": "Requiere Linux, Python 3.12 y una tarjeta gráfica con compatibilidad para precisión reducida y al menos 24 gigabytes de memoria de vídeo."
+      }
+    },
+    {
+      "id": "lib-nfzerox-macosonipad",
+      "repo": "nfzerox/macOSOniPad",
+      "nombre": "macOSOniPad",
+      "titulo": "Arranque nativo del sistema de escritorio macOS en tabletas iPad",
+      "kind": "tool",
+      "icono": "HardDrive",
+      "grupo": "infra",
+      "canal": "commits",
+      "licencia": "MIT",
+      "version_actual": "cca28b5",
+      "fecha_version": "2027-01-01",
+      "estado": "activo",
+      "actividad": "Último cambio: 2027-01-01.",
+      "area": [
+        "apps",
+        "control"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia MIT: código público.",
+      "corre_aqui": false,
+      "que_es": "Permite iniciar y utilizar el sistema operativo macOS directamente sobre los componentes físicos de modelos determinados de iPad, sin recurrir a la virtualización. Requiere la ayuda de un ordenador Mac y una pequeña placa controladora externa para realizar el arranque asistido por cable.",
+      "nota": "La persona podrá reciclar tabletas compatibles para convertirlas en pantallas secundarias u ordenadores de escritorio de apoyo integrados en la malla de StarSeed OS. No es aplicable a la mayoría de dispositivos, por lo que su gestión se limitará al área de control de aparatos externos en aquellos equipos que cumplan las exigencias de conexión física.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Requiere componentes físicos externos adicionales, depende del arranque asistido desde otro ordenador y aplica modificaciones complejas en componentes internos del sistema.",
+      "requisitos": {
+        "so": [
+          "mac"
+        ],
+        "fuente": "Exige un iPad compatible con procesador A12, un ordenador Mac con procesador propio de Apple, una placa microcontroladora externa y cables de datos específicos."
+      }
+    },
+    {
+      "id": "lib-nvidia-noca",
+      "repo": "NVIDIA/NOCA",
+      "nombre": "NOCA",
+      "titulo": "Agente autónomo para operar escritorios, navegadores y terminales",
+      "kind": "tool",
+      "icono": "Bot",
+      "grupo": "agentes",
+      "canal": "releases",
+      "licencia": "Apache-2.0",
+      "version_actual": "v0.0.2",
+      "fecha_version": "2026-12-23",
+      "estado": "activo",
+      "actividad": "Último cambio: 2026-12-31.",
+      "area": [
+        "agentes",
+        "control"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia Apache-2.0: código público.",
+      "corre_aqui": false,
+      "que_es": "Facilita que agentes de inteligencia artificial ejecuten tareas informáticas completas interactuando con la interfaz gráfica, el navegador y la línea de comandos de máquinas aisladas. Mantiene separada la zona donde piensa el agente del sistema que se controla, solicitando confirmación a la persona antes de cambios importantes.",
+      "nota": "Se integrará en el motor de agentes de Astraura para que la persona pueda delegar trabajos largos en el ordenador, como ordenar carpetas o recopilar datos de internet en segundo plano. En terminales móviles o tabletas donde no se pueda ejecutar localmente, la orden se transferirá mediante la red de la malla hacia un equipo de escritorio o servidor personal que contenga la máquina virtual de trabajo.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. No incluye modelos de inteligencia artificial propios, por lo que necesita conectarse a servicios o modelos externos configurados por la persona.",
+      "requisitos": {
+        "so": [
+          "linux",
+          "servidor"
+        ],
+        "fuente": "Requiere un entorno con soporte para contenedores o máquinas virtuales, conexión de red y un servicio de modelos de inteligencia artificial compatible."
+      }
+    },
+    {
+      "id": "lib-nvlabs-partpacker",
+      "repo": "NVlabs/PartPacker",
+      "nombre": "PartPacker",
+      "titulo": "Generación de modelos 3D por partes editables desde una imagen",
+      "kind": "link",
+      "icono": "Film",
+      "grupo": "audiovisual",
+      "canal": "commits",
+      "licencia": "no consta",
+      "version_actual": "178d6c9",
+      "fecha_version": "2025-06-26",
+      "estado": "activo",
+      "actividad": "Último cambio: 2025-06-26.",
+      "area": [
+        "biblioteca"
+      ],
+      "efecto": "CATALOGO",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Código público sin licencia declarada: se enlaza, no se copia.",
+      "corre_aqui": false,
+      "que_es": "Convierte una única imagen en un objeto tridimensional estructurado en piezas separables y editables mediante empaquetado de volumen dual. Incluye herramientas de procesamiento de mallas y una interfaz interactiva local para visualizar y generar los modelos.",
+      "nota": "Se integrará dentro del entorno de creación tridimensional Protomolécula, permitiendo a la persona convertir bocetos o imágenes en elementos 3D estructurados en partes para su posterior animación o ajuste. En equipos ligeros o teléfonos donde la tarjeta gráfica no cuente con la memoria necesaria, la tarea se delegará automáticamente a través de la malla local a un nodo o servidor propio que disponga de la capacidad adecuada.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. No consta una licencia de uso explícita en los datos facilitados y exige al menos diez gigabytes de memoria de vídeo.",
+      "requisitos": {
+        "so": [
+          "windows",
+          "linux",
+          "servidor"
+        ],
+        "fuente": "Requiere entorno Python con aceleración gráfica por hardware compatible y aproximadamente diez gigabytes de memoria gráfica."
+      }
+    },
+    {
+      "id": "lib-openai-gpt-oss",
+      "repo": "openai/gpt-oss",
+      "nombre": "gpt-oss",
+      "titulo": "Modelos de lenguaje abiertos de alto razonamiento y ejecución local",
+      "kind": "link",
+      "icono": "Cpu",
+      "grupo": "ia-local",
+      "canal": "releases",
+      "licencia": "Apache-2.0",
+      "version_actual": "v0.0.9",
+      "fecha_version": "2026-01-13",
+      "estado": "activo",
+      "actividad": "Último cambio: 2026-10-29.",
+      "area": [
+        "biblioteca"
+      ],
+      "efecto": "CATALOGO",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia Apache-2.0: código público.",
+      "corre_aqui": false,
+      "que_es": "Proporciona implementaciones de referencia y código de servicio para ejecutar localmente modelos de lenguaje de pesos abiertos optimizados para razonamiento profundo y tareas de agentes. Emplea un formato de respuesta estructurado y cuantización para funcionar dentro de límites accesibles de memoria.",
+      "nota": "Se integrará en el motor central de Astraura como el núcleo de razonamiento avanzado y orquestación de agentes locales. Cuando el dispositivo del usuario no disponga de los dieciséis gigabytes o más de memoria gráfica requeridos, la consulta se enviará mediante la malla a otro ordenador o servidor personal de la red para procesar la respuesta.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Demanda una cantidad considerable de memoria de vídeo para la inferencia local.",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux",
+          "servidor"
+        ],
+        "fuente": "Requiere un entorno de ejecución compatible con al menos dieciséis gigabytes de memoria de vídeo para el modelo menor."
+      }
+    },
+    {
+      "id": "lib-openbmb-minicpm",
+      "repo": "OpenBMB/MiniCPM",
+      "nombre": "MiniCPM",
+      "titulo": "Modelos de lenguaje compactos optimizados para teléfonos y ordenadores",
+      "kind": "link",
+      "icono": "Cpu",
+      "grupo": "ia-local",
+      "canal": "releases",
+      "licencia": "Apache-2.0",
+      "version_actual": "5.0",
+      "fecha_version": "2026-05-26",
+      "estado": "activo",
+      "actividad": "Último cambio: 2026-12-14.",
+      "area": [
+        "biblioteca"
+      ],
+      "efecto": "CATALOGO",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia Apache-2.0: código público.",
+      "corre_aqui": false,
+      "que_es": "Ofrece una colección de modelos de lenguaje ligeros y eficientes diseñados específicamente para ejecutarse de forma autónoma dentro de dispositivos móviles y ordenadores personales. Destacan por su capacidad para resolver tareas de agentes, invocar herramientas y resolver problemas lógicos y matemáticos sin conexión.",
+      "nota": "Servirá como el cerebro local por defecto de Astraura dentro de teléfonos y tabletas en movilidad, permitiendo redactar, automatizar flujos y consultar datos privados sin conexión a internet. En caso de requerir modelos más pesados o tareas complejas fuera de su alcance, el sistema derivará la petición de manera transparente a otro equipo de la malla.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada.",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux",
+          "android",
+          "ios",
+          "servidor"
+        ],
+        "fuente": "Requiere capacidad de ejecución local de modelos y desde unos setecientos megabytes hasta unos tres gigabytes de memoria según la variante."
+      }
+    },
+    {
+      "id": "lib-pinokiocomputer-pinokio",
+      "repo": "pinokiocomputer/pinokio",
+      "nombre": "pinokio",
+      "titulo": "Lanzador gráfico para instalar y ejecutar proyectos de IA open source en local",
+      "kind": "tool",
+      "icono": "Cpu",
+      "grupo": "ia-local",
+      "canal": "releases",
+      "licencia": "MIT",
+      "version_actual": "v8.4.1",
+      "fecha_version": "2026-11-24",
+      "estado": "activo",
+      "actividad": "Último cambio: 2026-11-25.",
+      "area": [
+        "modelos",
+        "desarrollo"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia MIT: código público.",
+      "corre_aqui": false,
+      "que_es": "Es una aplicación con interfaz gráfica que permite instalar y lanzar con un clic cualquier proyecto de IA publicado como script abierto. Cada proyecto se ejecuta aislado en su propia carpeta con sus dependencias, sin tocar el resto del sistema. Incluye una tienda de scripts verificados y permite crear propios scripts.",
+      "nota": "En StarSeed OS serviría como gestor nativo de modelos e instrumentos de IA local: la persona abre la tienda, elige un modelo (voz, imagen, código) y se instala solo en la malla. Desde cualquier aparato propio se puede lanzar la instalación remota y el modelo queda disponible en la red. En aparatos sin capacidad (móvil viejo) se usa el modelo desde otro nodo de la malla.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Licencia MIT permisiva. El proyecto está activo (último movimiento noviembre 2026). Requiere conexión a internet para descargar scripts y modelos. La tienda solo acepta scripts de editores verificados por el administrador.",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux"
+        ],
+        "fuente": "Node.js y permisos de usuario para escribir en la carpeta personal; GPU opcional según el modelo que se instale."
+      }
+    },
+    {
+      "id": "lib-pku-yuangroup-open-sora-plan",
+      "repo": "PKU-YuanGroup/Open-Sora-Plan",
+      "nombre": "Open-Sora-Plan",
+      "titulo": "Modelo abierto de generación de vídeo a partir de texto (reproducción de Sora)",
+      "kind": "tool",
+      "icono": "Film",
+      "grupo": "audiovisual",
+      "canal": "releases",
+      "licencia": "MIT",
+      "version_actual": "v1.5.0",
+      "fecha_version": "2025-06-05",
+      "estado": "activo",
+      "actividad": "Último cambio: 2026-11-18.",
+      "area": [
+        "imagenes",
+        "creacion"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia MIT: código público.",
+      "corre_aqui": false,
+      "que_es": "Proyecto de la Universidad de Pekín que entrena y publica modelos de difusión para crear vídeo desde texto, imagen a vídeo y transiciones. La versión 1.5 usa arquitectura DiT dispersa (SUV) y VAE de alta compresión (WFVAE), entrenada en aceleradores Huawei Ascend. Genera vídeos de hasta un minuto con coherencia de movimiento y control multi-evento (MovieRoll).",
+      "nota": "En StarSeed OS sería el motor de vídeo nativo de Protomolécula y el centro de creación: la persona escribe o dicta una escena y Astraura genera el clip en el aparato potente de la malla (PC con GPU o servidor). El resultado aparece en la línea de tiempo del editor en cualquier pantalla de la red. En móviles sin GPU se envía la petición al nodo capaz y se recibe el archivo.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Licencia MIT. Proyecto muy activo (novedades noviembre 2026). Requiere hardware de alto rendimiento; no corre en portátiles normales ni móviles. Los pesos se descargan de Hugging Face (terceros).",
+      "requisitos": {
+        "so": [
+          "linux",
+          "servidor"
+        ],
+        "fuente": "GPU con mucha memoria (24 GB VRAM para 480p en v1.3; versión 1.5 optimizada para Ascend 910). Espacio en disco para pesos (varios decenas de GB). Python y dependencias de deep learning."
+      }
+    },
+    {
+      "id": "lib-rahkeen-materialglass",
+      "repo": "Rahkeen/MaterialGlass",
+      "nombre": "MaterialGlass",
+      "titulo": "Componentes de cristal esmerilado real para Android 14+ usando shaders GPU",
+      "kind": "tool",
+      "icono": "Film",
+      "grupo": "audiovisual",
+      "canal": "commits",
+      "licencia": "MIT",
+      "version_actual": "b7e7b67",
+      "fecha_version": "2026-12-23",
+      "estado": "activo",
+      "actividad": "Último cambio: 2026-12-23.",
+      "area": [
+        "interfaz"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia MIT: código público.",
+      "corre_aqui": false,
+      "que_es": "Biblioteca de componentes visuales (botones, menús, controles multimedia) que refractan de verdad el contenido que hay detrás mediante un shader AGSL en la GPU. Cada componente admite tamaños, colores, animaciones y grupos que se funden como una sola superficie de cristal. Incluye app de ejemplo con varias pantallas ajustables.",
+      "nota": "En StarSeed OS daría la piel visual nativa de la app Android: paneles, botones y menús con el aspecto de cristal líquido del sistema. Como es código de referencia, el equipo de interfaz lo adaptaría al sistema de temas de StarSeed y lo compilaría dentro de la app nativa. En plataformas sin Android 14 (iOS, escritorio, web) se usaría una implementación paralela con el mismo lenguaje de diseño.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Licencia MIT. El autor advierte que es una exploración, no una biblioteca lista para producción; no hay paquetes publicados ni versión estable. Proyecto movido diciembre 2026, pero sin releases formales. Solo Android 14+.",
+      "requisitos": {
+        "so": [
+          "android"
+        ],
+        "fuente": "Android 14 (API 34) o posterior; dispositivo con GPU compatible con AGSL (la mayoría actuales). Compilación con Gradle y Kotlin."
+      }
+    },
+    {
+      "id": "lib-rr-debugger-rr",
+      "repo": "rr-debugger/rr",
+      "nombre": "rr",
+      "titulo": "Depurador de grabación y reproducción para Linux",
+      "kind": "tool",
+      "icono": "HardDrive",
+      "grupo": "infra",
+      "canal": "releases",
+      "licencia": "no consta",
+      "version_actual": "5.10.0",
+      "fecha_version": "2026-10-15",
+      "estado": "activo",
+      "actividad": "Último cambio: 2026-12-31.",
+      "area": [
+        "desarrollo"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Código público sin licencia declarada: se enlaza, no se copia.",
+      "corre_aqui": false,
+      "que_es": "Permite grabar la ejecución de un programa y luego reproducirla hacia adelante y hacia atrás para encontrar fallos difíciles de reproducir. Funciona solo en Linux y necesita procesadores compatibles.",
+      "nota": "En StarSeed OS, los desarrolladores podrían usarlo desde el entorno de desarrollo en equipos Linux o servidores para depurar módulos del sistema. En aparatos sin Linux (móviles, macOS, Windows) no se ejecuta directamente, pero se podría depurar remotamente si el código corre en un servidor Linux de la malla. No es una herramienta para usuarios finales.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Licencia no especificada en los datos; solo funciona en Linux con hardware específico; no sirve para depuración en otros sistemas operativos; proyecto orientado a desarrolladores expertos.",
+      "requisitos": {
+        "so": [
+          "linux",
+          "servidor"
+        ],
+        "fuente": "Necesita Linux con kernel 4.7+, CPU Intel Nehalem/AMD Zen/ARM Neoverse/Apple Silicon y virtualización de contadores de rendimiento si se usa en máquina virtual."
+      }
+    },
+    {
+      "id": "lib-saadkamal-opensky",
+      "repo": "saadkamal/opensky",
+      "nombre": "opensky",
+      "titulo": "Agente de escritorio por voz y texto con IA local o en la nube",
+      "kind": "tool",
+      "icono": "Bot",
+      "grupo": "agentes",
+      "canal": "releases",
+      "licencia": "MIT",
+      "version_actual": "v0.9.22",
+      "fecha_version": "2026-12-30",
+      "estado": "activo",
+      "actividad": "Último cambio: 2027-01-01.",
+      "area": [
+        "agentes",
+        "control"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia MIT: código público.",
+      "corre_aqui": false,
+      "que_es": "Es una aplicación de escritorio que permite controlar el ordenador mediante órdenes de voz o texto, abriendo aplicaciones, haciendo clic, escribiendo y desplazándose. Puede usar modelos en la nube (ChatGPT, Gemini) o funcionar completamente sin conexión con Ollama y Whisper.",
+      "nota": "En StarSeed OS, Opensky podría ser la interfaz principal de Astraura para controlar el escritorio local desde la barra de comandos o por voz. En dispositivos móviles (Android, iOS) donde no se ejecuta, el usuario podría invocar al agente desde otro aparato propio de la malla que sí lo tenga instalado, y este actuaría sobre el escritorio remoto. También serviría como agente de automatización en servidores Linux con interfaz gráfica.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Usa APIs de terceros (ChatGPT, Gemini) que pueden requerir cuentas de pago; el modo offline necesita descarga grande y hardware suficiente; actualizaciones automáticas consumen ancho de banda; requiere permisos de accesibilidad y micrófono.",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux"
+        ],
+        "fuente": "Sistema operativo de escritorio (macOS, Windows, Linux), micrófono para voz, espacio para modelos si se usa modo offline (1,9 GB), conexión a internet opcional para APIs en la nube."
+      }
+    },
+    {
+      "id": "lib-seed3d-puppeteer",
+      "repo": "Seed3D/Puppeteer",
+      "nombre": "Puppeteer",
+      "titulo": "Rigging y animación automática de modelos 3D guiada por vídeo",
+      "kind": "tool",
+      "icono": "Film",
+      "grupo": "audiovisual",
+      "canal": "commits",
+      "licencia": "Apache-2.0",
+      "version_actual": "1c0f9fc",
+      "fecha_version": "2025-09-19",
+      "estado": "activo",
+      "actividad": "Último cambio: 2025-09-19.",
+      "area": [
+        "3d"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia Apache-2.0: código público.",
+      "corre_aqui": false,
+      "que_es": "Dado un modelo 3D estático, genera automáticamente su esqueleto y pesos de piel, y luego lo anima siguiendo un vídeo de referencia mediante un pipeline de optimización diferenciable. Elimina la necesidad de rigging manual.",
+      "nota": "En StarSeed OS, Puppeteer se integraría en Protomolécula (el motor 3D) para que el usuario importe un modelo estático, elija un vídeo de referencia y obtenga un modelo animado listo para usar en mundos. En aparatos sin GPU potente (móviles, portátiles básicos), el proceso se delegaría a un servidor o estación de trabajo de la malla que sí tenga la capacidad, y el resultado se sincronizaría de vuelta.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Requiere hardware GPU potente y dependencias complejas; solo probado en Linux con CUDA; la licencia Apache-2.0 permite uso comercial; el pipeline necesita descargar checkpoints grandes desde Hugging Face.",
+      "requisitos": {
+        "so": [
+          "linux",
+          "servidor"
+        ],
+        "fuente": "Python 3.10, PyTorch 2.1.1, CUDA 11.8, GPU NVIDIA con suficiente VRAM, espacio para modelos y dataset (varios GB)."
+      }
+    },
+    {
+      "id": "lib-skyzh-tiny-llm",
+      "repo": "skyzh/tiny-llm",
+      "nombre": "tiny-llm",
+      "titulo": "Curso práctico de inferencia de modelos de lenguaje con MLX",
+      "kind": "link",
+      "icono": "BookOpen",
+      "grupo": "conocimiento",
+      "canal": "commits",
+      "licencia": "Apache-2.0",
+      "version_actual": "c5f9e92",
+      "fecha_version": "2026-12-05",
+      "estado": "activo",
+      "actividad": "Último cambio: 2026-12-05.",
+      "area": [
+        "biblioteca"
+      ],
+      "efecto": "CATALOGO",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia Apache-2.0: código público.",
+      "corre_aqui": false,
+      "que_es": "Ofrece un curso práctico paso a paso para construir un motor de ejecución e inferencia de modelos como Qwen3 desde cero en procesadores Apple Silicon. Enseña a implementar a bajo nivel la memoria para conversaciones, la cuantización a cuatro bits y la gestión de peticiones por lotes. También incluye el desarrollo guiado de un agente básico capaz de ejecutar instrucciones y modificar archivos.",
+      "nota": "La persona podrá acceder al material educativo y ejecutar las prácticas desde el entorno de desarrollo y pruebas de MetaGenesis. Quienes utilicen un equipo Mac podrán compilar y probar los ejercicios de bajo nivel directamente en su máquina. En aparatos con Windows, Linux o dispositivos móviles donde no exista soporte nativo para los componentes de aceleración de Apple, el código y las pruebas podrán delegarse a un ordenador Mac enlazado dentro de la malla.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Está diseñado de forma exclusiva para la arquitectura y herramientas de Apple Silicon, y el material se encuentra en fase de publicación y revisión progresiva.",
+      "requisitos": {
+        "so": [],
+        "fuente": "Requiere un ordenador Mac con procesador Apple Silicon, Python 3.14.10, gestor de paquetes PDM y compilador para extensiones."
+      }
+    },
+    {
+      "id": "lib-spidermonkey1234-gleam-os",
+      "repo": "Spidermonkey1234/gleam-os",
+      "nombre": "gleam-os",
+      "titulo": "Distribución Linux ligera con aspecto translúcido y compatibilidad",
+      "kind": "link",
+      "icono": "HardDrive",
+      "grupo": "infra",
+      "canal": "releases",
+      "licencia": "MIT",
+      "version_actual": "v1.3.2",
+      "fecha_version": "2027-01-01",
+      "estado": "activo",
+      "actividad": "Último cambio: 2026-12-31.",
+      "area": [
+        "biblioteca"
+      ],
+      "efecto": "CATALOGO",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia MIT: código público.",
+      "corre_aqui": false,
+      "que_es": "Es un sistema operativo completo basado en Debian 13 y el servidor gráfico Wayland diseñado para consumir muy poca memoria. Permite revivir equipos antiguos mediante capas de compatibilidad para ejecutar programas de otros sistemas sin dejarlas activas en segundo plano. Incluye una interfaz con efectos visuales de cristal y utilidades nativas escritas en lenguaje C.",
+      "nota": "La persona podrá instalar este entorno como sistema base en ordenadores antiguos para ejecutar la aplicación nativa de StarSeed OS con un consumo mínimo de memoria. Desde la sección de programas y compatibilidad, permitirá abrir herramientas tradicionales de otros sistemas operativos que la persona necesite conservar. Si el equipo carece de potencia suficiente para funciones avanzadas de inteligencia artificial, delegará las tareas pesadas a otro nodo conectado en la malla local.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada.",
+      "requisitos": {
+        "so": [],
+        "fuente": "Requiere instalarse en un ordenador compatible con Linux de al menos 350 MB a 2 GB de memoria de trabajo."
+      }
+    },
+    {
+      "id": "lib-stability-ai-generative-models",
+      "repo": "Stability-AI/generative-models",
+      "nombre": "generative-models",
+      "titulo": "Modelos de difusión para generación de vídeo y vistas tridimensionales",
+      "kind": "link",
+      "icono": "Film",
+      "grupo": "audiovisual",
+      "canal": "releases",
+      "licencia": "MIT",
+      "version_actual": "0.1.0",
+      "fecha_version": "2023-07-27",
+      "estado": "activo",
+      "actividad": "Último cambio: 2025-12-16.",
+      "area": [
+        "biblioteca"
+      ],
+      "efecto": "CATALOGO",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia MIT: código público.",
+      "corre_aqui": false,
+      "que_es": "Contiene los modelos de difusión oficiales desarrollados para crear y transformar vídeo a partir de imágenes o clips previos. Incluye herramientas como Stable Video 4D para generar secuencias con múltiples puntos de vista de un objeto en movimiento a partir de una sola toma. Su propósito principal es la síntesis de vídeo coherente en el tiempo y la creación de elementos dinámicos.",
+      "nota": "La persona podrá tomar un vídeo corto o una animación y generar vistas envolventes desde el centro de creación Protomolécula. Los modelos tridimensionales o las secuencias de múltiples ángulos resultantes podrán colocarse directamente en mundos interactivos. En dispositivos móviles o equipos sin tarjeta gráfica dedicada, la tarea de generación se enviará a un servidor propio o a otro ordenador potente de la malla.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Demanda un uso muy elevado de memoria gráfica y la documentación indica explícitamente que los modelos están orientados a fines de investigación.",
+      "requisitos": {
+        "so": [],
+        "fuente": "Requiere una tarjeta gráfica aceleradora compatible con CUDA, controladores especializados, Python 3.10 y librerías de aprendizaje profundo."
+      }
+    },
+    {
+      "id": "lib-stability-ai-stable-fast-3d",
+      "repo": "Stability-AI/stable-fast-3d",
+      "nombre": "stable-fast-3d",
+      "titulo": "Reconstrucción rápida de modelos 3D con textura desde una imagen",
+      "kind": "link",
+      "icono": "Film",
+      "grupo": "audiovisual",
+      "canal": "commits",
+      "licencia": "no consta",
+      "version_actual": "ff21fc4",
+      "fecha_version": "2025-01-22",
+      "estado": "activo",
+      "actividad": "Último cambio: 2025-01-22.",
+      "area": [
+        "biblioteca"
+      ],
+      "efecto": "CATALOGO",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Código público sin licencia declarada: se enlaza, no se copia.",
+      "corre_aqui": false,
+      "que_es": "Convierte una sola imagen plana en una malla tridimensional completa con textura desplegada y optimizada para iluminación. El proceso genera archivos tridimensionales estándar con rapidez para integrarlos en aplicaciones interactivas o videojuegos.",
+      "nota": "Desde la Protomolécula, cualquier persona podrá arrastrar una imagen y transformarla al instante en un objeto tridimensional navegable. En teléfonos móviles o equipos sin tarjeta gráfica dedicada, la orden de cálculo se delegará de forma transparente a través de la malla a un servidor u ordenador con potencia gráfica.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. La licencia del código no consta en los datos y los pesos del modelo requieren solicitar acceso mediante cuenta externa de Hugging Face. El soporte en Windows y Mac es experimental.",
+      "requisitos": {
+        "so": [],
+        "fuente": "Requiere tarjeta gráfica con unos 6 GB de memoria gráfica o procesador Mac con memoria unificada amplia, además de entorno de ejecución para aprendizaje automático."
+      }
+    },
+    {
+      "id": "lib-tencent-hunyuan-hunyuan3d-2",
+      "repo": "Tencent-Hunyuan/Hunyuan3D-2",
+      "nombre": "Hunyuan3D-2",
+      "titulo": "Generación de modelos y texturas 3D de alta resolución con difusión",
+      "kind": "link",
+      "icono": "Film",
+      "grupo": "audiovisual",
+      "canal": "commits",
+      "licencia": "no consta",
+      "version_actual": "f8db630",
+      "fecha_version": "2025-10-28",
+      "estado": "activo",
+      "actividad": "Último cambio: 2025-10-28.",
+      "area": [
+        "biblioteca"
+      ],
+      "efecto": "CATALOGO",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Código público sin licencia declarada: se enlaza, no se copia.",
+      "corre_aqui": false,
+      "que_es": "Produce objetos tridimensionales de gran detalle mediante dos etapas sucesivas: primero calcula la forma geométrica base a partir de una imagen y luego sintetiza una textura vibrante de alta definición. Permite generar la geometría y vestir tanto mallas creadas automáticamente como mallas artesanales.",
+      "nota": "En el taller de Protomolécula, los creadores podrán transformar bocetos o imágenes en elementos decorativos o personajes tridimensionales completos. Cuando se utilice desde dispositivos móviles o tabletas, el proceso pesado de generación geométrica y texturizado se ejecutará en un ordenador principal o servidor de la red doméstica.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. La licencia no consta en los datos proporcionados y requiere una tarjeta gráfica con alta memoria de vídeo.",
+      "requisitos": {
+        "so": [],
+        "fuente": "Demanda 6 GB de memoria gráfica para la forma y hasta 16 GB de memoria gráfica para la textura completa."
+      }
+    },
+    {
+      "id": "lib-tencent-hunyuan-hunyuan3d-2-1",
+      "repo": "Tencent-Hunyuan/Hunyuan3D-2.1",
+      "nombre": "Hunyuan3D-2.1",
+      "titulo": "Generación de modelos 3D con materiales y renderizado físico realista",
+      "kind": "link",
+      "icono": "Film",
+      "grupo": "audiovisual",
+      "canal": "commits",
+      "licencia": "no consta",
+      "version_actual": "cb8965d",
+      "fecha_version": "2026-12-22",
+      "estado": "activo",
+      "actividad": "Último cambio: 2026-12-23.",
+      "area": [
+        "biblioteca"
+      ],
+      "efecto": "CATALOGO",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Código público sin licencia declarada: se enlaza, no se copia.",
+      "corre_aqui": false,
+      "que_es": "Evoluciona la generación tridimensional desde imágenes incorporando materiales basados en física que responden a la luz con brillos metálicos y reflejos verosímiles. Publica el código completo de entrenamiento e inferencia para producir elementos listos para videojuegos y producciones virtuales.",
+      "nota": "Estará accesible en Protomolécula para que los usuarios generen activos de calidad profesional listos para poblar mundos virtuales compartidos. En aparatos con recursos ajustados como teléfonos inteligentes, la tarea de cálculo se canalizará automáticamente a través de la malla hacia un nodo servidor con tarjeta gráfica especializada.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. No consta la licencia de uso y exige una cantidad muy alta de memoria gráfica para ejecutar el flujo de texturizado completo.",
+      "requisitos": {
+        "so": [],
+        "fuente": "Exige hardware de gama alta con 10 GB de memoria gráfica para la forma y hasta 29 GB para completar la textura física, además de compilador C++."
+      }
+    },
+    {
+      "id": "lib-tencent-hunyuan-hunyuanvideo-1-5",
+      "repo": "Tencent-Hunyuan/HunyuanVideo-1.5",
+      "nombre": "HunyuanVideo-1.5",
+      "titulo": "Modelo ligero de generación de vídeo a partir de texto o imagen",
+      "kind": "tool",
+      "icono": "Cpu",
+      "grupo": "ia-local",
+      "canal": "commits",
+      "licencia": "no consta",
+      "version_actual": "60783e7",
+      "fecha_version": "2026-04-10",
+      "estado": "activo",
+      "actividad": "Último cambio: 2026-04-10.",
+      "area": [
+        "creacion",
+        "modelos"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Código público sin licencia declarada: se enlaza, no se copia.",
+      "corre_aqui": false,
+      "que_es": "Es un modelo de inteligencia artificial que crea vídeos cortos a partir de descripciones en texto o partiendo de una imagen fija. Funciona en tarjetas gráficas de consumo, lo que permite usarlo en ordenadores personales sin necesidad de servidores potentes.",
+      "nota": "Desde el centro de creación de StarSeed OS, la persona podrá escribir una descripción o subir una imagen y obtener un vídeo generado localmente. Si su aparato no tiene suficiente memoria gráfica, la tarea se enviará a otro de sus aparatos en la malla que sí la tenga, y el resultado volverá a su pantalla.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Licencia no especificada en el repositorio; puede restringir uso comercial. Requiere GPU con alta VRAM.",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux",
+          "servidor"
+        ],
+        "fuente": "Necesita una GPU de consumo con al menos 8 GB de VRAM (recomendada RTX 4090) y Python con PyTorch."
+      }
+    },
+    {
+      "id": "lib-tencent-hunyuan-hunyuanworld-1-0",
+      "repo": "Tencent-Hunyuan/HunyuanWorld-1.0",
+      "nombre": "HunyuanWorld-1.0",
+      "titulo": "Generador de mundos 3D explorables e interactivos desde texto o imagen",
+      "kind": "tool",
+      "icono": "Cpu",
+      "grupo": "ia-local",
+      "canal": "commits",
+      "licencia": "no consta",
+      "version_actual": "57fa9f3",
+      "fecha_version": "2026-04-15",
+      "estado": "activo",
+      "actividad": "Último cambio: 2026-04-15.",
+      "area": [
+        "3d",
+        "modelos"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Código público sin licencia declarada: se enlaza, no se copia.",
+      "corre_aqui": false,
+      "que_es": "Crea mundos tridimensionales completos que se pueden recorrer y explorar, a partir de una descripción en texto o de una imagen. Usa panorámicas de 360 grados como base y permite exportar mallas para usar en motores gráficos.",
+      "nota": "En el módulo 3D (Protomolécula) de StarSeed OS, la persona podrá describir un entorno y obtener un mundo navegable. Si su dispositivo no alcanza la VRAM necesaria, la generación ocurrirá en otro nodo de su malla y el mundo se transmitirá para su exploración.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Licencia no especificada en el repositorio; puede restringir uso comercial. Requiere GPU con alta VRAM.",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux",
+          "servidor"
+        ],
+        "fuente": "Requiere GPU de consumo con VRAM suficiente; la versión lite funciona en RTX 4090."
+      }
+    },
+    {
+      "id": "lib-tencent-hunyuan-hy-motion-1-0",
+      "repo": "Tencent-Hunyuan/HY-Motion-1.0",
+      "nombre": "HY-Motion-1.0",
+      "titulo": "Modelo de animación 3D de personaje a partir de texto",
+      "kind": "tool",
+      "icono": "Cpu",
+      "grupo": "ia-local",
+      "canal": "commits",
+      "licencia": "no consta",
+      "version_actual": "c71ea6c",
+      "fecha_version": "2026-11-13",
+      "estado": "activo",
+      "actividad": "Último cambio: 2026-11-13.",
+      "area": [
+        "3d",
+        "modelos"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Código público sin licencia declarada: se enlaza, no se copia.",
+      "corre_aqui": false,
+      "que_es": "Genera secuencias de movimiento 3D para esqueletos humanoides a partir de una descripción en lenguaje natural. Produce archivos FBX listos para usar en pipelines de animación.",
+      "nota": "Desde el editor 3D de StarSeed OS, la persona escribirá una acción y obtendrá una animación aplicable a sus modelos. Si su aparato no tiene la VRAM requerida (24-26 GB), la inferencia se delegará a otro aparato propio en la malla y el archivo FBX se integrará en la escena.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Licencia no especificada en el repositorio; puede restringir uso comercial. Requiere GPU con VRAM muy alta (24-26 GB). No soporta animales ni atributos visuales subjetivos.",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux",
+          "web",
+          "servidor"
+        ],
+        "fuente": "Necesita GPU con 24-26 GB VRAM para el modelo estándar, 24 GB para el ligero; también git-lfs y Python."
+      }
+    },
+    {
+      "id": "lib-tencentarc-pixal3d",
+      "repo": "TencentARC/Pixal3D",
+      "nombre": "Pixal3D",
+      "titulo": "Generación de modelos 3D de alta fidelidad desde una sola imagen con alineación a nivel…",
+      "kind": "tool",
+      "icono": "Film",
+      "grupo": "audiovisual",
+      "canal": "commits",
+      "licencia": "MIT",
+      "version_actual": "f7cf384",
+      "fecha_version": "2026-09-01",
+      "estado": "activo",
+      "actividad": "Último cambio: 2026-09-01.",
+      "area": [
+        "3d",
+        "modelos"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia MIT: código público.",
+      "corre_aqui": false,
+      "que_es": "Pixal3D crea activos 3D detallados con geometría y texturas PBR a partir de una única foto. Utiliza una técnica de retroproyección que alinea cada píxel de la imagen original con la malla 3D resultante, logrando una fidelidad cercana a la reconstrucción. El código está basado en la arquitectura TRELLIS.2 de Microsoft y ofrece un modo de baja memoria de vídeo para tarjetas gráficas más modestas.",
+      "nota": "En StarSeed OS, la persona podrá arrastrar una foto al lienzo de Protomolécula y obtener al instante un modelo 3D editable con texturas realistas. Si el aparato no tiene suficiente memoria gráfica, la tarea se delegará a otro nodo de la malla que sí la tenga, o se usará el modo de baja VRAM automáticamente. El resultado aparece en la biblioteca de assets 3D listo para usar en mundos, avatares o escenas.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Licencia MIT (permisiva). Depende de TRELLIS.2 (Microsoft) que tiene su propia licencia. Necesita VRAM considerable; en tarjetas de 8 GB solo funciona en modo low_vram a resolución reducida. Proyecto activo (SIGGRAPH 2026).",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux",
+          "web",
+          "servidor"
+        ],
+        "fuente": "Requiere GPU NVIDIA con CUDA, Python 3.10+, y al menos 8-12 GB de VRAM en modo bajo o 16+ GB en modo estándar, además de instalar dependencias como TRELLIS.2, natten y utils3d."
+      }
+    },
+    {
+      "id": "lib-offhive-nectarlink",
+      "repo": "offhive/nectarlink",
+      "nombre": "nectarlink",
+      "titulo": "Enlace local cifrado entre Android y escritorio para notificaciones, archivos…",
+      "kind": "tool",
+      "icono": "HardDrive",
+      "grupo": "infra",
+      "canal": "releases",
+      "licencia": "GPL-3.0",
+      "version_actual": "v0.1.8",
+      "fecha_version": "2026-12-31",
+      "estado": "activo",
+      "actividad": "Último cambio: 2027-01-01.",
+      "area": [
+        "malla",
+        "control"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia GPL-3.0: código público.",
+      "corre_aqui": false,
+      "que_es": "NectarLink une un teléfono Android con Windows, macOS o Linux mediante la red local, sin cuentas ni nube, cifrando todo de extremo a extremo. Sincroniza notificaciones, mensajes, llamadas, portapapeles, archivos, fotos, espeja la pantalla y permite usar aplicaciones del móvil en ventanas del escritorio. Está escrito en Rust con interfaz Qt en el PC y Kotlin/Jetpack Compose en Android.",
+      "nota": "En StarSeed OS, NectarLink será el motor de la malla para dispositivos móviles: al instalar la app en el Android y el cliente en el ordenador, la persona verá el teléfono como un nodo más en la red local. Desde el centro de control de StarSeed podrá activar el espejo, arrastrar archivos entre aparatos, responder WhatsApp o Telegram desde el teclado del PC y usar apps móviles en el escritorio. Si un aparato no tiene la app (por ejemplo, un iPhone o un televisor), la persona podrá acceder a las mismas funciones desde otro nodo propio que sí la tenga, usando la interfaz web de StarSeed.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Licencia GPL-3.0 (copyleft fuerte: obliga a liberar el código si se integra en software propietario). La versión de macOS no está firmada por Apple y muestra advertencia al instalar. En Flatpak algunas funciones requieren permisos extra o no funcionan. Proyecto activo (enero 2027).",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux",
+          "android"
+        ],
+        "fuente": "Android 8.0 o superior; Windows 10 (2004+) u 11 de 64 bits; macOS 14.4+ (Apple Silicon o Intel); Linux Ubuntu 24.04+, Debian 13, Fedora 40+ o equivalentes de 64 bits. Ambos dispositivos en la misma red local."
+      }
+    },
+    {
+      "id": "lib-tongyi-mai-z-image",
+      "repo": "Tongyi-MAI/Z-Image",
+      "nombre": "Z-Image",
+      "titulo": "Familia de modelos de generación de imágenes eficientes (6B parámetros) con variante…",
+      "kind": "tool",
+      "icono": "Cpu",
+      "grupo": "ia-local",
+      "canal": "commits",
+      "licencia": "Apache-2.0",
+      "version_actual": "26f23ed",
+      "fecha_version": "2026-02-09",
+      "estado": "activo",
+      "actividad": "Último cambio: 2026-02-09.",
+      "area": [
+        "imagenes",
+        "modelos"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia Apache-2.0: código público.",
+      "corre_aqui": false,
+      "que_es": "Z-Image es un modelo de difusión de transformador de flujo único (Single-Stream DiT) con 6.000 millones de parámetros que genera imágenes de alta calidad en pocos pasos. Su variante Turbo produce resultados fotorrealistas con renderizado de texto en inglés y chino en menos de un segundo en GPUs de 16 GB VRAM. Incluye versiones base para ajuste fino, una versión omnidireccional para generación y edición, y una especializada en edición por instrucciones en lenguaje natural.",
+      "nota": "En StarSeed OS, Z-Image Turbo será el motor por defecto del lienzo de creación de imágenes: la persona escribe una descripción y obtiene la imagen en menos de un segundo en su propio hardware si tiene 16 GB de VRAM, o en un nodo de la malla con GPU potente si no. La versión Edit permitirá retocar zonas concretas ordenándolo con palabras. Los modelos base quedarán disponibles en la biblioteca de modelos para que la comunidad los ajuste a estilos propios. En aparatos sin GPU suficiente, la inferencia se despacha a la nube privada de la persona o a un servidor propio de la red.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Licencia Apache-2.0 (permisiva). Requiere VRAM alta; en tarjetas de 8-12 GB puede necesitar cuantización o offloading. Modelos Omni-Base y Edit pendientes de publicación. Acceso a ModelScope puede requerir cuenta en China. Proyecto activo (febrero 2026).",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux",
+          "web",
+          "servidor"
+        ],
+        "fuente": "GPU NVIDIA con CUDA; 16 GB VRAM para Turbo, más para versiones base; Python 3.10+ y entorno de difusión (PyTorch, transformers, diffusers). Las versiones Omni-Base y Edit aún no están liberadas."
+      }
+    },
+    {
+      "id": "lib-upscayl-upscayl",
+      "repo": "upscayl/upscayl",
+      "nombre": "upscayl",
+      "titulo": "Mejorador de imágenes con IA que aumenta la resolución sin perder calidad",
+      "kind": "tool",
+      "icono": "Cpu",
+      "grupo": "ia-local",
+      "canal": "releases",
+      "licencia": "AGPL-3.0",
+      "version_actual": "v2.15.0",
+      "fecha_version": "2024-12-25",
+      "estado": "activo",
+      "actividad": "Último cambio: 2027-01-01.",
+      "area": [
+        "imagenes",
+        "conversion"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia AGPL-3.0: código público.",
+      "corre_aqui": false,
+      "que_es": "Upscayl es una aplicación de escritorio gratuita y de código abierto que usa modelos de IA (ESRGAN) para ampliar imágenes de baja resolución manteniendo o mejorando la calidad. Funciona en Linux, macOS y Windows mediante Electron y requiere una tarjeta gráfica compatible con Vulkan.",
+      "nota": "En StarSeed OS, la persona podrá abrir cualquier imagen desde la Biblioteca o el lienzo de Creación y elegir «Mejorar resolución» para que Upscayl la procese en segundo plano. Si el aparato no tiene GPU Vulkan (por ejemplo, un móvil antiguo), la tarea se enviará a otro aparato propio de la malla que sí la tenga, y el resultado volverá al origen sin intervención del usuario.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Licencia AGPL-3.0: si StarSeed OS se distribuye como servicio o se enlaza de forma que se considere obra derivada, el código completo podría verse obligado a publicarse bajo la misma licencia.",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux"
+        ],
+        "fuente": "Requiere GPU compatible con Vulkan; no funciona en la mayoría de gráficas integradas."
+      }
+    },
+    {
+      "id": "lib-vast-ai-research-triposg",
+      "repo": "VAST-AI-Research/TripoSG",
+      "nombre": "TripoSG",
+      "titulo": "Generador de modelos 3D de alta fidelidad a partir de una imagen",
+      "kind": "tool",
+      "icono": "Cpu",
+      "grupo": "ia-local",
+      "canal": "commits",
+      "licencia": "MIT",
+      "version_actual": "a2fce33",
+      "fecha_version": "2026-12-24",
+      "estado": "activo",
+      "actividad": "Último cambio: 2026-12-24.",
+      "area": [
+        "3d",
+        "imagenes"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia MIT: código público.",
+      "corre_aqui": false,
+      "que_es": "TripoSG es un modelo de IA que convierte una sola imagen en un modelo 3D detallado (malla) usando transformadores de flujo rectificado a gran escala. Genera geometría nítida, detalles finos y estructuras complejas, y generaliza bien a fotos, dibujos y bocetos. Requiere GPU NVIDIA con al menos 8 GB de VRAM y se ejecuta en Python con PyTorch.",
+      "nota": "En el módulo 3D (Protomolécula), la persona arrastrará una imagen al lienzo y elegirá «Generar 3D»; TripoSG se ejecutará en el servidor o en el aparato más potente de la malla. Si el dispositivo local no tiene GPU CUDA con 8 GB, la petición viaja cifrada a otro nodo propio que sí la tenga, y el modelo 3D aparece en la escena segundos después.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. El eliminador de fondo incluido (briaai/RMBG-1.4) tiene licencia no comercial; para uso comercial hay que sustituirlo. El código y los pesos del modelo son MIT, pero algunos archivos derivados usan Apache-2.0.",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux",
+          "servidor"
+        ],
+        "fuente": "GPU NVIDIA con CUDA y mínimo 8 GB de VRAM; Python 3.10 y PyTorch."
+      }
+    },
+    {
+      "id": "lib-vast-ai-research-unirig",
+      "repo": "VAST-AI-Research/UniRig",
+      "nombre": "UniRig",
+      "titulo": "Rigging automático de modelos 3D: esqueleto y pesos de skinning",
+      "kind": "tool",
+      "icono": "Cpu",
+      "grupo": "ia-local",
+      "canal": "commits",
+      "licencia": "MIT",
+      "version_actual": "6793c66",
+      "fecha_version": "2026-06-04",
+      "estado": "activo",
+      "actividad": "Último cambio: 2026-06-04.",
+      "area": [
+        "3d",
+        "creacion"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia MIT: código público.",
+      "corre_aqui": false,
+      "que_es": "UniRig predice automáticamente la jerarquía de huesos y los pesos de skinning de cualquier modelo 3D (humanos, animales, objetos) usando un modelo autorregresivo tipo GPT. Está diseñado para preparar modelos para animación sin intervención manual. Requiere GPU CUDA, Python 3.11 y dependencias complejas (spconv, flash-attn).",
+      "nota": "Tras generar o importar un modelo 3D en Protomolécula, la persona pulsará «Rig automático»; UniRig se ejecutará en el nodo de la malla con GPU adecuada y devolverá el modelo riggeado listo para animar. En dispositivos sin GPU CUDA, el proceso se delega a otro aparato propio y el resultado se integra en la línea de tiempo de animación.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Instalación compleja con dependencias nativas que pueden fallar en según qué entornos; el proyecto anuncia un sucesor (SkinTokens) que mejora los resultados, por lo que UniRig podría quedar obsoleto pronto.",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux",
+          "servidor"
+        ],
+        "fuente": "GPU NVIDIA con CUDA, Python 3.11, PyTorch ≥2.3.1, y varias librerías de compilación nativa (spconv, torch_scatter, flash_attn)."
+      }
+    },
+    {
+      "id": "lib-wan-video-wan2-2",
+      "repo": "Wan-Video/Wan2.2",
+      "nombre": "Wan2.2",
+      "titulo": "Modelo abierto de generación de vídeo con arquitectura MoE y calidad cinematográfica",
+      "kind": "tool",
+      "icono": "Film",
+      "grupo": "audiovisual",
+      "canal": "commits",
+      "licencia": "Apache-2.0",
+      "version_actual": "1ea34ff",
+      "fecha_version": "2026-09-21",
+      "estado": "activo",
+      "actividad": "Último cambio: 2026-09-21.",
+      "area": [
+        "creacion",
+        "imagenes"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia Apache-2.0: código público.",
+      "corre_aqui": false,
+      "que_es": "Wan2.2 es un modelo de difusión de vídeo a gran escala que genera clips a 720p y 24 fps a partir de texto o imágenes, usando una arquitectura de mezcla de expertos que mantiene el coste computacional. Incluye variantes para animación de personajes y generación de vídeo guiada por audio, y funciona en tarjetas gráficas de consumo como la RTX 4090.",
+      "nota": "Desde el centro de creación de StarSeed OS la persona puede generar vídeos escribiendo una descripción o subiendo una imagen; si su dispositivo no tiene GPU suficiente, la petición se envía a otro aparato propio en la malla que sí la tenga y el resultado vuelve al origen. Los agentes de Astraura pueden invocar el modelo como herramienta para crear contenido audiovisual en mundos 3D o presentaciones.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Modelos grandes requieren mucha VRAM; la versión de 14B necesita GPU de alta gama; la licencia Apache-2.0 permite uso comercial.",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux",
+          "servidor"
+        ],
+        "fuente": "Necesita GPU NVIDIA con VRAM suficiente (ej. RTX 4090 para el modelo de 5B a 720p)."
+      }
+    },
+    {
+      "id": "lib-wrong-nebula-sculta",
+      "repo": "wrong-nebula/sculta",
+      "nombre": "sculta",
+      "titulo": "Motor 3D ligero en Rust para agentes de IA que genera modelos validados sin agujeros",
+      "kind": "tool",
+      "icono": "Bot",
+      "grupo": "agentes",
+      "canal": "releases",
+      "licencia": "MIT",
+      "version_actual": "v0.6.0",
+      "fecha_version": "2026-12-28",
+      "estado": "activo",
+      "actividad": "Último cambio: 2026-12-29.",
+      "area": [
+        "3d",
+        "agentes"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia MIT: código público.",
+      "corre_aqui": false,
+      "que_es": "Sculta es un motor de modelado B-rep de 1,2 MB diseñado para que agentes de IA describan piezas en texto breve y obtengan modelos 3D comprobados (sin huecos ni bordes rotos), con vista previa y exportación a formatos CAD, impresión 3D y web. Funciona sin GPU, tiene CLI, servidor MCP y bindings WebAssembly para navegadores y Node.js.",
+      "nota": "Desde Protomolécula (3d) o un agente de Astraura, la persona pide una pieza en lenguaje natural y recibe el modelo listo para imprimir o importar; si el dispositivo no tiene Rust ni Node.js, el agente usa el servidor MCP en otro nodo de la malla y el resultado vuelve al solicitante.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Leer STEP requiere herramienta aparte (sculta-cad); exportar FBX y .blend necesita Blender instalado; licencia MIT permisiva.",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux",
+          "web",
+          "servidor"
+        ],
+        "fuente": "Binarios nativos en macOS, Linux, Windows 64 bits; Node.js 18+ para uso vía npm; WebAssembly en navegadores y entornos edge."
+      }
+    },
+    {
+      "id": "lib-xtool-org-xtool",
+      "repo": "xtool-org/xtool",
+      "nombre": "xtool",
+      "titulo": "Sustituto multiplataforma de Xcode para compilar e instalar apps iOS con SwiftPM",
+      "kind": "tool",
+      "icono": "HardDrive",
+      "grupo": "infra",
+      "canal": "releases",
+      "licencia": "MIT",
+      "version_actual": "1.27.0",
+      "fecha_version": "2026-12-27",
+      "estado": "activo",
+      "actividad": "Último cambio: 2027-01-01.",
+      "area": [
+        "desarrollo",
+        "apps"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia MIT: código público.",
+      "corre_aqui": false,
+      "que_es": "Permite crear, firmar e instalar aplicaciones iOS desde Linux, Windows o macOS sin necesidad de tener un Mac con Xcode. Usa estándares abiertos y Swift Package Manager para replicar la funcionalidad de Xcode.",
+      "nota": "En StarSeed OS, los desarrolladores podrán compilar apps iOS desde cualquier dispositivo de la malla (Linux, Windows, macOS, servidor) usando la terminal o el centro de desarrollo. Los dispositivos sin capacidad de compilación (móviles, tablets) delegarán la tarea a un nodo servidor de la red. El resultado (IPA) se distribuye e instala en iPhones/iPads propios vía malla o cable.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Licencia MIT permisiva; requiere cuenta de Apple Developer de pago para distribución real; solo compila para iOS, no ejecuta apps iOS en el dispositivo anfitrión.",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux",
+          "servidor"
+        ],
+        "fuente": "Necesita cuenta de desarrollador de Apple (pago anual) para firmar y distribuir; Swift y dependencias de compilación instaladas."
+      }
+    },
+    {
+      "id": "lib-zai-org-cogvideo",
+      "repo": "zai-org/CogVideo",
+      "nombre": "CogVideo",
+      "titulo": "Modelos abiertos de generación de vídeo a partir de texto e imagen (CogVideoX)",
+      "kind": "tool",
+      "icono": "Film",
+      "grupo": "audiovisual",
+      "canal": "releases",
+      "licencia": "Apache-2.0",
+      "version_actual": "v1.0",
+      "fecha_version": "2024-11-08",
+      "estado": "activo",
+      "actividad": "Último cambio: 2025-11-04.",
+      "area": [
+        "imagenes",
+        "creacion"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Licencia Apache-2.0: código público.",
+      "corre_aqui": false,
+      "que_es": "Proporciona modelos y código para crear vídeos de hasta 10 segundos a partir de descripciones textuales o imágenes de referencia. Incluye versiones de 2B y 5B parámetros optimizadas para GPUs de consumo (desde GTX 1080 Ti / RTX 3060).",
+      "nota": "En StarSeed OS, CogVideo se integrará en el lienzo de creación (imágenes y vídeo) y en Protomolécula para generar activos de vídeo 3D. Los nodos con GPU potente (PC, servidor) ejecutarán el modelo localmente; los dispositivos ligeros (móvil, tablet, portátil sin GPU) enviarán la petición a través de la malla y recibirán el vídeo resultante. Astraura podrá invocarlo como herramienta de generación multimedia.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Peso grande de modelos (varios GB), requiere GPU dedicada; licencia Apache-2.0 permite uso comercial; necesita optimización de prompts con modelos grandes (GLM-4/GPT-4) para mejores resultados; inferencia lenta en CPU.",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux",
+          "servidor"
+        ],
+        "fuente": "GPU con al menos 8 GB de VRAM (RTX 3060 o superior), Python 3.10-3.12, descarga de pesos del modelo (varios GB)."
+      }
+    },
+    {
+      "id": "lib-zhinea-tinydroid",
+      "repo": "zhinea/tinydroid",
+      "nombre": "tinydroid",
+      "titulo": "Capa de compatibilidad ligera para ejecutar apps Android 11 sin máquina virtual",
+      "kind": "tool",
+      "icono": "HardDrive",
+      "grupo": "infra",
+      "canal": "releases",
+      "licencia": "no consta",
+      "version_actual": "v0.11.5",
+      "fecha_version": "2026-12-29",
+      "estado": "activo",
+      "actividad": "Último cambio: 2027-01-01.",
+      "area": [
+        "apps",
+        "control"
+      ],
+      "efecto": "FUNCIONAL",
+      "preinstalar": "siempre",
+      "claude": "no",
+      "gratis": true,
+      "gratis_motivo": "Código público sin licencia declarada: se enlaza, no se copia.",
+      "corre_aqui": false,
+      "que_es": "Ejecuta aplicaciones Android (APK) directamente en Windows, Linux, macOS y navegador (WebAssembly) usando solo 6 MB de RAM base y ~25 MB por app, sin arrancar un kernel ni emulador completo. Traduce llamadas de sistema ARM64 a x86-64 en tiempo real.",
+      "nota": "En StarSeed OS, Tinydroid permitirá usar apps Android como si fueran nativas en cualquier dispositivo de la malla (escritorio, servidor, web). Los dispositivos que no puedan ejecutarlo (iOS, Android real, hardware muy limitado) accederán a las apps mediante streaming de pantalla y entrada desde otro nodo de la malla. Astraura podrá automatizar tareas dentro de apps Android vía ADB.",
+      "aviso": "Aprobado por Maggasukha. Instalar la ficha registra el enlace; no descarga ni ejecuta nada. Licencia PolyForm Noncommercial 1.0: uso comercial requiere licencia de pago; no incluye Google Play Services, cámara, Bluetooth, librerías de 32 bits; límite de un dispositivo por ordenador (no granjas); telemetría diaria opcional; apps con DRM o certificación no funcionan; juegos 3D pesados requieren GPU dedicada.",
+      "requisitos": {
+        "so": [
+          "mac",
+          "windows",
+          "linux",
+          "web",
+          "servidor"
+        ],
+        "fuente": "Windows 10 1803+, Linux x86_64, macOS (compilando), navegador con WebAssembly; no funciona en máquinas virtuales, contenedores Docker ni en iOS/Android."
+      }
+    }
+  ]
 }
