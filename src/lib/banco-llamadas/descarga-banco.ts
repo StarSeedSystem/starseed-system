@@ -8,6 +8,8 @@ import { ARCHIVO_GRANDE_PRUEBA, type SesionDescarga } from "@/lib/malla/puerta/p
 import type { MedidaDescarga } from "./ordenes-dentro";
 
 const PARTE_QUITAR = 0.4;
+/** PSP0102H · hasta aquí se espera a poder quitar una que no sea la que más trae; después, la que haya. */
+const PARTE_QUITAR_CUALQUIERA = 0.8;
 
 export interface IoDescarga {
     sesion: SesionDescarga;
@@ -39,9 +41,13 @@ export async function descargarQuitandoUna(io: IoDescarga, archivo: { bytes: num
             }
             todo.set(value, r.bytes);
             r.bytes += value.length;
-            // Se quita la que está bajando ahora, y solo si hay otra que ya haya traído algo.
+            // Se quita una que está bajando ahora, y solo si hay otra que ya haya traído algo. PSP0102H: la que menos lleva.
+            // Si se va la rápida y queda un Bluetooth de 26 kb/s, no acaba en el plazo y no se sabe si la retomó bien.
             if (!r.quitada && r.bytes >= archivo.bytes * PARTE_QUITAR && s.usadas.size > 1) {
-                const abierta = [...s.abiertos].map((t) => t.puerta).find((p) => s.usadas.has(p));
+                const trajo = (p: string): number => s.usadas.get(p) ?? 0;
+                const menos = [...s.abiertos].map((t) => t.puerta).filter((p) => s.usadas.has(p)).sort((a, b) => trajo(a) - trajo(b))[0];
+                const esLaQueMasTrae = !!menos && [...s.usadas.values()].every((b) => b <= trajo(menos));
+                const abierta = esLaQueMasTrae && r.bytes < archivo.bytes * PARTE_QUITAR_CUALQUIERA ? undefined : menos;
                 if (abierta) {
                     r.quitada = { id: abierta.slice(0, 8), en: r.bytes };
                     io.quitar(abierta);
