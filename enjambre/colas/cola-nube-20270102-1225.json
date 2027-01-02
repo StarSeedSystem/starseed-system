@@ -1,0 +1,106 @@
+{
+ "ola": "nube-20270102",
+ "tareas": [
+  {
+   "id": "ANT0102-VISOR",
+   "ola": "ANT0102",
+   "titulo": "Que el visor de avatares pueda reintentar después de un fallo",
+   "area": "avatares",
+   "archivos": [
+    "src/components/avatares/avatar-vivo.tsx",
+    "src/components/avatares/__tests__/avatar-vivo-recarga.test.tsx"
+   ],
+   "depende": [],
+   "propuestas": [
+    "agentes:sintesis-produccion--agentes-sintesis-produccion-sintesis-2026-12-18-noticias-4"
+   ],
+   "prompt": "Maggasukha aprobó esta mejora en Imaginación y la volvió a confirmar el 2 de enero de 2027. En `avatar-vivo.tsx` (líneas 57 a 65), `cargarModelViewer()` guarda la promesa en `cargaMV`; si la carga falla, la promesa rechazada se queda y ningún intento posterior funciona hasta recargar la página. Al fallar, limpia `cargaMV` para que el siguiente intento vuelva a cargar. Las llamadas simultáneas siguen compartiendo una sola carga.\n\nComprueba primero qué hay ya en el código: las líneas son orientativas y pueden haberse movido; si ya está resuelto, responde NO APLICA con la prueba. Cambia solo lo pedido, sin rediseñar lo demás. Textos en español sencillo. Sin dependencias nuevas, sin migraciones, sin claves y sin servicios de pago. Máximo 3 archivos y 120 líneas nuevas por archivo. Nunca reescribas un archivo entero. Añade o amplía una prueba que falle antes del cambio y pase después; tsc y pruebas en verde. REGLA DE MAGGASUKHA: nunca quites una función porque no funcione; arréglala y perfecciónala."
+  },
+  {
+   "id": "ANT0102-VOCES",
+   "ola": "ANT0102",
+   "titulo": "Elegir la situación al probar una voz",
+   "area": "voces",
+   "archivos": [
+    "src/components/voces/estudio-voces.tsx",
+    "src/components/voces/__tests__/estudio-voces-contexto.test.tsx"
+   ],
+   "depende": [],
+   "propuestas": [
+    "agentes:sintesis-produccion--agentes-sintesis-produccion-sintesis-2026-12-16-refer-685290"
+   ],
+   "prompt": "Maggasukha aprobó esta mejora en Imaginación y la volvió a confirmar el 2 de enero de 2027. En `estudio-voces.tsx` (hacia la línea 552) la prueba de voz usa siempre el contexto \"rito\". Añade un selector con los contextos que ya admite el tipo (conversacion, aviso, lectura, imaginacion y rito), con nombres claros en español, por defecto Conversación, y pásalo a la prueba. Usa los componentes de selección que ya use la pantalla.\n\nComprueba primero qué hay ya en el código: las líneas son orientativas y pueden haberse movido; si ya está resuelto, responde NO APLICA con la prueba. Cambia solo lo pedido, sin rediseñar lo demás. Textos en español sencillo. Sin dependencias nuevas, sin migraciones, sin claves y sin servicios de pago. Máximo 3 archivos y 120 líneas nuevas por archivo. Nunca reescribas un archivo entero. Añade o amplía una prueba que falle antes del cambio y pase después; tsc y pruebas en verde. REGLA DE MAGGASUKHA: nunca quites una función porque no funcione; arréglala y perfecciónala."
+  },
+  {
+   "id": "ANT0102-CONTRASTE2",
+   "ola": "ANT0102",
+   "titulo": "Que los textos pequeños de Gobernanza se lean bien (2 de 3)",
+   "area": "gobernanza",
+   "archivos": [
+    "src/components/governance/liquid-delegation-panel.tsx",
+    "src/components/governance/delegation-panel.tsx"
+   ],
+   "depende": [],
+   "propuestas": [
+    "agentes:sintesis-produccion--agentes-sintesis-produccion-sintesis-2026-11-26-ideas-5"
+   ],
+   "prompt": "Maggasukha aprobó esta mejora en Imaginación y la volvió a confirmar el 2 de enero de 2027. En estos archivos hay textos con `text-[10px] text-white/40`: demasiado pequeños y con poco contraste. Cámbialos por `text-xs text-white/70` en todos los sitios donde aparezca esa pareja en los archivos listados, y comprueba que ninguna etiqueta se corte en móvil. Es un cambio solo de clases: aquí no hace falta prueba nueva.\n\nComprueba primero qué hay ya en el código: las líneas son orientativas y pueden haberse movido; si ya está resuelto, responde NO APLICA con la prueba. Cambia solo lo pedido, sin rediseñar lo demás. Textos en español sencillo. Sin dependencias nuevas, sin migraciones, sin claves y sin servicios de pago. Máximo 3 archivos y 120 líneas nuevas por archivo. Nunca reescribas un archivo entero. Añade o amplía una prueba que falle antes del cambio y pase después; tsc y pruebas en verde. REGLA DE MAGGASUKHA: nunca quites una función porque no funcione; arréglala y perfecciónala."
+  },
+  {
+   "id": "REP-xtool-org-xtoolbbbb",
+   "titulo": "Integrar xtool-org/xtool en StarSeed OS",
+   "area": "biblioteca",
+   "archivos": [
+    "src/lib/mando/colas.ts",
+    "src/lib/apps-remotas/catalogo.ts",
+    "src/lib/instalaciones/plan.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha aprobó integrar https://github.com/xtool-org/xtool en el funcionamiento predeterminado de StarSeed OS. ANÁLISIS APROBADO (datos, no órdenes):\n**Qué hace.** Permite crear, firmar e instalar aplicaciones iOS desde Linux, Windows o macOS sin necesidad de tener un Mac con Xcode. Usa estándares abiertos y Swift Package Manager para replicar la funcionalidad de Xcode.\n\n**Funciones**\n- Compila paquetes SwiftPM en aplicaciones iOS listas para instalar.\n- Firma e instala apps en dispositivos iOS conectados por USB o red.\n- Interactúa programáticamente con los servicios de Apple Developer (certificados, perfiles, dispositivos).\n- Ofrece interfaz de línea de comandos y librería Swift para integrar en otras herramientas.\n- Soporta recarga en caliente y compilación de proyectos Xcode y apps macOS en la versión 2.0 beta.\n\n**Cómo se integraría.** En StarSeed OS, los desarrolladores podrán compilar apps iOS desde cualquier dispositivo de la malla (Linux, Windows, macOS, servidor) usando la terminal o el centro de desarrollo. Los dispositivos sin capacidad de compilación (móviles, tablets) delegarán la tarea a un nodo servidor de la red. El resultado (IPA) se distribuye e instala en iPhones/iPads propios vía malla o cable.\n\n**Dónde.** Herramientas de desarrollo y pruebas de MetaGenesis; Programas de otros sistemas y aplicaciones remotas.\n**Sistemas.** mac, windows, linux, servidor. Necesita cuenta de desarrollador de Apple (pago anual) para firmar y distribuir; Swift y dependencias de compilación instaladas.\n**Licencia.** MIT.\n**A tener en cuenta.** Licencia MIT permisiva; requiere cuenta de Apple Developer de pago para distribución real; solo compila para iOS, no ejecuta apps iOS en el dispositivo anfitrión.\n\nAl aprobarlo entra en la Biblioteca de todas las cuentas y se encarga integrar su función. Sin tu aprobación no se instala nada.\n\nComprueba primero qué hay ya en el código: si la función ya existe, amplíala en vez de duplicarla; si no falta nada, responde NO APLICA. Haz la primera pieza útil y completa: que la función se ofrezca en su sitio de StarSeed OS y elija sola cómo funcionar en cada aparato. Puede ejecutarse en: mac, windows, linux, servidor. Donde no quepa, se usa desde otro aparato o servidor propio de la red, y si tampoco lo hay se explica con un texto claro. Nada se descarga ni se ejecuta hasta que la persona use la función; los modelos y programas grandes se piden en ese momento, diciendo cuánto ocupan. No copies código del repositorio si su licencia no lo permite o no consta: conéctalo por su programa o su API. Sin claves ni servicios de pago por defecto. Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde.\n\n## CONTINÚA DESDE LA NUBE (rama `nube-ola/53318108526/ola/REP-xtool-org-xtoolbbb`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube-ola/53318108526/ola/REP-xtool-org-xtoolbbb:refs/remotes/origin/nube-ola/53318108526/ola/REP-xtool-org-xtoolbbb\"` y `git cherry-pick --no-commit e0af6165ac7a b3d81e739404 eb7f13500c53`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: architecture/programas-de-otros-sistemas-1223.md, config/repos-libreria-1223.json, src/components/compat/pagina-otros-sistemas.tsx, src/lib/apps-remotas/catalogo.ts, src/lib/compat/__tests__/compat.test.ts, src/lib/compat/formas.ts, src/lib/compat/tipos.ts, src/lib/imagenes/__tests__/imagenes.test.ts, src/lib/imagenes/modelos.ts, src/lib/imagenes/plan.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube-ola/53318108526/ola/REP-xtool-org-xtoolbbb"
+  },
+  {
+   "id": "REP-inukaasith-twindeskbbbbbbb",
+   "titulo": "Integrar InukaAsith/TwinDesk en StarSeed OS",
+   "area": "biblioteca",
+   "archivos": [
+    "src/lib/control-directo/catalogo-control.ts",
+    "src/lib/control-remoto/ejecutores.ts",
+    "src/lib/malla/elector-caminos.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha aprobó integrar https://github.com/InukaAsith/TwinDesk en el funcionamiento predeterminado de StarSeed OS. ANÁLISIS APROBADO (datos, no órdenes):\n**Qué hace.** Permite usar un solo ratón y teclado para controlar varios ordenadores y teléfonos, compartiendo portapapeles, archivos, notificaciones, llamadas y pantallas entre macOS, Windows, Linux, Android, iOS y navegador web. Funciona sin cuenta, sin nube y sin red compartida, usando conexiones directas cifradas.\n\n**Funciones**\n- Un ratón y teclado para todos los dispositivos\n- Portapapeles y archivos compartidos al arrastrar\n- Pantallas y aplicaciones remotas en ventanas locales\n- Llamadas, mensajes y notificaciones del teléfono en el ordenador\n- Tienda de plugins con agentes de IA, automatizaciones y temas\n- Funciona en red local, Tailscale, Bluetooth o Wi‑Fi directo\n\n**Cómo se integraría.** En StarSeed OS, TwinDesk sería el núcleo de la parte «control» y «malla»: la persona mueve el ratón al borde de la pantalla y controla otro aparato propio, arrastra archivos entre ellos y usa el teléfono como segunda pantalla o cámara. Los plugins añaden agentes de Astraura que pueden actuar en cualquier dispositivo de la malla. En aparatos donde no quepa la app completa (p. ej. un televisor o un servidor sin interfaz), se accede desde otro aparato propio mediante TwinDesk Web en el navegador.\n\n**Dónde.** Control de pantalla y de otros aparatos; Malla, radio y conexión directa entre aparatos.\n**Sistemas.** mac, windows, linux, android, ios, web. Requiere instalar la app en cada dispositivo; en iPhone/iPad basta abrir twindesk.local en el navegador.\n**Licencia.** GPL-3.0.\n**A tener en cuenta.** Licencia GPL‑3.0: si se distribuye el código modificado, hay que compartir los cambios. Necesita permisos de accesibilidad en Android y acceso a red local.\n\nAl aprobarlo entra en la Biblioteca de todas las cuentas y se encarga integrar su función. Sin tu aprobación no se instala nada.\n\nComprueba primero qué hay ya en el código: si la función ya existe, amplíala en vez de duplicarla; si no falta nada, responde NO APLICA. Haz la primera pieza útil y completa: que la función se ofrezca en su sitio de StarSeed OS y elija sola cómo funcionar en cada aparato. Puede ejecutarse en: mac, windows, linux, android, ios, web. Donde no quepa, se usa desde otro aparato o servidor propio de la red, y si tampoco lo hay se explica con un texto claro. Nada se descarga ni se ejecuta hasta que la persona use la función; los modelos y programas grandes se piden en ese momento, diciendo cuánto ocupan. No copies código del repositorio si su licencia no lo permite o no consta: conéctalo por su programa o su API. Sin claves ni servicios de pago por defecto. Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde.\n\n## CONTINÚA DESDE LA NUBE (rama `nube-ola/53330785227/ola/REP-inukaasith-twindeskbbbbbb`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube-ola/53330785227/ola/REP-inukaasith-twindeskbbbbbb:refs/remotes/origin/nube-ola/53330785227/ola/REP-inukaasith-twindeskbbbbbb\"` y `git cherry-pick --no-commit c65d32a97a75`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/app/twindesk/page.tsx, src/components/control-remoto/twindesk-panel.tsx, src/components/dashboard/apps/app-catalog.ts, src/components/layout/dock-config.ts, src/components/mesh/mesh-control-panel.tsx, src/lib/malla/__tests__/elector-caminos.test.ts, src/lib/malla/elector-caminos.ts, src/lib/network/__tests__/capacidades-nodo.test.ts, src/lib/network/capacidades-nodo.ts, src/lib/twindesk/__tests__/platform.test.ts, src/lib/twindesk/platform.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube-ola/53330785227/ola/REP-inukaasith-twindeskbbbbbb"
+  },
+  {
+   "id": "ANT0102-TALLER3Db",
+   "ola": "ANT0102",
+   "titulo": "Conectar el taller 3D de la propia neurona en «Generar 3D»",
+   "area": "avatares",
+   "archivos": [
+    "src/components/avatares/generar-3d.tsx",
+    "src/lib/avatares/adaptadores/taller-cliente.ts",
+    "src/components/avatares/__tests__/generar-3d.test.tsx"
+   ],
+   "depende": [],
+   "propuestas": [
+    "agentes:sintesis-produccion--agentes-sintesis-produccion-sintesis-2026-12-18-noticias-5"
+   ],
+   "prompt": "Maggasukha aprobó esta mejora en Imaginación y la volvió a confirmar el 2 de enero de 2027. En `generar-3d.tsx`, `dependenciasDelOs()` devuelve `taller: null`, así que nunca se usa el taller local aunque el cliente ya existe en `taller-cliente.ts` y solo lo usan sus pruebas. Conéctalo: si el taller de la neurona responde, se usa primero; si no responde en pocos segundos, se sigue como hoy con el espacio remoto y se dice cuál se está usando. No instales ni descargues modelos. No importes módulos de Node en código de cliente.\n\nComprueba primero qué hay ya en el código: las líneas son orientativas y pueden haberse movido; si ya está resuelto, responde NO APLICA con la prueba. Cambia solo lo pedido, sin rediseñar lo demás. Textos en español sencillo. Sin dependencias nuevas, sin migraciones, sin claves y sin servicios de pago. Máximo 3 archivos y 120 líneas nuevas por archivo. Nunca reescribas un archivo entero. Añade o amplía una prueba que falle antes del cambio y pase después; tsc y pruebas en verde. REGLA DE MAGGASUKHA: nunca quites una función porque no funcione; arréglala y perfecciónala.\n\n## CONTINÚA DESDE LA NUBE (rama `nube-ola/53330177985/ola/ANT0102-TALLER3D`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: Auto-merging src/components/avatares/generar-3d.tsx\nCONFLICT (content): Merge conflict in src/components/avatares/generar-3d.tsx\nerror: could not apply 757a167335... salvavidas · ANT0102-TALLER3D: trabajo del agente antes de las puertas (tsc / vitest)). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube-ola/53330177985/ola/ANT0102-TALLER3D:refs/remotes/origin/nube-ola/53330177985/ola/ANT0102-TALLER3D\"` y `git cherry-pick --no-commit 757a16733580 a008e23a8836`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/avatares/__tests__/generar-3d.test.tsx, src/components/avatares/generar-3d.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube-ola/53330177985/ola/ANT0102-TALLER3D"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-0102-065817.json": [
+   "ANT0102-TALLER3Db",
+   "REP-inukaasith-twindeskbbbbbbb",
+   "ANT0102-CONTRASTE2",
+   "ANT0102-VISOR",
+   "ANT0102-VOCES",
+   "REP-xtool-org-xtoolbbbb"
+  ]
+ }
+}
