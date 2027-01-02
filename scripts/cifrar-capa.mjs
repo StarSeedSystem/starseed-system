@@ -56,8 +56,12 @@ async function escribirTodo(fd, datos) {
   while (hechos < datos.length) hechos += (await fd.write(datos, hechos, datos.length - hechos)).bytesWritten;
 }
 
-/** Escribe en un temporal y solo al final le pone su nombre: nunca queda un archivo a medias. */
-async function conTemporal(destino, fecha, escribir) {
+/**
+ * Escribe en un temporal y solo al final le pone su nombre: nunca queda un archivo a medias.
+ * La fecha va en milisegundos con decimales (`mtimeMs`): un `Date` redondea, y un original guardado en el último medio
+ * milisegundo de un segundo quedaba con la fecha del segundo siguiente y se volvía a cifrar cada vez (RON0101A).
+ */
+async function conTemporal(destino, fechaMs, escribir) {
   await mkdir(path.dirname(destino), { recursive: true });
   const tmp = `${destino}.parte`;
   const fd = await open(tmp, "w", 0o600);
@@ -65,7 +69,7 @@ async function conTemporal(destino, fecha, escribir) {
     await escribir(fd);
     await fd.sync();
     await fd.close();
-    await utimes(tmp, fecha, fecha);
+    await utimes(tmp, fechaMs / 1000, fechaMs / 1000);
     await rename(tmp, destino);
   } catch (e) {
     await fd.close().catch(() => undefined);
@@ -80,7 +84,7 @@ async function cifrarArchivo(origen, destino, llavero, bytes) {
   const clave = await claveDeArchivo(bytes, sal, llavero.llave);
   const fd = await open(origen, "r");
   try {
-    await conTemporal(destino, antes.mtime, async (salida) => {
+    await conTemporal(destino, antes.mtimeMs, async (salida) => {
       await escribirTodo(salida, cabecera);
       const trozos = Math.max(1, Math.ceil(antes.size / TROZO));
       let leidos = 0;
@@ -121,7 +125,7 @@ async function abrirArchivo(origen, destino, llave, bytes) {
         if (salida) await escribirTodo(salida, claro);
       }
     };
-    if (destino) await conTemporal(destino, info.mtime, recorrerTrozos);
+    if (destino) await conTemporal(destino, info.mtimeMs, recorrerTrozos);
     else await recorrerTrozos(null);
   } finally {
     await fd.close();
