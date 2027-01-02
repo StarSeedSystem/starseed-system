@@ -165,6 +165,10 @@ export const FICHAS_SIN_MOTOR: readonly FichaSinMotor[] = [
     id: "kromoss", nombre: "Kromoss", autor: "lodestones", hf: "lodestones/Kromoss",
     licencia: "apache-2.0", uso: "libre", gated: false, repoGB: 0, sha256: "sin dato en la API", motorPorMedio: "sin dato en la API",
   },
+  {
+    id: "z-image-turbo-gguf", nombre: "Z-Image-Turbo-GGUF", autor: "unsloth", hf: "unsloth/Z-Image-Turbo-GGUF",
+    licencia: "apache-2.0", uso: "libre", gated: false, repoGB: 0, sha256: "sin dato en la API", motorPorMedio: "sin dato en la API",
+  },
 ];
 
 /** Motor predeterminado de imágenes del OS (aprobado por Maggasukha): el plan lo prefiere donde corre en GPU. */

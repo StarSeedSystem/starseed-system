@@ -59,6 +59,12 @@ describe("fichas del vigía sin motor verificado", () => {
       sha256: "sin dato en la API", motorPorMedio: "sin dato en la API",
     });
   });
+  it("Z-Image-Turbo-GGUF: licencia libre, sin gate y «sin dato en la API» en lo que falta", () => {
+    expect(FICHAS_SIN_MOTOR.find((f) => f.hf === "unsloth/Z-Image-Turbo-GGUF")).toMatchObject({
+      id: "z-image-turbo-gguf", autor: "unsloth", licencia: "apache-2.0", uso: "libre", gated: false, repoGB: 0,
+      sha256: "sin dato en la API", motorPorMedio: "sin dato en la API",
+    });
+  });
   it("sin motor no entra en el catálogo que planifica y sugiere", () => {
     for (const f of FICHAS_SIN_MOTOR) expect(MODELOS_IMAGEN.some((m) => m.id === f.id || m.hf === f.hf)).toBe(false);
   });
