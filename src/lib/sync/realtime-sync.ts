@@ -56,6 +56,7 @@ import { createClient } from "@/utils/supabase/client";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { deviceId } from "@/lib/sync/entity-state";
 import { crearVueltaCanal } from "@/lib/sync/canal-que-vuelve";
+import { estadoDelToken, ponerTokenVigente } from "@/lib/sync/token-canal";
 import {
     SYNCED_KEYS,
     SYNCED_PREFIXES,
@@ -1241,8 +1242,11 @@ function getOrCreateBroadcastChannel(userId: string): RealtimeChannel | null {
             } else if (estado === "CLOSED") {
                 // Soltarlo ya: el siguiente envío crea uno nuevo en vez de hablar por uno que no oye.
                 broadcastChannel = null;
-                const ms = vueltaBroadcast.cerrado(() => { if (broadcastUserId === userId) getOrCreateBroadcastChannel(userId); });
-                anotarCanalCuenta(`difusion cerrado vuelve-en=${ms}`);
+                const ms = vueltaBroadcast.cerrado(() => {
+                    // PSP0102G · con el token caducado el servidor cerraría también el nuevo.
+                    void ponerTokenVigente(supabase).then(() => { if (broadcastUserId === userId) getOrCreateBroadcastChannel(userId); });
+                });
+                anotarCanalCuenta(`difusion cerrado vuelve-en=${ms} token=${estadoDelToken(supabase)}`);
             }
         });
         return canal;
@@ -1360,8 +1364,10 @@ function subscribePostgresChanges(userId: string): void {
             else if (subState === "CLOSED") {
                 postgresChannel = null;
                 setStatus({ state: "connecting" });
-                const ms = vueltaPostgres.cerrado(() => { if (currentUserId === userId && !postgresChannel) subscribePostgresChanges(userId); });
-                anotarCanalCuenta(`ajustes cerrado vuelve-en=${ms}`);
+                const ms = vueltaPostgres.cerrado(() => {
+                    void ponerTokenVigente(supabase).then(() => { if (currentUserId === userId && !postgresChannel) subscribePostgresChanges(userId); });
+                });
+                anotarCanalCuenta(`ajustes cerrado vuelve-en=${ms} token=${estadoDelToken(supabase)}`);
             }
         });
     } catch {
