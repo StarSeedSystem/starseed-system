@@ -7,6 +7,8 @@
 import { cabeEn, familiaSo, numeroEs } from "./compatibilidad";
 import type { InventarioRecursos, MedioAlmacen, NeuronaRecursos } from "./tipos";
 
+export type { InventarioRecursos, NeuronaRecursos };
+
 type Familia = "macos" | "windows" | "linux";
 
 export const PINOKIO_DESCARGA = "https://github.com/pinokiocomputer/pinokio/releases/latest";

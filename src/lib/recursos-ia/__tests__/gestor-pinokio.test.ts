@@ -97,7 +97,7 @@ describe("gestor-pinokio · enlaces", () => {
 
 describe("gestor-pinokio · encajeEn", () => {
     it("rechaza si la neurona no tiene familia de escritorio", () => {
-        const n = neurona("movil", { procesadores: [{ ...PROC_BASE, so: "Android 15", tipo: "cpu" }] });
+        const n = neurona("movil", { procesadores: [{ ...PROC_BASE, id: "movil:cpu", neuronaId: "movil", so: "Android 15", tipo: "cpu" }] });
         const r = encajeEn(PROYECTOS_PINOKIO[0], n);
         expect(r.estado).toBe("no");
         expect(r.motivos[0]).toMatch(/Pinokio solo funciona en Mac, Windows y Linux/);
@@ -111,7 +111,7 @@ describe("gestor-pinokio · encajeEn", () => {
     });
 
     it("rechaza si ningún procesador está disponible", () => {
-        const n = neurona("sin-proc", { procesadores: [{ ...PROC_BASE, disponible: false }] });
+        const n = neurona("sin-proc", { procesadores: [{ ...PROC_BASE, id: "sin-proc:cpu", neuronaId: "sin-proc", disponible: false }] });
         const r = encajeEn(PROYECTOS_PINOKIO[0], n);
         expect(r.estado).toBe("no");
         expect(r.motivos[0]).toMatch(/no comparte su procesador/);

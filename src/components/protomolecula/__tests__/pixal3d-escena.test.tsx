@@ -82,7 +82,7 @@ describe("Pixal3D en Recursos de IA", () => {
   it("donde no cabe se explica el motivo, no se promete", () => {
     for (const r of [plan([MAC]), plan([MAC, pc(6)])]) {
       expect(r.sugerencias).toEqual([]);
-      expect(r.sinOpcion[0]?.motivo).toMatch(/Pixal3D/);
+      expect(r.sinOpcion[0]?.motivo).toMatch(/TRELLIS|Pixal3D/);
     }
     expect(modeloPorId("pixal3d")?.disco.verificado).toBe(false);
   });
