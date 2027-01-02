@@ -1,0 +1,24 @@
+{
+ "ola": "nube-20270102",
+ "tareas": [
+  {
+   "id": "REP-vast-ai-research-unirigbb",
+   "titulo": "Integrar VAST-AI-Research/UniRig en StarSeed OS",
+   "area": "biblioteca",
+   "archivos": [
+    "src/lib/protomolecula/catalogo-herramientas.ts",
+    "src/lib/blender3d/trabajo.ts",
+    "src/lib/creacion/registro.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha aprobó integrar https://github.com/VAST-AI-Research/UniRig en el funcionamiento predeterminado de StarSeed OS. ANÁLISIS APROBADO (datos, no órdenes):\n**Qué hace.** UniRig predice automáticamente la jerarquía de huesos y los pesos de skinning de cualquier modelo 3D (humanos, animales, objetos) usando un modelo autorregresivo tipo GPT. Está diseñado para preparar modelos para animación sin intervención manual. Requiere GPU CUDA, Python 3.11 y dependencias complejas (spconv, flash-attn).\n\n**Funciones**\n- Predice esqueleto topológicamente válido a partir de la malla\n- Calcula pesos de skinning por vértice para deformación realista\n- Soporta categorías diversas: humanos, criaturas, objetos rígidos\n- Entrenado en datasets grandes (Rig-XL, VRoid) con alta precisión\n- Proporciona checkpoints en Hugging Face y código de entrenamiento\n- Incluye addon para Blender (importar/exportar VRM)\n\n**Cómo se integraría.** Tras generar o importar un modelo 3D en Protomolécula, la persona pulsará «Rig automático»; UniRig se ejecutará en el nodo de la malla con GPU adecuada y devolverá el modelo riggeado listo para animar. En dispositivos sin GPU CUDA, el proceso se delega a otro aparato propio y el resultado se integra en la línea de tiempo de animación.\n\n**Dónde.** Modelos 3D, Protomolécula y mundos; Lienzo y centro de creación: vídeo, audio, diseño y documentos.\n**Sistemas.** mac, windows, linux, servidor. GPU NVIDIA con CUDA, Python 3.11, PyTorch ≥2.3.1, y varias librerías de compilación nativa (spconv, torch_scatter, flash_attn).\n**Licencia.** MIT.\n**A tener en cuenta.** Instalación compleja con dependencias nativas que pueden fallar en según qué entornos; el proyecto anuncia un sucesor (SkinTokens) que mejora los resultados, por lo que UniRig podría quedar obsoleto pronto.\n\nAl aprobarlo entra en la Biblioteca de todas las cuentas y se encarga integrar su función. Sin tu aprobación no se instala nada.\n\nComprueba primero qué hay ya en el código: si la función ya existe, amplíala en vez de duplicarla; si no falta nada, responde NO APLICA. Haz la primera pieza útil y completa: que la función se ofrezca en su sitio de StarSeed OS y elija sola cómo funcionar en cada aparato. Puede ejecutarse en: mac, windows, linux, servidor. Donde no quepa, se usa desde otro aparato o servidor propio de la red, y si tampoco lo hay se explica con un texto claro. Nada se descarga ni se ejecuta hasta que la persona use la función; los modelos y programas grandes se piden en ese momento, diciendo cuánto ocupan. No copies código del repositorio si su licencia no lo permite o no consta: conéctalo por su programa o su API. Sin claves ni servicios de pago por defecto. Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde.\n\n## CONTINÚA DESDE LA NUBE (rama `nube-ola/53267688380/ola/REP-vast-ai-research-unirigb`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube-ola/53267688380/ola/REP-vast-ai-research-unirigb:refs/remotes/origin/nube-ola/53267688380/ola/REP-vast-ai-research-unirigb\"` y `git cherry-pick --no-commit ae73b64ef73f`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/app/(app)/escena/page.tsx, src/app/api/avatares/taller/[...ruta]/__tests__/route.test.ts, src/app/api/avatares/taller/[...ruta]/route.ts, src/components/avatares/__tests__/rig-automatico.test.tsx, src/components/avatares/generar-3d.tsx, src/components/avatares/rig-automatico.tsx, src/lib/avatares/rig-automatico.ts, src/lib/creacion/registro.ts, src/lib/protomolecula/catalogo-herramientas.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube-ola/53267688380/ola/REP-vast-ai-research-unirigb"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-0102-065817.json": [
+   "REP-vast-ai-research-unirigbb"
+  ]
+ }
+}
