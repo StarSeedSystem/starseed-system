@@ -4,7 +4,8 @@
  * escritorio o tarjetas de móvil + paneles (columna, compartir, fila). Aquí solo se conectan
  * las piezas; la lógica de datos vive en `@/lib/vivo/tabla/*` y se prueba sin React.
  */
-import { Download, FileSpreadsheet, Loader2, Plus, Send, Settings2, TriangleAlert, Upload, Users } from "lucide-react";
+import { ChartColumn, Download, FileSpreadsheet, Loader2, Plus, Send, Settings2, TriangleAlert, Upload, Users } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePilaDeshacerActiva } from "@/components/navegacion/use-pila-deshacer-activa";
@@ -14,6 +15,7 @@ import { crearMotorTabla, rutaTabla } from "@/lib/vivo/tabla";
 import { csvDesdeTabla, importarCsv, type ResultadoImportar } from "@/lib/vivo/tabla/csv";
 import { csvParaGridcraft, planGridcraftDesdeTabla } from "@/lib/artcraft/tabla-gridcraft";
 import { crearCalculadora } from "@/lib/vivo/tabla/formulas";
+import { datosParaGraficas, type DatosGrafica } from "@/lib/vivo/tabla/graficas";
 import {
     ETIQUETA_TIPO,
     columnasVisibles,
@@ -42,6 +44,9 @@ import { useMotorVivo } from "./use-motor";
 import { usePresencia } from "./use-presencia";
 import { useEsMovil } from "./use-media";
 import css from "./tabla.module.css";
+
+// Pesa varios MB: se descarga solo al abrir las gráficas.
+const PanelGraficas = dynamic(() => import("./panel-graficas"), { ssr: false });
 
 const NOTA_FUSION =
     "Cada celda se guarda por separado: si dos personas editan celdas distintas a la vez se conservan las dos. Si editan la misma celda a la vez, se queda lo último que se guardó.";
@@ -83,6 +88,7 @@ export function TablaViva({ id }: { id: string }) {
     const [vista, setVista] = useState<VistaTabla>(VISTA_VACIA);
     useEffect(() => setVista(leerVista(id)), [id]);
     const [panelVista, setPanelVista] = useState<PanelVista>(null);
+    const [graficas, setGraficas] = useState<DatosGrafica | null>(null);
 
     const calc = useMemo(() => crearCalculadora(tabla ?? tablaVacia()), [tabla]);
     const columnas = useMemo(() => (tabla ? columnasVisibles(tabla) : []), [tabla]);
@@ -382,7 +388,12 @@ export function TablaViva({ id }: { id: string }) {
         [id],
     );
 
+    const abrirGraficas = () => {
+        if (tabla) setGraficas(datosParaGraficas(tabla, filaIds, (u) => perfil(u)?.nombre, calc));
+    };
+
     const menu: ItemMenu[] = [
+        { id: "graficas", etiqueta: "Crear gráficas", icono: ChartColumn, alElegir: abrirGraficas, deshabilitado: !filaIds.length },
         { id: "importar", etiqueta: "Importar un archivo CSV", icono: Upload, alElegir: () => selector.current?.click(), deshabilitado: !puedeEditar },
         { id: "exportar", etiqueta: vistaVacia(vistaEfectiva) ? "Exportar como CSV" : "Exportar como CSV (solo lo que ves)", icono: Download, alElegir: () => exportar(false), separadorAntes: true },
         { id: "excel", etiqueta: "Exportar como CSV para Excel", icono: FileSpreadsheet, alElegir: () => exportar(true) },
@@ -546,6 +557,8 @@ export function TablaViva({ id }: { id: string }) {
                     </button>
                 ) : null}
             </PanelModal>
+
+            {graficas ? <PanelGraficas titulo={titulo} datos={graficas} alCerrar={() => setGraficas(null)} /> : null}
 
             <PanelCompartir
                 abierto={compartir}
