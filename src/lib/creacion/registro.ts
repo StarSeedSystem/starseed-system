@@ -40,6 +40,7 @@ const DEFAULT_HERRAMIENTAS: readonly HerramientaCreacion[] = [
     { id: "humanizar-texto", nombre: "Humanizar texto con Astraura", icono: "Sparkles", area: "documento", ruta: "/agent/chat", ventana: true, origen: "os", visibilidad: "publica" },
     { id: "publicar-rapido", nombre: "Publicación Rápida", icono: "Send", area: "publicar", ruta: "/publicar", ventana: true, origen: "os", visibilidad: "publica" },
     { id: "publish", nombre: "Publicación Externa", icono: "Share2", area: "publicar", ruta: "/publish", ventana: true, origen: "os", visibilidad: "publica" },
+    { id: "wan22", nombre: "Wan2.2 Vídeo", icono: "Video", area: "video", ruta: "/crear?area=video&tool=wan22", ventana: true, origen: "os", visibilidad: "publica" },
 ];
 
 export function herramientas(): HerramientaCreacion[] {

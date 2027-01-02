@@ -118,6 +118,14 @@ export const HERRAMIENTAS_NATIVAS: readonly HerramientaNativa[] = [
     instalada: false,
     fichaBiblioteca: "excalidraw",
   },
+  {
+    id: "wan22",
+    nombre: "Wan2.2",
+    areas: ["video"],
+    modoApertura: "cli-servidor",
+    instalada: false,
+    fichaBiblioteca: "wan22",
+  },
 ] as const;
 
 export function herramientasPorArea(area: AreaCentroCreacion): readonly HerramientaNativa[] {

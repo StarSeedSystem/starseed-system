@@ -1,5 +1,5 @@
 /**
- * Imágenes locales de Astraura · CATÁLOGO DE MODELOS Y MOTORES (IMG1011). Contrato: architecture/astraura-imagenes.md §2.
+ * Imágenes y vídeo locales de Astraura · CATÁLOGO DE MODELOS Y MOTORES (IMG1011 + VID1011). Contrato: architecture/astraura-imagenes.md §2.
  *
  * Tabla (dato) verificada el 2026-10-11 contra Hugging Face y GitHub: licencia, si está «gated» (hay que
  * aceptar sus términos con una cuenta de Hugging Face para descargarlo), qué motores lo ejecutan y qué sabe
@@ -10,16 +10,24 @@
 import type { UsoLicencia } from "@/lib/avatares/adn/adn";
 
 export const FECHA_VERIFICACION_IMAGENES = "2026-10-16";
+export const FECHA_VERIFICACION_VIDEO = "2026-01-02";
 
 export const MOTORES_IMG = ["sdcpp", "comfyui", "diffusers", "onnx-web", "a1111-forge"] as const;
 export type MotorImg = (typeof MOTORES_IMG)[number];
 export const CAPACIDADES_IMG = ["texto-a-imagen", "edicion", "texto-legible", "transparencia", "multi-referencia", "rapido"] as const;
 export type CapacidadImg = (typeof CAPACIDADES_IMG)[number];
+
+export const MOTORES_VIDEO = ["comfyui", "diffusers"] as const;
+export type MotorVideo = (typeof MOTORES_VIDEO)[number];
+export const CAPACIDADES_VIDEO = ["texto-a-video", "imagen-a-video", "animacion-personajes", "video-guiado-audio", "rapido"] as const;
+export type CapacidadVideo = (typeof CAPACIDADES_VIDEO)[number];
+export type TipoModeloVideo = "t2v" | "i2v" | "ti2v" | "animate" | "s2v";
 export type Gama = "navegador" | "entrada" | "media" | "alta";
 
 export interface InfoMotorImg { nombre: string; licencia: string; corre: string; fuente: string; nota?: string }
+export interface InfoMotorVideo { nombre: string; licencia: string; corre: string; fuente: string; nota?: string }
 
-/** Programas que ejecutan los modelos. stable-diffusion.cpp es la base universal: CPU, Metal, CUDA, Vulkan… */
+/** Programas que ejecutan los modelos de imagen. stable-diffusion.cpp es la base universal: CPU, Metal, CUDA, Vulkan… */
 export const MOTORES: Record<MotorImg, InfoMotorImg> = {
   sdcpp: {
     nombre: "stable-diffusion.cpp", licencia: "MIT", corre: "CPU, Metal (Mac), CUDA, Vulkan, OpenCL, SYCL; pesos GGUF cuantizados",
@@ -154,10 +162,71 @@ export const MODELOS_IMAGEN: readonly ModeloImagen[] = [
   },
 ];
 
+/** Motores para modelos de vídeo. */
+export const MOTORES_VIDEO_OBJ: Record<MotorVideo, InfoMotorVideo> = {
+  comfyui: {
+    nombre: "ComfyUI", licencia: "GPL-3.0", corre: "NVIDIA, AMD, Intel, Apple Silicon; desde 4 GB de VRAM + 8 GB de RAM con streaming de pesos",
+    fuente: "https://github.com/Comfy-Org/ComfyUI", nota: "API local para flujos; el más completo para NVIDIA. Soporte nativo Wan2.2.",
+  },
+  diffusers: { nombre: "Diffusers (Hugging Face)", licencia: "Apache-2.0", corre: "PyTorch: NVIDIA, Apple (MPS) y CPU", fuente: "https://github.com/huggingface/diffusers", nota: "Soporte Wan2.2 vía pipeline oficial." },
+};
+
+export interface ModeloVideo {
+  id: string;
+  nombre: string;
+  gama: Gama;
+  vramGB: number;
+  ramGB: number;
+  motores: readonly MotorVideo[];
+  licencia: string;
+  uso: UsoLicencia;
+  gated: boolean;
+  repoGB?: number;
+  pasos: number;
+  resolucion: number;
+  capacidades: readonly CapacidadVideo[];
+  hf: string;
+  codigo?: string;
+  espacio?: string;
+  nota?: string;
+  tipo: TipoModeloVideo;
+}
+
+export const MODELOS_VIDEO: readonly ModeloVideo[] = [
+  {
+    id: "wan22-ti2v-5b", nombre: "Wan2.2 TI2V 5B", gama: "media", vramGB: 10, ramGB: 16, motores: ["comfyui", "diffusers"],
+    licencia: "Apache-2.0", uso: "libre", gated: false, repoGB: 12, pasos: 30, resolucion: 720,
+    capacidades: ["texto-a-video", "imagen-a-video", "rapido"], hf: "Wan-Video/Wan2.2-TI2V-5B", codigo: "https://github.com/Wan-Video/Wan2.2",
+    nota: "Modelo híbrido TI2V de 5B parámetros eficiente en VRAM. Genera vídeo 720p 24fps desde texto o imagen. Apache-2.0 permite uso comercial.",
+    tipo: "ti2v",
+  },
+  {
+    id: "wan22-animate-14b", nombre: "Wan2.2 Animate 14B", gama: "alta", vramGB: 20, ramGB: 32, motores: ["comfyui", "diffusers"],
+    licencia: "Apache-2.0", uso: "libre", gated: false, repoGB: 28, pasos: 30, resolucion: 720,
+    capacidades: ["animacion-personajes", "texto-a-video", "imagen-a-video"], hf: "Wan-Video/Wan2.2-Animate-14B", codigo: "https://github.com/Wan-Video/Wan2.2",
+    nota: "Animación y sustitución de personajes con movimiento y expresión coherentes. Requiere GPU de alta gama (14B parámetros).",
+    tipo: "animate",
+  },
+  {
+    id: "wan22-s2v-14b", nombre: "Wan2.2 S2V 14B", gama: "alta", vramGB: 20, ramGB: 32, motores: ["comfyui", "diffusers"],
+    licencia: "Apache-2.0", uso: "libre", gated: false, repoGB: 28, pasos: 30, resolucion: 720,
+    capacidades: ["video-guiado-audio", "texto-a-video"], hf: "Wan-Video/Wan2.2-S2V-14B", codigo: "https://github.com/Wan-Video/Wan2.2",
+    nota: "Vídeo cinematográfico guiado por audio (speech-to-video). Requiere GPU de alta gama (14B parámetros).",
+    tipo: "s2v",
+  },
+];
+
 export const modeloPorId = (id: string): ModeloImagen | undefined => MODELOS_IMAGEN.find((m) => m.id === id);
+
+export const modeloVideoPorId = (id: string): ModeloVideo | undefined => MODELOS_VIDEO.find((m) => m.id === id);
 
 /** Memoria que de verdad necesita en esta neurona: la medida del instalador si existe; si no, la orientativa. */
 export function memoriaNecesaria(m: ModeloImagen, donde: "gpu" | "cpu", medidaGB?: number): number {
+  if (typeof medidaGB === "number" && Number.isFinite(medidaGB) && medidaGB > 0) return medidaGB;
+  return donde === "gpu" ? m.vramGB : m.ramGB;
+}
+
+export function memoriaNecesariaVideo(m: ModeloVideo, donde: "gpu" | "cpu", medidaGB?: number): number {
   if (typeof medidaGB === "number" && Number.isFinite(medidaGB) && medidaGB > 0) return medidaGB;
   return donde === "gpu" ? m.vramGB : m.ramGB;
 }

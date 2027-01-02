@@ -31,9 +31,23 @@ describe("registro de herramientas de creación", () => {
         }
     });
 
+    it("incluye Wan2.2 para generación de vídeo", () => {
+        const wan = herramientas().find((h) => h.id === "wan22");
+        expect(wan).toBeDefined();
+        expect(wan!.nombre).toBe("Wan2.2 Vídeo");
+        expect(wan!.area).toBe("video");
+        expect(wan!.ruta).toBe("/crear?area=video&tool=wan22");
+    });
+
     it("busca herramientas por texto", () => {
         const res = buscar("Lienzo");
         expect(res.length).toBeGreaterThan(0);
+    });
+
+    it("busca Wan2.2 por nombre parcial", () => {
+        const res = buscar("wan");
+        expect(res.length).toBeGreaterThan(0);
+        expect(res.some((h) => h.id === "wan22")).toBe(true);
     });
 
     it("permite registrar una nueva herramienta", () => {

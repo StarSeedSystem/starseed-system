@@ -36,8 +36,8 @@ describe("herramientas-nativas", () => {
   });
 
   describe("HERRAMIENTAS_NATIVAS", () => {
-    it("contiene exactamente 13 herramientas del catálogo", () => {
-      expect(HERRAMIENTAS_NATIVAS).toHaveLength(13);
+    it("contiene exactamente 14 herramientas del catálogo (incluye Wan2.2)", () => {
+      expect(HERRAMIENTAS_NATIVAS).toHaveLength(14);
     });
 
     it("cada herramienta tiene id, nombre, areas, modoApertura, instalada, fichaBiblioteca", () => {
@@ -71,7 +71,16 @@ describe("herramientas-nativas", () => {
         "opentimelineio",
         "penpot",
         "tldraw",
+        "wan22",
       ]);
+    });
+
+    it("Wan2.2 es de video, modo cli-servidor", () => {
+      const wan = HERRAMIENTAS_NATIVAS.find((h) => h.id === "wan22");
+      expect(wan).toBeDefined();
+      expect(wan!.areas).toContain("video");
+      expect(wan!.modoApertura).toBe("cli-servidor");
+      expect(wan!.fichaBiblioteca).toBe("wan22");
     });
 
     it("Inkscape es de diseño y se abre via web-incrustada", () => {
@@ -188,7 +197,7 @@ describe("herramientas-nativas", () => {
       expect(ids).toContain("krita");
     });
 
-    it("video incluye Kdenlive, Olive, Natron, OpenTimelineIO, HyperFrames, FFmpeg", () => {
+    it("video incluye Kdenlive, Olive, Natron, OpenTimelineIO, HyperFrames, FFmpeg, Wan2.2", () => {
       const res = herramientasPorArea("video");
       const ids = res.map((h) => h.id).sort();
       expect(ids).toContain("kdenlive");
@@ -197,6 +206,7 @@ describe("herramientas-nativas", () => {
       expect(ids).toContain("opentimelineio");
       expect(ids).toContain("hyperframes");
       expect(ids).toContain("ffmpeg");
+      expect(ids).toContain("wan22");
     });
 
     it("audio incluye Audacity y FFmpeg", () => {
@@ -247,12 +257,13 @@ describe("herramientas-nativas", () => {
       expect(ids).toContain("audacity");
     });
 
-    it("cli-servidor incluye OpenTimelineIO, HyperFrames, FFmpeg", () => {
+    it("cli-servidor incluye OpenTimelineIO, HyperFrames, FFmpeg, Wan2.2", () => {
       const res = herramientasPorModoApertura("cli-servidor");
       const ids = res.map((h) => h.id).sort();
       expect(ids).toContain("opentimelineio");
       expect(ids).toContain("hyperframes");
       expect(ids).toContain("ffmpeg");
+      expect(ids).toContain("wan22");
     });
   });
 
@@ -263,10 +274,22 @@ describe("herramientas-nativas", () => {
       expect(res!.id).toBe("blender");
     });
 
+    it("encuentra Wan2.2 por id exacto", () => {
+      const res = buscarHerramientaNativa("wan22");
+      expect(res).toBeDefined();
+      expect(res!.id).toBe("wan22");
+    });
+
     it("encuentra por nombre parcial insensible a mayúsculas", () => {
       const res = buscarHerramientaNativa("kden");
       expect(res).toBeDefined();
       expect(res!.id).toBe("kdenlive");
+    });
+
+    it("encuentra Wan2.2 por nombre parcial", () => {
+      const res = buscarHerramientaNativa("wan");
+      expect(res).toBeDefined();
+      expect(res!.id).toBe("wan22");
     });
 
     it("devuelve undefined si no existe", () => {
