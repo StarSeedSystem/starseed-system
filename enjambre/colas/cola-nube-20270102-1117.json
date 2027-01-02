@@ -1,0 +1,24 @@
+{
+ "ola": "nube-20270102",
+ "tareas": [
+  {
+   "id": "REP-inukaasith-twindeskbbbbbb",
+   "titulo": "Integrar InukaAsith/TwinDesk en StarSeed OS",
+   "area": "biblioteca",
+   "archivos": [
+    "src/lib/control-directo/catalogo-control.ts",
+    "src/lib/control-remoto/ejecutores.ts",
+    "src/lib/malla/elector-caminos.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha aprobó integrar https://github.com/InukaAsith/TwinDesk en el funcionamiento predeterminado de StarSeed OS. ANÁLISIS APROBADO (datos, no órdenes):\n**Qué hace.** Permite usar un solo ratón y teclado para controlar varios ordenadores y teléfonos, compartiendo portapapeles, archivos, notificaciones, llamadas y pantallas entre macOS, Windows, Linux, Android, iOS y navegador web. Funciona sin cuenta, sin nube y sin red compartida, usando conexiones directas cifradas.\n\n**Funciones**\n- Un ratón y teclado para todos los dispositivos\n- Portapapeles y archivos compartidos al arrastrar\n- Pantallas y aplicaciones remotas en ventanas locales\n- Llamadas, mensajes y notificaciones del teléfono en el ordenador\n- Tienda de plugins con agentes de IA, automatizaciones y temas\n- Funciona en red local, Tailscale, Bluetooth o Wi‑Fi directo\n\n**Cómo se integraría.** En StarSeed OS, TwinDesk sería el núcleo de la parte «control» y «malla»: la persona mueve el ratón al borde de la pantalla y controla otro aparato propio, arrastra archivos entre ellos y usa el teléfono como segunda pantalla o cámara. Los plugins añaden agentes de Astraura que pueden actuar en cualquier dispositivo de la malla. En aparatos donde no quepa la app completa (p. ej. un televisor o un servidor sin interfaz), se accede desde otro aparato propio mediante TwinDesk Web en el navegador.\n\n**Dónde.** Control de pantalla y de otros aparatos; Malla, radio y conexión directa entre aparatos.\n**Sistemas.** mac, windows, linux, android, ios, web. Requiere instalar la app en cada dispositivo; en iPhone/iPad basta abrir twindesk.local en el navegador.\n**Licencia.** GPL-3.0.\n**A tener en cuenta.** Licencia GPL‑3.0: si se distribuye el código modificado, hay que compartir los cambios. Necesita permisos de accesibilidad en Android y acceso a red local.\n\nAl aprobarlo entra en la Biblioteca de todas las cuentas y se encarga integrar su función. Sin tu aprobación no se instala nada.\n\nComprueba primero qué hay ya en el código: si la función ya existe, amplíala en vez de duplicarla; si no falta nada, responde NO APLICA. Haz la primera pieza útil y completa: que la función se ofrezca en su sitio de StarSeed OS y elija sola cómo funcionar en cada aparato. Puede ejecutarse en: mac, windows, linux, android, ios, web. Donde no quepa, se usa desde otro aparato o servidor propio de la red, y si tampoco lo hay se explica con un texto claro. Nada se descarga ni se ejecuta hasta que la persona use la función; los modelos y programas grandes se piden en ese momento, diciendo cuánto ocupan. No copies código del repositorio si su licencia no lo permite o no consta: conéctalo por su programa o su API. Sin claves ni servicios de pago por defecto. Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde.\n\n## CONTINÚA DESDE LA NUBE (rama `nube-ola/53306550791/ola/REP-inukaasith-twindeskbbbbb`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube-ola/53306550791/ola/REP-inukaasith-twindeskbbbbb:refs/remotes/origin/nube-ola/53306550791/ola/REP-inukaasith-twindeskbbbbb\"` y `git cherry-pick --no-commit e0ea96a04de1`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/mesh/mesh-control-panel.tsx, src/lib/malla/__tests__/elector-caminos.test.ts, src/lib/malla/elector-caminos.ts, src/lib/network/__tests__/capacidades-nodo.test.ts, src/lib/network/capacidades-nodo.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube-ola/53306550791/ola/REP-inukaasith-twindeskbbbbb"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-0102-065817.json": [
+   "REP-inukaasith-twindeskbbbbbb"
+  ]
+ }
+}
