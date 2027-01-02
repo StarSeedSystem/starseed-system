@@ -19,7 +19,10 @@ describe("aportaciones del Hub", () => {
     it("completar premia una sola vez y deja intactas las demás", () => {
         let a = participar(participar(aportacionesVacias(), nueva("a"), 1), nueva("b"), 2);
         a = completar(avanzar(a, "part-a", 100, 3), "part-a", 4);
-        expect(totales(a)).toEqual({ reputation: 250, contributions: 1, seeds: 300 });
+        expect(totales(a)).toEqual({ reputation: 250, contributions: 1, seeds: 0 });
+        // Las Semillas solo cuentan cuando confirma quien publicó la petición.
+        expect(totales(a, new Set(["otra"]), 10).seeds).toBe(0);
+        expect(totales(a, new Set(Object.values(a.participaciones).map((p) => p.solicitudId)), 10).seeds).toBe(10);
         expect(enCurso(a).map((p) => p.id)).toEqual(["part-b"]);
         expect(completar(a, "part-a", 9)).toBe(a);
         expect(participar(a, nueva("a"), 9)).toBe(a);
@@ -50,7 +53,7 @@ describe("aportaciones del Hub", () => {
         const f = fusionarAportaciones(mac, movil);
         expect(f).toEqual(fusionarAportaciones(movil, mac));
         expect(fusionarAportaciones(f, f)).toEqual(f);
-        expect(totales(f)).toEqual({ reputation: 750, contributions: 3, seeds: 900 });
+        expect(totales(f)).toEqual({ reputation: 750, contributions: 3, seeds: 0 });
         expect(f.participaciones["part-a"].completadaEn).toBe(10);
     });
 
@@ -70,7 +73,7 @@ describe("aportaciones del Hub", () => {
     it("se guarda y sobrevive a recargar", () => {
         actualizarAportaciones("yo", (a) => hecha(guardarSolicitud(a, "a", { id: "a", title: "Riego" }, 1), "a", 2));
         const leido = leerAportaciones("yo");
-        expect(totales(leido).seeds).toBe(300);
+        expect(totales(leido).reputation).toBe(250);
         expect(leido.solicitudes.a.datos).toEqual({ id: "a", title: "Riego" });
     });
 
